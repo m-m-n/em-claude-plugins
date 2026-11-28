@@ -1,14 +1,42 @@
 schema_version: 1
 feature: dbracket-unseparated-then-body
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
-base_revision: 00120f854fa67bffa10ac41552a1c48c19a844d4
-last_input_digest: null
-active_request_id: null
+base_revision: e5be92ec8747110ba09f5f56511c7df690c6d674
+last_input_digest: sha256:006c6eee2baea0f7b2623d28714d41e4bcb684bc160254ead993a55c8a6b4df3
+active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:006c6eee2baea0f7b2623d28714d41e4bcb684bc160254ead993a55c8a6b4df3
+  output_digest: null
+  dispatch_digest_inputs:
+    .claude/rules/hook-tests.md: sha256:e8a9cfcff172935cad123f42a6f201b70922a7b2c5eab8cedd4b6ac1aae38162
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/destructive-guard.py: sha256:930224f4a7ddd1b81afa5096e9cf0e40de183198e2dc75a447d6d6dabc812799
+    em-workflow/hooks/merge_pr_allow.py: sha256:02c6ca295b75d0c0844ee1d2aef95483fa53623717069c2e2004500265a02367
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:90dfd9d6cfb20d0f69f6206697cd683bc26e41714556d5df03cec8e637773f01
+    em-workflow/hooks/tests/run-destructive-guard.py: sha256:b0a03dbaf2c8f0b466be8c735cba283ff50492832599bdabac2bdc4c23a880a2
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    feature-docs/dbracket-was-open-close-scan/SPEC.md: sha256:8bbfbf039f2b1f9cf64cdf17e4ffd227c4b90e77fe4cbd3243a3a02d6e47eff9
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_destructive_guard_args_json.py: sha256:4079c8d197476c2fae2c3105c58af6202f48c9d862ec6a68ef96998f60ba1f61
+    tests/test_destructive_guard_command_substitution.py: sha256:12a1a83d6133a210cd74891d6ae9be65a77a60966b2de49157857491d5f21b16
+    tests/test_destructive_guard_command_substitution_version_bump.py: sha256:1f40b7fa494eaca73f486b55f38432989892845a02e143f3b0a5dd896b7e2d27
+    tests/test_destructive_guard_env_route.py: sha256:412983c7e71f651519a973babec8f130d0f940ec0701c2b07777555816a34cfe
+    tests/test_destructive_guard_env_route_tail.py: sha256:e2b96b6606cf41eaac962aacfdb9838efbc57a7ab8b5e8f1c35de02e8228f242
+    tests/test_destructive_guard_extglob_units.py: sha256:ef20c900568add095457f403b877c60f4041f42c1e04d808ed82b886bb6f4ecb
+    tests/test_destructive_guard_home_parent_ref.py: sha256:8853292d69a39b918da960ca0b26741436b3805de4716ae7f2fbe3ae22761e21
+    tests/test_destructive_guard_lexer_agreement.py: sha256:6802c1d4d72d5e0fa26a5517beb4178f95a7df5f1810c9806d4227c30f64dcf6
+    tests/test_destructive_guard_merge_allow.py: sha256:1c55b521e8e96b464d662e7fcb8dc144d6dbf048a7223b5999e0bc6bd4084b35
+    tests/test_destructive_guard_mixed_rm_precedence.py: sha256:a374dbec22ad9bd959186bf3520151f98f7931f995d39934669ebbd63b881154
+    tests/test_destructive_guard_multi_substitution_reason.py: sha256:27420b28017749b66b1ba9fc2b96fbf4717f2b6099d286b30690db01b1203217
+    tests/test_destructive_guard_parent_ref.py: sha256:99b31a9413fc4041efba5d8da55094c111c7b5f7da7d401f5d967a0bd3496549
+    tests/test_destructive_guard_rm_reason.py: sha256:8326deaf75d52286cc3883641279efe02655836e75d51fff09391e60296ba65f
+    tests/test_destructive_guard_rm_reason_positions.py: sha256:906c734a7ea8139d086d91e2035ee690bd933480c4a8b11ce291786e54442d32
 artifacts: []
 patches: []
 progress_fingerprint: null
