@@ -154,8 +154,9 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: in_progress
+    status: failed
     branch: em-workflow/dbracket-unseparated-then-body/task0002
+    notes: 'batch-retry-consumed: 1 (orphaned: the launching session ended before the implementer reported)'
     provenance:
       source: review
       source_ids:
