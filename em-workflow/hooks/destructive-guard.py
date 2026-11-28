@@ -4198,9 +4198,10 @@ class _ClosingScan:
             self.started = True
             return None
         if plain == "]]" and src != "]]":
-            # `]]` written across a line continuation: Bash closes the
-            # conditional here, the reading does not.
-            return _CLOSER_UNSETTLED
+            # `]]` written across a line continuation: Bash removes the
+            # continuation before it reads, so this is the closer; the
+            # neighbours are read past the continuation below.
+            src = "]]"
         span = getattr(tok, "span", None)
         if span is not None and plain and plain[-1] in "?*+@!":
             text = marked.text
@@ -4297,7 +4298,7 @@ class _DbracketBoundary:
 
     __slots__ = (
         "marked", "scan", "open", "head", "named", "case", "lone", "fn",
-        "count", "lost", "closed",
+        "count", "lost", "closed", "group", "time_p", "coproc",
     )
 
     def __init__(self, marked):
@@ -4306,6 +4307,7 @@ class _DbracketBoundary:
         self.open = False
         self.lost = False
         self.closed = False
+        self.group = 0
         self._begin()
 
     def _begin(self):
@@ -4316,6 +4318,8 @@ class _DbracketBoundary:
         self.lone = False
         self.fn = False
         self.count = 0
+        self.time_p = 0
+        self.coproc = False
 
     def _written(self, tok, text):
         return _args_json_word_source(self.marked, tok) == text
@@ -4328,18 +4332,30 @@ class _DbracketBoundary:
             self.closed
             and tok in _UNSEPARATED_BODY_WORDS
             and not getattr(tok, "is_operator", False)
-            and self.marked.text[start:end] == tok
-            and self._written(tok, str(tok))
+            and self.marked.text[start:end].replace("\\\n", "") == tok
+            and (_args_json_word_source(self.marked, tok) or "").replace(
+                "\\\n", ""
+            ) == str(tok)
         )
 
     def statement_ends(self, sep=None):
         """A statement ended: at the separator SEP, or (None) at the boundary
         splits() answered for."""
-        if sep is not None and self.open and _args_json_separator_breaks_conditional(sep):
+        unsettled = (
+            sep is not None and self.open and not self.lost and self.scan.started
+        )
+        if (
+            sep is not None
+            and self.open
+            and not unsettled
+            and _args_json_separator_breaks_conditional(sep)
+        ):
             self.open = False
         self.scan.restart()
         self._begin()
-        self.lost = False
+        # A separator inside a started pattern does not end the pattern word
+        # in Bash: the closer cannot be placed in the rest of the conditional.
+        self.lost = unsettled or (sep is not None and self.open and self.lost)
         self.closed = False
 
     def _head_after(self, tok):
@@ -4377,6 +4393,21 @@ class _DbracketBoundary:
                 if not kept:
                     return
                 tok = kept[0]
+            if operator and tok and all(c in "()" for c in tok):
+                # Parentheses that group the comparison itself
+                # (`[[ ( x =~ x ) ]]`) are counted here, apart from the
+                # scan's pattern depth, so a group's `)` after the pattern
+                # does not make the closer unplaceable.
+                if not self.scan.started:
+                    self.group = max(0, self.group + tok.count("(") - tok.count(")"))
+                elif ")" in tok and "(" not in tok and self.group:
+                    take = min(len(tok), self.scan.depth)
+                    rest = len(tok) - take
+                    if rest and self.group >= rest:
+                        self.group -= rest
+                        if not take:
+                            return
+                        tok = Tok(")" * take, True)
             result = self.scan.feed(tok)
             if result == _CLOSER_FOUND:
                 self.open = False
@@ -4388,30 +4419,54 @@ class _DbracketBoundary:
             self.head = self._head_after(tok)
             self.named = False
             self.lone = False
+            self.time_p = 0
+            self.coproc = False
             return
         self.count += 1
         self.fn = False
         self.lone = False
+        at_command = self.head
         if self.head:
             if self.named:
                 # The name after `function`: a `{` or a `()` follows it.
                 self.named = False
                 self.lone = "=" not in tok
                 return
+            time_p = self.time_p
+            self.time_p = 0
+            if time_p == 1 and tok == "-p" and self._written(tok, "-p"):
+                # The one `-p` `time` takes: the command position stays.
+                self.time_p = 2
+                return
+            if time_p and tok == "--" and self._written(tok, "--"):
+                return
+            if self.coproc:
+                # The word after `coproc` is its NAME unless it begins a
+                # compound command; the position after the NAME is a command
+                # position.
+                self.coproc = False
+                if tok != "[[" and tok not in _LEX_COPROC_COMPOUND:
+                    return
             if tok == "[[" and self._written(tok, "[["):
                 self.open = True
                 self.lost = False
                 self.head = False
+                self.group = 0
                 self.scan.restart()
                 return
             if tok in _DBRACKET_HEAD_WORDS and self._written(tok, str(tok)):
+                if tok == "time":
+                    self.time_p = 1
+                return
+            if tok == "coproc" and self._written(tok, "coproc"):
+                self.coproc = True
                 return
             if tok == "function" and self._written(tok, "function"):
                 self.named = True
                 return
             if tok == "case" and self._written(tok, "case"):
                 self.case = True
-        self.lone = self.count == 1 and "=" not in tok
+        self.lone = (self.count == 1 or at_command) and "=" not in tok
         self.head = False
 
 
