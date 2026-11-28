@@ -154,7 +154,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/dbracket-unseparated-then-body/task0002
     provenance:
       source: review
       source_ids:
