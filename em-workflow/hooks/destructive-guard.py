@@ -4157,10 +4157,11 @@ class _ClosingScan:
     (restart()); DEPTH, STARTED and COUNTED (the parenthesis tokens counted)
     are what the reading holds."""
 
-    __slots__ = ("marked", "depth", "started", "counted", "group_close")
+    __slots__ = ("marked", "depth", "started", "counted", "group_close", "bar_close")
 
     def __init__(self, marked):
         self.marked = marked
+        self.bar_close = False
         self.restart()
 
     def restart(self):
@@ -4255,7 +4256,16 @@ class _ClosingScan:
                     and before in "()"
                     and not (before == ")" and self.group_close)
                 ) or (
-                    after_ch is not None and after_ch in "()|"
+                    after_ch is not None
+                    and after_ch in "()|"
+                    # Set only by _DbracketBoundary: a `]]` set off by
+                    # blank space on the left is a word of its own, so a
+                    # `|` / `||` on its right is a shell operator.
+                    and not (
+                        after_ch == "|"
+                        and self.bar_close
+                        and (before is None or before.isspace())
+                    )
                 ):
                     return _CLOSER_UNSETTLED
             return _CLOSER_FOUND
@@ -4307,12 +4317,13 @@ class _DbracketBoundary:
     __slots__ = (
         "marked", "scan", "open", "head", "named", "cases", "lone", "fn",
         "count", "lost", "closed", "group", "time_p", "coproc", "pending",
-        "forp",
+        "forp", "cdepth", "cl",
     )
 
     def __init__(self, marked):
         self.marked = marked
         self.scan = _ClosingScan(marked)
+        self.scan.bar_close = True
         self.open = False
         self.lost = False
         self.closed = False
@@ -4322,6 +4333,8 @@ class _DbracketBoundary:
         # 2 awaiting `in`, 3 reading an item's pattern, 4 in the item's body.
         # Kept across statements; `esac` leaves the case.
         self.cases = []
+        # Parenthesis depth inside the case pattern being read.
+        self.cdepth = 0
         self._begin()
 
     def _begin(self):
@@ -4334,6 +4347,7 @@ class _DbracketBoundary:
         self.time_p = 0
         self.coproc = False
         self.forp = 0
+        self.cl = False
 
     def _written(self, tok, text):
         # A line continuation (backslash-newline) is removed by the lexer, so
@@ -4377,14 +4391,24 @@ class _DbracketBoundary:
             and _args_json_separator_breaks_conditional(sep)
         ):
             self.open = False
+        carry = None
+        if unsettled and str(sep) in ("|", "||"):
+            # A `|` inside the pattern's parentheses: the lexer cut the
+            # statement but the pattern goes on, so the depth and the pattern
+            # start are carried into the next statement.
+            carry = (self.scan.depth, self.scan.started, list(self.scan.counted))
+            unsettled = False
         self.scan.restart()
+        if carry is not None:
+            self.scan.depth, self.scan.started, self.scan.counted = carry
         self._begin()
         if (
             sep is not None
             and self.cases
             and self.cases[-1] == 4
-            and str(sep) in (";;", ";&", ";;&")
+            and (";;" in str(sep) or ";&" in str(sep))
         ):
+            self.cdepth = 0
             # The next item's pattern begins.
             self.cases[-1] = 3
         # A separator inside a started pattern does not end the pattern word
@@ -4412,10 +4436,18 @@ class _DbracketBoundary:
         fn = self.fn
         for c in tok:
             if c == "(":
+                if self.cases and self.cases[-1] == 3 and (
+                    self.cdepth or self.count
+                ):
+                    # An extended pattern's `(`: its `)` does not end the item.
+                    self.cdepth += 1
                 fn = lone
                 lone = False
             else:
-                if self.cases and self.cases[-1] == 3:
+                if self.cases and self.cases[-1] == 3 and self.cdepth:
+                    self.cdepth -= 1
+                    head = False
+                elif self.cases and self.cases[-1] == 3:
                     self.cases[-1] = 4
                     head = True
                 else:
@@ -4442,6 +4474,17 @@ class _DbracketBoundary:
                 tok = kept[0]
             self.scan.group_close = self.pending
             self.pending = False
+            if not operator and not getattr(tok, "trailing_cr", ""):
+                wsrc = _args_json_word_source(self.marked, tok)
+                if (
+                    wsrc is not None
+                    and wsrc != "=~"
+                    and wsrc.replace("\\\n", "") == "=~"
+                ):
+                    # `=~` written across a line continuation: for the
+                    # boundary it is the pattern start.
+                    self.scan.started = True
+                    return
             if operator and tok and all(c in "()" for c in tok):
                 # Parentheses that group the comparison itself
                 # (`[[ ( x =~ x ) ]]`) are counted here, apart from the
@@ -4466,12 +4509,24 @@ class _DbracketBoundary:
                 self.lost = True
             return
         if operator:
+            forp = self.forp
             self.head = self._head_after(tok)
             self.named = False
             self.lone = False
             self.time_p = 0
             self.coproc = False
+            self.cl = False
             self.forp = 0
+            parens = bool(tok) and all(c in "()" for c in tok)
+            if forp == 1 and parens and tok.startswith("(("):
+                self.forp = 3
+                self.head = False
+            elif forp == 3:
+                if parens and ")" in tok and "(" not in tok:
+                    self.forp = 4
+                else:
+                    self.forp = 3
+                self.head = False
             return
         self.count += 1
         self.fn = False
@@ -4486,6 +4541,9 @@ class _DbracketBoundary:
         if phase == 2:
             if tok == "in" and self._written(tok, "in"):
                 self.cases[-1] = 3
+                self.cdepth = 0
+                # The first item's pattern is counted from here.
+                self.count = 0
             self.head = False
             return
         if phase == 3:
@@ -4495,26 +4553,44 @@ class _DbracketBoundary:
                 span = getattr(tok, "span", None)
                 follows = False
                 if span is not None:
-                    rest = self.marked.text[span[1]:].lstrip(" \t")
-                    follows = rest.startswith(")")
+                    text = self.marked.text
+                    i = span[1]
+                    n = len(text)
+                    while i < n and text[i] in " \t":
+                        i += 1
+                    follows = i < n and text[i] == ")"
                 if not follows:
                     self.cases.pop()
             self.head = False
             return
         if self.head and phase == 4 and tok == "esac" and self._written(tok, "esac"):
             self.cases.pop()
+        after_close = self.cl
+        self.cl = False
         if self.forp:
             # `for NAME do ...` (no `in`, no separator): the `do` straight
             # after the loop variable begins the body at a command position.
             state = self.forp
             self.forp = 0
+            if state == 3:
+                # Inside the `((...))` of an arithmetic for.
+                self.forp = 3
+                self.head = False
+                return
             if state == 1:
                 self.forp = 2
                 self.head = False
                 return
-            if tok == "do" and self._written(tok, "do"):
+            if (
+                tok == "do" or (tok == "{" and state in (2, 4))
+            ) and self._written(tok, str(tok)):
                 self.head = True
                 return
+        if after_close and tok in _UNSEPARATED_BODY_WORDS and self._written(
+            tok, str(tok)
+        ):
+            self.head = True
+            return
         if self.head:
             if self.named:
                 # The name after `function`: a `{` or a `()` follows it.
@@ -4557,8 +4633,14 @@ class _DbracketBoundary:
                 return
             if tok == "case" and self._written(tok, "case"):
                 self.cases.append(1)
-            if tok == "for" and self._written(tok, "for"):
+            if tok in ("for", "select") and self._written(tok, str(tok)):
                 self.forp = 1
+                self.head = False
+                return
+            if tok in ("fi", "done", "esac", "}") and self._written(tok, str(tok)):
+                # A compound command closed at a command position: a
+                # reserved word may follow it directly.
+                self.cl = True
                 self.head = False
                 return
         self.lone = (self.count == 1 or at_command) and "=" not in tok
