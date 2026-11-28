@@ -3,9 +3,9 @@ feature: dbracket-unseparated-then-body
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: e5be92ec8747110ba09f5f56511c7df690c6d674
-last_input_digest: sha256:006c6eee2baea0f7b2623d28714d41e4bcb684bc160254ead993a55c8a6b4df3
-active_request_id: null
+base_revision: 057cb60a7de6eb55d62a44a1667a61974bf304bb
+last_input_digest: sha256:ef6402f5e39aee258e53f1ef29e9064c46328c24066dc28b5d266852499830cc
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.scope.other-closers:
@@ -65,6 +65,14 @@ worker_runs:
     tests/test_destructive_guard_rm_reason.py: sha256:8326deaf75d52286cc3883641279efe02655836e75d51fff09391e60296ba65f
     tests/test_destructive_guard_rm_reason_positions.py: sha256:906c734a7ea8139d086d91e2035ee690bd933480c4a8b11ce291786e54442d32
   self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:ef6402f5e39aee258e53f1ef29e9064c46328c24066dc28b5d266852499830cc
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
