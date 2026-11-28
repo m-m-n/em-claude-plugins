@@ -36,3 +36,14 @@ records:
   resolution_note: 'gate: create-spec.requirement-clarification (policy: codex_consultation, record_as_assumption). Options: (A) remove when unreachable; (B) keep as defense in depth. Codex observed the
     benign `then :` form currently makes the following --args-json call inspected only in the unseparated form. Chosen A. Not chosen: B. Codex consulted: yes (codex entry, 1 turn). Opus escalation: not
     run.'
+- question_id: create-spec.command-approval
+  packet_id: orchestrator-direct
+  answered_at: '2026-11-28T10:18:13+09:00'
+  source: batch-decision-table
+  answer_mode: single_select
+  selected_option_ids:
+  - auto_record
+  freeform: null
+  normalized_answer: all project.components commands already approved; nothing newly recorded
+  resolution_note: 'gate: create-spec.command-approval (policy: auto_record); commands: `python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests` (test_command,
+    already approved in bash_guard --list); build_command / format_command empty; refusal patterns: none'
