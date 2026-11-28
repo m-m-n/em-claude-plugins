@@ -141,9 +141,14 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  rounds_completed: 0
-  residual_critical_high: 0
-  needs_rework: false
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 8
+  needs_rework: true
 requirements:
   FR1:
     title: Body after an unseparated reserved word is a new simple command
