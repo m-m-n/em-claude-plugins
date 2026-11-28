@@ -1,7 +1,7 @@
 schema_version: 1
 feature: dbracket-unseparated-then-body
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 057cb60a7de6eb55d62a44a1667a61974bf304bb
 last_input_digest: sha256:ef6402f5e39aee258e53f1ef29e9064c46328c24066dc28b5d266852499830cc
