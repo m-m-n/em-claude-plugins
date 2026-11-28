@@ -5116,9 +5116,16 @@ class TestDbracketWasOpenCloseScan(unittest.TestCase):
         "if [[ true && true ]] then [[ 0 -eq SID=1 ]]; fi",
         "while [[ true && true ]] do [[ -v x ]]; done",
     )
-    # The sentence task0002 AC-5 pins, the sentence it replaces, and the
-    # sentence about the opener statement that stays.
+    # The sentence task0002 AC-5 pinned and the sentence it replaced; the
+    # first no longer stands once the layout ends the statement at an
+    # unseparated `then` / `do` (dbracket-unseparated-then-body), and the
+    # sentence that stands now. The sentence about the opener statement stays.
     NEW_SENTENCE = (
+        "In a later statement that holds the closer, the words up to just "
+        "before the closer are read; after the closer, the redirection "
+        "targets are not read here, and the other words are still read."
+    )
+    PREVIOUS_SENTENCE = (
         "In a later statement that holds the closer, the words up to just "
         "before the closer are read; after the closer, the redirection "
         "targets are not read here, and the other words, such as a new `[[` "
@@ -5297,13 +5304,17 @@ class TestDbracketWasOpenCloseScan(unittest.TestCase):
 
     def test_a_new_conditional_after_then_or_do_reads_the_chunk_as_uncertain(self):
         """task0002 AC-1 (FR1, FR3; TS-3; TM-2): the scan reads true for each
-        then / do form, and the statement that holds the first closer reports
-        (true, true)."""
+        then / do form. The layout ends the statement at the unseparated
+        `then` / `do` (dbracket-unseparated-then-body), so the statement that
+        holds the first closer reports (false, false) and the new conditional
+        is the third statement, which reports (true, false): uncertain, and
+        closed within its own statement."""
         for form in self.THEN_DO_FORMS:
             with self.subTest(form):
                 answer, reports = self.reports(form)
                 self.assertTrue(answer)
-                self.assertEqual((True, True), reports[1])
+                self.assertEqual((False, False), reports[1])
+                self.assertEqual((True, False), reports[2])
 
     # --- task0002 AC-2: the notion call after a then / do form ------------
 
@@ -5330,20 +5341,39 @@ class TestDbracketWasOpenCloseScan(unittest.TestCase):
     def test_each_operator_word_of_a_new_conditional_after_the_closer_is_read(self):
         """task0002 AC-3 (a) (FR1, FR3; TS-8; TM-2): a new `[[` after `then`
         (`if` form) and after `do` (`while` form) holding `-eq`, `-ne`, `-lt`,
-        `-le`, `-gt`, `-ge` (as `[[ 0 OP 1 ]]`), `-v` (as `[[ -v x ]]`) or
-        `=~` (as `[[ a =~ b ]]`): the scan reads true and the second statement
-        reports (true, true)."""
+        `-le`, `-gt`, `-ge` (as `[[ 0 OP 1 ]]`) or `-v` (as `[[ -v x ]]`): the
+        scan reads true. The new conditional is the third statement now (the
+        layout ends the statement at the unseparated `then` / `do`), and it
+        reports (true, false)."""
         operators = [
             (operator, "[[ 0 " + operator + " 1 ]]")
             for operator in TestDbracketOpenerArithScan.OPERATORS
         ]
         operators.append(("-v", "[[ -v x ]]"))
-        operators.append(("=~", "[[ a =~ b ]]"))
         for operator, form in self.then_do_forms(operators):
             with self.subTest(form):
                 answer, reports = self.reports(form)
                 self.assertTrue(answer)
-                self.assertEqual((True, True), reports[1])
+                self.assertEqual((True, False), reports[2])
+
+    def test_a_regex_in_a_new_conditional_after_the_closer_reads_as_the_separated_form(self):
+        """task0002 AC-3 (a) (FR1, FR3; TS-8; TM-2), changed by
+        dbracket-unseparated-then-body: `[[ a =~ b ]]` after `then` / `do` is
+        no operator word of arithmetic, and the depth reading places its
+        closer. Before the layout ended the statement at the unseparated
+        `then` / `do`, the words after the first closer were read past it and
+        a `=~` there left the statement uncertain; the new conditional is a
+        statement of its own now and reads as the same text with `;` before
+        the reserved word: the same answer and the same reports (the answer is
+        false, as it is for the separated form)."""
+        separated = TestDbracketUnseparatedThenBody.separated
+        for operator, form in self.then_do_forms([("=~", "[[ a =~ b ]]")]):
+            with self.subTest(form):
+                answer, reports = self.reports(form)
+                separated_answer, separated_reports = self.reports(separated(form))
+                self.assertEqual(separated_answer, answer)
+                self.assertEqual(separated_reports, reports)
+                self.assertFalse(answer)
 
     def test_the_word_after_a_quoted_or_escaped_greater_than_is_read(self):
         """task0002 AC-3 (b) (FR1, FR3; TS-8; TM-2): a quoted or escaped `>` is
@@ -5396,6 +5426,7 @@ class TestDbracketWasOpenCloseScan(unittest.TestCase):
         the claim that Bash accepts only redirections after the closer."""
         doc = " ".join(inspect.getdoc(GUARD._args_json_conditional_step).split())
         self.assertIn(self.NEW_SENTENCE, doc)
+        self.assertNotIn(self.PREVIOUS_SENTENCE, doc)
         self.assertNotIn(self.REPLACED_SENTENCE, doc)
         self.assertIn(self.OPENER_SENTENCE, doc)
         source = inspect.getsource(GUARD._args_json_conditional_step)
@@ -5454,6 +5485,143 @@ class TestDbracketWasOpenCloseScan(unittest.TestCase):
             sorted(command for _, command in self.wanted()),
             sorted(case[2] for case in mine),
         )
+
+
+class TestDbracketUnseparatedThenBody(unittest.TestCase):
+    """dbracket-unseparated-then-body task0001 (FR1, FR5; AC-4; TM-5): a
+    `then`, `do`, `else` or `elif` that follows the closing `]]` with no `;` or
+    newline between them ends the statement there (the shared layout), so the
+    `--args-json` reading sees the body as a statement of its own. A `declare -n`
+    nameref inside the body, and the harmless `then :` followed by a notion
+    mcp-bridge call, give the same statement kind and the same judgment as the
+    same text with `;` before the reserved word. The forms that keep the
+    reading they had (a redirection between the closer and the reserved word,
+    the nested conditionals) keep their verdicts from the base commit."""
+
+    NOTION_SID = TestDbracketOpenerArithScan.NOTION_SID
+    # AC-4 (a): a nameref declared in the body, in each unseparated form.
+    NAMEREF_FORMS = (
+        "if [[ true ]] then declare -n SID=x; fi",
+        "if [[ true && true ]] then declare -n SID=x; fi",
+        "while [[ true && true ]] do declare -n SID=x; done",
+    )
+    # AC-4 (b): the body is the harmless `:`.
+    HARMLESS_FORMS = (
+        "if [[ true && true ]] then :; fi",
+        "while [[ true && true ]] do :; done",
+    )
+    # AC-4 (c): `]]`, a redirection, then the reserved word is a syntax error in
+    # Bash; no boundary is made and the reading it had stays. (form, the kinds
+    # of the notion statements, the whole judgment), each as the base commit
+    # gave them.
+    REDIRECT_FORMS = (
+        ("if [[ x ]] >/dev/null then :; fi", [KIND_NOTHING], ("allow", None)),
+        (
+            "if [[ true && true ]] >/dev/null then :; fi",
+            [KIND_INSPECTED],
+            ("deny", "git-branch-force-delete"),
+        ),
+    )
+
+    @staticmethod
+    def separated(form):
+        """FORM with `;` inserted between each closing `]]` and the reserved
+        word that follows it directly."""
+        out = re.sub(r"\]\] (then|do|else|elif)\b", r"]]; \1", form)
+        assert out != form, form
+        return out
+
+    def command(self, form):
+        return form + "; " + self.NOTION_SID
+
+    def reading(self, form):
+        """(the kinds of the `mcp-bridge` statements, the whole judgment) of
+        FORM followed by the notion call."""
+        command = self.command(form)
+        return Spy(command).kinds(), judge(command)
+
+    def test_a_nameref_in_an_unseparated_body_reads_as_in_the_separated_form(self):
+        """AC-4 (a): the statement kind and the judgment of each form are those
+        of its separated form."""
+        for form in self.NAMEREF_FORMS:
+            with self.subTest(form):
+                self.assertEqual(
+                    self.reading(self.separated(form)), self.reading(form)
+                )
+
+    def test_the_separated_nameref_forms_are_inspected_and_denied(self):
+        """The oracle of AC-4 (a) is no pair of exclusions: the nameref lifts
+        the exclusion, the notion call is inspected and denied."""
+        for form in self.NAMEREF_FORMS:
+            with self.subTest(form):
+                self.assertEqual(
+                    ([KIND_INSPECTED], ("deny", "git-branch-force-delete")),
+                    self.reading(self.separated(form)),
+                )
+
+    def test_a_harmless_then_colon_reads_as_in_the_separated_form(self):
+        """AC-4 (b): `if [[ true && true ]] then :; fi` and its `do` form, with
+        a notion call after them, have the kind and the judgment of the
+        separated form: the exclusion stays, the judgment is allow."""
+        for form in self.HARMLESS_FORMS:
+            with self.subTest(form):
+                self.assertEqual(
+                    self.reading(self.separated(form)), self.reading(form)
+                )
+                self.assertEqual(
+                    ([KIND_NOTHING], ("allow", None)), self.reading(form)
+                )
+
+    def test_the_statement_that_holds_the_closer_reports_no_uncertain_word(self):
+        """AC-4 (b): the closing statement of the unseparated form reports
+        (false, false), as in the separated form: the reserved word and the
+        body are no word of it."""
+        helper = TestDbracketWasOpenCloseScan()
+        for form in self.HARMLESS_FORMS:
+            with self.subTest(form):
+                _, reports = helper.reports(form)
+                _, separated_reports = helper.reports(self.separated(form))
+                self.assertEqual((False, False), reports[1])
+                self.assertEqual(separated_reports, reports)
+
+    def test_a_redirection_before_the_reserved_word_keeps_its_base_verdict(self):
+        """AC-4 (c): no boundary is made after a redirection; the kind and the
+        judgment are those the base commit gave."""
+        for form, kinds, judgment in self.REDIRECT_FORMS:
+            with self.subTest(form):
+                self.assertEqual((kinds, judgment), self.reading(form))
+
+    def test_every_nested_conditional_form_keeps_its_deny(self):
+        """AC-4 (c): the forms of dbracket-was-open-close-scan whose `then` or
+        `do` is followed by a new conditional keep the deny, and the notion
+        call is inspected."""
+        for form in TestDbracketWasOpenCloseScan.THEN_DO_FORMS:
+            with self.subTest(form):
+                self.assertEqual(
+                    ([KIND_INSPECTED], ("deny", "git-branch-force-delete")),
+                    self.reading(form),
+                )
+
+    def test_the_safe_side_handling_of_a_body_after_the_closer_is_gone(self):
+        """AC-4 (d): _args_json_conditional_step() no longer reopens the
+        conditional at a `[[` after `then` and no longer judges the word after a
+        reserved word; its docstring names the reserved word that stands after
+        the closer past a redirection and no longer holds the sentences about
+        the handling that was removed."""
+        source = " ".join(inspect.getsource(GUARD._args_json_conditional_step).split())
+        self.assertNotIn("prev_src", source)
+        self.assertNotIn("opened at command position after the closer", source)
+        doc = " ".join(inspect.getdoc(GUARD._args_json_conditional_step).split())
+        self.assertNotIn("opens the conditional again", doc)
+        self.assertNotIn("A word other than `[[` that directly follows", doc)
+        self.assertIn(self.DOC_SENTENCE, doc)
+
+    DOC_SENTENCE = (
+        "A `then`, `do`, `else` or `elif` that stands after the closer in the "
+        "same statement, past a redirection or a parenthesis (`]] >/dev/null "
+        "then`), has no boundary before it, and what follows it is a command "
+        "this reading does not classify, so the statement is uncertain."
+    )
 
 
 if __name__ == "__main__":
