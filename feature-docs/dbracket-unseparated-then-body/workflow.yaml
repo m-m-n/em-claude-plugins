@@ -93,11 +93,11 @@ workflow:
   status: completed
   completed_at_commit: 5f9b6e61ed3d440c6a50efac1bbcd308708e5201
 - id: implement
-  status: completed
+  status: pending
   base_commit: 209d33fdc46b2a19e7cb67dfeabe53b91f629d66
   completed_at_commit: 73939080d4cc0a80395107edde7374973b58ee7c
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
 - id: retrospect
@@ -131,6 +131,42 @@ tasks:
     status: merged
     branch: em-workflow/dbracket-unseparated-then-body/task0001
     notes: null
+  task0002:
+    title: Read the unseparated-reserved-word boundary from the shared lexer state
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_unseparated_then_body.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR4
+    status: pending
+    provenance:
+      source: review
+      source_ids:
+      - 197f93ad8d7d5944
+      - bda102669acba0d2
+      - a5851a3c209d514c
+      - 8a54ddf3395c8dfc
+      - e59835cf52f39f84
+      - 710688627bd75c4f
+      - 7995809bbe388d4b
+      - 2646f0e4292afd03
+      review_round: 1
 review:
   status: pending
   plan:
@@ -157,10 +193,12 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-3
     - TS-4
+    - TS-7
   FR2:
     title: Repeated and nested forms
     status: ok
@@ -168,8 +206,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
+    - TS-7
   FR3:
     title: One shared statement boundary for every consumer
     status: ok
@@ -177,9 +217,11 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-3
     - TS-5
+    - TS-7
   FR4:
     title: Only a real closer splits
     status: ok
@@ -187,8 +229,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-2
+    - TS-7
   FR5:
     title: The was_open safe-side handling
     status: ok
@@ -196,8 +240,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-4
+    - TS-8
   FR6:
     title: Case-table rows
     status: ok
@@ -216,8 +262,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-6
+    - TS-8
   NFR1:
     title: Cost
     status: ok
@@ -225,6 +273,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-6
   NFR2:
@@ -234,6 +283,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests: []
   NFR3:
     title: Plugin version
@@ -250,10 +300,11 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-6
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}

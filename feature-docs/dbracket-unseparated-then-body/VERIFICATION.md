@@ -21,6 +21,8 @@
 | TS-4 | Unit tests in `tests/test_destructive_guard_args_json.py` (REQUIREMENTS.md AC-9, AC-10) | The nameref form and the harmless `then :` notion form give the same statement kind and judge() result in the unseparated and separated forms; the A4 redirect form and the nested-conditional deny keep their verdicts | Unit |
 | TS-5 | Lexer agreement test and rm reason position test (FR3) | The agreement properties hold for every case-table command, the new rows included; rm reasons stay in document order; heredoc placement, carried case state and _statements_in_tail give the same verdict as the separated form | Unit |
 | TS-6 | `python3 em-workflow/hooks/tests/run-destructive-guard.py` and `python3 -m unittest discover -s tests` (REQUIREMENTS.md AC-11) | Both exit 0, the existing linearity test and scan-cap tests included | Integration (suite) |
+| TS-7 | Case-table rows and unit parity tests for closers read from the shared lexer state: `=~` right-hand sides holding a depth-0 `\|`, a `\|` next to a newline, `;` / `&&` / `]] then` inside parentheses, or a leading `]]`; `esac` read at any stage of a `case` construct, a subshell or arithmetic command as an outer `if` condition and `function a=b()` before an inner `[[ y ]] then` body; an unsettled `]]` candidate before an independent closer (review round 1 findings, task0002) | Each deny form gets the verdict and reason ID of its separated form; a `]] then` inside a regex right-hand side keeps its base-commit verdict; an unsettled candidate followed by an unseparated reserved word gets the stricter of the two readings; the boundary keeps no state tracker of its own beside the layout pass | Unit + Integration (case table) |
+| TS-8 | `--args-json` unit tests for verdicts kept from the implement base commit (FR5, FR7; task0002) | A notion mcp-bridge call after an unseparated `then` body that is a nested regex conditional stays deny; inputs whose closing `]]` is spelled with a line continuation and that hold no unseparated reserved word keep their base-commit verdicts; the shared closing scan reports the closer position and the line-continuation fact separately | Unit |
 
 ## Code Quality Verification
 - Format: none configured (workflow.yaml `format_command` is empty)
@@ -49,17 +51,17 @@ IDs are the acceptance criteria of REQUIREMENTS.md section 11.1.
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
 |-------------|-------|--------------|
-| FR1 | task0001 | TS-1, TS-3, TS-4 |
-| FR2 | task0001 | TS-1 |
-| FR3 | task0001 | TS-3, TS-5 |
-| FR4 | task0001 | TS-2 |
-| FR5 | task0001 | TS-4 |
+| FR1 | task0001, task0002 | TS-1, TS-3, TS-4, TS-7 |
+| FR2 | task0001, task0002 | TS-1, TS-7 |
+| FR3 | task0001, task0002 | TS-3, TS-5, TS-7 |
+| FR4 | task0001, task0002 | TS-2, TS-7 |
+| FR5 | task0001, task0002 | TS-4, TS-8 |
 | FR6 | task0001 | TS-1, TS-2, TS-6 |
-| FR7 | task0001 | TS-6 |
-| NFR1 | task0001 | TS-6 (existing linearity test and scan-cap tests) |
-| NFR2 | task0001 | Code Quality Verification, standard-library check |
+| FR7 | task0001, task0002 | TS-6, TS-8 |
+| NFR1 | task0001, task0002 | TS-6 (existing linearity test and scan-cap tests) |
+| NFR2 | task0001, task0002 | Code Quality Verification, standard-library check |
 | NFR3 | task0001 | Manual Testing, version locations check |
-| NFR4 | task0001 | TS-6 |
+| NFR4 | task0001, task0002 | TS-6 |
 
 ## Manual Testing (E2E Not Possible)
 - [ ] The docstring of _args_json_conditional_step describes exactly the branches that remain after the FR5 removal
@@ -67,18 +69,18 @@ IDs are the acceptance criteria of REQUIREMENTS.md section 11.1.
 
 ## Performance / Security Verification
 - NFR1: boundary detection stays linear in command length — the existing linearity test and scan-cap tests pass (TS-6)
-- TM-1: an unseparated reserved word ends the statement and the body passes every per-statement check — checked by the TS-1 deny rows and TS-3
+- TM-1: an unseparated reserved word ends the statement and the body passes every per-statement check — checked by the TS-1 deny rows, TS-3 and the TS-7 deny rows
 - TM-2: one boundary, shared by every reader — checked by TS-5 (agreement properties over the whole case table, rm reason order, heredoc / case-state / _statements_in_tail parity, statement-table count)
-- TM-3: only a real closer followed by an unquoted, unescaped reserved word splits — checked by the TS-2 allow and verdict-kept rows
+- TM-3: only a real closer followed by an unquoted, unescaped reserved word splits — checked by the TS-2 allow and verdict-kept rows and the TS-7 regex right-hand-side control row
 - TM-4: the closer decision uses token provenance, so no word leaves its statement through a false split — checked by the two TS-2 rm controls keeping their verdict and rule
-- TM-5: only the unreachable safe-side handling is removed — checked by TS-4 (the A4 redirect form and the nested-conditional deny keep their verdicts; notion parity)
+- TM-5: only the unreachable safe-side handling is removed — checked by TS-4 (the A4 redirect form and the nested-conditional deny keep their verdicts; notion parity) and TS-8 (nested regex conditional and line-continuation closer forms keep their base-commit verdicts)
 - TM-6: detection runs inside the existing pass and the scan caps are unchanged — checked by the existing linearity test in TS-6
 
 ## Verification Summary
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
 | Build | 0 | 0 | 0 | 0 |
-| Test scenarios (TS-1 to TS-6) | 6 | 6 | 0 | 0 |
+| Test scenarios (TS-1 to TS-8) | 8 | 8 | 0 | 0 |
 | Code quality (NFR2) | 1 | 0 | 0 | 1 |
 | Success criteria (REQUIREMENTS.md AC-1 to AC-11) | 11 | 11 | 0 | 0 |
 | Manual testing | 2 | 0 | 0 | 2 |
