@@ -105,7 +105,27 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Pin heredoc followed by bash path as allow
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - em-workflow/hooks/destructive-guard.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - NFR1
+    - NFR2
+    - NFR3
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -118,50 +138,73 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
   FR2:
     title: 報告にある書き方の違いもケースで固定する
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-5
   FR3:
     title: bash <<'EOF' の deny を維持する
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-5
   FR4:
     title: 追加したケースが通らないときだけフックを直す
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-5
   NFR1:
     title: 追加ケースにマシン固有のパスや実在するホームディレクトリのパスを書かない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
   NFR2:
     title: unittest discover で失敗するテスト ID の集合を base revision と同じにする
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
   NFR3:
     title: plugin.json と marketplace.json の version を変更しない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
 batch:
   review_rework_count: 0
   verify_rework:
