@@ -1,0 +1,30 @@
+feature: heredoc-then-bash-path-case
+collected_at: "2026-11-29T22:15:57+09:00"
+session_ids: [01a22771-cea1-70f6-9030-f7014bc14644]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "description_plus_code の最終読みでバケット 1（ルール追加とテスト追加）が 0.92。閾値行により reduced を採用"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.06, confidence: 0.94}
+        observed_at: "2026-11-29T20:35:53+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 1.04, confidence: 0.92}
+        observed_at: "2026-11-29T20:40:17+09:00"
+    pre_survey_estimate:
+      files_expected: [em-workflow/hooks/tests/destructive-guard-cases.json]
+      changed_lines_approx: 1
+      work_still_required: false
+      changes_behavior: false
+      change_containment: single_module
+follow_up_drafts: []
+lessons_candidates:
+  - "Codex 事前調査は work_still_required=false を返したが、完了の定義（cases.json への allow ケース追加）が未達のため続行した。事前調査の『作業不要』判定はフック挙動だけでなく完了の定義の成果物まで見る必要がある"
+  - "create-plan 中に、ヒアドキュメントで書いたファイル自身を直後に bash で実行する形が allow になる既存の検知漏れを確認し、範囲外として別タスク起票扱いにした"
