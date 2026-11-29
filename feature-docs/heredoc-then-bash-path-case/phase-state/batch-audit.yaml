@@ -13,3 +13,14 @@ records:
     <<''EOF'' は deny）を返した。選択肢: A=no-work-required で停止、B=続行して回帰ケースを追加。Codex は B を選んだ（完了の定義にある「後続が
     bash <path> の allow ケースが cases.json に入っている」が未達のため）。採用: B。選ばなかった: A。Opus escalation:
     実行なし'
+- question_id: create-plan.out-of-scope-gap
+  packet_id: null
+  answered_at: '2026-11-29T21:10:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 範囲は変えず別タスクで起票（Codex B）
+  normalized_answer: 範囲は変えず別タスクで起票（Codex B）
+  resolution_note: 'planner の報告を受けて orchestrator が現行フックを測った結果、ヒアドキュメントで書いたファイル自身を直後に
+    bash で実行する形（cat > /tmp/a <<''EOF'' / rm -rf ... / EOF / bash /tmp/a）が allow になる既存の検知漏れを確認した。選択肢:
+    A=この feature の範囲を広げて deny ケースとフック修正を入れる、B=範囲は変えず別のセキュリティ課題として起票する。Codex は B を選んだ（追加ケースは現行フックで通り漏れは今回の変更で生じない、範囲拡大は仕様の再承認とフック修正の手戻りを生む、書き込み先と実行先の同一視を誤ると無人実行が止まる）。後続課題では同じファイルを書いて実行する形の拒否と、別スクリプトを実行する形の許可を対で検証する。採用: B。選ばなかった: A。Opus escalation: 実行なし'
