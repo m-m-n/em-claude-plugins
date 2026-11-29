@@ -1,7 +1,7 @@
 schema_version: 1
 feature: orphaned-infra-resume
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: c25788bb778b85996c85ce8577e6bdfd0ad0c901
 last_input_digest: sha256:2314d74186449914a17160069a558a9ec4ad0f5358cc804f1175faaf22a2e0b7
