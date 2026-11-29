@@ -1766,5 +1766,8 @@
   ["allow", "resolver-only-evidence(TS-8): 1 語だけの本文は resolver 形ではないので evidence にならず allow", "$(rm) -rf /home/user/valuable"],
   ["deny", "resolver-only-evidence(TS-12): which -a rm は resolver 形なので rm の evidence になり、rm 経路で deny", "$(which -a rm) -rf /home/user/valuable", {"rule": "rm-recursive"}],
   ["deny", "resolver-only-evidence(TS-13): basename が which のパス形の先頭語でも resolver 形なので rm の evidence になり deny", "$(/usr/bin/which rm) -rf /home/user/valuable", {"rule": "rm-recursive"}],
-  ["deny", "resolver-only-evidence(TS-14): command -v -- rm は resolver 形なので rm の evidence になり、rm 経路で deny", "$(command -v -- rm) -rf /home/user/valuable", {"rule": "rm-recursive"}]
+  ["deny", "resolver-only-evidence(TS-14): command -v -- rm は resolver 形なので rm の evidence になり、rm 経路で deny", "$(command -v -- rm) -rf /home/user/valuable", {"rule": "rm-recursive"}],
+  ["allow", "ヒアドキュメント + bash <path>", "cat > /tmp/a <<'EOF'\nrm -rf /home/user/x\nEOF\nbash /opt/tool.sh"],
+  ["allow", "ヒアドキュメント（相対パスへ書き込み）+ bash <path>", "cat > a.md <<'EOF'\nrm -rf /home/user/x\nEOF\nbash /opt/tool.sh"],
+  ["allow", "ヒアドキュメント + bash <path>（末尾改行）", "cat > /tmp/a <<'EOF'\nrm -rf /home/user/x\nEOF\nbash /opt/tool.sh\n"]
 ]

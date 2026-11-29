@@ -1,0 +1,108 @@
+task_id: task0001
+baseline_failures: []          # untouched worktree: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1748/1748 passed; python3 -m unittest discover -s tests -> Ran 17824 tests, OK (skipped=1)
+final_failures: []             # re-executed after the case file and this record were written: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1751/1751 passed; python3 -m unittest discover -s tests -> Ran 17825 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      detects a changed exit status or a FAIL line over every case of the
+      case file, including the new allow case for the TS-1 command; no red
+      state occurred for this change. Before any case was added, the three
+      TS commands were fed to the unchanged guard directly (Bash payload on
+      standard input) and the guard answered permissionDecision allow for
+      each, so the behaviour the criterion pins already existed (SPEC
+      assumption A-1 held; processing flow step 3, no hook change). The
+      case-shape check (one allow case, three elements, command equal to the
+      TS-1 command) is a one-off script kept outside the repository.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      rejects any FAIL line, including one for the TS-2 and TS-3 allow
+      cases; no red state occurred for this change. The unchanged guard
+      already returned allow for both commands when they were fed to it
+      directly before the cases were added.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_existing_cases_stay_in_place_and_new_ones_come_after
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_rework_cases_are_appended_after_every_earlier_entry
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_round2_deferred_cases_come_only_after_the_base_entries
+      - tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_the_entries_present_at_the_feature_base_are_unchanged
+      - tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing tests listed
+      here pin the leading entries of the case table by position and content
+      and the pre-existing commands by decision; they detect a removed,
+      edited or reordered existing case, including the deny case
+      "bash ヒアドキュメントは実行"; no red state occurred for this change
+      (the behaviour pre-existed: the unchanged guard answers deny for
+      bash fed by a heredoc). A first placement of the three entries next to
+      the existing heredoc allow group (mid-table) was tried and made five of
+      these tests fail (the three TestModuleContract tests,
+      TestNonAdjacentCloseRereading and TestAC6ExistingCasesAndDocs), so the
+      three entries were appended at the end of the table instead; the base
+      list is then an ordered prefix of the new list and the remainder is
+      exactly the three added entries (checked by a one-off script outside
+      the repository comparing the parsed list at the base revision with the
+      current one). That failing observation was of a wrong placement, not of
+      the criterion lacking its change, so it is not recorded as a red.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      requires exit status 0, no FAIL in the output and an "N/N passed" line
+      with equal numbers; no red state occurred for this change (the three
+      new cases pass against the unchanged guard). Run directly, the runner
+      printed 1748/1748 passed before the change and 1751/1751 passed after
+      it, and git diff of em-workflow/hooks/destructive-guard.py against the
+      base revision is empty, which is the FR4 outcome when the cases already
+      pass.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the set of failing test IDs of the whole discovery run
+      python3 -m unittest discover -s tests, which is not a single test the
+      project's test command can select; it was compared by running the full
+      discovery before the first edit (no failing test, 17824 tests) and
+      after the change. No red state could occur: the change adds only
+      three case-table entries that already pass.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No existing test reads the text of the three new commands (searched
+      tests/ for destructive-guard-cases.json by relative path and by
+      filename; the hits read the case table for other purposes, and the
+      machine-path checks in tests/test_destructive_guard_home_parent_ref.py
+      and tests/test_destructive_guard_mixed_rm_precedence.py are scoped to
+      those features' own cases). The criterion is checked by a one-off
+      script outside the repository: no /home/ other than /home/user, no
+      /Users/, no /root/ in the three commands. No executable check of the
+      new text existed before the cases were added, so no red state could be
+      observed.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is an invariant over the files the task changes
+      (plugin.json and marketplace.json versions must stay as at the base
+      revision); it is checked from git diff against the base revision, which
+      lists no plugin.json or marketplace.json. Searched tests/ for
+      plugin.json and marketplace.json by name: tests such as
+      tests/test_plugin_version_parity.py read both files but only compare
+      them with each other and with a fixed baseline, so they do not detect
+      "unchanged since the base revision" and are not listed. No change was
+      made to these files, so no failing state could occur.
