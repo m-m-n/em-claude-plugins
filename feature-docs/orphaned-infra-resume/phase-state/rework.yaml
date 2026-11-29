@@ -1,7 +1,7 @@
 schema_version: 1
 feature: orphaned-infra-resume
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: f727702264ec1d4df30a6aec2152cc4a299c8d0f
 last_input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
@@ -44,7 +44,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: rework-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
   base_workflow_blob: ff3046ef569a5dcf211a8c4a24dd8e0b1a309100
 stale_redispatch_count: 0

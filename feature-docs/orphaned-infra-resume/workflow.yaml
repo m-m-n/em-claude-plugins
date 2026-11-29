@@ -87,11 +87,11 @@ workflow:
   status: completed
   completed_at_commit: c34e3c7a0d3eab3f299c45564784bae38f7905c8
 - id: implement
-  status: completed
+  status: pending
   completed_at_commit: b6b40b9ee6bf1e60f48461087e48d724168213d4
   base_commit: ea03645e211788f8e9390ea96cf82cb6d6e6c573
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
   result: null
@@ -214,6 +214,51 @@ tasks:
     status: merged
     branch: em-workflow/orphaned-infra-resume/task0004
     notes: null
+  task0005:
+    title: "Batch abort classification covers every failed task, not only reconciled ones (implement-phase.md, batch-mode.md)"
+    plan: tasks/task0005.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/batch-mode.md
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_exit4_tip_argument_consistency.py
+    - tests/test_tip_capture_idiom_uniformity.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_control_char_abort_stop_reason.py
+    - tests/test_abort_terminal_commit_precedence.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    - data-persistence
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR6
+    - FR7
+    - NFR1
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - fbd52fff49fc6da2
+      review_round: 1
 review:
   status: pending
   plan:
@@ -233,11 +278,13 @@ requirements:
     tasks:
     - task0001
     - task0004
+    - task0005
     tests:
     - TS-1
     - TS-4
     - TS-5
     - TS-7
+    - TS-9
   FR2:
     title: Infra auto-resume applies to batch-originated failures
     status: ok
@@ -287,6 +334,7 @@ requirements:
     - task0001
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-1
     - TS-2
@@ -302,6 +350,7 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-1
     - TS-2
@@ -310,6 +359,7 @@ requirements:
     - TS-5
     - TS-6
     - TS-7
+    - TS-9
   NFR1:
     title: 追加しないもの
     status: ok
@@ -320,6 +370,7 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-2
     - TS-6
@@ -342,6 +393,7 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-1
     - TS-2
@@ -351,6 +403,7 @@ requirements:
     - TS-6
     - TS-7
     - TS-8
+    - TS-9
   NFR4:
     title: 既存テストの扱い
     status: ok
@@ -361,10 +414,11 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-8
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}
