@@ -115,7 +115,7 @@ workflow:
   - SC-5
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Classify the batch second-failure abort's failed_kind (implement-phase.md)
