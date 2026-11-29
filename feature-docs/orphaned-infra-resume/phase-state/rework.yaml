@@ -1,0 +1,34 @@
+schema_version: 1
+feature: orphaned-infra-resume
+phase: rework
+status: in_progress
+generation: 1
+base_revision: f727702264ec1d4df30a6aec2152cc4a299c8d0f
+last_input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:0c9f82099c3546b6b675856539d8244628b7170ce7a4442ec951e13e16577ec3
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:55eb61de4f1fb012275915f2f1aa689accca46ef30c5d6f8407f655da6cbb814
+    em-workflow/skills/plan-writing/SKILL.md: sha256:737b3e84404bb5b80210a14ea8c16fe3e9af8abc3455c6579f5bc5247db390d0
+    feature-docs/orphaned-infra-resume/IMPLEMENTATION.md: sha256:07cb4a1f2a51590324441f34cec5b73a96b8ef7a98d374d94788d2c930f843b2
+    feature-docs/orphaned-infra-resume/SPEC.md: sha256:3262d3fec839dcb03d95fd22c83ef9aed1c76699bd5bca686fd74b954bf33d80
+    feature-docs/orphaned-infra-resume/VERIFICATION.md: sha256:5cb2eec09cc5fb83e48363a95a8ceef2feb57d125ec951e772d7d8d3a9183873
+    feature-docs/orphaned-infra-resume/tasks/task0001.md: sha256:f42e7fc74f16267df02706f3fa8d1768e8ee73dc3418ceb9ccea053ae2a62f0c
+    feature-docs/orphaned-infra-resume/tasks/task0002.md: sha256:dcb3e57815c8d22ca3aacb0f3780408a3c5230ef717ff540c87a89825d3d7fe0
+    feature-docs/orphaned-infra-resume/tasks/task0003.md: sha256:672417e38592fad374e6cebb93afc9bb4cd95e9401873d9ea2233f223d5b4c72
+    feature-docs/orphaned-infra-resume/tasks/task0004.md: sha256:fc90e65bc55928a0e8b46ce932a76e6a445c9ef623c86fec2de5ed473a40cf14
+    feature-docs/orphaned-infra-resume/workflow.yaml: sha256:7733c5e6bdfcb97d6ce9495f75ffdfb54b708313eb07f537689503857d3e6630
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
