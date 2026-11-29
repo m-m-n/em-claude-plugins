@@ -42,6 +42,13 @@ Covers task0004 Acceptance Criteria
 The base-revision samples below are captured verbatim with
 `git show HEAD:<path>` before this task's edit and are never paraphrased.
 They are used only as negative proofs.
+
+orphaned-infra-resume/task0005 (review round 1 rework, finding
+`fbd52fff49fc6da2`) widens the row's classified set from "every failing
+task" to the tasks reconciled `failed` and the tasks workflow.yaml reports as
+`status: failed`: ROW_CLASSIFICATION below pins the new clause, and
+`TestRowClassifiedSetIsTheUnion` detects both members, with negative proofs
+against the verbatim task0005 base-revision row and one-member variants.
 """
 
 import re
@@ -63,13 +70,18 @@ STEP_I2C_CITATION = "`references/implement-phase.md` Step I.2.c"
 # --- AC-1 / AC-2: the row's exact wording (whitespace-normalized) ----------
 
 # The classification clause that replaces the unconditional one.
+# orphaned-infra-resume/task0005: the clause now names the tasks the abort
+# classifies as both members (each task reconciled `failed` and each task
+# workflow.yaml reports as `status: failed`) instead of "every failing task".
 ROW_CLASSIFICATION = (
     "also sets `failed_kind` — defined in `references/workflow-schema.md` — "
     "following the abort's classification in "
     "`references/implement-phase.md` Step I.2.c: to `decision` unless every "
-    "failing task's failure originates from a journal `failed` event whose "
-    "reason is `orphaned` or `stale-launched` and none carries the "
-    "write-rejection marker below; exactly that write is committed."
+    "task the abort classifies — each task reconciled `failed` and each task "
+    "that workflow.yaml reports as `status: failed` — has a failure that "
+    "originates from a journal `failed` event whose reason is `orphaned` or "
+    "`stale-launched` and none of them carries the write-rejection marker "
+    "below; exactly that write is committed."
 )
 # The unconditional clause the row must no longer carry.
 ROW_UNCONDITIONAL_CLAUSE = "to `decision`; exactly that write is committed"
@@ -295,6 +307,65 @@ BASE_STEP_NEEDS_INTERVENTION_ROW = (
 )
 
 
+# --- orphaned-infra-resume/task0005: the classified set is the union --------
+
+# The `implement.failed-task` row at task0005's base revision (the text
+# task0004 left), captured verbatim from the file by script, never
+# paraphrased. It is used only as a negative sample for the union matcher.
+TASK0005_BASE_ROW = (
+    '| `implement.failed-task` — Step I.2.c task failure after the '
+    'parent-side-adoption protocol is exhausted '
+    '(`references/implement-phase.md` Step I.2.c: retry / '
+    'route-back-to-planning / abort via AskUserQuestion) | Auto-select '
+    '**retry** once per task (kept worktree, I.2.a resume guard). A '
+    'second failure on the SAME task → **abort phase**: the `implement` '
+    "step's `status` is written to `failed`, and that same write also "
+    'sets `failed_kind` — defined in `references/workflow-schema.md` — '
+    "following the abort's classification in "
+    '`references/implement-phase.md` Step I.2.c: to `decision` unless '
+    "every failing task's failure originates from a journal `failed` "
+    'event whose reason is `orphaned` or `stale-launched` and none '
+    'carries the write-rejection marker below; exactly that write is '
+    "committed. The develop skill's automatic resume "
+    '(`skills/develop/SKILL.md`) may then resume the run below its cap '
+    'instead of stopping. After such a resume, each failed task whose '
+    'failure originates from such an event gets its automatic retry '
+    'once more (`references/implement-phase.md` Step I.2.c). '
+    'Route-back-to-planning is never taken automatically. A failed task '
+    'whose `tasks.{T}.notes` begins with the write-rejection marker '
+    '(`report-name-write-rejected:`) consumes no automatic retry: when '
+    'no retry remains to dispatch and nothing is in flight, the same '
+    'abort phase runs, with `failed_kind` valued `decision`, and the '
+    'stop report carries the target path, the rejection text and the '
+    'resume condition — complete the final-path correction by '
+    're-running develop naming the feature. Every failure without the '
+    'marker is handled as above. Full detail: '
+    '`references/implement-phase.md` Step I.2.c |'
+)
+ROW_CLAUSE_START = (
+    "following the abort's classification in "
+    "`references/implement-phase.md` Step I.2.c"
+)
+ROW_CLAUSE_END = "exactly that write is committed"
+ROW_RECONCILED_MEMBER = "reconciled `failed`"
+ROW_WORKFLOW_YAML_MEMBER = "workflow.yaml reports as `status: failed`"
+ROW_CLAUSE_KEPT_NAMES = ("`orphaned`", "`stale-launched`", "write-rejection marker")
+ROW_OLD_SCOPE = "every failing task's failure"
+# The words the task0005 edit replaces, and the words that replace them.
+ROW_OLD_REGION = (
+    "unless every failing task's failure originates from a journal `failed` "
+    "event whose reason is `orphaned` or `stale-launched` and none carries "
+    "the write-rejection marker below"
+)
+ROW_NEW_REGION = (
+    "unless every task the abort classifies — each task reconciled `failed` "
+    "and each task that workflow.yaml reports as `status: failed` — has a "
+    "failure that originates from a journal `failed` event whose reason is "
+    "`orphaned` or `stale-launched` and none of them carries the "
+    "write-rejection marker below"
+)
+
+
 # --- helpers ---------------------------------------------------------------
 
 
@@ -410,6 +481,35 @@ def _row_classification_problems(row):
     for kept in ("to `decision`", "also sets `failed_kind`", SCHEMA_CITATION):
         if kept not in flat:
             problems.append("the row lost %r" % kept)
+    if "`infra`" in flat:
+        problems.append("the row names a backticked `infra`")
+    return problems
+
+
+def _row_union_problems(row):
+    """task0005: problems with the row's classified set. [] means the
+    classification clause (between the Step I.2.c citation and "exactly that
+    write is committed") names both members, still names the two reasons and
+    the write-rejection marker, and the row no longer says "every failing
+    task's failure"."""
+    flat = _norm(row)
+    if not flat:
+        return ["no implement.failed-task row"]
+    start = flat.find(ROW_CLAUSE_START)
+    end = flat.find(ROW_CLAUSE_END, start) if start != -1 else -1
+    if start == -1 or end == -1:
+        return ["the row lacks the classification clause anchors"]
+    clause = flat[start:end]
+    problems = []
+    if ROW_RECONCILED_MEMBER not in clause:
+        problems.append("the classification clause lacks the reconciled member")
+    if ROW_WORKFLOW_YAML_MEMBER not in clause:
+        problems.append("the classification clause lacks the workflow.yaml member")
+    for name in ROW_CLAUSE_KEPT_NAMES:
+        if name not in clause:
+            problems.append("the classification clause lost %r" % name)
+    if ROW_OLD_SCOPE in flat:
+        problems.append("the row still says %r" % ROW_OLD_SCOPE)
     if "`infra`" in flat:
         problems.append("the row names a backticked `infra`")
     return problems
@@ -534,7 +634,11 @@ def _restatement_problems(text):
 
 
 def _live_row_problems(row):
-    return _row_classification_problems(row) + _row_resume_problems(row)
+    return (
+        _row_classification_problems(row)
+        + _row_resume_problems(row)
+        + _row_union_problems(row)
+    )
 
 
 def _live_paragraph_problems(paragraph, base_paragraph):
@@ -1020,6 +1124,157 @@ class TestWholeLiveTextIsSound(_DocTestCase):
             _live_paragraph_problems(BASE_PRECEDENCE_PARAGRAPH, BASE_PRECEDENCE_PARAGRAPH),
             [],
         )
+
+
+# --- orphaned-infra-resume/task0005: the classified set is the union --------
+
+
+class TestRowClassifiedSetIsTheUnion(_DocTestCase):
+    """task0005 AC-3, AC-4, AC-5: the row's classification clause names the
+    tasks reconciled `failed` and the tasks workflow.yaml reports as
+    `status: failed`, and nothing else of the row moved."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.t5_base = _norm(TASK0005_BASE_ROW)
+
+    # AC-3
+
+    def test_task0005_ac3_the_live_row_names_both_members_in_its_clause(self):
+        self.assertEqual(_row_union_problems(self.row), [])
+
+    def test_task0005_ac3_both_members_stand_between_the_citation_and_the_commit(
+        self,
+    ):
+        flat = _norm(self.row)
+        start = flat.index(ROW_CLAUSE_START)
+        end = flat.index(ROW_CLAUSE_END, start)
+        clause = flat[start:end]
+        self.assertIn(ROW_RECONCILED_MEMBER, clause)
+        self.assertIn(ROW_WORKFLOW_YAML_MEMBER, clause)
+
+    def test_task0005_ac3_the_row_no_longer_says_every_failing_task(self):
+        self.assertNotIn(ROW_OLD_SCOPE, _norm(self.row))
+
+    def test_task0005_ac3_the_row_keeps_the_reasons_and_the_marker_in_the_clause(
+        self,
+    ):
+        flat = _norm(self.row)
+        clause = flat[
+            flat.index(ROW_CLAUSE_START) : flat.index(ROW_CLAUSE_END)
+        ]
+        for name in ROW_CLAUSE_KEPT_NAMES:
+            with self.subTest(name=name):
+                self.assertIn(name, clause)
+
+    def test_task0005_ac3_the_row_has_no_backticked_infra(self):
+        self.assertNotIn("`infra`", self.row)
+
+    # AC-4
+
+    def test_task0005_ac4_outside_the_clause_the_row_is_unchanged(self):
+        live = _norm(self.row)
+        reverted = live.replace(ROW_NEW_REGION, ROW_OLD_REGION, 1)
+        self.assertNotEqual(reverted, live)
+        self.assertEqual(reverted, self.t5_base)
+
+    def test_task0005_ac4_the_row_stays_one_line_and_keeps_its_anchors(self):
+        self.assertNotIn("\n", self.row)
+        self.assertEqual(_row_resume_problems(self.row), [])
+        self.assertEqual(_restatement_problems(self.batch_mode), [])
+
+    # AC-5: negative proofs against the verbatim base revision and variants
+
+    def test_task0005_ac5_negative_proof_the_base_revision_row_is_flagged(self):
+        problems = _row_union_problems(TASK0005_BASE_ROW)
+        self.assertIn("the classification clause lacks the reconciled member", problems)
+        self.assertIn(
+            "the classification clause lacks the workflow.yaml member", problems
+        )
+        self.assertIn("the row still says %r" % ROW_OLD_SCOPE, problems)
+
+    def test_task0005_ac5_negative_proof_a_row_without_the_workflow_yaml_member_is_flagged(
+        self,
+    ):
+        forged = _norm(self.row).replace(
+            " and each task that workflow.yaml reports as `status: failed`", "", 1
+        )
+        self.assertNotEqual(forged, _norm(self.row))
+        problems = _row_union_problems(forged)
+        self.assertEqual(
+            problems, ["the classification clause lacks the workflow.yaml member"]
+        )
+
+    def test_task0005_ac5_negative_proof_a_row_without_the_reconciled_member_is_flagged(
+        self,
+    ):
+        forged = _norm(self.row).replace(
+            "each task reconciled `failed` and ", "", 1
+        )
+        self.assertNotEqual(forged, _norm(self.row))
+        problems = _row_union_problems(forged)
+        self.assertEqual(
+            problems, ["the classification clause lacks the reconciled member"]
+        )
+
+    def test_task0005_ac5_negative_proof_a_row_with_the_old_scope_is_flagged(self):
+        forged = _norm(self.row).replace(ROW_NEW_REGION, ROW_OLD_REGION, 1)
+        self.assertNotEqual(forged, _norm(self.row))
+        problems = _row_union_problems(forged)
+        self.assertIn("the row still says %r" % ROW_OLD_SCOPE, problems)
+        self.assertIn("the classification clause lacks the reconciled member", problems)
+
+    def test_task0005_ac5_negative_proof_a_row_that_lost_a_reason_or_the_marker_is_flagged(
+        self,
+    ):
+        for name in ROW_CLAUSE_KEPT_NAMES:
+            with self.subTest(name=name):
+                forged = _norm(self.row).replace(name, "x", 1)
+                self.assertNotEqual(forged, _norm(self.row))
+                self.assertIn(
+                    "the classification clause lost %r" % name,
+                    _row_union_problems(forged),
+                )
+
+    def test_task0005_ac5_negative_proof_a_row_with_a_backticked_infra_is_flagged(
+        self,
+    ):
+        forged = self.row.replace("to `decision` unless", "to `infra` or `decision` unless", 1)
+        self.assertNotEqual(forged, self.row)
+        self.assertIn(
+            "the row names a backticked `infra`", _row_union_problems(forged)
+        )
+
+    def test_task0005_ac5_negative_proof_a_row_without_the_clause_anchors_is_flagged(
+        self,
+    ):
+        forged = _norm(self.row).replace(ROW_CLAUSE_END, "that write is committed", 1)
+        self.assertNotEqual(forged, _norm(self.row))
+        self.assertEqual(
+            _row_union_problems(forged),
+            ["the row lacks the classification clause anchors"],
+        )
+
+    def test_task0005_ac5_negative_proof_an_empty_row_is_flagged(self):
+        self.assertEqual(_row_union_problems(""), ["no implement.failed-task row"])
+
+    # AC-5: non-vacuity
+
+    def test_task0005_ac5_non_vacuity_the_base_sample_is_the_old_row(self):
+        self.assertTrue(TASK0005_BASE_ROW.startswith(ROW_ANCHOR))
+        self.assertTrue(TASK0005_BASE_ROW.endswith("|"))
+        self.assertNotIn("\n", TASK0005_BASE_ROW)
+        self.assertIn(ROW_OLD_REGION, self.t5_base)
+        self.assertNotIn(ROW_RECONCILED_MEMBER, self.t5_base)
+        self.assertNotIn(ROW_WORKFLOW_YAML_MEMBER, self.t5_base)
+
+    def test_task0005_ac5_non_vacuity_the_live_clause_slice_is_not_empty(self):
+        flat = _norm(self.row)
+        start = flat.index(ROW_CLAUSE_START)
+        end = flat.index(ROW_CLAUSE_END, start)
+        self.assertGreater(end - start, 200)
+        self.assertIn(ROW_NEW_REGION, flat)
 
 
 if __name__ == "__main__":

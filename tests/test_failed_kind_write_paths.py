@@ -117,10 +117,14 @@ ABORT_OTHERWISE_DECISION_PHRASE = "`decision` otherwise"
 # three phrases below pin the new wording of the same three clauses (the
 # kind classification's scope, its external-cause condition naming both
 # reasons, and the stop's cited precedence).
+# orphaned-infra-resume/task0005: the scope clause now names the union of the
+# tasks reconciled `failed` and the tasks workflow.yaml reports as
+# `status: failed`, so the pinned scope phrase moved with it.
 BATCH_CLASSIFICATION_SCOPE_PHRASE = (
     "together with `failed_kind`\nfollowing the abort-phase option's rule "
-    "above, applied to every task\nwhose reconciled state is `failed` when "
-    "the abort runs"
+    "above, applied to the union of\nevery task whose Step I.2.b step 1 "
+    "reconciled state is `failed` and\nevery task that workflow.yaml reports "
+    "as `status: failed`, at the moment\nthe abort runs"
 )
 BATCH_ORPHANED_CONDITION_PHRASE = (
     "originates from a journal `failed` event whose reason is `orphaned` or\n"

@@ -1437,12 +1437,16 @@ after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a
 resume guard). A task that fails a second time → **abort phase**: refresh
 the integration worktree, capture the tip, then set and commit the
 `implement` step's `status` to `failed`, together with `failed_kind`
-following the abort-phase option's rule above, applied to every task
-whose reconciled state is `failed` when the abort runs — via
-`commit-docs.sh` (no `create-plan` `needs_update`, no task status or
-notes write set, no worktree or branch cleanup — the terminal status
-write and its own commit are the ONLY side effect), then report and
-stop. The value is `infra` only when each such task's failure
+following the abort-phase option's rule above, applied to the union of
+every task whose Step I.2.b step 1 reconciled state is `failed` and
+every task that workflow.yaml reports as `status: failed`, at the moment
+the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,
+no task status or notes write set, no worktree or branch cleanup — the
+terminal status write and its own commit are the ONLY side effect), then
+report and stop. The two members can diverge — Step I.2.b step 3 owns
+workflow.yaml's own `failed` write, cited here not restated — as the
+route-back write set above already uses the same union. The value is
+`infra` only when each such task's failure
 originates from a journal `failed` event whose reason is `orphaned` or
 `stale-launched` and no such task's `notes` begins with
 `report-name-write-rejected:`. Every other case writes `decision`: at

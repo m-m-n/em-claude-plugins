@@ -42,6 +42,14 @@ regions this task owns (the Step I.2.c `Batch mode` paragraph and the Branch
 this feature leaves byte-identical (the interactive abort-phase option, the
 menu introduction). It pins nothing after the Same-cause label, which
 another task owns.
+
+orphaned-infra-resume/task0005 (review round 1 rework, finding
+`fbd52fff49fc6da2`) widens the classified set of the `Batch mode`
+paragraph from the tasks reconciled `failed` to the union of those tasks and
+the tasks workflow.yaml reports as `status: failed`: BATCH_SCOPE_PHRASE below
+pins the new scope clause, and `TestBatchParagraphClassifiedSetIsTheUnion`
+detects the union and the divergence sentence, with negative proofs against
+the verbatim task0005 base-revision paragraph and one-member variants.
 """
 
 import ast
@@ -169,10 +177,14 @@ KEPT_EXCEPTION_DETAIL_TAIL = PRE_CHANGE_EXCEPTION_BULLET[
 
 # --- AC-1: the classification (whitespace-normalized exact wording). ---
 
+# orphaned-infra-resume/task0005: the scope clause now names the union of the
+# reconciled `failed` tasks and the tasks workflow.yaml reports as
+# `status: failed`, so the pinned phrase moved with it.
 BATCH_SCOPE_PHRASE = (
     "together with `failed_kind` following the abort-phase option's rule "
-    "above, applied to every task whose reconciled state is `failed` when "
-    "the abort runs"
+    "above, applied to the union of every task whose Step I.2.b step 1 "
+    "reconciled state is `failed` and every task that workflow.yaml reports "
+    "as `status: failed`, at the moment the abort runs"
 )
 BATCH_INFRA_CONDITION_PHRASE = (
     "The value is `infra` only when each such task's failure originates "
@@ -197,6 +209,72 @@ BATCH_REMOVED_PHRASES = (
     "whose reason is `orphaned`,",
     "overriding the abort-phase option's rule above for this entrance",
     "unaffected by this override",
+)
+
+# --- orphaned-infra-resume/task0005: the classified set is the union. ---
+
+# The Step I.2.c `Batch mode` paragraph at task0005's base revision (the text
+# task0001 left), captured verbatim from the file by script, never
+# paraphrased. It is used only as a negative sample for the union matchers.
+TASK0005_BASE_BATCH_PARAGRAPH = (
+    "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
+    '`implement.failed-task`): no AskUserQuestion —\n'
+    'after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n'
+    'resume guard). A task that fails a second time → **abort phase**: refresh\n'
+    'the integration worktree, capture the tip, then set and commit the\n'
+    "`implement` step's `status` to `failed`, together with `failed_kind`\n"
+    "following the abort-phase option's rule above, applied to every task\n"
+    'whose reconciled state is `failed` when the abort runs — via\n'
+    '`commit-docs.sh` (no `create-plan` `needs_update`, no task status or\n'
+    'notes write set, no worktree or branch cleanup — the terminal status\n'
+    'write and its own commit are the ONLY side effect), then report and\n'
+    "stop. The value is `infra` only when each such task's failure\n"
+    'originates from a journal `failed` event whose reason is `orphaned` or\n'
+    "`stale-launched` and no such task's `notes` begins with\n"
+    '`report-name-write-rejected:`. Every other case writes `decision`: at\n'
+    'least one such task with another reason, a last event other than\n'
+    '`failed`, or no journal event, or with `notes` beginning with\n'
+    '`report-name-write-rejected:`. No other signal is read. A `decision`\n'
+    "value returns control via develop's stop condition 3, firing on the\n"
+    "next Step B iteration reading `implement: failed`; the run's stop is\n"
+    'bound as before, since `references/batch-terminal-line.md` already gives\n'
+    '`implement-second-failure` precedence over `stop-condition-3`. An\n'
+    "`infra` value is handled at that same iteration by the develop skill's\n"
+    'automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n'
+    'which resumes the phase below its cap and stops at the cap. The external\n'
+    'service cuts a follow-up task only when the run stops.\n'
+    'Route-back-to-planning is never\n'
+    'taken automatically. Track the retry-consumed state per task in\n'
+    '`tasks.{T}.notes`.\n'
+    '\n'
+)
+
+UNION_RECONCILED_MEMBER_PHRASE = (
+    "every task whose Step I.2.b step 1 reconciled state is `failed`"
+)
+UNION_WORKFLOW_YAML_MEMBER_PHRASE = (
+    "every task that workflow.yaml reports as `status: failed`"
+)
+UNION_PHRASE = (
+    "the union of every task whose Step I.2.b step 1 reconciled state is "
+    "`failed` and every task that workflow.yaml reports as `status: failed`"
+)
+OLD_SCOPE_CLAUSE = (
+    "applied to every task whose reconciled state is `failed` when the "
+    "abort runs"
+)
+NEW_SCOPE_CLAUSE = (
+    "applied to the union of every task whose Step I.2.b step 1 reconciled "
+    "state is `failed` and every task that workflow.yaml reports as "
+    "`status: failed`, at the moment the abort runs"
+)
+DIVERGENCE_OPENING = "The two members can diverge"
+DIVERGENCE_STEP_CITATION = "Step I.2.b step 3"
+DIVERGENCE_OWNER_PHRASE = "owns workflow.yaml's own `failed` write"
+DIVERGENCE_SENTENCE = (
+    "The two members can diverge — Step I.2.b step 3 owns workflow.yaml's "
+    "own `failed` write, cited here not restated — as the route-back write "
+    "set above already uses the same union."
 )
 
 # --- AC-2: the decision side. ---
@@ -429,6 +507,52 @@ def _raw_layout_problems(raw_paragraph, following_text):
         problems.append("more than one trailing blank line")
     if not following_text.startswith(SAME_CAUSE_LABEL):
         problems.append("Same-cause label does not follow")
+    return problems
+
+
+def _union_scope_problems(paragraph):
+    """task0005: problems with the classified-set clause of the whitespace-
+    normalized `Batch mode` paragraph. [] means the clause names the union of
+    both members and no longer carries the reconciled-only scope."""
+    problems = []
+    if UNION_PHRASE not in paragraph:
+        problems.append("the paragraph lacks the union of both members")
+    if UNION_RECONCILED_MEMBER_PHRASE not in paragraph:
+        problems.append("the paragraph lacks the reconciled member")
+    if UNION_WORKFLOW_YAML_MEMBER_PHRASE not in paragraph:
+        problems.append("the paragraph lacks the workflow.yaml member")
+    if OLD_SCOPE_CLAUSE in paragraph:
+        problems.append("the paragraph still has the reconciled-only scope clause")
+    return problems
+
+
+def _divergence_sentence(paragraph):
+    """The sentence of the whitespace-normalized paragraph that opens with the
+    divergence wording, up to its closing full stop; "" when absent."""
+    start = paragraph.find(DIVERGENCE_OPENING)
+    if start == -1:
+        return ""
+    end = paragraph.find(". ", start)
+    return paragraph[start:] if end == -1 else paragraph[start : end + 1]
+
+
+def _divergence_problems(paragraph):
+    """task0005: problems with the divergence sentence of the whitespace-
+    normalized paragraph. [] means one sentence says the two members can
+    diverge, cites Step I.2.b step 3 as the owner of workflow.yaml's own
+    `failed` write, and stands before the infra condition sentence (so "each
+    such task" there refers to the union)."""
+    sentence = _divergence_sentence(paragraph)
+    if not sentence:
+        return ["the paragraph has no divergence sentence"]
+    problems = []
+    if DIVERGENCE_STEP_CITATION not in sentence:
+        problems.append("the divergence sentence does not cite Step I.2.b step 3")
+    if DIVERGENCE_OWNER_PHRASE not in sentence:
+        problems.append("the divergence sentence does not name the owner write")
+    infra_at = paragraph.find(BATCH_INFRA_CONDITION_PHRASE)
+    if infra_at == -1 or paragraph.find(sentence) > infra_at:
+        problems.append("the divergence sentence does not stand before the infra condition")
     return problems
 
 
@@ -811,6 +935,190 @@ class TestInteractiveOptionIsByteIdentical(LiveDocumentTestCase):
         live = _normalize_ws(_interactive_abort_bullet(self.text))
         self.assertNotIn(BATCH_SCOPE_PHRASE, live)
         self.assertNotIn("every task whose reconciled state", live)
+
+
+# --- orphaned-infra-resume/task0005: the classified set is the union --------
+
+
+class TestBatchParagraphClassifiedSetIsTheUnion(LiveDocumentTestCase):
+    """task0005 AC-1, AC-2, AC-4, AC-5: the Step I.2.c `Batch mode`
+    paragraph applies the abort-phase option's rule to the union of the
+    reconciled `failed` tasks and the tasks workflow.yaml reports as
+    `status: failed`, says the two members can diverge, and keeps everything
+    else of the paragraph."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.t5_base = _normalize_ws(TASK0005_BASE_BATCH_PARAGRAPH)
+
+    # AC-1
+
+    def test_task0005_ac1_live_paragraph_names_the_union_of_both_members(self):
+        self.assertEqual(_union_scope_problems(self.batch), [])
+        self.assertIn(UNION_PHRASE, self.batch)
+
+    def test_task0005_ac1_live_paragraph_carries_the_new_scope_clause(self):
+        self.assertIn(NEW_SCOPE_CLAUSE, self.batch)
+
+    def test_task0005_ac1_old_scope_clause_is_gone(self):
+        self.assertNotIn(OLD_SCOPE_CLAUSE, self.batch)
+
+    # AC-2
+
+    def test_task0005_ac2_live_paragraph_says_the_two_members_can_diverge(self):
+        self.assertEqual(_divergence_problems(self.batch), [])
+        self.assertIn(DIVERGENCE_SENTENCE, self.batch)
+
+    def test_task0005_ac2_divergence_sentence_cites_step_i2b_step_3(self):
+        self.assertIn(DIVERGENCE_STEP_CITATION, _divergence_sentence(self.batch))
+
+    def test_task0005_ac2_infra_condition_and_decision_side_survive(self):
+        for phrase in (
+            BATCH_INFRA_CONDITION_PHRASE,
+            BATCH_MARKER_EXCLUSION_PHRASE,
+            BATCH_DECISION_OTHERWISE_PHRASE,
+            BATCH_DECISION_CASES_PHRASE,
+            BATCH_NO_OTHER_SIGNAL_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.batch)
+
+    def test_task0005_ac2_paragraph_names_no_exit_or_rate_limit_signal(self):
+        self.assertEqual(_present(self.batch, BATCH_NAMED_SIGNAL_WORDS), [])
+
+    # AC-4
+
+    def test_task0005_ac4_outside_the_edit_regions_the_paragraph_is_unchanged(
+        self,
+    ):
+        reverted = self.batch.replace(NEW_SCOPE_CLAUSE, OLD_SCOPE_CLAUSE, 1).replace(
+            " " + DIVERGENCE_SENTENCE, "", 1
+        )
+        self.assertNotEqual(reverted, self.batch)
+        self.assertEqual(reverted, self.t5_base)
+
+    def test_task0005_ac4_edited_paragraph_adds_no_gate_id_or_workflow_key(self):
+        self.assertEqual(_present(self.batch_raw, NEW_KEY_AND_ID_LITERALS), [])
+        self.assertEqual(_present(self.batch_raw, REASON_CODE_LITERALS), [])
+
+    def test_task0005_ac4_paragraph_has_no_backticked_value_pair(self):
+        self.assertFalse(_restates_definition(self.batch_raw))
+
+    # AC-5: negative proofs against the verbatim base revision and variants
+
+    def test_task0005_ac5_negative_proof_base_revision_paragraph_fails_the_union_matcher(
+        self,
+    ):
+        self.assertEqual(
+            _union_scope_problems(self.t5_base),
+            [
+                "the paragraph lacks the union of both members",
+                "the paragraph lacks the reconciled member",
+                "the paragraph lacks the workflow.yaml member",
+                "the paragraph still has the reconciled-only scope clause",
+            ],
+        )
+
+    def test_task0005_ac5_negative_proof_variant_without_the_workflow_yaml_member_fails(
+        self,
+    ):
+        variant = self.batch.replace(" and " + UNION_WORKFLOW_YAML_MEMBER_PHRASE, "")
+        self.assertNotEqual(variant, self.batch)
+        problems = _union_scope_problems(variant)
+        self.assertIn("the paragraph lacks the union of both members", problems)
+        self.assertIn("the paragraph lacks the workflow.yaml member", problems)
+        self.assertNotIn("the paragraph lacks the reconciled member", problems)
+
+    def test_task0005_ac5_negative_proof_variant_without_the_reconciled_member_fails(
+        self,
+    ):
+        variant = self.batch.replace(UNION_RECONCILED_MEMBER_PHRASE + " and ", "")
+        self.assertNotEqual(variant, self.batch)
+        problems = _union_scope_problems(variant)
+        self.assertIn("the paragraph lacks the union of both members", problems)
+        self.assertIn("the paragraph lacks the reconciled member", problems)
+        self.assertNotIn("the paragraph lacks the workflow.yaml member", problems)
+
+    def test_task0005_ac5_negative_proof_variant_with_the_old_scope_clause_fails(
+        self,
+    ):
+        variant = self.batch.replace(NEW_SCOPE_CLAUSE, OLD_SCOPE_CLAUSE, 1)
+        self.assertNotEqual(variant, self.batch)
+        self.assertIn(
+            "the paragraph still has the reconciled-only scope clause",
+            _union_scope_problems(variant),
+        )
+
+    def test_task0005_ac5_negative_proof_base_revision_paragraph_fails_the_divergence_matcher(
+        self,
+    ):
+        self.assertEqual(
+            _divergence_problems(self.t5_base),
+            ["the paragraph has no divergence sentence"],
+        )
+
+    def test_task0005_ac5_negative_proof_variant_without_the_divergence_sentence_fails(
+        self,
+    ):
+        variant = self.batch.replace(" " + DIVERGENCE_SENTENCE, "", 1)
+        self.assertNotEqual(variant, self.batch)
+        self.assertEqual(
+            _divergence_problems(variant),
+            ["the paragraph has no divergence sentence"],
+        )
+
+    def test_task0005_ac5_negative_proof_variant_without_the_step_citation_fails(
+        self,
+    ):
+        variant = self.batch.replace(DIVERGENCE_STEP_CITATION, "Step I.2.b", 1)
+        self.assertNotEqual(variant, self.batch)
+        self.assertIn(
+            "the divergence sentence does not cite Step I.2.b step 3",
+            _divergence_problems(variant),
+        )
+
+    def test_task0005_ac5_negative_proof_variant_with_the_sentence_after_the_infra_condition_fails(
+        self,
+    ):
+        moved = self.batch.replace(" " + DIVERGENCE_SENTENCE, "", 1).replace(
+            BATCH_NO_OTHER_SIGNAL_PHRASE,
+            BATCH_NO_OTHER_SIGNAL_PHRASE + " " + DIVERGENCE_SENTENCE,
+            1,
+        )
+        self.assertNotEqual(moved, self.batch)
+        self.assertIn(
+            "the divergence sentence does not stand before the infra condition",
+            _divergence_problems(moved),
+        )
+
+    # AC-5: non-vacuity
+
+    def test_task0005_ac5_non_vacuity_base_sample_is_the_old_paragraph(self):
+        self.assertTrue(TASK0005_BASE_BATCH_PARAGRAPH.startswith(BATCH_PARAGRAPH_MARKER))
+        self.assertTrue(TASK0005_BASE_BATCH_PARAGRAPH.endswith("`tasks.{T}.notes`.\n\n"))
+        self.assertGreater(len(TASK0005_BASE_BATCH_PARAGRAPH), 1000)
+        self.assertIn(OLD_SCOPE_CLAUSE, self.t5_base)
+        self.assertNotIn(UNION_PHRASE, self.t5_base)
+        self.assertNotIn(DIVERGENCE_OPENING, self.t5_base)
+
+    def test_task0005_ac5_non_vacuity_anchors_exist_in_the_live_paragraph(self):
+        self.assertGreater(len(self.batch), 1000)
+        for anchor in (
+            UNION_PHRASE,
+            NEW_SCOPE_CLAUSE,
+            DIVERGENCE_OPENING,
+            DIVERGENCE_STEP_CITATION,
+            BATCH_INFRA_CONDITION_PHRASE,
+        ):
+            with self.subTest(anchor=anchor):
+                self.assertIn(anchor, self.batch)
+
+    def test_task0005_ac5_non_vacuity_matchers_flag_empty_text(self):
+        self.assertEqual(len(_union_scope_problems("")), 3)
+        self.assertEqual(
+            _divergence_problems(""), ["the paragraph has no divergence sentence"]
+        )
 
 
 # --- AC-6 (FR7, NFR3): non-vacuity and the standard-library-only guard ------
