@@ -1,7 +1,7 @@
 schema_version: 1
 feature: heredoc-then-bash-path-case
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: a18591515a7df3b68946b9d657305a48752298f7
 last_input_digest: sha256:908d2b3af8fb9c7bf2e81087924e8c3c531a0a121dbe5a344ed31680ea387998
