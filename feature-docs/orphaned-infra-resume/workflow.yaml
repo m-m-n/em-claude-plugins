@@ -91,7 +91,7 @@ workflow:
   completed_at_commit: b6b40b9ee6bf1e60f48461087e48d724168213d4
   base_commit: ea03645e211788f8e9390ea96cf82cb6d6e6c573
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -216,6 +216,10 @@ tasks:
     notes: null
 review:
   status: pending
+  plan:
+    floor: [comprehensive, security, performance, architecture, spec]
+    discretionary: []
+    cross_validation: true
   rounds_completed: 0
   residual_critical_high: 0
   needs_rework: false
