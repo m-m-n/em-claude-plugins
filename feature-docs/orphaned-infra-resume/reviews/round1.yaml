@@ -1,0 +1,347 @@
+round: 1
+executed_at: '2026-11-29T23:58:57+09:00'
+scope:
+  review_mode: diff
+  base_commit: ea03645e211788f8e9390ea96cf82cb6d6e6c573
+  head_commit: c9de2da32d337fc8b06775317284dc37d01211f9
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/orphaned-infra-resume/task0001.tests.yaml
+  - test-docs/orphaned-infra-resume/task0002.tests.yaml
+  - test-docs/orphaned-infra-resume/task0003.tests.yaml
+  - test-docs/orphaned-infra-resume/task0004.tests.yaml
+  - tests/test_abort_terminal_commit_precedence.py
+  - tests/test_abort_terminal_write_resume.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_failed_kind_write_paths.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_orphaned_infra_resume_skill_block.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_write_rejection_parent_docs.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: fbd52fff49fc6da2
+  severity: high
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1440
+  title: batch の中断分類が workflow.yaml にだけ failed と記録されたタスクを対象にしない
+  description: I.2.c の batch 段落（1440–1451 行）は分類対象を『中断時に reconciled state が failed のタスク』に限る。reconciled
+    state が failed になるのはジャーナルの最終イベントが failed のとき（と merged の ancestor-check 失敗）だけなので、同じ段落が decision の例に挙げる『ジャーナルイベントがない』タスクは定義上この集合に入らず、死文になっている。I.2.b
+    手順 3 は報告が failed / 不正なタスクも workflow.yaml の status を failed にし、同じ I.2.c の計画差し戻し（1309–1335 行）は『2 つの集合はずれうる』と明記して和集合を使っている。THREAT-MODEL.md
+    の TM-1 も『no journal event, or a malformed report』を decision と列挙している。変更前は batch の中断が無条件に decision を書いていたため、この差は停止に影響しなかった。今回
+    infra が無人の自動再開につながるようになったので、workflow.yaml 側だけに失敗が残っていても infra を書いて再開しうる。起動ガードは許可したすべての起動で launched
+    を記録するため、『ジャーナル無しで報告を返す』状態そのものは狭い。それでも fail-closed の規則（AC4、TM-1）として、文書が自分自身と矛盾している。
+  suggestion: '分類対象を計画差し戻しと同じ和集合（I.2.b 手順 1 の reconciled state が failed のタスクと、workflow.yaml が status:
+    failed と報告するタスク）にする。そのうち 1 件でも外部要因を裏付けるジャーナルの failed イベントが無いか、notes がマーカーで始まる場合は decision にする。batch-mode.md
+    の表の行、THREAT-MODEL.md の TM-1、この段落を固定しているテスト（NFR4 に従いその場で更新）もそろえる。和集合の片側だけに失敗があるケースを abort classification
+    のテストに足す。'
+  reproduction: 規則を静的に確認できる。自動再開回数が上限未満で、再試行済みのタスクAの最終イベントを `failed`、理由を `orphaned` とする。タスクBにはジャーナルイベントがなく、完了報告として必須項目のない
+    `{}` が返ったとする。744～749行ではBが `unlaunched`、1040～1047行ではBの保存状態が `failed` になる。Aの2回目の失敗で中断すると、1440～1451行の分類対象にはAだけが入り、結果は
+    `infra` になる。develop の手順5～6は回数を増やして実装を再開する。TM-1 が求める結果は `decision` による停止となる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'auto-fix loop 1: editor skipped (fix needs coordinated multi-file edits); residual
+    high routed to batch auto-rework'
+- stable_id: b4f7aed6e6707ac7
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1446
+  title: 外部要因の判定に、記録元を確かめないジャーナルの failed イベントを使っている
+  description: 分類はジャーナル最終イベントの reason だけで infra を決め（SPEC A6）、イベントの記録元を確かめない。THREAT-MODEL.md の Rationale
+    自身が、ジャーナルの failed イベントを実装側が影響しうる入力として挙げている。それでも TM-1 の緩和策はその reason を読むことだけで、実装側が残した orphaned と親の回収処理が残した
+    orphaned を区別しない。変更前は batch の中断が無条件に decision だったため、この入力が無人の再開を左右することはなかった。被害は cap（TM-2）までの再開回数に限られる。実装エージェントがジャーナルへ直接追記できるかは、読み取りの予算内で確かめていない（unverifiable）。
+  suggestion: SPEC A6 の範囲で受け入れる残存リスクとして THREAT-MODEL.md に明記する。あるいは、親の回収処理（journal-append-failed.py 経由）が書いたイベントだけを外部要因の根拠にする手段を、後続タスクで検討する。
+  reproduction: '判定用の入力を、再試行済みの `task0001`、上限未満の再開回数、実装側由来の最終イベント `failed / orphaned` とする。親による復旧判定が一度もなくても、I.2.c
+    は `failed_kind: infra` を選び、Step B は同じタスクの再実行を許可する'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: d3ff17c13adad131
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1492
+  title: 再試行の消費記録と起動を永続化する順序が定まらず、中断すると同じ回の再試行が重なる
+  description: 新しい規則は、再試行時に読んだ実行済み回数を notes の消費記録に書くよう求める。しかし、その記録を起動の前後どちらで、どのコミットで永続化するかを定めていない。I.2.a
+    の起動コミットが書くのは status と branch だけで、launched はガードがジャーナルに先に記録する。自動再開後（回数 1）の再試行が launched まで進み、記録が回数 0
+    のまま中断したとする。次の実行はその起動を orphaned として回収し、0 を過去の回と読んで、同じ回にもう一度再試行する。Bound の箇条の『各回 1 回まで』（TM-2）は、この経路では成り立たない。同じ窓は変更前の回数
+    0 の再試行にもあった。1 回重複させるには親セッションの中断が要るため、影響は限られる。
+  suggestion: '消費記録を書く時点を I.2.a の起動手順の中で定める（例: 対象タスクと現在の回数の記録を起動前のコミットに含め、コミットが成功したときだけ起動する）。起動前に中断しても未実行の再試行を消費しないよう、ジャーナルの
+    launched と記録の回数を突き合わせる読み方も合わせて定める。'
+  reproduction: 自動再開回数が1、タスクの消費記録が0の状態で再試行を開始し、起動が記録された直後、回数1の消費記録が保存される前に親が中断した場合を追う。復旧でその起動が `orphaned`
+    と確定すると、I.2.c は保存済みの0を過去の回と判定し、回数1のまま二度目の再試行を許可する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: c23a4d9bb5f06e0b
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1503
+  title: 回数を持たない旧形式の消費記録を、回数 0 でも未消費として扱う
+  description: Counting の箇条は『現在の実行済み回数を名指す記録だけを消費済みと数える』と定めたうえで、旧形式の記録を『回数 0 と読む』のに『数えない』と書いている。現在の回数が
+    0 のとき、2 つの文は逆の結論になる。後者に従うと、更新前に再試行を使ったタスクがもう一度再試行される。TS-1 で言えば、2 回目の orphaned で infra を書く前に 3 回目の実行が起きる。tests/test_orphaned_infra_resume_retry_round.py
+    もこの一文をそのまま固定している。影響は、更新をまたいで走行中のフィーチャーの 1 回分に限られる。
+  suggestion: 旧形式の記録は回数 0 として読み、その後で現在の回数との一致規則を 1 回だけ適用する（現在が 0 なら消費済み、1 以上なら過去の回）。固定文言のテストを更新し、回数 0
+    と回数 1 の両方の境界ケースを足す。
+  reproduction: '`batch.infra_resume.rounds` が0で、`task0001` に回数のない旧形式の消費済み記録があり、最終イベントが `failed / orphaned`
+    の状態で再開する。I.2.c は記録を数えず、最初の自動再開を経る前に `task0001` をもう一度起動する'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: 8596b6067e08f596
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1444
+  title: infra で再開する場合にも、中断後に『report and stop』と停止報告を指示している
+  description: I.2.c の batch 段落は、中断コミットの直後に分類値を問わず『then report and stop』と書いている。同節の冒頭（1430–1432 行）は、abort
+    phase の報告を batch-mode.md の stop/abort 例外として全文出すと定めている。一方、同じ段落の後半と SKILL.md の自動再開ブロックは、infra で cap
+    未満なら同じ実行の次の Step B が実装フェーズを再開すると定める。『stop』を実行の停止と読むと、SPEC FR2 の『停止しない』と矛盾する。そう読まない場合でも、停止しない走行で停止用の全文報告を出すことになる。
+  suggestion: 中断コミットの後はフェーズを終えて Step B に制御を返すとだけ書く。停止報告（全文出力）は、decision または cap 到達で実際に停止する場合に限ると明記し、1430–1432
+    行と 1444–1445 行をそろえる。固定文言のテストも NFR4 に従って更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: f1ae3021a037ae47
+  severity: medium
+  category: architecture
+  file: em-workflow/references/batch-terminal-line.md
+  line: 253
+  title: 中断コミットが再試行で成功した場合を、cap 未満の infra でも implement_task_failed の停止としている
+  description: Precedence 規則に追加された 232–236 行は、自動再開が cap 未満で failed を受け入れると停止に至らず、どの行も適用されないと定める。同じ段落の
+    253–254 行（今回は変更していない）は、初回が exit 4 で再試行が成功した場合を一律に『that stop keeps implement_task_failed』としており、cap
+    未満の infra では停止しないことに触れていない。外部サービスが受け取る終了コードの規則が、同じ段落の中で食い違って読める。
+  suggestion: 253–254 行を、コミットが成功した後は通常の Step B の評価に従い、停止する場合（decision または cap 到達）に implement_task_failed
+    を保つ、という形に書き換える。この文を固定しているテストも更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: dda5acb5704f7f90
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 706
+  title: 自動再開ブロックが挙げる由来に、以前の batch 実行が書いた infra が入っていない
+  description: 追加された段落は、この分岐が『直前の interactive 実行が残した値』と『この batch 実行自身が中断で書いた値』の 2 つの由来の『どちらにも適用される』と列挙している。中断が
+    infra をコミットした後、Step B の評価の前に走行が終わり、次の batch 実行がその値を読む場合は、どちらの由来にも当たらない。手順 4 の条件そのものは由来を問わず、batch-terminal-line.md
+    の新しい文も『a later run that reads it』を想定しているので、狭いのは列挙だけである。SPEC FR2 は、batch 走行自身が書いた値への適用を求めている。
+  suggestion: 由来の列挙に『以前の batch 実行が中断で書き、コミット済みの値』を加えるか、列挙を例として書き、由来を問わず適用されることを明記する。テストの由来フレーズも合わせて更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: b63308ca94ead11f
+  severity: medium
+  category: comprehensive
+  file: tests/test_write_rejection_parent_docs.py
+  line: 114
+  title: 書き込み拒否の段落を検査する範囲が、後続の再試行の段落まで広がった
+  description: '`_same_cause` は I.2.c の末尾までを返すため、今回追加された『Retry after an infra auto-resume』の段落も検査範囲に入った。後続の段落も
+    `report-name-write-rejected:` を含むので、書き込み拒否の段落からマーカーや規則の文を消しても、MARKER などの存在検査は後続の段落で満たされうる。docstring
+    は『存在検査なので末尾に依存しない』と書くが、実際には範囲が広がった分だけ検出力が落ちている。NFR4 はアサーションを緩めないことを求めている。'
+  suggestion: '`_same_cause` の終端を `**Retry after an infra auto-resume**` の見出しにする。必須の文が見出しより後にしか無い場合に失敗することを示す否定ケースを足す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+- stable_id: 3ebb738c47b45253
+  severity: medium
+  category: comprehensive
+  file: tests/test_orphaned_infra_resume_skill_block.py
+  line: 318
+  title: 自動再開ブロックのテストが、『適用される』の否定と回数上限の無視を検出しない
+  description: 新しい段落の照合器は、由来のフレーズ（INTERACTIVE_ORIGIN / BATCH_ABORT_ORIGIN / SAME_RUN_NEXT_EVALUATION）があるかどうかだけを見ている。『どちらにも適用される』という述語は、tests/
+    のどのテストも照合していない。そのため、述語を否定に書き換えてもテストは通る。また names_cap_bypass は cap / 上限 などの語句だけを見るので、手順 4 に『実行済み回数にかかわらず常に再開する』を足しても通る。SPEC
+    FR7 と NFR3（照合器ごとの否定の証明）が求める、この経路の検出としては弱い。
+  suggestion: 適用の述語を含む文を照合し、肯定と否定だけを入れ替えた合成ケースで失敗することを示す。手順 4 の第 2 段落は、承認済みの全文と空白を正規化した後に比較する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: not an auto-fix candidate; recorded for the human evaluator'
+evaluation:
+  round_summary: 'ラウンド 1（diff、cross_validation: true）の 9 run をすべて読んだ。レビュアー出力に、指示の注入や役割の上書きの試みは見当たらなかった。主な指摘は
+    I.2.c の batch 中断分類の対象集合（high）で、4 run（comprehensive@s1、architecture@s1、security@s1、security@s2）が同じ箇所を挙げている。ほかに
+    medium として、再開後の再試行の回数記録（永続化の順序、旧形式の読み方）、外部要因の判定に使うジャーナルの記録元、infra で再開するときの『report and stop』と終了コード規則の食い違い、SKILL.md
+    の由来の列挙、テストの検出力の不足を残した。reproduction の検証（コードを読んだだけで、何も実行していない）: 分類対象の件、永続化順序の件、旧形式の件は reproduced。ジャーナル記録元の件は
+    unverifiable とし medium で残した。落としたもの・下げたもの: comprehensive@s1 のブランチだけが残る件（1508 行）は変更前からの経路のため落とした。spec#0
+    の『中断を起こしたタスクだけを分類する』件は SPEC の Error Flow と TS-4 に一致するため落とした。performance@s1 の件は FR3 が求める挙動で cap で抑えられているため落とした。architecture
+    の固定文言の重複 2 件、STOP_REASON_CODES の複製、SKILL.md 全体での到達不能文言の検査、CRLF の件は落とした。spec#0（1444 行）と architecture@s1（batch-terminal-line.md
+    250 行、1492 行）の high は medium に下げた。読めなかった変更ファイル（not verified — read budget exhausted）: test-docs/orphaned-infra-resume/task0001..0004.tests.yaml
+    と、tests/ の 13 ファイル（test_abort_terminal_commit_precedence.py、test_abort_terminal_write_resume.py、test_failed_kind_batch_docs.py、test_failed_kind_write_paths.py、test_final_path_correction_docs.py、test_implement_routeback_gate.py、test_orphaned_infra_resume_batch_docs.py、test_prelaunch_failed_launch_state.py、test_recycled_task_id_consistency.py、test_routeback_record_carve_out.py、test_routeback_reset_scope_consistency.py、test_stale_launched_doc_contract.py）。'
+  recommended_action: auto_fix
+  action_rationale: high は 1 件（I.2.c の分類対象を、計画差し戻しと同じ和集合にする）で、直し方は同じ節の既存の書き方に沿って具体的に決まっている。medium の多くも文書とテストの文言の修正で、範囲が限られている。ただし、再試行の消費記録の永続化順序とジャーナルの記録元の
+    2 件は設計の判断が要るので、自動修正では見送りや後続タスクへの繰り越しもありうる。固定文言を変える修正では、同じ段落を固定している複数のテストを NFR4 に従ってその場で更新する必要がある。
+dismissed_sites:
+- file: em-workflow/references/implement-phase.md
+  line: 1440
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1440
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1492
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1492
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1508
+  run_id: comprehensive@s1#0
+  reason: demoted
+- file: em-workflow/references/implement-phase.md
+  line: 1444
+  run_id: spec#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 1
+  applied_total: 0
+  termination: no-progress
+residual_critical_high: 1
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-orphaned-infra-resume-20261129T145743Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
