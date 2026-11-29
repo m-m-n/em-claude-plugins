@@ -1,17 +1,82 @@
 schema_version: 1
 feature: orphaned-infra-resume
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
 base_revision: 1415fbf164dffeb712f20e327837cda45c21a05a
-last_input_digest: null
-active_request_id: null
+last_input_digest: sha256:1bb65b41b601e8c1a08531ce4c7ebd357d850852e03b2f50546a094f8a44daf1
+active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:1bb65b41b601e8c1a08531ce4c7ebd357d850852e03b2f50546a094f8a44daf1
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/batch-mode.md: sha256:9a6ba38d36e06944cffa1e2c93b091467016f62efcdcee83987c026bbcd4462c
+    em-workflow/references/batch-terminal-line.md: sha256:8175549cc585d3e3313d0e61cf9f99af475aa840c74406ecd17d94613a70f3ed
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/implement-phase.md: sha256:2aa3aa90fc94212aacd4b28ec8edb6e5eadaac6363ded6f7874da746d03bc153
+    em-workflow/references/workflow-failure-recovery.md: sha256:ddeaf62028896deba3c10fdffc6441914e2257be55d599969747d053b59379be
+    em-workflow/references/workflow-schema.md: sha256:5bd8500c203c4f17cde4193ee43d561073fe7f47099d61a55eb593e098881d87
+    em-workflow/scripts/journal-append-failed.py: sha256:ae6ea9238f427a31fb49b0f91ccff894a73837d3075c8364d54a30c75bfb9803
+    em-workflow/scripts/recover-orphaned-task.py: sha256:60f5d2178e76e820586163a52ad0f46b57f359cda525c688081cd52d794c29ff
+    em-workflow/skills/develop/SKILL.md: sha256:03e7a9593146a374fca0daf32b485ce0eecf994394f98c9e07b1606a9519c3fa
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_failed_kind_resume_reentry.py: sha256:1ea0b169f1e1e752d5cc10bd8e6f3c95996b261ac499c478676c5a5cae0387b4
+    tests/test_failed_kind_schema.py: sha256:33a8e8b6e11a7cf9cd1657683e49ed4669ce34ec4b0c546049120e6a028a5a62
+    tests/test_failed_kind_stop_condition.py: sha256:ccebc4ce851f0a15333464b5d2b61c3f19800c5a20b3915a69f1816f7f94fb17
+    tests/test_failed_kind_write_paths.py: sha256:876c495e0dab9c9e377ce2711452fcc1025fc7700c4c7d41b8a52cf0e5bf7b36
+    tests/test_implement_routeback_gate.py: sha256:70e9c2dade8a3c68ad13e1ae95b46e459fa5986756c11cab98c397b38d4c8b3a
+    tests/test_journal_append_failed.py: sha256:16a620f03153b64861beef61559cccc18bc873bd65911bf887f12a7f4c79fbc5
+    tests/test_recover_orphaned_task.py: sha256:a5d46cabb46d6cd6a36c1b5b13e329b84e70857d56975a0e87b2d3189d9954dd
+    tests/test_recycled_task_id_consistency.py: sha256:01ae71ef8911bf71dca0ed5b76d2637794fa7e8fa021035f2ccdd7f1f91cc612
+    tests/test_stale_launched_recovery_chain.py: sha256:4b533f1ed9e840e44991f7feb9d4dd6b5f28fbb067b45f6462f1107a5841fe40
 artifacts: []
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
-resolved_input_cache: {}
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:3123d144bbcfb60288c3d35289a648f5e09eb38ffbdc8f612593d6b89a91365d
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/batch-mode.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/scripts/recover-orphaned-task.py
+    - em-workflow/scripts/journal-append-failed.py
+    - em-workflow/references/workflow-failure-recovery.md
+    - em-workflow/references/batch-terminal-line.md
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_failed_kind_schema.py
+    - tests/test_journal_append_failed.py
+    - tests/test_recover_orphaned_task.py
+    - tests/test_failed_kind_stop_condition.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_stale_launched_recovery_chain.py
+    - tests/test_implement_routeback_gate.py
+    digests:
+      em-workflow/references/implement-phase.md: sha256:2aa3aa90fc94212aacd4b28ec8edb6e5eadaac6363ded6f7874da746d03bc153
+      em-workflow/references/batch-mode.md: sha256:9a6ba38d36e06944cffa1e2c93b091467016f62efcdcee83987c026bbcd4462c
+      em-workflow/references/workflow-schema.md: sha256:5bd8500c203c4f17cde4193ee43d561073fe7f47099d61a55eb593e098881d87
+      em-workflow/skills/develop/SKILL.md: sha256:03e7a9593146a374fca0daf32b485ce0eecf994394f98c9e07b1606a9519c3fa
+      em-workflow/scripts/recover-orphaned-task.py: sha256:60f5d2178e76e820586163a52ad0f46b57f359cda525c688081cd52d794c29ff
+      em-workflow/scripts/journal-append-failed.py: sha256:ae6ea9238f427a31fb49b0f91ccff894a73837d3075c8364d54a30c75bfb9803
+      em-workflow/references/workflow-failure-recovery.md: sha256:ddeaf62028896deba3c10fdffc6441914e2257be55d599969747d053b59379be
+      em-workflow/references/batch-terminal-line.md: sha256:8175549cc585d3e3313d0e61cf9f99af475aa840c74406ecd17d94613a70f3ed
+      tests/test_failed_kind_write_paths.py: sha256:876c495e0dab9c9e377ce2711452fcc1025fc7700c4c7d41b8a52cf0e5bf7b36
+      tests/test_failed_kind_schema.py: sha256:33a8e8b6e11a7cf9cd1657683e49ed4669ce34ec4b0c546049120e6a028a5a62
+      tests/test_journal_append_failed.py: sha256:16a620f03153b64861beef61559cccc18bc873bd65911bf887f12a7f4c79fbc5
+      tests/test_recover_orphaned_task.py: sha256:a5d46cabb46d6cd6a36c1b5b13e329b84e70857d56975a0e87b2d3189d9954dd
+      tests/test_failed_kind_stop_condition.py: sha256:ccebc4ce851f0a15333464b5d2b61c3f19800c5a20b3915a69f1816f7f94fb17
+      tests/test_failed_kind_resume_reentry.py: sha256:1ea0b169f1e1e752d5cc10bd8e6f3c95996b261ac499c478676c5a5cae0387b4
+      tests/test_recycled_task_id_consistency.py: sha256:01ae71ef8911bf71dca0ed5b76d2637794fa7e8fa021035f2ccdd7f1f91cc612
+      tests/test_stale_launched_recovery_chain.py: sha256:4b533f1ed9e840e44991f7feb9d4dd6b5f28fbb067b45f6462f1107a5841fe40
+      tests/test_implement_routeback_gate.py: sha256:70e9c2dade8a3c68ad13e1ae95b46e459fa5986756c11cab98c397b38d4c8b3a
+    truncated: false
 last_error: null
