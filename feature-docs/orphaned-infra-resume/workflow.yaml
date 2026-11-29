@@ -91,7 +91,8 @@ workflow:
   completed_at_commit: fe0eed498698399730182bcc06e24b58a9e16dc9
   base_commit: ea03645e211788f8e9390ea96cf82cb6d6e6c573
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 38ba479dce1dd700467cfc9f73f5f58b69916c8a
 - id: verify
   status: pending
   result: null
@@ -260,15 +261,15 @@ tasks:
       - fbd52fff49fc6da2
       review_round: 1
 review:
-  status: pending
+  status: completed
   plan:
     floor: [comprehensive, security, performance, architecture, spec]
     discretionary: []
     cross_validation: true
-  rounds_completed: 1
+  rounds_completed: 2
   perspectives: [comprehensive, security, performance, architecture, spec]
-  residual_critical_high: 1
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: Classification of the batch second-failure abort
