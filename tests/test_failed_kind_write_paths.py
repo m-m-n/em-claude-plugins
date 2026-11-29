@@ -11,10 +11,14 @@ Covers task0002 Acceptance Criteria
   same single write carries `failed_kind`, and states the orphaned-origin
   condition that selects the external-cause (`infra`) value and the
   otherwise-decision (`decision`) fallback.
-- AC-2 (FR4): the batch `implement.failed-task` paragraph states that its
-  abort writes the decision-required value unconditionally, explicitly
-  including the orphaned-origin case, and cites
-  `references/batch-terminal-line.md` for why the stop is unaffected.
+- AC-2 (FR4): the batch `implement.failed-task` paragraph states how its
+  abort writes the kind field. (Originally: the decision-required value
+  unconditionally, explicitly including the orphaned-origin case. Since
+  orphaned-infra-resume/task0001: the abort-phase option's rule applied to
+  every task reconciled `failed` at abort time, the external-cause value
+  only when each such task failed from a journal `failed` event whose
+  reason is `orphaned` or `stale-launched`.) It cites
+  `references/batch-terminal-line.md` for the stop's precedence.
 - AC-3 (FR5): the route-back gate-rejected terminal's write description
   states that its single write carries the decision-required value
   unconditionally.
@@ -106,18 +110,26 @@ ABORT_OTHERWISE_DECISION_PHRASE = "`decision` otherwise"
 
 # --- AC-2: batch second-failure paragraph -----------------------------------
 
-BATCH_DECISION_UNCONDITIONAL_PHRASE = (
-    "together with `failed_kind`\nvalued `decision` unconditionally"
+# orphaned-infra-resume/task0001: the batch abort no longer writes the
+# decision-required value unconditionally, and no longer overrides the
+# abort-phase option's rule for the orphaned-origin case. It follows that
+# rule, applied to every task reconciled `failed` at abort time, so the
+# three phrases below pin the new wording of the same three clauses (the
+# kind classification's scope, its external-cause condition naming both
+# reasons, and the stop's cited precedence).
+BATCH_CLASSIFICATION_SCOPE_PHRASE = (
+    "together with `failed_kind`\nfollowing the abort-phase option's rule "
+    "above, applied to every task\nwhose reconciled state is `failed` when "
+    "the abort runs"
 )
-BATCH_ORPHANED_OVERRIDE_PHRASE = (
-    "including when the failure\noriginates from a journal `failed` event "
-    "whose reason is `orphaned`,\noverriding the abort-phase option's rule "
-    "above for this entrance"
+BATCH_ORPHANED_CONDITION_PHRASE = (
+    "originates from a journal `failed` event whose reason is `orphaned` or\n"
+    "`stale-launched`"
 )
-BATCH_STOP_UNAFFECTED_CITATION_PHRASE = (
-    "unaffected by this\noverride, since `references/batch-terminal-line.md` "
-    "already gives\n`implement-second-failure` precedence over "
-    "`stop-condition-3`"
+BATCH_STOP_PRECEDENCE_CITATION_PHRASE = (
+    "the run's stop is\nbound as before, since "
+    "`references/batch-terminal-line.md` already gives\n"
+    "`implement-second-failure` precedence over `stop-condition-3`"
 )
 
 # --- AC-3: route-back gate rejected terminal --------------------------------
@@ -248,19 +260,22 @@ class TestAbortPhaseOptionCarriesFailedKind(FailedKindDocTestCase):
 
 
 class TestBatchSecondFailureWritesDecisionUnconditionally(FailedKindDocTestCase):
+    # orphaned-infra-resume/task0001: the class and test names are kept (test
+    # IDs are recorded elsewhere); the assertions now pin the batch abort's
+    # new classification wording instead of the unconditional decision value.
     def test_writes_decision_unconditionally(self):
         self.assertIn(
-            BATCH_DECISION_UNCONDITIONAL_PHRASE, self._batch_paragraph(raw=True)
+            BATCH_CLASSIFICATION_SCOPE_PHRASE, self._batch_paragraph(raw=True)
         )
 
     def test_explicitly_overrides_orphaned_origin_case(self):
         self.assertIn(
-            BATCH_ORPHANED_OVERRIDE_PHRASE, self._batch_paragraph(raw=True)
+            BATCH_ORPHANED_CONDITION_PHRASE, self._batch_paragraph(raw=True)
         )
 
     def test_cites_batch_terminal_line_for_unaffected_stop(self):
         self.assertIn(
-            BATCH_STOP_UNAFFECTED_CITATION_PHRASE, self._batch_paragraph(raw=True)
+            BATCH_STOP_PRECEDENCE_CITATION_PHRASE, self._batch_paragraph(raw=True)
         )
 
     def test_batch_paragraph_only_side_effect_sentence_unchanged(self):
@@ -278,9 +293,9 @@ class TestBatchSecondFailureWritesDecisionUnconditionally(FailedKindDocTestCase)
 
     def test_negative_proof_matcher_flags_absence_when_override_removed(self):
         synthetic = self._batch_paragraph(raw=True).replace(
-            BATCH_ORPHANED_OVERRIDE_PHRASE, ""
+            BATCH_ORPHANED_CONDITION_PHRASE, ""
         )
-        self.assertNotIn(BATCH_ORPHANED_OVERRIDE_PHRASE, synthetic)
+        self.assertNotIn(BATCH_ORPHANED_CONDITION_PHRASE, synthetic)
 
 
 # --- AC-3: route-back gate rejected terminal (FR5) --------------------------

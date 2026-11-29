@@ -137,7 +137,14 @@ class TestImplementPhaseAbortExceptionNamedAndScoped(unittest.TestCase):
         # otherwise displace, so this bullet paraphrases the field instead
         # of restating its literal name.
         self.assertIn("`implement: failed`", self.section)
-        self.assertIn("accompanying kind field valued `decision`", self.section)
+        # orphaned-infra-resume/task0001: the kind field no longer carries a
+        # fixed value; it carries the value Step I.2.c's batch
+        # classification chose.
+        self.assertIn(
+            "accompanying kind field carrying the value Step I.2.c's batch "
+            "classification chose",
+            self.section,
+        )
         self.assertIn(
             "stays uncommitted in the integration worktree", self.section
         )

@@ -228,8 +228,11 @@ SLICE_BOUNDARY_ANCHORS = (
 STEP_I2_INTRO_SHA256 = (
     "91e91fd9edb90965054ac12859526e27a3e17a6f70038bba6589a1352df44f34"
 )
+# orphaned-infra-resume/task0001 rewrote the Branch & Worktree Model's abort
+# terminal-commit exception bullet, so this digest was recomputed over the
+# same slice (the section from its heading up to Step I.0).
 BRANCH_WORKTREE_MODEL_SHA256 = (
-    "8363469d8dc8d914e304fbb4f2fbb3bea4502ec014bc2803b93df4158fdda632"
+    "28b07b0f921d74635839f90d9d62c41ed419d5e48ad19d699a65d0ae9e79bb51"
 )
 
 # --- Verbatim pre-change sample, captured BEFORE this task's edit landed:
