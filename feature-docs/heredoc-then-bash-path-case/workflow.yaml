@@ -108,12 +108,10 @@ workflow:
 - id: verify
   status: completed
   completed_at_commit: d2206294a9d5a7b260629aef15e7372661eb2693
-  verified_commit: d2206294a9d5a7b260629aef15e7372661eb2693
   result: pass
   round: 1
   passed_ids: [TS-1, TS-2, TS-3, TS-4, TS-5, TS-6, AC-1, AC-2, AC-3, AC-4, AC-5, TM-1]
   failed_items: []
-  summary: 'destructive-guard runner 1751/1751 PASS. unittest discover は統合ツリーで失敗 0 件、base revision（git 作業ツリー上）でも失敗 0 件で集合一致。plugin.json / marketplace.json の version 変更なし。フック本体は base から差分なし（追加 3 ケースは base のフックで通過）。手動確認 3 項目も合致'
 - id: retrospect
   status: pending
 tasks:
