@@ -1,7 +1,7 @@
 schema_version: 1
 feature: heredoc-then-bash-path-case
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: 6b285c05d60a16ae72757bf178cfaf3e541be282
 last_input_digest: sha256:95064074c1a421f69be5a92cbacb204b51645d65e769f3386ca391f7f6be38d9

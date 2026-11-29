@@ -1,0 +1,15 @@
+schema_version: 1
+feature: heredoc-then-bash-path-case
+records:
+- question_id: develop.tier-decision.no-work-stop
+  packet_id: null
+  answered_at: '2026-11-29T20:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 続行（Codex B）
+  normalized_answer: 続行（Codex B）
+  resolution_note: 'Codex 事前調査は work_still_required=false（現行ツリーで報告の 2 入力はどちらも allow、bash
+    <<''EOF'' は deny）を返した。選択肢: A=no-work-required で停止、B=続行して回帰ケースを追加。Codex は B を選んだ（完了の定義にある「後続が
+    bash <path> の allow ケースが cases.json に入っている」が未達のため）。採用: B。選ばなかった: A。Opus escalation:
+    実行なし'
