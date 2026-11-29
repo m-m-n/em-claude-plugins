@@ -229,6 +229,11 @@ itself its stop cause. A phase-specific row wins when the current run
 reaches the stop through that phase's own abort route. This includes
 `implement-second-failure`, which the same run realizes through its next
 Step B evaluation when that evaluation reads the `failed` the run wrote.
+When the develop skill's automatic resume (`skills/develop/SKILL.md`)
+admits that `failed` below its cap, the evaluation resumes the phase and
+reaches no stop, so no row applies; at the cap, the stop binds as this
+rule already states: `implement-second-failure` for the run that wrote
+the `failed`, `stop-condition-3` for a later run that reads it.
 Correspondingly, the `stop-condition-3` row's meaning binds a stop at Step
 B's entry evaluation that reads a `failed` / `needs_update` status no
 route of the current run produced — for example, a `failed` left by an
@@ -247,8 +252,9 @@ Step B entry evaluation that reads the uncommitted `implement: failed`,
 so neither `implement-second-failure` nor `stop-condition-3` applies to
 that run. A first exit 4 followed by a successful retry instead commits
 the terminal status write, and that stop keeps `implement_task_failed`.
-In this collision's case, the terminal status write — the pair
-`implement: failed` / `failed_kind: decision` — exists in the
+In this collision's case, the terminal status write — `implement: failed`
+together with the `failed_kind` value the abort's classification chose
+(`references/implement-phase.md` Step I.2.c) — exists in the
 integration worktree but stays uncommitted and never reaches the
 branch; this is distinct from "no status written". How that leftover is
 disposed of and handled by the next run is defined by the abort

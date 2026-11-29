@@ -250,12 +250,23 @@ def _assert_written_but_uncommitted_distinction_stated(test, paragraph):
     test.assertIn("no status written", normalized)
     test.assertIn("abort terminal-commit exception", normalized)
     test.assertIn("implement-phase.md's Branch & Worktree Model", normalized)
-    # Shared Components: the terminal status write is named with the pair
-    # notation, never the "`failed_kind` reads `decision`" phrase -- an
-    # existing anchor elsewhere in this same paragraph, for a different
+    # Shared Components: the terminal status write is named as
+    # `implement: failed` together with the `failed_kind` value the abort's
+    # classification chose, never the "`failed_kind` reads `decision`" phrase
+    # -- an existing anchor elsewhere in this same paragraph, for a different
     # restriction, so this checks adjacency rather than global absence.
+    # orphaned-infra-resume/task0004 (NFR4): this literal used to be the pair
+    # "`failed_kind: decision`", written when the abort always wrote
+    # `decision`; the abort's value now follows its classification, so the
+    # collision sentence names the classified value (the pair stays in the
+    # Control-character exception sentences, whose check still writes
+    # `decision`).
     test.assertIn("`implement: failed`", paragraph)
-    test.assertIn("`failed_kind: decision`", paragraph)
+    test.assertIn(
+        "`implement: failed` together with the `failed_kind` value the "
+        "abort's classification chose",
+        normalized,
+    )
 
 
 def _assert_scope_confined_stated(test, paragraph):

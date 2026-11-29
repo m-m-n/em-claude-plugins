@@ -220,9 +220,13 @@ class TestImplementFailedTaskRowCarriesFailedKind(BatchModeDocTestCase):
         )
 
     def test_row_does_not_name_the_infra_value(self):
-        # The row is a summary of one write path (D2: batch second-failure
-        # is unconditionally `decision`) -- it must not restate the other
-        # write paths' classification, which would require naming `infra`.
+        # The row is a summary of one write path -- it must not restate the
+        # other write paths' classification, which would require naming
+        # `infra`. orphaned-infra-resume/task0004: the batch second-failure
+        # abort no longer writes `decision` unconditionally (D2 of
+        # implement-failed-task is superseded); the row now cites the
+        # abort's classification in `references/implement-phase.md` Step
+        # I.2.c and still names no `infra`.
         row = self._row()
         self.assertNotIn("`infra`", row)
 

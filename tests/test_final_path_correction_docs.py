@@ -2781,9 +2781,13 @@ PP_BATCH_FORBIDDEN = (
     "Control-character check of Step I.2.a in",
 )
 
-# The "Precedence rule:" paragraph at the base revision, captured verbatim
-# with `git show HEAD:em-workflow/references/batch-terminal-line.md` before
-# this task's edit. It stays byte-identical.
+# The "Precedence rule:" paragraph as it reads now, byte-pinned. It was
+# captured verbatim with `git show HEAD:em-workflow/references/batch-terminal-line.md`
+# before the Plan-path task's edit and stayed byte-identical through it.
+# orphaned-infra-resume/task0004 updated the pinned bytes in place (NFR4): the
+# collision sentence now names the `failed_kind` value the abort's
+# classification chose, and one sentence states the develop skill's automatic
+# resume. The Control-character exception sentences are unchanged.
 PP_PRECEDENCE_PARAGRAPH = (
     "Precedence rule: when a stop matches more than one row above, the\n"
     "phase-specific stop point takes precedence over the generic\n"
@@ -2795,6 +2799,11 @@ PP_PRECEDENCE_PARAGRAPH = (
     "reaches the stop through that phase's own abort route. This includes\n"
     "`implement-second-failure`, which the same run realizes through its next\n"
     "Step B evaluation when that evaluation reads the `failed` the run wrote.\n"
+    "When the develop skill's automatic resume (`skills/develop/SKILL.md`)\n"
+    "admits that `failed` below its cap, the evaluation resumes the phase and\n"
+    "reaches no stop, so no row applies; at the cap, the stop binds as this\n"
+    "rule already states: `implement-second-failure` for the run that wrote\n"
+    "the `failed`, `stop-condition-3` for a later run that reads it.\n"
     "Correspondingly, the `stop-condition-3` row's meaning binds a stop at Step\n"
     "B's entry evaluation that reads a `failed` / `needs_update` status no\n"
     "route of the current run produced — for example, a `failed` left by an\n"
@@ -2813,8 +2822,9 @@ PP_PRECEDENCE_PARAGRAPH = (
     "so neither `implement-second-failure` nor `stop-condition-3` applies to\n"
     "that run. A first exit 4 followed by a successful retry instead commits\n"
     "the terminal status write, and that stop keeps `implement_task_failed`.\n"
-    "In this collision's case, the terminal status write — the pair\n"
-    "`implement: failed` / `failed_kind: decision` — exists in the\n"
+    "In this collision's case, the terminal status write — `implement: failed`\n"
+    "together with the `failed_kind` value the abort's classification chose\n"
+    "(`references/implement-phase.md` Step I.2.c) — exists in the\n"
     "integration worktree but stays uncommitted and never reaches the\n"
     "branch; this is distinct from \"no status written\". How that leftover is\n"
     "disposed of and handled by the next run is defined by the abort\n"
