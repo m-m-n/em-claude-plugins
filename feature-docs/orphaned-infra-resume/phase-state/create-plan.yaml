@@ -1,16 +1,16 @@
 schema_version: 1
 feature: orphaned-infra-resume
 phase: create-plan
-status: in_progress
+status: applying_patch
 generation: 1
 base_revision: c25788bb778b85996c85ce8577e6bdfd0ad0c901
 last_input_digest: sha256:2314d74186449914a17160069a558a9ec4ad0f5358cc804f1175faaf22a2e0b7
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:2314d74186449914a17160069a558a9ec4ad0f5358cc804f1175faaf22a2e0b7
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:18464486c0546613d92935cba80087c4980d3791d41838162d23840e431da515
@@ -24,10 +24,44 @@ worker_runs:
     feature-docs/orphaned-infra-resume/REQUIREMENTS.md: sha256:3d2b1b7e8bb268a744c77b886ded982644490730295bbe67a31150b89dae6cd8
     feature-docs/orphaned-infra-resume/SPEC.md: sha256:3262d3fec839dcb03d95fd22c83ef9aed1c76699bd5bca686fd74b954bf33d80
     feature-docs/orphaned-infra-resume/workflow.yaml: sha256:ca9bbd85ddf5b15e3d6b0a7e85a1c8bd676dbe75c95aea13b484ee40d09aaee9
-artifacts: []
+  output_digest: sha256:b679fbd27ed813d83cf2f43c6fb321aedf4bedee75ee5fddcabad1444a296dab
+  self_write_set:
+  - feature-docs/orphaned-infra-resume/IMPLEMENTATION.md
+  - feature-docs/orphaned-infra-resume/THREAT-MODEL.md
+  - feature-docs/orphaned-infra-resume/VERIFICATION.md
+  - feature-docs/orphaned-infra-resume/tasks/task0001.md
+  - feature-docs/orphaned-infra-resume/tasks/task0002.md
+  - feature-docs/orphaned-infra-resume/tasks/task0003.md
+  - feature-docs/orphaned-infra-resume/tasks/task0004.md
+artifacts:
+- path: feature-docs/orphaned-infra-resume/IMPLEMENTATION.md
+  sha256: sha256:07cb4a1f2a51590324441f34cec5b73a96b8ef7a98d374d94788d2c930f843b2
+  produced_by: create-plan-run-0001
+- path: feature-docs/orphaned-infra-resume/THREAT-MODEL.md
+  sha256: sha256:a86642b219132a473f26053dac150f4603a76a1adfe438e56ffd1023681e5adf
+  produced_by: create-plan-run-0001
+- path: feature-docs/orphaned-infra-resume/VERIFICATION.md
+  sha256: sha256:5cb2eec09cc5fb83e48363a95a8ceef2feb57d125ec951e772d7d8d3a9183873
+  produced_by: create-plan-run-0001
+- path: feature-docs/orphaned-infra-resume/tasks/task0001.md
+  sha256: sha256:f42e7fc74f16267df02706f3fa8d1768e8ee73dc3418ceb9ccea053ae2a62f0c
+  produced_by: create-plan-run-0001
+- path: feature-docs/orphaned-infra-resume/tasks/task0002.md
+  sha256: sha256:dcb3e57815c8d22ca3aacb0f3780408a3c5230ef717ff540c87a89825d3d7fe0
+  produced_by: create-plan-run-0001
+- path: feature-docs/orphaned-infra-resume/tasks/task0003.md
+  sha256: sha256:672417e38592fad374e6cebb93afc9bb4cd95e9401873d9ea2233f223d5b4c72
+  produced_by: create-plan-run-0001
+- path: feature-docs/orphaned-infra-resume/tasks/task0004.md
+  sha256: sha256:fc90e65bc55928a0e8b46ce932a76e6a445c9ef623c86fec2de5ed473a40cf14
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: create-plan-p0001
+  status: pending
+  base_input_digest: sha256:2314d74186449914a17160069a558a9ec4ad0f5358cc804f1175faaf22a2e0b7
+  base_workflow_blob: 257c00f2a9725031d77cd604413f772ecb24caad
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
