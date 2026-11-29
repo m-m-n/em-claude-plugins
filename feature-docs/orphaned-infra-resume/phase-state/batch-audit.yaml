@@ -17,3 +17,17 @@ records:
     to verify; B fixes the rule and its tests in one rework task; risk: spends the
     review rework cap); opus_escalation: false; outcome: editor returned skipped,
     stable_id aborted, residual high routed to batch auto-rework'
+- question_id: develop.once-boundary
+  packet_id: null
+  answered_at: '2026-11-30T00:09:53+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 'not a boundary: continue into implement in the same launch'
+  normalized_answer: 'not a boundary: continue into implement in the same launch'
+  resolution_note: 'gate: --once phase boundary after a review-sourced batch auto-rework
+    (unlisted case); options: (A) end the turn as phase_done at step review, (B) continue
+    into implement in the same launch and end at implement''s completed boundary;
+    codex_consulted: true; Codex chose B (the boundary table lists four kinds and
+    review -> pending is none of them; phase_done reports reaching a defined boundary);
+    opus_escalation: false'
