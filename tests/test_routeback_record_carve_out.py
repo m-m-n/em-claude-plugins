@@ -296,8 +296,11 @@ FAIL_OPEN_LITERAL = "fail-open"
 # bullet, so BASE_I2C_NORMALIZED_SHA256 and BASE_BRANCH_WORKTREE_MODEL_SHA256
 # were recomputed over the same slices (the normalized I.2.c cut at the
 # Same-cause label with the record item removed; the Branch & Worktree Model).
+# orphaned-infra-resume/task0005 then edited the classified-set clause of the
+# `Batch mode` paragraph and added the divergence sentence, so
+# BASE_I2C_NORMALIZED_SHA256 was recomputed over the same slice again.
 BASE_I2C_NORMALIZED_SHA256 = (
-    "af51558e3a9aa2a8a11af3d5bdb30efc94857f084abaa185bea597f748f2a0aa"
+    "aa2fbec5da81595386227e5564a7366372bb33c17c0e3b3fcc26c4a56c43f3db"
 )
 BASE_EXIT4_BULLET_SHA256 = (
     "75bd5d29fce4c48e3b99fd9624de31aaf43c2d6e738bcf9c724383e8d0b7b381"

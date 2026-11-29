@@ -1,0 +1,78 @@
+task_id: task0005
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18057 tests, OK (skipped=1), run before any file was touched
+final_failures: []             # re-executed after implementation and after writing this record: python3 -m unittest discover -s tests -> Ran 18096 tests, OK (skipped=1); subset of baseline_failures
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac1_live_paragraph_names_the_union_of_both_members
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac1_live_paragraph_carries_the_new_scope_clause
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac1_old_scope_clause_is_gone
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_scopes_to_every_task_reconciled_failed
+      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_writes_decision_unconditionally
+    red_confirmed: true
+    red_reason: "Against the unchanged paragraph, test_task0005_ac1_live_paragraph_names_the_union_of_both_members failed: AssertionError: Lists differ: ['the paragraph lacks the union of both members', 'the paragraph lacks the reconciled member', 'the paragraph lacks the workflow.yaml member', 'the paragraph still has the reconciled-only scope clause'] != []. test_task0005_ac1_live_paragraph_carries_the_new_scope_clause and test_task0005_ac1_old_scope_clause_is_gone failed too (the new scope clause was not found; the old clause was still present). The existing test_ac1_paragraph_scopes_to_every_task_reconciled_failed, whose pinned BATCH_SCOPE_PHRASE moved to the new scope clause, failed with the new phrase not found in the unchanged paragraph. test_writes_decision_unconditionally of tests/test_failed_kind_write_paths.py (its BATCH_CLASSIFICATION_SCOPE_PHRASE moved with the clause) was observed failing against the old pin after the paragraph edit and passes with the updated pin."
+  AC-2:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac2_live_paragraph_says_the_two_members_can_diverge
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac2_divergence_sentence_cites_step_i2b_step_3
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac2_infra_condition_and_decision_side_survive
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac2_paragraph_names_no_exit_or_rate_limit_signal
+    red_confirmed: true
+    red_reason: "Against the unchanged paragraph, test_task0005_ac2_live_paragraph_says_the_two_members_can_diverge failed: AssertionError: Lists differ: ['the paragraph has no divergence sentence'] != [], and test_task0005_ac2_divergence_sentence_cites_step_i2b_step_3 failed on the missing divergence wording. test_task0005_ac2_infra_condition_and_decision_side_survive and test_task0005_ac2_paragraph_names_no_exit_or_rate_limit_signal passed before and after the change: they guard the infra condition, the decision-side cases and the absence of exit or rate-limit signal wording, which the edit keeps."
+  AC-3:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac3_the_live_row_names_both_members_in_its_clause
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac3_both_members_stand_between_the_citation_and_the_commit
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac3_the_row_no_longer_says_every_failing_task
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac3_the_row_keeps_the_reasons_and_the_marker_in_the_clause
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac3_the_row_has_no_backticked_infra
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheClassification.test_the_live_row_states_the_classification
+    red_confirmed: true
+    red_reason: "Against the unchanged row, test_task0005_ac3_the_live_row_names_both_members_in_its_clause failed: AssertionError: Lists differ, the problems being 'the classification clause lacks the reconciled member', 'the classification clause lacks the workflow.yaml member' and a third one saying the row still carries the old every-failing-task scope phrase, != []. test_task0005_ac3_both_members_stand_between_the_citation_and_the_commit and test_task0005_ac3_the_row_no_longer_says_every_failing_task failed too, and the existing test_the_live_row_states_the_classification (its ROW_CLASSIFICATION moved to the new clause) failed with 'the row lacks the classification clause'. test_task0005_ac3_the_row_keeps_the_reasons_and_the_marker_in_the_clause and test_task0005_ac3_the_row_has_no_backticked_infra passed before and after the change: the edit keeps both reason names, the write-rejection marker and the absence of a backticked infra."
+  AC-4:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac4_outside_the_edit_regions_the_paragraph_is_unchanged
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac4_edited_paragraph_adds_no_gate_id_or_workflow_key
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac4_paragraph_has_no_backticked_value_pair
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac4_outside_the_clause_the_row_is_unchanged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac4_the_row_stays_one_line_and_keeps_its_anchors
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_interactive_abort_phase_bullet_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_step_i2c_has_no_definition_shaped_restatement
+    red_confirmed: true
+    red_reason: "Against the unchanged documents, test_task0005_ac4_outside_the_edit_regions_the_paragraph_is_unchanged and test_task0005_ac4_outside_the_clause_the_row_is_unchanged failed at their assertNotEqual guard (reverting the new wording left the text unchanged, so the edit regions did not exist yet), and test_task0005_ac4_the_row_stays_one_line_and_keeps_its_anchors failed because the row lacked the classification clause the module pins. test_task0005_ac4_edited_paragraph_adds_no_gate_id_or_workflow_key, test_task0005_ac4_paragraph_has_no_backticked_value_pair and the two existing guards (the interactive abort-phase bullet byte identity and the no-backticked-value-pair check over the whole of Step I.2.c) passed before and after the change: they guard regions and literals the edit must leave alone."
+  AC-5:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_base_revision_paragraph_fails_the_union_matcher
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_variant_without_the_workflow_yaml_member_fails
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_variant_without_the_reconciled_member_fails
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_variant_with_the_old_scope_clause_fails
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_base_revision_paragraph_fails_the_divergence_matcher
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_variant_without_the_divergence_sentence_fails
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_variant_without_the_step_citation_fails
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_variant_with_the_sentence_after_the_infra_condition_fails
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_non_vacuity_base_sample_is_the_old_paragraph
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_non_vacuity_anchors_exist_in_the_live_paragraph
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphClassifiedSetIsTheUnion.test_task0005_ac5_non_vacuity_matchers_flag_empty_text
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_the_base_revision_row_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_a_row_without_the_workflow_yaml_member_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_a_row_without_the_reconciled_member_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_a_row_with_the_old_scope_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_a_row_that_lost_a_reason_or_the_marker_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_a_row_with_a_backticked_infra_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_a_row_without_the_clause_anchors_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_negative_proof_an_empty_row_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_non_vacuity_the_base_sample_is_the_old_row
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowClassifiedSetIsTheUnion.test_task0005_ac5_non_vacuity_the_live_clause_slice_is_not_empty
+    red_confirmed: true
+    red_reason: "Against the unchanged documents, the negative proofs that forge a variant of the new wording failed at their assertNotEqual guard until the documents carried it: test_task0005_ac5_negative_proof_variant_without_the_workflow_yaml_member_fails, ..._without_the_reconciled_member_fails, ..._with_the_old_scope_clause_fails, ..._without_the_divergence_sentence_fails, ..._without_the_step_citation_fails, and in the row module the three negative proofs a_row_without_the_workflow_yaml_member, a_row_without_the_reconciled_member and a_row_with_the_old_scope. test_task0005_ac5_non_vacuity_anchors_exist_in_the_live_paragraph failed for the four missing anchors and test_task0005_ac5_non_vacuity_the_live_clause_slice_is_not_empty failed for the missing new row clause. The negative proofs against the verbatim base-revision sample (the base paragraph and the base row) and the sample guards passed from their first run: they compare the matchers with the captured old text and need no change to the documents."
+  AC-6:
+    tests:
+      - tests.test_implement_routeback_gate.TestContainmentAndInvariants.test_batch_mode_paragraph_is_byte_identical
+      - tests.test_recycled_task_id_consistency.TestI2cHeadingAndBatchModeParagraphByteIdentical.test_batch_mode_paragraph_is_byte_identical_tail
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_batch_mode_paragraph_is_byte_identical_tail
+      - tests.test_stale_launched_doc_contract.TestAbortBulletAttributesBothReasons.test_batch_paragraph_byte_identical_to_pre_change_text
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
+      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_writes_decision_unconditionally
+      - tests.test_orphaned_infra_resume_batch_docs.TestWholeLiveTextIsSound.test_the_live_row_passes_every_row_matcher
+    red_confirmed: true
+    red_reason: "The six updated pins (four byte-pinned paragraphs, the I.2.c digest and the scope phrase) were run against the verbatim base-revision documents and all six failed: the paragraph tests with AssertionError (the pinned text holds 'the union of every task whose Step I.2.b step 1 ...' where the base paragraph holds 'every task whose reconciled state ...'), the digest test with 'af51558e...' != 'aa2fbec5...', and test_writes_decision_unconditionally with the new scope phrase not found. Before the pins were updated, the same six failed against the edited documents. test_the_live_row_passes_every_row_matcher failed against the unchanged row after ROW_CLASSIFICATION moved to the new clause. No assertion was removed or loosened, no module deleted and no test method renamed."

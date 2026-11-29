@@ -212,6 +212,10 @@ STEP_I3_HEADING = "## Step I.3: Phase completion"
 # assertion needs this exact value. Captured via:
 #   text.index("Batch mode (`references/batch-mode.md`")
 #   .. text.index("### Supporting cast")
+# orphaned-infra-resume/task0005 then widened the classified set from the
+# tasks reconciled `failed` to the union of those tasks and the tasks
+# workflow.yaml reports as `status: failed`, and added the sentence saying
+# the two members can diverge, so this literal holds the new bytes.
 PRE_CHANGE_BATCH_MODE_PARAGRAPH = (
     "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
     "`implement.failed-task`): no AskUserQuestion —\n"
@@ -219,12 +223,16 @@ PRE_CHANGE_BATCH_MODE_PARAGRAPH = (
     "resume guard). A task that fails a second time → **abort phase**: refresh\n"
     "the integration worktree, capture the tip, then set and commit the\n"
     "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "following the abort-phase option's rule above, applied to every task\n"
-    "whose reconciled state is `failed` when the abort runs — via\n"
-    "`commit-docs.sh` (no `create-plan` `needs_update`, no task status or\n"
-    "notes write set, no worktree or branch cleanup — the terminal status\n"
-    "write and its own commit are the ONLY side effect), then report and\n"
-    "stop. The value is `infra` only when each such task's failure\n"
+    "following the abort-phase option's rule above, applied to the union of\n"
+    "every task whose Step I.2.b step 1 reconciled state is `failed` and\n"
+    "every task that workflow.yaml reports as `status: failed`, at the moment\n"
+    "the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,\n"
+    "no task status or notes write set, no worktree or branch cleanup — the\n"
+    "terminal status write and its own commit are the ONLY side effect), then\n"
+    "report and stop. The two members can diverge — Step I.2.b step 3 owns\n"
+    "workflow.yaml's own `failed` write, cited here not restated — as the\n"
+    "route-back write set above already uses the same union. The value is\n"
+    "`infra` only when each such task's failure\n"
     "originates from a journal `failed` event whose reason is `orphaned` or\n"
     "`stale-launched` and no such task's `notes` begins with\n"
     "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
