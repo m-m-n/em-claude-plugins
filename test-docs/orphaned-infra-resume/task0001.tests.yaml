@@ -1,0 +1,169 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests, 17824 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after writing this record
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_both_reason_names_appear
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_excludes_the_write_rejection_marker_from_infra
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_scopes_to_every_task_reconciled_failed
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_writes_infra_only_for_orphaned_or_stale_launched
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_removed_wording_is_gone
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_pre_change_paragraph_fails_every_new_phrase
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_pre_change_paragraph_trips_every_removed_phrase
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_removed_wording_detector_fires_on_variant
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_variant_without_marker_exclusion_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_variant_without_orphaned_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_variant_without_stale_launched_is_rejected
+      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_writes_decision_unconditionally
+      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_explicitly_overrides_orphaned_origin_case
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited implement-phase.md (the pre-change batch
+      paragraph says "valued `decision` unconditionally"), the new
+      assertions failed with assertIn/assertEqual failures: the scope,
+      infra-condition and marker-exclusion phrases were not in the paragraph,
+      "`stale-launched`" was missing from the paragraph, and the removed
+      wording ("unconditionally", "valued `decision`", the override and
+      unaffected clauses) was still present. 8 AC-1 tests were red (of
+      27 red in the module before the edit).
+  AC-2:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_every_other_case_writes_decision
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_names_no_such_signal
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_names_the_decision_side_cases
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_names_the_marker_case
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_says_no_other_signal_is_read
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_named_signal_detector_fires_on_each_word
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_pre_change_paragraph_fails_every_new_phrase
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_variant_without_the_cases_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_variant_without_the_marker_case_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_variant_without_the_no_signal_sentence_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited implement-phase.md, the decision-side
+      assertions failed (assertIn: "Every other case writes `decision`:",
+      the another-reason / last-event / no-journal-event cases, the marker
+      case and "No other signal is read." were all absent). The "names no
+      such signal" check passed before the edit, as the pre-change
+      paragraph named none; it guards the new text. 4 AC-2 positive tests
+      and 3 variant-based negative proofs were red.
+  AC-3:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_decision_value_routes_to_stop_condition_3
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_follow_up_task_applies_only_when_the_run_stops
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_infra_value_routes_to_the_develop_automatic_resume
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_raw_layout_prefix_tail_and_single_blank_line
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_retained_clauses_survive
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_stop_keeps_the_existing_precedence_cited_from_batch_terminal_line
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_layout_matcher_accepts_the_pre_change_layout
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_layout_matcher_flags_a_changed_prefix_and_tail
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_layout_matcher_flags_a_missing_blank_line
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_layout_matcher_flags_a_missing_label
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_layout_matcher_flags_an_extra_blank_line
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_pre_change_paragraph_fails_the_routing_phrases
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_retained_matcher_fires_when_a_clause_is_removed
+      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphRoutingAndRetention.test_ac3_negative_proof_variant_without_the_resume_citation_is_rejected
+      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_cites_batch_terminal_line_for_unaffected_stop
+      - tests.test_batch_stop_contract_skill_wiring.TestImplementPhaseCitationUnchanged.test_precedence_sentence_present_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited implement-phase.md, the routing assertions
+      failed (assertIn: the decision-value route, the precedence citation,
+      the automatic-resume route and the follow-up-task-only-when-it-stops
+      sentence were absent), and the resume-citation variant check failed
+      because the replace was a no-op on the pre-change text. The retained
+      clauses and the raw layout matched before the edit, as this task keeps
+      them byte-identical; those checks guard the edit. 5 AC-3 tests were
+      red.
+  AC-4:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_detail_and_resume_conditions_lines_are_byte_identical
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_names_a_kind_field_carrying_the_batch_classification_value
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_names_the_automatic_resume_for_infra_below_the_cap
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_no_longer_names_a_fixed_decision_value
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_re_derives_the_same_value_from_committed_facts
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_retained_phrases_survive
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_stop_follows_the_binding_only_for_decision_or_the_cap
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_negative_proof_pre_change_bullet_fails_every_new_phrase
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_negative_proof_pre_change_bullet_keeps_the_retained_phrases
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_negative_proof_pre_change_bullet_trips_the_removed_phrase
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_negative_proof_retained_matcher_fires_when_a_phrase_is_removed
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_negative_proof_variant_with_a_fixed_value_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException.test_ac4_negative_proof_variant_without_the_resume_citation_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac4_branch_worktree_model_spells_no_failed_kind
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac4_document_contains_no_stop_reason_code_literal
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac4_first_failed_kind_mention_is_still_after_step_i1_heading
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac4_negative_proof_failed_kind_detector_fires_on_a_synthetic_literal
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac4_negative_proof_reason_code_detector_fires_on_a_synthetic_literal
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac4_step_i0_spells_no_failed_kind
+      - tests.test_abort_terminal_write_resume.TestImplementPhaseAbortExceptionNamedAndScoped.test_states_the_uncommitted_write_fact
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited implement-phase.md, the exception-bullet
+      assertions failed (assertIn: the kind field carrying the batch
+      classification's value, the same-value re-derivation, the stop only
+      for the decision value or at the cap, and the automatic-resume
+      citation were absent; "valued `decision`" was still present). The
+      retained phrases, the byte-identical detail sentence and the
+      no-failed_kind / no-reason-code literal checks passed before the edit,
+      as this task keeps them; those checks guard the edit. 7 AC-4 tests
+      were red.
+  AC-5:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_interactive_abort_phase_bullet_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_menu_introduction_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_negative_proof_a_changed_bullet_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_negative_proof_a_changed_introduction_is_rejected
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_negative_proof_the_interactive_bullet_has_no_batch_classification
+    red_confirmed: false
+    red_reason: >-
+      The criterion states that the interactive abort-phase option bullet and
+      the menu introduction stay byte-identical to the base revision. They
+      are not edited by this task and match their verbatim base-revision
+      constants from the start, so the behavior pre-existed and no red state
+      occurred. The negative proofs (a changed bullet, a changed
+      introduction) were checked against synthetic variants.
+  AC-6:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestModuleImportsStdlibOnly.test_module_uses_only_standard_library_imports
+      - tests.test_orphaned_infra_resume_abort_classification.TestNonVacuityGuards.test_batch_slice_is_the_paragraph_before_the_same_cause_label
+      - tests.test_orphaned_infra_resume_abort_classification.TestNonVacuityGuards.test_every_slice_is_non_empty_and_its_anchor_exists
+      - tests.test_orphaned_infra_resume_abort_classification.TestNonVacuityGuards.test_kept_raw_pieces_are_non_empty
+      - tests.test_orphaned_infra_resume_abort_classification.TestNonVacuityGuards.test_phrase_matchers_flag_absence_on_empty_text
+      - tests.test_orphaned_infra_resume_abort_classification.TestNonVacuityGuards.test_verbatim_samples_are_the_base_revision_slices
+    red_confirmed: false
+    red_reason: >-
+      The criterion is about the new test module itself (standard library
+      only, exact-wording constants, a negative proof per matcher, non-vacuity
+      guards). These checks passed when first run, because they test the
+      module's own structure and the base-revision samples, not the document
+      edit, so no red state occurred. The negative proofs for AC-1 to AC-5
+      are recorded under those criteria.
+  AC-7:
+    tests:
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_edited_regions_add_no_gate_id_or_workflow_key_literal
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_step_i2c_has_no_definition_shaped_restatement
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_negative_proof_definition_detector_fires_on_a_gloss_pair
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_negative_proof_definition_detector_fires_on_a_missing_value_phrase
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_negative_proof_definition_detector_fires_on_both_values
+      - tests.test_orphaned_infra_resume_abort_classification.TestEditedRegionsKeepTheLiteralDiscipline.test_ac7_negative_proof_gate_id_and_key_detectors_fire
+      - tests.test_implement_routeback_gate.TestContainmentAndInvariants.test_batch_mode_paragraph_is_byte_identical
+      - tests.test_recycled_task_id_consistency.TestI2cHeadingAndBatchModeParagraphByteIdentical.test_batch_mode_paragraph_is_byte_identical_tail
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_batch_mode_paragraph_is_byte_identical_tail
+      - tests.test_stale_launched_doc_contract.TestAbortBulletAttributesBothReasons.test_batch_paragraph_byte_identical_to_pre_change_text
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
+      - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_branch_worktree_model_is_byte_identical_to_base
+      - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_branch_worktree_model_is_byte_identical_to_the_base_revision
+    red_confirmed: true
+    red_reason: >-
+      With the document edit in place and the existing pins not yet updated,
+      11 existing pin tests failed (the three BATCH_* phrase tests in
+      test_failed_kind_write_paths, the four byte-pinned batch paragraph
+      tests, the abort-exception kind-field wording test in
+      test_abort_terminal_write_resume, the I.2.c digest test and the two
+      Branch & Worktree Model digest tests); observed by running copies of
+      the pre-update modules against the edited document, then updated in
+      place until green. The new module's no-gate_id / no-workflow-key /
+      literal-discipline checks passed before the edit, as this task adds
+      none; those checks guard the edit.

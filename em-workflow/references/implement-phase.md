@@ -86,8 +86,9 @@ document is written; this phase never creates them itself.
 - **abort terminal-commit exception**: when the batch second-failure
   abort's Step I.2.c abort-phase terminal status commit hits a second exit
   4, the re-applied terminal status write (`implement: failed`, with its
-  accompanying kind field valued `decision`) stays uncommitted in the
-  integration worktree and is not on the branch. This is the one
+  accompanying kind field carrying the value Step I.2.c's batch
+  classification chose) stays uncommitted in the integration worktree and
+  is not on the branch. This is the one
   exception to the claim above that the integration worktree never
   carries uncommitted state across turns — it covers exactly this stop;
   no other exit-4 call site leaves uncommitted state. The leftover is
@@ -95,11 +96,17 @@ document is written; this phase never creates them itself.
   Step A — cited here, not restated. After that discard, the resumed
   implement phase re-derives the abort only from committed facts: the
   committed task status, the retry-consumed marker in `tasks.{T}.notes`,
-  and the journal (named above). It grants no additional automatic retry.
-  It re-applies and commits the terminal status write; when that commit
-  succeeds, the stop follows the existing `implement-second-failure`
-  binding (`references/batch-terminal-line.md`'s Precedence rule — cited
-  here, not restated). For this stop: `detail` names the Step I.2.c
+  and the journal (named above), and so re-derives the same value. It
+  grants no additional automatic retry. It re-applies and commits the
+  terminal status write; when that commit succeeds, the run stops if the
+  re-derived value is `decision` or the develop skill's automatic resume
+  has reached its cap, and that stop follows the existing
+  `implement-second-failure` binding
+  (`references/batch-terminal-line.md`'s Precedence rule — cited here, not
+  restated). With an `infra` value below the cap, the develop skill's
+  automatic resume applies instead (`skills/develop/SKILL.md`, the
+  auto-resume block — cited here, not restated). For this stop: `detail`
+  names the Step I.2.c
   abort-phase terminal status commit, the failing task(s), and that the
   terminal status write is uncommitted; `resume_conditions` states that
   the next run discards the leftover write at develop's resume entry and
@@ -1430,17 +1437,27 @@ after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a
 resume guard). A task that fails a second time → **abort phase**: refresh
 the integration worktree, capture the tip, then set and commit the
 `implement` step's `status` to `failed`, together with `failed_kind`
-valued `decision` unconditionally — including when the failure
-originates from a journal `failed` event whose reason is `orphaned`,
-overriding the abort-phase option's rule above for this entrance — via
+following the abort-phase option's rule above, applied to every task
+whose reconciled state is `failed` when the abort runs — via
 `commit-docs.sh` (no `create-plan` `needs_update`, no task status or
 notes write set, no worktree or branch cleanup — the terminal status
 write and its own commit are the ONLY side effect), then report and
-stop; control returns via develop's stop condition 3, firing on the next
-Step B iteration reading `implement: failed` — unaffected by this
-override, since `references/batch-terminal-line.md` already gives
-`implement-second-failure` precedence over `stop-condition-3`. The
-external service cuts a follow-up task. Route-back-to-planning is never
+stop. The value is `infra` only when each such task's failure
+originates from a journal `failed` event whose reason is `orphaned` or
+`stale-launched` and no such task's `notes` begins with
+`report-name-write-rejected:`. Every other case writes `decision`: at
+least one such task with another reason, a last event other than
+`failed`, or no journal event, or with `notes` beginning with
+`report-name-write-rejected:`. No other signal is read. A `decision`
+value returns control via develop's stop condition 3, firing on the
+next Step B iteration reading `implement: failed`; the run's stop is
+bound as before, since `references/batch-terminal-line.md` already gives
+`implement-second-failure` precedence over `stop-condition-3`. An
+`infra` value is handled at that same iteration by the develop skill's
+automatic resume (`skills/develop/SKILL.md`, the auto-resume block),
+which resumes the phase below its cap and stops at the cap. The external
+service cuts a follow-up task only when the run stops.
+Route-back-to-planning is never
 taken automatically. Track the retry-consumed state per task in
 `tasks.{T}.notes`.
 

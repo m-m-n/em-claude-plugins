@@ -291,14 +291,19 @@ DIVERGENCE_RECORD_PHRASE = "and that carve-out also requires the record match"
 FAIL_OPEN_LITERAL = "fail-open"
 
 # AC-3 / AC-7: digests captured from the base revision.
+# orphaned-infra-resume/task0001 rewrote the Step I.2.c `Batch mode`
+# paragraph and the Branch & Worktree Model's abort terminal-commit exception
+# bullet, so BASE_I2C_NORMALIZED_SHA256 and BASE_BRANCH_WORKTREE_MODEL_SHA256
+# were recomputed over the same slices (the normalized I.2.c cut at the
+# Same-cause label with the record item removed; the Branch & Worktree Model).
 BASE_I2C_NORMALIZED_SHA256 = (
-    "c62ecacc17f294c18e0b2862c77e822883cb27c29989b09a7fb69efa6040edad"
+    "af51558e3a9aa2a8a11af3d5bdb30efc94857f084abaa185bea597f748f2a0aa"
 )
 BASE_EXIT4_BULLET_SHA256 = (
     "75bd5d29fce4c48e3b99fd9624de31aaf43c2d6e738bcf9c724383e8d0b7b381"
 )
 BASE_BRANCH_WORKTREE_MODEL_SHA256 = (
-    "8363469d8dc8d914e304fbb4f2fbb3bea4502ec014bc2803b93df4158fdda632"
+    "28b07b0f921d74635839f90d9d62c41ed419d5e48ad19d699a65d0ae9e79bb51"
 )
 BASE_HOOK_TABLE_SHA256 = (
     "56e8837024b213fe69d800e0745e2d797a72ec36a16359baadca4e98919b6c7a"

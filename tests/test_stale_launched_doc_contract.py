@@ -25,8 +25,10 @@ Covers task0003 Acceptance Criteria
 - AC-5 (FR12): the abort-phase bullet attributes the external-cause
   `failed_kind` value to a journal `failed` event whose reason is
   `orphaned` or `stale-launched`, while the batch-mode second-failure
-  paragraph still writes the decision-required value unconditionally and
-  is byte-identical to its pre-change text.
+  paragraph is byte-identical to the pinned text below (rewritten by
+  orphaned-infra-resume/task0001: it classifies the kind over every task
+  reconciled `failed` at abort time instead of writing the
+  decision-required value unconditionally).
 - AC-6 (FR13): this module asserts AC-1 through AC-5 against the real
   documentation files, and each matcher has a negative proof against a
   forged sample that the matcher must reject.
@@ -334,10 +336,12 @@ ABORT_BOTH_REASONS_PHRASE = (
     "whose reason is `orphaned` or `stale-launched`"
 )
 
-# The batch-mode second-failure paragraph, captured verbatim as it reads
-# both before and after this task's edit (this task's Out of Scope
-# explicitly excludes touching it) -- the byte-identity assertion for AC-5
-# reuses this literal rather than introducing a second copy elsewhere.
+# The batch-mode second-failure paragraph, captured verbatim. The stale-launched
+# task left it untouched; orphaned-infra-resume/task0001 then rewrote it (the
+# abort now classifies `failed_kind` over every task reconciled `failed` at
+# abort time instead of writing the decision-required value unconditionally),
+# so this literal now holds the new bytes -- the byte-identity assertion for
+# AC-5 reuses it rather than introducing a second copy elsewhere.
 PRE_CHANGE_BATCH_PARAGRAPH = (
     "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
     "`implement.failed-task`): no AskUserQuestion —\n"
@@ -345,17 +349,27 @@ PRE_CHANGE_BATCH_PARAGRAPH = (
     "resume guard). A task that fails a second time → **abort phase**: refresh\n"
     "the integration worktree, capture the tip, then set and commit the\n"
     "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "valued `decision` unconditionally — including when the failure\n"
-    "originates from a journal `failed` event whose reason is `orphaned`,\n"
-    "overriding the abort-phase option's rule above for this entrance — via\n"
+    "following the abort-phase option's rule above, applied to every task\n"
+    "whose reconciled state is `failed` when the abort runs — via\n"
     "`commit-docs.sh` (no `create-plan` `needs_update`, no task status or\n"
     "notes write set, no worktree or branch cleanup — the terminal status\n"
     "write and its own commit are the ONLY side effect), then report and\n"
-    "stop; control returns via develop's stop condition 3, firing on the next\n"
-    "Step B iteration reading `implement: failed` — unaffected by this\n"
-    "override, since `references/batch-terminal-line.md` already gives\n"
-    "`implement-second-failure` precedence over `stop-condition-3`. The\n"
-    "external service cuts a follow-up task. Route-back-to-planning is never\n"
+    "stop. The value is `infra` only when each such task's failure\n"
+    "originates from a journal `failed` event whose reason is `orphaned` or\n"
+    "`stale-launched` and no such task's `notes` begins with\n"
+    "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
+    "least one such task with another reason, a last event other than\n"
+    "`failed`, or no journal event, or with `notes` beginning with\n"
+    "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
+    "value returns control via develop's stop condition 3, firing on the\n"
+    "next Step B iteration reading `implement: failed`; the run's stop is\n"
+    "bound as before, since `references/batch-terminal-line.md` already gives\n"
+    "`implement-second-failure` precedence over `stop-condition-3`. An\n"
+    "`infra` value is handled at that same iteration by the develop skill's\n"
+    "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
+    "which resumes the phase below its cap and stops at the cap. The external\n"
+    "service cuts a follow-up task only when the run stops.\n"
+    "Route-back-to-planning is never\n"
     "taken automatically. Track the retry-consumed state per task in\n"
     "`tasks.{T}.notes`."
 )

@@ -767,47 +767,43 @@ class TestRegressionGuards(unittest.TestCase):
         self.assertEqual(self.text[idx : idx + len(I2C_HEADING)], I2C_HEADING)
 
     def test_batch_mode_paragraph_is_byte_identical_tail(self):
-        # Brought to the post-change text by implement-failed-kind/task0002:
-        # the batch second-failure abort now writes `failed_kind` valued
-        # `decision` unconditionally, including the orphaned-origin case,
-        # and cites `references/batch-terminal-line.md` for why the run's
-        # stop is unaffected.
+        # Brought to the post-change text by implement-failed-kind/task0002,
+        # then by orphaned-infra-resume/task0001: the batch second-failure
+        # abort now writes `failed_kind` by the abort-phase option's rule
+        # applied to every task reconciled `failed` at abort time (`infra`
+        # only when each such task failed from a journal `failed` event
+        # whose reason is `orphaned` or `stale-launched` and none carries
+        # the write-rejection marker, `decision` otherwise), and routes
+        # each value.
         pre_change_batch_mode_paragraph = (
-            "Batch mode (`references/batch-mode.md`'s Non-packet gates "
-            "table,\n"
+            "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
             "`implement.failed-task`): no AskUserQuestion —\n"
-            "after the drain, auto-select **retry** ONCE per task (kept "
-            "worktree, I.2.a\n"
-            "resume guard). A task that fails a second time → **abort "
-            "phase**: refresh\n"
-            "the integration worktree, capture the tip, then set and "
-            "commit the\n"
-            "`implement` step's `status` to `failed`, together with "
-            "`failed_kind`\n"
-            "valued `decision` unconditionally — including when the "
-            "failure\n"
-            "originates from a journal `failed` event whose reason is "
-            "`orphaned`,\n"
-            "overriding the abort-phase option's rule above for this "
-            "entrance — via\n"
-            "`commit-docs.sh` (no `create-plan` `needs_update`, no task "
-            "status or\n"
-            "notes write set, no worktree or branch cleanup — the "
-            "terminal status\n"
-            "write and its own commit are the ONLY side effect), then "
-            "report and\n"
-            "stop; control returns via develop's stop condition 3, firing "
-            "on the next\n"
-            "Step B iteration reading `implement: failed` — unaffected by "
-            "this\n"
-            "override, since `references/batch-terminal-line.md` already "
-            "gives\n"
-            "`implement-second-failure` precedence over "
-            "`stop-condition-3`. The\n"
-            "external service cuts a follow-up task. "
+            "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
+            "resume guard). A task that fails a second time → **abort phase**: refresh\n"
+            "the integration worktree, capture the tip, then set and commit the\n"
+            "`implement` step's `status` to `failed`, together with `failed_kind`\n"
+            "following the abort-phase option's rule above, applied to every task\n"
+            "whose reconciled state is `failed` when the abort runs — via\n"
+            "`commit-docs.sh` (no `create-plan` `needs_update`, no task status or\n"
+            "notes write set, no worktree or branch cleanup — the terminal status\n"
+            "write and its own commit are the ONLY side effect), then report and\n"
+            "stop. The value is `infra` only when each such task's failure\n"
+            "originates from a journal `failed` event whose reason is `orphaned` or\n"
+            "`stale-launched` and no such task's `notes` begins with\n"
+            "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
+            "least one such task with another reason, a last event other than\n"
+            "`failed`, or no journal event, or with `notes` beginning with\n"
+            "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
+            "value returns control via develop's stop condition 3, firing on the\n"
+            "next Step B iteration reading `implement: failed`; the run's stop is\n"
+            "bound as before, since `references/batch-terminal-line.md` already gives\n"
+            "`implement-second-failure` precedence over `stop-condition-3`. An\n"
+            "`infra` value is handled at that same iteration by the develop skill's\n"
+            "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
+            "which resumes the phase below its cap and stops at the cap. The external\n"
+            "service cuts a follow-up task only when the run stops.\n"
             "Route-back-to-planning is never\n"
-            "taken automatically. Track the retry-consumed state per "
-            "task in\n"
+            "taken automatically. Track the retry-consumed state per task in\n"
             "`tasks.{T}.notes`.\n"
             "\n"
         )
