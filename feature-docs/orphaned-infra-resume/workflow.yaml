@@ -251,8 +251,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/orphaned-infra-resume/task0005
     notes: null
     provenance:
       source: review
