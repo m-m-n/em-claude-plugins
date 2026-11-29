@@ -5,14 +5,14 @@ status: dispatching
 generation: 1
 base_revision: 1415fbf164dffeb712f20e327837cda45c21a05a
 last_input_digest: sha256:1bb65b41b601e8c1a08531ce4c7ebd357d850852e03b2f50546a094f8a44daf1
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:1bb65b41b601e8c1a08531ce4c7ebd357d850852e03b2f50546a094f8a44daf1
-  output_digest: null
+  output_digest: sha256:4794d3356e26fac8bc71be441ffde92c0c010a3b674cdfa8f1ecc3eb56003c8d
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/references/batch-mode.md: sha256:9a6ba38d36e06944cffa1e2c93b091467016f62efcdcee83987c026bbcd4462c
@@ -34,9 +34,10 @@ worker_runs:
     tests/test_recover_orphaned_task.py: sha256:a5d46cabb46d6cd6a36c1b5b13e329b84e70857d56975a0e87b2d3189d9954dd
     tests/test_recycled_task_id_consistency.py: sha256:01ae71ef8911bf71dca0ed5b76d2637794fa7e8fa021035f2ccdd7f1f91cc612
     tests/test_stale_launched_recovery_chain.py: sha256:4b533f1ed9e840e44991f7feb9d4dd6b5f28fbb067b45f6462f1107a5841fe40
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:9acd873002707de1ea02c12aa8c2958a9941a53f9b9e293730759b49367fab56
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
