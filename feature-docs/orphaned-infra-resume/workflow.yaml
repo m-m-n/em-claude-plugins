@@ -131,7 +131,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/orphaned-infra-resume/task0001
     notes: null
   task0002:
     title: Round-scoped retry after an infra auto-resume (implement-phase.md)
@@ -154,7 +155,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/orphaned-infra-resume/task0002
     notes: null
   task0003:
     title: Develop skill auto-resume accepts batch-originated failures (SKILL.md)
@@ -179,7 +181,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/orphaned-infra-resume/task0003
     notes: null
   task0004:
     title: Align batch-mode.md row and batch-terminal-line.md Precedence paragraph
@@ -207,7 +210,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/orphaned-infra-resume/task0004
     notes: null
 review:
   status: pending
