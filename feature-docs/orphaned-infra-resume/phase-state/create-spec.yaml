@@ -1,7 +1,7 @@
 schema_version: 1
 feature: orphaned-infra-resume
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 1415fbf164dffeb712f20e327837cda45c21a05a
 last_input_digest: sha256:7c5a0113fc3d5915139a80a9fdd7d56062903ba73471af8ab20ad8d0160e745b
