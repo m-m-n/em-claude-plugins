@@ -94,10 +94,25 @@ workflow:
   status: completed
   completed_at_commit: 38ba479dce1dd700467cfc9f73f5f58b69916c8a
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
+  status: completed
+  completed_at_commit: c746e238ab37145a8916b7eb26f231f93a25b09b
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
   failed_items: []
 - id: retrospect
   status: pending
