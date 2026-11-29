@@ -1466,6 +1466,48 @@ the handling above changes for that task only, as follows.
   `## Final-path correction`; `skills/develop/SKILL.md` Step A.6).
 - Every failure without the marker is handled as before.
 
+**Retry after an infra auto-resume**: this applies to batch runs only;
+interactive runs are unaffected. It qualifies two statements of the `Batch
+mode` paragraph above, which it cites by name: its "auto-select **retry**
+ONCE per task", and its tracking of the retry-consumed state per task in
+`tasks.{T}.notes`.
+
+- The record names the round. The retry-consumed record that the batch
+  retry tracks in `tasks.{T}.notes` names the infra auto-resume round in
+  which the retry was dispatched. That round is the performed count of the
+  infra auto-resume record in the batch block of workflow.yaml, read when
+  the retry is dispatched. `references/workflow-schema.md` owns that
+  record's key, its meaning and its unset reading, and none of them is
+  restated here. The round lives inside the existing `notes` value, and no
+  new workflow.yaml key appears.
+- Counting. For a failed task whose failure is externally caused (the
+  journal last event is `failed` with reason `orphaned` or
+  `stale-launched`, and `notes` does not begin with the marker), the
+  automatic retry counts as consumed only when the task's record names the
+  current performed count. A record naming an earlier count, or a record
+  written before this rule that names no round (read as count zero), is
+  not counted. For any other failed task, a record of any round counts, as
+  before.
+- Consequence. After an infra auto-resume (`skills/develop/SKILL.md`, the
+  auto-resume block), the resumed phase dispatches one more automatic
+  retry for each such task, on its kept worktree (I.2.a resume guard). It
+  does not re-derive the abort from records of an earlier round, and
+  nobody edits `tasks.{T}.notes` by hand. The auto-resume does not reset
+  `tasks.{T}.status`: the task is reached through this phase's own
+  reconcile and failure handling (Step I.2.b and this section).
+- The marker wins in every round. The marker check comes first: a `notes`
+  value beginning with `report-name-write-rejected:` is never read as a
+  retry-consumed record, whatever text follows the marker. That task gets
+  no automatic retry in any round. This route never removes, rewrites or
+  ignores the marker, and the handling of the same-cause block above
+  applies unchanged.
+- Bound. The performed count advances only through the develop skill's
+  single auto-resume write set (`skills/develop/SKILL.md`, the auto-resume
+  block), so each externally caused task gets at most one automatic retry
+  per round, and the cap bounds the rounds. A resume through the Branch &
+  Worktree Model's abort terminal-commit exception does not advance the
+  count, so it grants no additional retry, consistent with that exception.
+
 ### Supporting cast: journal, hooks, resume
 
 **Journal** (`journal.jsonl`, sibling of the per-task worktree directories

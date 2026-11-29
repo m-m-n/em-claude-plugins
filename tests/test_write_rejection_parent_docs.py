@@ -111,7 +111,10 @@ def _i2c(text):
 
 def _same_cause(text):
     """The Same-cause write rejection paragraph and its bullets: from the
-    label to the end of Step I.2.c, where this block is the last item."""
+    label to the end of Step I.2.c. Since orphaned-infra-resume task0002 the
+    slice also carries the `**Retry after an infra auto-resume**` paragraph
+    that follows this block; the assertions here are presence checks and
+    do not depend on that tail."""
     i2c = _i2c(text)
     begin = i2c.find(LABEL)
     if begin == -1:
