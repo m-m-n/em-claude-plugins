@@ -5,12 +5,12 @@ status: in_progress
 generation: 1
 base_revision: f727702264ec1d4df30a6aec2152cc4a299c8d0f
 last_input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:0c9f82099c3546b6b675856539d8244628b7170ce7a4442ec951e13e16577ec3
@@ -27,8 +27,26 @@ worker_runs:
     feature-docs/orphaned-infra-resume/tasks/task0003.md: sha256:672417e38592fad374e6cebb93afc9bb4cd95e9401873d9ea2233f223d5b4c72
     feature-docs/orphaned-infra-resume/tasks/task0004.md: sha256:fc90e65bc55928a0e8b46ce932a76e6a445c9ef623c86fec2de5ed473a40cf14
     feature-docs/orphaned-infra-resume/workflow.yaml: sha256:7733c5e6bdfcb97d6ce9495f75ffdfb54b708313eb07f537689503857d3e6630
-artifacts: []
-patches: []
+  output_digest: sha256:e558b1a8efd40441172ca1f7e544e56d692ea5431dc9325a389163f22eed3f72
+  self_write_set:
+  - feature-docs/orphaned-infra-resume/IMPLEMENTATION.md
+  - feature-docs/orphaned-infra-resume/VERIFICATION.md
+  - feature-docs/orphaned-infra-resume/tasks/task0005.md
+artifacts:
+- path: feature-docs/orphaned-infra-resume/IMPLEMENTATION.md
+  sha256: sha256:649c9635a9de552bad799ecb45748522acfebe5216a2383177dda89d364d609d
+  produced_by: rework-run-0001
+- path: feature-docs/orphaned-infra-resume/VERIFICATION.md
+  sha256: sha256:160a08b6fa302455eb48ae9eda7013ffb8c7d7d8b304d25e74815df4d9b6c8f7
+  produced_by: rework-run-0001
+- path: feature-docs/orphaned-infra-resume/tasks/task0005.md
+  sha256: sha256:e354acdc3c7f622a081528837f093639f556c0d7092d9e7821fb4ebfa1932ad9
+  produced_by: rework-run-0001
+patches:
+- patch_id: rework-p0001
+  status: validated
+  base_input_digest: sha256:3d68e29052df09e419cde6c75d3a323d5a3b0a066ba5a2f6dbb02e3e8a669891
+  base_workflow_blob: ff3046ef569a5dcf211a8c4a24dd8e0b1a309100
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null

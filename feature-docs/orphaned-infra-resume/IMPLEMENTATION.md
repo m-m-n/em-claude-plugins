@@ -34,8 +34,8 @@ step/section name. It never restates the owner's rule.
 
 | Component | Responsibility | Contract (pre/postcondition) | Used by tasks |
 |---|---|---|---|
-| C1 External-cause failure test (per task) | Decides whether one failed task's failure is externally caused | Pre: task T's Step I.2.b step 1 reconciled state is `failed`. Post: true exactly when T's journal last event is `failed` with reason `orphaned` or `stale-launched` (the abort-phase option's existing rule and the orphaned-`launched` convergence paragraph) AND T's `notes` does not begin with `report-name-write-rejected:`. Every other state is false (fail-closed): another reason, a last event other than `failed`, no journal event, a malformed or missing report. No signal outside the journal reason is read (no session exit code, no rate-limit text, no report text) (A6). | task0001 (owner of the text), task0002, task0004 (summary) |
-| C2 Batch abort classification | The value the batch second-failure abort writes | Pre: Step I.2.c batch abort phase runs: no retry remains to dispatch and nothing is in flight. Post: the single terminal write sets `failed_kind` to `infra` exactly when the set of tasks reconciled `failed` at that moment is non-empty and every member passes C1; otherwise `decision`. The write, its commit and its side-effect limits are unchanged: one write, one `commit-docs.sh` commit, no task status or notes write set. | task0001 (owner), task0003 (cites), task0004 (summarizes) |
+| C1 External-cause failure test (per task) | Decides whether one failed task's failure is externally caused | Pre: task T is in C2's classified set (its Step I.2.b step 1 reconciled state is `failed`, or workflow.yaml reports it as `status: failed`). Post: true exactly when T's journal last event is `failed` with reason `orphaned` or `stale-launched` (the abort-phase option's existing rule and the orphaned-`launched` convergence paragraph) AND T's `notes` does not begin with `report-name-write-rejected:`. Every other state is false (fail-closed): another reason, a last event other than `failed`, no journal event, a malformed or missing report. No signal outside the journal reason is read (no session exit code, no rate-limit text, no report text) (A6). | task0001 (owner of the text), task0002, task0004 (summary), task0005 (precondition scope) |
+| C2 Batch abort classification | The value the batch second-failure abort writes | Pre: Step I.2.c batch abort phase runs: no retry remains to dispatch and nothing is in flight. Post: the single terminal write sets `failed_kind` to `infra` exactly when the classified set at that moment is non-empty and every member passes C1; otherwise `decision`. The classified set is the union of every task whose Step I.2.b step 1 reconciled state is `failed` and every task that workflow.yaml reports as `status: failed`, the same union the route-back write set uses; the two members can diverge (Step I.2.b step 3 owns workflow.yaml's own `failed` write). The write, its commit and its side-effect limits are unchanged: one write, one `commit-docs.sh` commit, no task status or notes write set. | task0001 (owner), task0003 (cites), task0004 (summarizes), task0005 (classified-set wording in both documents) |
 | C3 Round-scoped retry consumption (batch only) | When a task's single automatic retry counts as consumed | The retry-consumed record the batch retry tracks in `tasks.{T}.notes` names the round it was dispatched in. The round is the infra auto-resume performed count (`references/workflow-schema.md`) read at dispatch time. For a task that passes C1, the retry counts as consumed only when its record names the current count. A record naming an earlier count, or an older record naming no round (read as count zero), is not counted. So after an infra auto-resume, each such task gets exactly one more automatic retry on its kept worktree (I.2.a resume guard), with no human `notes` edit. For a task that fails C1, a record of any round counts. A `notes` value beginning with the marker is never read as a record, and that task gets no retry in any round. Interactive runs are unaffected. The count only advances through the develop skill's single auto-resume write set, so a resume after the abort terminal-commit exception (count unchanged) grants no extra retry. Labeled paragraph anchor: `**Retry after an infra auto-resume**`. | task0002 (owner), task0001 (abort-exception consistency), task0003 and task0004 (cite Step I.2.c only) |
 
 ## Conventions
@@ -53,6 +53,8 @@ byte-pins or digests a region owned by another task.
 | develop SKILL.md | auto-resume block, step 4's second paragraph only | task0003 |
 | batch-mode.md | `implement.failed-task` row | task0004 |
 | batch-terminal-line.md | `Precedence rule:` paragraph | task0004 |
+| implement-phase.md | Step I.2.c `Batch mode` paragraph, the classification scope clause only (rework, after task0001 merged) | task0005 |
+| batch-mode.md | `implement.failed-task` row, the classification clause only (rework, after task0004 merged) | task0005 |
 
 ### Literal discipline (enforced by existing tests; applies to every edit)
 - implement-phase.md:
@@ -110,10 +112,13 @@ C3 keeps the write set unchanged and leaves `notes` untouched. That also
 keeps the write-rejection marker intact. Affects task0002 (rule), task0001
 (abort exception stays consistent), task0003 (no write-set change).
 
-### D2: the abort-causing set is every task reconciled `failed` at abort time
-This is the fail-closed reading of FR1's "multiple tasks": one
-non-external member makes the value `decision`. Affects task0001 and
-task0004.
+### D2: the abort-causing set is every task failed at abort time, from either source
+The set is the union of every task reconciled `failed` and every task that
+workflow.yaml reports as `status: failed` at abort time (C2). This is the
+fail-closed reading of FR1's "multiple tasks": one non-external member makes
+the value `decision`, including a task that only workflow.yaml records as
+failed. Affects task0001, task0004 and task0005 (review round 1 rework,
+finding `fbd52fff49fc6da2`).
 
 ### D3: the stop binding rule does not change
 When the run stops (a `decision` value, or an `infra` value with the cap

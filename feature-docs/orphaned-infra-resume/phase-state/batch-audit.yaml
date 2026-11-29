@@ -1,0 +1,19 @@
+schema_version: 1
+feature: orphaned-infra-resume
+records:
+- question_id: review.auto-fix-judgment
+  packet_id: null
+  answered_at: '2026-11-30T00:01:07+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Apply as-is (editor interprets)
+  normalized_answer: Apply as-is (editor interprets)
+  resolution_note: 'gate: review.auto-fix-judgment (round 1, loop 1, stable_id fbd52fff49fc6da2);
+    options: (A) single-file fix of implement-phase.md only, leaving the verbatim-pinning
+    tests to break until verify, (B) let the editor skip the multi-file fix and route
+    the residual high to the R5 batch auto-rework; codex_consulted: true; Codex chose
+    B (the editor contract names a multi-file fix as a skip; A defers a doc/test inconsistency
+    to verify; B fixes the rule and its tests in one rework task; risk: spends the
+    review rework cap); opus_escalation: false; outcome: editor returned skipped,
+    stable_id aborted, residual high routed to batch auto-rework'
