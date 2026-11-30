@@ -1,7 +1,7 @@
 schema_version: 1
 feature: stopguard-medium-findings
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: d15d8955701ff8e2a8b0ebd9de3a8eaebe8927df
 last_input_digest: sha256:3d96525ab960911d7cf8315e0625625932b84e0606863939e919f0f4effed256
