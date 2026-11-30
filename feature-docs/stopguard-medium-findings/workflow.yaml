@@ -2,127 +2,193 @@ schema_version: 1
 feature: stopguard-medium-findings
 created: '2026-11-30'
 base_branch: main
-goal: |
-  # em-workflow: queue_stop_guard 統合 worktree 対応のレビュー medium 指摘 5 件を解消する
+goal: '# em-workflow: queue_stop_guard 統合 worktree 対応のレビュー medium 指摘 5 件を解消する
+
 
   ## やりたいこと（必須）
 
+
   `em-workflow/hooks/queue_stop_guard.py` の統合 worktree 対応（feature
+
 
   `stopguard-worktree-paths`）のレビュー round 1 で挙がった medium 指摘 5 件を解消する。
 
+
   ## 背景・なぜ（必須）
+
 
   レビュー round 1（claude 5 観点 + codex/litellm クロスモデル 4 本）で high 2 件・medium 5 件を
 
+
   検出した。high 2 件は同一の根本原因で別タスクに切り出している。medium 5 件は
+
 
   auto-fix の候補ゲート（critical/high）に載らないため未着手のまま残った。
 
+
   記録は `feature-docs/stopguard-worktree-paths/reviews/round1.yaml`（ブランチ
+
 
   `em-workflow/stopguard-worktree-paths/integration`）にある。
 
+
   **1. 列挙ルート探索が上方向に無制限（security / stable_id `7b7f078c1177e6db`）**
+
 
   `find_worktrees_root(os.getcwd())` は cwd からファイルシステムルートまで無制限に遡り、
 
+
   最初に見つかった `.claude/worktrees/em-workflow` を列挙ルートに採用する。旧実装は
+
 
   git toplevel または cwd に固定されており、走査は現在のリポジトリ内に閉じていた。
 
+
   このフックはターンをブロックして feature 名と task id を注入する制御決定を行うため、
+
 
   祖先ディレクトリに書ける側が列挙ルートを差し替えうる。`write_sidecar` もその外部ツリー
 
+
   配下に書き込む。悪意が無くても `~/.claude/worktrees/em-workflow` が一度でも作られると
+
 
   `$HOME` 配下の全プロジェクトの Stop が無関係な feature を列挙する。
 
+
   なお stderr に出る文字列は `FEATURE_RE` / `TASK_ID_RE` 検証済みの値のみで構成されるため、
+
 
   メッセージ経由の自由文インジェクションは成立しない。
 
+
   **2. Stop 毎の列挙コストが二次で伸びる（performance / `5cd04c078b057691`）**
+
 
   旧列挙は O(F) だったが、新パターンは live な integration worktree 1 本につき F 件マッチする
 
+
   ため O(W × F)。実測で 16 マッチ / glob 0.68ms + 全件 readlines 1.07ms。増幅要因は 3 つ:
+
 
   (a) `active_candidates` がリストを完全に materialize するため `hook_main` の early return が
 
+
   効かない、(b) 安価な `candidate_is_fresh`（stat のみ）が高価な `implement_in_progress`
+
 
   （ファイル全読み）の後に置かれている、(c) 同一 identity の重複排除が無く同じ
 
+
   `journal.jsonl` を最大 F 回読む。SPEC NFR3 は「1 回の glob と候補ごとの stat 1 回」を
+
 
   予算として宣言しており、実装はその予算からずれている。
 
+
   **3. root 解決が Stop payload の `cwd` を見ない（comprehensive / `f60c814d2cee2d34`）**
+
 
   `find_worktrees_root(os.getcwd())` が唯一の root 入力になったが、姉妹 hook は payload 側を
 
+
   使っている（`queue_taskstop_net.py:365` は `find_worktrees_root(data.get("cwd"))`、
+
 
   `bash_guard.py:180` は `data.get("cwd") or os.getcwd()`）。削除された `find_project_root()` の
 
+
   git toplevel プローブがこの差を吸収していたが、今は吸収されない。プロセス cwd がセッション
+
 
   ディレクトリと食い違う起動経路では祖先探索が None を返し、hook は無言で exit 0 する。
 
+
   **4. `read_journal` の到達不能分岐と古い docstring（comprehensive / `5dffcf7cf52a0f0d`）**
+
 
   新レイアウトでは `journal_dir` は列挙された workflow.yaml の祖先なので、glob がマッチした
 
+
   時点で必ず存在する。`return None`（評価不能 → skip）は TOCTOU を除いて到達不能になったが、
+
 
   docstring は今も旧契約を書いている。対応するテストも書き換えられており、None 経路を覆う
 
+
   テストは 1 本も残っていない。
+
 
   **5. レイアウトパスの重複（architecture / `2a2d6dd325e272bb`）**
 
+
   `.claude/worktrees/em-workflow` が `find_worktrees_root` の探索・`active_candidates` の
+
 
   glob パターン・テスト fixture の構築と複数箇所に文字列で散っており、中心的な定義が無い。
 
+
   ## 受け入れ条件 / 完了の定義（必須）
+
 
   - [ ] 列挙ルート探索に封じ込めがある（stdin payload の `cwd` を起点にする / 遡上段数に上限を
 
+
   設ける / `os.path.commonpath` でセッション作業ツリー配下を確認する のいずれか）
 
+
   - [ ] `candidate_is_fresh` が `implement_in_progress` より前に評価される
+
   - [ ] root 解決が `data.get("cwd") or os.getcwd()` の形になっている
+
   - [ ] `read_journal` の到達不能分岐が整理され、docstring が新レイアウトと一致している
+
   - [ ] `.claude/worktrees/em-workflow` がモジュールレベル定数として 1 箇所で定義されている
+
   - [ ] fail-open 契約が維持されている（想定外の状態では黙って exit 0）
+
   - [ ] 上記それぞれに対応するテストがある
+
   - [ ] `python3 -m unittest discover -s tests` が通る
+
   - [ ] `em-workflow/.claude-plugin/plugin.json` と `.claude-plugin/marketplace.json` の
+
 
   version を同じ変更に含めて bump する
 
+
   ## スコープ外（任意）
+
 
   所有権フィルタと曖昧性拒否（レビュー round 1 の high 2 件）。別タスクで扱う。
 
+
   `queue_launch_guard.py` / `queue_failure_net.py` / `queue_taskstop_net.py` のパス解決。
+
 
   ## 制約・前提（任意）
 
+
   - Python 標準ライブラリのみ。hook は Stop ごとに走るのでコストを増やさない
+
   - hook は authority ではなく net。誤ってセッションをブロックする経路を新設しない
+
   - 5 件のうち 2・3・5 は互いに近い箇所を触るため 1 タスクにまとめてよい。1 は
+
 
   セキュリティ判断を含むので方式選択を先に固めること
 
+
   ## 追加指示
 
+
   - Once the implementation is finished, push the integration branch to the remote and create a Pull Request against base_branch with gh pr create. Keep the integration branch both locally and on the remote (do not auto-merge it into base_branch).
+
   - Consult Codex on any unclear points and adopt the option judged to be comparatively better.
+
   - Record the content of that discussion in Notion.
+
+  '
 parent_branch: em-workflow/stopguard-medium-findings/integration
 tier: full
 tier_decision:
@@ -170,7 +236,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: d1babdb059f5124f4f3988208d01bc3104dc01b1
 - id: implement
   status: pending
 - id: review
@@ -179,7 +246,32 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Contain and simplify the Stop guard's root resolution
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/queue_stop_guard.py
+    - tests/test_queue_stop_guard.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
+    branch: null
 review:
   status: pending
   rounds_completed: 0
@@ -189,64 +281,90 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-7
   FR2:
     title: Freshness evaluated before implement_in_progress
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-7
   FR3:
     title: Root input taken from the Stop payload cwd
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-7
   FR4:
     title: read_journal directory-absent branch kept and documented
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-7
   FR5:
     title: Layout root defined once as a module-level constant in the hook
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-7
   NFR1:
     title: Dependencies
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
   NFR2:
     title: Reliability (fail-open)
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-7
   NFR3:
     title: Performance
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-7
   NFR4:
     title: Scope containment
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
 batch:
   review_rework_count: 0
   verify_rework:

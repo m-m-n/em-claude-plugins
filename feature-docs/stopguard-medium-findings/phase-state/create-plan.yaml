@@ -1,11 +1,11 @@
 schema_version: 1
 feature: stopguard-medium-findings
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: cd62d9c2fe20fc6ccee083269a41d97ad19b0b82
+base_revision: d1babdb059f5124f4f3988208d01bc3104dc01b1
 last_input_digest: sha256:494d913ee3154c54173dacdb5e08ce6713dfae7a9177e8468c1d295fc2d0543f
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -47,7 +47,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: stopguard-medium-findings-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:494d913ee3154c54173dacdb5e08ce6713dfae7a9177e8468c1d295fc2d0543f
   base_workflow_blob: a5a9911cfc5b5a9e2fc8bd44c735352ed1a37119
 stale_redispatch_count: 0
