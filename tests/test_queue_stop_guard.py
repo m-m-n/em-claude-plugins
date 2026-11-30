@@ -1092,5 +1092,484 @@ class TestHookLoadWritesNoBytecode(unittest.TestCase):
         self.assertEqual(module.__name__, "queue_stop_guard_ac5_probe")
 
 
+# ---------------------------------------------------------------------------
+# stopguard-medium-findings task0001: contained root walk, payload cwd as the
+# root input, freshness before the workflow.yaml read, the read_journal
+# contract, and the layout location defined once.
+# ---------------------------------------------------------------------------
+
+# This module's own copy of the layout location. It is never imported from the
+# hook: the AST test below finds the hook's constant by its value.
+LAYOUT_LITERAL = ".claude/worktrees/em-workflow"
+
+
+def load_hook_module():
+    """The hook loaded as a module without writing bytecode (everything under
+    `em-workflow/` is shipped to users)."""
+    return TestQueueStopGuardOwnershipAmbiguity._load_hook_module()
+
+
+def stop_payload(**extra):
+    payload = {"hook_event_name": "Stop", "stop_hook_active": False}
+    payload.update(extra)
+    return json.dumps(payload)
+
+
+def invoke_hook_with_home(cwd, raw_stdin, home):
+    """Like `invoke_hook`, with the child's HOME set explicitly so the result
+    never depends on the runner's own home directory."""
+    import subprocess
+
+    env = dict(os.environ)
+    env["HOME"] = home
+    return subprocess.run(
+        [sys.executable, HOOK_PATH],
+        cwd=cwd,
+        input=raw_stdin,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        env=env,
+    )
+
+
+def make_blocking_layout(root):
+    """A layout directly beneath `root` with an in-progress feature that has a
+    slot to fill (an unlaunched task and a fresh, empty journal)."""
+    fx = StopGuardFixture(root)
+    fx.write_workflow("in_progress", ["task0001", "task0002"])
+    fx.write_journal([])
+    return fx
+
+
+class TestQueueStopGuardHomeContainment(unittest.TestCase):
+    """AC-1, AC-2 (FR1, TM-1): a layout at `$HOME` is never adopted for a
+    project below `$HOME`; a layout strictly below `$HOME` still resolves."""
+
+    def test_ac1_layout_at_home_is_not_adopted_for_a_project_below_home(self):
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as other:
+            make_blocking_layout(home)
+            project = os.path.join(home, "work", "project")
+            os.makedirs(project)
+            payload = stop_payload(cwd=project)
+
+            contained = invoke_hook_with_home(project, payload, home)
+            unrelated_home = invoke_hook_with_home(project, payload, other)
+
+            self.assertEqual(contained.returncode, 0)
+            self.assertEqual(contained.stderr, "")
+            # The same fixture with an unrelated HOME is not contained, which
+            # shows the exit 0 above comes from the HOME boundary.
+            self.assertEqual(unrelated_home.returncode, 2)
+            self.assertIn("sample-feature", unrelated_home.stderr)
+
+    def test_ac2_layout_below_home_resolves_from_project_and_integration_worktree(self):
+        with tempfile.TemporaryDirectory() as home:
+            project = os.path.join(home, "work", "project")
+            fx = make_blocking_layout(project)
+
+            from_project = invoke_hook_with_home(
+                project, stop_payload(cwd=project), home
+            )
+            from_integration = invoke_hook_with_home(
+                fx.integration_dir, stop_payload(cwd=fx.integration_dir), home
+            )
+
+            self.assertEqual(from_project.returncode, 2)
+            self.assertEqual(from_integration.returncode, 2)
+            self.assertEqual(from_integration.stderr, from_project.stderr)
+            self.assertIn("sample-feature", from_project.stderr)
+
+
+class TestQueueStopGuardRootWalk(unittest.TestCase):
+    """FR1, FR3, NFR3: `find_worktrees_root` called directly. HOME is patched
+    per call, and the directories the walk examines are recorded where that
+    is the point of the test."""
+
+    def setUp(self):
+        self.module = load_hook_module()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = os.path.realpath(tmp.name)
+        self.addCleanup(os.chdir, os.getcwd())
+
+    def make_layout(self, directory):
+        path = os.path.join(directory, *LAYOUT_LITERAL.split("/"))
+        os.makedirs(path)
+        return path
+
+    def make_dir(self, *parts):
+        path = os.path.join(self.base, *parts)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def walk(self, start, home):
+        with mock.patch.dict(os.environ, {"HOME": home}):
+            return self.module.find_worktrees_root(start)
+
+    def walk_recording(self, start, home):
+        """(result, directories checked for the layout root)."""
+        examined = []
+
+        def record(path):
+            examined.append(path)
+            return False
+
+        with mock.patch.dict(os.environ, {"HOME": home}):
+            with mock.patch("os.path.isdir", side_effect=record):
+                result = self.module.find_worktrees_root(start)
+        return result, examined
+
+    def test_walk_below_home_examines_each_directory_up_to_but_not_home(self):
+        home = self.make_dir("home")
+        start = self.make_dir("home", "a", "b")
+
+        result, examined = self.walk_recording(start, home)
+
+        self.assertIsNone(result)
+        self.assertEqual(
+            examined,
+            [
+                os.path.join(start, LAYOUT_LITERAL),
+                os.path.join(home, "a", LAYOUT_LITERAL),
+            ],
+        )
+
+    def test_start_equal_to_home_examines_nothing(self):
+        home = self.make_dir("home")
+        self.make_layout(home)
+
+        result, examined = self.walk_recording(home, home)
+
+        self.assertIsNone(result)
+        self.assertEqual(examined, [])
+
+    def test_layout_at_home_is_not_adopted_from_below_home(self):
+        home = self.make_dir("home")
+        self.make_layout(home)
+        start = self.make_dir("home", "a", "b")
+
+        self.assertIsNone(self.walk(start, home))
+
+    def test_layout_strictly_below_home_is_found(self):
+        home = self.make_dir("home")
+        layout = self.make_layout(self.make_dir("home", "project"))
+        start = self.make_dir("home", "project", "sub")
+
+        self.assertEqual(self.walk(start, home), layout)
+
+    def test_start_outside_home_walks_on_to_the_filesystem_root(self):
+        home = self.make_dir("home")
+        layout = self.make_layout(self.base)
+        start = self.make_dir("elsewhere", "deep")
+
+        self.assertEqual(self.walk(start, home), layout)
+
+    def test_sibling_whose_name_begins_with_the_home_name_is_outside_home(self):
+        home = self.make_dir("home")
+        layout = self.make_layout(self.base)
+        start = self.make_dir("home-other", "project")
+
+        self.assertEqual(self.walk(start, home), layout)
+
+    def test_home_is_compared_after_lexical_normalization(self):
+        home = self.make_dir("home")
+        self.make_layout(home)
+        start = self.make_dir("home", "project")
+        messy_home = os.path.join(self.base, ".", "home") + "//"
+
+        self.assertIsNone(self.walk(start, messy_home))
+
+    def test_home_is_not_resolved_through_symlinks(self):
+        real_home = self.make_dir("real-home")
+        layout = self.make_layout(real_home)
+        start = self.make_dir("real-home", "project")
+        link = os.path.join(self.base, "home-link")
+        os.symlink(real_home, link)
+
+        self.assertEqual(self.walk(start, link), layout)
+
+    def test_empty_home_applies_no_boundary(self):
+        layout = self.make_layout(self.make_dir("home"))
+        start = self.make_dir("home", "project")
+
+        self.assertEqual(self.walk(start, ""), layout)
+
+    def test_relative_home_applies_no_boundary(self):
+        layout = self.make_layout(self.make_dir("home"))
+        start = self.make_dir("home", "project")
+        os.chdir(self.base)
+
+        self.assertEqual(self.walk(start, "home"), layout)
+
+    def test_unset_home_applies_no_boundary_and_never_asks_the_account_database(self):
+        try:
+            import pwd
+        except ImportError:
+            self.skipTest("no account database on this platform")
+        home = self.make_dir("home")
+        layout = self.make_layout(home)
+        start = self.make_dir("home", "project")
+        account = mock.Mock(pw_dir=home)
+
+        with mock.patch.dict(os.environ):
+            os.environ.pop("HOME", None)
+            with mock.patch.object(pwd, "getpwuid", return_value=account):
+                result = self.module.find_worktrees_root(start)
+
+        self.assertEqual(result, layout)
+
+    def test_relative_start_is_resolved_against_the_process_cwd(self):
+        layout = self.make_layout(self.make_dir("project"))
+        self.make_dir("project", "sub")
+        os.chdir(self.make_dir("project"))
+
+        self.assertEqual(self.walk("sub", self.make_dir("unrelated-home")), layout)
+
+    def test_truthy_non_string_start_returns_none_without_raising(self):
+        for start in (123, ["x"], {"a": 1}, True, b"/tmp"):
+            with self.subTest(start=start):
+                self.assertIsNone(self.walk(start, self.make_dir("home")))
+
+
+class TestQueueStopGuardFreshnessFirst(unittest.TestCase):
+    """AC-3 (FR2, NFR3): a candidate that fails the freshness check never has
+    its workflow.yaml opened. `implement_in_progress` is replaced by a stand-in
+    that records its calls; the journal's modification time is set explicitly,
+    well outside or well inside the 24-hour window."""
+
+    STALE = 25 * 60 * 60
+    FRESH = 0
+
+    def setUp(self):
+        self.module = load_hook_module()
+        self.calls = []
+
+        def stand_in(path):
+            self.calls.append(path)
+            return True
+
+        self.module.implement_in_progress = stand_in
+
+    def make_feature(self, root, feature, journal_seconds_ago):
+        fx = StopGuardFixture(root, feature=feature)
+        fx.write_workflow("in_progress", ["task0001"])
+        fx.write_journal([])
+        set_mtime(fx.journal_path(), seconds_ago=journal_seconds_ago)
+        return fx
+
+    def test_stale_journal_is_excluded_without_reading_its_workflow_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = self.make_feature(tmp, "sample-feature", self.STALE)
+
+            result = self.module.active_candidates(fx.worktrees_root)
+
+            self.assertEqual(self.calls, [])
+            self.assertEqual(result, [])
+
+    def test_fresh_journal_reaches_the_in_progress_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = self.make_feature(tmp, "sample-feature", self.FRESH)
+
+            result = self.module.active_candidates(fx.worktrees_root)
+
+            self.assertEqual(self.calls, [fx.workflow_path()])
+            self.assertEqual([c["identity"] for c in result], ["sample-feature"])
+
+    def test_candidate_set_and_order_are_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = self.make_feature(tmp, "aaa-stale", self.STALE)
+            third = self.make_feature(tmp, "ccc-fresh", self.FRESH)
+            second = self.make_feature(tmp, "bbb-fresh", self.FRESH)
+
+            result = self.module.active_candidates(second.worktrees_root)
+
+            self.assertEqual(
+                [c["identity"] for c in result], ["bbb-fresh", "ccc-fresh"]
+            )
+            self.assertEqual(
+                self.calls, [second.workflow_path(), third.workflow_path()]
+            )
+            self.assertNotIn(stale.workflow_path(), self.calls)
+
+    def test_a_fresh_candidate_that_is_not_in_progress_is_still_excluded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = self.make_feature(tmp, "sample-feature", self.FRESH)
+            self.module.implement_in_progress = lambda path: False
+
+            self.assertEqual(self.module.active_candidates(fx.worktrees_root), [])
+
+
+class TestQueueStopGuardPayloadCwd(unittest.TestCase):
+    """AC-4 (FR3, NFR2): the payload's cwd is the root-walk input when truthy;
+    the process's current directory is the fallback; a truthy non-string cwd
+    ends silently."""
+
+    def test_ac4a_payload_cwd_wins_over_the_process_cwd(self):
+        with tempfile.TemporaryDirectory() as fixture_root, \
+                tempfile.TemporaryDirectory() as empty, \
+                tempfile.TemporaryDirectory() as home:
+            make_blocking_layout(fixture_root)
+
+            result = invoke_hook_with_home(
+                empty, stop_payload(cwd=fixture_root), home
+            )
+
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("sample-feature", result.stderr)
+
+    def test_ac4b_absent_null_or_empty_cwd_falls_back_to_the_process_cwd(self):
+        variants = {
+            "absent": stop_payload(),
+            "null": stop_payload(cwd=None),
+            "empty": stop_payload(cwd=""),
+        }
+        for label, payload in variants.items():
+            with self.subTest(cwd=label):
+                with tempfile.TemporaryDirectory() as fixture_root, \
+                        tempfile.TemporaryDirectory() as home:
+                    make_blocking_layout(fixture_root)
+
+                    result = invoke_hook_with_home(fixture_root, payload, home)
+
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("sample-feature", result.stderr)
+
+    def test_ac4c_truthy_non_string_cwd_ends_silently(self):
+        for value in (123, ["x"], {"a": 1}, True):
+            with self.subTest(cwd=value):
+                with tempfile.TemporaryDirectory() as fixture_root, \
+                        tempfile.TemporaryDirectory() as home:
+                    make_blocking_layout(fixture_root)
+
+                    result = invoke_hook_with_home(
+                        fixture_root, stop_payload(cwd=value), home
+                    )
+
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(result.stderr, "")
+
+
+class TestQueueStopGuardReadJournalContract(unittest.TestCase):
+    """AC-5 (FR4): the three outcomes of `read_journal`, and its docstring."""
+
+    def setUp(self):
+        self.module = load_hook_module()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = tmp.name
+
+    def test_missing_journal_directory_gives_none(self):
+        journal = os.path.join(self.base, "no-such-directory", "journal.jsonl")
+
+        self.assertIsNone(self.module.read_journal(journal))
+
+    def test_existing_directory_without_the_journal_file_gives_an_empty_mapping(self):
+        journal = os.path.join(self.base, "journal.jsonl")
+
+        self.assertEqual(self.module.read_journal(journal), {})
+
+    def test_journal_path_that_is_a_directory_gives_none(self):
+        journal = os.path.join(self.base, "journal.jsonl")
+        os.mkdir(journal)
+
+        self.assertIsNone(self.module.read_journal(journal))
+
+    def test_docstring_describes_the_layout_and_when_the_directory_is_absent(self):
+        doc = " ".join((self.module.read_journal.__doc__ or "").split())
+
+        self.assertIn("integration worktree", doc)
+        self.assertIn("ancestor", doc)
+        self.assertIn("between enumeration and the read", doc)
+
+
+class TestQueueStopGuardLayoutLiteralDefinedOnce(unittest.TestCase):
+    """AC-6 (FR5): the layout location is a single module-level constant, and
+    the root walk takes it by name. Docstrings are excluded (they may mention
+    the path); every other string constant counts."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(HOOK_PATH, encoding="utf-8") as fh:
+            cls.tree = ast.parse(fh.read(), filename=HOOK_PATH)
+        cls.docstring_ids = set()
+        for node in ast.walk(cls.tree):
+            if isinstance(
+                node,
+                (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef),
+            ):
+                first = node.body[0] if node.body else None
+                if (
+                    isinstance(first, ast.Expr)
+                    and isinstance(first.value, ast.Constant)
+                    and isinstance(first.value.value, str)
+                ):
+                    cls.docstring_ids.add(id(first.value))
+
+    def string_constants(self):
+        return [
+            node
+            for node in ast.walk(self.tree)
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in self.docstring_ids
+        ]
+
+    def constant_assignments(self):
+        """Module-level assignments whose value is exactly the literal, as
+        (name, value node)."""
+        found = []
+        for node in self.tree.body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1:
+                target, value = node.targets[0], node.value
+            elif isinstance(node, ast.AnnAssign) and node.value is not None:
+                target, value = node.target, node.value
+            else:
+                continue
+            if (
+                isinstance(target, ast.Name)
+                and isinstance(value, ast.Constant)
+                and value.value == LAYOUT_LITERAL
+            ):
+                found.append((target.id, value))
+        return found
+
+    def test_literal_appears_only_as_the_value_of_one_module_level_constant(self):
+        occurrences = [
+            node for node in self.string_constants() if LAYOUT_LITERAL in node.value
+        ]
+        assignments = self.constant_assignments()
+
+        self.assertEqual(len(assignments), 1)
+        self.assertEqual(len(occurrences), 1)
+        self.assertIs(occurrences[0], assignments[0][1])
+
+    def test_find_worktrees_root_references_the_constant_by_name(self):
+        assignments = self.constant_assignments()
+        self.assertEqual(len(assignments), 1)
+        name = assignments[0][0]
+        functions = [
+            node
+            for node in self.tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "find_worktrees_root"
+        ]
+        self.assertEqual(len(functions), 1)
+
+        names_used = {
+            node.id for node in ast.walk(functions[0]) if isinstance(node, ast.Name)
+        }
+
+        self.assertIn(name, names_used)
+
+    def test_the_location_is_not_rebuilt_from_its_three_segments(self):
+        segments = set(LAYOUT_LITERAL.split("/"))
+        rebuilt = [
+            node.value for node in self.string_constants() if node.value in segments
+        ]
+
+        self.assertEqual(rebuilt, [])
+
+
 if __name__ == "__main__":
     unittest.main()

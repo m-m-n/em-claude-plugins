@@ -70,6 +70,11 @@ MAX_PARALLEL_IMPLEMENTERS = 6  # SSOT duplicated per IMPLEMENTATION.md; also
 MAX_CONSECUTIVE_BLOCKS = 3
 FRESHNESS_THRESHOLD_SECONDS = 24 * 60 * 60  # D3: abandoned-worktree cutoff.
 
+# The layout root: where a directory holds its integration worktrees, relative
+# to that directory. This assignment is the one place the location is spelled
+# out; the root walk takes it from here by name.
+WORKTREES_LAYOUT_ROOT = ".claude/worktrees/em-workflow"
+
 FEATURE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 TASK_ID_RE = re.compile(r"^task[0-9]+$")
 TASK_NUM_RE = re.compile(r"^task([0-9]+)$")
@@ -115,25 +120,62 @@ ROUTEBACK_RECORD_VALUE_RE = re.compile(r"^[ \t]+([1-9][0-9]*)\s*$", re.ASCII)
 KNOWN_EVENTS = ("launched", "merged", "failed")
 
 
-def find_worktrees_root(cwd):
-    """Stage 1 (Enumeration root): walk up from `cwd` (itself included) to
-    the nearest ancestor containing `.claude/worktrees/em-workflow` as a
-    directory; return that worktrees directory itself, or None if the walk
-    reaches the filesystem root without a hit. No process invocation.
-    Duplicated deliberately (not factored into a shared module) from
-    queue_taskstop_net.py's find_worktrees_root — same semantics
-    (IMPLEMENTATION.md D2)."""
-    if not isinstance(cwd, str) or not cwd:
+def _path_segments(path):
+    return [segment for segment in path.split(os.sep) if segment]
+
+
+def _home_floor(start_segments):
+    """Depth (number of path segments) at which the root walk must stop
+    before examining a directory, or None when the walk is unbounded.
+
+    The boundary is `$HOME`, read from the HOME environment variable only (no
+    account-database fallback), and it applies only when that value is a
+    non-empty absolute path. It is lexically normalized (redundant
+    separators, a trailing separator and `.` segments removed) and never
+    resolved through symlinks. It binds only a start that is at or below it,
+    compared by path segment, so a sibling directory whose name merely begins
+    with the home directory's name is outside it."""
+    home = os.environ.get("HOME")
+    if not home or not os.path.isabs(home):
         return None
-    current = os.path.abspath(cwd)
-    while True:
-        candidate = os.path.join(current, ".claude", "worktrees", "em-workflow")
+    home_segments = _path_segments(os.path.normpath(home))
+    if start_segments[:len(home_segments)] != home_segments:
+        return None
+    return len(home_segments)
+
+
+def find_worktrees_root(start):
+    """Stage 1 (Enumeration root): walk up from `start` (itself included) to
+    the nearest ancestor holding `WORKTREES_LAYOUT_ROOT` as a directory;
+    return that layout root itself, or None when nothing matches. No process
+    invocation.
+
+    Any value is accepted: a truthy non-string `start` returns None without
+    raising, and a relative `start` is resolved against the process's current
+    directory. Examining a directory costs one directory check for the layout
+    root beneath it and nothing else.
+
+    A start at or below `$HOME` (see `_home_floor`) never adopts a layout at
+    `$HOME` or above: the walk stops before `$HOME`, so a start equal to
+    `$HOME` examines nothing. Any other start walks to the filesystem root,
+    inclusive. Not shared with queue_taskstop_net.py, which keeps its own
+    unbounded walk."""
+    if not isinstance(start, str):
+        return None
+    current = os.path.abspath(start)
+    segments = _path_segments(current)
+    depth = len(segments)
+    floor = _home_floor(segments)
+    while floor is None or depth > floor:
+        candidate = os.path.join(current, WORKTREES_LAYOUT_ROOT)
         if os.path.isdir(candidate):
             return candidate
         parent = os.path.dirname(current)
         if parent == current:
             return None
         current = parent
+        depth -= 1
+    return None
 
 
 def implement_in_progress(workflow_yaml_path):
@@ -631,6 +673,13 @@ def task_routeback_records_from_workflow(workflow_yaml_path):
 def read_journal(journal_path):
     """Last event per task, as {task: (event, physical_line)}.
 
+    Layout: the journal is `journal.jsonl` in the worktree-side feature
+    directory, `<layout root>/<feature>/`, next to that feature's
+    `integration` worktree. The `workflow.yaml` the caller enumerated sits
+    inside that integration worktree, at
+    `<feature>/integration/feature-docs/<feature>/workflow.yaml`, so the
+    journal directory is always an ancestor of the enumerated file.
+
     `physical_line` is the 1-based line number of that event in the file.
     Lines are delimited by LF only (a CR never starts a new line, so the
     file is read as bytes), and a final non-empty segment without a
@@ -641,9 +690,12 @@ def read_journal(journal_path):
     - Journal file absent but its directory exists (implement phase started,
       no launch recorded yet): return {} — every declared task counts as
       unlaunched, so a forgotten INITIAL launch is still caught (FR4).
-    - Journal directory absent (phase's worktree layout not created), or the
-      file exists but is unopenable: return None — the feature is not
-      evaluable; fail-open and skip it.
+    - Journal directory absent: the directory is an ancestor of the
+      enumerated workflow.yaml, so this branch is reached only when that
+      directory disappears between enumeration and the read. Return None;
+      the feature is skipped (fail-open).
+    - Opening the journal fails with any other OS error (the journal path is
+      a directory, permissions, ...): return None, the same fail-open skip.
     """
     try:
         with open(journal_path, "rb") as fh:
@@ -793,21 +845,22 @@ def select_owned_unique_matches(matches):
 def active_candidates(worktrees_root, now=None):
     """Stage 2 (Active set): expand the layout pattern under
     `worktrees_root`, run the ownership + uniqueness selection step, and
-    keep only candidates whose implement step reads in_progress and that
-    pass the freshness condition. Returns a list of {"identity",
-    "workflow_yaml_path", "journal_dir"} dicts, stable and ascending by
-    identity."""
+    keep only candidates that pass the freshness condition and whose
+    implement step reads in_progress. Freshness (one stat) is evaluated
+    first, so a stale candidate's workflow.yaml is never opened. Returns a
+    list of {"identity", "workflow_yaml_path", "journal_dir"} dicts, stable
+    and ascending by identity."""
     pattern = os.path.join(
         worktrees_root, "*", "integration", "feature-docs", "*", "workflow.yaml"
     )
     matches = sorted(glob.glob(pattern))
     candidates = []
     for candidate in select_owned_unique_matches(matches):
-        if not implement_in_progress(candidate["workflow_yaml_path"]):
-            continue
         if not candidate_is_fresh(
             candidate["journal_dir"], candidate["workflow_yaml_path"], now=now
         ):
+            continue
+        if not implement_in_progress(candidate["workflow_yaml_path"]):
             continue
         candidates.append(candidate)
     return candidates
@@ -947,9 +1000,13 @@ def hook_main():
     # unconditional block: blocking is decided solely by evaluate_feature().
     _ = bool(data.get("stop_hook_active"))
 
-    root = find_worktrees_root(os.getcwd())
+    # The root walk starts at the payload's cwd when that value is truthy and
+    # at the process's current directory otherwise. A truthy non-string cwd
+    # makes the walk return None: exit 0 with no output.
+    cwd = data.get("cwd")
+    root = find_worktrees_root(cwd if cwd else os.getcwd())
     if root is None:
-        return 0  # no enumeration root above cwd: no active feature
+        return 0  # no enumeration root above the start: no active feature
 
     for candidate in active_candidates(root):
         result = evaluate_feature(candidate)
