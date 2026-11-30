@@ -5,7 +5,7 @@ status: in_progress
 generation: 1
 base_revision: d15d8955701ff8e2a8b0ebd9de3a8eaebe8927df
 last_input_digest: sha256:3d96525ab960911d7cf8315e0625625932b84e0606863939e919f0f4effed256
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -120,10 +120,18 @@ worker_runs:
   input_digest: sha256:bcf399b92b90342e7e855d2e40635de3f3e2d958b08f9cdb7539d23f457b18d8
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:3d96525ab960911d7cf8315e0625625932b84e0606863939e919f0f4effed256
-  self_write_set: []
-artifacts: []
+  self_write_set:
+  - feature-docs/stopguard-medium-findings/REQUIREMENTS.md
+  - feature-docs/stopguard-medium-findings/SPEC.md
+artifacts:
+- path: feature-docs/stopguard-medium-findings/REQUIREMENTS.md
+  sha256: sha256:96f8c88b258289002c8eadb83a9b825c3370e09a3be025b64222943af15fb5f9
+  produced_by: create-spec-run-0003
+- path: feature-docs/stopguard-medium-findings/SPEC.md
+  sha256: sha256:a58fa5bf09e6fe23527c8aec15448a33465ae34785703055d971d5aaae5f4e85
+  produced_by: create-spec-run-0003
 patches: []
 stale_redispatch_count: 0
 last_error: null
