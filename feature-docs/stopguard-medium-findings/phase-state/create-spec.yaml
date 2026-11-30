@@ -1,0 +1,19 @@
+schema_version: 1
+feature: stopguard-medium-findings
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: d15d8955701ff8e2a8b0ebd9de3a8eaebe8927df
+last_input_digest: sha256:8ae7852d227f8dce63fcf4fe1a505ca459b181b39d15030648f4891c5828bc6e
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:8ae7852d227f8dce63fcf4fe1a505ca459b181b39d15030648f4891c5828bc6e
+  self_write_set: []
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+last_error: null
