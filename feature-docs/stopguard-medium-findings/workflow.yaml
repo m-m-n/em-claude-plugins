@@ -268,7 +268,7 @@ workflow:
   - AC8
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Contain and simplify the Stop guard's root resolution
