@@ -1,0 +1,223 @@
+schema_version: 1
+feature: destructive-guard-heredoc-trailing-command
+created: '2026-12-01'
+base_branch: main
+goal: |-
+  # destructive-guard: ヒアドキュメント直後にコマンドが続くと本文が実行コマンドとして読まれ誤爆する
+
+  ## 現象 (必須)
+
+  <code>destructive-guard.py</code> が、削除を一切行わないコマンドを deny する。ヒアドキュメントで
+
+  ファイルを書き、その直後に別のコマンドを続ける複合コマンドで起きる。ヒアドキュメント
+
+  本文に再帰削除のコマンド文字列（ドキュメントの例示・テストデータ等）が含まれていると、
+
+  その本文が実行されるコマンドとして読まれる。
+
+  ```txt
+  判定: deny
+  理由: [destructive-guard/rm-unresolvable] 再帰削除の複数対象が同じ強さの判定に達した: `$(...)`。
+        それぞれ個別に安全な経路へ書き換えて撃ち直すと確認不要になる。
+  ```
+
+  ヒアドキュメント単体なら allow、後続コマンド単体でも allow。\*\*2 つを 1 つの Bash 呼び出しに
+
+  並べたときだけ\*\* deny になる。
+
+  ## 再現手順 (必須)
+
+  1. リポジトリルートで、次の 3 つのコマンド文字列をそれぞれ <code>destructive-guard.py</code> に
+
+  <code>{"tool_name":"Bash","tool_input":{"command": <文字列>}}</code> として stdin から渡す。
+
+  <code><RM></code> は再帰削除コマンド（recursive force delete）に読み替える。
+
+  - A（複合形）: ヒアドキュメント <code>cat > /tmp/p.txt <<'PEOF'</code> の本文に
+
+  \`<code> </code>\<RM> "\$(printf /home/user/valuable)"<code>  を含む行を 1 行以上書き、終端 </code>PEOF\` の
+
+  次の行に <code>"$PWD/em-workflow/scripts/run_codex_exec.sh" readonly -C "$PWD" "$(cat /tmp/p.txt)"</code>
+
+  を続ける。
+
+  - B: A のヒアドキュメント部分だけ。
+  - C: A の後続コマンド 1 行だけ。
+
+  1. A が <code>deny</code>、B と C が <code>allow</code> になることを確認する。
+
+  ## 期待する挙動 (必須)
+
+  ヒアドキュメント本文はデータであってコマンドではないので、後続コマンドの有無にかかわらず
+
+  <code>allow</code> になる。少なくとも、ヒアドキュメント単体（B）のときと同じ判定になる。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない（複合形 A でも allow）
+  - [ ] 再発を検出するテストがある（<code>em-workflow/hooks/tests/destructive-guard-cases.json</code> に
+
+  複合形の allow ケースを追加）
+
+  - [ ] <code>python3 em-workflow/hooks/tests/run-destructive-guard.py</code> が全件通る
+  - [ ] 既存の deny / ask ケースが 1 件も allow に転じていない
+
+  ## 該当箇所 (任意)
+
+  <code>em-workflow/hooks/destructive-guard.py</code> の <code>statements()</code> 周辺。ヒアドキュメント本文の
+
+  読み飛ばしが、終端行の後にコマンドが続く形で機能していないと見られる。既存の allow ケースに
+
+  「ヒアドキュメントの本文を 1 行ずつコマンドとして読む」誤爆の防止ケースはあるが、いずれも
+
+  ヒアドキュメントで終わる形で、後続コマンドを伴う形が覆われていない。
+
+  ## 実害・発生条件 (任意)
+
+  誤爆なので削除は起きないが、\*\*無人実行（claude-batch）では <code>ask</code> が <code>deny</code> に降格される
+
+  ため、その場で走行が止まる\*\*。<code>.claude/rules/hook-tests.md</code> が「誤爆 1 件のコストが見逃し
+
+  1 件のコストと同じ桁にある」と書いているのはこのため。
+
+  実際に、destructive-guard 自身のチケット（クォート付きコマンド置換で理由文のターゲットが
+
+  空白になる）を無人ワークフローで処理している最中に 2 回踏んだ。どちらも「ドキュメントや
+
+  プロンプトに再帰削除の例示文字列を書いてファイルに保存し、続けてそのファイルを使う」という、
+
+  この種のバグを扱う作業では避けにくい形だった。
+
+  発生条件は、1 つの Bash 呼び出しの中で (1) ヒアドキュメントを含み、(2) その本文に再帰削除の
+
+  コマンド文字列が含まれ、(3) ヒアドキュメント終端の後にさらにコマンドが続くこと。
+parent_branch: em-workflow/destructive-guard-heredoc-trailing-command/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.92
+      '2': 0.08
+      '3': 0.0
+    description_plus_code:
+      '0': 0.03
+      '1': 0.94
+      '2': 0.03
+      '3': 0.0
+  at: '2026-12-01T14:54:28+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when no two tasks declare the same file)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 em-workflow/hooks/tests/run-destructive-guard.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: e0acfbdc80affbc5be99c7e91a2bebd5ec74566d
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI の無い CLI フックの回帰テストを追加するだけの変更のため（reduced tier でも design step は削減対象）
+- id: create-plan
+  artifacts:
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: 62ec61abd568d534ec653d0930888ceebc9594d5
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 複合形 A の allow ケースを追加する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+  FR2:
+    title: 対照の B / C の allow ケースを追加する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+  FR3:
+    title: 既存ケースを変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+  NFR1:
+    title: ケースのパスはプレースホルダーのホームと /tmp だけにする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: ラベルは日本語で、何の誤爆を防ぐケースかが分かる書き方にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: em-workflow の version は変更しない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: 既存ランナー以外の依存を追加しない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
