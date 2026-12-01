@@ -1,0 +1,65 @@
+schema_version: 2
+feature: destructive-guard-heredoc-trailing-command
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.08
+    confidence: 0.92
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files
+        together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the
+        architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.92
+      '2': 0.08
+      '3': 0.0
+  observed_at: '2026-12-01T14:50:03+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.0
+    confidence: 0.94
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files
+        together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the
+        architecture.'
+    probabilities:
+      '0': 0.03
+      '1': 0.94
+      '2': 0.03
+      '3': 0.0
+  observed_at: '2026-12-01T14:54:25+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  changed_lines_approx: 1
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: true
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: extend_existing_one_to_one
+  added_test_cases_approx: 1
+  body_change_kind: wording_or_rule_addition
+  change_containment: single_module
+  caller_and_dependency_count: 10
+  changes_external_contract: false
+  changes_behavior: false
+  evidence: 現行版に標準入力から JSON を渡すと、ヒアドキュメント単体、後続コマンド単体、複合形は通常時と CLAUDE_BATCH=1 の両方で allow だった。91f6b7781
+    の直前では複合形だけが rm-unresolvable で ask になり、無人実行時は deny になった。旧版の em-workflow/hooks/destructive-guard.py:1221
+    は、後続の .sh に含まれる sh に反応して、いったん除いたヒアドキュメント本文を再走査していた。後続の $(cat /tmp/p.txt) を固定文字列に替えても旧版の誤判定は再現した。91f6b7781
+    で複合形は allow になり、現行版でも本文の宛先を data と判定し、後続のコマンド置換は cat /tmp/p.txt というコマンド文字列だけを走査する（em-workflow/hooks/destructive-guard.py:11597、11661、11700、11848、11908）。同じ原因を検出する既存テストは
+    em-workflow/hooks/tests/destructive-guard-cases.json:417 と :1770 にある。報告どおりの複合形はケース表に未収録で、残る変更は allow
+    1 件の追加だけになる。呼び出し・依存数はケース表を直接読むランナーとテストモジュールの計 10 件を数えた。ファイルは変更せず、報告の複合形をメモリ上でランナーに渡して通過を確認した。既存テストは一時ファイルが不要な
+    1565 件がすべて通り、そのうち deny 1061 件と ask 164 件は期待どおりだった。全件実行では一時 Git リポジトリが作られるため、それに依存する 186 件は未実行（em-workflow/hooks/tests/run-destructive-guard.py:156、:253）。
+decided_at: '2026-12-01T14:54:28+09:00'
