@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: ab496d646122a61271b4ce5d55c419d0cfa07a03
 last_input_digest: sha256:b72e45762d053d1b3f58ece9597a4bba5c7c3ba13f890bf0b2a431d2a1216273
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -49,9 +49,14 @@ worker_runs:
   status: completed
   input_digest: sha256:ae9f72952d281186ef0329b8b96fd77a1555283d4dc3f8f6b766e980a976f432
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:b72e45762d053d1b3f58ece9597a4bba5c7c3ba13f890bf0b2a431d2a1216273
-artifacts: []
+  self_write_set:
+  - feature-docs/destructive-guard-quoted-heredoc-in-substitution/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-quoted-heredoc-in-substitution/SPEC.md
+  sha256: sha256:1d4bcb1ae92c5e9cc0c31a0bf81e00f7a4a22f7609f0cf50aabd9f5330b5c238
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
