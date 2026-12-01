@@ -1,0 +1,20 @@
+schema_version: 1
+feature: destructive-guard-quoted-heredoc-in-substitution
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: ab496d646122a61271b4ce5d55c419d0cfa07a03
+last_input_digest: sha256:c3371565484ab55a083d8848ea2d14cf63fff54af756198bfe9fa1746af8efbe
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:c3371565484ab55a083d8848ea2d14cf63fff54af756198bfe9fa1746af8efbe
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
