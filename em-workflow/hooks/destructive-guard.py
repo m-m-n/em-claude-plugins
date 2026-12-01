@@ -180,6 +180,27 @@ def _strip_quote_chars(text):
     return text.translate(_QUOTE_CHARS_TABLE)
 
 
+# destructive-guard-quoted-heredoc-in-substitution FR1: the characters a word
+# ends at, as far as the end of a file extension is concerned -- whitespace, a
+# quote character (the closing quote of a quoted word), a statement separator
+# or redirect/group operator, and the backtick.
+_WORD_END_CHARS = frozenset(" \t\r\n'\";&|()<>`")
+
+
+def _sink_matches_are_file_extensions(text):
+    """Whether every SHELL_SINK match in TEXT is a file extension: a sink
+    word that immediately follows `.` and ends at a word end (`run_codex_
+    exec.sh`). TEXT holding no match at all answers True; the caller asks
+    only about a chunk the fallback found a match in."""
+    for match in SHELL_SINK.finditer(text):
+        start, end = match.span()
+        if start == 0 or text[start - 1] != ".":
+            return False
+        if end < len(text) and text[end] not in _WORD_END_CHARS:
+            return False
+    return True
+
+
 # Command words that treat stdin and their own arguments as data and never
 # run them as a program (task0001 Component 2's "data command"). `sed`,
 # `awk`, `sort`, and `rg` are deliberately absent -- each can take a program
@@ -6290,7 +6311,55 @@ def _walk_enclosing_chain(chunk, cur_span, parent_of, tables_cache):
     return chain
 
 
-def _heredoc_destinations(chunk, records, chunk_scan):
+def _is_quoted_data_heredoc_in_substitution(chunk, record, containing, parent_of, chain):
+    """Whether the heredoc RECORD, whose destination _decide_destination()
+    judged 'undetermined' from CHAIN, is the shape destructive-guard-quoted-
+    heredoc-in-substitution FR1 names -- a quoted-delimiter heredoc fed to a
+    data command inside a command substitution, where only the words of the
+    statements around that substitution are outside DATA_COMMANDS. All of
+    these hold:
+    (a) CONTAINING (the substitution directly holding the heredoc's host
+        statement) and every substitution around it open with `$(`;
+    (b) the delimiter is written with single or double quotes;
+    (c) the host statement's command word is in DATA_COMMANDS;
+    (d) no statement in CHAIN has a sink command word (SINK_WORD_RE), a sink
+        or undetermined stage downstream, a process substitution or a lexing
+        failure, and every enclosing statement has a command word of its own
+        or only assigns.
+    A condition the parsed structure cannot establish does not hold. CHUNK is
+    the text RECORD's offsets and the spans of PARENT_OF refer to."""
+    # (a)
+    if containing is None:
+        return False
+    span = containing
+    while span is not None:
+        if not chunk.startswith("$(", span[0]):
+            return False
+        span = parent_of.get(span)
+    # (b)
+    delimiter = chunk[record.op_start : record.op_end]
+    if not record.quoted or ("'" not in delimiter and '"' not in delimiter):
+        return False
+    # (c)
+    host = chain[0]
+    if host.word is None or host.word not in DATA_COMMANDS:
+        return False
+    # (d)
+    for level in chain:
+        if (
+            level.parse_failed
+            or level.has_process_sub
+            or level.pipeline_sink
+            or level.pipeline_undetermined
+            or (level.word is not None and SINK_WORD_RE.match(level.word))
+        ):
+            return False
+    return all(
+        level.word is not None or level.is_assignment_only for level in chain[1:]
+    )
+
+
+def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitution=None):
     """{index into RECORDS: 'sink'/'python'/'data'/'undetermined'} for every
     heredoc strip_heredocs() found in CHUNK ('python' is a 'sink' whose body
     is the program a Python interpreter runs and goes nowhere else,
@@ -6299,7 +6368,11 @@ def _heredoc_destinations(chunk, records, chunk_scan):
     bodies are queued. CHUNK_SCAN is CHUNK's own Component 1 scan result
     (scan_structure(chunk, mode="shell", checkpoints=[r.op_start for r in
     RECORDS])), computed once by the caller and shared with this chunk's
-    substitution marking -- never a separate re-lex of CHUNK."""
+    substitution marking -- never a separate re-lex of CHUNK.
+
+    QUOTED_DATA_IN_SUBSTITUTION, when given, is a set that receives the index
+    of every heredoc judged 'undetermined' that is the shape of
+    _is_quoted_data_heredoc_in_substitution()."""
     if not records:
         return {}
 
@@ -6331,6 +6404,14 @@ def _heredoc_destinations(chunk, records, chunk_scan):
         if destination == "sink" and _is_python_program_chain(chain):
             destination = "python"
         destinations[index] = destination
+        if (
+            quoted_data_in_substitution is not None
+            and destination == "undetermined"
+            and _is_quoted_data_heredoc_in_substitution(
+                chunk, record, containing, parent_of, chain
+            )
+        ):
+            quoted_data_in_substitution.add(index)
     return destinations
 
 
@@ -11658,7 +11739,10 @@ def statements(command, unsettled=None, early_stop=None):
             # Component 2/3 (task0001): each heredoc is judged on its own
             # destination, not on whether a sink word appears ANYWHERE in
             # the chunk -- see _heredoc_destinations().
-            destinations = _heredoc_destinations(chunk, heredocs, chunk_scan)
+            quoted_data_in_substitution = set()
+            destinations = _heredoc_destinations(
+                chunk, heredocs, chunk_scan, quoted_data_in_substitution
+            )
             # task0003 Change 2 (SC2): the fallback for an undeterminable
             # heredoc matches when SHELL_SINK finds a sink word in the
             # heredoc-stripped chunk as written (today's behaviour, kept
@@ -11669,6 +11753,18 @@ def statements(command, unsettled=None, early_stop=None):
             # heredoc in this chunk asks the identical chunk-wide question.
             chunk_sink_fallback = bool(
                 SHELL_SINK.search(chunk) or SHELL_SINK.search(_strip_quote_chars(chunk))
+            )
+            # destructive-guard-quoted-heredoc-in-substitution FR1: whether
+            # every sink match behind that fallback is a file extension, in
+            # the chunk as written and in the chunk with its quote characters
+            # removed alike (`run_codex_exec.sh`, not `b"a"s"h"`). Only a
+            # fallback that found a match is asked, and only when some
+            # heredoc of this chunk has the shape that could use the answer.
+            chunk_sink_only_extensions = (
+                chunk_sink_fallback
+                and bool(quoted_data_in_substitution)
+                and _sink_matches_are_file_extensions(chunk)
+                and _sink_matches_are_file_extensions(_strip_quote_chars(chunk))
             )
             # Where each queued body sits among the chunk's statements, built
             # once and only when some body is queued: every queued body is
@@ -11697,6 +11793,23 @@ def statements(command, unsettled=None, early_stop=None):
                         masked_body = _mask_python_literals(record.body)
                     if masked_body is None:
                         destination = "sink"
+                if (
+                    destination == "undetermined"
+                    and chunk_sink_only_extensions
+                    and index in quoted_data_in_substitution
+                ):
+                    # destructive-guard-quoted-heredoc-in-substitution FR1: a
+                    # quoted-delimiter heredoc fed to a data command inside a
+                    # command substitution, undetermined only because the
+                    # statement around the substitution has a command word
+                    # outside DATA_COMMANDS, and the chunk's only sink
+                    # evidence is a file extension. The sink fallback would
+                    # queue its body whole, and a recursive-delete example in
+                    # the body would be judged as a command. The body is data
+                    # here, like any data body: parked for a command-name
+                    # override seen later, and queued as before when one has
+                    # been seen already (below).
+                    destination = "data"
                 if destination == "data":
                     if override_seen:
                         destination = "undetermined"
