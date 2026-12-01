@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-quoted-heredoc-in-substitution
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: ab496d646122a61271b4ce5d55c419d0cfa07a03
-last_input_digest: sha256:c3371565484ab55a083d8848ea2d14cf63fff54af756198bfe9fa1746af8efbe
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:b72e45762d053d1b3f58ece9597a4bba5c7c3ba13f890bf0b2a431d2a1216273
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -45,6 +45,12 @@ worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
   input_digest: sha256:c3371565484ab55a083d8848ea2d14cf63fff54af756198bfe9fa1746af8efbe
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:ae9f72952d281186ef0329b8b96fd77a1555283d4dc3f8f6b766e980a976f432
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:b72e45762d053d1b3f58ece9597a4bba5c7c3ba13f890bf0b2a431d2a1216273
 artifacts: []
 patches: []
 progress_fingerprint: null
