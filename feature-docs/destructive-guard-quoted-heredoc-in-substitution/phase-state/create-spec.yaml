@@ -1,16 +1,49 @@
 schema_version: 1
 feature: destructive-guard-quoted-heredoc-in-substitution
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: ab496d646122a61271b4ce5d55c419d0cfa07a03
 last_input_digest: sha256:c3371565484ab55a083d8848ea2d14cf63fff54af756198bfe9fa1746af8efbe
 active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-01T16:02:54+09:00'
+    questions:
+    - question_id: requirement.fix-scope
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  requirement.fix-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-01T16:02:54+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - observed_shape_only
+    freeform: null
+    normalized_answer: 報告された形だけを変える。クォート付きヒアドキュメントがコマンド置換の中にあり、データコマンド宛てで、その置換が sink
+      語ではないコマンドの引数になっている形でのみ、拡張子の一致を理由に本文をコマンドとして読まない。./x.sh <<'EOF' など他の形の判定は変えない（仮定として記録）。
+    resolution_note: 'gate: create-spec.requirement-clarification; policy: codex_consultation
+      (record_as_assumption); codex_consulted: true; codex choice observed_shape_only;
+      key points: extension_not_sink は本文を実行しうる ./x.sh の標準入力直渡しまで allow に緩める。no_fallback_for_substitution_capture
+      は timeout 10 bash -c の既存 deny ケース(cases.json:437)を緩める。既存ケースに影響なし; opus_escalation:
+      not run'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-01T16:02:54+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: UI が無いため設計ステップは省く
+    resolution_note: 'gate: create-spec.design-step; policy: select decide_autonomously'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:c3371565484ab55a083d8848ea2d14cf63fff54af756198bfe9fa1746af8efbe
 artifacts: []
 patches: []
