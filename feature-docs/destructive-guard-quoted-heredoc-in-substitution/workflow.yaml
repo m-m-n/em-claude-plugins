@@ -177,7 +177,7 @@ tasks:
     - FR3
     - NFR1
     - NFR2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/destructive-guard-quoted-heredoc-in-substitution/task0001
 review:
