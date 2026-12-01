@@ -1769,5 +1769,8 @@
   ["deny", "resolver-only-evidence(TS-14): command -v -- rm は resolver 形なので rm の evidence になり、rm 経路で deny", "$(command -v -- rm) -rf /home/user/valuable", {"rule": "rm-recursive"}],
   ["allow", "ヒアドキュメント + bash <path>", "cat > /tmp/a <<'EOF'\nrm -rf /home/user/x\nEOF\nbash /opt/tool.sh"],
   ["allow", "ヒアドキュメント（相対パスへ書き込み）+ bash <path>", "cat > a.md <<'EOF'\nrm -rf /home/user/x\nEOF\nbash /opt/tool.sh"],
+  ["allow", "引用符つき区切り語のヒアドキュメント本文にある再帰削除の例文は、終端行の後ろに別のコマンドが続いてもデータのままで allow", "cat > /tmp/p.txt <<'PEOF'\nrm -rf \"$(printf /home/user/valuable)\"\nPEOF\n\"$PWD/em-workflow/scripts/run_codex_exec.sh\" readonly -C \"$PWD\" \"$(cat /tmp/p.txt)\""],
+  ["allow", "引用符つき区切り語のヒアドキュメント単独（A の対照）: 本文の再帰削除の例文はデータなので allow", "cat > /tmp/p.txt <<'PEOF'\nrm -rf \"$(printf /home/user/valuable)\"\nPEOF"],
+  ["allow", "終端行の後ろに続くコマンド単独（A の対照）: ヒアドキュメントが無ければ allow", "\"$PWD/em-workflow/scripts/run_codex_exec.sh\" readonly -C \"$PWD\" \"$(cat /tmp/p.txt)\""],
   ["allow", "ヒアドキュメント + bash <path>（末尾改行）", "cat > /tmp/a <<'EOF'\nrm -rf /home/user/x\nEOF\nbash /opt/tool.sh\n"]
 ]
