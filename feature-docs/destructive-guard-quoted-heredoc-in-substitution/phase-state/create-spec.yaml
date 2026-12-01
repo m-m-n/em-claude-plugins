@@ -1,7 +1,7 @@
 schema_version: 1
 feature: destructive-guard-quoted-heredoc-in-substitution
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: ab496d646122a61271b4ce5d55c419d0cfa07a03
 last_input_digest: sha256:b72e45762d053d1b3f58ece9597a4bba5c7c3ba13f890bf0b2a431d2a1216273

@@ -1,0 +1,171 @@
+schema_version: 1
+feature: destructive-guard-quoted-heredoc-in-substitution
+created: '2026-12-01'
+base_branch: main
+goal: |
+  # destructive-guard: クォート付きヒアドキュメント本文を実コマンドと誤認して deny する誤爆
+
+  ## 現象 (必須)
+
+  `destructive-guard.py` が、クォート付きヒアドキュメント（`<<'PROMPT' ... PROMPT`）の本文を実行されるコマンド列として解釈し、本文中に書かれた削除コマンドの例示を根拠に `deny` を返す。
+
+  実際に出た判定:
+
+  ```txt
+  [destructive-guard/rm-root] 再帰削除の複数対象が同じ強さの判定に達した: `/`、`/../tmp/scratch`、`/../dist`、`/../node_modules`、`/../.cache`、`x/../tmp/scratch`、`/../tmp/scratchY`。それぞれ個別に安全な経路へ書き換えて撃ち直すと確認不要になる。
+  ```
+
+  判定対象に挙がっている `/` は、ヒアドキュメント本文に書かれた削除コマンド例のパスの断片であり、実行されるコマンドの削除対象ではない。
+
+  ## 再現手順 (必須)
+
+  1. 次の形の Bash コマンドを組み立てる（`<CMD>` の位置に、再帰削除コマンドの例示を複数行含む説明文を置く）。
+
+  ```txt
+  ./em-workflow/scripts/run_codex_exec.sh readonly -C /path/to/repo "$(cat <<'PROMPT'
+  （説明文。本文中に `X -rf $(pwd)/../tmp/scratch` のような削除コマンドの例示を複数行含む。X は削除コマンド名）
+  PROMPT
+  )"
+  ```
+
+  1. このコマンドを PreToolUse フック経由で実行する。
+  2. フックが `permissionDecision: deny`（reason: `destructive-guard/rm-root`）を返し、コマンドが実行されない。
+
+  ## 期待する挙動 (必須)
+
+  クォート付きヒアドキュメント（`<<'WORD'`）の本文は、シェルが展開もコマンド解釈もしない純粋なデータであるため、判定対象のコマンド列に含めない。本文中に削除コマンドの例示があっても、実行されるコマンド自体が破壊的でなければ判定を出さない。
+
+  なお `em-workflow/hooks/tests/run-destructive-guard.py` の docstring は、`allow` ケースの半分が「ヒアドキュメント本文がシェルの例を保持している形」を守るためのものだと明記している。今回の形はその保護が届いていない領域にあたる。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない（クォート付きヒアドキュメント本文に削除コマンドの例示を含むコマンドが `deny` にならない）
+  - [ ] 再発を検出するテストがある（`em-workflow/hooks/tests/destructive-guard-cases.json` に、コマンド置換の中にクォート付きヒアドキュメントを置いた `allow` ケースを追加する）
+  - [ ] 既存の `deny` / `ask` ケースが 1 件も落ちない（`python3 em-workflow/hooks/tests/run-destructive-guard.py` が全件通る）
+
+  ## 該当箇所 (任意)
+
+  `em-workflow/hooks/destructive-guard.py`。ヒアドキュメントの扱いを行っている箇所と、コマンド置換の中身を再走査している箇所（`lex_segments` / シェルペイロード再走査の経路）。
+
+  今回の形は「コマンド置換 `$( ... )` の中にクォート付きヒアドキュメントが入れ子になっている」構造であり、ヒアドキュメント単独の形とは経路が異なる可能性がある。
+
+  ## 実害・発生条件 (任意)
+
+  誤爆であり、見逃しではない。無人実行（`CLAUDE_BATCH` 設定下）では `ask` が `deny` に降格されるが、この形は降格を待たず `deny` が直接返るため、エージェントがその場で止まる。
+
+  発生条件は「Bash コマンドの中に、削除コマンドの例示を含む説明文をヒアドキュメントで埋め込むこと」。LLM への相談プロンプト、ドキュメント生成、スクリプト生成で日常的に発生しうる形。
+
+  発見経緯: 2026-09-14、feature `destructive-guard-quoted-substitution-fail-open` の起動時に、Notion タスク本文（削除コマンドの例示を含む）を Codex への相談プロンプトとしてヒアドキュメントに載せて呼び出したところ、この `deny` が出た。プロンプトをファイルに書き出して変数経由で渡すことで回避した。
+parent_branch: em-workflow/destructive-guard-quoted-heredoc-in-substitution/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.88
+      '2': 0.12
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.97
+      '2': 0.03
+      '3': 0.0
+  at: '2026-12-01T15:54:51+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (複数タスクが同一ファイルを宣言しないときのみ)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 em-workflow/hooks/tests/run-destructive-guard.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: b31eb44ad23b1375ac49416710f388b0c4f19f1b
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無い変更のため設計ステップは省く（reduced tier でも削減対象）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: e3695b23f0dd61cf8fcdfd22b2fcc5f23f27d842
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 拡張子だけで sink に一致したとき、ヒアドキュメント本文をコマンドとして読まない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 対象外の形の判定を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 回帰テストケースを足す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 静的解析のみ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 検知力の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
