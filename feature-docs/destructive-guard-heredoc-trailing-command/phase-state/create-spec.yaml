@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 2f5d89f46e820c81fb8c634be4019b02083595f5
 last_input_digest: sha256:cc4736c357133dfb708f3b74f03a2c4601e15c8611237ee731b10923ba3cfaf7
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -19,13 +19,18 @@ worker_runs:
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:cc4736c357133dfb708f3b74f03a2c4601e15c8611237ee731b10923ba3cfaf7
-  output_digest: null
+  output_digest: sha256:4df866123c13a0f085ac7aa708353dd718c6eabbfdbc0de430562f08fd6e862c
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/destructive-guard-heredoc-trailing-command/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-heredoc-trailing-command/SPEC.md
+  sha256: sha256:8bfaaf5abb6a5ce7aca9532849fd66925c4ab752c11199f179fc228466ecc9cc
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
