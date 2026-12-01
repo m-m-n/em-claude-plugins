@@ -163,7 +163,7 @@ workflow:
   failed_items: []
   completed_at_commit: 62b81a4b0711668e9fdd7554d3d4e633c35f0ba6
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Pin the heredoc-followed-by-command allow cases in the destructive-guard expectation suite
