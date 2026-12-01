@@ -4760,14 +4760,20 @@ class _StmtInfo:
     __slots__ = (
         "word", "pipeline_sink", "pipeline_undetermined", "has_process_sub",
         "is_assignment_only", "parse_failed", "python_program",
-        "plain_assignment", "downstream_safe",
+        "plain_assignment", "downstream_safe", "substitution_argument_of_word",
     )
 
     def __init__(
         self, word=None, pipeline_sink=False, pipeline_undetermined=False,
         has_process_sub=False, is_assignment_only=False, parse_failed=False,
         python_program=False, plain_assignment=False, downstream_safe=False,
+        substitution_argument_of_word=False,
     ):
+        # SUBSTITUTION_ARGUMENT_OF_WORD: a substitution sits in an argument
+        # word of this statement (not a redirect target or an assignment
+        # value), and every SHELL_SINK match among its tokens is inside its
+        # own command word, which holds one.
+        self.substitution_argument_of_word = substitution_argument_of_word
         # PLAIN_ASSIGNMENT: only plain scalar NAME=value / NAME+=value words
         # (no subscript, no arithmetic). DOWNSTREAM_SAFE: every downstream
         # pipeline stage is a literal-argument filter (grep/head/tail/wc/
@@ -6047,6 +6053,48 @@ def _statement_pipeline_info(table, idx, group_closer_of, open_groups_at, memo):
     return sink, other
 
 
+def _substitution_argument_of_word(stmt):
+    """Whether the substitution in STMT sits in an argument word of its
+    command (no redirect target, no assignment value or wrapper word holds
+    one), and every SHELL_SINK match among STMT's tokens -- as written and
+    with quote characters removed -- lies in its command word, which has one.
+    Anything not positively established is False."""
+    try:
+        words = stmt.shaped_words
+        if not stmt.lexed or stmt.word is None or not words:
+            return False
+        index, _saw, _last = _skip_to_command_word(words)
+        if index >= len(words):
+            return False
+        command = words[index]
+        if _holds_substitution_residue(command):
+            return False
+        if not any(_holds_substitution_residue(w) for w in words[index + 1 :]):
+            return False
+        if any(_holds_substitution_residue(w) for w in words[:index]):
+            return False
+        if any(_holds_substitution_residue(t) for t in stmt.redirects):
+            return False
+        if not (
+            SHELL_SINK.search(command)
+            or SHELL_SINK.search(_strip_quote_chars(command))
+        ):
+            return False
+        rest = list(stmt.toks)
+        for pos, tok in enumerate(rest):
+            if tok == command:
+                del rest[pos]
+                break
+        else:
+            return False
+        return not any(
+            SHELL_SINK.search(t) or SHELL_SINK.search(_strip_quote_chars(t))
+            for t in rest
+        )
+    except Exception:
+        return False
+
+
 def _stmt_destination_info(table, idx, group_closer_of, open_groups_at, memo):
     """The _StmtInfo Component 4 reads for TABLE[IDX] as either a host or
     an enclosing statement."""
@@ -6058,6 +6106,7 @@ def _stmt_destination_info(table, idx, group_closer_of, open_groups_at, memo):
     )
     return _StmtInfo(
         word=stmt.word,
+        substitution_argument_of_word=_substitution_argument_of_word(stmt),
         pipeline_sink=pipeline_sink,
         pipeline_undetermined=pipeline_undetermined,
         has_process_sub=stmt.has_process_sub,
@@ -6354,8 +6403,13 @@ def _is_quoted_data_heredoc_in_substitution(chunk, record, containing, parent_of
             or (level.word is not None and SINK_WORD_RE.match(level.word))
         ):
             return False
+    # The substitution must be an argument of the enclosing statement's
+    # command word, and any script extension must be in that word itself; an
+    # assignment-only statement stores the output and is unchanged.
     return all(
-        level.word is not None or level.is_assignment_only for level in chain[1:]
+        level.is_assignment_only
+        or (level.word is not None and level.substitution_argument_of_word)
+        for level in chain[1:]
     )
 
 
