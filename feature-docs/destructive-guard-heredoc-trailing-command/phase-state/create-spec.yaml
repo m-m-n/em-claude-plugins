@@ -1,7 +1,7 @@
 schema_version: 1
 feature: destructive-guard-heredoc-trailing-command
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 2f5d89f46e820c81fb8c634be4019b02083595f5
 last_input_digest: sha256:cc4736c357133dfb708f3b74f03a2c4601e15c8611237ee731b10923ba3cfaf7
