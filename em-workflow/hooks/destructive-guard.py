@@ -6393,6 +6393,25 @@ def _is_quoted_data_heredoc_in_substitution(chunk, record, containing, parent_of
     host = chain[0]
     if host.word is None or host.word not in DATA_COMMANDS:
         return False
+    # (c2) The substitution holds one simple host statement and nothing else:
+    # the command word is written as a bare DATA_COMMANDS name (no path), no
+    # redirect, pipe or separator precedes the heredoc, and the heredoc's
+    # terminator line is the last line of the substitution. A shape not
+    # positively established falls back to rescanning the body.
+    try:
+        head_text = chunk[containing[0] + 2 : record.op_start]
+        written = head_text.split(None, 1)
+        if not written or written[0] not in DATA_COMMANDS:
+            return False
+        if re.search(r"[;&|<>\n`()$\\]", head_text):
+            return False
+        # CHUNK is the heredoc-stripped text: the body and terminator line are
+        # already gone, so nothing but whitespace may remain between the
+        # operator's end and the substitution's closing `)`.
+        if chunk[record.op_end : containing[1] - 1].strip():
+            return False
+    except Exception:
+        return False
     # (d)
     for level in chain:
         if (
@@ -6406,11 +6425,45 @@ def _is_quoted_data_heredoc_in_substitution(chunk, record, containing, parent_of
     # The substitution must be an argument of the enclosing statement's
     # command word, and any script extension must be in that word itself; an
     # assignment-only statement stores the output and is unchanged.
-    return all(
-        level.is_assignment_only
-        or (level.word is not None and level.substitution_argument_of_word)
-        for level in chain[1:]
-    )
+    # Only the single-level shape is accepted: CONTAINING is itself a
+    # top-level substitution of CHUNK, its one enclosing statement has a
+    # command word, and CONTAINING sits in an argument word of that statement
+    # (not in a leading assignment, a redirect target or the command word).
+    # Anything not positively established falls back to rescanning the body.
+    try:
+        if len(chain) != 2 or parent_of.get(containing) is not None:
+            return False
+        outer = chain[1]
+        if (
+            outer.is_assignment_only
+            or outer.word is None
+            or not outer.substitution_argument_of_word
+        ):
+            return False
+        word_start = containing[0]
+        word_end = containing[1]
+        if word_start > 0 and chunk[word_start - 1] == '"':
+            word_start -= 1
+            if word_end < len(chunk) and chunk[word_end] == '"':
+                word_end += 1
+            else:
+                return False
+        if word_start > 0 and not chunk[word_start - 1].isspace():
+            return False
+        if word_end < len(chunk) and not chunk[word_end].isspace():
+            return False
+        prefix = chunk[:word_start]
+        if re.search(r"""[$`'"()<>\\]""", prefix.rsplit("\n", 1)[-1]):
+            return False
+        segment = re.split(r"[;&|\n]", prefix)[-1]
+        tokens = segment.split()
+        if len(tokens) < 2:
+            return False
+        if _PLAIN_ASSIGNMENT_WORD_RE.match(tokens[0]):
+            return False
+        return True
+    except Exception:
+        return False
 
 
 def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitution=None):
