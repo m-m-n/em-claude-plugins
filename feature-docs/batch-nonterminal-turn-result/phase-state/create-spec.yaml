@@ -1,9 +1,9 @@
 schema_version: 1
 feature: batch-nonterminal-turn-result
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 9a7bf9c612a2539a5249ec6b0dea25f9b7d52459
+base_revision: fb8a61787a5b7ebd1747241ba020e79e714d16a2
 last_input_digest: sha256:505b6a4cdab54f4f78af0471447ed972ce4562ba908874dee68e601a5ade5547
 active_request_id: null
 packets:
