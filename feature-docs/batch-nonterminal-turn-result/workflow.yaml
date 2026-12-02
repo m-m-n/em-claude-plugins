@@ -201,7 +201,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/batch-nonterminal-turn-result/task0002
   task0003:
