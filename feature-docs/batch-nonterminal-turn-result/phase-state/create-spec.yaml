@@ -1,11 +1,11 @@
 schema_version: 1
 feature: batch-nonterminal-turn-result
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
-base_revision: 814cb98226c96c180ecc70bd18bb5822955287c9
-last_input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
-active_request_id: create-spec-run-0002
+base_revision: f5aa2c256317e667d1a048bdc2c751aac4a52ae1
+last_input_digest: sha256:96c760b253c863cc9ddd8081bb17d0a957d6909dbd5f2d7195ce650e91b737c9
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -65,6 +65,10 @@ worker_runs:
 - request_id: create-spec-run-0002
   status: needs_user_input
   input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
+  output_digest: null
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:96c760b253c863cc9ddd8081bb17d0a957d6909dbd5f2d7195ce650e91b737c9
   output_digest: null
 artifacts: []
 patches: []
