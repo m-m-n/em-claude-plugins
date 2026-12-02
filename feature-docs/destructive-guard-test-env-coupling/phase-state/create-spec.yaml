@@ -23,9 +23,14 @@ worker_runs:
   status: completed
   input_digest: sha256:f42ec02d6874bc050d80f4517e96de3380b4a3ee3f765d1ba23b2b841599377b
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:c6c7034053fb9e8aa208217470a4f6d9bc3ca306ee5cda81609d33366e55409f
-artifacts: []
+  self_write_set:
+  - feature-docs/destructive-guard-test-env-coupling/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-test-env-coupling/SPEC.md
+  sha256: sha256:a99dc431201172e64a9abb00ad37367e7a8f210ce28e641123809c1668825f06
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
