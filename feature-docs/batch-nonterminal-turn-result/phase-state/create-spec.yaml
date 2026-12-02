@@ -3,9 +3,9 @@ feature: batch-nonterminal-turn-result
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: db6b480509d736fe0983bcdb30e7729ed31a2bdf
+base_revision: 9a7bf9c612a2539a5249ec6b0dea25f9b7d52459
 last_input_digest: sha256:505b6a4cdab54f4f78af0471447ed972ce4562ba908874dee68e601a5ade5547
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -72,10 +72,19 @@ worker_runs:
   output_digest: sha256:57c39547bd56c617ad95675bbe0231956a3c5611a3e6fc2cd0eb04fca571da52
   self_write_set: []
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: completed
   input_digest: sha256:505b6a4cdab54f4f78af0471447ed972ce4562ba908874dee68e601a5ade5547
-  output_digest: null
-artifacts: []
+  output_digest: sha256:3b337e396e06193826f82dd17d61bba6a89577d3e60359941200a01bf499b97e
+  self_write_set:
+  - feature-docs/batch-nonterminal-turn-result/REQUIREMENTS.md
+  - feature-docs/batch-nonterminal-turn-result/SPEC.md
+artifacts:
+- path: feature-docs/batch-nonterminal-turn-result/REQUIREMENTS.md
+  sha256: sha256:e5c70a3895f4b1bc60eba6202da992d1b6631343cef4a578f74fc93d7179b9ca
+  produced_by: create-spec-run-0004
+- path: feature-docs/batch-nonterminal-turn-result/SPEC.md
+  sha256: sha256:762e6abfb6f9980b7ee06947e23bc8c83d38ac764194475d955c7be2615ba126
+  produced_by: create-spec-run-0004
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
