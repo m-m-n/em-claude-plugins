@@ -19,7 +19,7 @@ acceptance_tests:
     red_reason: "Run against the base document (implement-phase.md restored to the base revision, tests as written): AssertionError False is not true for test_trigger_names_both_conditions, test_each_element_is_stated (the trigger, trigger-exclusions and unrecorded-merged-condition elements: the base trigger names only `launched`) and test_trigger_matcher_accepts_the_live_paragraph_with_both_conditions; AssertionError \"'on the next wake' unexpectedly found\" for test_no_wording_defers_the_reconcile_to_a_later_wake; AssertionError False is not true for test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors; AssertionError unexpectedly None for test_both_conditions_are_named_as_handled_before_the_turn_ends (the base citation reads 'when tasks were left `launched`, and on the next wake otherwise'). The two rejection proofs and the two non-vacuity guards run over forged text captured verbatim from the base revision, so they were green before the edit by design"
   AC-2:
     tests:
-      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_resume_paragraph_states_the_four_branches_in_order
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_resume_paragraph_states_the_five_branches_in_order
       - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_failed_entry_selects_no_pending_task
       - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_order_is_stated_once_in_the_document
       - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_old_sentence_without_precedence_is_gone
@@ -40,7 +40,7 @@ acceptance_tests:
       - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_rejects_a_citing_paragraph_that_restates_a_branch
       - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_rejects_a_citing_paragraph_that_keeps_the_old_sentence
     red_confirmed: true
-    red_reason: "Run against the base document: AssertionError False is not true for test_ac2_resume_paragraph_states_the_four_branches_in_order, test_ac2_reconcile_paragraph_cites_the_order and test_ac2_step_i0_unrecorded_paragraph_cites_the_order; AssertionError 0 != 1 for test_ac2_order_is_stated_once_in_the_document (each of the four branch sentences, 0 occurrences); AssertionError \"'a `failed` task goes to I.2.c, `pending` tasks go to selection' unexpectedly found\" for test_ac2_old_sentence_without_precedence_is_gone; ValueError substring not found for test_ac2_failed_entry_selects_no_pending_task (no failed branch to locate). The live-text acceptance tests of the matcher classes failed the same way (False is not true) and their edited-live-text rejection proofs failed on the missing anchors. The pre-change rejection proofs, the non-vacuity guards and test_ac2_step_i0_unrecorded_paragraph_keeps_its_admission run over text the base revision already carries, so they were green before the edit by design"
+    red_reason: "Run against the base document: AssertionError False is not true for test_ac2_resume_paragraph_states_the_five_branches_in_order, test_ac2_reconcile_paragraph_cites_the_order and test_ac2_step_i0_unrecorded_paragraph_cites_the_order; AssertionError 0 != 1 for test_ac2_order_is_stated_once_in_the_document (each of the four branch sentences, 0 occurrences); AssertionError \"'a `failed` task goes to I.2.c, `pending` tasks go to selection' unexpectedly found\" for test_ac2_old_sentence_without_precedence_is_gone; ValueError substring not found for test_ac2_failed_entry_selects_no_pending_task (no failed branch to locate). The live-text acceptance tests of the matcher classes failed the same way (False is not true) and their edited-live-text rejection proofs failed on the missing anchors. The pre-change rejection proofs, the non-vacuity guards and test_ac2_step_i0_unrecorded_paragraph_keeps_its_admission run over text the base revision already carries, so they were green before the edit by design"
   AC-3:
     tests:
       - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_resume_paragraph_states_the_liveness_exit
@@ -111,7 +111,7 @@ acceptance_tests:
       - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_rejects_a_paragraph_without_its_element
       - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_accepts_the_forged_paragraph
       - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_accepts_the_forged_resume_paragraph
-      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_resume_paragraph_states_the_four_branches_in_order
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_resume_paragraph_states_the_five_branches_in_order
       - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_resume_paragraph_states_the_liveness_exit
       - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_resume_paragraph_states_the_batch_handling
       - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_step_i0_admits_in_progress_with_every_task_merged
