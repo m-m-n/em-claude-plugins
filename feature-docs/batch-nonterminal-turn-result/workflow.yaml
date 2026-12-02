@@ -141,11 +141,11 @@ workflow:
   status: completed
   completed_at_commit: d9f70b53eb5e6269e91a631eef869e7fd22b66f7
 - id: implement
-  status: completed
+  status: pending
   base_commit: 0b7df4a042fa33bce8c30ad481a5e532768fe3ba
   completed_at_commit: bee77bfa88975a662a886af2d4fd574a62d0ee7a
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
 - id: retrospect
@@ -260,6 +260,69 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/batch-nonterminal-turn-result/task0004
+  task0005:
+    title: 'Resume of a journal-merged task: reconcile trigger, routing order, live implementer and the all-merged resume'
+    plan: tasks/task0005.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_resume_merged_routing.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_spec_change_implement_reentry.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_subagentstop_failure_net_doc_contract.py
+    - tests/test_prelaunch_inprogress_pending_launched.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_nonterminal_result_implement_phase.py
+    - tests/test_routeback_record_carve_out.py
+    skills: []
+    domains:
+    - concurrency
+    - api-contract
+    complexity: high
+    requirements:
+    - FR5
+    - FR7
+    - NFR6
+    status: pending
+    branch: em-workflow/batch-nonterminal-turn-result/task0005
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 105eac6ac547d8da
+      - 4459f6ae39cbd3b1
+      - 8b250f5a27791d47
+      - db359f2f39368547
+      - 0766944160061b06
+      review_round: 1
+  task0006:
+    title: A credential inside a URL is redacted, path included
+    plan: tasks/task0006.md
+    files:
+    - em-workflow/references/batch-terminal-line.md
+    - tests/test_redaction_url_credential.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_nonterminal_result_contract.py
+    skills: []
+    domains:
+    - api-contract
+    - external-io
+    complexity: medium
+    requirements:
+    - FR1
+    - NFR6
+    status: pending
+    branch: em-workflow/batch-nonterminal-turn-result/task0006
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 6288dc60623e57d5
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -281,8 +344,10 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0006
     tests:
     - TS-1
+    - TS-8
   FR2:
     title: phase_done の意味を広げる（batch-terminal-line.md の Field values）
     status: ok
@@ -321,8 +386,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0003
+    - task0005
     tests:
     - TS-5
+    - TS-7
   FR6:
     title: 再発を検出する回帰テスト
     status: ok
@@ -343,9 +410,11 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-4
     - TS-5
+    - TS-7
   NFR1:
     title: 終端結果の不変
     status: ok
@@ -406,10 +475,12 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
+    - task0006
     tests:
     - TS-6
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}

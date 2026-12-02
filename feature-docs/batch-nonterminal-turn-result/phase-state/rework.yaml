@@ -1,0 +1,43 @@
+schema_version: 1
+feature: batch-nonterminal-turn-result
+phase: rework
+status: completed
+generation: 1
+base_revision: 5c5934f00786f98e467f9b99e1c49f666185c791
+last_input_digest: sha256:2fee6d51e589c0703a67fcc1335993e8a8b170638692d5ae44499a2cce742c33
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: completed
+  input_digest: sha256:2fee6d51e589c0703a67fcc1335993e8a8b170638692d5ae44499a2cce742c33
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:0c9f82099c3546b6b675856539d8244628b7170ce7a4442ec951e13e16577ec3
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:103c4904ffdb1e7d3532a061b7f7ccfeb05d1497c81f98fac879167516e457e0
+    feature-docs/batch-nonterminal-turn-result/IMPLEMENTATION.md: sha256:9c33a64efaf0a0ed8c809503f61b46bb3f3028c8984f536acce9962e8b5262b3
+    feature-docs/batch-nonterminal-turn-result/SPEC.md: sha256:762e6abfb6f9980b7ee06947e23bc8c83d38ac764194475d955c7be2615ba126
+    feature-docs/batch-nonterminal-turn-result/VERIFICATION.md: sha256:3f5b568bd9bce98dfb98c956216c5930f7ed9909ac1bfc9eb1b78a3b43da86d1
+    feature-docs/batch-nonterminal-turn-result/tasks/task0001.md: sha256:cfec0405014c9e0064867aeca21257c8a59c04c66cce6d65dd766f40babf149a
+    feature-docs/batch-nonterminal-turn-result/tasks/task0002.md: sha256:779e3400f6a5296aeea0af8d7d943be28d329ca2cd4d79098854bd1475e81938
+    feature-docs/batch-nonterminal-turn-result/tasks/task0003.md: sha256:77ba92aca640abb38e1d2490091b966c0f421862a7458c6b937c076af1d7249a
+    feature-docs/batch-nonterminal-turn-result/tasks/task0004.md: sha256:0e4dbe7d2e05dcf23b47a07f5e59a683a306f650c957c443bcb57c7be01e334f
+    feature-docs/batch-nonterminal-turn-result/workflow.yaml: sha256:c32f1a81c1c9283035ed5204c9381bdd9706cdc3158e62da81b0a9ac80bbe7ae
+  self_write_set:
+  - feature-docs/batch-nonterminal-turn-result/VERIFICATION.md
+  - feature-docs/batch-nonterminal-turn-result/tasks/task0005.md
+  - feature-docs/batch-nonterminal-turn-result/tasks/task0006.md
+artifacts:
+- path: feature-docs/batch-nonterminal-turn-result/VERIFICATION.md
+  sha256: sha256:fad3de37b50665e79aa7fd4addd0ef88a68e894b9e60e5009e404d5105495ecb
+  produced_by: rework-run-0001
+- path: feature-docs/batch-nonterminal-turn-result/tasks/task0005.md
+  sha256: sha256:7282eabab90f31ddd7a643f77eb4c30005ffa6181423be734ea57f4283c08c9a
+  produced_by: rework-run-0001
+- path: feature-docs/batch-nonterminal-turn-result/tasks/task0006.md
+  sha256: sha256:5207713acf8ae4e38e62c14bc698445c5a41862f30a19ff0522229a414a3c9a9
+  produced_by: rework-run-0001
