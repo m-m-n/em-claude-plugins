@@ -113,7 +113,7 @@ workflow:
   base_commit: 21152af0262a109b167d7f0d247cb245b124ccb6
   completed_at_commit: e184dad213c653828332a5df69539a1440217cd9
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -141,6 +141,14 @@ tasks:
     branch: em-workflow/destructive-guard-test-env-coupling/task0001
 review:
   status: pending
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - spec
+    discretionary: []
+    cross_validation: false
 requirements:
   FR1:
     title: 子プロセスの環境をテストで組み立てる
