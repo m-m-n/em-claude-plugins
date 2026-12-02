@@ -1,0 +1,37 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests (gio on PATH, usual HOME) -> Ran 18129 tests, OK (skipped=1)
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 18130 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestUnflaggedTargetReasonTextUnchanged.test_reason_text_byte_identical_to_pre_task_wording
+    red_confirmed: true
+    red_reason: "The unchanged test copied the running environment into the guard subprocess and failed when that environment lacked gio: with PATH naming only links to python3 and git, AssertionError: the reason carried the mv wording (gio が無いのでゴミ箱は使えない) where the gio trash wording was expected. The environment shape itself (keys exactly HOME and PATH, fixed HOME, one temporary directory with only a gio stub, no CLAUDE_BATCH) is also checked by reading the diff."
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestUnflaggedTargetReasonTextUnchanged.test_reason_text_byte_identical_to_pre_task_wording
+    red_confirmed: true
+    red_reason: "The unchanged test built its delete target from the running user's home. With HOME=/ it failed: AssertionError: the reason carried the mv wording ($HOME の外はゴミ箱がファイルシステムをまたげない) where the gio trash wording was expected."
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestUnflaggedTargetReasonTextUnchanged.test_reason_text_byte_identical_to_pre_task_wording
+    red_confirmed: false
+    red_reason: "The expected reason literal pre-existed and was not edited; the same test compares against it before and after, so no red state occurred for this criterion. Verified by reading the diff against the base commit (no line inside the literal changed)."
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution
+    red_confirmed: true
+    red_reason: "Run against the unchanged module with PATH naming only links to python3 and git, TestUnflaggedTargetReasonTextUnchanged failed with the mv wording in place of the gio trash wording (observed on the class; the rest of the module was not re-run before the change)."
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestUnflaggedTargetReasonTextUnchanged
+    red_confirmed: true
+    red_reason: "Of the three runs, the HOME=/ run was observed to fail against the unchanged test (mv wording where the gio trash wording was expected). The runs with HOME under the scratch area and with CLAUDE_BATCH=1 were not run before the change, so no red was observed for them."
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "No executable check can be made to fail first: the criterion is that em-workflow/hooks/destructive-guard.py, the module-wide run_guard() and decision(), and the other tests' environment handling have no diff, which is verified by reading git diff against the base commit. Searched tests/ by the path and by the file name tests/test_destructive_guard_command_substitution.py; the only hit is a docstring in tests/test_implement_guard_compatible_git_ops_version_bump.py naming a different module, so no existing test reads the changed file. The full suite passes in the usual environment."
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "The static part (standard-library imports only, no machine-specific or real home-directory path) is verified by reading the diff; the temporary-directory cleanup was verified by a manual run of the target class with TMPDIR set to an empty scratch directory, which stayed empty. There is no automated assertion for either, and the criterion states no check that fails before the change (the unchanged test created no temporary directory). Searched tests/ by the path and by the file name tests/test_destructive_guard_command_substitution.py; no existing test reads the changed file."
