@@ -315,7 +315,7 @@ tasks:
     requirements:
     - FR1
     - NFR6
-    status: in_progress
+    status: merged
     branch: em-workflow/batch-nonterminal-turn-result/task0006
     notes: null
     provenance:
