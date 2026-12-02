@@ -175,6 +175,12 @@ RESUME_CITATION_RE = re.compile(
     r"turn ends, by I\.2\.a's \*\*Resume reconcile\*\* paragraph, when tasks "
     r"were left `launched`, and on the next wake otherwise\."
 )
+RESUME_MERGED_TARGET_RE = re.compile(
+    r"journal's last event is `merged`", re.IGNORECASE
+)
+RESUME_MERGED_PROCEEDS_RE = re.compile(
+    r"proceeds to I\.3 in the same turn", re.IGNORECASE
+)
 STALE_LAUNCHED_CAVEAT_LABEL = "**Stale-`launched` caveat**"
 
 # --- AC-5 literals. ---
@@ -267,6 +273,16 @@ FORGED_RESUME_PARAGRAPH = (
     "by I.2.a's **Resume reconcile** paragraph, when tasks were left `launched`,\n"
     "and on the next wake otherwise.\n"
 )
+FORGED_MERGED_SENTENCE = (
+    "The reconcile's targets also include every task whose journal's last event\n"
+    "is `merged` while workflow.yaml's status is not `merged`: it runs I.2.b\n"
+    "step 1's ancestor check and steps 2-3's state update for each such task\n"
+    "before the turn ends, and when every task is then `merged`, proceeds to I.3\n"
+    "in the same turn.\n"
+)
+# The paragraph as it was before the `merged` clause was added.
+FORGED_RESUME_PARAGRAPH_WITHOUT_MERGED = FORGED_RESUME_PARAGRAPH
+FORGED_RESUME_PARAGRAPH = FORGED_RESUME_PARAGRAPH + FORGED_MERGED_SENTENCE
 
 # Clean wording used by the AC-5 matcher guards.
 CLEAN_PARAGRAPH = FORGED_RESUME_RECONCILE_PARAGRAPH
@@ -430,6 +446,8 @@ def _resume_paragraph_cites_reconcile(section):
         RESUME_FOUR_SOURCES_PHRASE in paragraph
         and RESUME_WAKE_RECONCILE_PHRASE in paragraph
         and RESUME_CITATION_RE.search(paragraph) is not None
+        and RESUME_MERGED_TARGET_RE.search(paragraph) is not None
+        and RESUME_MERGED_PROCEEDS_RE.search(paragraph) is not None
         and RESUME_OLD_RELIANCE_PHRASE not in paragraph
     )
 
@@ -661,6 +679,17 @@ class TestResumeMatcherCanFail(unittest.TestCase):
             "a reconcile is what\nre-derives",
         )
         self.assertNotEqual(edited, FORGED_RESUME_PARAGRAPH)
+        self.assertFalse(_resume_paragraph_cites_reconcile(edited))
+
+    def test_rejects_the_paragraph_without_the_merged_target_clause(self):
+        self.assertFalse(
+            _resume_paragraph_cites_reconcile(FORGED_RESUME_PARAGRAPH_WITHOUT_MERGED)
+        )
+
+    def test_rejects_a_paragraph_that_drops_the_same_turn_i3_proceed(self):
+        edited = _normalize_ws(FORGED_RESUME_PARAGRAPH).replace(
+            "proceeds to I.3 in the same turn", "waits"
+        )
         self.assertFalse(_resume_paragraph_cites_reconcile(edited))
 
     def test_accepts_the_forged_resume_paragraph(self):

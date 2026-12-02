@@ -239,8 +239,16 @@ document is written; this phase never creates them itself.
    is handed to Step I.1 → Step I.2.a's Resume reconcile, which resolves
    those tasks. The ABORT below does not apply to this entry.
 
-   A non-fresh entry that is not a SPEC-change re-entry, is not a mid-phase
-   resume with a `launched` task, and satisfies
+   A mid-phase resume is admitted likewise when `implement` reads
+   `in_progress` and at least one registered task's last journal event is
+   `merged` while workflow.yaml has not yet recorded that merge (the
+   original process ended between the merge and the workflow.yaml update).
+   The entry is handed to Step I.1 → Step I.2.a's Resume reconcile, which
+   runs the existing ancestry check before updating the state and then
+   proceeds to Step I.3. The ABORT below does not apply to this entry. This
+   condition and the Resume paragraph of Step I.2.a refer to the same fact.
+
+   A non-fresh entry that is not a SPEC-change re-entry and satisfies
    neither the rework nor the auto-resume condition — every task `merged`
    (or otherwise none `pending`), and no task whose reconciled state is
    `failed` — is therefore a protocol error, not a fresh idle state to
@@ -1751,7 +1759,15 @@ include every task whose journal's last event is `merged` while
 workflow.yaml's status is not `merged`: it runs I.2.b step 1's ancestor
 check and steps 2-3's state update for each such task before the turn
 ends, and when every task is then `merged`, proceeds to I.3 in the same
-turn. A turn never ends with no outstanding `Task()` and no task to launch
+turn. For such a task, the missing completion report is not a `failed`
+basis: step 3's "malformed/missing report → treat as `failed`" does not
+apply, because no implementer returns a report on this path. A task whose
+journal's last event is `merged` and whose ancestor check succeeds is
+set `merged` without a report. The report's changed-file scope (deviation
+admission) cannot be verified on this path, and that is stated, not
+inferred. Each task newly confirmed `merged` this way then gets I.2.b
+step 4's worktree and branch cleanup before the next task selection or
+Step I.3. A turn never ends with no outstanding `Task()` and no task to launch
 while a task remains in-flight (for example, one whose implementer a
 separate process is judged to still be running): that case stops with an
 existing stop reason instead of waiting for a wake that will not arrive.
