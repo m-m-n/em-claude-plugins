@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-test-env-coupling
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: aae3f91230ecfb62983d4b1562d3def415ee0879
 last_input_digest: sha256:c6c7034053fb9e8aa208217470a4f6d9bc3ca306ee5cda81609d33366e55409f
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers:
   design-step.decision:

@@ -1,0 +1,177 @@
+schema_version: 1
+feature: destructive-guard-test-env-coupling
+created: '2026-12-02'
+base_branch: main
+goal: '# destructive-guard のテストが gio の有無と HOME に結合している
+
+
+  ## 概要
+
+  `tests/test_destructive_guard_command_substitution.py` の
+
+  `TestUnflaggedTargetReasonTextUnchanged.test_reason_text_byte_identical_to_pre_task_wording`
+
+  （705-712 行付近）が、`deletion_alternative()` の分岐のうち「`gio` が PATH にあり、削除対象が
+
+  `$HOME` 配下」のときの理由文だけを byte 一致で固定している。
+
+
+  ## 再現手順
+
+  1. 子プロセスの `PATH` を python3 のあるディレクトリだけに絞る（`gio` を見えなくする）
+
+  2. `python3 -m unittest tests.test_destructive_guard_command_substitution` を実行する
+
+  3. このテストだけが `AssertionError`（`mv -- ...` 対 `gio trash -- ...`）で落ちる
+
+
+  `HOME` が開発者のホームディレクトリと異なる環境でも同様に落ちる。
+
+
+  ## 期待する状態
+
+  実装が正しい限り、`gio` の有無やホームディレクトリの値に関わらずテストが通ること。
+
+
+  ## 該当箇所
+
+  - `tests/test_destructive_guard_command_substitution.py:705`
+
+  - `em-workflow/hooks/destructive-guard.py` の `deletion_alternative()`（922-946 行付近）
+
+
+  ## 修正方針
+
+  テスト側で `gio` の有無と `HOME` を明示的に制御するか、`gio` あり／なし × ホーム内／外の
+
+  各条件に対応する期待文面を分けて検証する。リポジトリ内で理由文を丸ごと固定しているのは
+
+  この 1 件だけで、他のテストは条件を制御している。
+
+
+  ## 由来
+
+  feature `destructive-guard-command-substitution` の review round 2 で comprehensive 観点と
+
+  architecture 観点が独立に指摘（finding stable_id: `9d6a8885aa4e62ec`、severity: medium）。
+
+  '
+parent_branch: em-workflow/destructive-guard-test-env-coupling/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.98
+      '2': 0.01
+      '3': 0.0
+    description_plus_code:
+      '0': 0.01
+      '1': 0.94
+      '2': 0.05
+      '3': 0.0
+  at: '2026-12-02T22:11:13+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (複数タスクが同一ファイルを宣言しないときのみ)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 8094a387c6dc502041a03097f0f8b3a4ada5e908
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI を含まない（テストコードだけの変更）ため設計ステップは省く（reduced tier でも削減対象）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+requirements:
+  FR1:
+    title: 子プロセスの環境をテストで組み立てる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 削除対象を固定 HOME 配下にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 期待する理由文を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: ガード本体と他のテストは変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: テストコードは標準ライブラリだけを使う
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 対象テストの結果は PATH（gio の有無）、HOME、CLAUDE_BATCH に依存しない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: マシン固有のパスやホームの実パスを書かず、スタブは一時ディレクトリに作って終了時に片付ける
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
