@@ -1,10 +1,16 @@
 task_id: task0002
 # Baseline: `python3 -m unittest discover -s tests` run before any file was
 # touched: Ran 18130 tests, OK (skipped=1). Nothing was failing.
+# The first merge attempt conflicted in tests/test_batch_quiet_output_discipline.py
+# (task0001 had edited that module). After the parent-side adoption commit a
+# standalone full run was started to refresh this baseline, but the background
+# run was terminated by the harness (exit code 144) without printing a result,
+# so no refreshed baseline was obtained and the baseline above stands.
 baseline_failures: []
-# Re-executed after the implementation and this record were written: the same
-# command, Ran 18171 tests, OK (skipped=1). The count is higher than the
-# baseline by the tests this task added.
+# Re-executed after the re-implementation commit and after the parent branch
+# (now carrying task0001, task0003 and task0004) was merged in again: the same
+# command, Ran 18380 tests, OK (skipped=1). No failure, so final_failures is a
+# subset of baseline_failures.
 final_failures: []
 acceptance_tests:
   AC-1:
