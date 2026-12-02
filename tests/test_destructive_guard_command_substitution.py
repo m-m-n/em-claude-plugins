@@ -66,6 +66,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -150,6 +151,39 @@ def decision(command, batch=False):
     when the guard stays silent (a deferral to another guard, not used by
     any case in this module)."""
     result = run_guard(command, batch=batch)
+    assert result.returncode == 0, f"guard exited {result.returncode}: {result.stderr}"
+    if not result.stdout.strip():
+        return None, ""
+    out = json.loads(result.stdout)["hookSpecificOutput"]
+    return out["permissionDecision"], out.get("permissionDecisionReason", "")
+
+
+# Used only by TestUnflaggedTargetReasonTextUnchanged. The guard picks the
+# deletion alternative from two facts it reads from its environment (a `gio`
+# executable on PATH, and whether the target is at or below HOME), so that
+# test supplies the whole environment itself instead of copying the running
+# process's. The directory need not exist: the guard classifies a target
+# without touching the filesystem.
+UNFLAGGED_TARGET_HOME = "/home/command-substitution-test-home"
+
+
+def run_guard_with_env(command, env):
+    """Same subprocess contract as run_guard() (interpreter, guard path,
+    PreToolUse JSON on stdin, timeout) with ENV handed over as the guard's
+    complete environment."""
+    return subprocess.run(
+        [sys.executable, str(GUARD_PATH)],
+        input=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}),
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=15,
+    )
+
+
+def decision_with_env(command, env):
+    """decision() over the guard run by run_guard_with_env()."""
+    result = run_guard_with_env(command, env)
     assert result.returncode == 0, f"guard exited {result.returncode}: {result.stderr}"
     if not result.stdout.strip():
         return None, ""
@@ -824,7 +858,20 @@ class TestUnflaggedTargetReasonTextUnchanged(unittest.TestCase):
         byte-identical guarantee this test's name refers to is now against
         THIS task's wording, not the pre-task0001 one, since FR4 deliberately
         changes this exact string (it used to embed the raw target)."""
-        _, reason = decision("rm -rf %s" % (Path.home() / "valuable"))
+        # The guard subprocess gets an environment built from nothing: a
+        # fixed HOME, a PATH naming one temporary directory that holds only
+        # an executable `gio` stub, and no CLAUDE_BATCH. Nothing is copied
+        # from the running environment, so the "gio present, target under
+        # HOME" branch is selected wherever and however this suite runs.
+        stub_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(stub_dir.cleanup)
+        gio_stub = Path(stub_dir.name) / "gio"
+        gio_stub.write_text("#!/bin/sh\nexit 0\n")
+        gio_stub.chmod(0o755)
+        env = {"HOME": UNFLAGGED_TARGET_HOME, "PATH": stub_dir.name}
+        _, reason = decision_with_env(
+            "rm -rf %s/valuable" % UNFLAGGED_TARGET_HOME, env
+        )
         self.assertEqual(
             reason,
             "[destructive-guard/rm-recursive] `rm -r` の対象（1番目のrmの1番目の対象）"
