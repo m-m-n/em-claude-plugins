@@ -1,0 +1,127 @@
+task_id: task0002
+# Baseline: `python3 -m unittest discover -s tests` run before any file was
+# touched: Ran 18130 tests, OK (skipped=1). Nothing was failing.
+baseline_failures: []
+# Re-executed after the implementation and this record were written: the same
+# command, Ran 18131+ tests, no failure. The count is higher than the baseline
+# by the tests this task added.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_states_the_non_terminal_case
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_occasions_sentence_lists_non_terminal_turns_among_occasions
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_keeps_the_terminal_state_case
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_keeps_the_sole_owner_sentence
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_keeps_the_read_before_emitting_sentence
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultMatcherNegativeProof
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchModeTerminalLineWiring
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchModeTerminalLineDefinitionCondition
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged batch-mode.md, test_states_the_non_terminal_case
+      failed with "False is not true : no sentence names the SSOT path together
+      with '## Result on a non-terminal turn'", and
+      test_occasions_sentence_lists_non_terminal_turns_among_occasions failed
+      with "'non-terminal turn' not found in 'Normal completion, every
+      terminating stop, and a turn that ends at a `--once` phase boundary are
+      occasions on which that condition holds, not additional limits on it.'".
+      The three test_keeps_* checks and the existing
+      TestBatchModeTerminalLineWiring / TestBatchModeTerminalLineDefinitionCondition
+      classes guard wording the change keeps; they were green before and after
+      and carry no red of their own.
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalTurnsParagraph.test_paragraph_states_the_result_and_nothing_else
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalTurnsParagraph.test_paragraph_leaves_format_and_values_to_the_ssot
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalTurnsParagraph.test_paragraph_keeps_the_narration_suppression
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalTurnsParagraph.test_paragraph_names_both_forms_of_the_wait_turn
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalParagraphMatcherNegativeProof
+      - tests.test_batch_quiet_output_discipline.TestNonTerminalTurnsAndMarkerLine.test_non_terminal_turns_paragraph_cites_the_ssot_result_section
+      - tests.test_batch_quiet_output_discipline.TestNonTerminalTurnsAndMarkerLine.test_three_non_terminal_turns_named
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged batch-mode.md,
+      test_paragraph_states_the_result_and_nothing_else failed with "False is
+      not true : no sentence names the SSOT path together with '## Result on a
+      non-terminal turn'", and
+      test_non_terminal_turns_paragraph_cites_the_ssot_result_section failed
+      with "'## Result on a non-terminal turn' not found in '**Non-terminal
+      turns.** A turn that ends without the run reaching any terminal state
+      `references/batch-terminal-line.md` defines emits ONLY the marker line
+      below, and nothing else. ...'".
+      test_paragraph_leaves_format_and_values_to_the_ssot failed with "'not
+      restated' not found", test_paragraph_keeps_the_narration_suppression with
+      "'narration' not found", and test_paragraph_names_both_forms_of_the_wait_turn
+      with "'(both forms)' not found". test_three_non_terminal_turns_named is the
+      existing pin on the three turns; it stayed green throughout.
+  AC-3:
+    tests:
+      - tests.test_nonterminal_result_batch_mode.TestMarkerLineDefinitionRetired.test_no_marker_definition_remains
+      - tests.test_nonterminal_result_batch_mode.TestMarkerLineDefinitionRetired.test_prefix_literal_absent
+      - tests.test_nonterminal_result_batch_mode.TestMarkerLineDefinitionRetired.test_no_field_list_naming_phase_and_point
+      - tests.test_nonterminal_result_batch_mode.TestMarkerLineDefinitionRetired.test_no_disjoint_shape_sentence
+      - tests.test_nonterminal_result_batch_mode.TestMarkerLineDefinitionRetired.test_absence_of_any_result_is_still_read_as_abnormal
+      - tests.test_nonterminal_result_batch_mode.TestMarkerDefinitionMatcherNegativeProof
+      - tests.test_batch_quiet_output_discipline.TestNonTerminalTurnsAndMarkerLine.test_marker_line_format_stated
+      - tests.test_batch_quiet_output_discipline.TestNonTerminalTurnsAndMarkerLine.test_message_shape_disjointness_stated
+      - tests.test_batch_quiet_output_discipline.TestMarkerFormatMatcherNegativeProof
+      - tests.test_batch_quiet_output_discipline.TestMessageShapeDisjointnessMatcherNegativeProof
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged batch-mode.md, test_prefix_literal_absent and
+      test_marker_line_format_stated failed with "'EM_WORKFLOW_PROGRESS:'
+      unexpectedly found in '# Batch Mode Protocol (em-workflow) ...'",
+      test_no_marker_definition_remains with "Lists differ: ['prefix-literal',
+      'marker-field-list', 'm[36 chars]nce'] != []",
+      test_no_field_list_naming_phase_and_point with "True is not false", and
+      test_no_disjoint_shape_sentence and test_message_shape_disjointness_stated
+      with "'disjoint' unexpectedly found in ...". The two
+      MatcherNegativeProof classes and TestMarkerDefinitionMatcherNegativeProof
+      forge documents from the real pre-change marker and disjoint paragraphs
+      and prove each matcher rejects them; they test fixtures and were green
+      from the start. test_absence_of_any_result_is_still_read_as_abnormal
+      pins a sentence that already existed and stayed green.
+  AC-4:
+    tests:
+      - tests.test_nonterminal_result_batch_mode.TestNoMarkerPrefixUnderEmWorkflow.test_no_file_under_em_workflow_contains_the_prefix
+      - tests.test_nonterminal_result_batch_mode.TestNoMarkerPrefixUnderEmWorkflow.test_sweep_visits_batch_mode_md
+      - tests.test_nonterminal_result_batch_mode.TestMarkerPrefixSweepNegativeProof
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged batch-mode.md,
+      test_no_file_under_em_workflow_contains_the_prefix failed with "Lists
+      differ: ['references/batch-mode.md'] != []". test_sweep_visits_batch_mode_md
+      and the TestMarkerPrefixSweepNegativeProof checks (a forged nested file
+      is detected, a clean tree is not, a binary file is skipped) test the
+      sweep itself and were green from the start.
+  AC-5:
+    tests:
+      - tests.test_batch_quiet_output_discipline.TestNonTerminalTurnsAndMarkerLine
+      - tests.test_batch_quiet_output_discipline.TestBatchModeSectionStructure
+      - tests.test_batch_quiet_output_audit_persistence.TestAC2ExceptionsAreExactlyThree
+      - tests.test_sca_triage_receipt_partial_failure.TestAC8NoNewStructure
+      - tests.test_review_coverage_disclosure.TestAC4DocumentWide
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing tests detect
+      each invariant: the whole-file absence checks of
+      TestNonTerminalTurnsAndMarkerLine (key-shaped citations, state values,
+      the bare once-boundary state literal, reason codes, the sentinel
+      step value), TestAC2ExceptionsAreExactlyThree (exactly three Exceptions
+      bullets), and the level-2 heading-list and gate_id-count pins in the
+      other modules. The criterion states invariants that already held and
+      must keep holding, so no red state occurred for this change; every one of
+      these tests was green before and after the edit.
+  AC-6:
+    tests:
+      - tests.test_batch_quiet_output_audit_persistence
+      - tests.test_review_coverage_disclosure
+      - tests.test_sca_triage_receipt_partial_failure
+    red_confirmed: false
+    red_reason: >-
+      The criterion is a regression floor over the whole suite
+      (`python3 -m unittest discover -s tests`) compared with base_commit; the
+      suite was green before the edit, so no red state occurred. The three
+      named modules pass without modification, and the full-suite run recorded
+      in final_failures shows no failure.
