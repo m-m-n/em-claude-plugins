@@ -3,16 +3,20 @@ feature: batch-nonterminal-turn-result
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: e828bdcbbe0ca43bf764153bfed0e00e7467a757
+base_revision: cd9ea1364311e37aad110d42ee5cd84410abc238
 last_input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
-active_request_id: create-spec-run-0001
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
-    output_digest: null
+- request_id: create-spec-run-0001
+  status: invalid_input
+  input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
+  output_digest: null
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
+  output_digest: null
 artifacts: []
 patches: []
 progress_fingerprint: null
@@ -24,4 +28,5 @@ resolved_input_cache:
     paths: []
     digests: {}
     truncated: false
-last_error: null
+last_error: 'create-spec-run-0001 invalid_input: orchestrator envelope carried an
+  unsubstituted task_description placeholder'
