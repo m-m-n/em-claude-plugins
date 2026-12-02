@@ -1,0 +1,31 @@
+feature: destructive-guard-quoted-heredoc-in-substitution
+collected_at: "2026-12-01T18:40:00+09:00"
+session_ids: [01a23100-154b-73fe-8a05-d028c8653048]
+signals:
+  review_critical_high:
+    - {stable_id: 4badf771cd8ca894, category: security, file: em-workflow/hooks/destructive-guard.py, title: "置換の受け手を確かめずに本文の再走査を省くため、本文を実行する形まで通る", resolution: fixed}
+    - {stable_id: 9ae89af0d3709394, category: security, file: em-workflow/hooks/destructive-guard.py, title: "ホストが本文をファイルに書き、後続文が読み込む経路を見落とす", resolution: fixed}
+    - {stable_id: a5b228683143261e, category: comprehensive, file: em-workflow/hooks/destructive-guard.py, title: "別の引数にあるコマンド置換が、先頭の変数代入まで再走査の対象外にする", resolution: fixed}
+    - {stable_id: c27f5f62ee298161, category: security, file: em-workflow/hooks/destructive-guard.py, title: "任意の .sh スクリプトで、実行用の引数まで本文の再走査から外れる", resolution: declined}
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings:
+    - {stable_id: c27f5f62ee298161, category: security, resolution_reason: "THREAT-MODEL.md の受容済み残余（引数として受け取ったスクリプトが自ら実行する可能性は静的解析で見えない）であり、SPEC FR1 が意図した形。"}
+    - {stable_id: a46d039ba8f92e88, category: comprehensive, resolution_reason: "task0001 時点の記録としては正しい。review loop 2 で追加した 5 件は round 記録と fix コミットに残っている"}
+  tier_decision:
+    tier: reduced
+    rationale: "description_plus_code の最終読みでバケット 1（confidence 0.97）。単一モジュールへのルール追加とテスト 1 件追加の見積り"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.12, confidence: 0.88}
+        observed_at: "2026-12-01T15:50:43+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 1.04, confidence: 0.97}
+        observed_at: "2026-12-01T15:54:40+09:00"
+    pre_survey_estimate: {changed_lines_approx: 3, new_functions_needed: 0, new_files_needed: 0, added_test_cases_approx: 1, change_containment: single_module, changes_behavior: true}
+follow_up_drafts: []
+lessons_candidates:
+  - "事前見積り（変更 3 行・テスト 1 件）に対し、review で high 3 件が出て loop 2 回の絞り込みとテスト 5 件の追加が必要になった。フォールバックの一致を除く修正は、受け手・後続文の読み込み経路まで見ないと検知力を削る"
+  - "review round 1 で stable_id bf59c0ad6ad4bc5c が security と architecture の別の指摘に重複して付いていた"
