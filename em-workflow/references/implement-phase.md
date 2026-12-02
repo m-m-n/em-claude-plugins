@@ -1788,7 +1788,14 @@ this path, and that is stated, not inferred. Each task newly confirmed
 `merged` this way then gets I.2.b step 4's worktree and branch cleanup
 before the next task selection or Step I.3, but only after I.2.b step 1's
 liveness determination (cited, not restated) judges the original
-implementer ended: a `merged` journal event does not prove it exited.
+implementer ended: a `merged` journal event does not prove it exited. For
+an unrecorded merged task the determination is not limited to I.2.b step
+1's `launched` candidates: it applies the same Agent index match and D7
+launch binding, and accepts as evidence of ended the orphan-recovery
+condition that the recorded session differs from the current session and
+that session's transcript's latest time is older than the current
+session's start. This lets a new process judge a task whose implementer
+was launched by another process.
 
 An unrecorded merged task has unresolved liveness when that liveness
 determination judges its original implementer still running, or cannot
@@ -1816,19 +1823,28 @@ paragraph is the one place it is stated; the first matching branch applies:
 
 1. A Residual outcome, or any task with unresolved liveness, takes the
    existing gate-rejected terminal: nothing is selected and Step I.3 is not
-   entered.
+   entered. When the same entry also holds a task confirmed orphaned or
+   stale-launched (reconciled to `failed`), that task is still handed to
+   I.2.c's failure handling (including the batch's single automatic retry)
+   before the terminal is taken; the unresolved-liveness task is not
+   affected and stays unrecorded.
 2. Otherwise, any task whose reconciled state is `failed`, or whose
    workflow.yaml status is `failed`, sends the entry to I.2.c's failure
    handling. No `pending` task is selected in this entry; selection resumes
    only as I.2.c allows.
 3. Otherwise, any `pending` task goes to normal selection and launch.
-4. Otherwise every task is `merged`, and the phase proceeds to I.3 in the
+4. Otherwise, any task remains in-flight (for example, one whose
+   implementer a separate process is judged to still be running) while the
+   current process has no outstanding `Task()` and no task to launch: Step
+   I.3 is not entered, and the turn stops with the existing
+   `implement.failed-task` stop reason instead of waiting for a wake that
+   will not arrive.
+5. Otherwise, when every task is `merged`, the phase proceeds to I.3 in the
    same turn.
 
 A turn never ends with no outstanding `Task()` and no task to launch
-while a task remains in-flight (for example, one whose implementer a
-separate process is judged to still be running): that case stops with an
-existing stop reason instead of waiting for a wake that will not arrive.
+while a task remains in-flight: branch 4 stops it with an existing stop
+reason.
 
 ## Step I.3: Phase completion
 
