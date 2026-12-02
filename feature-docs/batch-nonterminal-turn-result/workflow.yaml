@@ -262,14 +262,14 @@ tasks:
     branch: em-workflow/batch-nonterminal-turn-result/task0004
 review:
   status: pending
-  rounds_completed: 0
+  rounds_completed: 1
   plan:
     floor: [comprehensive, security, spec, architecture, performance]
     discretionary: []
     cross_validation: true
-  perspectives: {}
-  residual_critical_high: 0
-  needs_rework: false
+  perspectives: [comprehensive, security, spec, architecture, performance]
+  residual_critical_high: 6
+  needs_rework: true
 requirements:
   FR1:
     title: 非終端ターンの最後のメッセージを phase_done の 8 キー結果にする
