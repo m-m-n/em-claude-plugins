@@ -9,7 +9,7 @@ Covers task0005 Acceptance Criteria
 per scenario:
 
 - AC-2 (TS-7), `TestScenarioMixedPendingAndFailed`: the Supporting cast Resume
-  paragraph states the four-branch routing order, in that order. The Resume
+  paragraph states the five-branch routing order, in that order. The Resume
   reconcile paragraph and Step I.0's unrecorded-merged paragraph cite it and do
   not restate it. For a resume with both a `failed` and a `pending` task, the
   entry goes to I.2.c and selects no `pending` task.
@@ -116,12 +116,20 @@ ROUTING_BRANCH_ANCHORS = (
     "A Residual outcome, or any task with unresolved liveness, takes the "
     "existing gate-rejected terminal: nothing is selected and Step I.3 is not "
     "entered.",
-    "Otherwise, any task whose reconciled state is `failed`, or whose "
-    "workflow.yaml status is `failed`, sends the entry to I.2.c's failure "
-    "handling. No `pending` task is selected in this entry; selection resumes "
-    "only as I.2.c allows.",
-    "Otherwise, any `pending` task goes to normal selection and launch.",
-    "Otherwise every task is `merged`, and the phase proceeds to I.3 in the "
+    "Otherwise, when the current process can launch a task (a free slot after "
+    "I.2.a's selection rules) or holds an outstanding `Task()` whose "
+    "notification it waits for, any task whose reconciled state is `failed`, "
+    "or whose workflow.yaml status is `failed`, sends the entry to I.2.c's "
+    "failure handling. No `pending` task is selected in this entry; selection "
+    "resumes only as I.2.c allows.",
+    "Otherwise, under the same condition as branch 2, any `pending` task goes "
+    "to normal selection and launch.",
+    "Otherwise, any task remains in-flight (for example, one whose "
+    "implementer a separate process is judged to still be running) while the "
+    "selection would be zero and the current process holds no outstanding "
+    "`Task()`: Step I.3 is not entered, and the turn takes the stop branch "
+    "instead of waiting for a wake that will not arrive.",
+    "Otherwise, when every task is `merged`, the phase proceeds to I.3 in the "
     "same turn.",
 )
 NO_PENDING_SELECTED_PHRASE = "No `pending` task is selected in this entry"
@@ -184,7 +192,7 @@ RESUME_UNCHANGED_ANCHORS = (
     "A task whose workflow.yaml status is already `failed` is not re-set to "
     "`merged` and goes to I.2.c's failure handling.",
     "A task whose journal's last event is `merged` and whose ancestor check "
-    "succeeds is set `merged` without a report.",
+    "succeeds is set `merged` without a report",
     "A turn never ends with no outstanding `Task()` and no task to launch",
 )
 I0_UNCHANGED_ANCHORS = (
@@ -384,7 +392,7 @@ def _swap(text, first, second):
 
 
 def _states_routing_order(section):
-    """AC-2: the four branches appear, in the fixed order, after the
+    """AC-2: the five branches appear, in the fixed order, after the
     first-match intro, and the failed branch selects no `pending` task."""
     text = _normalize_ws(section)
     if ROUTING_INTRO_PHRASE not in text:
@@ -394,7 +402,9 @@ def _states_routing_order(section):
     positions = [text.find(anchor) for anchor in ROUTING_BRANCH_ANCHORS]
     if any(p == -1 for p in positions):
         return False
-    if positions != sorted(positions) or len(set(positions)) != 4:
+    if positions != sorted(positions) or len(set(positions)) != len(
+        ROUTING_BRANCH_ANCHORS
+    ):
         return False
     return text.find(ROUTING_INTRO_PHRASE) < positions[0] and (
         NO_PENDING_SELECTED_PHRASE in text[positions[1]:positions[2]]
@@ -403,7 +413,7 @@ def _states_routing_order(section):
 
 def _cites_routing_order_without_restating(paragraph, citation_phrase):
     """AC-2: a citing paragraph names the Resume paragraph's routing order and
-    carries none of the four branches."""
+    carries none of the five branches."""
     text = _normalize_ws(paragraph)
     return citation_phrase in text and not any(
         anchor in text for anchor in ROUTING_BRANCH_ANCHORS
@@ -466,7 +476,7 @@ class TestScenarioMixedPendingAndFailed(unittest.TestCase):
         cls.reconcile = _reconcile_paragraph(text)
         cls.step_i0 = _step_i0(text)
 
-    def test_ac2_resume_paragraph_states_the_four_branches_in_order(self):
+    def test_ac2_resume_paragraph_states_the_five_branches_in_order(self):
         self.assertTrue(_states_routing_order(self.resume))
 
     def test_ac2_failed_entry_selects_no_pending_task(self):
@@ -559,7 +569,9 @@ class TestRoutingOrderMatcherCanFail(unittest.TestCase):
             (0, 1),
             (1, 2),
             (2, 3),
+            (3, 4),
             (0, 3),
+            (0, 4),
         ):
             with self.subTest(swapped=(first, second)):
                 forged = _swap(
@@ -703,7 +715,11 @@ class TestScenarioLiveImplementer(unittest.TestCase):
     def test_ac3_liveness_is_cited_from_step_1_not_restated(self):
         text = _normalize_ws(self.resume)
         self.assertIn(
-            "I.2.b step 1's liveness determination (cited, not restated)", text
+            "The original implementer is judged ended only when a positive "
+            "end signal for that specific launch is observed, the same "
+            "evidence I.2.b step 1 accepts for its own launched candidates "
+            "(cited, not restated)",
+            text,
         )
 
     def test_ac3_the_exit_is_the_existing_gate_rejected_terminal(self):

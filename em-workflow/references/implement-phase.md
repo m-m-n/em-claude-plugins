@@ -255,7 +255,11 @@ document is written; this phase never creates them itself.
    ended after the wake commit that recorded the last merge and before Step
    I.3's commit). Step I.1 runs as usual, Step I.2 is skipped — nothing is
    launched and the turn does not end waiting — and the phase proceeds in
-   the same turn to Step I.3. The ABORT below does not apply to this entry.
+   the same turn to Step I.3. Before this shortcut is taken, each task's
+   journal last event must be `merged`; when any task's last event is
+   missing or contradicts workflow.yaml, the shortcut is not taken and the
+   entry goes through Step I.2's Resume reconcile instead. The ABORT below
+   does not apply to this entry.
 
    A non-fresh entry that is not a SPEC-change re-entry and satisfies
    neither the rework nor the auto-resume condition — every task `merged`
@@ -1678,10 +1682,12 @@ Stop-hook bullet below cite it as this classification's source.
   **Orchestrator-side read** (I.2.b step 1's stale-`launched` recovery
   cites this rule, not restated there): for a task, the orchestrator
   selects that task's most recently appended entry; when the selected
-  entry carries more than one identifier candidate, the orchestrator
-  passes the first-recorded candidate to the harness stop tool; an
-  unresolvable lookup (no entry for the task) or an ambiguous one (the
-  selected entry names no usable candidate) stops nothing — this lookup
+  entry resolves to a single agent bound to that task's current launch
+  (the D7 launch binding, cited), the orchestrator passes that
+  identifier to the harness stop tool; an unresolvable lookup (no entry
+  for the task), an ambiguous one (the selected entry names no usable
+  candidate or more than one candidate) or a stale row (not bound to the
+  task's current launch) is unresolved and stops nothing — this lookup
   resolves a stop target, it never supplies or overrides
   `tasks.{T}.status`.
 - **SubagentStop failure net** (`queue_failure_net.py`) — fires when any
@@ -1782,20 +1788,24 @@ include every such task: for each one whose workflow.yaml status is
 completion report is not a `failed` basis: step 3's "malformed/missing
 report → treat as `failed`" does not apply, because no implementer returns
 a report on this path. A task whose journal's last event is `merged` and
-whose ancestor check succeeds is set `merged` without a report. The
+whose ancestor check succeeds is set `merged` without a report, provided
+the task branch tip carries at least one commit beyond its creation point
+on integration. The ancestor check alone does not prove real work was
+merged: when the tip carries no commit beyond that creation point, the task
+is not set `merged` on this report-less path and is treated as unresolved
+liveness below. The
 report's changed-file scope (deviation admission) cannot be verified on
 this path, and that is stated, not inferred. Each task newly confirmed
 `merged` this way then gets I.2.b step 4's worktree and branch cleanup
-before the next task selection or Step I.3, but only after I.2.b step 1's
-liveness determination (cited, not restated) judges the original
-implementer ended: a `merged` journal event does not prove it exited. For
-an unrecorded merged task the determination is not limited to I.2.b step
-1's `launched` candidates: it applies the same Agent index match and D7
-launch binding, and accepts as evidence of ended the orphan-recovery
-condition that the recorded session differs from the current session and
-that session's transcript's latest time is older than the current
-session's start. This lets a new process judge a task whose implementer
-was launched by another process.
+before the next task selection or Step I.3, but only after the original
+implementer is judged ended: a `merged` journal event does not prove it
+exited. The original implementer is judged ended only when a positive end
+signal for that specific launch is observed, the same evidence I.2.b step
+1 accepts for its own launched candidates (cited, not restated). A
+recorded session that differs from the current session, or a parent
+session transcript whose latest time is older than the current session's
+start, is not such a signal. Without a positive end signal the task has
+unresolved liveness.
 
 An unrecorded merged task has unresolved liveness when that liveness
 determination judges its original implementer still running, or cannot
@@ -1824,27 +1834,34 @@ paragraph is the one place it is stated; the first matching branch applies:
 1. A Residual outcome, or any task with unresolved liveness, takes the
    existing gate-rejected terminal: nothing is selected and Step I.3 is not
    entered. When the same entry also holds a task confirmed orphaned or
-   stale-launched (reconciled to `failed`), that task is still handed to
-   I.2.c's failure handling (including the batch's single automatic retry)
-   before the terminal is taken; the unresolved-liveness task is not
-   affected and stays unrecorded.
-2. Otherwise, any task whose reconciled state is `failed`, or whose
-   workflow.yaml status is `failed`, sends the entry to I.2.c's failure
-   handling. No `pending` task is selected in this entry; selection resumes
-   only as I.2.c allows.
-3. Otherwise, any `pending` task goes to normal selection and launch.
+   stale-launched (reconciled to `failed`), that task is recorded `failed`
+   (a state write only); no retry is launched in this entry, and its single
+   batch retry is left for a later entry. The terminal and any launch are
+   mutually exclusive in one entry. The unresolved-liveness task is not
+   affected and stays unrecorded. A later entry re-reaches this Resume
+   paragraph through the re-entry rule in Step I.2.a (a task whose journal
+   last event is `launched`, or an unrecorded merged task), cited, not
+   restated.
+2. Otherwise, when the current process can launch a task (a free slot after
+   I.2.a's selection rules) or holds an outstanding `Task()` whose
+   notification it waits for, any task whose reconciled state is `failed`,
+   or whose workflow.yaml status is `failed`, sends the entry to I.2.c's
+   failure handling. No `pending` task is selected in this entry; selection
+   resumes only as I.2.c allows.
+3. Otherwise, under the same condition as branch 2, any `pending` task goes
+   to normal selection and launch.
 4. Otherwise, any task remains in-flight (for example, one whose
    implementer a separate process is judged to still be running) while the
-   current process has no outstanding `Task()` and no task to launch: Step
-   I.3 is not entered, and the turn stops with the existing
-   `implement.failed-task` stop reason instead of waiting for a wake that
-   will not arrive.
+   selection would be zero and the current process holds no outstanding
+   `Task()`: Step I.3 is not entered, and the turn takes the stop branch
+   instead of waiting for a wake that will not arrive. The result's
+   `reason` is derived from `references/batch-terminal-line.md`'s stop-point
+   table and fallback rule (cited, not restated).
 5. Otherwise, when every task is `merged`, the phase proceeds to I.3 in the
    same turn.
 
 A turn never ends with no outstanding `Task()` and no task to launch
-while a task remains in-flight: branch 4 stops it with an existing stop
-reason.
+while a task remains in-flight: branch 4 stops it.
 
 ## Step I.3: Phase completion
 
