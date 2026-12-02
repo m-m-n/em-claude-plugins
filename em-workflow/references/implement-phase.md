@@ -232,7 +232,15 @@ document is written; this phase never creates them itself.
    registered one or more new `pending` tasks, the entry meets the rework
    re-entry's condition above and proceeds through Step I.2 as usual.
 
-   A non-fresh entry that is not a SPEC-change re-entry and satisfies
+   A mid-phase resume — `implement` reads `in_progress` and at least one
+   task's last journal event is `launched` — is admitted as well, and does
+   not ABORT here. At Step I.0 the in-flight classification of Step I.2.b
+   step 1 has not run yet, so such a task is not yet reconciled; the entry
+   is handed to Step I.1 → Step I.2.a's Resume reconcile, which resolves
+   those tasks. The ABORT below does not apply to this entry.
+
+   A non-fresh entry that is not a SPEC-change re-entry, is not a mid-phase
+   resume with a `launched` task, and satisfies
    neither the rework nor the auto-resume condition — every task `merged`
    (or otherwise none `pending`), and no task whose reconciled state is
    `failed` — is therefore a protocol error, not a fresh idle state to
@@ -1738,7 +1746,15 @@ I.2.a resume guard governs
 worktree re-creation exactly as before; the wake-phase reconcile (I.2.b) is
 what re-derives in-flight/failed/merged classification — before the turn
 ends, by I.2.a's **Resume reconcile** paragraph, when tasks were left
-`launched`, and on the next wake otherwise.
+`launched`, and on the next wake otherwise. The reconcile's targets also
+include every task whose journal's last event is `merged` while
+workflow.yaml's status is not `merged`: it runs I.2.b step 1's ancestor
+check and steps 2-3's state update for each such task before the turn
+ends, and when every task is then `merged`, proceeds to I.3 in the same
+turn. A turn never ends with no outstanding `Task()` and no task to launch
+while a task remains in-flight (for example, one whose implementer a
+separate process is judged to still be running): that case stops with an
+existing stop reason instead of waiting for a wake that will not arrive.
 
 ## Step I.3: Phase completion
 
