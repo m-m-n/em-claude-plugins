@@ -244,8 +244,10 @@ document is written; this phase never creates them itself.
    `merged` while workflow.yaml has not yet recorded that merge (the
    original process ended between the merge and the workflow.yaml update).
    The entry is handed to Step I.1 → Step I.2.a's Resume reconcile, which
-   runs the existing ancestry check before updating the state and then
-   proceeds to Step I.3. The ABORT below does not apply to this entry. This
+   runs the existing ancestry check before updating the state. After the
+   reconcile, the existing Step I.2 routing applies (a `failed` task goes to
+   I.2.c, `pending` tasks go to normal selection and launch, and only when
+   every task is `merged` does the phase proceed to Step I.3). The ABORT below does not apply to this entry. This
    condition and the Resume paragraph of Step I.2.a refer to the same fact.
 
    A non-fresh entry that is not a SPEC-change re-entry and satisfies
@@ -441,7 +443,10 @@ guard denies the retry.
 `/em-workflow:develop` re-entry mid-implement, in an interactive run and in a
 `--batch` run alike — when at least one task's journal last event is
 `launched`, run I.2.b step 1's reconcile for those tasks as written, before
-any task is selected in this entry and before this turn ends. This paragraph
+any task is selected in this entry and before this turn ends. The same
+reconcile also covers each task whose journal's last event is `merged` while
+workflow.yaml's status is `pending` or `in_progress`; those tasks are handled
+per the Resume paragraph at the end of Step I.2 (cited, not restated). This paragraph
 cites that step and restates none of it: I.2.b step 1 alone decides whether a
 task's recorded agent is live and whether a terminal `failed` is appended,
 and this paragraph decides neither. It does not apply on the re-entry from
@@ -1756,10 +1761,13 @@ what re-derives in-flight/failed/merged classification — before the turn
 ends, by I.2.a's **Resume reconcile** paragraph, when tasks were left
 `launched`, and on the next wake otherwise. The reconcile's targets also
 include every task whose journal's last event is `merged` while
-workflow.yaml's status is not `merged`: it runs I.2.b step 1's ancestor
-check and steps 2-3's state update for each such task before the turn
-ends, and when every task is then `merged`, proceeds to I.3 in the same
-turn. For such a task, the missing completion report is not a `failed`
+workflow.yaml's status is `pending` or `in_progress`: it runs I.2.b step
+1's ancestor check and steps 2-3's state update for each such task before
+the turn ends. A task whose workflow.yaml status is already `failed` is not
+re-set to `merged` and goes to I.2.c's failure handling. After the update,
+the existing Step I.2 branches route: a `failed` task goes to I.2.c,
+`pending` tasks go to selection, and when every task is `merged`, the phase
+proceeds to I.3 in the same turn. For such a task, the missing completion report is not a `failed`
 basis: step 3's "malformed/missing report → treat as `failed`" does not
 apply, because no implementer returns a report on this path. A task whose
 journal's last event is `merged` and whose ancestor check succeeds is
@@ -1767,7 +1775,11 @@ set `merged` without a report. The report's changed-file scope (deviation
 admission) cannot be verified on this path, and that is stated, not
 inferred. Each task newly confirmed `merged` this way then gets I.2.b
 step 4's worktree and branch cleanup before the next task selection or
-Step I.3. A turn never ends with no outstanding `Task()` and no task to launch
+Step I.3, but only after I.2.b step 1's liveness determination (cited, not
+restated) judges the original implementer ended: a `merged` journal event
+does not prove it exited. If the implementer is judged still running or
+cannot be judged ended, keep the worktree and branch (cleanup is deferred;
+the state update still applies) and report it. A turn never ends with no outstanding `Task()` and no task to launch
 while a task remains in-flight (for example, one whose implementer a
 separate process is judged to still be running): that case stops with an
 existing stop reason instead of waiting for a wake that will not arrive.
