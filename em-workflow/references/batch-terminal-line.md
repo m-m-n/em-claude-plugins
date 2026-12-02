@@ -161,7 +161,14 @@ character, including non-BMP characters, is emitted unchanged.
   secret, exactly that portion is replaced by a fixed placeholder. This is
   the confidentiality rule of `## Responsibility boundary` taking
   precedence over the in-full rule above; it is a redaction, never a count
-  or a pointer substitution, and it never applies to a path.
+  or a pointer substitution, and it never applies to a path. A path, here
+  and in `## Responsibility boundary`'s "beyond paths", means a file-system
+  path. A URL is not a path in this sense. A credential carried in any part
+  of a URL, its path component included, is a secret portion under this
+  exception, whether it sits in the path, the query or the user
+  information. Exactly that portion is replaced by the fixed placeholder. A
+  webhook URL whose path segments are the credential is one example. This
+  adds no second exception: the case falls under the one exception above.
 
 ## Stop reason codes
 
