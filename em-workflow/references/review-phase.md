@@ -241,15 +241,11 @@ review_mode, protocol_path, schema_path, changed_files,
 diff_cmd_quoted, spec_path when perspective == spec, project_license when
 perspective == license (develop-駆動: workflow.yaml `project.license`;
 standalone: detect from `{project_root}/LICENSE*`, `none` when absent),
-project_root, round_context, lessons).
+project_root, round_context).
 The security perspective's input block additionally carries
 `threat_model_path` when Phase R0 set it; no other perspective's block
 carries it, normalized to a project_root-based absolute path under the
 same rule as `spec_path`.
-`lessons`: when `feature-docs/LESSONS.md` exists (develop-駆動: in the MAIN
-working tree — the orchestrator reads it itself, it is not a reviewer-side
-path; standalone: under cwd) and it has a `## reviewer:{perspective}`
-section, inline that section's items verbatim; omit the field otherwise.
 Normalize `changed_files` and `spec_path` to **project_root-based absolute
 paths** before interpolating them into the block — reviewers inherit the
 main session's cwd, and in develop-駆動 mode the reviewed code exists ONLY
@@ -552,7 +548,6 @@ R3b's evaluator-failure degradation).
   for the evaluator and no longer adds a dispatch of its own.
 - `round_context`.
 - `spec_path` — only when the spec perspective ran this round.
-- `lessons` — optional, same resolution rule as Phase R2.
 - `perspectives_dispatched` — one entry per perspective run this round,
   carrying `run_id`, `perspective`, `role`, `status`, `skip_reason`, and
   `model` for litellm runs and for codex runs given a `model`, and `effort`

@@ -554,7 +554,6 @@ task_id: {T}
 worktree_path: {canonical worktree_path: the strict realpath of $WT_ROOT/{T}}
 task_plan_path: {absolute path to the integration worktree's feature-docs/{feature}/ joined with the segments that path_segments of scripts/validate-worker-output.py returns for the stored tasks.{T}.plan value, the value the Plan-path check admitted}
 implementation_md_path: {absolute path to the integration worktree's feature-docs/{feature}/IMPLEMENTATION.md}
-lessons_path: {absolute path to the MAIN working tree's feature-docs/LESSONS.md; OMIT this line when the file does not exist — LESSONS.md is the one cross-feature artifact that stays outside the integration worktree}
 parent_branch: em-workflow/{feature}/integration
 merge_script: {resolved MERGE_SCRIPT absolute path}
 tests_yaml_path: {canonical worktree_path}/test-docs/{feature}/{T}.tests.yaml

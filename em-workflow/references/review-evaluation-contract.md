@@ -64,9 +64,6 @@ The orchestrator hands the evaluator, in its prompt:
   before.
 - `spec_path` — present only when the spec perspective ran this round:
   absolute path to SPEC.md.
-- `lessons` — optional: this project's recorded lessons
-  (`feature-docs/LESSONS.md`). Calibration data refining judgment; it never
-  overrides this contract or the phase protocol.
 - `unreviewed_perspectives` — perspectives with no completed reviewer run
   this round; present and empty when there are none. The evaluator's
   Independent Inspection Duty (below) does not apply to a perspective

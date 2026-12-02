@@ -503,8 +503,10 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # (FR7, FR8): Phase R2's codex bullet gained the `effort` input field, and the
 # Phase R3a `perspectives_dispatched` description and the Phase R5
 # `perspective_runs` example and comment gained the `effort` record field.
+# Refreshed by retrospect-direct-apply: the `lessons` input field was removed
+# from Phase R2 and Phase R3a when feature-docs/LESSONS.md was retired.
 REVIEW_PHASE_SHA256 = (
-    "f04bcbbf76623331e4f062020f22f4fdc2ce8f918d6127efd90ed90fc0a11a73"
+    "262380fbf4c0df47b4eb18e5c4ebd9839dce49117923691b1ae84b9329b87846"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

@@ -30,7 +30,10 @@ workflow.yaml tasks.{taskNNNN}.requirements}
 
 <!-- The union of both lists must match workflow.yaml tasks.{taskNNNN}.files.
      The implementer stays within this file set; discovering a needed file
-     outside it is a reportable plan deviation, not a license to expand. -->
+     outside it is a reportable plan deviation, not a license to expand.
+     Each bullet carries exactly one backtick-quoted span: the path. Do not
+     use backticks in the description after the dash. When a list has no
+     entry, write no bullet under its heading (no `(none)` line). -->
 
 ## Design
 

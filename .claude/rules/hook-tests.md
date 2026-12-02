@@ -136,3 +136,10 @@ python3 -m unittest tests.test_doc_redaction_guard
 ```
 python3 -m unittest tests.test_gitleaks_user_configs tests.test_guardrail_hooks_migration
 ```
+
+## 判定ロジックを変えるとき（全ガード共通）
+
+シェル構文を読むガード（上の各フック）の判定ロジックを変えるときは、次も行う。
+
+- 計画の段階で、受け手・後続の文・予約語の直後など、読み取り経路ごとにケースを列挙する。
+- 実装後、base コミットのフックと現行のフックに同じ入力を流し、判定が変わったものを全件確かめる。

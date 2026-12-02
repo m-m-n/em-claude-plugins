@@ -563,8 +563,8 @@ class TestAC6ExistingConstraintsStayIntact(unittest.TestCase):
     def test_step3_keeps_the_read_and_write_boundary_sentence(self):
         self.assertIn(
             "You MUST NOT read from or write to any path outside `worktree_path` "
-            "except: reading `task_plan_path` / `implementation_md_path` / "
-            "`lessons_path`, and executing `merge_script`.",
+            "except: reading `task_plan_path` / `implementation_md_path`, "
+            "and executing `merge_script`.",
             _normalize_ws(step3_section()),
         )
 

@@ -72,7 +72,6 @@ TRUSTED_FIELDS = (
     "worktree_path",
     "task_plan_path",
     "implementation_md_path",
-    "lessons_path",
     "parent_branch",
     "merge_script",
     "tests_yaml_path",
