@@ -53,9 +53,10 @@ retrospect) を **workflow.yaml が「全 step completed（`skipped` の step
    Step A 参照）
 
 batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant
-メッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の
-出力抑制規律が定めるマーカー行のみを出す（implement の launch / wake
-ターンについては下記「`--once` のフェーズ境界」の非境界の note も参照）。
+メッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`
+の `## Result on a non-terminal turn` が定める結果のみを出す（implement の
+launch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の
+note も参照）。
 
 条件 1・条件 3 は、batch で verify が系譜 cap または hard cap の到達により
 `failed` である場合の例外も含む — 詳細は Step B の
@@ -1292,9 +1293,9 @@ rework」行と同じ境界でターンを終える。patch を適用して `ver
 **非境界**: `--once` は implement フェーズの途中ではターンを終えない
 （in-flight の実装者がプロセス終了で失われるため）。停止条件 5 の待機ターン、
 および implement の launch / wake ターンは非終端（batch: これらのターンは
-構造化結果の代わりに、`${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の
-出力抑制規律が定めるマーカー行だけを最後の assistant メッセージとして
-出す）。
+最後の assistant メッセージとして
+`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
+`## Result on a non-terminal turn` が定める結果のみを出す）。
 
 **`--pr` との関係**: `--pr` は Step C（完了処理）を実行する起動でのみ効く。
 上記いずれかの境界で終わる起動 — Step C に到達しない起動 — では、`--pr` が
@@ -1352,10 +1353,13 @@ Step C 内の中断、そして implement / verify フェーズが定める終�
 `references/batch-terminal-line.md` を唯一の SSOT とし、ここでは
 「いつ出すか」だけを定める。出力の直前に
 `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、
-そこに定義されたキーの集合・順序・値の集合をそのまま使う。この構造化
-結果は、ランが終端状態に達していないターンの最後の assistant メッセージ
-として `${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の出力抑制規律が
-定める非終端のマーカー行とは別物である。
+そこに定義されたキーの集合・順序・値の集合をそのまま使う。ランが終端状態
+に達しないままターンを終える場合 — 停止条件 5 の待機ターン、implement
+フェーズの launch ターン、wake ターン — は、そのターンの最後の assistant
+メッセージが `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
+`## Result on a non-terminal turn` が定める結果となる。最後のメッセージが
+その結果のみを含み、そのターンの他の出力はそれより前のメッセージで出す、
+という規則は、これらのターンにも同様に適用する。
 
 終端状態に達したすべてのターンについて、この最後の assistant メッセージは
 構造化結果のみを含み、それ以外の内容を一切含まない。そのターンが負う
@@ -1374,7 +1378,9 @@ exit 4 によるフェーズ中断、そして implement / verify フェーズ�
 終端停止 — 同 SSOT が列挙する停止点のすべてを含む。
 
 ターンが終わる時点でランが終端状態（同 SSOT が定める終端状態のいずれか）
-に達していない場合は、構造化結果を出力しない。停止条件 5
+に達していない場合は、そのターンの最後の assistant メッセージとして
+`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
+`## Result on a non-terminal turn` が定める結果を出す。停止条件 5
 （implementer の完了通知待ち）はこの規則のインスタンスであり、implement
 フェーズの launch ターン（起動直後にターンを終える）と wake ターン
 （補充後にターンを終える）も同様である。
@@ -1386,8 +1392,8 @@ reason code に既に束ねているためここでは書かない）は、Step 
 停止として構造化結果を出す — 外部サービスが cap 到達走行を成功と誤判定
 しないため。cap 到達走行の実行した step は verify である。`detail` には
 「Step C まで到達し、worktree 掃除と終了報告は完了した」旨を含める。
-構造化結果は 1 走行につき 1 件出力し、cap 到達走行では Step C の完了
-報告を先に出力してから、その直後の最後の assistant メッセージとして
+終端の構造化結果は 1 走行につき 1 件だけ出力し、cap 到達走行では Step C の
+完了報告を先に出力してから、その直後の最後の assistant メッセージとして
 構造化結果を出す。
 
 $ARGUMENTS

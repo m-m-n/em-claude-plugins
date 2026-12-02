@@ -22,7 +22,9 @@ Covers the task0001 Acceptance Criteria
   rework-planner returns `gate_id` `rework.spec-change` and the SPEC change
   is selected; the sentence lists none of the transition's steps; the
   「ターンを終わらせていい唯一の条件」 block is byte-identical to the base
-  revision (held as a SHA-256 digest).
+  revision (held as a SHA-256 digest; refreshed by
+  batch-nonterminal-turn-result/task0004 after it rewrote the batch note
+  that follows item 8, see BASE_STOP_LIST_SHA256 below).
 - AC-5: every matcher below is backed by a negative proof. The pre-change
   step 2 of each of the three documents and the pre-change item 6 are held
   verbatim as constants and the matchers reject them.
@@ -118,8 +120,15 @@ ITEM6_ADDED_FORBIDDEN = (
 # SHA-256 of the block from 「### ターンを終わらせていい唯一の条件」 up to
 # (not including) 「### してはならないこと」, taken from the base revision of
 # em-workflow/skills/develop/SKILL.md.
+#
+# batch-nonterminal-turn-result/task0004 refreshed this value: that task
+# rewrote the batch note that follows item 8 (stop condition 5's wait turn
+# now ends with the SSOT's non-terminal result instead of the marker line),
+# which sits inside this block. The value was recomputed from the new block
+# text; the digest-sensitivity check below is unchanged and still proves a
+# one-character edit changes it. Items 1-8 themselves are unchanged.
 BASE_STOP_LIST_SHA256 = (
-    "d03b360a2cf7a9795e9522a7ecc14a72213edd668209db2bc8d99eeea7cbe4d4"
+    "9a5ea6ff1725e7c843c4dfb6efe394fbca1b82ced4ba519392b8bf57b29920f7"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------
