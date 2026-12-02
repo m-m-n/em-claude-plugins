@@ -3,8 +3,8 @@ task_id: task0002
 # touched: Ran 18130 tests, OK (skipped=1). Nothing was failing.
 baseline_failures: []
 # Re-executed after the implementation and this record were written: the same
-# command, Ran 18131+ tests, no failure. The count is higher than the baseline
-# by the tests this task added.
+# command, Ran 18171 tests, OK (skipped=1). The count is higher than the
+# baseline by the tests this task added.
 final_failures: []
 acceptance_tests:
   AC-1:
