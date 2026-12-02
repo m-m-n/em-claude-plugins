@@ -245,10 +245,17 @@ document is written; this phase never creates them itself.
    original process ended between the merge and the workflow.yaml update).
    The entry is handed to Step I.1 → Step I.2.a's Resume reconcile, which
    runs the existing ancestry check before updating the state. After the
-   reconcile, the existing Step I.2 routing applies (a `failed` task goes to
-   I.2.c, `pending` tasks go to normal selection and launch, and only when
-   every task is `merged` does the phase proceed to Step I.3). The ABORT below does not apply to this entry. This
-   condition and the Resume paragraph of Step I.2.a refer to the same fact.
+   reconcile, the routing order stated in the Resume paragraph at the end of
+   Step I.2 applies (cited, not restated). The ABORT below does not apply to
+   this entry. This condition, the Resume reconcile paragraph of Step I.2.a
+   and the Resume paragraph at the end of Step I.2 refer to the same fact.
+
+   A resume is admitted as well when `implement` reads `in_progress` and
+   every registered task is `merged` in workflow.yaml (the original process
+   ended after the wake commit that recorded the last merge and before Step
+   I.3's commit). Step I.1 runs as usual, Step I.2 is skipped — nothing is
+   launched and the turn does not end waiting — and the phase proceeds in
+   the same turn to Step I.3. The ABORT below does not apply to this entry.
 
    A non-fresh entry that is not a SPEC-change re-entry and satisfies
    neither the rework nor the auto-resume condition — every task `merged`
@@ -442,20 +449,27 @@ guard denies the retry.
 **Resume reconcile**: on the entry into Step I.2.a from Step I.1 — a
 `/em-workflow:develop` re-entry mid-implement, in an interactive run and in a
 `--batch` run alike — when at least one task's journal last event is
-`launched`, run I.2.b step 1's reconcile for those tasks as written, before
-any task is selected in this entry and before this turn ends. The same
-reconcile also covers each task whose journal's last event is `merged` while
-workflow.yaml's status is `pending` or `in_progress`; those tasks are handled
-per the Resume paragraph at the end of Step I.2 (cited, not restated). This paragraph
+`launched`, or at least one task is an unrecorded merged task (its journal's
+last event is `merged` while workflow.yaml's status is not `merged`), run
+I.2.b step 1's reconcile for those tasks as written, before any task is
+selected in this entry and before this turn ends. This paragraph
 cites that step and restates none of it: I.2.b step 1 alone decides whether a
 task's recorded agent is live and whether a terminal `failed` is appended,
 and this paragraph decides neither. It does not apply on the re-entry from
-I.2.b step 5, nor on the re-launch after I.2.c's retry. The outcomes route
+I.2.b step 5, nor on the re-launch after I.2.c's retry. What the reconcile
+does for an unrecorded merged task, and the routing order that applies once
+it has run, are stated in the Resume paragraph at the end of Step I.2 (cited,
+not restated). The outcomes route
 as follows: a task the reconcile leaves `failed` goes to I.2.c's failure
 handling below (batch: the single retry of `implement.failed-task` in
 `references/batch-policies.yaml`), whichever reason its `failed` event
-carries (`orphaned`, `stale-launched`, or the stop-tool recorder's); a
-Residual outcome takes the existing gate-rejected terminal; otherwise
+carries (`orphaned`, `stale-launched`, or the stop-tool recorder's), save a
+task that is `failed` in workflow.yaml while its journal last event is
+`merged`, which gets no automatic retry in batch (the Resume paragraph at the
+end of Step I.2, cited, not restated); a
+Residual outcome takes the existing gate-rejected terminal, and so does an
+unrecorded merged task with unresolved liveness (defined in that Resume
+paragraph); otherwise
 selection continues with the reconciled in-flight set. Where I.2.c's
 failure handling or that terminal needs a write that a wake makes in I.2.b
 step 3, that step is cited and the write is made as it states, not
@@ -1758,28 +1772,60 @@ semantics of its own. The
 I.2.a resume guard governs
 worktree re-creation exactly as before; the wake-phase reconcile (I.2.b) is
 what re-derives in-flight/failed/merged classification — before the turn
-ends, by I.2.a's **Resume reconcile** paragraph, when tasks were left
-`launched`, and on the next wake otherwise. The reconcile's targets also
-include every task whose journal's last event is `merged` while
-workflow.yaml's status is `pending` or `in_progress`: it runs I.2.b step
-1's ancestor check and steps 2-3's state update for each such task before
-the turn ends. A task whose workflow.yaml status is already `failed` is not
-re-set to `merged` and goes to I.2.c's failure handling. After the update,
-the existing Step I.2 branches route: a `failed` task goes to I.2.c,
-`pending` tasks go to selection, and when every task is `merged`, the phase
-proceeds to I.3 in the same turn. For such a task, the missing completion report is not a `failed`
-basis: step 3's "malformed/missing report → treat as `failed`" does not
-apply, because no implementer returns a report on this path. A task whose
-journal's last event is `merged` and whose ancestor check succeeds is
-set `merged` without a report. The report's changed-file scope (deviation
-admission) cannot be verified on this path, and that is stated, not
-inferred. Each task newly confirmed `merged` this way then gets I.2.b
-step 4's worktree and branch cleanup before the next task selection or
-Step I.3, but only after I.2.b step 1's liveness determination (cited, not
-restated) judges the original implementer ended: a `merged` journal event
-does not prove it exited. If the implementer is judged still running or
-cannot be judged ended, keep the worktree and branch (cleanup is deferred;
-the state update still applies) and report it. A turn never ends with no outstanding `Task()` and no task to launch
+ends, by I.2.a's **Resume reconcile** paragraph, when at least one task was
+left `launched` or at least one task is an unrecorded merged task. An
+unrecorded merged task is a task whose journal's last event is `merged`
+while workflow.yaml's status is not `merged`. The reconcile's targets
+include every such task: for each one whose workflow.yaml status is
+`pending` or `in_progress` it runs I.2.b step 1's ancestor check and steps
+2-3's state update before the turn ends. For such a task, the missing
+completion report is not a `failed` basis: step 3's "malformed/missing
+report → treat as `failed`" does not apply, because no implementer returns
+a report on this path. A task whose journal's last event is `merged` and
+whose ancestor check succeeds is set `merged` without a report. The
+report's changed-file scope (deviation admission) cannot be verified on
+this path, and that is stated, not inferred. Each task newly confirmed
+`merged` this way then gets I.2.b step 4's worktree and branch cleanup
+before the next task selection or Step I.3, but only after I.2.b step 1's
+liveness determination (cited, not restated) judges the original
+implementer ended: a `merged` journal event does not prove it exited.
+
+An unrecorded merged task has unresolved liveness when that liveness
+determination judges its original implementer still running, or cannot
+judge it ended. Such a task is not set `merged` in this entry, and cleanup
+does not run for it: its worktree and branch are kept. The entry selects
+nothing and does not enter Step I.3; it takes the existing gate-rejected
+terminal, and the report names the task. Its completion is left to a later
+entry. I.2.c's existing cause enumeration for that terminal already names
+this state (cited, not restated).
+
+A task whose workflow.yaml status is already `failed` is not re-set to
+`merged` and goes to I.2.c's failure handling. When its journal's last
+event is `merged`, a batch run selects no automatic retry for it, because
+the launch guard denies a launch whose journal last event is `merged` (the
+launch guard bullet above, cited, not restated). Other failed tasks keep
+their single retry of `implement.failed-task`. When no retry remains to
+dispatch and nothing is in flight, the abort phase runs: its `failed_kind`
+follows I.2.c's existing rule, which gives `decision` for a task whose last
+event is not `failed`, and the stop binds as
+`references/batch-terminal-line.md`'s `## Stop point coverage` states.
+Interactive handling is unchanged.
+
+After the reconcile one routing order applies to the entry, and this
+paragraph is the one place it is stated; the first matching branch applies:
+
+1. A Residual outcome, or any task with unresolved liveness, takes the
+   existing gate-rejected terminal: nothing is selected and Step I.3 is not
+   entered.
+2. Otherwise, any task whose reconciled state is `failed`, or whose
+   workflow.yaml status is `failed`, sends the entry to I.2.c's failure
+   handling. No `pending` task is selected in this entry; selection resumes
+   only as I.2.c allows.
+3. Otherwise, any `pending` task goes to normal selection and launch.
+4. Otherwise every task is `merged`, and the phase proceeds to I.3 in the
+   same turn.
+
+A turn never ends with no outstanding `Task()` and no task to launch
 while a task remains in-flight (for example, one whose implementer a
 separate process is judged to still be running): that case stops with an
 existing stop reason instead of waiting for a wake that will not arrive.

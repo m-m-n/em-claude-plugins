@@ -54,6 +54,31 @@ text):
   `test_clean_forged_paragraph_is_not_flagged`.
 - the digest comparison (AC-5): sensitivity proof is
   `TestAC5Step1Untouched.test_digest_is_sensitive_to_a_one_character_change`.
+
+Addendum (batch-nonterminal-turn-result, task0005): the trigger and the
+Resume citation follow the new wording.
+
+- The paragraph's trigger names two conditions, a task whose journal last
+  event is `launched` and an unrecorded merged task (journal last event
+  `merged` while workflow.yaml's status is not `merged`). Either runs the
+  reconcile before selection and before the turn ends.
+  `_states_trigger` requires both; its negative proof is
+  `TestElementMatchersCanFail.test_trigger_matcher_rejects_a_paragraph_whose_trigger_names_only_launched`,
+  built from the paragraph as it stood before task0005 (captured verbatim in
+  `PRE_TASK0005_RESUME_RECONCILE_PARAGRAPH`), with the non-vacuity guard
+  `test_pre_task0005_paragraph_keeps_the_unchanged_trigger_anchors`.
+- The Supporting cast Resume paragraph names both conditions as handled before
+  the turn ends and carries neither "on the next wake" nor "that first
+  post-resume wake". `_resume_paragraph_cites_reconcile` rejects the paragraph
+  as it stood before task0005 (captured verbatim in
+  `PRE_TASK0005_RESUME_PARAGRAPH`, which keeps "and on the next wake
+  otherwise"); its negative proofs are
+  `TestResumeMatcherCanFail.test_rejects_the_paragraph_as_it_stood_before_task0005`
+  and `test_rejects_a_paragraph_that_keeps_and_on_the_next_wake_otherwise`,
+  with the non-vacuity guard
+  `test_pre_task0005_resume_paragraph_keeps_the_unchanged_anchors`.
+- The I.2.b-through-step-1 digest, the TM-2 checks and every other pin are
+  unchanged.
 """
 
 import hashlib
@@ -89,6 +114,10 @@ TRIGGER_BOTH_MODES_PHRASE = (
 )
 TRIGGER_LAUNCHED_PHRASE = (
     "when at least one task's journal last event is `launched`"
+)
+TRIGGER_UNRECORDED_MERGED_PHRASE = (
+    "or at least one task is an unrecorded merged task (its journal's last "
+    "event is `merged` while workflow.yaml's status is not `merged`)"
 )
 TRIGGER_EXCLUSIONS_PHRASE = (
     "It does not apply on the re-entry from I.2.b step 5, nor on the "
@@ -170,10 +199,14 @@ RESUME_AGENT_INDEX_PHRASE = (
 )
 RESUME_WAKE_RECONCILE_PHRASE = "the wake-phase reconcile (I.2.b) is what re-derives"
 RESUME_OLD_RELIANCE_PHRASE = "that first post-resume wake"
+RESUME_NEXT_WAKE_PHRASE = "on the next wake"
+# No wording that defers the reconcile of either condition to a later wake.
+RESUME_DEFERRAL_PHRASES = (RESUME_OLD_RELIANCE_PHRASE, RESUME_NEXT_WAKE_PHRASE)
 RESUME_CITATION_RE = re.compile(
     r"re-derives in-flight/failed/merged classification \u2014 before the "
-    r"turn ends, by I\.2\.a's \*\*Resume reconcile\*\* paragraph, when tasks "
-    r"were left `launched`, and on the next wake otherwise\."
+    r"turn ends, by I\.2\.a's \*\*Resume reconcile\*\* paragraph, when at "
+    r"least one task was left `launched` or at least one task is an "
+    r"unrecorded merged task\."
 )
 RESUME_MERGED_TARGET_RE = re.compile(
     r"journal's last event is `merged`", re.IGNORECASE
@@ -235,13 +268,87 @@ PRE_CHANGE_RESUME_PARAGRAPH = (
     "post-resume wake.\n"
 )
 
+# The two paragraphs as they stood at the base revision of task0005 (the
+# integration tip before its edit), captured from that revision by script,
+# not paraphrased. The reconcile paragraph's trigger names only `launched`;
+# the Resume paragraph keeps "and on the next wake otherwise".
+PRE_TASK0005_RESUME_RECONCILE_PARAGRAPH = (
+    '**Resume reconcile**: on the entry into Step I.2.a from Step I.1 — a\n'
+    '`/em-workflow:develop` re-entry mid-implement, in an interactive run and in a\n'
+    "`--batch` run alike — when at least one task's journal last event is\n"
+    "`launched`, run I.2.b step 1's reconcile for those tasks as written, before\n"
+    'any task is selected in this entry and before this turn ends. The same\n'
+    "reconcile also covers each task whose journal's last event is `merged` while\n"
+    "workflow.yaml's status is `pending` or `in_progress`; those tasks are handled\n"
+    'per the Resume paragraph at the end of Step I.2 (cited, not restated). This paragraph\n'
+    'cites that step and restates none of it: I.2.b step 1 alone decides whether a\n'
+    "task's recorded agent is live and whether a terminal `failed` is appended,\n"
+    'and this paragraph decides neither. It does not apply on the re-entry from\n'
+    "I.2.b step 5, nor on the re-launch after I.2.c's retry. The outcomes route\n"
+    "as follows: a task the reconcile leaves `failed` goes to I.2.c's failure\n"
+    'handling below (batch: the single retry of `implement.failed-task` in\n'
+    '`references/batch-policies.yaml`), whichever reason its `failed` event\n'
+    "carries (`orphaned`, `stale-launched`, or the stop-tool recorder's); a\n"
+    'Residual outcome takes the existing gate-rejected terminal; otherwise\n'
+    "selection continues with the reconciled in-flight set. Where I.2.c's\n"
+    'failure handling or that terminal needs a write that a wake makes in I.2.b\n'
+    'step 3, that step is cited and the write is made as it states, not\n'
+    'restated here. The turn never ends waiting for a completion notification\n'
+    'while no implementer `Task()` call of the current process is outstanding.\n'
+    "When the entry still ends at this section's turn end below, that turn is\n"
+    'the launch turn.\n'
+    '\n'
+)
+
+PRE_TASK0005_RESUME_PARAGRAPH = (
+    '**Resume**: a `/em-workflow:develop` re-entry mid-implement rebuilds state\n'
+    'from four sources, never from memory: workflow.yaml (`tasks.*.status`), the\n'
+    'journal (last-event-per-task replay), git actual state (worktree\n'
+    'existence, `merge-base --is-ancestor`), and the agent index (`agents.jsonl`,\n'
+    'cited from the Agent index writer bullet above, not restated here) as a\n'
+    'resolution aid for stops and for I.2.b step\n'
+    "1's recovery check — it carries no status\n"
+    'semantics of its own. The\n'
+    'I.2.a resume guard governs\n'
+    'worktree re-creation exactly as before; the wake-phase reconcile (I.2.b) is\n'
+    'what re-derives in-flight/failed/merged classification — before the turn\n'
+    "ends, by I.2.a's **Resume reconcile** paragraph, when tasks were left\n"
+    "`launched`, and on the next wake otherwise. The reconcile's targets also\n"
+    "include every task whose journal's last event is `merged` while\n"
+    "workflow.yaml's status is `pending` or `in_progress`: it runs I.2.b step\n"
+    "1's ancestor check and steps 2-3's state update for each such task before\n"
+    'the turn ends. A task whose workflow.yaml status is already `failed` is not\n'
+    "re-set to `merged` and goes to I.2.c's failure handling. After the update,\n"
+    'the existing Step I.2 branches route: a `failed` task goes to I.2.c,\n'
+    '`pending` tasks go to selection, and when every task is `merged`, the phase\n'
+    'proceeds to I.3 in the same turn. For such a task, the missing completion report is not a `failed`\n'
+    'basis: step 3\'s "malformed/missing report → treat as `failed`" does not\n'
+    'apply, because no implementer returns a report on this path. A task whose\n'
+    "journal's last event is `merged` and whose ancestor check succeeds is\n"
+    "set `merged` without a report. The report's changed-file scope (deviation\n"
+    'admission) cannot be verified on this path, and that is stated, not\n'
+    'inferred. Each task newly confirmed `merged` this way then gets I.2.b\n'
+    "step 4's worktree and branch cleanup before the next task selection or\n"
+    "Step I.3, but only after I.2.b step 1's liveness determination (cited, not\n"
+    'restated) judges the original implementer ended: a `merged` journal event\n'
+    'does not prove it exited. If the implementer is judged still running or\n'
+    'cannot be judged ended, keep the worktree and branch (cleanup is deferred;\n'
+    'the state update still applies) and report it. A turn never ends with no outstanding `Task()` and no task to launch\n'
+    'while a task remains in-flight (for example, one whose implementer a\n'
+    'separate process is judged to still be running): that case stops with an\n'
+    'existing stop reason instead of waiting for a wake that will not arrive.\n'
+    '\n'
+)
+
 # --- Well-formed forged wording that carries every required element. ---
 
 FORGED_RESUME_RECONCILE_PARAGRAPH = (
     "**Resume reconcile**: on the entry into Step I.2.a from Step I.1 — a\n"
     "`/em-workflow:develop` re-entry mid-implement, in an interactive run and in a\n"
     "`--batch` run alike — when at least one task's journal last event is\n"
-    "`launched`, run I.2.b step 1's reconcile for those tasks as written, before\n"
+    "`launched`, or at least one task is an unrecorded merged task (its journal's\n"
+    "last event is `merged` while workflow.yaml's status is not `merged`), run\n"
+    "I.2.b step 1's reconcile for those tasks as written, before\n"
     "any task is selected in this entry and before this turn ends. This paragraph\n"
     "cites that step and restates none of it: I.2.b step 1 alone decides whether a\n"
     "task's recorded agent is live and whether a terminal `failed` is appended,\n"
@@ -270,8 +377,8 @@ FORGED_RESUME_PARAGRAPH = (
     "no status semantics of its own. The I.2.a resume guard governs worktree\n"
     "re-creation exactly as before; the wake-phase reconcile (I.2.b) is what\n"
     "re-derives in-flight/failed/merged classification \u2014 before the turn ends,\n"
-    "by I.2.a's **Resume reconcile** paragraph, when tasks were left `launched`,\n"
-    "and on the next wake otherwise.\n"
+    "by I.2.a's **Resume reconcile** paragraph, when at least one task was left\n"
+    "`launched` or at least one task is an unrecorded merged task.\n"
 )
 FORGED_MERGED_SENTENCE = (
     "The reconcile's targets also include every task whose journal's last event\n"
@@ -360,6 +467,7 @@ def _states_trigger(paragraph):
             TRIGGER_ENTRY_PHRASE,
             TRIGGER_BOTH_MODES_PHRASE,
             TRIGGER_LAUNCHED_PHRASE,
+            TRIGGER_UNRECORDED_MERGED_PHRASE,
             TRIGGER_EXCLUSIONS_PHRASE,
         )
     )
@@ -406,6 +514,10 @@ def _names_launch_turn(paragraph):
 # element name -> (matcher, the phrase whose removal must make it fail)
 ELEMENT_MATCHERS = {
     "trigger": (_states_trigger, TRIGGER_ENTRY_PHRASE),
+    "trigger names the unrecorded merged condition": (
+        _states_trigger,
+        TRIGGER_UNRECORDED_MERGED_PHRASE,
+    ),
     "trigger exclusions": (_states_trigger, TRIGGER_EXCLUSIONS_PHRASE),
     "reconcile before selection and turn end": (
         _requires_reconcile_before_selection_and_turn_end,
@@ -448,7 +560,7 @@ def _resume_paragraph_cites_reconcile(section):
         and RESUME_CITATION_RE.search(paragraph) is not None
         and RESUME_MERGED_TARGET_RE.search(paragraph) is not None
         and RESUME_MERGED_PROCEEDS_RE.search(paragraph) is not None
-        and RESUME_OLD_RELIANCE_PHRASE not in paragraph
+        and not any(phrase in paragraph for phrase in RESUME_DEFERRAL_PHRASES)
     )
 
 
@@ -511,6 +623,11 @@ class TestAC3ResumeReconcileParagraph(unittest.TestCase):
         for name, (matcher, _removed) in ELEMENT_MATCHERS.items():
             with self.subTest(element=name):
                 self.assertTrue(matcher(self.paragraph), self.paragraph)
+
+    def test_trigger_names_both_conditions(self):
+        self.assertTrue(_states_trigger(self.paragraph))
+        self.assertIn(TRIGGER_LAUNCHED_PHRASE, self.paragraph)
+        self.assertIn(TRIGGER_UNRECORDED_MERGED_PHRASE, self.paragraph)
 
     def test_paragraph_does_not_repeat_a_pinned_selection_sentence(self):
         self.assertNotIn(IN_FLIGHT_SENTENCE, self.paragraph)
@@ -605,6 +722,37 @@ class TestElementMatchersCanFail(unittest.TestCase):
             with self.subTest(element=name):
                 self.assertFalse(matcher(sample))
 
+    def test_pre_task0005_paragraph_keeps_the_unchanged_trigger_anchors(self):
+        # Non-vacuity guard: the paragraph as it stood before task0005 carries
+        # every trigger phrase the live paragraph keeps, so the rejection
+        # below is for the missing unrecorded-merged condition and not for an
+        # unrelated fixture.
+        pre = _normalize_ws(PRE_TASK0005_RESUME_RECONCILE_PARAGRAPH)
+        live = _normalize_ws(_resume_reconcile_paragraph(_read()))
+        for phrase in (
+            TRIGGER_ENTRY_PHRASE,
+            TRIGGER_BOTH_MODES_PHRASE,
+            TRIGGER_LAUNCHED_PHRASE,
+            TRIGGER_EXCLUSIONS_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, pre)
+                self.assertIn(phrase, live)
+        self.assertNotIn("unrecorded merged task", pre)
+
+    def test_trigger_matcher_rejects_a_paragraph_whose_trigger_names_only_launched(
+        self,
+    ):
+        pre = _normalize_ws(PRE_TASK0005_RESUME_RECONCILE_PARAGRAPH)
+        self.assertFalse(_states_trigger(pre))
+
+    def test_trigger_matcher_accepts_the_live_paragraph_with_both_conditions(
+        self,
+    ):
+        live = _normalize_ws(_resume_reconcile_paragraph(_read()))
+        self.assertTrue(_states_trigger(live))
+        self.assertIn(TRIGGER_UNRECORDED_MERGED_PHRASE, live)
+
 
 # ---------------------------------------------------------------------------
 # AC-4: the Resume paragraph under 'Supporting cast'
@@ -634,6 +782,16 @@ class TestAC4ResumeParagraph(unittest.TestCase):
     def test_first_post_resume_wake_is_no_longer_the_only_reliance(self):
         self.assertNotIn(RESUME_OLD_RELIANCE_PHRASE, _normalize_ws(self.section))
 
+    def test_no_wording_defers_the_reconcile_to_a_later_wake(self):
+        for phrase in RESUME_DEFERRAL_PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, _normalize_ws(self.section))
+
+    def test_both_conditions_are_named_as_handled_before_the_turn_ends(self):
+        self.assertIsNotNone(
+            RESUME_CITATION_RE.search(_normalize_ws(self.section))
+        )
+
     def test_stale_launched_caveat_and_resume_labels_stay_unique_and_in_order(self):
         cast = _slice(_read(), SUPPORTING_CAST_HEADING, STEP_I3_HEADING)
         self.assertEqual(cast.count(STALE_LAUNCHED_CAVEAT_LABEL), 1)
@@ -659,6 +817,54 @@ class TestResumeMatcherCanFail(unittest.TestCase):
 
     def test_rejects_the_pre_change_resume_paragraph(self):
         self.assertFalse(_resume_paragraph_cites_reconcile(PRE_CHANGE_RESUME_PARAGRAPH))
+
+    def test_pre_task0005_resume_paragraph_keeps_the_unchanged_anchors(self):
+        # Non-vacuity guard: the paragraph as it stood before task0005 keeps
+        # the anchors the live paragraph keeps, so it is rejected for the
+        # deferral wording and the one-condition citation, not for an
+        # unrelated fixture.
+        pre = _normalize_ws(PRE_TASK0005_RESUME_PARAGRAPH)
+        live = _normalize_ws(_resume_paragraph_section(_read()))
+        for phrase in (
+            RESUME_FOUR_SOURCES_PHRASE,
+            RESUME_AGENT_INDEX_PHRASE,
+            RESUME_WAKE_RECONCILE_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, pre)
+                self.assertIn(phrase, live)
+        self.assertIn(RESUME_NEXT_WAKE_PHRASE, pre)
+
+    def test_rejects_the_paragraph_as_it_stood_before_task0005(self):
+        self.assertFalse(
+            _resume_paragraph_cites_reconcile(PRE_TASK0005_RESUME_PARAGRAPH)
+        )
+
+    def test_rejects_a_paragraph_that_keeps_and_on_the_next_wake_otherwise(
+        self,
+    ):
+        forged = _normalize_ws(FORGED_RESUME_PARAGRAPH).replace(
+            "or at least one task is an unrecorded merged task.",
+            "or at least one task is an unrecorded merged task, and on the "
+            "next wake otherwise.",
+        )
+        self.assertIn("and on the next wake otherwise", forged)
+        self.assertFalse(_resume_paragraph_cites_reconcile(forged))
+
+    def test_rejects_a_paragraph_whose_citation_names_only_launched(self):
+        forged = _normalize_ws(FORGED_RESUME_PARAGRAPH).replace(
+            "when at least one task was left `launched` or at least one task "
+            "is an unrecorded merged task.",
+            "when tasks were left `launched`.",
+        )
+        self.assertNotEqual(forged, _normalize_ws(FORGED_RESUME_PARAGRAPH))
+        self.assertFalse(_resume_paragraph_cites_reconcile(forged))
+
+    def test_rejects_a_paragraph_that_keeps_the_old_reliance_wording(self):
+        forged = _normalize_ws(FORGED_RESUME_PARAGRAPH) + (
+            " It re-derives on that first post-resume wake."
+        )
+        self.assertFalse(_resume_paragraph_cites_reconcile(forged))
 
     def test_rejects_a_paragraph_that_cites_the_label_but_keeps_the_old_reliance(
         self,
