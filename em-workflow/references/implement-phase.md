@@ -258,8 +258,10 @@ document is written; this phase never creates them itself.
    the same turn to Step I.3. Before this shortcut is taken, each task's
    journal last event must be `merged`; when any task's last event is
    missing or contradicts workflow.yaml, the shortcut is not taken and the
-   entry goes through Step I.2's Resume reconcile instead. The ABORT below
-   does not apply to this entry.
+   entry takes the existing gate-rejected terminal, naming the task whose
+   journal last event is missing or contradicts workflow.yaml (Step I.2's
+   Resume reconcile is not entered, since its trigger does not cover this
+   case). The ABORT below does not apply to this entry.
 
    A non-fresh entry that is not a SPEC-change re-entry and satisfies
    neither the rework nor the auto-resume condition — every task `merged`
@@ -1682,12 +1684,10 @@ Stop-hook bullet below cite it as this classification's source.
   **Orchestrator-side read** (I.2.b step 1's stale-`launched` recovery
   cites this rule, not restated there): for a task, the orchestrator
   selects that task's most recently appended entry; when the selected
-  entry resolves to a single agent bound to that task's current launch
-  (the D7 launch binding, cited), the orchestrator passes that
-  identifier to the harness stop tool; an unresolvable lookup (no entry
-  for the task), an ambiguous one (the selected entry names no usable
-  candidate or more than one candidate) or a stale row (not bound to the
-  task's current launch) is unresolved and stops nothing — this lookup
+  entry carries more than one identifier candidate, the orchestrator
+  passes the first-recorded candidate to the harness stop tool; an
+  unresolvable lookup (no entry for the task) or an ambiguous one (the
+  selected entry names no usable candidate) stops nothing — this lookup
   resolves a stop target, it never supplies or overrides
   `tasks.{T}.status`.
 - **SubagentStop failure net** (`queue_failure_net.py`) — fires when any
@@ -1842,18 +1842,21 @@ paragraph is the one place it is stated; the first matching branch applies:
    paragraph through the re-entry rule in Step I.2.a (a task whose journal
    last event is `launched`, or an unrecorded merged task), cited, not
    restated.
-2. Otherwise, when the current process can launch a task (a free slot after
-   I.2.a's selection rules) or holds an outstanding `Task()` whose
-   notification it waits for, any task whose reconciled state is `failed`,
-   or whose workflow.yaml status is `failed`, sends the entry to I.2.c's
-   failure handling. No `pending` task is selected in this entry; selection
-   resumes only as I.2.c allows.
-3. Otherwise, under the same condition as branch 2, any `pending` task goes
-   to normal selection and launch.
-4. Otherwise, any task remains in-flight (for example, one whose
-   implementer a separate process is judged to still be running) while the
-   selection would be zero and the current process holds no outstanding
-   `Task()`: Step I.3 is not entered, and the turn takes the stop branch
+2. Otherwise, any task whose reconciled state is `failed`, or whose
+   workflow.yaml status is `failed`, sends the entry to I.2.c's failure
+   handling, whether or not anything is launchable. No `pending` task is
+   selected in this entry; selection resumes only as I.2.c allows. This
+   branch does not apply when some task is still in-flight whose completion
+   notification the current process cannot receive (it holds no outstanding
+   `Task()` for it); branch 4 applies instead.
+3. Otherwise, any `pending` task goes to normal selection and launch, only
+   when the selection (after free slots, per I.2.a's selection rules) is at
+   least one.
+4. Otherwise, any task remains in-flight whose completion notification the
+   current process cannot receive (for example, one whose implementer a
+   separate process is judged to still be running) while the current process
+   holds no outstanding `Task()` and the selection would be zero: Step I.3
+   is not entered, and the turn takes the stop branch
    instead of waiting for a wake that will not arrive. The result's
    `reason` is derived from `references/batch-terminal-line.md`'s stop-point
    table and fallback rule (cited, not restated).

@@ -116,19 +116,22 @@ ROUTING_BRANCH_ANCHORS = (
     "A Residual outcome, or any task with unresolved liveness, takes the "
     "existing gate-rejected terminal: nothing is selected and Step I.3 is not "
     "entered.",
-    "Otherwise, when the current process can launch a task (a free slot after "
-    "I.2.a's selection rules) or holds an outstanding `Task()` whose "
-    "notification it waits for, any task whose reconciled state is `failed`, "
-    "or whose workflow.yaml status is `failed`, sends the entry to I.2.c's "
-    "failure handling. No `pending` task is selected in this entry; selection "
-    "resumes only as I.2.c allows.",
-    "Otherwise, under the same condition as branch 2, any `pending` task goes "
-    "to normal selection and launch.",
-    "Otherwise, any task remains in-flight (for example, one whose "
-    "implementer a separate process is judged to still be running) while the "
-    "selection would be zero and the current process holds no outstanding "
-    "`Task()`: Step I.3 is not entered, and the turn takes the stop branch "
-    "instead of waiting for a wake that will not arrive.",
+    "Otherwise, any task whose reconciled state is `failed`, or whose "
+    "workflow.yaml status is `failed`, sends the entry to I.2.c's failure "
+    "handling, whether or not anything is launchable. No `pending` task is "
+    "selected in this entry; selection resumes only as I.2.c allows. This "
+    "branch does not apply when some task is still in-flight whose completion "
+    "notification the current process cannot receive (it holds no "
+    "outstanding `Task()` for it); branch 4 applies instead.",
+    "Otherwise, any `pending` task goes to normal selection and launch, only "
+    "when the selection (after free slots, per I.2.a's selection rules) is at "
+    "least one.",
+    "Otherwise, any task remains in-flight whose completion notification the "
+    "current process cannot receive (for example, one whose implementer a "
+    "separate process is judged to still be running) while the current "
+    "process holds no outstanding `Task()` and the selection would be zero: "
+    "Step I.3 is not entered, and the turn takes the stop branch instead of "
+    "waiting for a wake that will not arrive.",
     "Otherwise, when every task is `merged`, the phase proceeds to I.3 in the "
     "same turn.",
 )
