@@ -39,6 +39,17 @@ Covers task0001 Acceptance Criteria
 AC-2 and AC-7 are satisfied by running the existing modules named in the
 task plan (and the whole suite) unmodified, not by this module.
 
+Retargeted by batch-nonterminal-turn-result/task0003 (see
+feature-docs/batch-nonterminal-turn-result/tasks/task0003.md): the marker
+line is retired (IMPLEMENTATION.md D7), so I.2.a's `--batch` turn-ending
+sentence is now the citation of the result `references/batch-terminal-line.md`
+defines under `## Result on a non-terminal turn` (IMPLEMENTATION.md SC2).
+`NONTERMINAL_RESULT_SENTENCE_RE` replaces the marker-only matcher and keeps
+the exactly-once count in I.2.a (AC-4's test keeps its identifier, which
+earlier features' records name). The verbatim pre-change Region L sample
+still carries the marker-line sentence, so it is a negative proof the
+retargeted matcher rejects (AC-6, `NEW_WORDING_MATCHERS`).
+
 This module reads only `em-workflow/references/implement-phase.md`. It does
 not import from, and is not imported by, any other test module.
 
@@ -141,10 +152,15 @@ OLD_IMMEDIATELY_PHRASE = "immediately after launching"
 INTRO_NEW_PHRASE = (
     "ends after the launches and the launch-state commit that follows them"
 )
-MARKER_ONLY_SENTENCE_RE = re.compile(
+NONTERMINAL_RESULT_SENTENCE_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
-    r"message is the marker line `references/batch-mode\.md` defines "
-    r"and nothing else"
+    r"message is the result `references/batch-terminal-line\.md` defines "
+    r"under `## Result on a non-terminal turn` and nothing else"
+)
+# The retired sentence, kept to prove the retargeted matcher rejects it.
+PRE_CHANGE_MARKER_LINE_SENTENCE = (
+    "this turn's final assistant message is the marker line "
+    "`references/batch-mode.md` defines and nothing else"
 )
 
 # --- AC-5 literals (FR4). ---
@@ -445,6 +461,9 @@ NEW_WORDING_MATCHERS = {
         t, SECOND_EXIT4_PHRASES
     ),
     "AC-5 exit-4 recovery cited": lambda t: EXIT4_CITATION_PHRASE in t,
+    "AC-4 non-terminal result cited exactly once": lambda t: (
+        len(NONTERMINAL_RESULT_SENTENCE_RE.findall(t)) == 1
+    ),
 }
 
 
@@ -534,7 +553,14 @@ class TestAC4EmptyWriteSetAndEndOfTurn(unittest.TestCase):
         self.assertNotIn(OLD_IMMEDIATELY_PHRASE, self.intro)
 
     def test_batch_marker_only_sentence_occurs_exactly_once_in_i2a(self):
-        self.assertEqual(len(MARKER_ONLY_SENTENCE_RE.findall(self.section)), 1)
+        # The identifier predates batch-nonterminal-turn-result; the
+        # sentence counted is the non-terminal result citation.
+        self.assertEqual(
+            len(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.section)), 1
+        )
+
+    def test_i2a_no_longer_names_the_marker_line(self):
+        self.assertNotIn("marker line", self.section)
 
 
 class TestAC5JournalRereadAndExit4(unittest.TestCase):
@@ -626,6 +652,24 @@ class TestAC6NewWordingMatchersFailOnPreChangeSample(unittest.TestCase):
         commit_idx = _first_match_start(self.sample, LAUNCH_COMMIT_CALL_PATTERN)
         self.assertLess(capture_idx, gate_idx)
         self.assertLess(commit_idx, gate_idx)
+
+    def test_retargeted_citation_matcher_rejects_the_marker_line_sample(self):
+        # Negative proof for the retargeted turn-ending matcher: the
+        # pre-change sample carries the marker-line sentence, which the
+        # citation regex does not match.
+        self.assertEqual(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.sample), [])
+        # Non-vacuity guards: the sample really carries the old sentence,
+        # and the same regex matches the live I.2.a section once.
+        self.assertIn(PRE_CHANGE_MARKER_LINE_SENTENCE, self.sample)
+        self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.live)), 1)
+
+    def test_citation_matcher_accepts_a_well_formed_forged_sentence(self):
+        forged = (
+            "In a `--batch` run, this turn's final assistant message is the "
+            "result `references/batch-terminal-line.md` defines under "
+            "`## Result on a non-terminal turn` and nothing else."
+        )
+        self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(forged)), 1)
 
     def test_sample_still_carries_the_phrases_the_absence_matchers_forbid(self):
         # Non-vacuity guard for the "gone" matchers: they fail on the sample

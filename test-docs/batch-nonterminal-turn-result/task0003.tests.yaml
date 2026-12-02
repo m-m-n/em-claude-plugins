@@ -1,0 +1,110 @@
+task_id: task0003
+baseline_failures: []          # python3 -m unittest discover -s tests at the task base: Ran 18130 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation (python3 -m unittest discover -s tests): Ran 18212 tests (18130 + 82 new), OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_i2a_end_the_turn_cites_the_result_exactly_once
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_i2b_batch_mode_paragraph_cites_the_result_exactly_once
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_i2a_citation_sits_in_the_end_the_turn_paragraph
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_i2b_citation_sits_in_the_batch_mode_paragraph
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_neither_region_names_the_marker_line
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_neither_region_names_batch_mode_as_the_owner_of_the_message
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences.test_each_region_matches_the_combined_matcher
+      - tests.test_nonterminal_result_implement_phase.TestCitationMatcherCanFail.test_rejects_pre_change_marker_line_sentence_in_either_region
+      - tests.test_nonterminal_result_implement_phase.TestCitationMatcherCanFail.test_rejects_a_forged_document_with_the_pre_change_wording_in_one_region
+      - tests.test_nonterminal_result_implement_phase.TestCitationMatcherCanFail.test_forged_pre_change_regions_are_real_slices_of_the_same_anchors
+      - tests.test_nonterminal_result_implement_phase.TestCitationMatcherCanFail.test_accepts_well_formed_forged_regions
+      - tests.test_batch_quiet_output_phase_wiring.TestAC1MarkerOnlyTurns.test_launch_turn_states_marker_only_message
+      - tests.test_batch_quiet_output_phase_wiring.TestAC1MarkerOnlyTurns.test_wake_turn_states_marker_only_message
+      - tests.test_batch_quiet_output_phase_wiring.TestNonterminalResultTurnMatcher.test_rejects_the_pre_change_marker_line_sentence
+      - tests.test_prelaunch_failed_launch_state.TestAC3CommitNamesBothPartsAndEmptySet.test_batch_marker_only_sentence_occurs_exactly_once
+      - tests.test_prelaunch_failed_launch_state.TestAC3CommitNamesBothPartsAndEmptySet.test_region_l_no_longer_names_the_marker_line
+      - tests.test_prelaunch_failed_launch_state.TestAC5NewWordingMatchersFailOnPreChangeSample.test_retargeted_citation_matcher_rejects_the_marker_line_sample
+      - tests.test_prelaunch_inprogress_launch_order.TestAC4EmptyWriteSetAndEndOfTurn.test_batch_marker_only_sentence_occurs_exactly_once_in_i2a
+      - tests.test_prelaunch_inprogress_launch_order.TestAC4EmptyWriteSetAndEndOfTurn.test_i2a_no_longer_names_the_marker_line
+      - tests.test_prelaunch_inprogress_launch_order.TestAC6NewWordingMatchersFailOnPreChangeSample.test_retargeted_citation_matcher_rejects_the_marker_line_sample
+    red_confirmed: true
+    red_reason: "Run against the base document (implement-phase.md restored to the base revision, tests as written): AssertionError 0 != 1 for test_i2a_end_the_turn_cites_the_result_exactly_once and test_i2b_batch_mode_paragraph_cites_the_result_exactly_once (the regex for the non-terminal-result citation matched nothing; both regions still carried the marker-line sentence); AssertionError \"'marker line' unexpectedly found\" for test_neither_region_names_the_marker_line and \"'batch-mode.md' unexpectedly found\" for test_neither_region_names_batch_mode_as_the_owner_of_the_message; the retargeted modules failed the same way (test_launch_turn_states_marker_only_message, test_wake_turn_states_marker_only_message, test_batch_marker_only_sentence_occurs_exactly_once, test_batch_marker_only_sentence_occurs_exactly_once_in_i2a: 0 != 1) and their retargeted pre-change-sample proofs failed their non-vacuity half (the live region did not match the citation regex once). The matcher self-tests (TestCitationMatcherCanFail, TestNonterminalResultTurnMatcher) are negative proofs over forged text, so they were green before the edit by design"
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph.test_i3_branch_states_no_non_terminal_result_because_the_turn_does_not_end
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph.test_i3_branch_follows_the_unchanged_list
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph.test_withheld_list_follows_the_citation_and_precedes_the_unchanged_list
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph.test_pinned_opening_is_kept_verbatim_on_raw_text
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph.test_withheld_list_is_kept
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph.test_unchanged_list_is_kept
+      - tests.test_nonterminal_result_implement_phase.TestI3BranchMatcherCanFail.test_rejects_pre_change_i3_branch
+      - tests.test_nonterminal_result_implement_phase.TestI3BranchMatcherCanFail.test_accepts_well_formed_forged_i3_branch
+      - tests.test_nonterminal_result_implement_phase.TestAC2NoSc3LiteralInTheDocument.test_implement_phase_contains_no_sc3_literal
+      - tests.test_nonterminal_result_implement_phase.TestSc3MatcherCanFail.test_flags_each_forbidden_literal
+      - tests.test_batch_quiet_output_phase_wiring.TestAC1MarkerOnlyTurns.test_launch_clause_does_not_restate_marker_prefix_or_fields
+      - tests.test_batch_quiet_output_phase_wiring.TestAC1MarkerOnlyTurns.test_wake_clause_does_not_restate_marker_prefix_or_fields
+      - tests.test_batch_stop_contract_skill_wiring.TestImplementPhaseCitationUnchanged.test_restates_no_sc5_literal_over_the_whole_file
+      - tests.test_implement_phase_guard_compatible_wording.TestBatchModeParagraphAfterStep5Untouched.test_batch_mode_paragraph_survives_byte_identical
+      - tests.test_implement_phase_step4_cleanup_script.TestAC4PinnedWordingStays.test_heading_failure_rule_and_batch_mode_opening_are_present
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError for test_i3_branch_states_no_non_terminal_result_because_the_turn_does_not_end (the I.3 branch still read 'so the marker line is not emitted'), test_i3_branch_follows_the_unchanged_list (no match for the new branch, AttributeError on None) and test_withheld_list_follows_the_citation_and_precedes_the_unchanged_list (no citation match). The pinned opening, the withheld and unchanged lists, the whole-file literal guards (test_restates_no_sc5_literal_over_the_whole_file and the forbidden-literal region checks) and the opening pinned by the two existing modules are retention pins over wording this task keeps; they passed before the edit by design and still pass unmodified"
+  AC-3:
+    tests:
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_each_element_is_stated
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_paragraph_sits_immediately_before_the_for_each_selected_task_paragraph
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_paragraph_follows_the_selection_rules
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_paragraph_does_not_contain_the_region_l_opening
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_label_contains_neither_label_other_modules_slice_on
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_paragraph_does_not_repeat_a_pinned_selection_sentence
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_in_flight_sentence_stays_unique_in_the_i2a_region
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_no_other_resume_label_in_i2a_changed_the_slicing_labels
+      - tests.test_resume_launched_reconcile.TestParagraphLocatorCanFail.test_returns_none_for_the_pre_change_i2a
+      - tests.test_resume_launched_reconcile.TestParagraphLocatorCanFail.test_pre_change_anchors_are_in_the_live_document
+      - tests.test_resume_launched_reconcile.TestParagraphLocatorCanFail.test_finds_the_forged_paragraph
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_rejects_a_paragraph_without_its_element
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_accepts_the_forged_paragraph
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_matchers_reject_the_pre_change_i2a_tail
+      - tests.test_prelaunch_inprogress_pending_launched.TestByteIdenticalItems.test_in_flight_sentence_is_byte_identical
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError 'I.2.a has no **Resume reconcile** paragraph' for every test of TestAC3ResumeReconcileParagraph (test_each_element_is_stated, test_paragraph_sits_immediately_before_the_for_each_selected_task_paragraph and the rest), raised from the per-test setUp that asserts the locator found the paragraph. The locator and element-matcher self-tests are negative proofs over forged text, so they were green before the edit by design. The Region P pins in tests.test_prelaunch_inprogress_pending_launched were green before and stay green: the new paragraph repeats none of the sentences they count"
+  AC-4:
+    tests:
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_the_cited_label_exists_in_i2a
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_first_post_resume_wake_is_no_longer_the_only_reliance
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_four_sources_anchor_is_kept
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_wake_phase_reconcile_anchor_is_kept
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_stale_launched_caveat_and_resume_labels_stay_unique_and_in_order
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_rejects_the_pre_change_resume_paragraph
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_pre_change_resume_paragraph_keeps_the_pinned_anchors
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_accepts_the_forged_resume_paragraph
+      - tests.test_implement_routeback_gate.TestAgentIndexOrchestratorReadRuleDefinesLookup.test_resume_state_source_enumeration_names_agent_index
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError for test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors (False is not true: the paragraph had no '**Resume reconcile**' citation and still read 'that first post-resume wake'), test_the_cited_label_exists_in_i2a (0 != 1) and test_first_post_resume_wake_is_no_longer_the_only_reliance ('that first post-resume wake' unexpectedly found). The kept-anchor tests (four sources, wake-phase reconcile, label order) and the existing agent-index pin in tests.test_implement_routeback_gate passed before the edit by design: they guard wording this task keeps"
+  AC-5:
+    tests:
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_names_step_1_as_the_only_decider
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_invokes_no_harness_stop_tool
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_invokes_no_journal_append_helper
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_states_no_elapsed_time_criterion
+      - tests.test_resume_launched_reconcile.TestAC5Step1Untouched.test_i2b_heading_through_step_1_is_byte_identical_to_the_base_revision
+      - tests.test_resume_launched_reconcile.TestAC5Step1Untouched.test_digest_is_sensitive_to_a_one_character_change
+      - tests.test_resume_launched_reconcile.TestAC5Step1Untouched.test_the_slice_runs_from_the_i2b_heading_to_the_step_2_start
+      - tests.test_resume_launched_reconcile.TestLivenessGuardMatchersCanFail.test_flags_a_forged_paragraph_with_a_direct_stop_tool_call
+      - tests.test_resume_launched_reconcile.TestLivenessGuardMatchersCanFail.test_flags_a_forged_paragraph_with_a_direct_append_helper_call
+      - tests.test_resume_launched_reconcile.TestLivenessGuardMatchersCanFail.test_flags_a_forged_paragraph_with_an_elapsed_time_shortcut
+      - tests.test_resume_launched_reconcile.TestLivenessGuardMatchersCanFail.test_clean_forged_paragraph_is_not_flagged
+      - tests.test_resume_launched_reconcile.TestLivenessGuardMatchersCanFail.test_stop_tool_recorder_wording_is_not_a_direct_call
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError 'I.2.a has no **Resume reconcile** paragraph' for test_names_step_1_as_the_only_decider, test_invokes_no_harness_stop_tool, test_invokes_no_journal_append_helper and test_states_no_elapsed_time_criterion (the per-test setUp found no paragraph to judge). The byte-identity test of I.2.b from its heading through step 1 compares against a digest computed from the base revision, so it was green before the edit by design and fails on any later edit of that slice (the sensitivity test proves it notices a one-character change); the forged-paragraph matcher self-tests are negative proofs over forged text"
+  AC-6:
+    tests:
+      - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_step_i2_intro_is_byte_identical_to_the_base_revision
+      - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_branch_worktree_model_is_byte_identical_to_the_base_revision
+      - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_branch_worktree_model_is_byte_identical_to_base
+      - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_hook_classification_table_is_byte_identical_to_base
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_exit4_recovery_bullet_is_byte_identical_to_base
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing modules named in tests detect each region's byte-identity by digest of the raw slice (the Step I.2 introduction, the Branch & Worktree Model, I.2.c, the exit-4 bullet and the hook table); no red state occurred for this change, because this task edits none of those regions and the digests passed before and after"
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "The criterion is the result of the whole suite, python3 -m unittest discover -s tests, compared with the base revision; it is not a single selectable test, and no executable red exists for it because the suite was green at the base (Ran 18130 tests, OK, skipped=1). A dedicated new module is out of scope: the existing modules that read em-workflow/references/implement-phase.md (found by searching tests/ for both the path em-workflow/references/implement-phase.md and the filename implement-phase.md; for example tests.test_batch_stop_contract_skill_wiring, tests.test_implement_routeback_gate, tests.test_prelaunch_failed_launch_state) are part of that run; no red state occurred for this criterion"
