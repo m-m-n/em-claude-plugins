@@ -177,9 +177,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/batch-nonterminal-turn-result/task0001
   task0002:
     title: Retire the marker line in batch-mode.md
     plan: tasks/task0002.md
@@ -200,9 +200,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/batch-nonterminal-turn-result/task0002
   task0003:
     title: 'Implement phase: non-terminal result wiring and the resume reconcile'
     plan: tasks/task0003.md
@@ -229,9 +229,9 @@ tasks:
     - NFR3
     - NFR5
     - NFR6
-    status: pending
+    status: merged
     notes: null
-    branch: null
+    branch: em-workflow/batch-nonterminal-turn-result/task0003
   task0004:
     title: 'develop SKILL.md: non-terminal turns emit the SSOT''s non-terminal result'
     plan: tasks/task0004.md
@@ -255,9 +255,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/batch-nonterminal-turn-result/task0004
 review:
   status: pending
   rounds_completed: 0

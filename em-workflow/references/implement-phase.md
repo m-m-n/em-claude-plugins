@@ -421,6 +421,28 @@ admits the retry; only when that invocation records nothing does the
 journal last event stay `merged`, and in that remaining case the launch
 guard denies the retry.
 
+**Resume reconcile**: on the entry into Step I.2.a from Step I.1 — a
+`/em-workflow:develop` re-entry mid-implement, in an interactive run and in a
+`--batch` run alike — when at least one task's journal last event is
+`launched`, run I.2.b step 1's reconcile for those tasks as written, before
+any task is selected in this entry and before this turn ends. This paragraph
+cites that step and restates none of it: I.2.b step 1 alone decides whether a
+task's recorded agent is live and whether a terminal `failed` is appended,
+and this paragraph decides neither. It does not apply on the re-entry from
+I.2.b step 5, nor on the re-launch after I.2.c's retry. The outcomes route
+as follows: a task the reconcile leaves `failed` goes to I.2.c's failure
+handling below (batch: the single retry of `implement.failed-task` in
+`references/batch-policies.yaml`), whichever reason its `failed` event
+carries (`orphaned`, `stale-launched`, or the stop-tool recorder's); a
+Residual outcome takes the existing gate-rejected terminal; otherwise
+selection continues with the reconciled in-flight set. Where I.2.c's
+failure handling or that terminal needs a write that a wake makes in I.2.b
+step 3, that step is cited and the write is made as it states, not
+restated here. The turn never ends waiting for a completion notification
+while no implementer `Task()` call of the current process is outstanding.
+When the entry still ends at this section's turn end below, that turn is
+the launch turn.
+
 For each selected task T (every task selected in this single entry into
 Step I.2.a), create its worktree:
 
@@ -733,8 +755,9 @@ journal last event `failed`.
 
 **End the turn** after the launch-state commit, or after its omission when
 the write set is empty — no polling, no synchronous wait. In a `--batch`
-run, this turn's final assistant message is the marker line
-`references/batch-mode.md` defines and nothing else.
+run, this turn's final assistant message is the result
+`references/batch-terminal-line.md` defines under
+`## Result on a non-terminal turn` and nothing else.
 
 ### I.2.b: Wake phase (on completion notification)
 
@@ -1203,16 +1226,18 @@ Triggered whenever a launched implementer's `Task()` call returns.
 
 **Batch mode**: in a `--batch` run, this applies only when step 5 re-enters
 the launch phase (I.2.a) and ends the turn again — in that case, this wake
-turn's final assistant message is the marker line `references/batch-mode.md`
-defines and nothing else: step 1's reconcile enumeration, step 4's cleanup
-listing and step 5's refill narration are withheld from the main context,
-while the reconcile itself, the wake commit in step 3, the journal it
-records against, the worktree cleanup in step 4 and step 5's re-entry into
+turn's final assistant message is the result
+`references/batch-terminal-line.md` defines under
+`## Result on a non-terminal turn` and nothing else: step 1's reconcile
+enumeration, step 4's cleanup listing and step 5's refill narration
+are withheld from the main context, while the reconcile itself,
+the wake commit in step 3, the journal it records against,
+the worktree cleanup in step 4 and step 5's re-entry into
 I.2.a are unchanged. If instead every task is now `merged` and step 5
 proceeds to Step I.3, this turn has not reached a terminal state and does
-not end here, so the marker line is not emitted; execution continues into
-Step I.3 and beyond, with output suppression still applying to this wake
-turn's own steps 1/4/5 narration as above.
+not end here, so no non-terminal result is emitted for this turn; execution
+continues into Step I.3 and beyond, with output suppression still applying
+to this wake turn's own steps 1/4/5 narration as above.
 
 ### I.2.c: Failed handling
 
@@ -1711,8 +1736,9 @@ resolution aid for stops and for I.2.b step
 semantics of its own. The
 I.2.a resume guard governs
 worktree re-creation exactly as before; the wake-phase reconcile (I.2.b) is
-what re-derives in-flight/failed/merged classification on that first
-post-resume wake.
+what re-derives in-flight/failed/merged classification — before the turn
+ends, by I.2.a's **Resume reconcile** paragraph, when tasks were left
+`launched`, and on the next wake otherwise.
 
 ## Step I.3: Phase completion
 
