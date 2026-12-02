@@ -132,14 +132,14 @@ workflow:
   - DESIGN.md
   - design/
   status: skipped
-  skipped_reason: UI が無く、変更は参照文書（Markdown）とテストに限られるため（create-spec.design-step を batch-decision-table
-    で解決し、skip を選択）。
+  skipped_reason: UI が無く、変更は参照文書（Markdown）とテストに限られるため（create-spec.design-step を batch-decision-table で解決し、skip を選択）。
 - id: create-plan
   artifacts:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: d9f70b53eb5e6269e91a631eef869e7fd22b66f7
 - id: implement
   status: pending
 - id: review
@@ -148,7 +148,115 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Non-terminal result in the structured-result SSOT and its conformance test
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/batch-terminal-line.md
+    - tests/test_nonterminal_result_contract.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_resume_steps_actor_labels.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_stop_reason_catch_all.py
+    - tests/test_batch_quiet_output_discipline.py
+    - tests/test_batch_once_relaunch_contract.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR4
+    - NFR5
+    - NFR6
+    status: pending
+    notes: null
+    branch: null
+  task0002:
+    title: Retire the marker line in batch-mode.md
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/batch-mode.md
+    - tests/test_nonterminal_result_batch_mode.py
+    - tests/test_batch_quiet_output_discipline.py
+    - tests/test_batch_stop_contract_skill_wiring.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR3
+    - FR7
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: pending
+    notes: null
+    branch: null
+  task0003:
+    title: 'Implement phase: non-terminal result wiring and the resume reconcile'
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_nonterminal_result_implement_phase.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_prelaunch_inprogress_pending_launched.py
+    - tests/test_implement_routeback_gate.py
+    skills: []
+    domains:
+    - api-contract
+    - concurrency
+    - external-io
+    complexity: high
+    requirements:
+    - FR1
+    - FR4
+    - FR5
+    - FR7
+    - NFR3
+    - NFR5
+    - NFR6
+    status: pending
+    notes: null
+    branch: null
+  task0004:
+    title: 'develop SKILL.md: non-terminal turns emit the SSOT''s non-terminal result'
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_nonterminal_result_develop_skill.py
+    - tests/test_batch_quiet_output_skill_wiring.py
+    - tests/test_batch_stop_contract_skill_wiring.py
+    - tests/test_verify_cap_run_continuation.py
+    - tests/test_develop_once_option.py
+    - tests/test_spec_change_verify_pending.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR4
+    - FR7
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: pending
+    notes: null
+    branch: null
 review:
   status: pending
   rounds_completed: 0
@@ -161,7 +269,11 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
     tests:
     - TS-1
   FR2:
@@ -169,7 +281,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-4
   FR3:
@@ -177,7 +290,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
     tests:
     - TS-3
     - TS-4
@@ -186,7 +301,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0003
+    - task0004
     tests:
     - TS-3
     - TS-4
@@ -195,7 +312,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0003
     tests:
     - TS-5
   FR6:
@@ -203,7 +321,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-2
@@ -212,7 +331,11 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
     tests:
     - TS-4
     - TS-5
@@ -221,7 +344,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   NFR2:
@@ -229,7 +353,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   NFR3:
@@ -237,28 +362,43 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
+    - task0003
+    - task0004
     tests: []
   NFR4:
     title: SSOT の所有関係
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0004
+    tests:
+    - TS-3
   NFR5:
     title: 書き込み範囲
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
     tests: []
   NFR6:
     title: テストの規則
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
     tests:
     - TS-6
 batch:
