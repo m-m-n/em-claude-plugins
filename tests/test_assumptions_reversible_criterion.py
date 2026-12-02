@@ -550,10 +550,16 @@ class TestNoFeatureAttribution(unittest.TestCase):
 # batch-structured-result-output IMPLEMENTATION.md D6: PyYAML is the single
 # named exception to NFR4/AC-7, scoped to exactly task0004's two conformance
 # modules (never to any other module, including this one).
+#
+# Extended by batch-nonterminal-turn-result task0001 (IMPLEMENTATION.md
+# NFR6: the same named exception): `test_nonterminal_result_contract.py`
+# parses the non-terminal result with PyYAML, as the two modules above do.
+# The carve-out stays keyed on exact module names.
 _YAML_EXCEPTION_MODULES = frozenset(
     {
         "test_structured_result_conformance.py",
         "test_structured_result_consumer_constraints.py",
+        "test_nonterminal_result_contract.py",
     }
 )
 

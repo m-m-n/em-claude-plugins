@@ -129,6 +129,16 @@ repaired to match the real text (`message preceding the final one` /
 `final assistant message is the result alone`); the literal
 `result following it` no longer occurs anywhere in this module. See
 feature-docs/batch-structured-result-output/tasks/task0007.md AC-4.
+
+Extended by batch-nonterminal-turn-result task0001 (IMPLEMENTATION.md D5:
+task0001 owns the heading-list constant and the class that reads
+`batch-terminal-line.md`; task0002 owns everything that reads
+`batch-mode.md`): `CONTRACT_HEADINGS` names `## Result on a non-terminal
+turn` in place of `## No result on a wait turn`, and the two wait-turn
+tests of `TestContractDocumentUnchangedExceptOneSentence` are retargeted to
+the new section (names kept for the records that cite them), with a negative
+proof built from the pre-change section. `MARKER_PREFIX` stays defined,
+because the `batch-mode.md` region still uses it.
 """
 
 import re
@@ -229,7 +239,9 @@ CONTRACT_HEADINGS = [
     "Stop reason codes",
     "Stop point coverage",
     "Consumer constraints",
-    "No result on a wait turn",
+    # Retargeted by batch-nonterminal-turn-result task0001: "No result on a
+    # wait turn" -> "Result on a non-terminal turn", at the same position.
+    "Result on a non-terminal turn",
     "Responsibility boundary",
 ]
 
@@ -884,6 +896,39 @@ class TestAuditItemSourceMap(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+NONTERMINAL_SECTION_HEADING = "Result on a non-terminal turn"
+
+# The pre-change wait-turn section body (it carried this feature's one
+# cross-reference sentence), verbatim from the base commit of
+# batch-nonterminal-turn-result task0001.
+PRE_CHANGE_WAIT_TURN_SECTION = (
+    "\n"
+    "A turn that has not reached any of the contract's terminal states emits\n"
+    "no result. Develop's stop condition 5 (waiting for an implementer\n"
+    "notification) is one instance: that wait is in-flight, not a stop, and\n"
+    "the run resumes when the notification arrives — a result at that point\n"
+    "would be misread as a stop by a consumer parsing the output. Implement's\n"
+    "launch turn and wake turn (`references/implement-phase.md`) are further\n"
+    "instances: both end the turn mid-run, without the batch run itself having\n"
+    "reached a terminal state. What such a turn emits instead is owned by\n"
+    "`references/batch-mode.md`, not by this document.\n"
+    "\n"
+)
+
+
+def _assert_nonterminal_section_names_turns_without_batch_mode(test, section):
+    """The section names stop condition 5 and implement's launch and wake
+    turns, and neither points at `references/batch-mode.md` nor says that
+    such a turn emits no result."""
+    normalized = _normalize(section)
+    test.assertIn("stop condition 5", normalized)
+    test.assertIn("`launch`", section)
+    test.assertIn("`wake`", section)
+    test.assertIn("`wait`", section)
+    test.assertNotIn("references/batch-mode.md", section)
+    test.assertNotIn("emits no result", normalized)
+
+
 class TestContractDocumentUnchangedExceptOneSentence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -920,20 +965,37 @@ class TestContractDocumentUnchangedExceptOneSentence(unittest.TestCase):
         self.assertNotIn(MARKER_PREFIX, self.text)
 
     def test_no_line_on_wait_turn_section_gains_cross_reference(self):
-        # Section name retargeted by batch-structured-result-output
-        # task0001 (deviation): "No line on a wait turn" -> "No result on a
-        # wait turn" (SC2). The content this test checks is otherwise
-        # untouched by that rename.
-        section = self.sections["No result on a wait turn"]
-        normalized = _normalize(section)
-        self.assertIn("references/batch-mode.md", section)
-        # Pre-existing wording (regression guard, no negative proof needed):
-        self.assertIn("Develop's stop condition 5", normalized)
-        self.assertIn("Implement's launch turn and wake turn", normalized)
+        # Retargeted by batch-nonterminal-turn-result task0001 (method name
+        # kept: other features' records cite it by ID). The section is now
+        # `## Result on a non-terminal turn`, which names the turns it
+        # covers and no longer points at `references/batch-mode.md` for what
+        # such a turn emits: the cross-reference sentence this test used to
+        # pin is gone on purpose.
+        section = self.sections[NONTERMINAL_SECTION_HEADING]
+        _assert_nonterminal_section_names_turns_without_batch_mode(self, section)
 
     def test_new_sentence_does_not_restate_marker_prefix(self):
-        section = self.sections["No result on a wait turn"]
+        section = self.sections[NONTERMINAL_SECTION_HEADING]
         self.assertNotIn(MARKER_PREFIX, section)
+
+    def test_pre_change_wait_turn_section_is_rejected(self):
+        # Negative proof (batch-nonterminal-turn-result task0001): the
+        # pre-change section still cites `references/batch-mode.md` and
+        # names the same turns, but says that such a turn emits no result.
+        normalized = _normalize(PRE_CHANGE_WAIT_TURN_SECTION)
+        self.assertIn("references/batch-mode.md", PRE_CHANGE_WAIT_TURN_SECTION)
+        self.assertIn("Develop's stop condition 5", normalized)
+        self.assertIn("Implement's launch turn and wake turn", normalized)
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_names_turns_without_batch_mode(
+                self, PRE_CHANGE_WAIT_TURN_SECTION
+            )
+
+    def test_real_section_with_a_batch_mode_pointer_is_rejected(self):
+        real = self.sections[NONTERMINAL_SECTION_HEADING]
+        forged = real + "What such a turn emits is defined in `references/batch-mode.md`.\n"
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_names_turns_without_batch_mode(self, forged)
 
 
 if __name__ == "__main__":

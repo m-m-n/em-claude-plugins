@@ -21,6 +21,13 @@ Covers task0001 Acceptance Criteria
   matching more than once), and a scope proof that anchors placed outside
   the extracted scope do not satisfy C1 or C2.
 - Standard-library-only self-check (NFR2).
+
+batch-nonterminal-turn-result task0001 addendum: the `state` bullet now
+marks one of two turn ends (a `--once` phase boundary or the end of a
+non-terminal turn). `extract_state_bullet` keeps working because the edit
+adds no second top-level bullet; `TestC2StateBulletTwoTurnEnds` pins that,
+and pins the new meaning with a matcher (`check_c2_two_turn_ends`) that
+rejects the pre-change bullet.
 """
 
 import ast
@@ -203,6 +210,21 @@ def check_c2(bullet_text):
         raise AssertionError(f"missing anchor A1: {ANCHOR_A1!r}")
     if ANCHOR_A2 not in normalized:
         raise AssertionError(f"missing anchor A2: {ANCHOR_A2!r}")
+
+
+def check_c2_two_turn_ends(bullet_text):
+    """batch-nonterminal-turn-result task0001: the `state` bullet states
+    that `phase_done` marks a `--once` phase boundary or the end of a
+    non-terminal turn, citing the new heading."""
+    normalized = _normalize(bullet_text)
+    for phrase in (
+        "`phase_done` marks one of two turn ends",
+        "a `--once`-flagged launch",
+        "the end of a non-terminal turn",
+        "`## Result on a non-terminal turn`",
+    ):
+        if phrase not in normalized:
+            raise AssertionError(f"missing phrase: {phrase!r}")
 
 
 def check_c3(row_text):
@@ -482,6 +504,87 @@ class TestC2ReLaunchContractInTerminalLine(unittest.TestCase):
             FORGED_TERMINAL_LINE_ANCHORS_IN_FEATURE_BULLET
         )
         self.assertNotIn(ANCHOR_A1, bullet)
+        with self.assertRaises(AssertionError):
+            check_c2(bullet)
+
+
+# The pre-change `state` bullet, verbatim from the base commit of
+# batch-nonterminal-turn-result task0001, followed by the next top-level
+# bullet.
+FORGED_TERMINAL_LINE_PRE_CHANGE_STATE_BULLET = (
+    "## Field values\n\n"
+    "- `state` — the run's terminal outcome: `completed`, `stopped`, or\n"
+    "  `phase_done`. `phase_done` marks a `--once`-flagged launch that ended\n"
+    "  its turn at a single phase boundary, with `reason` `none` and a\n"
+    "  non-empty `detail`, using the same eight-key structured result as every\n"
+    "  other terminal outcome. A consumer that sees `state` as `phase_done`\n"
+    "  re-launches the same feature to continue it: it passes the result's\n"
+    "  `feature` value as the path argument and does not pass the task\n"
+    "  description again.\n"
+    "- `step` — unrelated bullet.\n"
+)
+
+
+class TestC2StateBulletTwoTurnEnds(unittest.TestCase):
+    """batch-nonterminal-turn-result task0001: the extraction still returns
+    exactly the `state` bullet after its edit, and the bullet states both
+    turn ends."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bullet = extract_state_bullet(_read(TERMINAL_LINE_PATH))
+
+    def test_extraction_returns_exactly_the_state_bullet(self):
+        self.assertTrue(self.bullet.startswith("- `state`"))
+        # The extraction stops before the next top-level bullet, so the
+        # `step` bullet's own text is not part of it.
+        self.assertNotIn("the seven `workflow.yaml` step ids", self.bullet)
+        self.assertTrue(self.bullet.rstrip().endswith("again."))
+
+    def test_real_bullet_keeps_the_relaunch_contract_and_states_two_turn_ends(self):
+        check_c2(self.bullet)
+        check_c2_two_turn_ends(self.bullet)
+
+    def test_pre_change_bullet_is_otherwise_well_formed(self):
+        # Non-vacuity: the pre-change bullet still satisfies C2, so the
+        # rejection below comes from the new wording being absent.
+        bullet = extract_state_bullet(FORGED_TERMINAL_LINE_PRE_CHANGE_STATE_BULLET)
+        check_c2(bullet)
+        self.assertNotIn("the seven `workflow.yaml` step ids", bullet)
+
+    def test_pre_change_bullet_is_rejected_by_the_two_turn_ends_matcher(self):
+        bullet = extract_state_bullet(FORGED_TERMINAL_LINE_PRE_CHANGE_STATE_BULLET)
+        with self.assertRaises(AssertionError):
+            check_c2_two_turn_ends(bullet)
+
+    def test_each_removed_phrase_is_rejected(self):
+        normalized = _normalize(self.bullet)
+        for phrase in (
+            "`phase_done` marks one of two turn ends",
+            "a `--once`-flagged launch",
+            "the end of a non-terminal turn",
+            "`## Result on a non-terminal turn`",
+        ):
+            with self.subTest(phrase=phrase):
+                forged = normalized.replace(phrase, "")
+                self.assertNotEqual(forged, normalized)
+                with self.assertRaises(AssertionError):
+                    check_c2_two_turn_ends(forged)
+
+    def test_a_nested_key_bullet_would_truncate_the_extraction(self):
+        # Negative proof for the extraction's scope: a second top-level
+        # bullet opening with a backticked key inside the `state` bullet
+        # ends the extraction early, so C2's anchors would be lost.
+        forged = (
+            "## Field values\n\n"
+            "- `state` — the run's terminal outcome. `phase_done` marks one of "
+            "two turn ends.\n"
+            "- `phase_done` — nested key bullet.\n"
+            f"  A consumer re-launches the same feature: {ANCHOR_A1}; "
+            f"{ANCHOR_A2}.\n"
+        )
+        bullet = extract_state_bullet(forged)
+        self.assertNotIn("re-launches", bullet)
         with self.assertRaises(AssertionError):
             check_c2(bullet)
 
