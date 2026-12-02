@@ -1,0 +1,38 @@
+schema_version: 1
+feature: destructive-guard-test-env-coupling
+phase: create-spec
+status: completed
+generation: 1
+base_revision: aae3f91230ecfb62983d4b1562d3def415ee0879
+last_input_digest: sha256:c6c7034053fb9e8aa208217470a4f6d9bc3ca306ee5cda81609d33366e55409f
+active_request_id: null
+packets: {}
+answers:
+  design-step.decision:
+    packet_id: null
+    answered_at: '2026-12-02T22:25:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: UI を含まない（テストコードだけの変更）ため設計ステップは省く
+    resolution_note: 'gate: create-spec.design-step; policy: select decide_autonomously'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:f42ec02d6874bc050d80f4517e96de3380b4a3ee3f765d1ba23b2b841599377b
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:c6c7034053fb9e8aa208217470a4f6d9bc3ca306ee5cda81609d33366e55409f
+  self_write_set:
+  - feature-docs/destructive-guard-test-env-coupling/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-test-env-coupling/SPEC.md
+  sha256: sha256:a99dc431201172e64a9abb00ad37367e7a8f210ce28e641123809c1668825f06
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
