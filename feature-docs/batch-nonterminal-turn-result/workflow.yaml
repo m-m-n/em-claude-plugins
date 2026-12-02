@@ -1,0 +1,271 @@
+schema_version: 1
+feature: batch-nonterminal-turn-result
+created: '2026-12-03'
+base_branch: main
+goal: |
+  # 非終端ターンの EM_WORKFLOW_PROGRESS 行が claude-batch の 8 キースキーマに適合せず run が exit 1 になる
+
+
+  ## 現象 (必須)
+
+  非終端ターンで出す `EM_WORKFLOW_PROGRESS:` マーカー行も YAML マッピングではないため、
+
+  そのターンが `claude-batch` 呼び出しの最終ターンになった場合、8 キーの構造化出力スキーマに
+
+  適合せず run が exit 1 になる。
+
+  ```txt
+  claude-batch: response does not conform to schema: output_schema: missing key "branch"
+  ```
+
+  マーカー行の形は `em-workflow/references/batch-mode.md` の `## Batch quiet output` が所有している。
+
+  ```txt
+  EM_WORKFLOW_PROGRESS: phase=implement point=wake
+  ```
+
+  終端行側の同種の不整合は feature `batch-structured-result-output` で対応中だが、
+
+  そちらは「終端状態に達したターン」だけを扱う。非終端ターンは明示的にスコープ外とした。
+
+  ## 再現手順 (必須)
+
+  1. `claude-batch` 経由で `/em-workflow:develop --batch <タスク>` を実行し、implement フェーズまで進める
+  2. implement の launch ターン、wake ターン、または停止条件 5 の待機ターンで
+
+  `claude-batch` 側のターン上限・コンテキスト上限・タイムアウトにより走行が打ち切られ、
+
+  そのターンが最終ターンになる状況を作る
+
+  1. マーカー行だけが最終 assistant メッセージになり、8 キースキーマで拒否されて exit 1 になる
+
+  ## 期待する挙動 (必須)
+
+  非終端ターンが最終ターンになった場合でも、`claude-batch` が結果を受け取れる形で終わる。
+
+  考えられる方向は複数あり、どれを採るかは設計判断が要る。
+
+  - 非終端ターンも 8 キーの構造化出力を出す（`state` に非終端を表す値が必要になるが、
+
+  消費側 `state` の閉じた集合は `completed` / `stopped` / `phase_done` の 3 値のみ）
+
+  - 非終端ターンが最終ターンになり得ないことを走行側で保証する
+  - 消費側に非終端の扱いを持たせる（loop-develop 側の変更が必要）
+
+  `state` の閉じた集合に非終端を表す値が無いことから、em-workflow 側だけで閉じない可能性が高い。
+
+  loop-develop（`src/local/terminal-line.ts` の `TERMINAL_STATE_VALUES`）との協調が要る。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/references/batch-mode.md` — `## Batch quiet output` の `**The marker line.**` 節。
+
+  マーカー行の接頭辞と 2 フィールド（`phase` / `point`）の文法を定義している
+
+  - `em-workflow/references/batch-terminal-line.md` — `## No line on a wait turn`。
+
+  非終端ターンが終端行を出さないことを定め、何を出すかは batch-mode.md の所有と明記している
+
+  - `em-workflow/skills/develop/SKILL.md` — 停止条件 5、および「`--once` のフェーズ境界」の非境界の note
+  - 相手側の契約: loop-develop `src/local/terminal-line.ts`
+
+  （`TERMINAL_STATE_VALUES` は `completed` / `stopped` / `phase_done` の 3 値）
+
+  ## 実害・発生条件 (任意)
+
+  implement フェーズは launch / wake / 待機の非終端ターンを多数挟むため、
+
+  長い走行ほどこの状態で打ち切られる確率が上がる。終端行側の不整合と同じく、
+
+  成果物は integration ブランチにコミット済みで残るので再起動すれば続行できるが、
+
+  Notion タスクは「中断」に落ちる。
+
+  出典: feature `batch-structured-result-output` の create-spec フェーズで
+
+  requirements-analyst がスコープ外の観察として報告し、同 feature の SPEC では
+
+  FR19 が「`EM_WORKFLOW_PROGRESS:` の 2 フィールド形式は不変・スコープ外」と明記している。
+parent_branch: em-workflow/batch-nonterminal-turn-result/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.02
+      '2': 0.96
+      '3': 0.02
+    description_plus_code:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  at: '2026-12-03T01:01:11+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: c011e3d8f8e0a73d56a1c6961c35e31fec87158e
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無く、変更は参照文書（Markdown）とテストに限られるため（create-spec.design-step を batch-decision-table
+    で解決し、skip を選択）。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 非終端ターンの最後のメッセージを phase_done の 8 キー結果にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+  FR2:
+    title: phase_done の意味を広げる（batch-terminal-line.md の Field values）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR3:
+    title: 「待機ターンは結果を出さない」規則と、メッセージ形が重ならない規則の置き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+    - TS-4
+  FR4:
+    title: フェーズプロトコルとスキルの配線を更新する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+    - TS-4
+  FR5:
+    title: 新しいプロセスで implement を再開したとき、launched のまま残ったタスクを reconcile する（変更）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+  FR6:
+    title: 再発を検出する回帰テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+  FR7:
+    title: 固定済みテストの更新と、文書規則のテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+    - TS-5
+  NFR1:
+    title: 終端結果の不変
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+  NFR2:
+    title: 値の集合の不変
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+  NFR3:
+    title: 対話モードの不変
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: SSOT の所有関係
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: 書き込み範囲
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: テストの規則
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
