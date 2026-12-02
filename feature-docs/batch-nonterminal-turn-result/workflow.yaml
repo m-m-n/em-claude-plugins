@@ -162,6 +162,7 @@ tasks:
     - tests/test_stop_reason_catch_all.py
     - tests/test_batch_quiet_output_discipline.py
     - tests/test_batch_once_relaunch_contract.py
+    - tests/test_assumptions_reversible_criterion.py
     skills: []
     domains:
     - api-contract
@@ -177,7 +178,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/batch-nonterminal-turn-result/task0001
   task0002:
