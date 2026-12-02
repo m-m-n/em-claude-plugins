@@ -267,6 +267,25 @@ Matcher -> negative-proof inventory (task0007 addition):
   and the cap-reached run's own pinned sentences, but not the general
   rule's every-terminal-turn subject statement), non-vacuity guard is
   TestGeneralRuleMatcherCanFail.test_forged_cap_only_section_is_well_formed_and_found.
+
+Extended again by batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md
+SC1, SC2, D5, D7; only the classes that read SKILL.md -- the classes that read
+`batch-mode.md` belong to task0002). The structured result section no longer
+says a turn that ends without a terminal state emits no structured result:
+stop condition 5's wait turn, implement's launch turn and its wake turn end
+with the SSOT's non-terminal result, cited as
+`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` together with
+`## Result on a non-terminal turn`. `_states_generalized_no_line_rule` is
+retargeted accordingly (it still requires 停止条件 5, the launch ターン and the
+wake ターン together, plus the citation, and rejects the retired
+「構造化結果を出力しない」 wording); its negative proof
+(TestNoLineGeneralizationMatcherCanFail) now forges both the
+停止条件-5-only wording and the real pre-change no-result paragraph, each
+with a non-vacuity guard. `test_subsection_states_wait_turn_emits_no_result`
+keeps its name (recorded test IDs reference it) and now asserts the new
+wording. FORGED_CAP_REACHED_ONLY_SECTION and its negative proof are kept
+unchanged; it is a forged document, so the pre-change one-result-per-run
+sentence it carries stays.
 """
 
 import ast
@@ -311,6 +330,11 @@ CONTRACT_DOC_REFERENCE = "references/batch-terminal-line.md"
 CONTRACT_DOC_PLUGIN_ROOT_REFERENCE = (
     "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
 )
+# batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md SC2): the heading
+# citation SKILL.md pairs with CONTRACT_DOC_PLUGIN_ROOT_REFERENCE when it
+# states a non-terminal turn's final message. Declared locally; this module
+# never asserts that the SSOT defines the section (cross-task safety).
+NONTERMINAL_RESULT_HEADING = "## Result on a non-terminal turn"
 
 # The contract's literals (IMPLEMENTATION.md Shared Components SC5 --
 # batch-structured-result-output), which a pointer document may name the
@@ -483,21 +507,23 @@ def _find_contract_literal_violations(text):
 
 
 def _states_generalized_no_line_rule(text):
-    """AC-2's generalization matcher: true iff `text` states the no-result
-    rule generally -- keeping the 停止条件 5 / 構造化結果を出力しない anchors
-    that already proved the original (task0002) wait-turn guarantee, restated
-    by task0003 for the structured result (`構造化結果を出力しない` replaces
-    the retired `終端行を出力しない`) -- AND additionally names implement's
-    launch turn and wake turn as further instances of the same rule, rather
-    than stopping at 停止条件 5 alone (task0002's narrower wording, which is
-    exactly what the negative proof below forges). All four are required
-    together."""
+    """AC-2's generalization matcher, retargeted by
+    batch-nonterminal-turn-result/task0004 (the function name is kept): true
+    iff `text` states the rule for turns that end without the run reaching a
+    terminal state generally -- 停止条件 5 plus implement's launch turn and
+    wake turn as its instances (all three required together, so a text naming
+    停止条件 5 alone, task0002's narrower wording, is rejected) -- AND states
+    that such a turn emits the SSOT's non-terminal result (the plugin-root
+    path together with the heading citation) rather than the retired
+    「構造化結果を出力しない」 wording, which must be gone."""
     stripped = _strip_ws(text)
     return (
         "停止条件 5" in text
-        and "構造化結果を出力しない" in text
         and _strip_ws("launch ターン") in stripped
         and _strip_ws("wake ターン") in stripped
+        and _strip_ws(CONTRACT_DOC_PLUGIN_ROOT_REFERENCE) in stripped
+        and _strip_ws(NONTERMINAL_RESULT_HEADING) in stripped
+        and _strip_ws("構造化結果を出力しない") not in stripped
     )
 
 
@@ -635,8 +661,13 @@ class TestBatchTerminalLineSubsectionWiring(unittest.TestCase):
         )
 
     def test_subsection_states_wait_turn_emits_no_result(self):
+        # Name kept so recorded test IDs stay valid. Retargeted by
+        # batch-nonterminal-turn-result/task0004: the wait turn (停止条件 5)
+        # is no longer a no-result turn -- the subsection says it emits the
+        # SSOT's non-terminal result, citing the section.
         self.assertIn("停止条件 5", self.section)
-        self.assertIn("構造化結果を出力しない", self.section)
+        self.assertNotIn(_strip_ws("構造化結果を出力しない"), _strip_ws(self.section))
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), _strip_ws(self.section))
 
     def test_no_line_rule_is_generalized_over_non_terminal_turn_ends(self):
         # AC-2 (task0005, finding 55903a56e01e5125): not just 停止条件 5 --
@@ -831,28 +862,48 @@ class TestSkillMdNamesNoTerminalStateCount(unittest.TestCase):
 
 class TestNoLineGeneralizationMatcherCanFail(unittest.TestCase):
     """AC-2 / Test Notes (a): negative proof plus non-vacuity guard for
-    `_states_generalized_no_line_rule` -- a forged subsection that names
-    only 停止条件 5, matching task0002's pre-rework wording (restated here in
-    task0003's post-rename terminology, 構造化結果, since the rule under test
-    is the GENERALIZATION scope, not the retired term itself)."""
+    `_states_generalized_no_line_rule`, retargeted by
+    batch-nonterminal-turn-result/task0004 to the non-terminal result.
+    Two forged subsections: one that names only 停止条件 5 (the
+    un-generalized wording) while citing the SSOT's non-terminal result
+    section, and the real pre-change no-result paragraph, which names all
+    three instances but states the retired 「構造化結果を出力しない」 and
+    cites no section."""
 
     FORGED_NO_LINE_ONLY_TEXT = (
         "...\n\n"
         f"{NEW_SUBSECTION_HEADING}\n\n"
         "停止条件 5（implementer の完了通知待ち）でターンを終える場合は、"
-        "ラン自体は継続しているため構造化結果を出力しない。\n\n"
+        f"{CONTRACT_DOC_PLUGIN_ROOT_REFERENCE} の "
+        f"`{NONTERMINAL_RESULT_HEADING}` が定める結果を出す。\n\n"
+        f"{FILE_END_MARKER}\n"
+    )
+
+    # Verbatim pre-change no-result paragraph of the structured result section.
+    FORGED_PRE_CHANGE_NO_RESULT_TEXT = (
+        "...\n\n"
+        f"{NEW_SUBSECTION_HEADING}\n\n"
+        "ターンが終わる時点でランが終端状態（同 SSOT が定める終端状態のいずれか）\n"
+        "に達していない場合は、構造化結果を出力しない。停止条件 5\n"
+        "（implementer の完了通知待ち）はこの規則のインスタンスであり、implement\n"
+        "フェーズの launch ターン（起動直後にターンを終える）と wake ターン\n"
+        "（補充後にターンを終える）も同様である。\n\n"
         f"{FILE_END_MARKER}\n"
     )
 
     def test_forged_no_line_only_subsection_is_well_formed_and_found(self):
         # Non-vacuity guard: the slicer finds it, and it genuinely carries
-        # both pre-existing anchors -- so the rejection below exercises the
-        # generalization requirement, not a slicing or fixture defect.
+        # 停止条件 5 and the non-terminal result citation but names neither
+        # the launch nor the wake turn -- so the rejection below exercises
+        # the generalization requirement, not a slicing or fixture defect.
         section = _section(
             self.FORGED_NO_LINE_ONLY_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
         )
         self.assertIn("停止条件 5", section)
-        self.assertIn("構造化結果を出力しない", section)
+        self.assertIn(NONTERMINAL_RESULT_HEADING, section)
+        self.assertIn(CONTRACT_DOC_PLUGIN_ROOT_REFERENCE, section)
+        self.assertNotIn("launch ターン", section)
+        self.assertNotIn("wake ターン", section)
 
     def test_matcher_rejects_subsection_naming_stop_condition_5_only(self):
         section = _section(
@@ -862,6 +913,41 @@ class TestNoLineGeneralizationMatcherCanFail(unittest.TestCase):
             _states_generalized_no_line_rule(section),
             "matcher failed to detect the un-generalized (停止条件 5 only) wording",
         )
+
+    def test_forged_pre_change_no_result_subsection_is_well_formed_and_found(self):
+        section = _section(
+            self.FORGED_PRE_CHANGE_NO_RESULT_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
+        )
+        # It carries all three instances and the retired wording, so the
+        # rejection below exercises the non-terminal-result requirement.
+        self.assertIn("停止条件 5", section)
+        self.assertIn(_strip_ws("launch ターン"), _strip_ws(section))
+        self.assertIn(_strip_ws("wake ターン"), _strip_ws(section))
+        self.assertIn("構造化結果を出力しない", section)
+        self.assertNotIn(NONTERMINAL_RESULT_HEADING, section)
+
+    def test_matcher_rejects_the_pre_change_no_result_paragraph(self):
+        section = _section(
+            self.FORGED_PRE_CHANGE_NO_RESULT_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
+        )
+        self.assertFalse(
+            _states_generalized_no_line_rule(section),
+            "matcher failed to detect the pre-change no-result wording",
+        )
+
+    def test_matcher_rejects_paragraph_citing_the_result_but_keeping_the_retired_wording(self):
+        section = _section(
+            self.FORGED_PRE_CHANGE_NO_RESULT_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
+        ) + f"{CONTRACT_DOC_PLUGIN_ROOT_REFERENCE} の `{NONTERMINAL_RESULT_HEADING}`"
+        self.assertFalse(_states_generalized_no_line_rule(section))
+
+    def test_matcher_accepts_a_paragraph_naming_all_three_instances_and_citing_the_result(self):
+        section = (
+            "停止条件 5 はこの規則のインスタンスであり、launch ターンと wake ターンも"
+            f"同様に {CONTRACT_DOC_PLUGIN_ROOT_REFERENCE} の "
+            f"`{NONTERMINAL_RESULT_HEADING}` が定める結果を出す。"
+        )
+        self.assertTrue(_states_generalized_no_line_rule(section))
 
 
 class TestReadInstructionMatcherCanFail(unittest.TestCase):
