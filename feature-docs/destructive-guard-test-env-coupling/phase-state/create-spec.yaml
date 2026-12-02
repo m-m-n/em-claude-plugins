@@ -4,14 +4,27 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: aae3f91230ecfb62983d4b1562d3def415ee0879
-last_input_digest: sha256:f42ec02d6874bc050d80f4517e96de3380b4a3ee3f765d1ba23b2b841599377b
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:c6c7034053fb9e8aa208217470a4f6d9bc3ca306ee5cda81609d33366e55409f
+active_request_id: create-spec-run-0002
 packets: {}
-answers: {}
+answers:
+  design-step.decision:
+    packet_id: null
+    answered_at: '2026-12-02T22:25:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: UI を含まない（テストコードだけの変更）ため設計ステップは省く
+    resolution_note: 'gate: create-spec.design-step; policy: select decide_autonomously'
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:f42ec02d6874bc050d80f4517e96de3380b4a3ee3f765d1ba23b2b841599377b
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:f42ec02d6874bc050d80f4517e96de3380b4a3ee3f765d1ba23b2b841599377b
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:c6c7034053fb9e8aa208217470a4f6d9bc3ca306ee5cda81609d33366e55409f
 artifacts: []
 patches: []
 progress_fingerprint: null
