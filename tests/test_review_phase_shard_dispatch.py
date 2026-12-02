@@ -284,7 +284,7 @@ INPUT_BLOCK_FIELDS_SENTENCE = (
     "== spec, project_license when perspective == license (develop-駆動: "
     "workflow.yaml `project.license`; standalone: detect from "
     "`{project_root}/LICENSE*`, `none` when absent), project_root, "
-    "round_context, lessons)."
+    "round_context)."
 )
 
 
@@ -341,7 +341,7 @@ class TestAC2ShardInputBlock(unittest.TestCase):
 
     def test_forged_field_list_with_a_shard_field_is_rejected(self):
         forged = self.r2.replace(
-            "round_context, lessons)", "round_context, lessons, shard_index)", 1
+            "round_context)", "round_context, shard_index)", 1
         )
         self.assertTrue(forged != self.r2, "mutation did not apply")
         self.assertFalse(input_block_fields_unchanged(forged))

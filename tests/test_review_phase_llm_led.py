@@ -122,7 +122,6 @@ EVALUATOR_INPUT_FIELDS = [
     "reviewer_outputs",
     "round_context",
     "spec_path",
-    "lessons",
     "run_id",
     "perspective",
     "role",

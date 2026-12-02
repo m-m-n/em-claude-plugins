@@ -497,8 +497,8 @@ feature-docs/{feature}/
 Project-level assets OUTSIDE feature-docs (feature 横断・workflow-generated):
 `test/README.md` (testing conventions, created by create-spec),
 `design-system/` (tokens.yaml — the design token SSOT — plus tokens.html,
-a generated visual token sheet; created/extended by the design step),
-`feature-docs/LESSONS.md` (retrospect lessons). `test/README.md` and
+a generated visual token sheet; created/extended by the design step).
+`test/README.md` and
 `design-system/` are written directly under the integration worktree at
 their project-relative paths and committed there by the step that creates
 or extends them (commit-docs.sh) — same as every feature-docs artifact;

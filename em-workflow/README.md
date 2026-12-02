@@ -47,7 +47,7 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 | `/em-workflow:merge --batch <feature>` | develop が全 step を終えた feature を、人が張り付かずに base ブランチへ取り込む（batch 専用。`--batch` なしは使い方の表示のみ）。base の取り込み・コンフリクト解消・検証コマンドを経て、PR ルートでは push と CI 待ちのうえ `gh pr merge`、ローカルルートでは `git merge --no-ff` で取り込み、integration worktree を片付ける。マージ済みなら何もせず成功を返す。どの終端でも最後のメッセージは `references/merge-result.md` の書式の結果だけ |
 | `/em-workflow:design [feature-name]` | 実機確認後のデザイン詰め（tokens / モック / DESIGN.md を合意ループで対話更新。コードには触れない。引数なしはシステム全体がデフォルト） |
 | `/em-workflow:review [--report-only]` | SDD を通さない日常レビュー（workflow.yaml 不在時は baseline + 裁量層で観点選択） |
-| `/em-workflow:retrospect [feature ...]` | retrospect.yaml の横断分析 → 承認付きで feature-docs/LESSONS.md / プロジェクト CLAUDE.md へ還元（プラグイン改善は報告のみ） |
+| `/em-workflow:retrospect [feature ...]` | retrospect.yaml の横断分析 → 承認付きで、教訓が効くべき本来の場所を integration ブランチ・worktree 上で直接修正（カレントリポジトリの外は報告のみ） |
 | `/em-workflow:git-setup` | git ローカル設定の冪等セットアップ（gitleaks pre-commit hook）。develop の Step 0 と同じ手順を単体実行する |
 | `/em-workflow:gen-license [ライセンスID] [--analyze-only]` | 依存ライセンス分析 → 互換ライセンス選定 → LICENSE 生成。既存 LICENSE の変更（relicense）にも使い、workflow.yaml の `project.license` があれば同期する |
 
@@ -108,7 +108,7 @@ R2b はスキップ理由が retryable なときだけチェーンを進める�
 
 - 各ラウンドの findings と処理結果（fixed / declined / deferred + 理由）を `feature-docs/{feature}/reviews/roundN.yaml` に永続化。次ラウンド・次セッション・CI レビュアーへの引き継ぎと nit 蒸し返し防止に使う。
 - Critical/High が未修正のままワークフローを完了させないゲートあり。
-- develop の最終フェーズが `retrospect.yaml` に痕跡（レビュー Critical/High、コンフリクトやり直し、files 予測ミス、裁量層の観点追加、declined findings）を自動収集し、`/em-workflow:retrospect` が横断分析 → **ユーザー承認付きで**プロジェクト側（feature-docs/LESSONS.md / CLAUDE.md）へ還元する。プラグイン本体のファイルには書き込まない（プラグイン改善候補は報告のみ）。自動追記はしない。
+- develop の最終フェーズが `retrospect.yaml` に痕跡（レビュー Critical/High、コンフリクトやり直し、files 予測ミス、裁量層の観点追加、declined findings）を自動収集し、`/em-workflow:retrospect` が横断分析し、**ユーザー承認付きで**教訓が効くべき本来の場所（スキル・テンプレート・.claude/rules・CLAUDE.md 等）を、develop と同じ integration ブランチ・worktree の上で直接修正する。直し先がカレントリポジトリの外（インストール済みのプラグイン等）なら報告のみ。自動修正はしない。
 
 ## コマンド実行ガード（workflow.yaml 由来のシェル文字列）
 

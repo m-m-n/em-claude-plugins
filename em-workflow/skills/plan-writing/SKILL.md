@@ -68,6 +68,8 @@ there.
 3. **`files` prediction is a contract**: list every file the task should
    create or modify. Review scoping and deviation tracking depend on it —
    when unsure whether a task touches a file, INCLUDE it.
+   Search the tests for ones that pin the wording or a hash (such as a
+   sha256) of a document the task edits, and list those tests in `files`.
 4. **Interface contracts instead of sequencing**: ALL tasks are implemented
    fully in parallel — there is no ordering mechanism between tasks. When one
    task's code uses a component another task builds, pin that component's
@@ -79,6 +81,8 @@ there.
 5. **Acceptance Criteria**: mandatory, objectively verifiable, test-
    translatable. They are the implementer's TDD contract ("テスト通過 =
    タスク完了").
+   When an AC requires a whole test suite to pass, state it as "no new
+   failure compared with base_commit", not as "every test passes".
 6. Use `${CLAUDE_PLUGIN_ROOT}/references/templates/task-plan.md` verbatim as
    the structure.
 7. **Integration wiring must have an owner**: when a consumer task is
@@ -374,6 +378,8 @@ restate it.
 - [ ] Every cross-task component use has its contract pinned in
       IMPLEMENTATION.md Shared Components.
 - [ ] Every task plan has non-empty, verifiable Acceptance Criteria.
+- [ ] Every test that pins the wording or a hash of an edited document is
+      in that task's files.
 - [ ] Every FR/NFR maps to ≥ 1 task and ≥ 1 test (or is flagged as a gap).
 - [ ] skills values exist in impl-skills.yaml; domains values in the 8-value
       vocabulary; complexity in {low, medium, high}.

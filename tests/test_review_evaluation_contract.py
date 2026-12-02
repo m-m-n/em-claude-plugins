@@ -158,7 +158,6 @@ INPUT_BLOCK_TOP_LEVEL_FIELDS = (
     "reviewer_outputs",
     "round_context",
     "spec_path",
-    "lessons",
 )
 
 PERSPECTIVES_DISPATCHED_ENTRY_FIELDS = (
@@ -364,10 +363,8 @@ class TestInputBlockFields(unittest.TestCase):
         self.assertIn("only when", window)
         self.assertIn("spec", window)
 
-    def test_marks_lessons_as_optional(self):
-        idx = self.text.index("`lessons`")
-        window = self.text[idx : idx + 300].lower()
-        self.assertIn("optional", window)
+    def test_lessons_input_is_retired(self):
+        self.assertNotIn("`lessons`", self.text)
 
 
 class TestOutputObjectFields(unittest.TestCase):

@@ -73,7 +73,6 @@ TRUSTED_FIELDS = (
     "parent_branch",
     "merge_script",
     "tests_yaml_path",
-    "lessons_path",
 )
 UNTRUSTED_FIELDS = ("skills_to_load", "project_commands", "expected_files")
 
@@ -353,8 +352,6 @@ class TestAc5InputsSection(unittest.TestCase):
             "`worktree_path` (absolute — your ONLY writable area)",
             "`merge_script` (absolute path to merge-task.sh)",
             "`tests_yaml_path` (absolute — always inside `worktree_path`;",
-            "`lessons_path` (optional — absolute path to the project's "
-            "feature-docs/LESSONS.md; absent when the project has none)",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.normalized)

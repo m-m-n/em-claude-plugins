@@ -249,7 +249,6 @@ INPUT_FIELD_NAMES = [
     "spec_path",
     "project_root",
     "round_context",
-    "lessons",
     "threat_model_path",
 ]
 
@@ -311,10 +310,12 @@ FROZEN_SECTIONS = [
         # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0003.md
         # (FR7): the Inputs section gained the `effort` item after the
         # `model` item.
+        # Refreshed by retrospect-direct-apply: the `lessons` item was
+        # removed when feature-docs/LESSONS.md was retired.
         "Inputs",
         "## Inputs (all reviewers)",
         "## Step 0 Fail-Closed Resolution",
-        "8eaa08780c58113b8c9266856dca7084e7575ede36de5d056274ff8a8a0b6f26",
+        "e0ae03f2af64f20e84507f8c30a1d557508750563fea089fec381fae5375e530",
     ),
     (
         "Investigation Budget",

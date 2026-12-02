@@ -30,6 +30,8 @@ from the reviewer agent + review-protocol.md.
 ## What NOT to flag
 
 Subjective taste, "could be cleaner" without concrete maintenance cost.
+A structure that SPEC.md's FR or NFR explicitly requires (a duplicated
+copy, the shape of a procedure, and the like).
 
 ## category
 
