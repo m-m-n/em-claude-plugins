@@ -243,6 +243,21 @@ coverage`) is untouched by this task.
 Every one of these matchers has a negative proof built from the real
 pre-change wording (itself "otherwise well formed" on every point except
 the one under test) and a non-vacuity guard, per NFR4.
+
+--- batch-nonterminal-turn-result/task0001 additions ---
+
+That task replaces `## No result on a wait turn` with
+`## Result on a non-terminal turn` at the same position, so
+`CONTRACT_HEADINGS` names the new heading and the wait-turn assertions of
+`TestNoResultOnWaitTurnAndSentinel` are retargeted to the new section. The
+class and the two retargeted method names are kept, because other features'
+`*.tests.yaml` records cite them by ID. The new matcher
+`_assert_nonterminal_section_stated` carries its negative proof
+(`TestNonTerminalSectionMatcherNegativeProof`, built from the real pre-change
+section `PRE_CHANGE_WAIT_TURN_SECTION`) and a non-vacuity guard, and the
+`phase_done` meaning is pinned by `_assert_phase_done_two_turn_ends_stated`
+with its own proof (`TestPhaseDoneTwoTurnEndsMatcherNegativeProof`, built
+from the real pre-change bullet `PRE_CHANGE_PHASE_DONE_SENTENCE`).
 """
 
 import os
@@ -273,7 +288,9 @@ CONTRACT_HEADINGS = [
     "Stop reason codes",
     "Stop point coverage",
     "Consumer constraints",
-    "No result on a wait turn",
+    # batch-nonterminal-turn-result/task0001: replaces "No result on a wait
+    # turn" at the same position.
+    "Result on a non-terminal turn",
     "Responsibility boundary",
 ]
 
@@ -2157,25 +2174,100 @@ class TestSourcePathMatcherNegativeProof(unittest.TestCase):
             _assert_source_paths_resolve(self, cells)
 
 
+# batch-nonterminal-turn-result/task0001: the pre-change wait-turn section
+# body and `state` bullet, verbatim from the base commit. They exist only to
+# forge an SSOT that still carries the old wording.
+NONTERMINAL_HEADING = "Result on a non-terminal turn"
+
+PRE_CHANGE_WAIT_TURN_SECTION = (
+    "\n"
+    "A turn that has not reached any of the contract's terminal states emits\n"
+    "no result. Develop's stop condition 5 (waiting for an implementer\n"
+    "notification) is one instance: that wait is in-flight, not a stop, and\n"
+    "the run resumes when the notification arrives — a result at that point\n"
+    "would be misread as a stop by a consumer parsing the output. Implement's\n"
+    "launch turn and wake turn (`references/implement-phase.md`) are further\n"
+    "instances: both end the turn mid-run, without the batch run itself having\n"
+    "reached a terminal state. What such a turn emits instead is owned by\n"
+    "`references/batch-mode.md`, not by this document.\n"
+    "\n"
+)
+
+PRE_CHANGE_PHASE_DONE_SENTENCE = (
+    "`phase_done` marks a `--once`-flagged launch that ended\n"
+    "  its turn at a single phase boundary, with `reason` `none` and a\n"
+    "  non-empty `detail`, using the same eight-key structured result as every\n"
+    "  other terminal outcome."
+)
+
+
+def _assert_nonterminal_section_stated(test, section_text):
+    """batch-nonterminal-turn-result/task0001 AC-1: the section names the
+    three points and stop condition 5, states that the final assistant
+    message is the eight-key result and nothing else, names the Step I.3
+    exclusion, and says neither that such a turn emits no result nor that
+    `batch-mode.md` owns what it emits."""
+    normalized = _normalize(section_text)
+    test.assertIn("has not reached any terminal state", normalized)
+    test.assertIn("final assistant message", normalized)
+    test.assertIn("exactly the eight-key result of `## Result format`", normalized)
+    test.assertIn("and nothing else", normalized)
+    for point in ("wait", "launch", "wake"):
+        test.assertIn(f"`{point}`", section_text)
+    test.assertIn("stop condition 5", normalized)
+    test.assertIn("Step I.3", normalized)
+    test.assertNotIn("emits no result", normalized)
+    test.assertNotIn("batch-mode.md", normalized)
+
+
+def _assert_phase_done_two_turn_ends_stated(test, field_values_text):
+    """batch-nonterminal-turn-result/task0001 AC-2: `phase_done` marks a
+    `--once` phase boundary or the end of a non-terminal turn, citing the
+    new heading."""
+    normalized = _normalize(field_values_text)
+    test.assertIn("`phase_done` marks one of two turn ends", normalized)
+    test.assertIn("a `--once`-flagged launch", normalized)
+    test.assertIn("the end of a non-terminal turn", normalized)
+    test.assertIn(f"`## {NONTERMINAL_HEADING}`", normalized)
+
+
 class TestNoResultOnWaitTurnAndSentinel(unittest.TestCase):
-    """AC-7."""
+    """AC-7. Class name kept: other features' test records cite it by ID.
+    batch-nonterminal-turn-result/task0001 retargets the wait-turn
+    assertions to `## Result on a non-terminal turn`."""
 
     @classmethod
     def setUpClass(cls):
         cls.sections = _sections(_read(CONTRACT_PATH))
 
     def test_states_stop_condition_5_emits_no_result(self):
-        section = _normalize(self.sections["No result on a wait turn"])
+        """Retargeted (batch-nonterminal-turn-result/task0001): stop
+        condition 5 is one of the non-terminal turn ends, and the section no
+        longer says that such a turn emits no result. The method name is
+        kept for the records that cite it."""
+        section = _normalize(self.sections[NONTERMINAL_HEADING])
         self.assertIn("stop condition 5", section)
-        self.assertIn("no result", section)
+        self.assertNotIn("emits no result", section)
+        self.assertIn("exactly the eight-key result", section)
 
     def test_states_general_no_result_rule(self):
-        section = _normalize(self.sections["No result on a wait turn"])
-        self.assertIn("has not reached any", section)
-        self.assertIn("terminal state", section)
+        """Retargeted (batch-nonterminal-turn-result/task0001): the general
+        rule is now that a turn that ends without a terminal state still
+        ends with the result; launch, wake and implement stay named."""
+        section = _normalize(self.sections[NONTERMINAL_HEADING])
+        self.assertIn("has not reached any terminal state", section)
         self.assertIn("launch", section)
         self.assertIn("wake", section)
         self.assertIn("implement", section)
+
+    def test_non_terminal_section_is_stated(self):
+        _assert_nonterminal_section_stated(self, self.sections[NONTERMINAL_HEADING])
+
+    def test_old_wait_turn_heading_is_gone(self):
+        self.assertNotIn("No result on a wait turn", self.sections)
+
+    def test_phase_done_marks_one_of_two_turn_ends(self):
+        _assert_phase_done_two_turn_ends_stated(self, self.sections["Field values"])
 
     def test_field_values_defines_the_sentinel_and_its_condition(self):
         """task0002/FR6: the sentinel-condition assertion moved to the new,
@@ -2198,6 +2290,69 @@ class TestNoResultOnWaitTurnAndSentinel(unittest.TestCase):
             extracted <= coverage_keys,
             "every no-step stop point must be a key of the coverage table",
         )
+
+
+class TestNonTerminalSectionMatcherNegativeProof(unittest.TestCase):
+    """batch-nonterminal-turn-result/task0001 AC-6: the matcher rejects a
+    forged SSOT that still carries the pre-change wait-turn section."""
+
+    def test_pre_change_section_is_otherwise_well_formed(self):
+        # Non-vacuity: the pre-change body satisfies the assertions the
+        # retargeted tests used before this task, so a rejection below comes
+        # from the new wording being absent, not from a malformed sample.
+        normalized = _normalize(PRE_CHANGE_WAIT_TURN_SECTION)
+        self.assertIn("stop condition 5", normalized)
+        self.assertIn("no result", normalized)
+        self.assertIn("has not reached any", normalized)
+        self.assertIn("terminal state", normalized)
+        for word in ("launch", "wake", "implement"):
+            self.assertIn(word, normalized)
+
+    def test_pre_change_section_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_stated(self, PRE_CHANGE_WAIT_TURN_SECTION)
+
+    def test_real_section_passes_and_a_forged_ownership_sentence_is_rejected(self):
+        real = _sections(_read(CONTRACT_PATH))[NONTERMINAL_HEADING]
+        _assert_nonterminal_section_stated(self, real)
+        forged = real + "What such a turn emits is owned by `references/batch-mode.md`.\n"
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_stated(self, forged)
+
+    def test_real_section_with_the_no_result_sentence_is_rejected(self):
+        real = _sections(_read(CONTRACT_PATH))[NONTERMINAL_HEADING]
+        forged = real + "Such a turn emits no result.\n"
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_stated(self, forged)
+
+
+class TestPhaseDoneTwoTurnEndsMatcherNegativeProof(unittest.TestCase):
+    """batch-nonterminal-turn-result/task0001 AC-6: the matcher rejects a
+    `## Field values` that still carries the pre-change `phase_done`
+    sentence."""
+
+    def _field_values(self):
+        return _sections(_read(CONTRACT_PATH))["Field values"]
+
+    def test_real_field_values_pass(self):
+        _assert_phase_done_two_turn_ends_stated(self, self._field_values())
+
+    def test_pre_change_sentence_is_a_real_substring_of_the_pre_change_bullet(self):
+        # Non-vacuity: the forged sample below is the real pre-change wording
+        # of the sentence, still holding the unchanged phrases.
+        normalized = _normalize(PRE_CHANGE_PHASE_DONE_SENTENCE)
+        self.assertIn("`reason` `none`", normalized)
+        self.assertIn("non-empty `detail`", normalized)
+        self.assertIn("eight-key structured result", normalized)
+
+    def test_forged_field_values_with_the_pre_change_sentence_are_rejected(self):
+        real = self._field_values()
+        start = real.index("`phase_done` marks")
+        end = real.index("A consumer", start)
+        forged = real[:start] + PRE_CHANGE_PHASE_DONE_SENTENCE + " " + real[end:]
+        self.assertNotEqual(forged, real)
+        with self.assertRaises(AssertionError):
+            _assert_phase_done_two_turn_ends_stated(self, forged)
 
 
 class TestConsumerConstraints(unittest.TestCase):

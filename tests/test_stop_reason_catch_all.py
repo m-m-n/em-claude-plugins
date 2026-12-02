@@ -26,6 +26,10 @@ the task plan's Design section 5 table:
   document, not hard-coded here.
 - TS-5 (AC-5): the Scope paragraph excludes wait turns, normal completion,
   `phase_done`, the infra auto-resume and the 64 KiB outcome.
+  Retargeted by batch-nonterminal-turn-result task0001: the paragraph now
+  lists the end of a non-terminal turn (stop condition 5, implement's
+  launch and wake turns) as a `phase_done` that is not a stop, and cites
+  `## Result on a non-terminal turn`.
 - TS-6/"Catch-all detail" (AC-4 Design item 3): the Catch-all result
   paragraph requires `detail` to name the stop site and the concrete
   cause, and states `resume_conditions` stays mandatory.
@@ -440,6 +444,14 @@ def _assert_scope_exclusions_stated(test, tail_text):
     test.assertIn("`phase_done`", normalized)
     test.assertIn("infra auto-resume", normalized)
     test.assertIn("64 KiB", normalized)
+    # Retargeted by batch-nonterminal-turn-result task0001: the wait turn
+    # and implement's launch / wake turns are now the end of a non-terminal
+    # turn, a `phase_done` that is not a stop, and the sentence cites the
+    # new heading instead of the old one.
+    test.assertIn("a `phase_done` that is not a stop", normalized)
+    test.assertIn("the end of a non-terminal turn", normalized)
+    test.assertIn("`## Result on a non-terminal turn`", normalized)
+    test.assertNotIn("a wait turn", normalized)
 
 
 FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS = (
@@ -450,8 +462,46 @@ FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS = (
 )
 
 
+# The Scope paragraph before batch-nonterminal-turn-result task0001, verbatim
+# from the base commit: it carries the old exclusions and the old heading.
+PRE_CHANGE_SCOPE_TEXT = (
+    "Fallback rule: a batch-terminating stop that no other row above names\n"
+    "binds to `unmapped_stop`.\n\n"
+    "Scope: the fallback applies only to a stop that ends a batch run with\n"
+    "`state` `stopped`. It never applies to: a wait turn — develop's stop\n"
+    "condition 5, or implement's launch and wake turns (see `## No result on\n"
+    "a wait turn`); normal completion; a `--once` phase boundary\n"
+    "(`phase_done`); the infra auto-resume, which is not a stop; or the 64\n"
+    "KiB size-collision outcome, which emits no result and, per `## Consumer\n"
+    "constraints`, adds no reason code and no coverage row."
+)
+
+
 class TestScopeMatcher(unittest.TestCase):
     """TS-5."""
+
+    def test_negative_proof_pre_change_scope_is_rejected(self):
+        # Non-vacuity: the pre-change paragraph satisfies the six anchors
+        # this matcher held before the retarget, so it is rejected for the
+        # new wording only.
+        normalized = _normalize(PRE_CHANGE_SCOPE_TEXT)
+        for anchor in (
+            "stop condition 5",
+            "launch and wake turns",
+            "normal completion",
+            "`phase_done`",
+            "infra auto-resume",
+            "64 KiB",
+        ):
+            self.assertIn(anchor, normalized)
+        with self.assertRaises(AssertionError):
+            _assert_scope_exclusions_stated(self, PRE_CHANGE_SCOPE_TEXT)
+
+    def test_scope_cites_the_new_heading_and_not_the_old_one(self):
+        coverage_section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
+        normalized = _normalize(_fallback_tail(coverage_section))
+        self.assertIn("`## Result on a non-terminal turn`", normalized)
+        self.assertNotIn("No result on a wait turn", normalized)
 
     def test_scope_exclusions_stated(self):
         coverage_section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]

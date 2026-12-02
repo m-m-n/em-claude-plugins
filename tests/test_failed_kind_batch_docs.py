@@ -40,6 +40,14 @@ Neither this task nor its test module restates the `failed_kind`
 vocabulary's meanings or the missing-value read rule -- both live in
 `em-workflow/references/workflow-schema.md` (task0001), cited here by path
 only.
+
+batch-nonterminal-turn-result/task0001 addendum: the "Precedence rule:"
+slice of AC-4 ends at the heading that follows `## Consumer constraints`.
+That task renames this heading from `## No result on a wait turn` to
+`## Result on a non-terminal turn`, so the slice end anchor names the new
+heading. `TestPrecedenceSliceEndAnchor` guards the retargeted anchor: it is
+present exactly once, the old one is gone, and a document that still has the
+old heading is not sliced silently.
 """
 
 import ast
@@ -299,16 +307,23 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
 
 # --- AC-4: precedence paragraph states both restrictions coherently -------
 
+# The heading that ends the "Precedence rule:" slice (the section after
+# `## Consumer constraints`).
+PRECEDENCE_SLICE_END_ANCHOR = "\n\n## Result on a non-terminal turn"
+PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR = "\n\n## No result on a wait turn"
+
 
 class TestPrecedenceParagraphStatesBothRestrictions(TerminalLineDocTestCase):
     def _paragraph(self):
         # End marker retargeted by batch-structured-result-output task0001
         # (deviation, outside that task's own expected_files): that task
         # renames this heading "No line on a wait turn" -> "No result on a
-        # wait turn" (SC2). The "Precedence rule:" paragraph this slices is
-        # otherwise untouched by that rename.
+        # wait turn" (SC2). Retargeted again by
+        # batch-nonterminal-turn-result task0001: "No result on a wait turn"
+        # -> "Result on a non-terminal turn". The "Precedence rule:"
+        # paragraph this slices is otherwise untouched by either rename.
         return _section(
-            self.text, "Precedence rule:", "\n\n## No result on a wait turn"
+            self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR
         )
 
     def test_states_the_phase_specific_row_restriction(self):
@@ -352,6 +367,35 @@ class TestPrecedenceParagraphStatesBothRestrictions(TerminalLineDocTestCase):
             "`docs-commit-conflict`",
         ):
             self.assertIn(point, paragraph)
+
+
+class TestPrecedenceSliceEndAnchor(TerminalLineDocTestCase):
+    """batch-nonterminal-turn-result/task0001: the retargeted slice end
+    anchor of the "Precedence rule:" paragraph."""
+
+    def test_new_end_anchor_is_present_exactly_once(self):
+        self.assertEqual(self.text.count(PRECEDENCE_SLICE_END_ANCHOR), 1)
+
+    def test_old_end_anchor_is_gone(self):
+        self.assertNotIn(PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR, self.text)
+
+    def test_slice_is_non_empty_and_stops_before_the_new_heading(self):
+        paragraph = _section(self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR)
+        self.assertTrue(paragraph.startswith("Precedence rule:"))
+        self.assertIn("## Consumer constraints", paragraph)
+        self.assertNotIn("## Result on a non-terminal turn", paragraph)
+
+    def test_document_with_the_old_heading_is_not_sliced_silently(self):
+        # Negative proof: the same text with the old heading in place of the
+        # new one has no new end anchor, so the slice fails loudly instead of
+        # running to the document's end.
+        forged = self.text.replace(
+            "## Result on a non-terminal turn", "## No result on a wait turn"
+        )
+        self.assertNotEqual(forged, self.text)
+        self.assertIn(PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR, forged)
+        with self.assertRaises(ValueError):
+            _section(forged, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR)
 
 
 # --- AC-5: regression backbone ---------------------------------------------
