@@ -287,7 +287,7 @@ tasks:
     - FR5
     - FR7
     - NFR6
-    status: pending
+    status: in_progress
     branch: em-workflow/batch-nonterminal-turn-result/task0005
     notes: null
     provenance:
@@ -315,7 +315,7 @@ tasks:
     requirements:
     - FR1
     - NFR6
-    status: pending
+    status: in_progress
     branch: em-workflow/batch-nonterminal-turn-result/task0006
     notes: null
     provenance:
