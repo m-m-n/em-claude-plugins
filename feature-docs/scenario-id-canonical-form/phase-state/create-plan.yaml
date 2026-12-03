@@ -1,7 +1,7 @@
 schema_version: 1
 feature: scenario-id-canonical-form
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 0cb9b1b688d8369c95a0c7e5c84ecbd5da43e738
 last_input_digest: sha256:4090dd32fa1c899196f0ca965e30e946e8d3fc54c18a6704f34b66f951d0f226
@@ -55,7 +55,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: scenario-id-canonical-form-plan-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:4090dd32fa1c899196f0ca965e30e946e8d3fc54c18a6704f34b66f951d0f226
   base_workflow_blob: 4ee900bcfad6ba7b81dcae21afde482daf17c3f7
 progress_fingerprint: null
