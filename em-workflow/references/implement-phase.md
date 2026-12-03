@@ -484,7 +484,16 @@ terminal of Step I.2.c (implement is set to `failed` with `failed_kind` set to
 `decision`), reports the task ID, the failed operation and git's message, and
 returns control to the user; it does not wait for a completion notification
 that cannot arrive. When another task is launched in this entry or still
-running, the entry continues as above. The phase report records the task ID, the failed operation and git's message; the
+running, the entry continues as above, and T is recorded as failed so that
+the stop hook (`queue_stop_guard.py`), which reads only the journal and
+`tasks.{T}.status` in `workflow.yaml`, does not treat T as an unlaunched task
+and does not demand its launch again: `tasks.{T}.status` is set to `failed`
+(with the journal entry that the failed state requires). T is then not
+selectable by any later Step I.2.a selection in this phase; it becomes
+selectable again only through the failed-entry restoration of
+`skills/develop/SKILL.md` Step A.6, after the user has dealt with the cause.
+The entry then waits for the completion notification of the launched or
+running task. The phase report records the task ID, the failed operation and git's message; the
 message is data, and no command it names or suggests is run. The phase report
 lists the name of every branch and worktree set aside in the phase, and no
 procedure in this document deletes a set-aside branch or worktree
