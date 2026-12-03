@@ -1,0 +1,44 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18254 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18283 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_worktree_skill_no_check_refs.TestAC1RuleBullet.test_ac1_section_has_exactly_one_rule_bullet
+      - tests.test_worktree_skill_no_check_refs.TestAC1RuleBullet.test_ac1_rule_bullet_names_both_commands_in_the_same_bullet
+      - tests.test_worktree_skill_no_check_refs.TestAC1RuleBullet.test_ac1_rule_bullet_follows_the_enter_other_worktrees_bullet
+      - tests.test_worktree_skill_no_check_refs.TestAC1RuleBullet.test_ac1_rule_bullet_is_two_sentences_naming_only_those_two_commands
+      - tests.test_worktree_skill_no_check_refs.TestAC1RuleBullet.test_ac1_other_bullets_of_the_section_stay_as_at_base_commit
+    red_confirmed: true
+    red_reason: "Run against the unedited SKILL.md, test_ac1_section_has_exactly_one_rule_bullet failed with AssertionError: 0 != 1 (the section held six bullets and none was the rule), test_ac1_rule_bullet_follows_the_enter_other_worktrees_bullet failed with AssertionError: 0 != 1, and the names_both_commands and two_sentences tests errored with ValueError: not enough values to unpack (expected 1, got 0). test_ac1_other_bullets_of_the_section_stay_as_at_base_commit passed before the edit as a retention guard; no red state occurred for it. That the frontmatter and every other section are byte-identical to base_commit has no executable red; it was checked on the final diff (git diff of SKILL.md is one hunk of two added lines inside the section)."
+  AC-2:
+    tests:
+      - tests.test_worktree_skill_no_check_refs.TestAC1RuleBullet.test_ac1_section_has_exactly_one_rule_bullet
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_base_excerpt_is_a_non_empty_section_without_a_rule_bullet
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_accepts_a_well_formed_rule_bullet
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_rejects_a_bullet_naming_only_rev_parse
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_rejects_a_bullet_naming_only_is_ancestor
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_rejects_both_commands_without_the_prohibition
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_rejects_the_prohibition_without_the_commands
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_rejects_commands_split_over_two_bullets
+      - tests.test_worktree_skill_no_check_refs.TestAC2MatcherNegativeProofs.test_matcher_counts_a_duplicated_rule_bullet_twice
+    red_confirmed: true
+    red_reason: "The live-file assertion test_ac1_section_has_exactly_one_rule_bullet failed against the unedited SKILL.md with AssertionError: 0 != 1. The negative proofs (verbatim base_commit excerpt, synthetic one-command bullets, split bullets) test the matcher on fixed text, so they passed before the edit; no red state occurred for them. They are guarded against vacuity by the well-formed-bullet and duplicated-bullet tests, which show the matcher accepts and counts a real rule bullet."
+  AC-3:
+    tests:
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_skill_contains_no_absolute_home_path
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_skill_contains_no_notion_url
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_home_path_detector_flags_each_home_form
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_home_path_detector_ignores_relative_and_tilde_paths
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_notion_detector_flags_each_listed_host
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_notion_detector_ignores_other_text
+      - tests.test_worktree_skill_no_check_refs.TestAC3Redaction.test_ac3_a_text_with_both_forbidden_items_is_flagged_by_both
+    red_confirmed: false
+    red_reason: "SKILL.md carried no home-directory path and no Notion URL before the edit and carries none after it, so the live-file checks passed without any implementation; no red state occurred for this change. The detectors are proven on synthetic text that contains each forbidden item. A search of tests/ by repository-relative path and by the filename SKILL.md found no existing test that applies the redaction rules to this file (test_doc_redaction_guard exercises the hook on synthetic payloads only)."
+  AC-4:
+    tests:
+      - tests.test_worktree_skill_no_check_refs.TestAC4Mechanics.test_this_module_imports_only_the_standard_library
+      - tests.test_worktree_skill_no_check_refs.TestAC4Mechanics.test_this_module_writes_no_files
+      - tests.test_worktree_skill_no_check_refs.TestAC4Mechanics.test_this_module_is_collected_by_unittest_discover_in_tests
+    red_confirmed: false
+    red_reason: "These are properties of the new module itself, true from its first run, so no red state occurred. The clause that the suite shows no new failure compared with base_commit is the full-suite run (baseline_failures and final_failures above), not a test."
