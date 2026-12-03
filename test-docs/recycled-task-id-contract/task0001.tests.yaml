@@ -76,6 +76,19 @@ acceptance_tests:
       - tests.test_hook_classification_pin.TestObserveHookSource.test_bash_guard_reads_workflow_yaml_but_not_task_status
       - tests.test_hook_classification_pin.TestObserveHookSource.test_bare_workflow_yaml_mention_without_status_accessor_is_false
       - tests.test_hook_classification_pin.TestObserveHookSource.test_removing_the_status_carveout_flips_observation_to_false
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_missing_anchor_raises
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_missing_table_after_anchor_raises
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_header_and_separator_but_no_rows_raises
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_malformed_row_wrong_column_count_raises
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_unrecognized_classification_value_raises
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_duplicated_anchor_raises
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_escaped_pipe_in_hook_cell_raises_with_unsupported_notice
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_escaped_pipe_in_classification_cell_raises_with_unsupported_notice
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_row_without_escaped_pipe_wrong_column_count_raises_without_notice
+      - tests.test_hook_classification_pin.TestParseClassificationTableFailureModes.test_well_formed_table_parses_to_the_expected_row
+      - tests.test_hook_classification_pin.TestNonVacuityGuards.test_at_least_one_row_reads_status
+      - tests.test_hook_classification_pin.TestNonVacuityGuards.test_at_least_one_row_does_not_read_status
+      - tests.test_hook_classification_pin.TestNonVacuityGuards.test_every_row_path_resolves
     red_confirmed: true
     red_reason: >-
       Verified by the same pre-edit-document swap: test_agreeing_table_produces_no_disagreements
@@ -87,13 +100,19 @@ acceptance_tests:
       do not depend on the live table's presence (the former constructs its
       own row list; the latter passed vacuously pre-edit only in the sense
       that it also errors via parse_classification_table() -- confirmed by
-      the same run). Additionally, TestParseClassificationTableFailureModes
-      and TestPinIsNotAVacuousCheck's inversion/unresolvable-path tests were
-      written and run against synthetic text BEFORE the real document
-      contained a table, so their own construction is independent of
-      live-document state and was green from first write (they assert
-      behavior of the parser/comparator functions directly, not the live
-      document). The three test_bash_guard_reads_workflow_yaml_but_not_task_status
+      the same run). Additionally, TestPinIsNotAVacuousCheck's
+      inversion/unresolvable-path tests were written and run against
+      synthetic text BEFORE the real document contained a table, so their
+      own construction is independent of live-document state and was green
+      from first write (they assert behavior of the parser/comparator
+      functions directly, not the live document). The ten
+      TestParseClassificationTableFailureModes IDs and the three
+      TestNonVacuityGuards IDs were added to this list later and claim no
+      observed red. The TestParseClassificationTableFailureModes tests were
+      green from their first writing against synthetic text. Three of them,
+      the escaped-pipe tests, were added later by feature
+      classification-table-escaped-pipe. No red of the
+      TestNonVacuityGuards tests is recorded here. The three test_bash_guard_reads_workflow_yaml_but_not_task_status
       / test_bare_workflow_yaml_mention_without_status_accessor_is_false /
       test_removing_the_status_carveout_flips_observation_to_false tests
       were added by the review round 1 loop 1 auto-fix (commit 48386b9) and
@@ -149,7 +168,12 @@ acceptance_tests:
       is trivially true before any implementation work started and is not
       an observed failure.
 notes: >-
-  AC-1 through AC-5's tests, and AC-6's four pre-existing tests, had their
+  AC-1 through AC-5's tests, and the AC-6 tests
+  test_agreeing_table_produces_no_disagreements,
+  test_inverted_classification_produces_a_disagreement,
+  test_row_with_unresolvable_path_fails and
+  test_documented_classification_matches_observed_classification_for_every_row
+  (the ones AC-6's red_reason accounts for through that swap), had their
   red state reconfirmed by temporarily restoring
   em-workflow/references/implement-phase.md to its pre-task base commit
   (b28a7166e8dce876075fc550ada7fdd7027211fa), re-running the affected test
@@ -166,4 +190,7 @@ notes: >-
   red_reason). AC-7's red_confirmed is false, not reconfirmed: the state it
   claims as "red" is a pre-implementation empty git diff, which is trivially
   true rather than an observed failure (see AC-7's own red_reason). No claim
-  here extends to those two cases.
+  here extends to those two cases. The IDs that feature
+  recycled-contract-red-records added to AC-6, the
+  TestParseClassificationTableFailureModes and TestNonVacuityGuards
+  methods, claim no observed red (see AC-6's own red_reason).
