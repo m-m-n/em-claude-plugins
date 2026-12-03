@@ -92,7 +92,8 @@ workflow:
   base_commit: 5fe935d82503040605838c77e623743cd2f07fc9
   completed_at_commit: 78dc9eba491ca726f970e08e1e67bf71b35161f0
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: e95771c4646a76a89f26f7724ce6f285e423b1ad
 - id: verify
   status: pending
   result: null
@@ -143,12 +144,13 @@ tasks:
     notes: null
     branch: em-workflow/version-bump-plugin-count-by-name/task0003
 review:
-  status: pending
+  status: completed
   plan:
     floor: [comprehensive, security, spec]
     discretionary: []
     cross_validation: false
-  rounds_completed: 0
+  rounds_completed: 1
+  perspectives: [comprehensive, security, spec]
   residual_critical_high: 0
   needs_rework: false
 requirements:
