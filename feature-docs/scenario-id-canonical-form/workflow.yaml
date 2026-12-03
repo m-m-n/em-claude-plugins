@@ -59,7 +59,8 @@ workflow:
   completed_at_commit: 7be03d9869c3cda062f8e1edcabce46851e5084d
   base_commit: a887abf444ed3d8ac5d2fd7b90fc939f81bfd441
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 58a4cd1bccb6563c027fec505f00af160c1f93e0
 - id: verify
   status: pending
   result: null
@@ -137,7 +138,7 @@ tasks:
     branch: em-workflow/scenario-id-canonical-form/task0003
     notes: null
 review:
-  status: pending
+  status: completed
   plan:
     floor:
     - comprehensive
@@ -146,8 +147,8 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  rounds_completed: 0
-  perspectives: {}
+  rounds_completed: 1
+  perspectives: [comprehensive, security, architecture, spec]
   residual_critical_high: 0
   needs_rework: false
 requirements:
