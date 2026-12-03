@@ -125,7 +125,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/same-run-failed-stop-mapping/task0001
     notes: null
 review:
