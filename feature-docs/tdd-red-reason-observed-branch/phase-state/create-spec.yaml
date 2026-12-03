@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: ee482cdff8d34bfc1a862f65753963f67c81a4e0
-last_input_digest: sha256:a4ab6a6871070226fdb33279985680a1dd48289362bb3e2ab8e6b4b53812eaa5
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:833e4123702f43712959c9c5e79b1f7e3c670d92322cfbc1d1facabdb61fd7b1
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -20,9 +20,9 @@ answers:
     resolution_note: batch-policies.yaml create-spec.feature-identity
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:a4ab6a6871070226fdb33279985680a1dd48289362bb3e2ab8e6b4b53812eaa5
-  output_digest: null
+  output_digest: sha256:cf56130a8cd23964449a2bcd105d35a8cdbd1de04a85837359c240185158bf73
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/agents/implementer.md: sha256:e3130b98a56199fb376a9bd2bd991b4c19d2d1586d5824862d58b8be2b61b8fe
@@ -30,9 +30,17 @@ worker_runs:
     em-workflow/skills/tdd-testing/SKILL.md: sha256:5d537e4e77b4b532c870829bbc7a2e15d3555f2c1044cb1d1224abfe81bbc7d9
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
     tests/test_existing_test_search_discipline.py: sha256:ff93fb25ccc8a6811254c9f38314bd1c6fc09d9f62bc4a3e4213ccbb4284d836
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:833e4123702f43712959c9c5e79b1f7e3c670d92322cfbc1d1facabdb61fd7b1
+  output_digest: null
+  dispatch_digest_inputs:
+    home/sakura/src/my_projects/em-claude-plugins/em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    home/sakura/src/my_projects/em-claude-plugins/em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:00f8c7d10741fb86dac06ae163d5b3416557e6a55d48cd6c97785cd82f1d4005
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
