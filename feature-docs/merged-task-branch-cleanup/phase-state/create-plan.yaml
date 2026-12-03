@@ -1,0 +1,35 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+phase: create-plan
+status: dispatching
+generation: 1
+base_revision: a3a65e87d28f027a95870bf1ba1fdf52ae21981a
+last_input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:b8ea207a7df8564a1baf7789b5e0ae8eee27086f6a09cf3f21e7daa20dec1c10
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/merged-task-branch-cleanup/REQUIREMENTS.md: sha256:6de04c32604b14e8ef7d25e50e7787eacecec62e67e20c4aee97a1697ca6280d
+    feature-docs/merged-task-branch-cleanup/SPEC.md: sha256:038eb353d537fa22c05e5a48aee027768314e782f87e6ee0d811edd4c199dc58
+    feature-docs/merged-task-branch-cleanup/workflow.yaml: sha256:5090669367890ddf7c7bb789ba388c4eede5a95cc75002e1e72ce75dd33a4c73
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
