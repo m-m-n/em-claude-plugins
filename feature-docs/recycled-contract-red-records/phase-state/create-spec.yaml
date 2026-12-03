@@ -1,0 +1,34 @@
+schema_version: 1
+feature: recycled-contract-red-records
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 9e27cce368bbb6d27ffd66d4c043457293e9dcad
+last_input_digest: sha256:108c2f388ebd732ce048fd5bff7845d42d8bef1b5242c5a2d68870c777363721
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:108c2f388ebd732ce048fd5bff7845d42d8bef1b5242c5a2d68870c777363721
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    resolved_at_generation: 1
+    paths:
+      - test-docs/recycled-task-id-contract/task0001.tests.yaml
+      - test-docs/recycled-task-id-contract/task0003.tests.yaml
+      - em-workflow/agents/implementer.md
+      - tests/test_tests_yaml_id_resolution.py
+      - tests/test_implementer_tests_yaml_record_contract.py
+  design_system_candidates:
+    resolved_at_generation: 1
+    paths: []
+  e2e:
+    resolved_at_generation: 1
+    paths: []
+last_error: null
