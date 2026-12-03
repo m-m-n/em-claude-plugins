@@ -1,18 +1,18 @@
 schema_version: 1
 feature: merged-task-branch-cleanup
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: 92210032aa148bd23bc26e9480a4c82091a92ae1
 last_input_digest: sha256:b207b7286bcb8ff376c89eebd8a80f14c1e137570577a7b65968804912d59a45
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:b207b7286bcb8ff376c89eebd8a80f14c1e137570577a7b65968804912d59a45
-  output_digest: null
+  output_digest: sha256:8973cdaa5b5a60a7248902a41a7736f3e20e8fbd4ea201acb30ef95d95a99216
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -27,6 +27,31 @@ worker_runs:
     feature-docs/merged-task-branch-cleanup/tasks/task0002.md: sha256:a00fd3b39b61fe996804dff5930dc99d688bf9770dbff8b24fc8ba9240fa39b9
     feature-docs/merged-task-branch-cleanup/tasks/task0003.md: sha256:ff23238221cca20ee753abdd2b43e1bf1388a7a5f30f44cb8b220af94cd22960
     feature-docs/merged-task-branch-cleanup/workflow.yaml: sha256:8da4cd9de347829b99411f71313cd5632f5183f99d5d1a8c80719fcc01ecb9ad
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md
+  - feature-docs/merged-task-branch-cleanup/VERIFICATION.md
+  - feature-docs/merged-task-branch-cleanup/tasks/task0004.md
+  - feature-docs/merged-task-branch-cleanup/tasks/task0005.md
+  validation_retries:
+  - error: expected-mismatch on step_patches[1] (review step expected pending, current
+      in_progress)
+    resolution: worker returned corrected step patch; no file changes
+artifacts:
+- path: feature-docs/merged-task-branch-cleanup/tasks/task0004.md
+  sha256: sha256:2d548347d5b3c78a84e85606285c01c4f400cecd73495ffd1f9ef4a0603a15cb
+  produced_by: rework-run-0001
+- path: feature-docs/merged-task-branch-cleanup/tasks/task0005.md
+  sha256: sha256:175ef61df591cdc799c206d8c1f0ad03172d42d584421e92d0d4ff9debaf21e0
+  produced_by: rework-run-0001
+- path: feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md
+  sha256: sha256:a231bdfa29ea4a3d2b8847fc152b542b1aec1d4184541b8bd5afa8859227e1aa
+  produced_by: rework-run-0001
+- path: feature-docs/merged-task-branch-cleanup/VERIFICATION.md
+  sha256: sha256:bed11df35e0da7fd34d9196694cefabb221db16ab95e7b34355c58b42a53f22d
+  produced_by: rework-run-0001
+patches:
+- patch_id: rework-r1-p0001
+  status: applied
+  base_input_digest: sha256:b207b7286bcb8ff376c89eebd8a80f14c1e137570577a7b65968804912d59a45
+  base_workflow_blob: b3084d41d8b1bdda18c1aefd65c34e7a4841491c
 last_error: null
