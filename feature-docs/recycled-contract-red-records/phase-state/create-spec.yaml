@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 9e27cce368bbb6d27ffd66d4c043457293e9dcad
 last_input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -77,8 +77,12 @@ worker_runs:
   status: completed
   input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
 - request_id: create-spec-run-0003
-  status: dispatched
-artifacts: []
+  status: completed
+  input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
+artifacts:
+- path: feature-docs/recycled-contract-red-records/SPEC.md
+  sha256: sha256:0b16887baba91cf5326c521cdc0be9a6442d6fb39494bd35006f6b6bd67ad2bd
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
