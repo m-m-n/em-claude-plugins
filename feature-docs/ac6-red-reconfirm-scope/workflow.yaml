@@ -104,7 +104,8 @@ tasks:
     domains: []
     complexity: low
     requirements: []
-    status: pending
+    status: in_progress
+    branch: em-workflow/ac6-red-reconfirm-scope/task0001
 
 review:
   status: pending
