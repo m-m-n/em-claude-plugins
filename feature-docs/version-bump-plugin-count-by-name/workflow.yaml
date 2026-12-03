@@ -102,7 +102,8 @@ workflow:
   failed_items: []
   completed_at_commit: 50ad9320b034320a7c2570cbf90490465d938f44
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 901c82781e536ba56a532553da2b8e7019de20f0
 tasks:
   task0001:
     title: "Name-based guarded-entry check in goal_vs_spec_divergence and rework_contract_drift"
