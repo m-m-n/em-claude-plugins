@@ -92,11 +92,12 @@ workflow:
   status: completed
   completed_at_commit: 926178413bca76d9dec264982eb2f7d7c5711199
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
+  status: completed
+  result: pass
+  round: 1
+  passed_ids: [TS-1, TS-2, TS-3, TS-4, TS-5, TS-6, AC1, AC2, AC3, AC4, AC5, AC6]
   failed_items: []
+  completed_at_commit: a772169ec11f30e1a823b63c65343d6a1ed22079
 - id: retrospect
   status: pending
 tasks:
