@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: d65b3db02660e33282e646bcf0e5219a652f4ca9
 last_input_digest: sha256:29e1a04835b2142bc6756cef0cc68d627a84ed357557b51e0f5f67dd433723a6
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -99,7 +99,7 @@ worker_runs:
     tests/test_routeback_reset_scope_consistency.py: sha256:213b2ee6efb172deafa6be8ccfb879b2a1abe9ad6674eec47fa7289c7529b7a3
     tests/test_write_rejection_parent_docs.py: sha256:51097a0bbf1696b4956d4683e03d0617f4a8ce83d248b01d8402dca6b9134083
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:29e1a04835b2142bc6756cef0cc68d627a84ed357557b51e0f5f67dd433723a6
   output_digest: null
   dispatch_digest_inputs:
