@@ -1,7 +1,7 @@
 schema_version: 1
 feature: same-run-failed-stop-mapping
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: d33a61f5fab9ea4e34510846de85a372c8b86176
 last_input_digest: sha256:adc0a878555d0117896fcee4b2ab8c402f30c39bd44f1f8736c33e4d90546a7d
