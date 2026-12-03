@@ -104,8 +104,10 @@ tasks:
     domains: []
     complexity: low
     requirements: []
-    status: in_progress
+    status: merged
     branch: em-workflow/ac6-red-reconfirm-scope/task0001
+    merge_commit: 556e07ed72e989475fae9136301625b3e24742f3
+    conflict_retries: 0
 
 review:
   status: pending
