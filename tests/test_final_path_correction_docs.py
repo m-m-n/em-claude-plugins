@@ -2788,6 +2788,10 @@ PP_BATCH_FORBIDDEN = (
 # collision sentence now names the `failed_kind` value the abort's
 # classification chose, and one sentence states the develop skill's automatic
 # resume. The Control-character exception sentences are unchanged.
+# same-run-failed-stop-mapping/task0001 updated the pinned bytes in place
+# (FR5): the `stop-condition-3` restriction sentence gained the current-run
+# clause for a step other than `implement`, and the Control-character
+# exception sentences are unchanged.
 PP_PRECEDENCE_PARAGRAPH = (
     "Precedence rule: when a stop matches more than one row above, the\n"
     "phase-specific stop point takes precedence over the generic\n"
@@ -2807,7 +2811,11 @@ PP_PRECEDENCE_PARAGRAPH = (
     "Correspondingly, the `stop-condition-3` row's meaning binds a stop at Step\n"
     "B's entry evaluation that reads a `failed` / `needs_update` status no\n"
     "route of the current run produced — for example, a `failed` left by an\n"
-    "earlier run's `implement-second-failure` — and, for the `implement`\n"
+    "earlier run's `implement-second-failure` — or a status the current run\n"
+    "wrote as the ordinary failure of a step other than `implement` (for\n"
+    "example, `review`'s `failed`, or `verify`'s `failed` below the rework\n"
+    "cap), when it was not written through a route that has a row of its own\n"
+    "(a phase-specific stop point or a gate's abort); and, for the `implement`\n"
     "step's `failed`, further restricted to the cases where `failed_kind`\n"
     "reads `decision`, or where the automatic-resume attempt count has reached\n"
     "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`\n"
