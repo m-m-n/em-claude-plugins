@@ -20,7 +20,7 @@ bases:
       '1': 0.98
       '2': 0.01
       '3': 0.0
-  observed_at: '2026-12-03T19:31:00+09:00'
+  observed_at: '2026-12-03T19:24:00+09:00'
 - basis: description_plus_code
   score:
     type: score
@@ -39,7 +39,7 @@ bases:
       '1': 0.67
       '2': 0.25
       '3': 0.0
-  observed_at: '2026-12-03T19:37:00+09:00'
+  observed_at: '2026-12-03T19:30:00+09:00'
 pre_survey_estimate:
   files_expected:
   - em-workflow/references/batch-terminal-line.md
@@ -62,4 +62,4 @@ pre_survey_estimate:
     を適用し、同ファイル:215 の表は理由コードだけを対応付ける。em-workflow/skills/develop/SKILL.md:1385-1394
     は Step C 完了後の停止に step=verify を指定する。tests/test_verify_cap_run_continuation.py:403-429
     は SKILL.md の指定を検査しているが、契約との照合は行っていない。
-decided_at: '2026-12-03T19:38:00+09:00'
+decided_at: '2026-12-03T19:31:00+09:00'
