@@ -81,7 +81,8 @@ workflow:
   base_commit: 43eb0ecd8119aa7cb1bdc3e6850db84e23c71e9c
   completed_at_commit: b5a66a7bd4a9cc4de7d2b652a9a037eb9996673b
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 858bf360b60359c4ee355932f1c76ba2260e6f56
 - id: verify
   status: pending
   result: null
@@ -121,7 +122,7 @@ tasks:
     notes: null
     branch: em-workflow/verify-cap-terminal-step/task0001
 review:
-  status: pending
+  status: completed
   plan:
     floor:
     - comprehensive
@@ -130,7 +131,12 @@ review:
     - spec
     discretionary: []
     cross_validation: false
-  rounds_completed: 0
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
   residual_critical_high: 0
   needs_rework: false
 requirements:
