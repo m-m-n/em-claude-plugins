@@ -1,7 +1,7 @@
 schema_version: 1
 feature: recycled-contract-red-records
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 9e27cce368bbb6d27ffd66d4c043457293e9dcad
 last_input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
