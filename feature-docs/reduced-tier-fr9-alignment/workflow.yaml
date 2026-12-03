@@ -93,7 +93,7 @@ tasks:
     - config-infra
     complexity: low
     requirements: []
-    status: pending
+    status: in_progress
     notes: null
     branch: em-workflow/reduced-tier-fr9-alignment/task0001
 
