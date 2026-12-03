@@ -1,0 +1,32 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+phase: rework
+status: in_progress
+generation: 1
+base_revision: 92210032aa148bd23bc26e9480a4c82091a92ae1
+last_input_digest: sha256:b207b7286bcb8ff376c89eebd8a80f14c1e137570577a7b65968804912d59a45
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:b207b7286bcb8ff376c89eebd8a80f14c1e137570577a7b65968804912d59a45
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md: sha256:c466ad5b7fdda940884db0798739447c9b24d30c3684560a019c24093b18ef38
+    feature-docs/merged-task-branch-cleanup/SPEC.md: sha256:038eb353d537fa22c05e5a48aee027768314e782f87e6ee0d811edd4c199dc58
+    feature-docs/merged-task-branch-cleanup/VERIFICATION.md: sha256:3612870025b08c791af987c1f5ca2a827992d51589dd8adaac7e4c38bcb36592
+    feature-docs/merged-task-branch-cleanup/tasks/task0001.md: sha256:ee33a0c42421cb1dc43861ac4274e7c9e6bb43e7216c261f7393a16a98354399
+    feature-docs/merged-task-branch-cleanup/tasks/task0002.md: sha256:a00fd3b39b61fe996804dff5930dc99d688bf9770dbff8b24fc8ba9240fa39b9
+    feature-docs/merged-task-branch-cleanup/tasks/task0003.md: sha256:ff23238221cca20ee753abdd2b43e1bf1388a7a5f30f44cb8b220af94cd22960
+    feature-docs/merged-task-branch-cleanup/workflow.yaml: sha256:8da4cd9de347829b99411f71313cd5632f5183f99d5d1a8c80719fcc01ecb9ad
+artifacts: []
+patches: []
+last_error: null

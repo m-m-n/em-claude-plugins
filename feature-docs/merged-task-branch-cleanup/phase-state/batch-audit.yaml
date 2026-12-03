@@ -21,7 +21,7 @@ records:
     resolution_note: "task_id: task0001; second deviation entry (re-anchored pins, reworded assertion in tests/test_implement_routeback_gate.py) not auto-added; missing evidence parts: path being added (it names a file already in files), identifier and observable failure"
   - question_id: review.auto-fix-termination
     packet_id: null
-    answered_at: "2026-12-03T16:05:00+09:00"
+    answered_at: "2026-12-03T15:30:00+09:00"
     source: codex
     answer_mode: freeform
     selected_option_ids: []
