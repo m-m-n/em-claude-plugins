@@ -81,7 +81,8 @@ workflow:
     skipped_reason: "minimal tier subtracts the design step; also the change is test-record wording only with no UI and zero design-system candidates"
   - id: create-plan
     artifacts: [TASK.md]
-    status: pending
+    status: completed
+    completed_at_commit: 69263ebb2d5698d6887f5d019feddfecee046ebf
   - id: implement
     status: pending
   - id: review
@@ -91,7 +92,18 @@ workflow:
   - id: retrospect
     status: pending
 
-tasks: {}
+tasks:
+  task0001:
+    title: AC-6 の red 再確認の主張を、実際に失敗した 3 件に絞る
+    plan: TASK.md
+    files:
+    - test-docs/recycled-task-id-contract/task0001.tests.yaml
+    - test-docs/recycled-test-docs-drift/task0001.tests.yaml
+    skills: []
+    domains: []
+    complexity: low
+    requirements: []
+    status: pending
 
 review:
   status: pending
