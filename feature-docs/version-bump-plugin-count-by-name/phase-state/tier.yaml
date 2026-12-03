@@ -1,0 +1,74 @@
+schema_version: 2
+feature: version-bump-plugin-count-by-name
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.24
+    confidence: 0.76
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+  observed_at: '2026-12-03T22:50:00+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.66
+    confidence: 0.66
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.34
+      '2': 0.66
+      '3': 0.0
+  observed_at: '2026-12-03T23:00:00+09:00'
+pre_survey_estimate:
+  files_expected:
+  - tests/test_goal_vs_spec_divergence_version_bump.py
+  - tests/test_rework_contract_drift_version_bump.py
+  - tests/test_batch_policy_option_id_version_bump.py
+  - test-docs/goal-vs-spec-divergence/task0011.tests.yaml
+  - test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml
+  changed_lines_approx: 70
+  new_functions_needed: 3
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules:
+  - tests/test_batch_structured_result_output_version_bump.py
+  - tests/test_muse_consent_version_bump.py
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 3
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 8
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: .claude-plugin/marketplace.json:8-39 に現行3件がある。4件目をメモリ上で追加すると、tests/test_goal_vs_spec_divergence_version_bump.py:126,296
+    と tests/test_rework_contract_drift_version_bump.py:114,284 は 4 != 3、tests/test_batch_policy_option_id_version_bump.py:94-97,162-173
+    は 3 != 2 で失敗した。前2本は名前で取得済みで、batch は位置順の比較を名前での取得に変えれば name、source 等の検査を維持できる。batch
+    の比較関数には直接呼び出しが8か所ある。追加許容の既存テストは別モジュールの tests/test_recycled_task_id_contract_version_bump.py:167
+    にあり、対象3本には各1件の追加を見込む。削除対象の件数テストIDは test-docs/goal-vs-spec-divergence/task0011.tests.yaml:33
+    と test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml:34-35 に記載されている。同じ再現で
+    tests/test_batch_structured_result_output_version_bump.py:259-264 と tests/test_muse_consent_version_bump.py:242-247
+    の一覧全体のハッシュ検査も失敗した。
+decided_at: '2026-12-03T23:01:00+09:00'
