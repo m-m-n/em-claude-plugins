@@ -1,7 +1,7 @@
 schema_version: 1
 feature: scenario-id-canonical-form
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 17ba6489ef78ec5002236326259c0dc11304cddb
 last_input_digest: sha256:330fad82f17f395e227bf26c3e40f4f10c7569ce839671dfcb1073ee1734d0cd

@@ -1,0 +1,153 @@
+schema_version: 1
+feature: scenario-id-canonical-form
+created: '2026-12-03'
+base_branch: main
+goal: "# create-plan が非正準シナリオ ID を出力し、validator が抽出ゼロを fail-open で素通りする\n\n種別: バグ\n指示メモ: loop-develop 側のバグタスクから分離。em-claude-plugins 側の恒久対策のみを扱う\n\n## 現象\n\nVERIFICATION.md のテストシナリオ ID について、生成側が正準形を強制していないのと、\n検証側が非正準形を fail-open で素通りさせるという 2 つの欠陥が em-workflow プラグイン側に残っている。\n\n1. 生成側: create-plan（`skills/plan-writing/SKILL.md` が正準形 `| TS-N |` を定めている）が、\n   実際には `TS1`〜`TSN`（ハイフン無し）を出力することがある。loop-develop では\n   `feature-docs/*/VERIFICATION.md` のうちシナリオ表を持つ 98 件中 37 件が非正準 ID で、\n   逸脱は例外ではなく常態化している。`askquestion-skip-line-position` には `TS1b` のような\n   枝番付きもある。\n2. 検証側: `scripts/validate-worker-output.py:381` の `_TS_ID_RE = re.compile(r\"TS-\\d+\")`\n   は非正準 ID にマッチしないため、baseline 側にも現行文書側にもシナリオ ID が 1 件も\n   見つからない。この「抽出結果ゼロ」がエラーにならず、rework パッチ検証（Layer 6）は\n   意味の分かりにくい別のメッセージに化ける。\n\n```txt\n   new_scenarios 'TS9' is not a new VERIFICATION.md scenario\n```\n\n実際の原因は ID 形式だが、メッセージは「新規シナリオではない」としか言わない。\n\n## 再現手順\n\n1. 非正準 ID（`TS1`〜`TS8`）を持つ VERIFICATION.md を用意する\n2. その feature に対して rework パッチ（`requirements_patch`\
+  \ に `tests_append`、\n   `payload.rework_index` に `new_scenarios`）を生成する\n3. `scripts/validate-worker-output.py --kind workflow-patch --dry-run-apply` にかける\n4. 新規シナリオ ID をハイフン無し（`TS11` 等）で書くと `is not a new VERIFICATION.md scenario`\n   で落ちる。ハイフン付きで書いても、baseline 側の抽出がゼロのため新規シナリオ登録の経路が成立しない\n\n## 期待する挙動\n\n- create-plan（plan-writing スキル経由）が正準形以外のシナリオ ID を出力しない\n- validator がシナリオ ID を 1 件も抽出できなかった場合、「新規シナリオ不一致」ではなく\n  「ID 形式が正準形でない」と分かる形で落ちる（fail-closed）\n- シナリオ表の ID セル全体を検証する。`TS-8-T3` のような失敗項目 ID が接頭辞の部分一致で\n  シナリオ ID として拾われないようにする\n\n## 完了の定義\n\n- [ ] 再現手順で現象が起きない\n- [ ] 再発を検出するテストがある\n- [ ] create-plan / plan-writing が非正準 ID を出力しない（生成時に強制するか、生成物の検証で落とす）\n- [ ] validator が抽出結果ゼロを ID 形式違反として報告する\n- [ ] ID の部分一致ではなく表の ID セル全体でマッチする\n\n## 該当箇所\n\n- `em-workflow/scripts/validate-worker-output.py:381`（`_TS_ID_RE`）およびその抽出結果ゼロの扱い\n- `em-workflow/skills/plan-writing/SKILL.md`（正準形 `| TS-N |` の定義元）\n- `em-workflow/references/phases/create-plan-phase.md`（生成側の検証を置くならここ）\n\n## 実害・発生条件\n\n非正準 ID を持つ feature\
+  \ に対する rework パッチが毎回同じ検証エラーで止まる。\n無人実行（`--batch`）では原因が ID 形式だと分かるまで時間を取られる。\n別リポジトリ（loop-develop）では 37 feature が該当し、そのどれで rework が発生しても再現する。\nそちらのデータ改番は別タスクで扱い、本タスクは em-claude-plugins 側の恒久対策のみを扱う。\n"
+parent_branch: em-workflow/scenario-id-canonical-form/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.34
+      '2': 0.66
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.98
+      '3': 0.01
+  at: '2026-12-03T09:13:24+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: db1b8c625e7377b3d61584b11b6337d1b5bfd0ad
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI を含まない（Python の検証スクリプト、Markdown のルール文書、unittest のテストだけの変更）ため設計ステップは省く
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Read side matches the whole ID cell
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Zero extraction fails closed on the rework path
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Generation-side ID-cell form check
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Rule documents
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Regression tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Hyphen-less IDs in existing VERIFICATION.md stay readable
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Validator never raises for any VERIFICATION.md content
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Tests use only the Python standard library
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Plugin version is not changed
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: No hyphen-less scenario ID in edited planner-side documents
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
