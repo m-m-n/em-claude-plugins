@@ -1,0 +1,22 @@
+schema_version: 1
+feature: scenario-id-canonical-form
+records:
+- question_id: create-spec.assumption-review
+  packet_id: null
+  answered_at: '2026-12-03T09:21:54+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Q1 tables only (a); Q2 zero-ID readable baseline is an error (a); Q3 error
+    code rework-index (a); Q4 skip other non-canonical cells when >=1 ID (a)
+  normalized_answer: Adopt requirements-analyst assumptions A2, A3, A4, A7 as-is
+  resolution_note: 'Codex consulted (1 turn) on four unclear points of the requirements.
+    Q1: of 259 feature-docs VERIFICATION.md files, 258 have a scenario table under
+    the target heading; bullet IDs appear in 3 files (16 lines) and every one is also
+    in that file''s table; all 6 fixture VERIFICATION.md files use tables -> read
+    only the first table cell. Q2: a readable baseline with zero IDs makes every post
+    ID count as new, so it is an error; an absent baseline stays an empty set. Q3:
+    reuse rework-index (same as the unreadable-file error); scenario-id-form stays
+    planner-only. Q4: some existing files mix valid IDs with annotated cells such
+    as ''TS-12 (SPEC AC-6, AC-9)''; reporting them would break rework for those features,
+    so skip them when >=1 valid ID exists. All four agreed with the analyst; adopted.'

@@ -3,15 +3,15 @@ feature: scenario-id-canonical-form
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: b093505bacb299ff4cb2037cbe5d7ce8f765bb1d
+base_revision: 17ba6489ef78ec5002236326259c0dc11304cddb
 last_input_digest: sha256:50d209e53f6b8d3318d796c702083d461144dc0a23e2a3497d59c7a441b83ce7
 active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:50d209e53f6b8d3318d796c702083d461144dc0a23e2a3497d59c7a441b83ce7
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:50d209e53f6b8d3318d796c702083d461144dc0a23e2a3497d59c7a441b83ce7
 artifacts: []
 patches: []
 progress_fingerprint: null
