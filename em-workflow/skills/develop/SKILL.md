@@ -813,9 +813,12 @@ create-plan が既に `completed` に達している。要件定義書
 （REQUIREMENTS.md — create-spec の writer が作成する成果物）は
 create-spec 自身が `reduced` tier でその作成を省いたことにより未作成の
 ままであり、実装計画書（IMPLEMENTATION.md — create-plan の writer が
-作成する成果物）は create-plan 自身が `reduced` tier でその作成を省いた
-ことにより未作成のままである。design step の skip はこのいずれの不在の
-原因でもない。`skipped` の design step を `pending` に戻すだけでは、
+作成する成果物）は、複数タスクが同一ファイルを宣言しなかったとき、
+create-plan 自身が `reduced` tier でその作成を省いたことにより未作成の
+ままである。複数タスクが同一ファイルを宣言して IMPLEMENTATION.md を
+維持した場合は作成済みである（上記 Tier 削減表の `reduced` 行）。
+design step の skip はこのいずれの不在の原因でもない。`skipped` の
+design step を `pending` に戻すだけでは、
 design の入力の一つである要件定義書（design_inputs の
 requirements_path）も、`full` tier で create-plan の precondition が
 要求する要件定義書の存在も満たされないため、昇格手順は上記の認可記録を
