@@ -2,37 +2,63 @@ schema_version: 1
 feature: same-run-failed-stop-mapping
 created: '2026-12-03'
 base_branch: main
-goal: |
-  # em-workflow: 終端行契約で同じ走行の通常の failed / needs_update が stop-condition-3 から外れ unmapped_stop に落ちる
+goal: '# em-workflow: 終端行契約で同じ走行の通常の failed / needs_update が stop-condition-3 から外れ
+  unmapped_stop に落ちる
+
 
   ## 現象 (必須)
 
-  `em-workflow/references/batch-terminal-line.md` の優先規則で、`stop-condition-3` 行の意味が「現在の走行のどの経路も作っていない `failed` / `needs_update`」に限定された。このため、同じ走行の review が `failed` になり次の Step B 評価で止まる場合や、cap 未到達の verify `failed` で止まる場合に、専用行も `stop-condition-3` も当てはまらず、Fallback rule で `unmapped_stop` になる。`step_needs_intervention` の Meaning 欄（「ある step が failed を報告した」）とも矛盾する。
+
+  `em-workflow/references/batch-terminal-line.md` の優先規則で、`stop-condition-3` 行の意味が「現在の走行のどの経路も作っていない
+  `failed` / `needs_update`」に限定された。このため、同じ走行の review が `failed` になり次の Step B 評価で止まる場合や、cap
+  未到達の verify `failed` で止まる場合に、専用行も `stop-condition-3` も当てはまらず、Fallback rule で `unmapped_stop`
+  になる。`step_needs_intervention` の Meaning 欄（「ある step が failed を報告した」）とも矛盾する。
+
 
   実装は stop-reason-coverage の SPEC FR8 の文言どおりで、ずれは SPEC の文言側にある。
 
+
   ## 再現手順 (必須)
 
+
   1. `batch-terminal-line.md` の優先規則の段（`no route of the current run produced` を含む文）を読む
-  2. `skills/develop/SKILL.md` の「停止条件 3 との優先関係」と「batch: verify の cap 到達に対する停止条件の例外」の非適用の段（review の失敗・cap 未到達の verify 失敗は停止条件 3 で止まる）と照らす
+
+  2. `skills/develop/SKILL.md` の「停止条件 3 との優先関係」と「batch: verify の cap 到達に対する停止条件の例外」の非適用の段（review
+  の失敗・cap 未到達の verify 失敗は停止条件 3 で止まる）と照らす
+
   3. 同じ走行の review `failed` による停止がどの行にも結び付かないことを確認する
+
 
   ## 期待する挙動 (必須)
 
-  同じ走行が step 自身の通常の失敗として書いた `failed` / `needs_update`（専用行のある停止経路を通らないもの）による停止は `step_needs_intervention` に結び付く。
+
+  同じ走行が step 自身の通常の失敗として書いた `failed` / `needs_update`（専用行のある停止経路を通らないもの）による停止は `step_needs_intervention`
+  に結び付く。
+
 
   ## 完了の定義 (必須)
 
+
   - [ ] 再現手順で現象が起きない
-  - [ ] 再発を検出するテストがある（同じ走行の review `failed` と、前の走行から残った `failed` の両方を `tests/test_batch_stop_contract.py` で照合）
+
+  - [ ] 再発を検出するテストがある（同じ走行の review `failed` と、前の走行から残った `failed` の両方を `tests/test_batch_stop_contract.py`
+  で照合）
+
 
   ## 該当箇所 (任意)
 
-  `em-workflow/references/batch-terminal-line.md:215` 付近（優先規則の `stop-condition-3` 限定文）
+
+  `em-workflow/references/batch-terminal-line.md:215` 付近（優先規則の `stop-condition-3`
+  限定文）
+
 
   ## 実害・発生条件 (任意)
 
-  loop-develop 側がまだ `unmapped_stop` を受理しないため、よくある停止の結果が拒否されるおそれがある。em-workflow の review round 1（feature stop-reason-coverage、stable_id `9d15f5e2209bf367`、medium）で検出。
+
+  loop-develop 側がまだ `unmapped_stop` を受理しないため、よくある停止の結果が拒否されるおそれがある。em-workflow の review
+  round 1（feature stop-reason-coverage、stable_id `9d15f5e2209bf367`、medium）で検出。
+
+  '
 parent_branch: em-workflow/same-run-failed-stop-mapping/integration
 tier: reduced
 tier_decision:
@@ -82,7 +108,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 9f20d5a7a2cf3c2919ba7c50c18f4692d0e9d539
 - id: implement
   status: pending
   base_commit: 8ee525c27ddbd5e1c8da634f244950f139d9923e
@@ -96,7 +123,37 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Bind same-run non-implement step failures to the stop-condition-3 row
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/batch-terminal-line.md
+    - tests/test_batch_stop_contract.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_abort_terminal_commit_precedence.py
+    - tests/test_control_char_abort_stop_reason.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_no_work_required_stop.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    branch: em-workflow/same-run-failed-stop-mapping/task0001
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -108,7 +165,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-2
@@ -117,7 +175,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-5
   FR3:
@@ -125,7 +184,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
   FR4:
@@ -133,7 +193,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-2
@@ -144,7 +205,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   NFR1:
@@ -153,7 +215,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   NFR2:
@@ -161,7 +224,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   NFR3:
@@ -169,7 +233,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   NFR4:
@@ -177,14 +242,16 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests: []
   NFR5:
     title: stop-reason-coverage SPEC.md and develop SKILL.md unchanged
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests: []
 batch:
   review_rework_count: 0
