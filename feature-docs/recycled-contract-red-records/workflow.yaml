@@ -104,7 +104,7 @@ workflow:
   failed_items: []
   summary: 'python3 -m unittest discover -s tests ran 18612 tests OK (skipped=1) at 6c63ab49c; new module 43 tests OK; TestRecordResolution for both records OK; change set limited to the two records, the new module and feature docs; no home-directory paths or Notion URLs; manual wording items TS-10 and record well-formedness checked'
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Correct the two recycled-task-id-contract test records and pin them with a regression test
