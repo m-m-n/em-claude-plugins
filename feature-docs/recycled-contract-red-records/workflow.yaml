@@ -96,7 +96,13 @@ workflow:
   status: completed
   completed_at_commit: 96110781ebbcd26137d27c14cc0d9e4b691f79ab
 - id: verify
-  status: in_progress
+  status: completed
+  completed_at_commit: 6c63ab49c34c55b8726f3531162f67c5cc9e4bbd
+  result: pass
+  round: 1
+  passed_ids: [TS-1, TS-2, TS-3, TS-4, TS-5, TS-6, TS-7, TS-8, TS-9, TS-10, AC-1, AC-2, AC-3, AC-4, AC-5, SC]
+  failed_items: []
+  summary: 'python3 -m unittest discover -s tests ran 18612 tests OK (skipped=1) at 6c63ab49c; new module 43 tests OK; TestRecordResolution for both records OK; change set limited to the two records, the new module and feature docs; no home-directory paths or Notion URLs; manual wording items TS-10 and record well-formedness checked'
 - id: retrospect
   status: pending
 tasks:
