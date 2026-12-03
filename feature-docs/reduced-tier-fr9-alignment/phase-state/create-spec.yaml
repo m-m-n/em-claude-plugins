@@ -1,7 +1,7 @@
 schema_version: 1
 feature: reduced-tier-fr9-alignment
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: fa2c274469ee505e155c33375d5aa575ad3fc46b
 last_input_digest: sha256:08ff4dfc5251cde5923cf5250ab44b4df2a21aab9234b2b24543c58fec8ed537

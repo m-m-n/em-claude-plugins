@@ -1,0 +1,97 @@
+schema_version: 1
+feature: reduced-tier-fr9-alignment
+created: 2026-12-03
+base_branch: main
+goal: |-
+  # reduced tier の IMPLEMENTATION.md 条件付き維持と FR9 の矛盾を解消する
+  
+  種別: バグ
+  
+  ## 何が起きているか (必須)
+  
+  SPEC.md FR9 と Tier Reduction Table は `reduced` が `full` から REQUIREMENTS.md / IMPLEMENTATION.md / design を**無条件に**引くと定めている。
+  
+  ところが `em-workflow/skills/develop/SKILL.md:571` の削減表の `reduced` 行は IMPLEMENTATION.md の削減を条件付きにしている: 「複数タスクが同一ファイルを宣言しないときのみ削減する。宣言する場合は IMPLEMENTATION.md を維持し、`## Shared Components` 節を含める」。
+  
+  `## Shared Components` は create-plan-phase.md / validate-worker-output.py が実際に強制している既存の節なので、これは文書上の言い換えではなく実質的な例外規定。SPEC.md はこの例外を一切述べていない。
+  
+  ## 期待する挙動 (必須)
+  
+  次のどちらかに倒す。どちらを採るかは仕様判断。
+  
+  - FR9 の記述どおり `reduced` の IMPLEMENTATION.md 削減を無条件に戻す
+  - SPEC.md の FR9 と Tier Reduction Table 側に「複数タスクが同一ファイルを宣言する場合」の例外を明記したうえで、SKILL.md の記述を残す
+  
+  ## 原因の見立て (任意)
+  
+  task-tier-reduction の review round 2 の auto-fix loop 2 が自ら作り込んだ矛盾で、loop 3 の re-review で初めて検出された。
+  
+  ## 制約・前提 (任意)
+  
+  - high として検出されたが、batch の rework cap 到達により deferred（stable_id: f41dd9035aa831ea）
+  - 出典: feature-docs/task-tier-reduction/reviews/round2.yaml
+  
+  ## 追加指示
+  
+  - 不明点は Codex に相談し、比較的よいと判断した選択肢を採用する。
+  - 実装完了後、integration ブランチを push し、base_branch に対して gh pr create で PR を作る。integration ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。
+parent_branch: em-workflow/reduced-tier-fr9-alignment/integration
+tier: minimal
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only: {"0": 0.61, "1": 0.26, "2": 0.13, "3": 0.0}
+    description_plus_code: {"0": 0.85, "1": 0.12, "2": 0.03, "3": 0.0}
+  at: "2026-12-03T11:41:37+09:00"
+  reductions: [REQUIREMENTS.md, IMPLEMENTATION.md, design step, SPEC.md (replaced by TASK.md), task split, VERIFICATION.md, task-level parallelism]
+
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: "Python / Markdown"
+      build_command: ""
+      test_command: "python3 -m unittest discover -s tests"
+      format_command: ""
+      e2e_test_command: ""
+
+workflow:
+  - id: create-spec
+    artifacts: [TASK.md]
+    status: completed
+    completed_at_commit: df5f5fdff8f48598b9117291c9e7382a061c5463
+  - id: design
+    artifacts: [DESIGN.md, design/]
+    status: skipped
+    skipped_reason: "minimal tier subtracts the design step; also the change is document and test-assertion wording only with no UI and zero design-system candidates (gate create-spec.design-step = skip)"
+  - id: create-plan
+    artifacts: [TASK.md]
+    status: pending
+  - id: implement
+    status: pending
+  - id: review
+    status: pending
+  - id: verify
+    status: pending
+  - id: retrospect
+    status: pending
+
+tasks: {}
+
+review:
+  status: pending
+  rounds_completed: 0
+
+requirements: {}
+
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
