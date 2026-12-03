@@ -1,11 +1,11 @@
 schema_version: 1
 feature: same-run-failed-stop-mapping
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: d33a61f5fab9ea4e34510846de85a372c8b86176
-last_input_digest: sha256:40a9a62e82ef1fdc13585a79b5dfb7cb0da24931a1b0166ab61e577db969b3d6
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:4c31e278216cf7f514054646e11768f02c767ceabc0dac19978a5c21bb064ca2
+active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
     status: answered
@@ -76,6 +76,9 @@ worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
   input_digest: sha256:40a9a62e82ef1fdc13585a79b5dfb7cb0da24931a1b0166ab61e577db969b3d6
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:4c31e278216cf7f514054646e11768f02c767ceabc0dac19978a5c21bb064ca2
 artifacts: []
 patches: []
 progress_fingerprint: null
