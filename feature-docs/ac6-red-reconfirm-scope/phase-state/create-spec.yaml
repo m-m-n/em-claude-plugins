@@ -1,0 +1,21 @@
+schema_version: 1
+feature: ac6-red-reconfirm-scope
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: 162e487db9060759d6da846e26927f891124b9cd
+last_input_digest: sha256:a103e592d749084a62c5bfc7a3aa762261e77f5ec30773267831fbb1743c55a9
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:a103e592d749084a62c5bfc7a3aa762261e77f5ec30773267831fbb1743c55a9
+  output_digest: null
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
