@@ -1,0 +1,27 @@
+schema_version: 1
+feature: verify-cap-terminal-step
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 3b498630ac7164a94130122c6c1d8f7d859089f0
+last_input_digest: sha256:e09e05899a209d33348ee6caa29bf24d1c7c717811f0676435bb3729ffdbd4ef
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: "2026-12-03T19:32:21+09:00"
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids: [derive_from_task_description]
+    normalized_answer: "feature name derived from the task description: verify-cap-terminal-step"
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:e09e05899a209d33348ee6caa29bf24d1c7c717811f0676435bb3729ffdbd4ef
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
