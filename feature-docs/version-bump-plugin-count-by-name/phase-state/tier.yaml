@@ -20,7 +20,7 @@ bases:
       '1': 0.76
       '2': 0.24
       '3': 0.0
-  observed_at: '2026-12-03T22:50:00+09:00'
+  observed_at: '2026-12-03T22:47:00+09:00'
 - basis: description_plus_code
   score:
     type: score
@@ -39,7 +39,7 @@ bases:
       '1': 0.34
       '2': 0.66
       '3': 0.0
-  observed_at: '2026-12-03T23:00:00+09:00'
+  observed_at: '2026-12-03T22:51:00+09:00'
 pre_survey_estimate:
   files_expected:
   - tests/test_goal_vs_spec_divergence_version_bump.py
@@ -71,4 +71,4 @@ pre_survey_estimate:
     と test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml:34-35 に記載されている。同じ再現で
     tests/test_batch_structured_result_output_version_bump.py:259-264 と tests/test_muse_consent_version_bump.py:242-247
     の一覧全体のハッシュ検査も失敗した。
-decided_at: '2026-12-03T23:01:00+09:00'
+decided_at: '2026-12-03T22:52:00+09:00'
