@@ -1,0 +1,27 @@
+schema_version: 1
+feature: same-run-failed-stop-mapping
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: d33a61f5fab9ea4e34510846de85a372c8b86176
+last_input_digest: sha256:40a9a62e82ef1fdc13585a79b5dfb7cb0da24931a1b0166ab61e577db969b3d6
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: "2026-12-03T21:13:00+09:00"
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids: [derive_from_task_description]
+    normalized_answer: "feature name derived from the task description: same-run-failed-stop-mapping"
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:40a9a62e82ef1fdc13585a79b5dfb7cb0da24931a1b0166ab61e577db969b3d6
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
