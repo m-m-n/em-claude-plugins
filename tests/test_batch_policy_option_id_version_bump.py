@@ -31,7 +31,14 @@ disagreement on synthetic pairs and prove the module's helper takes the
 numeric side of it, independent of the real files' current values.
 
 `_assert_other_entries_match_expected_shape` (the other-marketplace-entries
-matcher, task0005.md): negative proofs are
+matcher, task0005.md) finds each baseline entry by its `name` and ignores
+entries the baseline does not name (version-bump-plugin-count-by-name
+task0002); a missing or renamed baseline entry fails, and an added unrelated
+entry does not -- proven by
+`test_matcher_accepts_reordered_list_with_unrelated_entry`,
+`test_marketplace_with_added_unrelated_plugin_passes_module_checks` and
+`test_matcher_rejects_and_names_a_missing_or_renamed_baseline_entry`. Negative
+proofs of the per-entry checks are
 `test_em_review_matcher_rejects_altered_identity_field` and
 `test_em_review_matcher_rejects_missing_or_malformed_version`; the positive
 proof that the version is asserted by shape, never by literal, is
@@ -44,6 +51,7 @@ entry is rejected against the full baseline) and
 field is rejected against a `plugin-dev`-only baseline).
 """
 
+import copy
 import json
 import re
 import unittest
@@ -68,9 +76,10 @@ BASELINE_PATCH = 41
 # `_assert_other_entries_match_expected_shape`.
 #
 # One named constant per entry, so a hermetic proof can use either entry
-# alone. The list keeps marketplace order, which the matcher pairs by:
-# `plugin-dev` follows `em-review` (orphan-recovery-plugin-root-path
-# task0002, after the `plugin-dev` entry was added to the marketplace).
+# alone. The matcher finds each baseline entry in the marketplace by its
+# `name` (version-bump-plugin-count-by-name), so the order of this list
+# carries no meaning and its length is never compared with the marketplace's
+# (`plugin-dev` was added by orphan-recovery-plugin-root-path task0002).
 EM_REVIEW_BASELINE_ENTRY = {
     "name": "em-review",
     "description_anchor": (
@@ -123,6 +132,15 @@ def _marketplace_entry(data, name):
     raise AssertionError(f"no marketplace entry named {name!r}")
 
 
+def _other_marketplace_entries(data):
+    """The marketplace entries the other-entries matcher receives: every
+    `plugins[]` entry whose `name` is not em-workflow (em-workflow has its
+    own version checks). Derived by name, never by position."""
+    return [
+        entry for entry in data.get("plugins", []) if entry.get("name") != "em-workflow"
+    ]
+
+
 def _version_tuple(version):
     """Parse 'X.Y.Z' into a tuple of ints, so comparison happens
     per-component and numerically -- never as a whole-string comparison,
@@ -151,16 +169,28 @@ def _assert_versions_agree(test, version_a, version_b):
 
 
 def _assert_other_entries_match_expected_shape(test, other_entries, baseline_entries):
-    """The other-marketplace-entries matcher (task0005.md): each entry's
+    """The other-marketplace-entries matcher (task0005.md): each baseline
+    entry is looked up in `other_entries` by its `name`. A baseline name
+    with no entry fails with an AssertionError naming it. List lengths and
+    positions are never compared, so an added unrelated entry (or an
+    em-workflow entry) is ignored and the order of either list carries no
+    meaning (version-bump-plugin-count-by-name). Each entry found has its
     identity fields (name, author, category, source, and the description's
-    stable substring anchor) are pinned exactly; its `version` field is
+    stable substring anchor) pinned exactly; its `version` field is
     asserted by shape only -- present and dotted numeric -- never against a
     literal value, since `.claude/rules/core-plugin-version-bump.md`
     requires it to change over time. The key set is checked explicitly per
     entry so the split does not silently degrade into a subset check when
     an unexpected key is added (task0005.md edge case)."""
-    test.assertEqual(len(other_entries), len(baseline_entries))
-    for actual, expected in zip(other_entries, baseline_entries):
+    for expected in baseline_entries:
+        actual = next(
+            (entry for entry in other_entries if entry.get("name") == expected["name"]),
+            None,
+        )
+        if actual is None:
+            raise AssertionError(
+                f"no marketplace entry named {expected['name']!r} among the other entries"
+            )
         test.assertEqual(set(actual.keys()), EXPECTED_OTHER_ENTRY_KEYS)
         test.assertEqual(actual.get("name"), expected["name"])
         test.assertEqual(actual.get("author"), expected["author"])
@@ -209,19 +239,18 @@ class TestMarketplaceEntryVersion(unittest.TestCase):
 
 
 class TestOtherMarketplaceEntriesUnchanged(unittest.TestCase):
-    """AC-3: every plugin entry in the marketplace manifest other than
-    em-workflow matches its pre-task identity exactly, with its `version`
-    field asserted by shape (task0005.md) -- this task only edits the
-    em-workflow entry's version field."""
+    """AC-3: each baseline plugin entry (em-review, plugin-dev) is found in
+    the marketplace manifest by name and matches its pre-task identity
+    exactly, with its `version` field asserted by shape (task0005.md) --
+    this task only edits the em-workflow entry's version field. Plugin
+    entries the baseline does not name are ignored."""
 
     @classmethod
     def setUpClass(cls):
         cls.data = _load_json(MARKETPLACE_PATH)
 
     def test_other_entries_match_expected_identity_and_version_shape(self):
-        other_entries = [
-            entry for entry in self.data["plugins"] if entry.get("name") != "em-workflow"
-        ]
+        other_entries = _other_marketplace_entries(self.data)
         _assert_other_entries_match_expected_shape(
             self, other_entries, OTHER_PLUGIN_ENTRIES_BASELINE
         )
@@ -376,6 +405,136 @@ class TestValidationDetectsRegressions(unittest.TestCase):
                     _assert_other_entries_match_expected_shape(
                         self, [forged], [PLUGIN_DEV_BASELINE_ENTRY]
                     )
+
+    # In-memory fixtures for the name-based matching proofs below
+    # (version-bump-plugin-count-by-name task0002). Marketplace mappings are
+    # built per test from deep copies of these constants; nothing is read
+    # from or written to disk, and the parsed repository marketplace is
+    # never touched.
+    FORGED_EM_WORKFLOW_ENTRY = {
+        "name": "em-workflow",
+        "description": "Forged em-workflow entry for in-memory marketplace mappings.",
+        "author": {"name": "em"},
+        "category": "workflow",
+        "source": "./em-workflow",
+        "version": "0.5.0",
+    }
+
+    FORGED_THIRD_PLUGIN_ENTRY = {
+        "name": "third-plugin",
+        "description": "An unrelated plugin entry added to the marketplace.",
+        "author": {"name": "someone-else"},
+        "category": "other",
+        "source": "./third-plugin",
+        "version": "1.2.3",
+    }
+
+    @staticmethod
+    def _forged_marketplace(*entries):
+        return {"plugins": [copy.deepcopy(entry) for entry in entries]}
+
+    def test_matcher_accepts_reordered_list_with_unrelated_entry(self):
+        # The baseline lists em-review before plugin-dev; this list holds
+        # plugin-dev first and carries an unrelated third entry. Neither the
+        # extra entry nor the order matters: each baseline entry is found
+        # by its name.
+        reordered = [
+            copy.deepcopy(self.FORGED_PLUGIN_DEV_ENTRY),
+            copy.deepcopy(self.FORGED_THIRD_PLUGIN_ENTRY),
+            copy.deepcopy(self.FORGED_EM_REVIEW_ENTRY),
+        ]
+        _assert_other_entries_match_expected_shape(
+            self, reordered, OTHER_PLUGIN_ENTRIES_BASELINE
+        )  # must not raise
+
+    def test_marketplace_with_added_unrelated_plugin_passes_module_checks(self):
+        # An added plugin entry no longer fails the module: the other-entries
+        # derivation followed by the matcher, and the em-workflow entry
+        # lookup, both accept the mapping wherever the new entry sits.
+        entries_by_case = {
+            "appended": (
+                self.FORGED_EM_WORKFLOW_ENTRY,
+                self.FORGED_EM_REVIEW_ENTRY,
+                self.FORGED_PLUGIN_DEV_ENTRY,
+                self.FORGED_THIRD_PLUGIN_ENTRY,
+            ),
+            "first": (
+                self.FORGED_THIRD_PLUGIN_ENTRY,
+                self.FORGED_EM_WORKFLOW_ENTRY,
+                self.FORGED_PLUGIN_DEV_ENTRY,
+                self.FORGED_EM_REVIEW_ENTRY,
+            ),
+        }
+        for case, entries in entries_by_case.items():
+            with self.subTest(case=case):
+                marketplace = self._forged_marketplace(*entries)
+                _assert_other_entries_match_expected_shape(
+                    self,
+                    _other_marketplace_entries(marketplace),
+                    OTHER_PLUGIN_ENTRIES_BASELINE,
+                )  # must not raise
+                self.assertEqual(
+                    _marketplace_entry(marketplace, "em-workflow")["name"],
+                    "em-workflow",
+                )
+
+    def test_matcher_rejects_and_names_a_missing_or_renamed_baseline_entry(self):
+        # A baseline entry that is absent, renamed, or replaced by an
+        # unrelated entry is rejected, and the failure message names the
+        # baseline entry that was not found.
+        renamed_em_review = dict(self.FORGED_EM_REVIEW_ENTRY, name="em-review-forked")
+        renamed_plugin_dev = dict(self.FORGED_PLUGIN_DEV_ENTRY, name="plugin-dev-forked")
+        cases = (
+            (
+                "without em-review",
+                "em-review",
+                (self.FORGED_EM_WORKFLOW_ENTRY, self.FORGED_PLUGIN_DEV_ENTRY),
+            ),
+            (
+                "without plugin-dev",
+                "plugin-dev",
+                (self.FORGED_EM_WORKFLOW_ENTRY, self.FORGED_EM_REVIEW_ENTRY),
+            ),
+            (
+                "em-review replaced by an unrelated entry",
+                "em-review",
+                (
+                    self.FORGED_EM_WORKFLOW_ENTRY,
+                    self.FORGED_PLUGIN_DEV_ENTRY,
+                    self.FORGED_THIRD_PLUGIN_ENTRY,
+                ),
+            ),
+            (
+                "em-review under a changed name",
+                "em-review",
+                (
+                    self.FORGED_EM_WORKFLOW_ENTRY,
+                    renamed_em_review,
+                    self.FORGED_PLUGIN_DEV_ENTRY,
+                    self.FORGED_THIRD_PLUGIN_ENTRY,
+                ),
+            ),
+            (
+                "plugin-dev under a changed name",
+                "plugin-dev",
+                (
+                    self.FORGED_EM_WORKFLOW_ENTRY,
+                    self.FORGED_EM_REVIEW_ENTRY,
+                    renamed_plugin_dev,
+                    self.FORGED_THIRD_PLUGIN_ENTRY,
+                ),
+            ),
+        )
+        for case, missing_name, entries in cases:
+            with self.subTest(case=case):
+                marketplace = self._forged_marketplace(*entries)
+                with self.assertRaises(AssertionError) as caught:
+                    _assert_other_entries_match_expected_shape(
+                        self,
+                        _other_marketplace_entries(marketplace),
+                        OTHER_PLUGIN_ENTRIES_BASELINE,
+                    )
+                self.assertIn(repr(missing_name), str(caught.exception))
 
 
 if __name__ == "__main__":
