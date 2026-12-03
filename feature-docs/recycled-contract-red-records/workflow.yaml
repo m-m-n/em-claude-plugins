@@ -125,6 +125,13 @@ tasks:
     notes: null
 review:
   status: pending
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
 requirements:
   FR1:
     title: 'task0003 の目視・検査系エントリを red_confirmed: false にする'
