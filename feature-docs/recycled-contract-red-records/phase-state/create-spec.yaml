@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 9e27cce368bbb6d27ffd66d4c043457293e9dcad
-last_input_digest: sha256:108c2f388ebd732ce048fd5bff7845d42d8bef1b5242c5a2d68870c777363721
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -73,6 +73,11 @@ worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
   input_digest: sha256:108c2f388ebd732ce048fd5bff7845d42d8bef1b5242c5a2d68870c777363721
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
+- request_id: create-spec-run-0003
+  status: dispatched
 artifacts: []
 patches: []
 progress_fingerprint: null
