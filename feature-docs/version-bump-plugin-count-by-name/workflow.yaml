@@ -113,7 +113,7 @@ tasks:
     domains: ["config-infra"]
     complexity: medium
     requirements: ["FR1", "FR4", "FR5", "FR6", "FR7", "NFR1", "NFR2", "NFR3", "NFR4"]
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/version-bump-plugin-count-by-name/task0001
   task0002:
