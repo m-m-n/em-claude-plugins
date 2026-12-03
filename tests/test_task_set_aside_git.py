@@ -1,13 +1,16 @@
 """Git behaviour tests of the set-aside operation contract.
 
 Covers AC-1..AC-5 of feature-docs/merged-task-branch-cleanup/tasks/task0003.md
-(the classes named TestAC<n>...).
+(the classes named TestAC<n>...) and, since task0004, AC-3 and AC-4 of
+feature-docs/merged-task-branch-cleanup/tasks/task0004.md (the classes named
+TestTask0004AC<n>...: the parent check, step 0 of the contract).
 
 The operations under test are the ones of IMPLEMENTATION.md's "Set-aside
-operation contract": choose n, create the parent directory, `git worktree
-move`, `git branch -m`, and the re-creation `git worktree add -b`. Every test
-builds a fresh throwaway git repository in a temporary directory (the
-isolated environment of `isolated_git_env`) and runs the real git there:
+operation contract": the parent check (step 0, not a git operation), choose n,
+create the parent directory, `git worktree move`, `git branch -m`, and the
+re-creation `git worktree add -b`. Every test builds a fresh throwaway git
+repository in a temporary directory (the isolated environment of
+`isolated_git_env`) and runs the real git there:
 
 - the main repository on `main`, with `.claude/worktrees/em-workflow/<feature>`
   as `$WT_ROOT`;
@@ -18,10 +21,11 @@ isolated environment of `isolated_git_env`) and runs the real git there:
 
 The helpers `GitCase.set_aside` and `GitCase.recreate` run the contract's
 steps literally: argument lists without a shell, run from the root of the
-throwaway main repository, stopping at the first non-zero exit. git's message
-of a failed step is kept as data and never parsed. Every argument list the
-helpers issue is recorded, and none may carry a forcing flag or be a
-`worktree remove`.
+throwaway main repository, stopping at the first failure: a failed parent check
+(recorded in `parent_check`, with the failed step named `parent-check`) or a
+non-zero exit. git's message of a failed step is kept as data and never
+parsed. Every argument list the helpers issue is recorded, and none may carry
+a forcing flag or be a `worktree remove`.
 
 This module does not read em-workflow/references/implement-phase.md; the
 agreement between that document and the contract is proven by the document
@@ -207,11 +211,14 @@ class Fixture:
 class SetAsideResult:
     """What `GitCase.set_aside` hands back to the caller."""
 
-    n: int
-    ran: list = field(default_factory=list)  # operations started, the failed one last
-    failed: str = None  # the operation that exited non-zero, or None
-    returncode: int = 0  # exit code of the failed operation
-    message: str = ""  # git's message of the failed operation, kept as given
+    n: int = None  # the chosen n; None when the parent check stopped the set-aside before it
+    # outcome of contract step 0: "passed", or the reason the check failed
+    # ("symbolic link", "not a directory"); "not run" before the helper ran it
+    parent_check: str = "not run"
+    ran: list = field(default_factory=list)  # steps 2-4 started, the failed one last
+    failed: str = None  # the step that failed ("parent-check" or one of ran), or None
+    returncode: int = 0  # exit code of the failed operation (1 for a failed parent check)
+    message: str = ""  # git's message of the failed operation (the reason, for the parent check)
     issued: list = field(default_factory=list)  # every argument list this call issued
 
 
@@ -255,20 +262,47 @@ class GitCase(unittest.TestCase):
         proc = self.contract_git("rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
         return proc.returncode == 0
 
-    def set_aside(self):
-        """Contract steps 1-4 for TASK, stopping at the first non-zero exit."""
+    def parent_check(self):
+        """Contract step 0, not a git operation: the reason the check fails, or
+        None when it passes. An entry at `$WT_ROOT/retired` must be a directory
+        and must not be a symbolic link: a link to a directory, a dangling link
+        and a non-directory all fail; an absent entry passes."""
+        entry = self.fx.wt_root / "retired"
+        if not os.path.lexists(entry):
+            return None
+        if os.path.islink(entry):
+            return "symbolic link"
+        if not os.path.isdir(entry):
+            return "not a directory"
+        return None
+
+    def set_aside(self, run_parent_check=True):
+        """Contract steps 0-4 for TASK, stopping at the first failure: a failed
+        parent check, or a non-zero exit. `run_parent_check=False` leaves step 0
+        out; it exists only for the proof that step 0 is what keeps the worktree
+        from moving through a link."""
         start = len(self.issued)
         worktree_present = os.path.lexists(self.fx.task_wt)
         branch_present = self.branch_resolves(TASK_BRANCH)
         self.assertTrue(worktree_present or branch_present, "nothing to set aside: the contract runs no step")
+
+        result = SetAsideResult()
+        # Step 0: the parent check. A failure ends the set-aside here: n is not
+        # chosen, nothing is created, moved or renamed, and no git command is issued.
+        if run_parent_check:
+            reason = self.parent_check()
+            result.parent_check = reason or "passed"
+            if reason:
+                result.failed, result.returncode, result.message = "parent-check", 1, reason
+                result.issued = self.issued[start:]
+                return result
 
         # Step 1: the first n free as a branch name and as a path (a dangling
         # symbolic link at the path counts as present).
         n = 1
         while self.branch_resolves(self.retired_branch(n)) or os.path.lexists(self.retired_wt(n)):
             n += 1
-
-        result = SetAsideResult(n=n)
+        result.n = n
         # Step 2: the parent directory; not a git operation.
         result.ran.append("parent-directory")
         self.retired_wt(n).parent.mkdir(parents=True, exist_ok=True)
@@ -661,6 +695,193 @@ class TestAC5RecordedArgumentLists(GitCase):
         with self.assertRaises(AssertionError):
             self.contract_git("worktree", "move", "-f", str(self.fx.task_wt), str(self.retired_wt(1)))
         self.assertTrue(self.fx.task_wt.exists())
+
+
+# --------------------------------------------------------------------------
+# task0004: the parent check (contract step 0)
+# --------------------------------------------------------------------------
+
+
+class ParentCheckCase(GitCase):
+    """Fixtures and assertions shared by the parent-check cases of task0004."""
+
+    # The precondition's probe of the branch source runs before step 0; it is
+    # the only git command a set-aside stopped at step 0 may have issued.
+    PRECONDITION_PROBE = ["rev-parse", "--verify", "--quiet", f"refs/heads/{TASK_BRANCH}"]
+
+    @property
+    def retired_parent(self):
+        return self.fx.wt_root / "retired"
+
+    def link_to_directory(self):
+        """`$WT_ROOT/retired` as a symbolic link to a directory outside
+        `$WT_ROOT` (inside the temporary directory); returns that directory."""
+        outside = self.fx.tmp / "outside"
+        outside.mkdir()
+        self.retired_parent.symlink_to(outside)
+        return outside
+
+    def regular_file(self):
+        self.retired_parent.write_text("occupant\n", encoding="utf-8")
+
+    def dangling_link(self):
+        """`$WT_ROOT/retired` as a symbolic link to a target that does not
+        exist; returns that target path."""
+        target = self.fx.tmp / "no-such-target"
+        self.retired_parent.symlink_to(target)
+        return target
+
+    def snapshot(self):
+        """Everything step 0 must leave as it found it, as plain data."""
+        entry = self.retired_parent
+        return {
+            "branches": self.fx.git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"),
+            "registered": self.fx.registered(),
+            "task_worktree": self.fx.content(self.fx.task_wt),
+            "task_head": self.fx.head_ref(self.fx.task_wt),
+            "wt_root": sorted(p.name for p in self.fx.wt_root.iterdir()),
+            "entry_exists": os.path.lexists(entry),
+            "entry_link_target": os.readlink(entry) if entry.is_symlink() else None,
+            "entry_text": entry.read_text(encoding="utf-8") if entry.is_file() and not entry.is_symlink() else None,
+        }
+
+    def assert_stopped_at_the_parent_check(self, result, reason, before):
+        self.assertEqual(result.failed, "parent-check")
+        self.assertEqual(result.parent_check, reason)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.message, reason)
+        # no later step: n not chosen, no parent directory, no move, no rename
+        self.assertIsNone(result.n)
+        self.assertEqual(result.ran, [])
+        # no git command after the check: the precondition's probe is the only one issued
+        self.assertEqual(result.issued, [self.PRECONDITION_PROBE])
+        self.assertEqual(self.issued, [self.PRECONDITION_PROBE])
+        # the task worktree stays at its path with its uncommitted changes and untracked file
+        self.assertEqual(self.fx.content(self.fx.task_wt), self.task_content)
+        self.assertEqual(self.task_content[TRACKED_FILE], "readme\nedited in the task worktree\n")
+        self.assertEqual(self.task_content[UNTRACKED_FILE], "untracked note\n")
+        self.assertIn(str(self.fx.task_wt), self.fx.registered())
+        # the task branch keeps its name and tip
+        self.assertEqual(self.fx.ref_sha(TASK_BRANCH), self.task_tip)
+        self.assertEqual(self.fx.head_ref(self.fx.task_wt), f"refs/heads/{TASK_BRANCH}")
+        self.assertIsNone(self.fx.ref_sha(self.retired_branch(1)))
+        # nothing else changed
+        self.assertEqual(self.snapshot(), before)
+
+
+class TestTask0004AC3ParentCheckStopsTheSetAside(ParentCheckCase):
+    """task0004 AC-3 (FR5, NFR2, TS-11, TM-3): a link or a non-directory at
+    `$WT_ROOT/retired` stops the set-aside at step 0."""
+
+    def test_link_to_a_directory_outside_wt_root_stops_at_step_0(self):
+        outside = self.link_to_directory()
+        (outside / "existing.txt").write_text("outside occupant\n", encoding="utf-8")
+        listing = sorted(p.name for p in outside.iterdir())
+        before = self.snapshot()
+        result = self.set_aside()
+        self.assert_stopped_at_the_parent_check(result, "symbolic link", before)
+        self.assertEqual(sorted(p.name for p in outside.iterdir()), listing)
+        self.assertEqual((outside / "existing.txt").read_text(encoding="utf-8"), "outside occupant\n")
+        self.assertEqual(os.readlink(self.retired_parent), str(outside))
+
+    def test_link_to_an_empty_directory_outside_wt_root_gains_no_entry(self):
+        outside = self.link_to_directory()
+        before = self.snapshot()
+        result = self.set_aside()
+        self.assert_stopped_at_the_parent_check(result, "symbolic link", before)
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_regular_file_at_the_parent_path_stops_at_step_0(self):
+        self.regular_file()
+        before = self.snapshot()
+        result = self.set_aside()
+        self.assert_stopped_at_the_parent_check(result, "not a directory", before)
+        self.assertTrue(self.retired_parent.is_file())
+        self.assertEqual(self.retired_parent.read_text(encoding="utf-8"), "occupant\n")
+
+    def test_dangling_symbolic_link_at_the_parent_path_stops_at_step_0(self):
+        target = self.dangling_link()
+        self.assertFalse(self.retired_parent.exists())
+        before = self.snapshot()
+        result = self.set_aside()
+        self.assert_stopped_at_the_parent_check(result, "symbolic link", before)
+        self.assertTrue(self.retired_parent.is_symlink())
+        self.assertFalse(os.path.lexists(target))
+
+    def test_recreation_is_not_run_after_a_failed_parent_check(self):
+        self.link_to_directory()
+        result = self.set_aside()
+        with self.assertRaises(AssertionError):
+            self.recreate(result)
+        self.assertEqual(self.issued, [self.PRECONDITION_PROBE])
+
+    def test_the_same_link_without_step_0_would_move_the_worktree_through_it(self):
+        # Non-vacuity of the cases above: the link fixture is a real exposure.
+        # Contract steps 1-4 without step 0 move the task worktree to a path
+        # under the link target, outside `$WT_ROOT`.
+        outside = self.link_to_directory()
+        result = self.set_aside(run_parent_check=False)
+        self.assertIsNone(result.failed)
+        self.assertEqual(result.parent_check, "not run")
+        self.assertEqual([p.name for p in outside.iterdir()], [f"{TASK}-1"])
+        self.assertFalse(os.path.lexists(self.fx.task_wt))
+        self.assertEqual(self.fx.content(outside / f"{TASK}-1"), self.task_content)
+
+
+class TestTask0004AC4ParentCheckPasses(ParentCheckCase):
+    """task0004 AC-4 (FR1, NFR2, TS-2..TS-5): with `$WT_ROOT/retired` absent or
+    a real directory, step 0 passes and the set-aside runs as before."""
+
+    def test_absent_entry_passes_and_the_parent_directory_step_creates_it(self):
+        self.assertFalse(os.path.lexists(self.retired_parent))
+        result = self.set_aside()
+        self.assertEqual(result.parent_check, "passed")
+        self.assertIsNone(result.failed)
+        self.assertEqual(result.n, 1)
+        self.assertTrue(self.retired_parent.is_dir())
+        self.assertFalse(self.retired_parent.is_symlink())
+        self.assert_set_aside_worktree(1, attached_to=self.retired_branch(1))
+        self.assert_recreated(self.recreate(result))
+
+    def test_existing_real_directory_passes_and_is_used_as_it_is(self):
+        self.retired_parent.mkdir(parents=True)
+        (self.retired_parent / "keep.txt").write_text("occupant\n", encoding="utf-8")
+        result = self.set_aside()
+        self.assertEqual(result.parent_check, "passed")
+        self.assertIsNone(result.failed)
+        self.assertEqual(result.n, 1)
+        self.assertEqual((self.retired_parent / "keep.txt").read_text(encoding="utf-8"), "occupant\n")
+        self.assert_set_aside_worktree(1, attached_to=self.retired_branch(1))
+        self.assert_recreated(self.recreate(result))
+
+    def test_real_directory_left_by_an_earlier_partial_set_aside_passes(self):
+        # the worktree move of an interrupted set-aside created the real directory
+        self.retired_wt(1).parent.mkdir(parents=True)
+        proc = self.contract_git("worktree", "move", str(self.fx.task_wt), str(self.retired_wt(1)))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = self.set_aside()
+        self.assertEqual(result.parent_check, "passed")
+        self.assertIsNone(result.failed)
+        self.assertEqual(result.ran, ["parent-directory", "branch-rename"])
+
+    def test_every_failure_free_set_aside_records_the_check_as_passed(self):
+        self.assertEqual(self.set_aside().parent_check, "passed")
+
+    def test_a_failure_at_step_3_follows_a_passed_check(self):
+        self.fx.git("worktree", "lock", "--reason", "held", str(self.fx.task_wt))
+        result = self.set_aside()
+        self.assertEqual(result.parent_check, "passed")
+        self.assertEqual(result.failed, "worktree-move")
+
+    def test_the_check_is_not_a_git_operation_and_issues_none_of_its_own(self):
+        result = self.set_aside()
+        self.assertEqual(result.parent_check, "passed")
+        # the git commands of a failure-free set-aside are the contract's:
+        # the precondition probe, the choice of n, the move and the rename
+        self.assertEqual(
+            [a[:2] for a in result.issued],
+            [["rev-parse", "--verify"], ["rev-parse", "--verify"], ["worktree", "move"], ["branch", "-m"]],
+        )
 
 
 if __name__ == "__main__":
