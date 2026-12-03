@@ -1,16 +1,64 @@
 schema_version: 1
 feature: reduced-tier-fr9-alignment
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: fa2c274469ee505e155c33375d5aa575ad3fc46b
 last_input_digest: sha256:06974a3f98f2117acdf276daa71f27dce86bcf65b1ee46e12f9cc425073406bc
 active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T11:48:44+09:00'
+    questions:
+    - question_id: requirement.implementation-md-row.scope
+      status: answered
+    - question_id: requirement.regression-test.scope
+      status: answered
+    - question_id: design.step.recommendation
+      status: answered
+answers:
+  requirement.implementation-md-row.scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - align_implementation_md
+    freeform: null
+    normalized_answer: IMPLEMENTATION.md の Tier reduction table 行にも同じ例外を足す（Codex 相談で採用）
+  requirement.regression-test.scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - no_new_test
+    freeform: null
+    normalized_answer: 新しいテストは足さない。文書の照合と既存スイートの合格で確認する（Codex 相談で採用）
+  design.step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 推奨どおり design step を skip する
+  requirement.upgrade-wording.scope:
+    packet_id: null
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - fix_upgrade_wording
+    freeform: null
+    normalized_answer: SKILL.md の reduced→full 昇格手順で IMPLEMENTATION.md を未作成と断定する説明を、削減表に従って作成を省いた場合に限る言い方に直す。手順の動作は変えない。この文言を固定する
+      tests/test_tier_upgrade_authorization.py のアサーションは条件付きの説明に合わせて更新する（Codex 相談で採用。SKILL.md
+      の Tier 削減表 reduced 行は変えない）
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:06974a3f98f2117acdf276daa71f27dce86bcf65b1ee46e12f9cc425073406bc
   output_digest: null
   dispatch_digest_inputs:
