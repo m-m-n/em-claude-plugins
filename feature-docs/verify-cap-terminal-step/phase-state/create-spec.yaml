@@ -1,7 +1,7 @@
 schema_version: 1
 feature: verify-cap-terminal-step
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 3b498630ac7164a94130122c6c1d8f7d859089f0
 last_input_digest: sha256:bfc1b13bee6728375f6ba2403d72d2677382016c7488fad86bc6ba6ca011b2f4
