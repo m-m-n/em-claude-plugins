@@ -1,26 +1,79 @@
 schema_version: 1
 feature: version-bump-plugin-count-by-name
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: f9d202894ec3e3c86d5cc0124e73b6096f261465
 last_input_digest: sha256:cbae81633038f031873f56151c64aeccc75ac0cca2797addfc73909c92a5b0c9
 active_request_id: create-spec-run-0001
-packets: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T22:58:00+09:00'
+    questions:
+    - question_id: requirement.scope.digest-modules
+      status: answered
+    - question_id: requirement.list-length-test.fate
+      status: answered
+    - question_id: design.step.recommendation
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
-    answered_at: "2026-12-03T22:52:00+09:00"
+    answered_at: '2026-12-03T22:52:00+09:00'
     source: batch_policy
     answer_mode: select
-    selected_option_ids: [derive_from_task_description]
+    selected_option_ids:
+    - derive_from_task_description
     freeform: null
-    normalized_answer: "feature name derived from task description: version-bump-plugin-count-by-name"
+    normalized_answer: 'feature name derived from task description: version-bump-plugin-count-by-name'
+  requirement.scope.digest-modules:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T23:05:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - include_digest_modules
+    freeform: null
+    normalized_answer: Include the two digest modules (batch_structured_result_output,
+      muse_consent) in scope.
+    resolution_note: Policy create-spec.requirement-clarification -> codex_consultation
+      (record_as_assumption). Codex (1 turn, codex entry) chose include_digest_modules;
+      it reproduced an in-memory plugin addition and saw all five modules fail, so
+      fixing only three would leave the repro failing. Orchestrator agreed with Codex
+      and the worker recommendation.
+  requirement.list-length-test.fate:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T23:05:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - rename_and_update_records
+    freeform: null
+    normalized_answer: Rename test_plugins_list_length_unchanged to a name describing
+      the by-name check and update the citing test-docs records so every ID still
+      resolves.
+    resolution_note: 'Policy create-spec.requirement-clarification -> codex_consultation.
+      Worker recommended keep_name_by_name_check; Codex (1 turn) recommended rename_and_update_records
+      so the method name matches what it verifies, with the two citing records updated
+      and test_tests_yaml_id_resolution.py still resolving. Orchestrator judged rename
+      comparatively better: a name that no longer matches its check misleads future
+      readers, and the record check mechanically catches a missed citation.'
+  design.step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T23:05:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 'Accept recommendation: skip the design step (test-only change,
+      no UI).'
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:cbae81633038f031873f56151c64aeccc75ac0cca2797addfc73909c92a5b0c9
-    output_digest: null
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:cbae81633038f031873f56151c64aeccc75ac0cca2797addfc73909c92a5b0c9
+  output_digest: null
 artifacts: []
 patches: []
 progress_fingerprint: null
