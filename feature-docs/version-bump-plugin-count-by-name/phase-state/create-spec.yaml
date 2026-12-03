@@ -1,11 +1,11 @@
 schema_version: 1
 feature: version-bump-plugin-count-by-name
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: f9d202894ec3e3c86d5cc0124e73b6096f261465
-last_input_digest: sha256:cbae81633038f031873f56151c64aeccc75ac0cca2797addfc73909c92a5b0c9
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:1526526cfe81b908f5156f4f53048d8913eaeeb6cd9ea2bee0fd359e86a576c1
+active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
     status: answered
@@ -73,6 +73,10 @@ worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
   input_digest: sha256:cbae81633038f031873f56151c64aeccc75ac0cca2797addfc73909c92a5b0c9
+  output_digest: null
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:1526526cfe81b908f5156f4f53048d8913eaeeb6cd9ea2bee0fd359e86a576c1
   output_digest: null
 artifacts: []
 patches: []
