@@ -1,0 +1,64 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests before any edit -> Ran 18130 tests, OK (skipped=1)
+final_failures: []             # re-executed after the two document edits and this record: python3 -m unittest discover -s tests
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_section_12_ends_with_a_closing_paragraph
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_closing_paragraph_is_one_block_and_not_a_list_item
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_every_statement_of_the_paragraph_is_present
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_paragraph_holds_no_hyphenless_id_absolute_path_or_url
+    red_confirmed: true
+    red_reason: "Against the unmodified rework-task-synthesis.md: test_ac1_section_12_ends_with_a_closing_paragraph failed with AssertionError: '' is not true : Section 12 has no text after its list, and test_ac1_every_statement_of_the_paragraph_is_present failed with AssertionError: Lists differ, all nine matcher names listed as failing. The other two tests listed here passed on the empty closing text, so they are guards for the finished paragraph, not reds"
+  AC-2:
+    tests:
+      - tests.test_rework_docs_only_route_doc.TestFeatureDocsFilesRuleAndSection12.test_section_12_keeps_its_six_base_bullets_unchanged
+      - tests.test_rework_docs_only_route_doc.TestFeatureDocsFilesRuleAndSection12.test_section_12_has_exactly_three_additional_bullets
+      - tests.test_rework_docs_only_route_doc.TestFeatureDocsFilesRuleAndSection12.test_section_12_lists_the_rename_aware_coverage_rule
+      - tests.test_rework_docs_only_route_doc.TestPreservedStructure.test_thirteen_numbered_sections_in_base_order
+    red_confirmed: false
+    red_reason: "Retention criterion: the criterion is that these existing tests pass with no edit while the new paragraph is added. They were green in the baseline and stay green, so no red state occurred for this change. Searched tests/ by the path em-workflow/references/rework-task-synthesis.md and by the basename rework-task-synthesis.md: tests/test_rework_docs_only_route_doc.py is the module that pins the Section 12 bullet structure, and it detects a new bullet (the count test) or a reworded base bullet"
+  AC-3:
+    tests:
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_item_three_keeps_its_base_text_and_gains_text
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_item_three_gains_exactly_one_sentence
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_the_sentence_cites_section_12_for_both_rules
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_the_sentence_cites_and_does_not_restate_the_rule
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_the_sentence_holds_no_hyphenless_id_absolute_path_or_url
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_the_region_still_holds_exactly_four_numbered_items
+    red_confirmed: true
+    red_reason: "Against the unmodified rework-planner-contract.md: test_ac3_item_three_keeps_its_base_text_and_gains_text failed with AssertionError: '' is not true : item 3 gained no text, test_ac3_item_three_gains_exactly_one_sentence failed with AssertionError: 0 != 1, and test_ac3_the_sentence_cites_section_12_for_both_rules failed with AssertionError: Lists differ, all four matcher names listed as failing. The other three tests listed here passed on the empty added text, so they are guards for the finished sentence, not reds"
+  AC-4:
+    tests:
+      - tests.test_rework_planner_docs_only_doc.CoverageCheckTwoTests.test_checklist_has_exactly_four_numbered_items
+      - tests.test_rework_planner_docs_only_doc.CoverageCheckTwoTests.test_baseline_first_appears_after_item_four
+      - tests.test_rework_planner_docs_only_doc.CoverageCheckTwoTests.test_check_two_accepts_a_renamed_id_only_through_a_declared_pair
+      - tests.test_worker_contracts_planning.TestReworkPlannerContract.test_rework_index_four_validation_checks_present
+      - tests.test_worker_contracts_planning.TestReworkPlannerContract.test_check_three_depends_on_a_supplied_baseline
+    red_confirmed: false
+    red_reason: "Retention criterion: the criterion is that these existing tests pass with no edit while the new sentence is added to item 3. They were green in the baseline and stay green, so no red state occurred for this change. Searched tests/ by the path em-workflow/references/contracts/rework-planner-contract.md and by the basename rework-planner-contract.md: tests/test_rework_planner_docs_only_doc.py and tests/test_worker_contracts_planning.py pin the four numbered items, the position of the word baseline and item 2, and would fail on a fifth numbered line or an early use of the word"
+  AC-5:
+    tests:
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_pre_change_section_12_has_no_closing_paragraph
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_every_matcher_rejects_the_pre_change_section
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_every_matcher_rejects_the_pre_change_text_as_a_whole
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_each_matcher_needs_its_own_phrase
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_the_code_of_the_zero_extraction_error_is_rework_index
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_whole_cells_are_required
+      - tests.test_scenario_id_cell_rework_docs.TestAc1Section12ClosingParagraph.test_ac1_negative_proof_the_content_check_finds_each_forbidden_kind
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_pre_change_item_three_has_no_such_sentence
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_every_matcher_rejects_the_pre_change_item_three
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_the_citation_in_item_two_is_not_the_new_sentence
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_each_matcher_needs_its_own_phrase
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_a_changed_base_item_is_detected
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_a_restating_sentence_is_detected
+      - tests.test_scenario_id_cell_rework_docs.TestAc3CheckThreeCitation.test_ac3_negative_proof_a_second_sentence_is_detected
+      - tests.test_scenario_id_cell_rework_docs.TestAc5ModuleHygiene.test_ac5_module_imports_the_standard_library_only
+      - tests.test_scenario_id_cell_rework_docs.TestAc5ModuleHygiene.test_ac5_negative_proof_a_third_party_import_would_be_detected
+      - tests.test_scenario_id_cell_rework_docs.TestAc5ModuleHygiene.test_ac5_samples_are_the_base_text_of_the_anchored_regions
+    red_confirmed: false
+    red_reason: "The deliverable of AC-5 is the new test module itself, which did not exist before this task, so there is no earlier state of these checks to watch fail. The proofs that run on the embedded pre-change samples and the stdlib-only check passed on their first run. The mutation proofs that read the finished paragraph or sentence (each_matcher_needs_its_own_phrase, the_code_of_the_zero_extraction_error_is_rework_index, whole_cells_are_required) failed before the document edits only because the added text was absent; they are not a separate red for AC-5. The module's AC-1 and AC-3 assertions were observed failing against the unmodified documents (see those criteria)"
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "No executable check can fail for plugin.json and .claude-plugin/marketplace.json being left unmodified, and the suite criterion is the full run of python3 -m unittest discover -s tests compared with the baseline (18130 tests, OK, skipped=1). Searched tests/ by the paths em-workflow/.claude-plugin/plugin.json and .claude-plugin/marketplace.json and by the basenames plugin.json and marketplace.json: the existing version tests (tests/test_em_workflow_version.py, tests/test_plugin_version_bump_workflow.py and the *_version_bump.py modules) read these files but pin version relations of earlier features, not that this task left them untouched. Verified by git diff --name-only against the base commit, which lists neither file"

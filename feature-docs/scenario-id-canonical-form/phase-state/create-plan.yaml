@@ -1,0 +1,64 @@
+schema_version: 1
+feature: scenario-id-canonical-form
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 0cb9b1b688d8369c95a0c7e5c84ecbd5da43e738
+last_input_digest: sha256:4090dd32fa1c899196f0ca965e30e946e8d3fc54c18a6704f34b66f951d0f226
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:4090dd32fa1c899196f0ca965e30e946e8d3fc54c18a6704f34b66f951d0f226
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:b8ea207a7df8564a1baf7789b5e0ae8eee27086f6a09cf3f21e7daa20dec1c10
+    em-workflow/skills/plan-writing/SKILL.md: sha256:103c4904ffdb1e7d3532a061b7f7ccfeb05d1497c81f98fac879167516e457e0
+    feature-docs/scenario-id-canonical-form/REQUIREMENTS.md: sha256:877d8389eb031814de8fba4b6530e32ed1d517ec126763031e47a3662cbbd4b7
+    feature-docs/scenario-id-canonical-form/SPEC.md: sha256:bfd8a292f054028916106a2d5075fe8cb8de2a070360c58b3b0a0392680d708e
+    feature-docs/scenario-id-canonical-form/workflow.yaml: sha256:a6f427c756331ee2280c95e227c7157d1f76a2e81657c49c1af8790fca5718df
+  output_digest: sha256:59a274fe6036cff44020e3a8c6e103c135f32a26ed2d896cdf0a7bd97ff4cb82
+  self_write_set:
+  - feature-docs/scenario-id-canonical-form/IMPLEMENTATION.md
+  - feature-docs/scenario-id-canonical-form/THREAT-MODEL.md
+  - feature-docs/scenario-id-canonical-form/VERIFICATION.md
+  - feature-docs/scenario-id-canonical-form/tasks/task0001.md
+  - feature-docs/scenario-id-canonical-form/tasks/task0002.md
+  - feature-docs/scenario-id-canonical-form/tasks/task0003.md
+artifacts:
+- path: feature-docs/scenario-id-canonical-form/IMPLEMENTATION.md
+  sha256: sha256:6af8010dd8a6f592ae8fd69f680b0c97c79c0781b6fa2e6394113129b5a4aafe
+  produced_by: create-plan-run-0001
+- path: feature-docs/scenario-id-canonical-form/VERIFICATION.md
+  sha256: sha256:9f5d570a2fe5258b187bfd0d3528f04aed5e3e39a00dcfbd8ade54bfc45eb421
+  produced_by: create-plan-run-0001
+- path: feature-docs/scenario-id-canonical-form/THREAT-MODEL.md
+  sha256: sha256:9d0ddd0d1c959752358dc8d1b1dcdaf7310897de6231ebb10df0370181fb1d5a
+  produced_by: create-plan-run-0001
+- path: feature-docs/scenario-id-canonical-form/tasks/task0001.md
+  sha256: sha256:9bea1b5368d52e5c39ce8e41d7012cc9fdf44b274af7db1f88eb84314a0bbddd
+  produced_by: create-plan-run-0001
+- path: feature-docs/scenario-id-canonical-form/tasks/task0002.md
+  sha256: sha256:c0999a6f9fe661900d5232b5897e8a4ca33d63ff26e6dd81a73469fa60e6442c
+  produced_by: create-plan-run-0001
+- path: feature-docs/scenario-id-canonical-form/tasks/task0003.md
+  sha256: sha256:0ac6c71a55af2ad186c8e1162a462d51737609c14dfd6acc6b3606439e79a182
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: scenario-id-canonical-form-plan-p0001
+  status: applied
+  base_input_digest: sha256:4090dd32fa1c899196f0ca965e30e946e8d3fc54c18a6704f34b66f951d0f226
+  base_workflow_blob: 4ee900bcfad6ba7b81dcae21afde482daf17c3f7
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

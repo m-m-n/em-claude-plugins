@@ -323,6 +323,18 @@ Scenario IDs follow one rule, which stays outside the template block:
 - These two are the only scenario ID forms.
 - Scenario IDs are compared as literal strings, so `TS13` and `TS-13` are
   distinct IDs.
+- The ID cell is the first cell of a row of a table under the
+  `### Test Scenarios from SPEC.md` heading. The header row (the row directly
+  before the separator row) and the separator row are not ID cells. A cell is
+  judged on its whole content, trimmed of surrounding whitespace.
+- The ID cell of each scenario row holds exactly one scenario ID and nothing
+  else: no failed-item suffix (as in `TS-8-T3`), no letter suffix (as in
+  `TS-1b`), no second ID and no decoration such as backticks or bold.
+- `em-workflow/scripts/validate-worker-output.py` takes scenario IDs only from
+  whole ID cells; prose, bullets and other cells never yield a scenario ID.
+- An implementation-planner result whose VERIFICATION.md has an ID cell whose
+  whole content is not exactly one ID in the TS-n form is rejected by the
+  scenario-ID form check (`scenario-id-form`), and the error names the cell.
 
 ## Report Artifact Names
 

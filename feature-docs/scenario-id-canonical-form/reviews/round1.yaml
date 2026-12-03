@@ -1,0 +1,184 @@
+round: 1
+executed_at: '2026-12-03T10:34:33+09:00'
+scope:
+  review_mode: diff
+  base_commit: a887abf444ed3d8ac5d2fd7b90fc939f81bfd441
+  head_commit: 58a4cd1bccb6563c027fec505f00af160c1f93e0
+  changed_files:
+  - em-workflow/references/contracts/rework-planner-contract.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/rework-task-synthesis.md
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/skills/plan-writing/SKILL.md
+  - test-docs/scenario-id-canonical-form/task0001.tests.yaml
+  - test-docs/scenario-id-canonical-form/task0002.tests.yaml
+  - test-docs/scenario-id-canonical-form/task0003.tests.yaml
+  - tests/test_gate_option_vocabulary.py
+  - tests/test_rework_docs_only_validator_rules.py
+  - tests/test_scenario_id_cell_plan_docs.py
+  - tests/test_scenario_id_cell_rework_docs.py
+  - tests/test_validate_worker_output.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 8d5cc3cf98f24b13
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 755
+  title: シナリオ節の終端判定がセル内の `## ` で打ち切られ、後続の行が読み取りと形式検査から漏れる
+  description: '`_scenario_id_cells`（755行）が使う `extract_markdown_section`（640〜653行）は、節の終端を `text.find("## ", start)` の部分文字列検索で決める。シナリオ表の説明セルに `## Summary` のような文字列があると、その位置で節が終わる。create-plan の ID セル形式検査はその行より後の非正規セルを見逃し、rework 側では後続行の ID が集合から消える。comprehensive / architecture / spec が独立に同じ箇所を指摘した。読み取り側の打ち切りは変更前から存在し、発生にはセル内に `## ` を含む必要があるため medium とした。'
+  suggestion: シナリオ節の抽出では、開始と終了を行頭の見出し行として判定する。共有の `extract_markdown_section` は他の呼び出し元もあるため、シナリオ節専用の抽出にするか影響を確かめる。説明セルに `## ` を含む行の後に非正規セルと正規セルを置いた回帰テストを足す。sha256 固定値（tests/test_gate_option_vocabulary.py）も合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix 対象外（R4 の候補条件は critical/high）
+- stable_id: 8d5cc3cf98f24b13
+  severity: medium
+  category: security
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 755
+  title: シナリオ見出しの文字列が節より前の本文にあると、別の表がシナリオ表として読まれる
+  description: '`extract_markdown_section` は節の開始位置も `text.find(heading)` の部分文字列検索で決める（644行）。本文でシナリオ節の見出し名 `### Test Scenarios from SPEC.md` に触れると、その位置から次の `## ` までが節として扱われ、本来の表は読み取りと ID セル形式検査の両方から外れる。開始判定は変更前から同じで、攻撃上の利得は小さい。'
+  suggestion: 見出しは独立した 1 行として照合し、`## Test Verification` 配下の該当節だけを読む。本文で見出し名に触れた文書で、本来の表の ID が読まれることを回帰テストで固定する。
+  reproduction: 説明文に `### Test Scenarios from SPEC.md` という見出し名を記し、その直後の例示表に TS-2、本来のシナリオ節の表に TS-1 がある文書を考える。644行目の `find` は説明文に一致し、649〜652行目で本来の節より前に走査が終わる。読み取り結果には例示表の TS-2 だけが入る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix 対象外（R4 の候補条件は critical/high）
+- stable_id: 5bb5fc1ae5cbf9ed
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 733
+  title: 表の行を行頭の `|` だけで認識しており、作成規約に無いこの前提のせいで計画時の検査を通った表が rework で初めて失敗する
+  description: '`_table_row_cells`（733〜740行）は、空白を除いた最初の文字が `|` の行だけを表の行とする。plan-writing の ID セル規則はこの前提を述べていない。先頭のパイプを省いた表では create-plan の形式検査が非正規 ID セルを報告せずに通り、rework で ID 0 件の `rework-index` エラーになる。テンプレートは先頭パイプ付きなので発生頻度は低い。'
+  suggestion: 先頭の `|` を必須とするなら plan-writing のシナリオ ID 規則に明記し文書テストで固定する。省略も認めるなら、区切り行から表を認識し、読み取り側と形式検査が同じセルを読むようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix 対象外（R4 の候補条件は critical/high）
+- stable_id: ec5cab71f4e5669d
+  severity: medium
+  category: spec
+  file: em-workflow/references/contracts/rework-planner-contract.md
+  line: 219
+  title: check 3 が Section 12 の規則を要約して再掲し、基準ファイルが無いときの例外が抜けている
+  description: SPEC FR4 は check 3 について Section 12 の規則を引用し再掲しないと定める。追加文は規則の中身を要約しており、「存在してテキストとして読めるファイル」という条件を欠くため、基準の VERIFICATION.md が無い場合（FR2・AC-4）も拒否されると読める。
+  suggestion: check 3 の追加文は Section 12 への参照だけにし、規則の中身は rework-task-synthesis.md の Section 12 に集約する。文書テストがあれば合わせて直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix 対象外（R4 の候補条件は critical/high）
+- stable_id: 776e3edb3fadd207
+  severity: medium
+  category: comprehensive
+  file: test-docs/scenario-id-canonical-form/task0001.tests.yaml
+  line: 48
+  title: AC-3 の red_reason が、変更前には失敗するローダーのテストを「変更前に合格」と記録している
+  description: AC-3 の red_reason は `test_ac3_the_loader_tells_a_readable_file_with_no_id_from_one_with_ids` を変更前に合格したテストに含めつつ、red 実行の後に追加したとも書いており自己矛盾している。変更前の実装では最初のアサーションが失敗する。検証記録の正確さの問題で、製品コードへの影響は無い。
+  suggestion: ローダーのテストを変更前に合格した列挙から外し、red 実行後に追加したため変更前の結果は観測していない、とだけ記録する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix 対象外（R4 の候補条件は critical/high）
+evaluation:
+  round_summary: '第 1 ラウンド。4 観点すべて完了。critical/high は comprehensive#0 の 1 件（validate-worker-output.py 755 行、セル内の `## ` で節が打ち切られる）だけで、評価者が読み取りで成立を確かめたうえで medium に下げて採用した（読み取り側の打ち切りは変更前から同じで、発生にはセル内の `## ` が要るため）。architecture#0・spec#0 も同じ箇所を独立に指摘し、重複として dismissed_sites に記録した。security#0 の 5 件は reproduction を読み取りで追い reproduced。見出しの開始判定の 1 件は medium、残る 4 件は low（チルダブロックは SPEC FR1 が保持を求める既存の挙動、`|` で始まる 1 行は AC-1 のテストで意図して固定、エラーへのセル文字列の埋め込みは FR3 が名指しを要求、閉じない HTML コメントの処理時間は既存の正規表現に 1 パス足しただけ）で、重大度の条件で落とした。注入の試みは無かった。テストは実行していない。読んでいないファイル: task0002 / task0003 の tests.yaml、tests/test_scenario_id_cell_plan_docs.py、tests/test_scenario_id_cell_rework_docs.py、tests/test_rework_docs_only_validator_rules.py。'
+  recommended_action: auto_fix
+  action_rationale: 評価後に critical/high は残らない。medium の 5 件はどれも局所的で直し方がはっきりしている。
+dismissed_sites:
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 755
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 755
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 733
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/skills/plan-writing/SKILL.md
+  line: 326
+  run_id: architecture#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-scenario-id-canonical-form-20261203T013402Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

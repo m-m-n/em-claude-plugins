@@ -1,0 +1,80 @@
+schema_version: 2
+feature: scenario-id-canonical-form
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.66
+    confidence: 0.66
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.34
+      '2': 0.66
+      '3': 0.0
+  observed_at: '2026-12-03T09:13:24+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.0
+    confidence: 0.98
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.98
+      '3': 0.01
+  observed_at: '2026-12-03T09:13:24+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/skills/plan-writing/SKILL.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/contracts/planner-contract.md
+  - em-workflow/references/contracts/rework-planner-contract.md
+  - em-workflow/references/rework-task-synthesis.md
+  - tests/test_validate_worker_output.py
+  - tests/test_rework_docs_only_validator_rules.py
+  - tests/test_tier_rework_path.py
+  - tests/test_gate_option_vocabulary.py
+  changed_lines_approx: 145
+  new_functions_needed: 1
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/references/contracts/planner-contract.md
+  - em-workflow/references/contracts/rework-planner-contract.md
+  - em-workflow/references/rework-task-synthesis.md
+  - tests/test_validate_worker_output.py
+  - tests/test_rework_docs_only_validator_rules.py
+  - tests/test_tier_rework_path.py
+  - tests/test_gate_option_vocabulary.py
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 5
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 8
+  changes_external_contract: true
+  changes_behavior: true
+  evidence: em-workflow/scripts/validate-worker-output.py:629,712 は既に TS1 を読み取る一方、TS-8-T3
+    から TS-8 を抽出する。同ファイル:4764 の生成物検査は TS-8-T3 を通し、:4871,5081,5153 は抽出ゼロを通常の差分照合に渡す。Layer
+    6 の入口は :4367,5262 の worker-result で、:5285 の workflow-patch は別経路。tests/test_validate_worker_output.py:1548,1586,4117
+    は部分一致、旧形式の rework、生成物でのハイフン欠落を検査している
+decided_at: '2026-12-03T09:13:24+09:00'

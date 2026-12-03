@@ -694,22 +694,94 @@ def implementation_md_has_shared_components(markdown_text):
     return "## Shared Components" in text
 
 
+# ---------------------------------------------------------------------------
+# ID cell rule (scenario-id-canonical-form/task0001, IMPLEMENTATION.md Shared
+# Components C1). A scenario ID comes only from an ID cell of the scenario
+# section: the first cell of a table row that is neither a header row (the
+# table row on the line directly before a separator row) nor a separator row
+# (every cell is hyphens with an optional colon at either end). Prose,
+# bullets and the other cells of a row never yield an ID. The reader below
+# gives the trimmed content of each ID cell; the matchers decide whether one
+# content is a whole ID. `_TS_ID_RE` is the grammar of an ID and is not
+# changed; a content is an ID only when it matches in full.
+# ---------------------------------------------------------------------------
+
+_SCENARIO_SECTION_HEADING = "### Test Scenarios from SPEC.md"
+_SEPARATOR_CELL_RE = re.compile(r":?-+:?")
+_CANONICAL_TS_ID_RE = re.compile(r"TS-\d+")
+
+
+def _is_valid_scenario_id_cell(content):
+    """True when the whole of `content` is exactly one scenario ID in either
+    accepted form -- TS-<n> (hyphenated) or TS<n> (hyphen-less) -- with
+    nothing before or after it. Backticks, bold markers and any other
+    decoration make the content invalid. Never raises."""
+    return _TS_ID_RE.fullmatch(content) is not None
+
+
+def _is_canonical_scenario_id_cell(content):
+    """True when the whole of `content` is exactly one ID in the TS-<n> form,
+    the only form a planner writes. Never raises."""
+    return _CANONICAL_TS_ID_RE.fullmatch(content) is not None
+
+
+def _table_row_cells(line):
+    """The cells of one table row, or None when `line` is not a table row (its
+    first character other than spaces and tabs is not a pipe). The cells are
+    the pieces between the pipes after the leading one; the piece after a
+    closing pipe is not a cell. Cell texts are not trimmed. Never raises."""
+    body = line.lstrip(" \t")
+    if not body.startswith("|"):
+        return None
+    inner = body[1:]
+    cells = inner.split("|")
+    if inner.rstrip().endswith("|"):
+        cells.pop()
+    return cells
+
+
+def _is_separator_row(cells):
+    """True when every cell of a table row, trimmed, is non-empty and made of
+    hyphens with an optional colon at either end."""
+    return all(_SEPARATOR_CELL_RE.fullmatch(cell.strip()) for cell in cells)
+
+
+def _scenario_id_cells(text):
+    """The trimmed content of every ID cell of the scenario section of `text`
+    (### Test Scenarios from SPEC.md, up to the next `## ` or `### `
+    heading or the end of the text), in document order. `text` is already
+    stripped of the text the caller excludes. Header rows and separator rows
+    are never given. Returns a list and never raises, for any string."""
+    section = extract_markdown_section(text, _SCENARIO_SECTION_HEADING, ("## ", "### "))
+    if section is None:
+        return []
+    # The first piece is the rest of the heading line, never a table row.
+    rows = [_table_row_cells(line) for line in section.split("\n")[1:]]
+    cells = []
+    for index, row in enumerate(rows):
+        if row is None or _is_separator_row(row):
+            continue
+        following = rows[index + 1] if index + 1 < len(rows) else None
+        if following is not None and _is_separator_row(following):
+            continue  # a header row
+        cells.append(row[0].strip())
+    return cells
+
+
 def extract_verification_scenario_ids(markdown_text):
     """### Test Scenarios from SPEC.md under ## Test Verification ->
-    scenario IDs in either accepted form: TS-<n> (hyphenated) or TS<n>
-    (hyphen-less). IDs are literal strings; the two forms are not
-    normalized into one another, so TS13 and TS-13 are distinct IDs."""
+    the scenario IDs of its ID cells (the first cell of each table row that
+    is neither a header row nor a separator row; see `_scenario_id_cells`),
+    after the fenced code blocks and HTML comments that `_strip_noise`
+    removes. A cell is an ID only when its whole content, trimmed of
+    surrounding whitespace, is exactly one ID in either accepted form: TS-<n>
+    (hyphenated) or TS<n> (hyphen-less). Prose, bullets, the other cells of a
+    row, and cell contents that merely hold an ID (`TS-8-T3`, `TS-1b`, a
+    backtick-wrapped or bold ID) yield nothing. IDs are literal strings; the
+    two forms are not normalized into one another, so TS13 and TS-13 are
+    distinct IDs."""
     text = _strip_noise(markdown_text)
-    section = extract_markdown_section(
-        text, "### Test Scenarios from SPEC.md", ("## ", "### ")
-    )
-    if section is None:
-        # Section may run to end of file / no further heading.
-        idx = text.find("### Test Scenarios from SPEC.md")
-        if idx == -1:
-            return set()
-        section = text[idx:]
-    return set(_TS_ID_RE.findall(section))
+    return {cell for cell in _scenario_id_cells(text) if _is_valid_scenario_id_cell(cell)}
 
 
 # ---------------------------------------------------------------------------
@@ -4574,14 +4646,21 @@ def _validate_task_plans_against_patch(workflow_patch, feature_dir, workflow=Non
 # hyphen-less (TSn) IDs it finds in those two kinds of document. It runs only
 # for a `completed` implementation-planner result with a feature directory
 # (IMPLEMENTATION.md D1) and reads nothing but VERIFICATION.md and the task
-# plans the patch names. The read side -- `_TS_ID_RE`,
-# `extract_verification_scenario_ids`, `_strip_noise` -- is not touched: both
-# forms stay readable (FR4).
+# plans the patch names. The read side's grammar `_TS_ID_RE` and
+# `_strip_noise` are not touched: both forms stay readable (FR4).
 #
 # scenario-id-fence-scope/task0001: the check leaves out line-start fenced
 # blocks (backtick or tilde) and HTML comments, not what `_strip_noise` removes.
 # So an ID in a tilde block is read but not reported, and an ID between inline
 # triple backticks is reported but not read (SPEC A7).
+#
+# scenario-id-canonical-form/task0001 (FR3, Shared Components C3): the check
+# also reports, for the VERIFICATION.md target only, the ID cells (the first
+# cell of each row of the scenario table, see `_scenario_id_cells`) whose
+# trimmed content is not exactly the TS-n form. It keeps the exclusion above
+# (line-start fenced blocks, then HTML comments) and the skip rules of the
+# target; the hyphen-less report beside it is unchanged, so a hyphen-less ID
+# cell gets both errors.
 # ---------------------------------------------------------------------------
 
 SCENARIO_ID_FORM_ERROR_CODE = "scenario-id-form"
@@ -4669,6 +4748,19 @@ def find_hyphenless_scenario_ids(text):
     return found
 
 
+def find_non_canonical_scenario_id_cells(text):
+    """The ID cells of the scenario section of `text` whose trimmed content is
+    not exactly one ID in the TS-n form (Shared Components C3): the literal
+    trimmed strings, as a set (an empty cell gives the empty string). The
+    text that is scanned is what remains of `text` after the line-start
+    fenced blocks (see `_drop_fenced_blocks`) and then the HTML comments are
+    removed, the same range as `find_hyphenless_scenario_ids`. Header rows and
+    separator rows are never reported. Pure: no file access, and no exception
+    for any string."""
+    stripped = _HTML_COMMENT_RE.sub("", _drop_fenced_blocks(text))
+    return {cell for cell in _scenario_id_cells(stripped) if not _is_canonical_scenario_id_cell(cell)}
+
+
 def _read_document_for_scenario_scan(path):
     """Reads `path` as UTF-8 text for the scenario-ID scan and never raises.
     Returns (text, None), or (None, reason) with reason one of the `_SCAN_*`
@@ -4729,6 +4821,17 @@ def _hyphenless_ids_message(subject, ids):
     )
 
 
+def _non_canonical_id_cells_message(subject, cells):
+    """Names each cell's literal trimmed string once, sorted, in single
+    quotes so that an empty cell shows as two quotes."""
+    quoted = ", ".join("'" + cell + "'" for cell in sorted(cells))
+    return (
+        f"{subject} has scenario ID cells that are not in the TS-n form: {quoted} "
+        "(the first cell of each scenario row holds one scenario ID, TS, a hyphen and the number, "
+        "and nothing else)"
+    )
+
+
 def _validate_scenario_id_form(workflow_patch, feature_dir, workflow=None):
     """The scenario-ID form check for one `completed` implementation-planner
     result (Shared Components, "Scenario-ID form check contract"). Returns a
@@ -4749,6 +4852,13 @@ def _validate_scenario_id_form(workflow_patch, feature_dir, workflow=None):
     validated without a workflow (`workflow` None, the two-argument call)
     scan it.
 
+    The VERIFICATION.md target reports two things, each as its own error: the
+    hyphen-less IDs found anywhere in the scanned text
+    (`find_hyphenless_scenario_ids`), and the ID cells of the scenario table
+    whose trimmed content is not exactly the TS-n form
+    (`find_non_canonical_scenario_id_cells`, Shared Components C3), each cell
+    string named once in sorted order. A hyphen-less ID cell gets both.
+
     Target (b): the plan of every `tasks_patch.entries` item whose final path
     segment is not `TASK.md`. A plan is read only when it passes the checks
     `_validate_task_plans_against_patch` applies to the same value (safe
@@ -4766,6 +4876,14 @@ def _validate_scenario_id_form(workflow_patch, feature_dir, workflow=None):
         if found:
             errors.append(
                 err(SCENARIO_ID_FORM_ERROR_CODE, _hyphenless_ids_message(VERIFICATION_DOCUMENT_FILE_NAME, found))
+            )
+        cells = find_non_canonical_scenario_id_cells(text)
+        if cells:
+            errors.append(
+                err(
+                    SCENARIO_ID_FORM_ERROR_CODE,
+                    _non_canonical_id_cells_message(VERIFICATION_DOCUMENT_FILE_NAME, cells),
+                )
             )
     elif reason != _SCAN_ABSENT:
         errors.append(
@@ -4842,9 +4960,14 @@ def _load_scenario_ids(path):
     """rework-docs-only-medium-fixes/task0001: the scenario-ID set a
     VERIFICATION.md defines, as `(state, value)`.
 
-    - `("ok", ids)`: the file was read as text; `ids` come from
-      `extract_verification_scenario_ids` (the one derivation every
-      cross-artifact check shares).
+    - `("ok", ids)`: the file was read as text and yields at least one ID;
+      `ids` come from `extract_verification_scenario_ids` (the one derivation
+      every cross-artifact check shares).
+    - `("no-id", None)`: the file was read as text and yields no ID under the
+      ID cell rule (scenario-id-canonical-form, Shared Components C2). It is
+      told apart from `ok` so that a judgement never takes it for a set; an
+      empty set built from such a file would make every post-change ID look
+      new.
     - `("absent", None)`: the path has no directory entry (not found, or a
       parent component is not a directory).
     - `("unreadable", reason)`: the path exists but cannot be read as text.
@@ -4868,7 +4991,10 @@ def _load_scenario_ids(path):
         return "absent", None
     if reason is not None:
         return "unreadable", _scenario_scan_reason_text(reason)
-    return "ok", extract_verification_scenario_ids(text)
+    ids = extract_verification_scenario_ids(text)
+    if not ids:
+        return "no-id", None
+    return "ok", ids
 
 
 class _VerificationDiff:
@@ -4881,9 +5007,14 @@ class _VerificationDiff:
     `{baseline-dir}/VERIFICATION.md`, empty when the file is absent. `missing`
     names what keeps the diff unavailable. A VERIFICATION.md that exists but
     cannot be read as text is recorded in `unreadable` (label -> (path,
-    reason)); its set stays None. `need_*` records that a judgement used a
-    set, so `unreadable_errors` reports one `rework-index` error per
-    unreadable file that was actually needed -- never one per covered ID."""
+    reason)); its set stays None. One that is read as text but yields no ID
+    is recorded in `no_id` (label -> path); its set stays None as well
+    (scenario-id-canonical-form, Shared Components C2). An absent baseline
+    file is the one empty set (`baseline` is `set()`). `need_*` records that
+    a judgement used a set, so `unreadable_errors` and `no_id_errors` report
+    one `rework-index` error per such file that was actually needed -- never
+    one per covered ID -- and a judgement that finds its set unusable accepts
+    nothing on it and gives no per-ID error."""
 
     def __init__(self, feature_dir, baseline_dir):
         self.post = None
@@ -4891,6 +5022,7 @@ class _VerificationDiff:
         self.available = False
         self.missing = []
         self.unreadable = {}
+        self.no_id = {}
         self._needed = set()
         if feature_dir is None:
             self.missing.append("--feature-dir")
@@ -4904,6 +5036,8 @@ class _VerificationDiff:
                 self.missing.append("feature-dir's VERIFICATION.md")
             elif post_state == "ok":
                 self.post = post_value
+            elif post_state == "no-id":
+                self.no_id["post"] = post_path
             else:
                 self.unreadable["post"] = (post_path, post_value)
         if feature_dir is None or baseline_dir is None or post_state == "absent":
@@ -4915,21 +5049,23 @@ class _VerificationDiff:
             self.baseline = baseline_value
         elif baseline_state == "absent":
             self.baseline = set()
+        elif baseline_state == "no-id":
+            self.no_id["baseline"] = baseline_path
         else:
             self.unreadable["baseline"] = (baseline_path, baseline_value)
 
     @property
     def usable(self):
         """The diff is available and both sets could be built."""
-        return self.available and not self.unreadable
+        return self.available and not self.unreadable and not self.no_id
 
     def need_post(self):
         self._needed.add("post")
-        return "post" not in self.unreadable
+        return "post" not in self.unreadable and "post" not in self.no_id
 
     def need_both(self):
         self._needed.update(("post", "baseline"))
-        return not self.unreadable
+        return not self.unreadable and not self.no_id
 
     def unreadable_errors(self):
         errors = []
@@ -4942,6 +5078,24 @@ class _VerificationDiff:
                         f"{path} {'(post-change)' if label == 'post' else '(baseline)'} "
                         f"cannot be read as text ({reason}); no covered_by_existing or "
                         "new_scenarios ID is accepted on the strength of it",
+                    )
+                )
+        return errors
+
+    def no_id_errors(self):
+        """Shared Components C2: one `rework-index` error per needed file that
+        was read as text and yields no ID. It names the file, says whether it
+        is the post-change or the baseline document, and states the ID form."""
+        errors = []
+        for label in ("post", "baseline"):
+            if label in self.no_id and label in self._needed:
+                errors.append(
+                    err(
+                        "rework-index",
+                        f"{self.no_id[label]} {'(post-change)' if label == 'post' else '(baseline)'} "
+                        "is readable but none of the ID cells of its scenario table holds a scenario "
+                        "ID in a valid form (TS-n; the TSn form in an existing document); "
+                        "no covered_by_existing or new_scenarios ID is accepted on the strength of it",
                     )
                 )
         return errors
@@ -4961,8 +5115,10 @@ class _RenameAwareCoverage:
     4. anything else -> rejected with the no-declaration message.
 
     Every rejection is a `rework-index` error. `judge` returns the errors for
-    the ID; an ID whose judgement needs a set that cannot be read gets none,
-    because the one error of `_VerificationDiff.unreadable_errors` covers it."""
+    the ID; an ID whose judgement needs a set that cannot be read, or that
+    yields no ID, gets none, because the one error of
+    `_VerificationDiff.unreadable_errors` or `_VerificationDiff.no_id_errors`
+    covers it."""
 
     def __init__(self, declared_pairs, verification_index, diff):
         self.verification_index = verification_index
@@ -5078,6 +5234,15 @@ def _validate_rework_index(rework_index, workflow_patch, envelope, feature_dir, 
     # `_VerificationDiff`, the one reader the rename-aware coverage rule
     # shares, so the two checks agree and a VERIFICATION.md that cannot be
     # read as text is an error rather than an exception.
+    #
+    # scenario-id-canonical-form/task0001 (FR2, Shared Components C2): a
+    # VERIFICATION.md that is read as text but yields no ID is not an empty
+    # set either. Against an empty baseline every post-change ID would look
+    # new, and an empty post-change set would turn every declared ID into
+    # "is not a new VERIFICATION.md scenario". `_VerificationDiff` records
+    # such a file in `no_id`; every judgement that needs its set takes it as
+    # unusable (like an unreadable one), and one error per needed file is
+    # reported after the loop. An absent baseline stays the empty set.
     new_ids_in_doc = diff.post - diff.baseline if diff.usable else None
     verification_doc_absent = feature_dir is not None and baseline_dir is not None and not diff.available
 
@@ -5154,6 +5319,7 @@ def _validate_rework_index(rework_index, workflow_patch, envelope, feature_dir, 
         if new_sc and not set(new_sc).issubset(tests_append_all):
             errors.append(err("rework-index", f"{task_id}: new_scenarios must also appear in requirements_patch tests_append"))
     errors.extend(diff.unreadable_errors())
+    errors.extend(diff.no_id_errors())
     return errors
 
 
