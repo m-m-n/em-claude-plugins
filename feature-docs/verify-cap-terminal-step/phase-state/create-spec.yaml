@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 3b498630ac7164a94130122c6c1d8f7d859089f0
 last_input_digest: sha256:bfc1b13bee6728375f6ba2403d72d2677382016c7488fad86bc6ba6ca011b2f4
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -22,9 +22,18 @@ worker_runs:
   input_digest: sha256:e09e05899a209d33348ee6caa29bf24d1c7c717811f0676435bb3729ffdbd4ef
   output_digest: sha256:14df8be5e0caf708d6ee642264d8dfd3d5c3cc768f2f37f38bbf109c7adb960c
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:bfc1b13bee6728375f6ba2403d72d2677382016c7488fad86bc6ba6ca011b2f4
-artifacts: []
+  self_write_set:
+  - feature-docs/verify-cap-terminal-step/REQUIREMENTS.md
+  - feature-docs/verify-cap-terminal-step/SPEC.md
+artifacts:
+- path: feature-docs/verify-cap-terminal-step/REQUIREMENTS.md
+  sha256: sha256:8aa98325b3e1b981dfc2e845289792d823fa99ee536350500b10921c71db7984
+  produced_by: create-spec-run-0002
+- path: feature-docs/verify-cap-terminal-step/SPEC.md
+  sha256: sha256:0711c6edb3f3e6338dee6e73e6eafea78dc6020b798c1b5f7f2fe04f1979426e
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
