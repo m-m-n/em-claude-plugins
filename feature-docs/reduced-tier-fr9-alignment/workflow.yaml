@@ -99,7 +99,7 @@ workflow:
       TestAttributionMatcherCanFail remains and no test file or test case
       was added. No requirement is excluded. Verified commit 7b10b73e7.
   - id: retrospect
-    status: pending
+    status: in_progress
 
 tasks:
   task0001:
