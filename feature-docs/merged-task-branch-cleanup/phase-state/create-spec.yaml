@@ -1,7 +1,7 @@
 schema_version: 1
 feature: merged-task-branch-cleanup
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: d65b3db02660e33282e646bcf0e5219a652f4ca9
 last_input_digest: sha256:29e1a04835b2142bc6756cef0cc68d627a84ed357557b51e0f5f67dd433723a6
