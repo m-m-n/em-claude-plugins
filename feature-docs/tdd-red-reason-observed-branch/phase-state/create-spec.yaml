@@ -1,0 +1,38 @@
+schema_version: 1
+feature: tdd-red-reason-observed-branch
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: ee482cdff8d34bfc1a862f65753963f67c81a4e0
+last_input_digest: sha256:a4ab6a6871070226fdb33279985680a1dd48289362bb3e2ab8e6b4b53812eaa5
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-04T08:21:36+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: tdd-red-reason-observed-branch'
+    resolution_note: batch-policies.yaml create-spec.feature-identity
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:a4ab6a6871070226fdb33279985680a1dd48289362bb3e2ab8e6b4b53812eaa5
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementer.md: sha256:e3130b98a56199fb376a9bd2bd991b4c19d2d1586d5824862d58b8be2b61b8fe
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/skills/tdd-testing/SKILL.md: sha256:5d537e4e77b4b532c870829bbc7a2e15d3555f2c1044cb1d1224abfe81bbc7d9
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_existing_test_search_discipline.py: sha256:ff93fb25ccc8a6811254c9f38314bd1c6fc09d9f62bc4a3e4213ccbb4284d836
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
