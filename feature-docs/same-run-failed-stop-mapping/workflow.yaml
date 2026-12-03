@@ -2,63 +2,37 @@ schema_version: 1
 feature: same-run-failed-stop-mapping
 created: '2026-12-03'
 base_branch: main
-goal: '# em-workflow: 終端行契約で同じ走行の通常の failed / needs_update が stop-condition-3 から外れ
-  unmapped_stop に落ちる
-
+goal: |
+  # em-workflow: 終端行契約で同じ走行の通常の failed / needs_update が stop-condition-3 から外れ unmapped_stop に落ちる
 
   ## 現象 (必須)
 
-
-  `em-workflow/references/batch-terminal-line.md` の優先規則で、`stop-condition-3` 行の意味が「現在の走行のどの経路も作っていない
-  `failed` / `needs_update`」に限定された。このため、同じ走行の review が `failed` になり次の Step B 評価で止まる場合や、cap
-  未到達の verify `failed` で止まる場合に、専用行も `stop-condition-3` も当てはまらず、Fallback rule で `unmapped_stop`
-  になる。`step_needs_intervention` の Meaning 欄（「ある step が failed を報告した」）とも矛盾する。
-
+  `em-workflow/references/batch-terminal-line.md` の優先規則で、`stop-condition-3` 行の意味が「現在の走行のどの経路も作っていない `failed` / `needs_update`」に限定された。このため、同じ走行の review が `failed` になり次の Step B 評価で止まる場合や、cap 未到達の verify `failed` で止まる場合に、専用行も `stop-condition-3` も当てはまらず、Fallback rule で `unmapped_stop` になる。`step_needs_intervention` の Meaning 欄（「ある step が failed を報告した」）とも矛盾する。
 
   実装は stop-reason-coverage の SPEC FR8 の文言どおりで、ずれは SPEC の文言側にある。
 
-
   ## 再現手順 (必須)
 
-
   1. `batch-terminal-line.md` の優先規則の段（`no route of the current run produced` を含む文）を読む
-
-  2. `skills/develop/SKILL.md` の「停止条件 3 との優先関係」と「batch: verify の cap 到達に対する停止条件の例外」の非適用の段（review
-  の失敗・cap 未到達の verify 失敗は停止条件 3 で止まる）と照らす
-
+  2. `skills/develop/SKILL.md` の「停止条件 3 との優先関係」と「batch: verify の cap 到達に対する停止条件の例外」の非適用の段（review の失敗・cap 未到達の verify 失敗は停止条件 3 で止まる）と照らす
   3. 同じ走行の review `failed` による停止がどの行にも結び付かないことを確認する
-
 
   ## 期待する挙動 (必須)
 
-
-  同じ走行が step 自身の通常の失敗として書いた `failed` / `needs_update`（専用行のある停止経路を通らないもの）による停止は `step_needs_intervention`
-  に結び付く。
-
+  同じ走行が step 自身の通常の失敗として書いた `failed` / `needs_update`（専用行のある停止経路を通らないもの）による停止は `step_needs_intervention` に結び付く。
 
   ## 完了の定義 (必須)
 
-
   - [ ] 再現手順で現象が起きない
-
-  - [ ] 再発を検出するテストがある（同じ走行の review `failed` と、前の走行から残った `failed` の両方を `tests/test_batch_stop_contract.py`
-  で照合）
-
+  - [ ] 再発を検出するテストがある（同じ走行の review `failed` と、前の走行から残った `failed` の両方を `tests/test_batch_stop_contract.py` で照合）
 
   ## 該当箇所 (任意)
 
-
-  `em-workflow/references/batch-terminal-line.md:215` 付近（優先規則の `stop-condition-3`
-  限定文）
-
+  `em-workflow/references/batch-terminal-line.md:215` 付近（優先規則の `stop-condition-3` 限定文）
 
   ## 実害・発生条件 (任意)
 
-
-  loop-develop 側がまだ `unmapped_stop` を受理しないため、よくある停止の結果が拒否されるおそれがある。em-workflow の review
-  round 1（feature stop-reason-coverage、stable_id `9d15f5e2209bf367`、medium）で検出。
-
-  '
+  loop-develop 側がまだ `unmapped_stop` を受理しないため、よくある停止の結果が拒否されるおそれがある。em-workflow の review round 1（feature stop-reason-coverage、stable_id `9d15f5e2209bf367`、medium）で検出。
 parent_branch: em-workflow/same-run-failed-stop-mapping/integration
 tier: reduced
 tier_decision:
