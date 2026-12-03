@@ -1,0 +1,162 @@
+task_id: task0005
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_journal_append_failed.TestSetAsideFailedAppends.test_appends_over_a_last_failed_event_with_another_reason
+      - tests.test_journal_append_failed.TestSetAsideFailedAppends.test_appends_over_a_last_failed_event_with_the_same_reason
+      - tests.test_journal_append_failed.TestSetAsideFailedAppends.test_appends_over_a_task_with_no_journal_event
+      - tests.test_journal_append_failed.TestSetAsideFailedAppends.test_appends_over_an_empty_journal
+      - tests.test_journal_append_failed.TestSetAsideFailedAppends.test_the_decision_reads_the_tasks_own_last_event_not_a_neighbours
+      - tests.test_journal_append_failed.TestSetAsideFailedLaunchAtUsageError.test_rejected_before_the_journal_is_opened
+      - tests.test_journal_append_failed.TestSetAsideFailedLaunchAtUsageError.test_rejected_over_a_task_that_would_otherwise_append
+      - tests.test_journal_append_failed.TestSetAsideFailedNoopOverOtherLastEvents.test_noop_over_a_failed_event_followed_by_a_new_launch
+      - tests.test_journal_append_failed.TestSetAsideFailedNoopOverOtherLastEvents.test_noop_over_an_unrecognized_event_name
+      - tests.test_journal_append_failed.TestSetAsideFailedNoopOverOtherLastEvents.test_noop_over_launched
+      - tests.test_journal_append_failed.TestSetAsideFailedNoopOverOtherLastEvents.test_noop_over_merged
+      - tests.test_journal_append_failed.TestSetAsideFailedReasonSetAndPreconditions.test_help_output_names_the_fourth_reason
+      - tests.test_journal_append_failed.TestSetAsideFailedReasonSetAndPreconditions.test_module_docstring_names_the_reason_with_its_precondition
+      - tests.test_journal_append_failed.TestSetAsideFailedReasonSetAndPreconditions.test_the_closed_set_has_exactly_four_members
+      - tests.test_journal_append_failed.TestSetAsideFailedReasonSetAndPreconditions.test_valid_reason_accepts_the_fourth_member_and_still_rejects_near_misses
+    red_confirmed: true
+    red_reason: >-
+      Observed against the base journal-append-failed.py (a copy at the base
+      revision whose closed reason set has three members), with the new test
+      classes run unchanged: 15 of the 20 new tests failed, among them every
+      append case, every no-op case, both --launch-at cases (no diagnostic naming
+      --launch-at) and the reason-set, help-output and docstring cases, each with
+      the rejection "--reason must be one of ['merge-unverified', 'orphaned',
+      'stale-launched'], got 'set-aside-failed'" or the missing wording. The other
+      5 new tests (the unknown-reason, missing-journal and symbolic-link cases and
+      the existing-reasons-unchanged guards) pass at base by design: they pin
+      behaviour the task must not change. The existing tests of the module pass
+      unchanged.
+  AC-2:
+    tests:
+      - tests.test_set_aside_failure_queue_state.TestLaunchGuardAdmitsTheRetryAfterTheRecord.test_admits_the_launch_of_the_task_after_the_record
+      - tests.test_set_aside_failure_queue_state.TestStopGuardReadsTheRecordAsFailed.test_does_not_block_when_the_task_status_reads_failed
+      - tests.test_set_aside_failure_queue_state.TestStopGuardReadsTheRecordAsFailed.test_does_not_block_when_the_task_status_reads_pending_without_a_route_back_record
+      - tests.test_set_aside_failure_queue_state.TestStopGuardReadsTheRecordAsFailed.test_record_is_the_only_event_of_the_target_task
+      - tests.test_set_aside_failure_queue_state.TestTheRecordIsNotWrittenOverALaunchedTask.test_no_record_over_a_launched_task_keeps_it_in_flight_for_the_guard
+    red_confirmed: true
+    red_reason: >-
+      Observed with the module run against the base helper (the two hooks are the
+      repository copies and are not changed by this task): 4 failures and 1 error,
+      namely the cases that write the record through the helper (the helper exits
+      2 with the reason-set rejection, so the record is never written; the launch-
+      after-record case and the no-record-over-launched case cannot parse the
+      helper's stdout). The other 5 tests pass at base by design: the hand-written
+      record line, the non-vacuity cases (T without a journal event blocks; an in-
+      flight or merged task is denied), which prove the hooks' existing behaviour.
+  AC-3:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3LaunchStateWriteSet.test_set_aside_failed_part_and_its_neighbours_are_stated_and_proved
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3LaunchStateWriteSet.test_the_old_two_part_wording_is_gone
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3LaunchStateWriteSet.test_the_other_parts_are_not_given_the_set_aside_failed_fields
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3LaunchStateWriteSet.test_the_part_is_one_bullet_next_to_the_other_two
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3LaunchStateWriteSet.test_the_record_is_written_before_the_journal_is_re_read
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_record_statements_are_stated_and_proved
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_record_statements_come_in_the_stated_order
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_record_statements_forged_order_is_flagged
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_the_helper_and_its_reason_are_each_one_code_span
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_the_helper_is_named_by_the_plugin_root_path_not_a_cwd_relative_one
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_the_paragraph_never_passes_a_launch_identity
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_the_paragraph_no_longer_routes_the_retry_through_step_a6
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_the_sentence_that_made_step_a6_the_only_way_back_is_absent
+    red_confirmed: true
+    red_reason: >-
+      Observed with the new document tests run unchanged against verbatim base
+      copies of implement-phase.md, workflow-schema.md and README.md: 13 of the 20
+      tests of TestTask0005AC3SetAsideFailureRecord and
+      TestTask0005AC3LaunchStateWriteSet failed (missing helper invocation with
+      --reason set-aside-failed, missing set-aside-failed part, old two-part
+      wording still present, the Step A.6 only-way-back sentence still present).
+      The other 6 tests of the two classes pass at base by design (retained
+      anchors, retained statements, base excerpt guards).
+  AC-4:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_retry_statements_are_stated_and_proved
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_step_i2c_still_contains_neither_rework_nor_append
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_existing_retry_and_batch_text_is_unchanged
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_paragraph_adds_no_forced_form_and_no_git_command
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_paragraph_leaves_the_failed_kind_rule_to_the_abort_rule
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_paragraph_never_names_the_same_worktree_reuse_as_the_retry
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_resume_guard_bullet_and_the_a6_paragraph_are_byte_identical
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_resume_guard_still_holds_exactly_two_top_level_bullets
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_retry_paragraph_is_set_off_by_single_blank_lines
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_retry_paragraph_sits_in_step_i2c_between_its_two_neighbours
+    red_confirmed: true
+    red_reason: >-
+      Observed with the new document tests run against the base implement-
+      phase.md: setUpClass of TestTask0005AC4RetryIsTheCleanReattempt errored
+      because the base Step I.2.c has no "Retry of a set-aside failure" paragraph,
+      so none of its 10 tests could run. Of those, the byte-identity, unchanged-
+      text and retained-statement tests would pass once the paragraph can be
+      located; they are the guard that the Resume guard Retry bullet and the Step
+      A.6 paragraph stay byte-identical.
+  AC-5:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_helper_docstring_names_the_reason_and_its_caller
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_journal_bullet_names_the_reason_and_its_caller
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_no_document_adds_a_writer
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_readme_sentence_names_the_third_case
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_stale_launched_caveat_names_the_reason_in_the_one_exception
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_workflow_schema_names_the_reason_in_the_journal_writer_paragraph
+      - tests.test_journal_append_failed.TestSetAsideFailedReasonSetAndPreconditions.test_module_docstring_names_the_reason_with_its_precondition
+    red_confirmed: true
+    red_reason: >-
+      Observed against the base documents and the base helper: 7 tests failed (the
+      Journal bullet, the Stale-launched caveat sentence, the workflow-schema.md
+      journal writer paragraph, the README count sentence, the no-added-writer
+      statement and the helper docstring all lack the set-aside-failed wording at
+      base). The other tests of the class pass at base by design: they pin the
+      retained single-exception wording.
+  AC-6:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC6RetainedAndProved.test_the_command_matcher_still_flags_an_extra_git_command_in_the_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC6RetainedAndProved.test_the_forced_form_matcher_still_flags_a_forged_forced_command
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC6RetainedAndProved.test_the_paragraph_keeps_its_message_is_data_and_nothing_forced_statements
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC6RetainedAndProved.test_the_paragraph_still_names_no_forced_or_alternative_command
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC6RetainedAndProved.test_the_retained_statements_are_in_the_base_excerpt_too
+    red_confirmed: false
+    red_reason: >-
+      No executable red exists: the criterion states properties that already hold
+      at base (git's message stays data, no named command is run, no forced or
+      alternative command is run), and the tests of
+      TestTask0005AC6RetainedAndProved pass against the base documents. They are
+      the guard that the edited paragraph keeps them; their negative proofs run
+      the matchers against a forged forced command and a forged extra git command.
+      The negative proof of each new-wording matcher against the verbatim base
+      excerpt is in the AC-3, AC-4 and AC-5 tests above (they fail against the
+      base excerpt, pass against the new text) and each excerpt has a non-vacuity
+      guard in TestTask0005BaseExcerptGuards.
+  AC-7:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC7DocumentHygiene.test_hygiene_matcher_flags_a_forged_path_and_url_in_each_document
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC7DocumentHygiene.test_no_changed_document_holds_a_home_path_or_a_notion_url
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_every_excerpt_holds_no_set_aside_failed_record_wording
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_journal_bullet_and_stale_caveat_excerpts
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_launch_state_excerpt
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_retry_excerpt
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_schema_readme_and_helper_excerpts
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_set_aside_excerpt
+      - tests.test_prelaunch_failed_launch_state.TestAC3CommitNamesBothPartsAndEmptySet.test_commit_message_names_every_task_in_the_write_set_both_parts
+      - tests.test_prelaunch_failed_launch_state.TestAC3CommitNamesBothPartsAndEmptySet.test_partial_launch_yields_one_write_set_and_one_commit_for_both_parts
+      - tests.test_prelaunch_failed_launch_state.TestAC3CommitNamesBothPartsAndEmptySet.test_write_and_commit_are_omitted_only_when_both_parts_are_empty
+      - tests.test_prelaunch_failed_launch_state.TestAC4TerminalTasksAndTheExit4Retry.test_retry_re_derives_both_parts_after_the_re_capture_and_refresh
+      - tests.test_merge_unverified_exit_doc_contract.TestReadmeAlignedWithSingleHelperException.test_new_merge_unverified_mention_present
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_paragraph_follows_the_same_cause_last_bullet_by_one_blank_line
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_the_block_between_is_absent_from_the_base_tail
+    red_confirmed: false
+    red_reason: >-
+      No executable red was observed for the updated pins and the hygiene check.
+      The hygiene tests and the base-excerpt guards pass at base by design (no
+      home path or Notion URL is added). For the updated pins, the old wording of
+      those pins was observed failing against the edited documents (9 tests of
+      tests.test_prelaunch_failed_launch_state, the README count anchor of
+      tests.test_merge_unverified_exit_doc_contract and the adjacency pin of
+      tests.test_orphaned_infra_resume_retry_round); the updated pins themselves
+      were not run against the base documents. The full-suite criterion (no new
+      failure versus base) has no single executable red: it is the result of the
+      whole suite run, recorded in final_failures.

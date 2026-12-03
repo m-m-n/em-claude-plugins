@@ -527,6 +527,10 @@ same helper, invoked only from
 `em-workflow/references/implement-phase.md`'s I.2.b step 1 ancestor-check
 branch (cited here, not restated), also writes `failed` with reason
 `merge-unverified`, a third additive value of the existing `failed` reason
+field, adding no writer. The same helper, invoked only from
+`em-workflow/references/implement-phase.md`'s Step I.2.a set-aside paragraph
+(cited here, not restated), also writes `failed` with reason
+`set-aside-failed`, a fourth additive value of the existing `failed` reason
 field, adding no writer.
 No other hook, and never the orchestrator directly, appends to `journal.jsonl`
 outside this one exception; in particular the Stop hook

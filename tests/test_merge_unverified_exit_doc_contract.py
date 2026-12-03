@@ -844,7 +844,10 @@ README_OLD_ONLY_ORPHANED_PHRASE = (
     "オーケストレーターがヘルパー経由で `failed` を追記する"
 )
 README_NEW_MERGE_UNVERIFIED_PHRASE = "`merge-unverified`"
-README_NEW_TWO_CASES_ANCHOR = "の 2 ケースのみ"
+# merged-task-branch-cleanup, task0005: the sentence now lists a third case
+# (`set-aside-failed`), so the count anchor is "3" and not "2". The constant
+# name keeps its historical wording; the pre-change sample below is history.
+README_NEW_TWO_CASES_ANCHOR = "の 3 ケースのみ"
 README_ORPHANED_STILL_NAMED_PHRASE = "`orphaned`"
 
 

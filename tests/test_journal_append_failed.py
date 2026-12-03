@@ -25,6 +25,13 @@ reason, `merge-unverified`, which appends only over a task's own final
 event `merged` (never `launched`) and never accepts `--launch-at`. Their AC
 numbers are this task's own and are unrelated to the `TestAC*` /
 `TestTask0001*` numbering above, which belongs to earlier features.
+
+`TestSetAsideFailed*` classes cover merged-task-branch-cleanup task0005
+(feature-docs/merged-task-branch-cleanup/tasks/task0005.md, AC-1): the fourth
+reason, `set-aside-failed`, which appends over a task with no journal event or
+whose own last event is `failed`, writes nothing over `launched`, `merged` or
+any other last event, and never accepts `--launch-at`. Their AC number is that
+task's own.
 """
 
 import ast
@@ -1070,6 +1077,278 @@ class TestMergeUnverifiedAC7LaunchGuardConvergence(JournalAppendFailedTestCase):
             if entry.get("task") == task_id:
                 last_event_for_task = entry.get("event")
         self.assertEqual(last_event_for_task, "launched")
+
+
+# --- merged-task-branch-cleanup task0005, AC-1: reason `set-aside-failed` ----
+
+SET_ASIDE_REASON = "set-aside-failed"
+
+
+def _cli_set_aside(journal_path, task_id, *extra):
+    return run_cli(
+        ["--journal", journal_path, "--task", task_id, "--reason", SET_ASIDE_REASON]
+        + list(extra)
+    )
+
+
+class TestSetAsideFailedAppends(JournalAppendFailedTestCase):
+    """task0005 AC-1: `--reason set-aside-failed` appends exactly one `failed`
+    line (keys event, task, at, reason, in that order) and prints outcome
+    `appended` when the task has no journal event and when the task's own last
+    event is `failed`."""
+
+    def _assert_appended_once(self, task_id, before_bytes):
+        result = _cli_set_aside(self.journal_path, task_id)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout.strip()),
+            {"outcome": "appended", "task": task_id, "reason": SET_ASIDE_REASON},
+        )
+        after_bytes = read_journal_bytes(self.journal_path)
+        self.assertTrue(after_bytes.startswith(before_bytes))
+        added = after_bytes[len(before_bytes):].decode("utf-8")
+        self.assertEqual(added.count("\n"), 1, added)
+        self.assertTrue(added.endswith("\n"))
+        entry = json.loads(added)
+        self.assertEqual(list(entry.keys()), ["event", "task", "at", "reason"])
+        self.assertEqual(entry["event"], "failed")
+        self.assertEqual(entry["task"], task_id)
+        self.assertEqual(entry["reason"], SET_ASIDE_REASON)
+        self.assertTrue(
+            RFC3339_RE.match(entry["at"]),
+            f"'at' not RFC3339-with-offset: {entry['at']!r}",
+        )
+
+    def test_appends_over_a_task_with_no_journal_event(self):
+        task_id = "task0201"
+        write_journal(
+            self.journal_path,
+            [
+                {"event": "launched", "task": "task0001", "at": "2026-01-01T00:00:00+00:00"},
+                {"event": "merged", "task": "task0001", "at": "2026-01-01T00:10:00+00:00", "commit": "abc"},
+            ],
+        )
+        self._assert_appended_once(task_id, read_journal_bytes(self.journal_path))
+
+    def test_appends_over_an_empty_journal(self):
+        task_id = "task0202"
+        write_journal(self.journal_path, [])
+        self._assert_appended_once(task_id, read_journal_bytes(self.journal_path))
+
+    def test_appends_over_a_last_failed_event_with_another_reason(self):
+        task_id = "task0203"
+        write_journal(
+            self.journal_path,
+            [
+                {"event": "launched", "task": task_id, "at": "2026-01-01T00:00:00+00:00"},
+                {"event": "failed", "task": task_id, "at": "2026-01-01T00:05:00+00:00", "reason": "orphaned"},
+            ],
+        )
+        self._assert_appended_once(task_id, read_journal_bytes(self.journal_path))
+
+    def test_appends_over_a_last_failed_event_with_the_same_reason(self):
+        task_id = "task0204"
+        write_journal(
+            self.journal_path,
+            [
+                {"event": "failed", "task": task_id, "at": "2026-01-01T00:05:00+00:00", "reason": SET_ASIDE_REASON},
+            ],
+        )
+        self._assert_appended_once(task_id, read_journal_bytes(self.journal_path))
+
+    def test_the_decision_reads_the_tasks_own_last_event_not_a_neighbours(self):
+        task_id = "task0205"
+        write_journal(
+            self.journal_path,
+            [
+                {"event": "failed", "task": task_id, "at": "2026-01-01T00:05:00+00:00", "reason": "orphaned"},
+                {"event": "launched", "task": "task0206", "at": "2026-01-01T00:06:00+00:00"},
+            ],
+        )
+        self._assert_appended_once(task_id, read_journal_bytes(self.journal_path))
+
+
+class TestSetAsideFailedNoopOverOtherLastEvents(JournalAppendFailedTestCase):
+    """task0005 AC-1: when the task's own last event is `launched`, `merged`
+    or any other event, the outcome is `noop_terminal` and the journal bytes
+    are unchanged."""
+
+    def _assert_noop(self, task_id):
+        before_bytes = read_journal_bytes(self.journal_path)
+        result = _cli_set_aside(self.journal_path, task_id)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout.strip()),
+            {"outcome": "noop_terminal", "task": task_id, "reason": SET_ASIDE_REASON},
+        )
+        self.assertEqual(read_journal_bytes(self.journal_path), before_bytes)
+
+    def test_noop_over_launched(self):
+        task_id = "task0210"
+        write_journal(self.journal_path, [{"event": "launched", "task": task_id, "at": "2026-01-02T00:00:00+00:00"}])
+        self._assert_noop(task_id)
+
+    def test_noop_over_merged(self):
+        task_id = "task0211"
+        write_journal(
+            self.journal_path,
+            [
+                {"event": "launched", "task": task_id, "at": "2026-01-02T00:00:00+00:00"},
+                {"event": "merged", "task": task_id, "at": "2026-01-02T00:10:00+00:00", "commit": "abc123"},
+            ],
+        )
+        self._assert_noop(task_id)
+
+    def test_noop_over_a_failed_event_followed_by_a_new_launch(self):
+        task_id = "task0212"
+        write_journal(
+            self.journal_path,
+            [
+                {"event": "failed", "task": task_id, "at": "2026-01-02T00:00:00+00:00", "reason": SET_ASIDE_REASON},
+                {"event": "launched", "task": task_id, "at": "2026-01-02T00:05:00+00:00"},
+            ],
+        )
+        self._assert_noop(task_id)
+
+    def test_noop_over_an_unrecognized_event_name(self):
+        task_id = "task0213"
+        write_journal(self.journal_path, [{"event": "reconciled", "task": task_id, "at": "2026-01-02T00:00:00+00:00"}])
+        self._assert_noop(task_id)
+
+
+class TestSetAsideFailedLaunchAtUsageError(JournalAppendFailedTestCase):
+    """task0005 AC-1: `--launch-at` supplied together with `--reason
+    set-aside-failed` exits non-zero before the journal is opened, prints
+    nothing on stdout and leaves the journal bytes unchanged."""
+
+    def test_rejected_over_a_task_that_would_otherwise_append(self):
+        task_id = "task0220"
+        write_journal(
+            self.journal_path,
+            [{"event": "failed", "task": task_id, "at": "2026-01-03T00:00:00+00:00", "reason": "orphaned"}],
+        )
+        before_bytes = read_journal_bytes(self.journal_path)
+
+        result = _cli_set_aside(self.journal_path, task_id, "--launch-at", "2026-01-03T00:00:00+00:00")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("launch-at", result.stderr)
+        self.assertIn(SET_ASIDE_REASON, result.stderr)
+        self.assertNotIn("must be one of", result.stderr)
+        self.assertEqual(read_journal_bytes(self.journal_path), before_bytes)
+
+    def test_rejected_before_the_journal_is_opened(self):
+        task_id = "task0221"
+        # Neither the journal nor its parent directory exists: a rejection
+        # decided before the journal is opened names the combination, not the
+        # missing directory, and creates nothing.
+        self.assertFalse(os.path.isdir(self.feature_dir))
+
+        result = _cli_set_aside(self.journal_path, task_id, "--launch-at", "2026-01-03T00:00:00+00:00")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("launch-at", result.stderr)
+        self.assertNotIn("does not exist", result.stderr)
+        self.assertFalse(os.path.isdir(self.feature_dir))
+        self.assertFalse(os.path.exists(self.journal_path))
+
+
+class TestSetAsideFailedReasonSetAndPreconditions(JournalAppendFailedTestCase):
+    """task0005 AC-1: the closed set gains `set-aside-failed` as its fourth
+    member and nothing else; an unknown reason (a near miss included) is still
+    rejected; the helper's journal path preconditions apply to the new reason."""
+
+    def test_valid_reason_accepts_the_fourth_member_and_still_rejects_near_misses(self):
+        module = load_module()
+        self.assertTrue(module.valid_reason(SET_ASIDE_REASON))
+        for value in ("set-aside", "set_aside_failed", "set-aside-failed ", "Set-Aside-Failed", "manual", "", None):
+            with self.subTest(value=value):
+                self.assertFalse(module.valid_reason(value))
+
+    def test_the_closed_set_has_exactly_four_members(self):
+        module = load_module()
+        self.assertEqual(
+            module.VALID_REASONS,
+            {"orphaned", "stale-launched", "merge-unverified", SET_ASIDE_REASON},
+        )
+
+    def test_near_miss_reason_rejected_without_write(self):
+        task_id = "task0230"
+        write_journal(self.journal_path, [{"event": "failed", "task": task_id, "at": "2026-01-04T00:00:00+00:00", "reason": "x"}])
+        before_bytes = read_journal_bytes(self.journal_path)
+
+        result = run_cli(["--journal", self.journal_path, "--task", task_id, "--reason", "set-aside"])
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(read_journal_bytes(self.journal_path), before_bytes)
+
+    def test_help_output_names_the_fourth_reason(self):
+        result = run_cli(["--help"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for value in ("orphaned", "stale-launched", "merge-unverified", SET_ASIDE_REASON):
+            self.assertIn(value, result.stdout)
+
+    def test_module_docstring_names_the_reason_with_its_precondition(self):
+        doc = load_module().__doc__ or ""
+        self.assertIn(SET_ASIDE_REASON, doc)
+        self.assertIn("never over `launched`", doc)
+        self.assertIn("--launch-at", doc)
+
+    def test_missing_journal_is_an_error_not_a_creation(self):
+        task_id = "task0231"
+        self.assertFalse(os.path.exists(self.journal_path))
+        result = _cli_set_aside(self.journal_path, task_id)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertFalse(os.path.exists(self.journal_path))
+
+    def test_symbolic_link_journal_is_refused(self):
+        task_id = "task0232"
+        real_path = os.path.join(self.tmp_dir, "real-journal.jsonl")
+        write_journal(real_path, [])
+        os.makedirs(self.feature_dir, exist_ok=True)
+        os.symlink(real_path, self.journal_path)
+        before_bytes = read_journal_bytes(real_path)
+
+        result = _cli_set_aside(self.journal_path, task_id)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(read_journal_bytes(real_path), before_bytes)
+
+
+class TestSetAsideFailedExistingReasonsUnchanged(JournalAppendFailedTestCase):
+    """task0005 AC-1: the three existing reasons keep their decision for the
+    states the new reason appends over: a task with no event, and a task whose
+    last event is `failed`, are still no-ops for them."""
+
+    def test_existing_reasons_still_noop_over_a_last_failed_event(self):
+        for reason in ("orphaned", "stale-launched", "merge-unverified"):
+            with self.subTest(reason=reason):
+                task_id = "task0240"
+                write_journal(
+                    self.journal_path,
+                    [{"event": "failed", "task": task_id, "at": "2026-01-05T00:00:00+00:00", "reason": SET_ASIDE_REASON}],
+                )
+                before_bytes = read_journal_bytes(self.journal_path)
+                result = run_cli(["--journal", self.journal_path, "--task", task_id, "--reason", reason])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout.strip())["outcome"], "noop_terminal")
+                self.assertEqual(read_journal_bytes(self.journal_path), before_bytes)
+
+    def test_existing_reasons_still_noop_over_a_task_with_no_event(self):
+        for reason in ("orphaned", "stale-launched", "merge-unverified"):
+            with self.subTest(reason=reason):
+                task_id = "task0241"
+                write_journal(self.journal_path, [{"event": "launched", "task": "task0001", "at": "2026-01-05T00:00:00+00:00"}])
+                before_bytes = read_journal_bytes(self.journal_path)
+                result = run_cli(["--journal", self.journal_path, "--task", task_id, "--reason", reason])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout.strip())["outcome"], "noop_terminal")
+                self.assertEqual(read_journal_bytes(self.journal_path), before_bytes)
 
 
 if __name__ == "__main__":
