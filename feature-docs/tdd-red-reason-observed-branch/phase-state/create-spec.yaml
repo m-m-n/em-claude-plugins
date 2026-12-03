@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: ee482cdff8d34bfc1a862f65753963f67c81a4e0
 last_input_digest: sha256:833e4123702f43712959c9c5e79b1f7e3c670d92322cfbc1d1facabdb61fd7b1
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -32,13 +32,18 @@ worker_runs:
     tests/test_existing_test_search_discipline.py: sha256:ff93fb25ccc8a6811254c9f38314bd1c6fc09d9f62bc4a3e4213ccbb4284d836
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:833e4123702f43712959c9c5e79b1f7e3c670d92322cfbc1d1facabdb61fd7b1
-  output_digest: null
+  output_digest: sha256:3bc5d6f3ddc512a429896cb684ccc530aa295d3dd784028f419f825924b31e06
   dispatch_digest_inputs:
     home/sakura/src/my_projects/em-claude-plugins/em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     home/sakura/src/my_projects/em-claude-plugins/em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/tdd-red-reason-observed-branch/SPEC.md
+artifacts:
+- path: feature-docs/tdd-red-reason-observed-branch/SPEC.md
+  sha256: sha256:3bc5d6f3ddc512a429896cb684ccc530aa295d3dd784028f419f825924b31e06
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: sha256:00f8c7d10741fb86dac06ae163d5b3416557e6a55d48cd6c97785cd82f1d4005
 stale_redispatch_count: 0
