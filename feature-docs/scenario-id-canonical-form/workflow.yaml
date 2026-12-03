@@ -131,7 +131,7 @@ tasks:
     - FR4
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/scenario-id-canonical-form/task0003
     notes: null
 review:
