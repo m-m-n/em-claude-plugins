@@ -1,7 +1,7 @@
 schema_version: 1
 feature: version-bump-plugin-count-by-name
 phase: create-spec
-status: applying_patch
+status: completed
 generation: 1
 base_revision: f9d202894ec3e3c86d5cc0124e73b6096f261465
 last_input_digest: sha256:97db82a7513ae4709f38bf5996e8755d7d118d5ca5b2d66925fb17206e57bfb2
