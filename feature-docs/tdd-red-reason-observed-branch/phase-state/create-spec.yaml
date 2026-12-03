@@ -1,7 +1,7 @@
 schema_version: 1
 feature: tdd-red-reason-observed-branch
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: ee482cdff8d34bfc1a862f65753963f67c81a4e0
 last_input_digest: sha256:833e4123702f43712959c9c5e79b1f7e3c670d92322cfbc1d1facabdb61fd7b1

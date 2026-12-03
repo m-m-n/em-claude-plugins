@@ -1,0 +1,170 @@
+schema_version: 1
+feature: tdd-red-reason-observed-branch
+created: '2026-12-04'
+base_branch: main
+goal: |
+  # em-workflow: tdd-testing の既存テスト発見時 red_reason 定型文が red_confirmed: true の分岐と矛盾する
+
+  ## 現象 (必須)
+
+  `em-workflow/skills/tdd-testing/SKILL.md` の既存テスト検索セクションで、既存テストが見つかった場合の規則が `red_reason` を無条件に「... no red state occurred for this change」の形で書かせている。一方、直後の箇条書き（100〜103 行付近）は、既存テストの失敗を実際に観測した場合に `red_confirmed: true` を許している。
+
+  この分岐で両方の規則に従うと、1 つのエントリの中で red を観測したこと（`red_confirmed: true`）と観測しなかったこと（`red_reason`）が同時に書かれる。
+
+  feature `tests-yaml-existing-test-search` の review round 1（stable\_id `b59990edc5b0dffe`、severity medium）で検出した。
+
+  ## 再現手順 (必須)
+
+  1. 変更対象ファイルを読む既存テストがあり、変更の途中でそのテストの失敗を実際に観測したタスクを implement で実行する。
+  2. SKILL.md の規則どおりに `*.tests.yaml` を書く。
+  3. `red_confirmed: true` と「no red state occurred for this change」を含む `red_reason` が同じエントリに並ぶ。
+
+  ## 期待する挙動 (必須)
+
+  red を観測しなかった場合だけ 3 部構成の `red_reason`（「no red state occurred for this change」の文言は残す）を使う。既存テストの失敗を実際に観測した場合は、観測した失敗内容を `red_reason` に書く。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/skills/tdd-testing/SKILL.md:97`
+  - `tests/test_existing_test_search_discipline.py`（M3 が「no red state occurred for this change」の文言を検査している）
+
+  ## 実害・発生条件 (任意)
+
+  `*.tests.yaml` は verify / retrospect が参照する永続記録なので、矛盾したエントリは証拠記録として信用できなくなる。
+parent_branch: em-workflow/tdd-red-reason-observed-branch/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.18
+      '1': 0.81
+      '2': 0.01
+      '3': 0.0
+    description_plus_code:
+      '0': 0.01
+      '1': 0.99
+      '2': 0.0
+      '3': 0.0
+  at: '2026-12-04T08:20:56+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 5f50da49399a2e00a07d8c94556412a0fd1d04c9
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'Skill-document wording and document-contract test change only. No user interface. Design-system candidates: 0. The reduced tier also drops the design step.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+requirements:
+  FR1:
+    title: red を観測しなかった場合だけ 3 部構成の red_reason を使う
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 既存テストの失敗を観測した場合は観測した失敗内容を red_reason に書く
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: red_confirmed の判定規則は変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: 再発を検出するテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: 新しいマッチャーの否定ケース
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Tests use stdlib unittest only and are discovered by python3 -m unittest discover -s tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Existing tests (M1-M5, negatives, heading test) not removed/skipped/weakened; 'no red state' wording stays
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: em-workflow version not changed
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: SKILL.md section heading 'Search existing tests before declaring none exist' unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
