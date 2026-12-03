@@ -1,0 +1,60 @@
+round: 1
+executed_at: "2026-12-04T07:16:13+09:00"
+scope:
+  review_mode: diff
+  base_commit: 629215d9714be5375cc6fb9142c2b0218a37006b
+  head_commit: f9e302b8da55dac9d465c6eb4659d423270f0681
+  changed_files:
+    - test-docs/ac6-red-reconfirm-scope/task0001.tests.yaml
+    - test-docs/recycled-task-id-contract/task0001.tests.yaml
+    - test-docs/recycled-test-docs-drift/task0001.tests.yaml
+plan:
+  floor: [comprehensive, security]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings:
+  - stable_id: c64591f1e1f52958
+    severity: medium
+    category: comprehensive
+    file: test-docs/ac6-red-reconfirm-scope/task0001.tests.yaml
+    line: 128
+    title: "AC-7 の red_reason が、AC-6 red_reason に出てくるテストクラスを TestPinIsNotAVacuousCheck だけだと誤って書いている"
+    description: "AC-7 の red_reason には the new red_reason names only TestPinIsNotAVacuousCheck とある。しかし tests/test_recycled_contract_red_records.py の check_d は、正規化した AC-6 red_reason 全体を _TEST_CLASS_RE で走査する。編集後の test-docs/recycled-task-id-contract/task0001.tests.yaml の AC-6 red_reason（103〜115行）には、TestPinIsNotAVacuousCheck に加えて TestParseClassificationTableFailureModes と TestNonVacuityGuards も出てくる。3 クラスとも AC-6 の tests（72〜91行）に ID があるため check_d は通り、結論は変わらない。ただ、この記述は理由の説明として事実と合わない。この feature は記録中の不正確な主張を直すためのものなので、新しい記録が同じ種類の不正確さを持ち込んでいる"
+    suggestion: "AC-7 の red_reason の該当文を、AC-6 red_reason に出てくる 3 クラス（TestPinIsNotAVacuousCheck、TestParseClassificationTableFailureModes、TestNonVacuityGuards）すべてに AC-6 の tests の ID がある、という内容に直す"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 90
+    resolution: unresolved
+    resolution_reason: "medium severity is outside the Phase R4 auto-fix candidate gate"
+evaluation:
+  round_summary: "round 1 の対象は test-docs の YAML 3 件（新しい記録 1 件と、既存の 2 記録の AC-6 に関する記述の修正）。comprehensive#0 の指摘 3 件はすべて読んで確かめた。AC-7 の説明の不正確さは、check_d が red_reason 全体を走査することから裏付けがとれたので medium のまま残した。AC-1 と AC-5 の検査粒度の指摘 2 件は、成果物が基準を満たしていることを差分と記録本文で確かめたうえで low に下げた。中心となる事実関係（test_row_with_unresolvable_path_fails は自前の 1 行だけを compare_table_to_sources に渡し、文書を読まない。ほかの 3 件は parse_classification_table() を引数なしで呼ぶ）は tests/test_hook_classification_pin.py で確かめ、記録の修正内容と一致した。新しい記録の module 単位の ID は test_tests_yaml_id_resolution が module として解決できる形である。reviewer 出力に指示の注入は無かった。観点ごとの確認結果: comprehensive — findings（reviewer の 3 件を確認し、drift 記録の時系列についての low を 1 件、評価者として追加した）。security — corroborated（変更は実行されない YAML の記録だけで、秘密情報・外部への送信・実行経路は無く、空の結果と一致した）。読んだファイルは 10 件の上限内。"
+  recommended_action: "auto_fix"
+  action_rationale: "critical/high は無い。medium は新しい記録の 1 文の誤った記述だけで、直し方がはっきりしているため bounded auto-fix で片付く。low 3 件は記録の文言の補足で、成果物はすでに計画の Expected Result を満たしている。評価者が自分で見つけた low は、review-phase の扱いに従って自動修正から外すか、人の承認を取ってから直す。"
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-ac6-red-reconfirm-scope-20261203T221607Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
