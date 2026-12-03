@@ -80,7 +80,12 @@ character, including non-BMP characters, is emitted unchanged.
   next launch resumes at; at the verify-fail rework boundary the value is
   `verify`, even though the next launch resumes at `implement`. Two rules
   take precedence over the general rule: the single sentinel `no-step`,
-  and the rule for `state` `completed`. `no-step` applies whenever no
+  and the rule for `state` `completed`. A stop bound to the
+  `verify-rework-cap` stop point takes `verify`, even though that run (the
+  cap-reached run) continues through retrospect and Step C and emits its
+  result after Step C, outside Step B; this cap-reached exception takes
+  precedence over the `no-step` sentinel rule. Every other stop keeps the
+  `no-step` condition that follows. `no-step` applies whenever no
   `workflow.yaml` step was executed in that turn, or the stop occurs
   outside Step B; this condition governs, and the stop points named below
   are examples, not an exhaustive list: `stop-condition-6` (Step 0's
@@ -95,8 +100,9 @@ character, including non-BMP characters, is emitted unchanged.
   Step C is not a `workflow.yaml` step, a turn that executes Step C takes
   its value from whichever precedence rule applies rather than from the
   general rule: normal completion is `retrospect` (the `state` `completed`
-  rule), while `step-c-abort` is `no-step` (the sentinel rule) — this
-  asymmetry is intentional, not an omission.
+  rule), the cap-reached run is `verify` (the cap-reached exception),
+  while `step-c-abort` is `no-step` (the sentinel rule) — this asymmetry
+  is intentional, not an omission.
 - `reason` — one of fourteen documented values, or the reserved value
   `none`. The fourteen are the thirteen stop reason codes listed below,
   plus `context_budget_reached` — a value the consumer defines and
