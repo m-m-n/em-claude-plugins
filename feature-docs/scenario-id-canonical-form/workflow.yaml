@@ -75,6 +75,7 @@ tasks:
     - em-workflow/scripts/validate-worker-output.py
     - tests/test_validate_worker_output.py
     - tests/test_gate_option_vocabulary.py
+    - tests/test_rework_docs_only_validator_rules.py
     skills:
     - backend-impl
     domains:
@@ -89,7 +90,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/scenario-id-canonical-form/task0001
     notes: null
   task0002:
