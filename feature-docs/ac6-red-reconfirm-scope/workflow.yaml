@@ -88,7 +88,7 @@ workflow:
     base_commit: 629215d9714be5375cc6fb9142c2b0218a37006b
     completed_at_commit: 8e86ef9f8fc82c72fded1f216ee57f4b83b7a2b3
   - id: review
-    status: pending
+    status: in_progress
   - id: verify
     status: pending
   - id: retrospect
@@ -112,6 +112,10 @@ tasks:
 
 review:
   status: pending
+  plan:
+    floor: [comprehensive, security]
+    discretionary: []
+    cross_validation: false
 
 requirements: {}
 
