@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: fa2c274469ee505e155c33375d5aa575ad3fc46b
 last_input_digest: sha256:08ff4dfc5251cde5923cf5250ab44b4df2a21aab9234b2b24543c58fec8ed537
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -74,7 +74,7 @@ worker_runs:
     tests/test_tier_reduction_develop_loop.py: sha256:ec8c007b36280400cc17f495d614e187f99abae1c0b6b555ee809a9cf161a394
     tests/test_tier_upgrade_authorization.py: sha256:f9321fc3bf154f4760430f2d5a9d1f9c71649798507479ed0922fe80d715ecf8
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:08ff4dfc5251cde5923cf5250ab44b4df2a21aab9234b2b24543c58fec8ed537
   output_digest: null
   dispatch_digest_inputs:
@@ -89,7 +89,11 @@ worker_runs:
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
     tests/test_tier_reduction_develop_loop.py: sha256:ec8c007b36280400cc17f495d614e187f99abae1c0b6b555ee809a9cf161a394
     tests/test_tier_upgrade_authorization.py: sha256:f9321fc3bf154f4760430f2d5a9d1f9c71649798507479ed0922fe80d715ecf8
-artifacts: []
+  self_write_set: []
+artifacts:
+- path: feature-docs/reduced-tier-fr9-alignment/TASK.md
+  sha256: sha256:a22885f37ad46d91b1b1e89541c3ba91da5aebd7b73ddb5d7c933a9cd4705d00
+  produced_by: orchestrator
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
