@@ -91,16 +91,16 @@ acceptance_tests:
       - tests.test_hook_classification_pin.TestNonVacuityGuards.test_every_row_path_resolves
     red_confirmed: true
     red_reason: >-
-      Verified by the same pre-edit-document swap: test_agreeing_table_produces_no_disagreements
-      and test_inverted_classification_produces_a_disagreement both ERROR
-      with ClassificationTableError (table anchor not found) since
-      parse_classification_table() is called with no override text.
-      test_row_with_unresolvable_path_fails and
-      test_documented_classification_matches_observed_classification_for_every_row
-      do not depend on the live table's presence (the former constructs its
-      own row list; the latter passed vacuously pre-edit only in the sense
-      that it also errors via parse_classification_table() -- confirmed by
-      the same run). Additionally, TestPinIsNotAVacuousCheck's
+      Verified by the same pre-edit-document swap:
+      test_documented_classification_matches_observed_classification_for_every_row,
+      test_inverted_classification_produces_a_disagreement and
+      test_agreeing_table_produces_no_disagreements all ERROR with
+      ClassificationTableError (table anchor not found) since each calls
+      parse_classification_table() with no override text.
+      test_row_with_unresolvable_path_fails does not read the document (it
+      builds its own one-row list and passes it to compare_table_to_sources),
+      so it PASSES with the document swapped back; the swap observes no red
+      for it. Additionally, TestPinIsNotAVacuousCheck's
       inversion/unresolvable-path tests were written and run against
       synthetic text BEFORE the real document contained a table, so their
       own construction is independent of live-document state and was green
@@ -169,11 +169,10 @@ acceptance_tests:
       an observed failure.
 notes: >-
   AC-1 through AC-5's tests, and the AC-6 tests
-  test_agreeing_table_produces_no_disagreements,
-  test_inverted_classification_produces_a_disagreement,
-  test_row_with_unresolvable_path_fails and
-  test_documented_classification_matches_observed_classification_for_every_row
-  (the ones AC-6's red_reason accounts for through that swap), had their
+  test_documented_classification_matches_observed_classification_for_every_row,
+  test_inverted_classification_produces_a_disagreement and
+  test_agreeing_table_produces_no_disagreements
+  (the ones AC-6's red_reason records as ERROR under that swap), had their
   red state reconfirmed by temporarily restoring
   em-workflow/references/implement-phase.md to its pre-task base commit
   (b28a7166e8dce876075fc550ada7fdd7027211fa), re-running the affected test
@@ -184,6 +183,9 @@ notes: >-
   test-first; the task plan's own Test Notes flag this exact site
   ("TDD-awkward: the document edit itself cannot be driven test-first
   without first choosing the exact post-change phrases") as expected.
+  The AC-6 test test_row_with_unresolvable_path_fails does not read the
+  document, so it stays green when the document is restored; it lies
+  outside that reconfirmation (see AC-6's own red_reason).
   AC-6's three tests added in feature recycled-test-docs-drift were
   re-observed separately, against a temporarily reverted
   reads_per_task_status rather than the restored document (see AC-6's own
