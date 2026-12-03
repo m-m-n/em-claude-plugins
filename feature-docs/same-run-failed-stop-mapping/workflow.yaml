@@ -89,7 +89,8 @@ workflow:
   base_commit: 8ee525c27ddbd5e1c8da634f244950f139d9923e
   completed_at_commit: f812b8b2e557b9b71db4d4584a46b32c743e0918
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 926178413bca76d9dec264982eb2f7d7c5711199
 - id: verify
   status: pending
   result: null
@@ -130,7 +131,7 @@ tasks:
     branch: em-workflow/same-run-failed-stop-mapping/task0001
     notes: null
 review:
-  status: pending
+  status: completed
   plan:
     floor:
     - comprehensive
@@ -139,7 +140,12 @@ review:
     - spec
     discretionary: []
     cross_validation: false
-  rounds_completed: 0
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
   residual_critical_high: 0
   needs_rework: false
 requirements:
