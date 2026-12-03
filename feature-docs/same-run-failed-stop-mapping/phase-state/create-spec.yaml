@@ -1,0 +1,95 @@
+schema_version: 1
+feature: same-run-failed-stop-mapping
+phase: create-spec
+status: completed
+generation: 1
+base_revision: d33a61f5fab9ea4e34510846de85a372c8b86176
+last_input_digest: sha256:adc0a878555d0117896fcee4b2ab8c402f30c39bd44f1f8736c33e4d90546a7d
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T21:19:30+09:00'
+    questions:
+    - question_id: requirement.fix-approach
+      status: answered
+    - question_id: requirement.implement-step-scope
+      status: answered
+    - question_id: requirement.amend-stop-reason-coverage-spec
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-03T21:13:00+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: same-run-failed-stop-mapping'
+  requirement.fix-approach:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T21:24:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - rewrite_sentence
+    normalized_answer: Rewrite the stop-condition-3 restriction sentence in the Precedence
+      rule paragraph of batch-terminal-line.md so it covers both a failed / needs_update
+      left by an earlier run and one the current run wrote as the step's own ordinary
+      failure through no route with a phase-specific row; update the tests that pin
+      the old wording.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation,
+      record_as_assumption); codex_consulted: true (entry codex, 1 turn); Codex chose
+      rewrite_sentence (worker recommended additive_paragraph). Orchestrator adopted
+      rewrite_sentence: the reported location is the restriction sentence itself,
+      and leaving a sentence that still excludes current-run statuses and overriding
+      it in a later paragraph keeps the contract self-contradictory for readers; pin
+      updates are an accepted cost. Opus escalation: not run.'
+  requirement.implement-step-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T21:24:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - exclude_implement
+    normalized_answer: The corrected current-run binding covers create-spec, design,
+      create-plan, review, verify and retrospect; the implement step's current-run
+      writes stay governed by the existing implement-second-failure, Same-cause, Control-character
+      and Plan-path text and the failed_kind / automatic-resume restriction.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+      true (entry codex, 1 turn); Codex and the worker both chose exclude_implement
+      (implement has its own failed_kind, auto-resume cap and named exceptions). Adopted.
+      Opus escalation: not run.'
+  requirement.amend-stop-reason-coverage-spec:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T21:24:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - no_amend
+    normalized_answer: Leave feature-docs/stop-reason-coverage/SPEC.md unchanged;
+      this feature's SPEC states which restriction it corrects.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+      true (entry codex, 1 turn); Codex and the worker both chose no_amend (old SPEC
+      is a historical record; precedent exists). Adopted. Opus escalation: not run.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:40a9a62e82ef1fdc13585a79b5dfb7cb0da24931a1b0166ab61e577db969b3d6
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:4c31e278216cf7f514054646e11768f02c767ceabc0dac19978a5c21bb064ca2
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:adc0a878555d0117896fcee4b2ab8c402f30c39bd44f1f8736c33e4d90546a7d
+  self_write_set:
+  - feature-docs/same-run-failed-stop-mapping/SPEC.md
+artifacts:
+- path: feature-docs/same-run-failed-stop-mapping/SPEC.md
+  sha256: sha256:798e703ddf34f13e36ce6ed3b1af2b0add28d23b7bddaa6de4673cafcd075737
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

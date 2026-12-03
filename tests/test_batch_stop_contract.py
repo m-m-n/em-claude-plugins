@@ -243,6 +243,35 @@ coverage`) is untouched by this task.
 Every one of these matchers has a negative proof built from the real
 pre-change wording (itself "otherwise well formed" on every point except
 the one under test) and a non-vacuity guard, per NFR4.
+
+--- same-run-failed-stop-mapping/task0001 additions ---
+
+This module also carries task0001's guards for the `stop-condition-3`
+restriction sentence of the "Precedence rule:" paragraph
+(`feature-docs/same-run-failed-stop-mapping/tasks/task0001.md`, FR1, FR4),
+which now binds a Step B entry stop to the `stop-condition-3` row for a
+`failed` / `needs_update` status of either of two kinds:
+
+- `_assert_earlier_run_failed_binding_stated` (earlier-run half, TS-2): the
+  sentence binds a status no route of the current run produced, with a
+  `failed` left by an earlier run's `implement-second-failure` as its
+  example.
+- `_assert_current_run_failed_binding_stated` (current-run half, TS-1,
+  TS-5): the sentence binds a status the current run wrote as the ordinary
+  failure of a step other than `implement`, only when it was not written
+  through a route that has a row of its own, naming `review`'s `failed` and
+  `verify`'s `failed` below the rework cap.
+- `_assert_same_run_failed_stop_mapping_stated`: both halves.
+
+Negative proof: `TestSameRunFailedStopMappingMatcherNegativeProof`, built
+from the real pre-change paragraph (`PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH`,
+captured verbatim from the base commit; distinct from the older
+`PRE_CHANGE_PRECEDENCE_PARAGRAPH`) -- the whole matcher raises
+AssertionError, the earlier-run half passes and the current-run half raises
+AssertionError. Non-vacuity guard:
+`TestSameRunFailedPreChangeConstantNonVacuity` -- the constant begins with
+"Precedence rule:", carries the earlier-run clause and lacks the
+current-run clause.
 """
 
 import os
@@ -678,6 +707,79 @@ def _assert_docs_commit_conflict_no_status_stated(test, coverage_section_text):
     test.assertIn("the failed status write is", normalized)
     test.assertIn("itself its stop cause", normalized)
     test.assertNotIn(PRECEDENCE_RULE_OLD_ALL_THREE_PHRASE, normalized)
+
+
+# -- same-run-failed-stop-mapping/task0001 (FR4): same-run `failed` binding --
+# The "Precedence rule:" paragraph's `stop-condition-3` restriction sentence
+# ("Correspondingly, ... The one such collision") binds a Step B entry stop to
+# the `stop-condition-3` row in two cases: (a) a `failed` / `needs_update`
+# status no route of the current run produced (an earlier run's leftover),
+# and (b) a status the current run wrote as the ordinary failure of a step
+# other than `implement`, when it was not written through a route that has a
+# row of its own. The matcher below has one half per case.
+
+PRECEDENCE_RESTRICTION_SENTENCE_START = "Correspondingly,"
+PRECEDENCE_RESTRICTION_SENTENCE_END = "The one such collision"
+
+
+def _extract_precedence_restriction_sentence(coverage_section_text):
+    """The `stop-condition-3` restriction sentence of the "Precedence rule:"
+    paragraph, whitespace-normalized: from "Correspondingly," to the
+    sentence that opens the collision description ("The one such
+    collision"). Returns "" when either boundary is absent, so a caller's
+    assertion fails cleanly."""
+    paragraph = _extract_precedence_rule_paragraph(coverage_section_text)
+    normalized = _normalize(paragraph)
+    start = normalized.find(PRECEDENCE_RESTRICTION_SENTENCE_START)
+    if start == -1:
+        return ""
+    end = normalized.find(PRECEDENCE_RESTRICTION_SENTENCE_END, start)
+    if end == -1:
+        return ""
+    return normalized[start:end]
+
+
+def _assert_earlier_run_failed_binding_stated(test, coverage_section_text):
+    """Earlier-run half (TS-2): the restriction sentence binds a `failed` /
+    `needs_update` status no route of the current run produced, with the
+    earlier run's `implement-second-failure` leftover as its example."""
+    sentence = _extract_precedence_restriction_sentence(coverage_section_text)
+    test.assertTrue(sentence, "no `stop-condition-3` restriction sentence found")
+    test.assertIn("no route of the current run produced", sentence)
+    test.assertIn("a `failed` left by an earlier run's", sentence)
+
+
+def _assert_current_run_failed_binding_stated(test, coverage_section_text):
+    """Current-run half (TS-1, TS-5): the restriction sentence itself binds
+    the `stop-condition-3` row to a status the current run wrote as the
+    ordinary failure of a step other than `implement`, only when it was not
+    written through a route that has a row of its own, naming `review`'s
+    `failed` and `verify`'s `failed` below the rework cap."""
+    sentence = _extract_precedence_restriction_sentence(coverage_section_text)
+    test.assertTrue(sentence, "no `stop-condition-3` restriction sentence found")
+    test.assertTrue(
+        sentence.startswith(
+            "Correspondingly, the `stop-condition-3` row's meaning binds a stop "
+            "at Step B's entry evaluation"
+        ),
+        "the sentence does not bind the `stop-condition-3` row",
+    )
+    test.assertIn(
+        "the current run wrote as the ordinary failure of a step other than "
+        "`implement`",
+        sentence,
+    )
+    test.assertIn(
+        "not written through a route that has a row of its own", sentence
+    )
+    test.assertIn("`review`'s `failed`", sentence)
+    test.assertIn("`verify`'s `failed` below the rework cap", sentence)
+
+
+def _assert_same_run_failed_stop_mapping_stated(test, coverage_section_text):
+    """The whole matcher: both halves."""
+    _assert_earlier_run_failed_binding_stated(test, coverage_section_text)
+    _assert_current_run_failed_binding_stated(test, coverage_section_text)
 
 
 def _assert_context_budget_reached_exception_stated(test, coverage_section_text):
@@ -2135,6 +2237,199 @@ class TestDocsCommitConflictNoStatusMatcherNegativeProof(unittest.TestCase):
             _assert_docs_commit_conflict_no_status_stated(
                 self, PRE_CHANGE_PRECEDENCE_PARAGRAPH
             )
+
+
+class TestSameRunFailedStopMapping(unittest.TestCase):
+    """TS-1, TS-2, TS-5 (FR1, FR2, FR4): the live document binds both a
+    status no route of the current run produced and a status the current
+    run wrote as a non-`implement` step's ordinary failure to the
+    `stop-condition-3` row, in the one restriction sentence."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
+
+    def test_current_run_half_passes_on_the_live_document(self):
+        _assert_current_run_failed_binding_stated(self, self.section)
+
+    def test_earlier_run_half_passes_on_the_live_document(self):
+        _assert_earlier_run_failed_binding_stated(self, self.section)
+
+    def test_whole_matcher_passes_on_the_live_document(self):
+        _assert_same_run_failed_stop_mapping_stated(self, self.section)
+
+    def test_the_sentence_keeps_the_implement_failed_kind_restriction(self):
+        sentence = _extract_precedence_restriction_sentence(self.section)
+        self.assertIn("for the `implement` step's `failed`", sentence)
+        self.assertIn("`failed_kind` reads `decision`", sentence)
+        self.assertIn("automatic-resume attempt count has reached its cap", sentence)
+
+
+# The real pre-change "Precedence rule:" paragraph, verbatim (captured from
+# the base commit with `git show HEAD:em-workflow/references/batch-terminal-line.md`
+# before same-run-failed-stop-mapping/task0001's edit, line breaks kept,
+# never paraphrased). It already binds the earlier-run case in the
+# `stop-condition-3` restriction sentence, but binds nothing the current run
+# wrote as a non-`implement` step's ordinary failure. Distinct from
+# PRE_CHANGE_PRECEDENCE_PARAGRAPH above, which holds older base wording on
+# purpose.
+PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH = (
+    "Precedence rule: when a stop matches more than one row above, the\n"
+    "phase-specific stop point takes precedence over the generic\n"
+    "`stop-condition-N` rows, so exactly one code applies.\n"
+    "`implement-second-failure` and `verify-rework-cap` write a step's status\n"
+    "`failed`, which is `stop-condition-3`'s own trigger; `docs-commit-conflict`\n"
+    "aborts without writing any status, because the failed status write is\n"
+    "itself its stop cause. A phase-specific row wins when the current run\n"
+    "reaches the stop through that phase's own abort route. This includes\n"
+    "`implement-second-failure`, which the same run realizes through its next\n"
+    "Step B evaluation when that evaluation reads the `failed` the run wrote.\n"
+    "When the develop skill's automatic resume (`skills/develop/SKILL.md`)\n"
+    "admits that `failed` below its cap, the evaluation resumes the phase and\n"
+    "reaches no stop, so no row applies; at the cap, the stop binds as this\n"
+    "rule already states: `implement-second-failure` for the run that wrote\n"
+    "the `failed`, `stop-condition-3` for a later run that reads it.\n"
+    "Correspondingly, the `stop-condition-3` row's meaning binds a stop at Step\n"
+    "B's entry evaluation that reads a `failed` / `needs_update` status no\n"
+    "route of the current run produced — for example, a `failed` left by an\n"
+    "earlier run's `implement-second-failure` — and, for the `implement`\n"
+    "step's `failed`, further restricted to the cases where `failed_kind`\n"
+    "reads `decision`, or where the automatic-resume attempt count has reached\n"
+    "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`\n"
+    "row above). The one such collision: the batch second-failure abort's\n"
+    "terminal status commit (Step I.2.c abort-phase terminal status commit)\n"
+    "returns exit 4 on its first attempt and exit 4 again on its single\n"
+    "exit-4 retry. That stop matches both `implement-second-failure` and\n"
+    "`docs-commit-conflict`. The row whose commit failure directly caused the\n"
+    "stop wins, and this stop binds to `docs_commit_conflict_aborted`, not to\n"
+    "`implement_task_failed`. This stop ends the run: the run never reaches a\n"
+    "Step B entry evaluation that reads the uncommitted `implement: failed`,\n"
+    "so neither `implement-second-failure` nor `stop-condition-3` applies to\n"
+    "that run. A first exit 4 followed by a successful retry instead commits\n"
+    "the terminal status write, and that stop keeps `implement_task_failed`.\n"
+    "In this collision's case, the terminal status write — `implement: failed`\n"
+    "together with the `failed_kind` value the abort's classification chose\n"
+    "(`references/implement-phase.md` Step I.2.c) — exists in the\n"
+    "integration worktree but stays uncommitted and never reaches the\n"
+    "branch; this is distinct from \"no status written\". How that leftover is\n"
+    "disposed of and handled by the next run is defined by the abort\n"
+    "terminal-commit exception in implement-phase.md's Branch & Worktree\n"
+    "Model. This resolution is confined to that one collision: the Step I.1\n"
+    "baseline, Step I.2.a launch, Step I.2.b wake and Step I.3 completion\n"
+    "exit-4 stops keep their binding to `docs_commit_conflict_aborted` alone.\n"
+    "The batch stop raised by the Control-character check of Step I.2.a in\n"
+    "`references/implement-phase.md` is a named exception to the `stop-condition-3`\n"
+    "row's current-run exclusion above. In the current run, that check writes\n"
+    "`implement: failed` / `failed_kind: decision`, the stop has no\n"
+    "phase-specific row of its own, and control returns through develop's stop\n"
+    "condition 3. This stop binds to the `stop-condition-3` row,\n"
+    "`step_needs_intervention`, and not to `unmapped_stop`. The exception covers\n"
+    "this one stop only; it is not a general rule for other current-run routes\n"
+    "that write `implement: failed` / `failed_kind: decision`."
+)
+
+
+class TestSameRunFailedStopMappingMatcherNegativeProof(unittest.TestCase):
+    """TS-3 (FR4): the new matcher rejects the real pre-change paragraph --
+    its earlier-run half passes (the pre-change sentence already binds a
+    `failed` left by an earlier run), its current-run half does not."""
+
+    def test_pre_change_paragraph_is_otherwise_well_formed(self):
+        extracted = _extract_precedence_rule_paragraph(
+            PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+        )
+        self.assertTrue(extracted)
+        self.assertTrue(
+            _extract_precedence_restriction_sentence(
+                PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+            )
+        )
+        _assert_precedence_rule_stated(self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH)
+        _assert_docs_commit_conflict_no_status_stated(
+            self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+        )
+
+    def test_whole_matcher_rejects_the_pre_change_paragraph(self):
+        with self.assertRaises(AssertionError):
+            _assert_same_run_failed_stop_mapping_stated(
+                self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+            )
+
+    def test_earlier_run_half_passes_on_the_pre_change_paragraph(self):
+        _assert_earlier_run_failed_binding_stated(
+            self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+        )
+
+    def test_current_run_half_rejects_the_pre_change_paragraph(self):
+        with self.assertRaises(AssertionError):
+            _assert_current_run_failed_binding_stated(
+                self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+            )
+
+    def test_earlier_run_half_rejects_a_paragraph_without_the_earlier_run_clause(self):
+        """The earlier-run half detects its own regression: the pre-change
+        paragraph with either anchor of the earlier-run clause removed is
+        rejected."""
+        for old, new in (
+            (
+                "status no\nroute of the current run produced",
+                "status a\nroute of the current run produced",
+            ),
+            (
+                "a `failed` left by an\nearlier run's",
+                "a note left by an\nearlier run's",
+            ),
+        ):
+            with self.subTest(removed=old):
+                forged = PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH.replace(old, new, 1)
+                self.assertNotEqual(forged, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH)
+                with self.assertRaises(AssertionError):
+                    _assert_earlier_run_failed_binding_stated(self, forged)
+
+    def test_missing_paragraph_is_rejected_by_both_halves(self):
+        with self.assertRaises(AssertionError):
+            _assert_earlier_run_failed_binding_stated(
+                self, FORGED_COVERAGE_SECTION_WITHOUT_PRECEDENCE
+            )
+        with self.assertRaises(AssertionError):
+            _assert_current_run_failed_binding_stated(
+                self, FORGED_COVERAGE_SECTION_WITHOUT_PRECEDENCE
+            )
+
+
+class TestSameRunFailedPreChangeConstantNonVacuity(unittest.TestCase):
+    """TS-4 (FR4): the pre-change constant is the real pre-change paragraph:
+    it begins with the label, carries the earlier-run clause, and lacks the
+    current-run clause, and it is not the older
+    PRE_CHANGE_PRECEDENCE_PARAGRAPH."""
+
+    def test_begins_with_the_precedence_rule_label(self):
+        self.assertTrue(
+            PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH.startswith("Precedence rule:")
+        )
+
+    def test_carries_the_earlier_run_clause(self):
+        normalized = _normalize(PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH)
+        self.assertIn("no route of the current run produced", normalized)
+        self.assertIn("a `failed` left by an earlier run's", normalized)
+
+    def test_lacks_the_current_run_clause(self):
+        normalized = _normalize(PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH)
+        self.assertNotIn("other than `implement`", normalized)
+        self.assertNotIn("`review`'s `failed`", normalized)
+        self.assertNotIn("a route that has a row of its own", normalized)
+
+    def test_is_distinct_from_the_older_pre_change_constant(self):
+        self.assertNotEqual(
+            PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH, PRE_CHANGE_PRECEDENCE_PARAGRAPH
+        )
+        self.assertIn(
+            "the same run realizes",
+            _normalize(PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH),
+        )
+        self.assertNotIn(
+            "the same run realizes", _normalize(PRE_CHANGE_PRECEDENCE_PARAGRAPH)
+        )
 
 
 FORGED_NONEXISTENT_SOURCE_ROW_TABLE = (

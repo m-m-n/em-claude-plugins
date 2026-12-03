@@ -1,0 +1,78 @@
+round: 1
+executed_at: "2026-12-03T22:10:30+09:00"
+scope:
+  review_mode: diff
+  base_commit: 8ee525c27ddbd5e1c8da634f244950f139d9923e
+  head_commit: 926178413bca76d9dec264982eb2f7d7c5711199
+  changed_files:
+  - em-workflow/references/batch-terminal-line.md
+  - test-docs/same-run-failed-stop-mapping/task0001.tests.yaml
+  - tests/test_batch_stop_contract.py
+  - tests/test_final_path_correction_docs.py
+plan:
+  floor: [comprehensive, security, architecture, spec]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "architecture#0", perspective: architecture, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "spec#0", perspective: spec, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings:
+  - stable_id: 9d5d6a29e7cf1657
+    severity: medium
+    category: comprehensive
+    file: tests/test_batch_stop_contract.py
+    line: 736
+    title: "抽出範囲が一文に限られず、今回の走行の節を別の行に結び付けても照合が通る"
+    description: "`_extract_precedence_restriction_sentence` は、`Correspondingly,` から `The one such collision` の直前までを「一文」として返し、範囲の中に文の区切りがあっても検出しない。`_assert_current_run_failed_binding_stated` は範囲の先頭が `stop-condition-3` の文であることと、個々の語句が範囲内のどこかにあることだけを確かめる。現行の段落の `— or a status the current run` を `—. The fallback row instead binds a status the current run` に置き換えても照合が通るため、今回の走行の失敗を別の行に結び付けた文面を見逃す。バイト固定（`PP_PRECEDENCE_PARAGRAPH`）を一緒に書き換える将来の書き直しでは、この照合しか残らない。"
+    suggestion: "範囲が一文として続き、途中に文の区切りがないことを確かめる。結び付けの節のつなぎを、空白を詰めたうえで順番どおり続けて照合する。今回の走行の節を別の行に移した偽の段落を否定の確認に加える。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 100
+    resolution: unresolved
+    resolution_reason: "medium: Phase R4 の auto-fix 候補外。照合の強化は別タスクとして起票する"
+  - stable_id: 944ad7f14d52e3ab
+    severity: medium
+    category: spec
+    file: tests/test_batch_stop_contract.py
+    line: 742
+    title: "2 つの状態を明示的に除外した段落でも両方の照合が通る"
+    description: "SPEC FR4・TS-1・TS-2 は、照合が今回の走行の review の `failed` と以前の走行が残した `failed` を `stop-condition-3` に結び付けていることを確かめるよう求めている。どちらの照合も個別の語句の有無しか見ていない。(1) 例示を `(except `review`'s `failed`, but including ...)` に置き換えても今回の走行の照合が通る。(2) `restricted to `needs_update`, excluding,` を入れても以前の走行の照合が通る。"
+    suggestion: "空白を詰めたうえで、結び付けの動詞から各条件とその例までを続けて照合する。既存の語句を残したまま対象を除外する段落を否定の確認に加え、それぞれの照合が AssertionError を出すことを確かめる。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:spec]
+    confidence: 100
+    resolution: unresolved
+    resolution_reason: "medium: Phase R4 の auto-fix 候補外。照合の強化は別タスクとして起票する"
+evaluation:
+  round_summary: "Round 1（差分レビュー、cross_validation なし）。4 観点がすべて完了し、medium が 2 件（comprehensive#0 と spec#0）。どちらも tests/test_batch_stop_contract.py の新しい照合が語句の個別の有無しか確かめておらず、stop-condition-3 への結び付きの後退を見逃すという同じ欠点。batch-terminal-line.md で書き換えた文は SPEC FR1–FR3 どおりに読め、Fallback rule や他の段落と矛盾しない。PP_PRECEDENCE_PARAGRAPH と PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH のバイト固定は正しい。インジェクションの試みはない。"
+  recommended_action: "auto_fix"
+  action_rationale: "残っているのは medium 2 件だけで、同じ 1 つの直しで両方が解消し、範囲は 1 ファイルに収まる。"
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-same-run-failed-stop-mapping-20261203T131020Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
