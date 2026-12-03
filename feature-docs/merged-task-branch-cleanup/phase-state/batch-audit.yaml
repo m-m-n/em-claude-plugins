@@ -1,0 +1,21 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+records:
+  - question_id: implement.wake-decline
+    packet_id: null
+    answered_at: "2026-12-03T14:57:13+09:00"
+    source: batch-safe-default
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "decline: test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml"
+    normalized_answer: "decline: test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml"
+    resolution_note: "task_id: task0001; deviation path test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml not auto-added to files; missing evidence part: identifier — the deviation names AC-7 of another feature's test record, not an AC-n of task0001's own plan or a requirement id registered in workflow.yaml (path and observable failure parts were present)"
+  - question_id: implement.wake-decline
+    packet_id: null
+    answered_at: "2026-12-03T14:57:13+09:00"
+    source: batch-safe-default
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "decline: second deviation entry (pinned test re-anchoring)"
+    normalized_answer: "decline: second deviation entry (pinned test re-anchoring)"
+    resolution_note: "task_id: task0001; second deviation entry (re-anchored pins, reworded assertion in tests/test_implement_routeback_gate.py) not auto-added; missing evidence parts: path being added (it names a file already in files), identifier and observable failure"
