@@ -456,16 +456,23 @@ deletes anything. It applies when at least one of two sources is present: the
 worktree source, present when an entry exists at `$WT_ROOT/{T}`, and the
 branch source, present when `refs/heads/em-workflow/{feature}/{T}` resolves.
 When neither is present there is nothing to set aside and no step below runs.
-Otherwise run these steps in this order. First, choose `{n}`: the smallest
-integer of at least 1 for which the ref check
+Otherwise run these steps in this order. Before the first step, run the parent
+check: when an entry exists at `$WT_ROOT/retired` and that entry is a symbolic
+link (whatever it points at, a link to a directory and a dangling link
+included) or is not a directory, the set-aside of T stops at the parent check,
+so `{n}` is not chosen, the parent directory is not created and nothing is
+moved or renamed; an absent entry passes the check (the parent directory step
+below creates it). The parent check is not a git command and adds none. First,
+choose `{n}`: the smallest integer of at least 1 for which the ref check
 `git rev-parse --verify --quiet "refs/heads/em-workflow/{feature}/retired/{T}-{n}"`
 exits non-zero (that non-zero exit is the expected answer, not a failure) and
 for which no file, directory or symbolic link exists at
 `$WT_ROOT/retired/{T}-{n}`; `{n}` is chosen afresh for every set-aside.
 Second, create the parent directory with `mkdir -p "$WT_ROOT/retired"` (an
-existing directory is not an error; the worktree move does not create a
-missing parent directory). Third, only when the worktree source is present,
-move the worktree with
+existing directory is not an error; the parent check has already ruled out a
+symbolic link or a non-directory at that path; the worktree move does not
+create a missing parent directory). Third, only when the worktree source is
+present, move the worktree with
 `git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`. Fourth, only
 when the branch source is present, rename the branch, with the same `{n}`, with
 `git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`.
@@ -474,9 +481,15 @@ so only the remaining source moves, the moved one is not touched again, and
 `{n}` is chosen afresh. At the first operation among the second to the fourth
 that exits non-zero, the set-aside of T stops there: no later operation runs,
 nothing is retried with other flags, no forced operation and no other git
-command is run in its place, and T is not re-created in that entry. In Step
-I.2.a that means T is dropped from this entry's selected tasks before the
-Canonical worktree path step: no worktree is created and no implementer is
+command is run in its place, and T is not re-created in that entry. A failed
+parent check is a set-aside failure handled exactly like a failed operation:
+the set-aside of T stops at the parent check, no later step runs, no forced
+operation and no other command is run in its place, and T is not re-created in
+that entry; everything this paragraph says below about a failed operation
+applies to it, with the failed operation named as the parent check and the
+reason the check failed standing in for git's message. In Step I.2.a that
+means T is dropped from this entry's selected tasks before the Canonical
+worktree path step: no worktree is created and no implementer is
 launched for it, and the entry proceeds for the other selected tasks. In Step
 I.2.a, whether the failure is terminal is decided after the entry's launch
 loop. The failure is terminal when no task was launched in this entry (no

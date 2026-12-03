@@ -39,6 +39,24 @@ Covers task0001 Acceptance Criteria
   document: no absolute home-directory path and no Notion URL
   (TestAC7DocumentHygiene).
 
+Later change (merged-task-branch-cleanup/task0004; feature-docs/
+merged-task-branch-cleanup/tasks/task0004.md): the set-aside paragraph gains
+the parent check, step 0 of the contract, before the choice of `{n}`. Its
+document tests are the classes named TestTask0004AC<n>...:
+
+- AC-1 (FR1, FR5, TS-11): the paragraph states that an entry at
+  `$WT_ROOT/retired` that is a symbolic link or is not a directory stops the
+  set-aside there, with nothing chosen, created, moved or renamed
+  (TestTask0004AC1ParentCheckStatement).
+- AC-2 (FR1, FR5, TS-11): the order of the steps is parent check, choice of
+  `{n}`, parent directory, worktree move, branch rename, and the first-failure
+  handling applies to a failed parent check
+  (TestTask0004AC2StepOrderAndFailureHandling).
+
+The negative proofs of these matchers run over BASE_SET_ASIDE_PARAGRAPH, the
+paragraph captured from the base revision of task0004, with a non-vacuity guard
+in TestPreChangeSampleGuards.
+
 Matcher -> negative-proof inventory. Every matcher of new wording is paired
 with a negative proof that runs it over a verbatim excerpt of the base
 revision (the old Clean re-attempt bullet, the old cleanup sentence) or over a
@@ -312,6 +330,110 @@ BASE_COMMIT_PARENTHETICAL = (
 )
 
 
+# Verbatim excerpt of the set-aside paragraph at the base revision of
+# merged-task-branch-cleanup/task0004 (the integration branch after task0001 to
+# task0003 were merged; captured from the file by script, never reconstructed).
+# It has no parent check.
+BASE_SET_ASIDE_PARAGRAPH = (
+    "**Set-aside of a task's worktree and branch**: Step I.2.a's Clean re-attempt\n"
+    "bullet above and Step I.2.c's route-back cleanup set task T aside by this\n"
+    'paragraph and by no other procedure; no operation in it is forced and none\n'
+    'deletes anything. It applies when at least one of two sources is present: the\n'
+    'worktree source, present when an entry exists at `$WT_ROOT/{T}`, and the\n'
+    'branch source, present when `refs/heads/em-workflow/{feature}/{T}` resolves.\n'
+    'When neither is present there is nothing to set aside and no step below runs.\n'
+    'Otherwise run these steps in this order. First, choose `{n}`: the smallest\n'
+    'integer of at least 1 for which the ref check\n'
+    '`git rev-parse --verify --quiet "refs/heads/em-workflow/{feature}/retired/{T}-{n}"`\n'
+    'exits non-zero (that non-zero exit is the expected answer, not a failure) and\n'
+    'for which no file, directory or symbolic link exists at\n'
+    '`$WT_ROOT/retired/{T}-{n}`; `{n}` is chosen afresh for every set-aside.\n'
+    'Second, create the parent directory with `mkdir -p "$WT_ROOT/retired"` (an\n'
+    'existing directory is not an error; the worktree move does not create a\n'
+    'missing parent directory). Third, only when the worktree source is present,\n'
+    'move the worktree with\n'
+    '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`. Fourth, only\n'
+    'when the branch source is present, rename the branch, with the same `{n}`, with\n'
+    '`git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`.\n'
+    'A source that an earlier, interrupted set-aside already set aside is absent,\n'
+    'so only the remaining source moves, the moved one is not touched again, and\n'
+    '`{n}` is chosen afresh. At the first operation among the second to the fourth\n'
+    'that exits non-zero, the set-aside of T stops there: no later operation runs,\n'
+    'nothing is retried with other flags, no forced operation and no other git\n'
+    'command is run in its place, and T is not re-created in that entry. In Step\n'
+    "I.2.a that means T is dropped from this entry's selected tasks before the\n"
+    'Canonical worktree path step: no worktree is created and no implementer is\n'
+    'launched for it, and the entry proceeds for the other selected tasks. When\n'
+    'that leaves the entry with no selected task to launch and no task still\n'
+    'running, the failure is terminal: the entry proceeds to the abort phase\n'
+    'terminal of Step I.2.c (implement is set to `failed` with `failed_kind` set to\n'
+    "`decision`), reports the task ID, the failed operation and git's message, and\n"
+    'returns control to the user; it does not wait for a completion notification\n'
+    'that cannot arrive. When another task is launched in this entry or still\n'
+    'running, the entry continues as above, and T is recorded as failed so that\n'
+    'the stop hook (`queue_stop_guard.py`), which reads only the journal and\n'
+    '`tasks.{T}.status` in `workflow.yaml`, does not treat T as an unlaunched task\n'
+    'and does not demand its launch again: `tasks.{T}.status` is set to `failed`\n'
+    '(with the journal entry that the failed state requires). T is then not\n'
+    'selectable by any later Step I.2.a selection in this phase; it becomes\n'
+    'selectable again only through the failed-entry restoration of\n'
+    '`skills/develop/SKILL.md` Step A.6, after the user has dealt with the cause.\n'
+    'The entry then waits for the completion notification of the launched or\n'
+    "running task. The phase report records the task ID, the failed operation and git's message; the\n"
+    'message is data, and no command it names or suggests is run. The phase report\n'
+    'lists the name of every branch and worktree set aside in the phase, and no\n'
+    'procedure in this document deletes a set-aside branch or worktree\n'
+    'automatically.\n'
+)
+
+# --- task0004 (merged-task-branch-cleanup): the parent check ----------------
+# IMPLEMENTATION.md's Set-aside operation contract, step 0: before `{n}` is
+# chosen, an entry at `$WT_ROOT/retired` that is a symbolic link or is not a
+# directory stops the set-aside of T. The statements below are the wording the
+# set-aside paragraph carries for it.
+
+PARENT_CHECK_OPENING = "Before the first step, run the parent check"
+CHOOSE_N_MARKER = "First, choose `{n}`"
+PARENT_DIRECTORY_MARKER = "Second, create the parent directory"
+WORKTREE_MOVE_MARKER = "Third, only when the worktree source is present"
+BRANCH_RENAME_MARKER = "Fourth, only when the branch source is present"
+STEP_MARKERS = (
+    PARENT_CHECK_OPENING,
+    CHOOSE_N_MARKER,
+    PARENT_DIRECTORY_MARKER,
+    WORKTREE_MOVE_MARKER,
+    BRANCH_RENAME_MARKER,
+)
+
+PARENT_CHECK_STATEMENTS = (
+    "Before the first step, run the parent check: when an entry exists at "
+    "`$WT_ROOT/retired` and that entry is a symbolic link",
+    "(whatever it points at, a link to a directory and a dangling link "
+    "included)",
+    "or is not a directory, the set-aside of T stops at the parent check",
+    "so `{n}` is not chosen, the parent directory is not created and nothing "
+    "is moved or renamed",
+    "an absent entry passes the check",
+    "The parent check is not a git command and adds none",
+)
+PARENT_CHECK_FAILURE_STATEMENTS = (
+    "A failed parent check is a set-aside failure handled exactly like a "
+    "failed operation",
+    "the set-aside of T stops at the parent check, no later step runs, no "
+    "forced operation and no other command is run in its place, and T is not "
+    "re-created in that entry",
+    "everything this paragraph says below about a failed operation applies to "
+    "it, with the failed operation named as the parent check and the reason "
+    "the check failed standing in for git's message",
+)
+# Statements of the paragraph that the parent-check failure sentence rests on.
+FIRST_FAILURE_ANCHORS = (
+    "At the first operation among the second to the fourth that exits "
+    "non-zero, the set-aside of T stops there",
+    "The phase report records the task ID, the failed operation and git's "
+    "message",
+)
+
 # --- Helpers ----------------------------------------------------------------
 
 
@@ -551,6 +673,63 @@ def _safe_words(span):
         return _command_words(span)
     except ValueError:
         return None
+
+
+def parent_check_problems(paragraph_raw):
+    """The parent check of the set-aside paragraph: every statement of it is
+    present, and it spells no git command."""
+    text = _normalize_ws(paragraph_raw)
+    problems = [f"missing: {s}" for s in _missing(text, PARENT_CHECK_STATEMENTS)]
+    start = text.find(PARENT_CHECK_OPENING)
+    end = text.find(CHOOSE_N_MARKER)
+    if start != -1 and end != -1 and start < end:
+        block = text[start:end]
+        if _git_spans(block):
+            problems.append("the parent check spells a git command")
+    return problems
+
+
+def step_order_problems(paragraph_raw):
+    """The order of the steps: the parent check, the choice of `{n}`, the parent
+    directory, the worktree move, the branch rename -- by the ordinal words and
+    by the position of the commands the steps name."""
+    text = _normalize_ws(paragraph_raw)
+    problems = []
+    markers = [text.find(m) for m in STEP_MARKERS]
+    if -1 in markers:
+        problems.append(f"step marker absent: {markers!r}")
+    elif markers != sorted(markers):
+        problems.append(f"step markers out of order: {markers!r}")
+    mkdirs = [s for s in _command_spans(text) if s.split(" ")[0] == "mkdir"]
+    positions = [
+        text.find(PARENT_CHECK_OPENING),
+        _span_position(text, CONTRACT_REF_CHECK),
+        text.find(mkdirs[0]) if len(mkdirs) == 1 else -1,
+        _span_position(text, CONTRACT_WORKTREE_MOVE),
+        _span_position(text, CONTRACT_BRANCH_RENAME),
+    ]
+    if -1 in positions or positions != sorted(positions):
+        problems.append(f"parent check does not precede the commands: {positions!r}")
+    return problems
+
+
+def parent_check_failure_problems(paragraph_raw):
+    """The first-failure handling applies to a failed parent check: the
+    paragraph keeps its first-failure statements and states, after the steps
+    and before the Step I.2.a consequence, that a failed parent check is handled
+    the same way."""
+    text = _normalize_ws(paragraph_raw)
+    problems = [
+        f"missing: {s}"
+        for s in _missing(text, PARENT_CHECK_FAILURE_STATEMENTS + FIRST_FAILURE_ANCHORS)
+    ]
+    if not problems:
+        steps_end = text.index(BRANCH_RENAME_MARKER)
+        first = text.index(PARENT_CHECK_FAILURE_STATEMENTS[0])
+        consequence = text.index("In Step I.2.a that means T is dropped")
+        if not steps_end < first < consequence:
+            problems.append("the parent-check failure sentence is out of place")
+    return problems
 
 
 # --- AC-1 -------------------------------------------------------------------
@@ -823,6 +1002,119 @@ class TestAC4SetAsideReporting(_SetAsideCase):
         self._assert_each_statement_present_and_proved(REPORTING_STATEMENTS)
 
 
+# --- task0004: the parent check of the set-aside paragraph -----------------
+
+
+class TestTask0004AC1ParentCheckStatement(_SetAsideCase):
+    """task0004 AC-1 (FR1, FR5, TS-11): the paragraph states the parent check
+    before the choice of `{n}`: a link or a non-directory at `$WT_ROOT/retired`
+    stops the set-aside there, with nothing chosen, created, moved or renamed."""
+
+    def test_the_paragraph_states_the_parent_check(self):
+        self.assertEqual(parent_check_problems(self.paragraph_raw), [])
+
+    def test_matcher_flags_the_base_paragraph(self):
+        problems = parent_check_problems(BASE_SET_ASIDE_PARAGRAPH)
+        self.assertEqual(len(problems), len(PARENT_CHECK_STATEMENTS), problems)
+
+    def test_matcher_flags_each_removed_statement(self):
+        for statement in PARENT_CHECK_STATEMENTS:
+            with self.subTest(statement=statement):
+                forged = self.paragraph.replace(statement, "")
+                self.assertNotEqual(forged, self.paragraph)
+                self.assertNotEqual(parent_check_problems(forged), [])
+                self.assertEqual(
+                    _missing(_normalize_ws(BASE_SET_ASIDE_PARAGRAPH), (statement,)),
+                    [statement],
+                )
+
+    def test_matcher_flags_a_check_that_names_only_one_of_the_two_failing_entries(self):
+        forged = self.paragraph.replace(
+            "and that entry is a symbolic link", "and that entry is a directory"
+        )
+        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(parent_check_problems(forged), [])
+
+    def test_matcher_flags_a_git_command_spelled_in_the_parent_check(self):
+        forged = self.paragraph.replace(
+            "The parent check is not a git command and adds none.",
+            'The parent check runs `git rev-parse --git-dir`.',
+        )
+        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(parent_check_problems(forged), [])
+
+    def test_the_parent_check_adds_no_git_command_to_the_paragraph(self):
+        self.assertEqual(command_problems(self.paragraph_raw), [])
+        start = self.paragraph.index(PARENT_CHECK_OPENING)
+        end = self.paragraph.index(CHOOSE_N_MARKER)
+        self.assertEqual(_git_spans(self.paragraph[start:end]), [])
+        self.assertEqual(_forced_forms_in(self.paragraph), [])
+
+    def test_the_parent_directory_step_says_the_check_has_ruled_out_a_link(self):
+        statement = (
+            "the parent check has already ruled out a symbolic link or a "
+            "non-directory at that path"
+        )
+        self.assertIn(statement, self.paragraph)
+        self.assertNotIn(statement, _normalize_ws(BASE_SET_ASIDE_PARAGRAPH))
+
+
+class TestTask0004AC2StepOrderAndFailureHandling(_SetAsideCase):
+    """task0004 AC-2 (FR1, FR5, TS-11): the order of the steps is parent
+    check, choice of `{n}`, parent directory, worktree move, branch rename, and
+    the first-failure handling applies to a failed parent check."""
+
+    def test_the_steps_run_in_the_contract_order(self):
+        self.assertEqual(step_order_problems(self.paragraph_raw), [])
+
+    def test_order_matcher_flags_the_base_paragraph(self):
+        self.assertNotEqual(step_order_problems(BASE_SET_ASIDE_PARAGRAPH), [])
+
+    def test_order_matcher_flags_the_parent_check_moved_after_the_choice_of_n(self):
+        start = self.paragraph.index(PARENT_CHECK_OPENING)
+        end = self.paragraph.index(CHOOSE_N_MARKER)
+        block = self.paragraph[start:end]
+        forged = self.paragraph.replace(block, "").replace(
+            PARENT_DIRECTORY_MARKER, block + PARENT_DIRECTORY_MARKER
+        )
+        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(step_order_problems(forged), [])
+
+    def test_order_matcher_flags_swapped_ordinal_words(self):
+        forged = self.paragraph.replace(WORKTREE_MOVE_MARKER, "@@").replace(
+            BRANCH_RENAME_MARKER, WORKTREE_MOVE_MARKER
+        )
+        forged = forged.replace("@@", BRANCH_RENAME_MARKER)
+        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(step_order_problems(forged), [])
+
+    def test_a_failed_parent_check_is_handled_as_the_other_failures(self):
+        self.assertEqual(parent_check_failure_problems(self.paragraph_raw), [])
+
+    def test_failure_matcher_flags_the_base_paragraph(self):
+        problems = parent_check_failure_problems(BASE_SET_ASIDE_PARAGRAPH)
+        self.assertEqual(
+            len(problems), len(PARENT_CHECK_FAILURE_STATEMENTS), problems
+        )
+
+    def test_failure_matcher_flags_each_removed_statement(self):
+        for statement in PARENT_CHECK_FAILURE_STATEMENTS + FIRST_FAILURE_ANCHORS:
+            with self.subTest(statement=statement):
+                forged = self.paragraph.replace(statement, "")
+                self.assertNotEqual(forged, self.paragraph)
+                self.assertNotEqual(parent_check_failure_problems(forged), [])
+
+    def test_failure_matcher_flags_the_sentence_moved_before_the_steps(self):
+        sentence_start = self.paragraph.index(PARENT_CHECK_FAILURE_STATEMENTS[0])
+        sentence_end = self.paragraph.index("In Step I.2.a that means T is dropped")
+        sentence = self.paragraph[sentence_start:sentence_end]
+        forged = self.paragraph.replace(sentence, "").replace(
+            CHOOSE_N_MARKER, sentence + CHOOSE_N_MARKER
+        )
+        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(parent_check_failure_problems(forged), [])
+
+
 # --- AC-5 -------------------------------------------------------------------
 
 
@@ -1002,6 +1294,31 @@ class TestPreChangeSampleGuards(unittest.TestCase):
             "no worktree or branch has been deleted",
             _normalize_ws(BASE_COMMIT_PARENTHETICAL),
         )
+
+    def test_the_base_set_aside_paragraph_retains_its_anchors_and_lacks_the_parent_check(
+        self,
+    ):
+        # task0004: the negative proofs of the parent-check matchers run over
+        # this excerpt; it must be the real paragraph (anchors that the live
+        # document still has) and must hold none of the new wording.
+        text = _normalize_ws(BASE_SET_ASIDE_PARAGRAPH)
+        live = _normalize_ws(_set_aside_paragraph(self.raw))
+        self.assertTrue(BASE_SET_ASIDE_PARAGRAPH.startswith(SET_ASIDE_LABEL))
+        for anchor in (
+            SET_ASIDE_LABEL,
+            CHOOSE_N_MARKER,
+            PARENT_DIRECTORY_MARKER,
+            WORKTREE_MOVE_MARKER,
+            BRANCH_RENAME_MARKER,
+            *FIRST_FAILURE_ANCHORS,
+        ):
+            with self.subTest(anchor=anchor):
+                self.assertIn(anchor, text)
+                self.assertIn(anchor, live)
+        for statement in PARENT_CHECK_STATEMENTS + PARENT_CHECK_FAILURE_STATEMENTS:
+            with self.subTest(statement=statement):
+                self.assertNotIn(statement, text)
+        self.assertNotIn(PARENT_CHECK_OPENING, text)
 
     def test_the_base_retry_and_a6_excerpts_are_non_empty_and_live_anchored(self):
         for excerpt, anchor in (

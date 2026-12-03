@@ -169,8 +169,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
-    branch: null
+    status: merged
+    branch: em-workflow/merged-task-branch-cleanup/task0004
     notes: null
   task0005:
     title: Recording a pre-launch set-aside failure and retrying it as a clean re-attempt
@@ -212,8 +212,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/merged-task-branch-cleanup/task0005
     notes: null
 review:
   status: pending
