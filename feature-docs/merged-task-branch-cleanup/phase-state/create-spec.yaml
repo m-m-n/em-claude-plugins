@@ -1,12 +1,24 @@
 schema_version: 1
 feature: merged-task-branch-cleanup
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: d65b3db02660e33282e646bcf0e5219a652f4ca9
 last_input_digest: sha256:049022cd69ba0b5e5f0215bab733fde0eb6ef3b7f7e763bf4f1b9c978d03834a
 active_request_id: create-spec-run-0001
-packets: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T13:41:00+09:00'
+    questions:
+    - question_id: requirement.recreate-task-deletion
+      status: answered
+    - question_id: requirement.retreat-leftovers
+      status: answered
+    - question_id: requirement.step4-clean-up-form
+      status: answered
+    - question_id: design-step.decision
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -17,6 +29,46 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: merged-task-branch-cleanup'
+  requirement.recreate-task-deletion:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - rename_and_retreat
+    freeform: null
+    normalized_answer: Recreate a failed task by renaming the task branch (git branch -m) and moving the task worktree (git worktree move) aside, then recreating from integration. destructive-guard is not changed.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (1 turn, codex entry); Codex chose rename_and_retreat: keeps unmerged commits and uncommitted changes, guard allows branch -m / worktree move in normal and batch mode, force-delete option needs rewriting deny case 1160. Not chosen: allow_task_force_delete. Caveats: locked worktrees or initialized submodules make worktree move fail; partial-retreat retry must be handled; test_protocol_git_ops_pass_destructive_guard.py exclusions must be updated. Opus escalation: not run.'
+  requirement.retreat-leftovers:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - retired_namespace_report
+    freeform: null
+    normalized_answer: Retreated branch goes to em-workflow/{feature}/retired/{T}-<seq>, worktree to $WT_ROOT/retired/{T}-<seq>; never auto-deleted; the phase report lists each name.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true; Codex chose retired_namespace_report: the existing report already lists leftover branches and worktrees. Not chosen: retired_namespace_silent. Caveat: a branch named em-workflow/{feature}/retired cannot coexist with the retired/ namespace; the sequence number must be free for both the branch name and the worktree path. Opus escalation: not run.'
+  requirement.step4-clean-up-form:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_cleanup_script
+    freeform: null
+    normalized_answer: I.2.b step 4 keeps calling cleanup-task.py (non-forced deletion relative to integration); the two-line form in the definition of done counts as satisfied by the script.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true; Codex chose keep_cleanup_script: rewriting to two lines loses the ancestry check under the shared lock, the tip recheck and the upstream check; tests/test_cleanup_task.py covers cwd independence. Not chosen: rewrite_two_lines. Caveat: the literal two-line wording of the definition of done is not written into the procedure. Opus escalation: not run.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: Design step skipped (no UI).
+    resolution_note: 'gate: create-spec.design-step; batch policy decide_autonomously -> accepted the analyst''s recommendation (skip).'
 worker_runs:
 - request_id: create-spec-run-0001
   status: dispatched
