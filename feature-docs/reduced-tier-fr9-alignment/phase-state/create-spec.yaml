@@ -1,0 +1,101 @@
+schema_version: 1
+feature: reduced-tier-fr9-alignment
+phase: create-spec
+status: completed
+generation: 1
+base_revision: fa2c274469ee505e155c33375d5aa575ad3fc46b
+last_input_digest: sha256:08ff4dfc5251cde5923cf5250ab44b4df2a21aab9234b2b24543c58fec8ed537
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T11:48:44+09:00'
+    questions:
+    - question_id: requirement.implementation-md-row.scope
+      status: answered
+    - question_id: requirement.regression-test.scope
+      status: answered
+    - question_id: design.step.recommendation
+      status: answered
+answers:
+  requirement.implementation-md-row.scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - align_implementation_md
+    freeform: null
+    normalized_answer: IMPLEMENTATION.md の Tier reduction table 行にも同じ例外を足す（Codex 相談で採用）
+  requirement.regression-test.scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - no_new_test
+    freeform: null
+    normalized_answer: 新しいテストは足さない。文書の照合と既存スイートの合格で確認する（Codex 相談で採用）
+  design.step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 推奨どおり design step を skip する
+  requirement.upgrade-wording.scope:
+    packet_id: null
+    answered_at: '2026-12-03T11:48:44+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - fix_upgrade_wording
+    freeform: null
+    normalized_answer: SKILL.md の reduced→full 昇格手順で IMPLEMENTATION.md を未作成と断定する説明を、削減表に従って作成を省いた場合に限る言い方に直す。手順の動作は変えない。この文言を固定する
+      tests/test_tier_upgrade_authorization.py のアサーションは条件付きの説明に合わせて更新する（Codex 相談で採用。SKILL.md
+      の Tier 削減表 reduced 行は変えない）
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:06974a3f98f2117acdf276daa71f27dce86bcf65b1ee46e12f9cc425073406bc
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phases/create-plan-phase.md: sha256:86028c488ea8ce7424606f19d56695c8e43c0901840bb277d2171533a5424bec
+    em-workflow/scripts/validate-worker-output.py: sha256:eaafd2808fd9796b4a34bfa8590f8eca8a4cbc4f7106fe7872280e7b422585aa
+    em-workflow/skills/develop/SKILL.md: sha256:82c181da46e4573cc87e0015820a81081befe8a9d680e468be224cb01e4948d3
+    feature-docs/task-tier-reduction/IMPLEMENTATION.md: sha256:f74e053f18cfbec292ff6c80d7f31c5d9d4715a17798388c3a7a3c15ea981517
+    feature-docs/task-tier-reduction/REQUIREMENTS.md: sha256:f4946cc7009d571b1908571cc615fe2abd6a71923ee9478a7ecdf0eefa6f463a
+    feature-docs/task-tier-reduction/SPEC.md: sha256:8ebc9081d5f0ae1f43420ca4033222a2098c97b65268bbc1d70346ce482f087c
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_tier_reduction_develop_loop.py: sha256:ec8c007b36280400cc17f495d614e187f99abae1c0b6b555ee809a9cf161a394
+    tests/test_tier_upgrade_authorization.py: sha256:f9321fc3bf154f4760430f2d5a9d1f9c71649798507479ed0922fe80d715ecf8
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:08ff4dfc5251cde5923cf5250ab44b4df2a21aab9234b2b24543c58fec8ed537
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phases/create-plan-phase.md: sha256:86028c488ea8ce7424606f19d56695c8e43c0901840bb277d2171533a5424bec
+    em-workflow/scripts/validate-worker-output.py: sha256:eaafd2808fd9796b4a34bfa8590f8eca8a4cbc4f7106fe7872280e7b422585aa
+    em-workflow/skills/develop/SKILL.md: sha256:82c181da46e4573cc87e0015820a81081befe8a9d680e468be224cb01e4948d3
+    feature-docs/task-tier-reduction/IMPLEMENTATION.md: sha256:f74e053f18cfbec292ff6c80d7f31c5d9d4715a17798388c3a7a3c15ea981517
+    feature-docs/task-tier-reduction/REQUIREMENTS.md: sha256:f4946cc7009d571b1908571cc615fe2abd6a71923ee9478a7ecdf0eefa6f463a
+    feature-docs/task-tier-reduction/SPEC.md: sha256:8ebc9081d5f0ae1f43420ca4033222a2098c97b65268bbc1d70346ce482f087c
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_tier_reduction_develop_loop.py: sha256:ec8c007b36280400cc17f495d614e187f99abae1c0b6b555ee809a9cf161a394
+    tests/test_tier_upgrade_authorization.py: sha256:f9321fc3bf154f4760430f2d5a9d1f9c71649798507479ed0922fe80d715ecf8
+  self_write_set: []
+artifacts:
+- path: feature-docs/reduced-tier-fr9-alignment/TASK.md
+  sha256: sha256:a22885f37ad46d91b1b1e89541c3ba91da5aebd7b73ddb5d7c933a9cd4705d00
+  produced_by: orchestrator
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
