@@ -21,26 +21,46 @@ Covers task0001 Acceptance Criteria
   commands makes the extraction test fail, naming the site -- demonstrated
   by a negative proof running the per-site check over a sample lacking the
   command.
-- AC-7 (FR6, FR7, TS-8): the exclusion list names "I.2.a resume guard clean
-  re-attempt" and "I.2.c route-back cleanup"; each resolves to a region of
-  implement-phase.md that still contains git commands; no extracted
-  command comes from inside either region.
+- AC-7 (FR6, FR7, TS-8): superseded by merged-task-branch-cleanup/task0001
+  below -- the exclusion list is gone, and the two sites it named are sites
+  of the table like the others.
 - AC-8: this module uses only the standard library `unittest`, invokes the
-  guard with `CLAUDE_BATCH` removed from its environment, and writes no
+  guard with `CLAUDE_BATCH` removed from its environment (and, since
+  merged-task-branch-cleanup/task0001, also with it set), and writes no
   files.
+
+Later change (merged-task-branch-cleanup/task0001; feature-docs/
+merged-task-branch-cleanup/tasks/task0001.md, AC-6, FR10, TS-1): Step I.2.a's
+clean re-attempt and Step I.2.c's route-back cleanup set a task's worktree
+and branch aside (`git worktree move`, `git branch -m`) instead of deleting
+them by force, so
+
+- the exclusion list and its machinery are removed; "I.2.a resume guard clean
+  re-attempt" (from the Clean re-attempt bullet to "**Canonical worktree
+  path**") and "I.2.c route-back cleanup" (from "Only once that commit" to
+  "every {T} just reset)") are sites of the table, and each must yield at
+  least one worktree move and at least one branch rename;
+- the kind classification knows `worktree move` and `branch -m`, and the
+  placeholder `{n}` expands to a sample integer;
+- every extracted command of every site runs through the guard twice, with
+  `CLAUDE_BATCH` removed from the child environment and with it set to a true
+  value; neither run may answer `deny` or `ask`;
+- no extracted command carries a forced flag; a sample holding one of the
+  four old forced forms fails the per-site check, naming the site.
 
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
 `Bash` and `tool_input.command` = the command string (no `cwd` key),
-`CLAUDE_BATCH` removed from the child environment. "Passes the guard"
-means exit 0 AND the verdict is neither `deny` nor `ask` (`allow` and
-silent both pass).
+`CLAUDE_BATCH` removed from the child environment, and in the second variant
+set to `1` in the child environment only (this module never changes its own
+environment). "Passes the guard" means exit 0 AND the verdict is neither
+`deny` nor `ask` (`allow` and silent both pass).
 
 Concrete sample values (IMPLEMENTATION.md Shared Components): feature slug
-`some-feature`, task id `task0001`, `{root}` = `/home/user` (SPEC FR5;
-this unittest reuses the same root), integration worktree
-`/home/user/.claude/worktrees/em-workflow/some-feature/integration`.
+`some-feature`, task id `task0001`, set-aside number `{n}` = `2`, `{root}` =
+`/home/user` (SPEC FR5; this unittest reuses the same root), integration
+worktree `/home/user/.claude/worktrees/em-workflow/some-feature/integration`.
 
 This module reads `em-workflow/references/implement-phase.md`,
 `em-workflow/references/phase-state.md`, `em-workflow/skills/develop/SKILL.md`,
@@ -52,10 +72,12 @@ import from, and is not imported by, any other test module.
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent / "em-workflow"
 IMPLEMENT_PHASE_PATH = PLUGIN_ROOT / "references" / "implement-phase.md"
@@ -69,6 +91,7 @@ GUARD_PATH = PLUGIN_ROOT / "hooks" / "destructive-guard.py"
 SAMPLE_ROOT = "/home/user"
 SAMPLE_FEATURE = "some-feature"
 SAMPLE_TASK = "task0001"
+SAMPLE_N = "2"
 SAMPLE_WT_ROOT = f"{SAMPLE_ROOT}/.claude/worktrees/em-workflow/{SAMPLE_FEATURE}"
 SAMPLE_INTEGRATION_WT = f"{SAMPLE_WT_ROOT}/integration"
 
@@ -80,12 +103,22 @@ def _read(path):
 # --- Guard invocation (contract above) --------------------------------------
 
 
-def _guard_verdict(command):
-    """Return the guard's verdict string for COMMAND: 'allow', 'deny',
-    'ask', '(silent)' (no stdout -- withheld verdict) or '(exit N)' (the
-    guard itself errored, N != 0)."""
+def _guard_env(batch):
+    """The guard child's environment: `CLAUDE_BATCH` removed, or, when BATCH
+    is true, set to a true value. Only the child's copy is touched."""
     env = dict(os.environ)
     env.pop("CLAUDE_BATCH", None)
+    if batch:
+        env["CLAUDE_BATCH"] = "1"
+    return env
+
+
+def _guard_verdict(command, batch=False):
+    """Return the guard's verdict string for COMMAND: 'allow', 'deny',
+    'ask', '(silent)' (no stdout -- withheld verdict) or '(exit N)' (the
+    guard itself errored, N != 0). BATCH selects the `CLAUDE_BATCH` variant
+    of the child environment."""
+    env = _guard_env(batch)
     proc = subprocess.run(
         [sys.executable, str(GUARD_PATH)],
         input=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}),
@@ -101,8 +134,8 @@ def _guard_verdict(command):
     return payload["hookSpecificOutput"]["permissionDecision"]
 
 
-def passes_guard(command):
-    verdict = _guard_verdict(command)
+def passes_guard(command, batch=False):
+    verdict = _guard_verdict(command, batch)
     return verdict not in ("deny", "ask") and not verdict.startswith("(exit")
 
 
@@ -194,14 +227,19 @@ def _classify_kind(raw_command):
         return "reset"
     if sub == "worktree" and i + 1 < len(tokens) and tokens[i + 1] == "remove":
         return "worktree_removal"
+    if sub == "worktree" and i + 1 < len(tokens) and tokens[i + 1] == "move":
+        return "worktree_move"
     if sub == "branch":
+        if any(tok in ("-m", "--move") for tok in tokens[i + 1 :]):
+            return "branch_rename"
         return "branch"
     return sub
 
 
 def _expand_placeholders(raw_command):
     """Rule 5: every integration-worktree spelling present at in-scope
-    sites, plus `{feature}` and `{T}`, using the concrete sample values."""
+    sites, plus `{feature}`, `{T}` and the set-aside number `{n}`, using the
+    concrete sample values."""
     text = raw_command
     text = text.replace("{integration worktree の絶対パス}", SAMPLE_INTEGRATION_WT)
     text = text.replace("{integration_worktree}", SAMPLE_INTEGRATION_WT)
@@ -209,6 +247,7 @@ def _expand_placeholders(raw_command):
     text = text.replace("$WT_ROOT", SAMPLE_WT_ROOT)
     text = text.replace("{feature}", SAMPLE_FEATURE)
     text = text.replace("{T}", SAMPLE_TASK)
+    text = text.replace("{n}", SAMPLE_N)
     return text
 
 
@@ -231,30 +270,24 @@ def _slice(text, start_anchor, end_anchor, search_start=0):
     return start, end
 
 
-# --- Exclusion list (task plan Part C, FR7) ---------------------------------
+# --- Forced flags (merged-task-branch-cleanup/task0001, FR10) ---------------
+
+_FORCED_FLAGS = ("-f", "-ff", "--force", "-D", "-M")
 
 
-def _exclusion_spans(text):
-    """The two deferred-site exclusion regions, as (start, end) character
-    offsets into `implement-phase.md`'s own text."""
-    spans = {}
-
-    start, end = _slice(
-        text,
-        "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
-        "Before launching, verify every `project_commands`",
-    )
-    spans["I.2.a resume guard clean re-attempt"] = (start, end)
-
-    start = text.index('(`git worktree remove --force')
-    end = text.index("every {T} just reset)") + len("every {T} just reset)")
-    spans["I.2.c route-back cleanup"] = (start, end)
-
-    return spans
-
-
-def _inside_any(offset, spans):
-    return any(s <= offset < e for s, e in spans.values())
+def _forced_flag(expanded_command):
+    """The first forced flag the expanded command carries as a shell word of
+    its own, or None. The four old forms -- `git branch -D`,
+    `git branch -d --force`, `git worktree remove --force` and
+    `git worktree remove -f` -- each carry one."""
+    try:
+        words = shlex.split(expanded_command)
+    except ValueError:
+        words = expanded_command.split()
+    for word in words[1:]:
+        if word in _FORCED_FLAGS:
+            return word
+    return None
 
 
 # --- Per-site verification --------------------------------------------------
@@ -262,24 +295,24 @@ def _inside_any(offset, spans):
 
 class SiteSpec:
     def __init__(self, name, path, start_anchor, end_anchor, kind, search_start=0):
+        """KIND is one command kind or a tuple of kinds; the site must yield
+        at least one extracted command of every kind named."""
         self.name = name
         self.path = path
         self.start_anchor = start_anchor
         self.end_anchor = end_anchor
-        self.kind = kind
+        self.kinds = (kind,) if isinstance(kind, str) else tuple(kind)
         self.search_start = search_start
 
 
-def _verify_site(spec, text=None, exclusions=None):
+def _verify_site(spec, text=None):
     """Runs the full Part C check for one site: boundary resolution,
-    extraction (minus excluded regions), at-least-one-of-kind, placeholder
-    expansion + residue check, and guard pass. Raises AssertionError naming
-    SPEC.name on any failure. Returns the list of (raw, expanded, kind)
-    triples for every extracted candidate."""
+    extraction, at-least-one-of-every-kind, placeholder expansion + residue
+    check, no forced flag, and guard pass with `CLAUDE_BATCH` removed and set.
+    Raises AssertionError naming SPEC.name on any failure. Returns the list of
+    (raw, expanded, kind) triples for every extracted candidate."""
     if text is None:
         text = _read(spec.path)
-    if exclusions is None:
-        exclusions = {}
 
     try:
         start = text.index(spec.start_anchor, spec.search_start)
@@ -293,12 +326,9 @@ def _verify_site(spec, text=None, exclusions=None):
     section = text[start:end]
     raw_candidates = _extract_candidates(section)
 
-    kind_hits = 0
+    kind_hits = {kind: 0 for kind in spec.kinds}
     results = []
-    for raw, local_offset in raw_candidates:
-        global_offset = start + local_offset
-        if _inside_any(global_offset, exclusions):
-            continue
+    for raw, _local_offset in raw_candidates:
         expanded = _expand_placeholders(raw)
         _assert_no_residue(expanded, spec.name, raw)
         # Classified on the EXPANDED command: a raw placeholder such as
@@ -306,25 +336,41 @@ def _verify_site(spec, text=None, exclusions=None):
         # would otherwise split into two whitespace tokens and desync the
         # global-option skip below.
         kind = _classify_kind(expanded)
-        if kind == spec.kind:
-            kind_hits += 1
-        if not passes_guard(expanded):
-            verdict = _guard_verdict(expanded)
+        if kind in kind_hits:
+            kind_hits[kind] += 1
+        forced = _forced_flag(expanded)
+        if forced is not None:
             raise AssertionError(
-                f"{spec.name}: command failed the guard "
-                f"(verdict={verdict!r}): {expanded!r}"
+                f"{spec.name}: command carries the forced flag {forced!r}: "
+                f"{expanded!r}"
             )
+        for batch in (False, True):
+            if not passes_guard(expanded, batch):
+                verdict = _guard_verdict(expanded, batch)
+                variant = "CLAUDE_BATCH set" if batch else "CLAUDE_BATCH removed"
+                raise AssertionError(
+                    f"{spec.name}: command failed the guard with {variant} "
+                    f"(verdict={verdict!r}): {expanded!r}"
+                )
         results.append((raw, expanded, kind))
 
-    if kind_hits == 0:
-        raise AssertionError(
-            f"{spec.name}: zero extracted commands of kind {spec.kind!r}"
-        )
+    for kind, hits in kind_hits.items():
+        if hits == 0:
+            raise AssertionError(
+                f"{spec.name}: zero extracted commands of kind {kind!r}"
+            )
 
     return results
 
 
 # --- The in-scope site table (task plan Part C) -----------------------------
+
+# merged-task-branch-cleanup/task0001: the two sites that were excluded while
+# they spelled forced deletions. Each must yield a worktree move and a branch
+# rename.
+CLEAN_REATTEMPT_SITE = "I.2.a resume guard clean re-attempt"
+ROUTEBACK_CLEANUP_SITE = "I.2.c route-back cleanup"
+SET_ASIDE_KINDS = ("worktree_move", "branch_rename")
 
 
 def _implement_phase_sites(text):
@@ -333,6 +379,11 @@ def _implement_phase_sites(text):
     )
     i2b_start, i2b_end = _slice(
         text, "### I.2.b: Wake phase", "### I.2.c: Failed handling"
+    )
+    i2c_start, i2c_end = _slice(
+        text,
+        "### I.2.c: Failed handling",
+        "### Supporting cast: journal, hooks, resume",
     )
     i3_start, i3_end = _slice(
         text, "## Step I.3: Phase completion", "## Failure containment"
@@ -383,6 +434,23 @@ def _implement_phase_sites(text):
             "3. **write**,",
             "reset",
             search_start=i3_start,
+        ),
+        # merged-task-branch-cleanup/task0001: the two former exclusions.
+        SiteSpec(
+            CLEAN_REATTEMPT_SITE,
+            IMPLEMENT_PHASE_PATH,
+            "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
+            "**Canonical worktree path**",
+            SET_ASIDE_KINDS,
+            search_start=i2a_start,
+        ),
+        SiteSpec(
+            ROUTEBACK_CLEANUP_SITE,
+            IMPLEMENT_PHASE_PATH,
+            "Only once that commit",
+            "every {T} just reset)",
+            SET_ASIDE_KINDS,
+            search_start=i2c_start,
         ),
     ]
 
@@ -455,10 +523,12 @@ class TestEveryInScopeSiteExtractsAndPasses(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.implement_phase_text = _read(IMPLEMENT_PHASE_PATH)
-        cls.exclusions = _exclusion_spans(cls.implement_phase_text)
         cls.sites = _all_sites(cls.implement_phase_text)
 
     def test_every_site_yields_and_passes(self):
+        # `_verify_site` runs every extracted command through the guard with
+        # `CLAUDE_BATCH` removed and with it set (merged-task-branch-cleanup/
+        # task0001).
         for spec in self.sites:
             with self.subTest(site=spec.name):
                 text = (
@@ -466,10 +536,7 @@ class TestEveryInScopeSiteExtractsAndPasses(unittest.TestCase):
                     if spec.path == IMPLEMENT_PHASE_PATH
                     else _read(spec.path)
                 )
-                exclusions = (
-                    self.exclusions if spec.path == IMPLEMENT_PHASE_PATH else {}
-                )
-                results = _verify_site(spec, text=text, exclusions=exclusions)
+                results = _verify_site(spec, text=text)
                 self.assertGreaterEqual(len(results), 1)
 
 
@@ -531,57 +598,246 @@ class TestMissingAnchorOrZeroExtractionFailsNamingSite(unittest.TestCase):
         self.assertIn(spec.name, str(ctx.exception))
 
 
-# --- AC-7: exclusion list names, non-staleness, no selected command inside -
+# --- AC-6 (merged-task-branch-cleanup/task0001): no exclusion list; the two
+# former exclusions are sites; no forced flag; old forced forms fail ----------
+
+# Pre-change wording of the two former exclusions, captured verbatim from
+# `em-workflow/references/implement-phase.md` at this task's base revision.
+OLD_CLEAN_REATTEMPT_BULLET = (
+    "- Clean re-attempt (fresh implementer, no prior branch state to keep): "
+    "first\n"
+    '  `git worktree remove --force "$WT_ROOT/{T}"` and\n'
+    '  `git branch -D "em-workflow/{feature}/{T}"`, then recreate the '
+    "worktree and\n"
+    "  branch from the current integration branch as above.\n"
+)
+OLD_ROUTEBACK_CONSEQUENCE = (
+    "Only once that commit\n"
+    "  succeeds, clean up worktrees and branches for exactly the tasks the\n"
+    "  write set just reset — the gate stays the single owner\n"
+    "  of that decision, this sentence adding no filter of its own, only the\n"
+    "  consequence (`git worktree remove --force\n"
+    '  "$WT_ROOT/{T}"`; `git branch -D "em-workflow/{feature}/{T}"`, for\n'
+    "  every {T} just reset) — this order's one residual leftover state"
+)
+# The four old forced forms, one per sample.
+OLD_FORCED_FORMS = (
+    'git branch -D "em-workflow/{feature}/{T}"',
+    'git branch -d --force "em-workflow/{feature}/{T}"',
+    'git worktree remove --force "$WT_ROOT/{T}"',
+    'git worktree remove -f "$WT_ROOT/{T}"',
+)
+# A well-formed site body: one worktree move and one branch rename.
+SET_ASIDE_SAMPLE_BODY = (
+    '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`\n'
+    '`git branch -m "em-workflow/{feature}/{T}" '
+    '"em-workflow/{feature}/retired/{T}-{n}"`\n'
+)
 
 
-class TestExclusionList(unittest.TestCase):
-    """AC-7 (FR6, FR7, TS-8)."""
+def _synthetic_site(name="synthetic-set-aside-site", kinds=SET_ASIDE_KINDS):
+    return SiteSpec(
+        name, IMPLEMENT_PHASE_PATH, "START-ANCHOR", "END-ANCHOR", kinds
+    )
+
+
+class TestNoExclusionListAndSetAsideSites(unittest.TestCase):
+    """AC-6 (FR10, TS-1): the exclusion list is gone; both former exclusions
+    are sites that each yield a worktree move and a branch rename; no
+    extracted command carries a forced flag; a sample holding an old forced
+    form fails the per-site check naming the site."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(IMPLEMENT_PHASE_PATH)
-        cls.exclusions = _exclusion_spans(cls.text)
+        cls.sites = {spec.name: spec for spec in _all_sites(cls.text)}
 
-    def test_exclusion_list_names_both_sites(self):
-        self.assertIn("I.2.a resume guard clean re-attempt", self.exclusions)
-        self.assertIn("I.2.c route-back cleanup", self.exclusions)
+    def test_module_defines_no_exclusion_machinery(self):
+        import inspect
 
-    def test_each_excluded_region_still_contains_git_commands(self):
-        for name, (start, end) in self.exclusions.items():
-            with self.subTest(region=name):
-                region_text = self.text[start:end]
-                commands = _extract_candidates(region_text)
-                self.assertGreaterEqual(
-                    len(commands),
-                    1,
-                    f"{name}: exclusion region no longer contains a git "
-                    f"command -- the exclusion list has gone stale",
-                )
+        module = sys.modules[__name__]
+        self.assertFalse(hasattr(module, "_exclusion_spans"))
+        self.assertFalse(hasattr(module, "_inside_any"))
+        self.assertNotIn("exclusions", inspect.signature(_verify_site).parameters)
 
-    def test_excluded_regions_contain_the_known_forced_forms(self):
-        # Non-vacuity: the regions really are the forced-deletion sites the
-        # task plan names, not some unrelated slice that happens to
-        # contain an unrelated git command.
-        i2a_start, i2a_end = self.exclusions["I.2.a resume guard clean re-attempt"]
-        i2a_region = self.text[i2a_start:i2a_end]
-        self.assertIn("git worktree remove --force", i2a_region)
-        self.assertIn("git branch -D", i2a_region)
+    def test_both_former_exclusions_are_sites_of_the_table(self):
+        self.assertIn(CLEAN_REATTEMPT_SITE, self.sites)
+        self.assertIn(ROUTEBACK_CLEANUP_SITE, self.sites)
+        for name in (CLEAN_REATTEMPT_SITE, ROUTEBACK_CLEANUP_SITE):
+            with self.subTest(site=name):
+                self.assertEqual(self.sites[name].kinds, SET_ASIDE_KINDS)
+                self.assertEqual(self.sites[name].path, IMPLEMENT_PHASE_PATH)
 
-        i2c_start, i2c_end = self.exclusions["I.2.c route-back cleanup"]
-        i2c_region = self.text[i2c_start:i2c_end]
-        self.assertIn("git worktree remove --force", i2c_region)
-        self.assertIn("git branch -D", i2c_region)
+    def test_each_former_exclusion_yields_a_worktree_move_and_a_branch_rename(
+        self,
+    ):
+        for name in (CLEAN_REATTEMPT_SITE, ROUTEBACK_CLEANUP_SITE):
+            with self.subTest(site=name):
+                results = _verify_site(self.sites[name], text=self.text)
+                kinds = [kind for _raw, _expanded, kind in results]
+                self.assertGreaterEqual(kinds.count("worktree_move"), 1, kinds)
+                self.assertGreaterEqual(kinds.count("branch_rename"), 1, kinds)
 
-    def test_no_selected_command_originates_inside_an_excluded_region(self):
-        sites = _all_sites(self.text)
-        for spec in sites:
-            if spec.path != IMPLEMENT_PHASE_PATH:
-                continue
+    def test_no_extracted_command_of_any_site_carries_a_forced_flag(self):
+        for spec in self.sites.values():
             with self.subTest(site=spec.name):
-                results = _verify_site(spec, text=self.text, exclusions=self.exclusions)
-                for raw, expanded, kind in results:
-                    self.assertNotIn("--force", raw)
-                    self.assertNotIn("-D", raw.split())
+                text = (
+                    self.text
+                    if spec.path == IMPLEMENT_PHASE_PATH
+                    else _read(spec.path)
+                )
+                for raw, expanded, _kind in _verify_site(spec, text=text):
+                    self.assertIsNone(_forced_flag(expanded), raw)
+
+    def test_the_set_aside_commands_expand_to_the_contract_words(self):
+        results = _verify_site(self.sites[ROUTEBACK_CLEANUP_SITE], text=self.text)
+        by_kind = {kind: expanded for _raw, expanded, kind in results}
+        self.assertEqual(
+            shlex.split(by_kind["worktree_move"]),
+            [
+                "git", "worktree", "move",
+                f"{SAMPLE_WT_ROOT}/{SAMPLE_TASK}",
+                f"{SAMPLE_WT_ROOT}/retired/{SAMPLE_TASK}-{SAMPLE_N}",
+            ],
+        )
+        self.assertEqual(
+            shlex.split(by_kind["branch_rename"]),
+            [
+                "git", "branch", "-m",
+                f"em-workflow/{SAMPLE_FEATURE}/{SAMPLE_TASK}",
+                f"em-workflow/{SAMPLE_FEATURE}/retired/{SAMPLE_TASK}-{SAMPLE_N}",
+            ],
+        )
+
+
+class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
+    """AC-6 negative proof: a sample holding one of the four old forced forms
+    fails the per-site check and names the site; the same sample without it
+    passes, so the failure is the forced form's."""
+
+    def test_the_well_formed_sample_passes_with_both_batch_variants(self):
+        sample = "START-ANCHOR\n" + SET_ASIDE_SAMPLE_BODY + "END-ANCHOR"
+        results = _verify_site(_synthetic_site(), text=sample)
+        self.assertEqual(
+            [kind for _raw, _expanded, kind in results],
+            ["worktree_move", "branch_rename"],
+        )
+
+    def test_each_old_forced_form_fails_naming_the_site(self):
+        for form in OLD_FORCED_FORMS:
+            with self.subTest(form=form):
+                spec = _synthetic_site(name="synthetic-forced-form-site")
+                sample = (
+                    "START-ANCHOR\n"
+                    + SET_ASIDE_SAMPLE_BODY
+                    + f"`{form}`\n"
+                    + "END-ANCHOR"
+                )
+                with self.assertRaises(AssertionError) as ctx:
+                    _verify_site(spec, text=sample)
+                self.assertIn(spec.name, str(ctx.exception))
+                self.assertIn("forced flag", str(ctx.exception))
+
+    def test_the_old_clean_reattempt_bullet_fails_naming_its_site(self):
+        spec = SiteSpec(
+            CLEAN_REATTEMPT_SITE,
+            IMPLEMENT_PHASE_PATH,
+            "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
+            "**Canonical worktree path**",
+            SET_ASIDE_KINDS,
+        )
+        sample = OLD_CLEAN_REATTEMPT_BULLET + "\n**Canonical worktree path**"
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(CLEAN_REATTEMPT_SITE, str(ctx.exception))
+
+    def test_the_old_routeback_consequence_fails_naming_its_site(self):
+        spec = SiteSpec(
+            ROUTEBACK_CLEANUP_SITE,
+            IMPLEMENT_PHASE_PATH,
+            "Only once that commit",
+            "every {T} just reset)",
+            SET_ASIDE_KINDS,
+        )
+        sample = OLD_ROUTEBACK_CONSEQUENCE
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(ROUTEBACK_CLEANUP_SITE, str(ctx.exception))
+
+    def test_a_site_without_a_rename_fails_naming_the_site(self):
+        spec = _synthetic_site(name="synthetic-move-only-site")
+        sample = (
+            "START-ANCHOR\n"
+            '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`\n'
+            "END-ANCHOR"
+        )
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("branch_rename", str(ctx.exception))
+
+    def test_a_site_without_a_move_fails_naming_the_site(self):
+        spec = _synthetic_site(name="synthetic-rename-only-site")
+        sample = (
+            "START-ANCHOR\n"
+            '`git branch -m "em-workflow/{feature}/{T}" '
+            '"em-workflow/{feature}/retired/{T}-{n}"`\n'
+            "END-ANCHOR"
+        )
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("worktree_move", str(ctx.exception))
+
+    def test_the_forced_flag_check_names_each_of_the_four_old_forms(self):
+        for form in OLD_FORCED_FORMS:
+            with self.subTest(form=form):
+                self.assertIsNotNone(_forced_flag(_expand_placeholders(form)))
+
+    def test_the_forced_flag_check_ignores_the_non_forced_commands(self):
+        for command in (
+            'git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"',
+            'git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"',
+            'git branch -d "em-workflow/{feature}/{T}"',
+            'git worktree add -b "em-workflow/{feature}/{T}" "$WT_ROOT/{T}" "em-workflow/{feature}/integration"',
+            "git -C {integration_worktree} reset --hard em-workflow/{feature}/integration",
+        ):
+            with self.subTest(command=command):
+                self.assertIsNone(_forced_flag(_expand_placeholders(command)))
+
+
+class TestBothClaudeBatchVariantsAreExercised(unittest.TestCase):
+    """AC-6: every extracted command runs with `CLAUDE_BATCH` removed and set.
+    A command the guard asks about without it and denies with it proves the
+    second variant is really in effect in the child."""
+
+    def test_the_guard_answers_differently_for_the_two_variants(self):
+        command = "git commit --amend -m x"
+        self.assertEqual(_guard_verdict(command, batch=False), "ask")
+        self.assertEqual(_guard_verdict(command, batch=True), "deny")
+
+    def test_a_command_the_guard_asks_about_fails_the_site_check(self):
+        spec = _synthetic_site(name="synthetic-guarded-site", kinds=("commit",))
+        sample = "START-ANCHOR\n`git commit --amend -m x`\nEND-ANCHOR"
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("CLAUDE_BATCH removed", str(ctx.exception))
+
+    def test_a_failure_of_the_batch_variant_alone_fails_the_site_check(self):
+        # The per-site check asks about the second variant on its own: a guard
+        # that passes the command with `CLAUDE_BATCH` removed and refuses it
+        # with `CLAUDE_BATCH` set fails the site, naming it.
+        spec = _synthetic_site(name="synthetic-batch-only-site")
+        sample = "START-ANCHOR\n" + SET_ASIDE_SAMPLE_BODY + "END-ANCHOR"
+        module = sys.modules[__name__]
+        with mock.patch.object(
+            module, "passes_guard", side_effect=lambda command, batch=False: not batch
+        ):
+            with self.assertRaises(AssertionError) as ctx:
+                _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("CLAUDE_BATCH set", str(ctx.exception))
 
 
 # --- AC-8: hygiene ----------------------------------------------------------
@@ -591,13 +847,18 @@ class TestModuleHygiene(unittest.TestCase):
     """AC-8: standard library only, CLAUDE_BATCH removed, no files written."""
 
     def test_guard_invocation_removes_claude_batch(self):
-        env = dict(os.environ)
-        env["CLAUDE_BATCH"] = "1"
-        # Simulate: even if the ambient environment carries CLAUDE_BATCH,
-        # our own invocation helper strips it before calling the guard.
-        proc_env = dict(env)
-        proc_env.pop("CLAUDE_BATCH", None)
-        self.assertNotIn("CLAUDE_BATCH", proc_env)
+        # Even when the ambient environment carries CLAUDE_BATCH, the
+        # invocation helper strips it from the child's copy for the first
+        # variant, sets it there for the second, and leaves the module's own
+        # environment as it found it.
+        with mock.patch.dict(os.environ, {"CLAUDE_BATCH": "0"}):
+            self.assertNotIn("CLAUDE_BATCH", _guard_env(False))
+            self.assertEqual(_guard_env(True)["CLAUDE_BATCH"], "1")
+            self.assertEqual(os.environ["CLAUDE_BATCH"], "0")
+        with mock.patch.dict(os.environ, clear=False):
+            os.environ.pop("CLAUDE_BATCH", None)
+            self.assertEqual(_guard_env(True)["CLAUDE_BATCH"], "1")
+            self.assertNotIn("CLAUDE_BATCH", os.environ)
 
     def test_this_module_writes_no_files(self):
         # This module only ever opens paths for reading (`_read`) and

@@ -825,7 +825,9 @@ class TestAC1ProducerCanonicalizes(unittest.TestCase):
         section = _normalize_ws(i2a_section())
         for expected in (
             '"$WT_ROOT/{T}" \\ "em-workflow/{feature}/integration"',
-            'git worktree remove --force "$WT_ROOT/{T}"',
+            # merged-task-branch-cleanup/task0001: the set-aside paragraph
+            # moves the worktree instead of removing it by force.
+            'git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"',
             "whether `em-workflow/{feature}/{T}` and/or `$WT_ROOT/{T}` already exist",
         ):
             with self.subTest(expected=expected):

@@ -440,14 +440,49 @@ kept for diagnosis per I.2.c, or an in-flight retry). Do NOT run
 - Retry on the same worktree (user chose "retry" in I.2.c): reuse the
   existing worktree as-is and re-launch the implementer against it.
 - Clean re-attempt (fresh implementer, no prior branch state to keep): first
-  `git worktree remove --force "$WT_ROOT/{T}"` and
-  `git branch -D "em-workflow/{feature}/{T}"`, then recreate the worktree and
-  branch from the current integration branch as above.
+  set T aside by the set-aside paragraph below, then, only when that set-aside
+  had no failure, recreate the worktree and branch from the current
+  integration branch with the `git worktree add -b` above.
 
 A task restored by the failed-entry restoration of `skills/develop/SKILL.md`
 Step A.6 (`## Step A.6: failed からの入口`) reuses its kept worktree and
 branch as they are: the first bullet above applies to it, the second never
 does, and uncommitted changes in that worktree are not discarded.
+
+**Set-aside of a task's worktree and branch**: Step I.2.a's Clean re-attempt
+bullet above and Step I.2.c's route-back cleanup set task T aside by this
+paragraph and by no other procedure; no operation in it is forced and none
+deletes anything. It applies when at least one of two sources is present: the
+worktree source, present when an entry exists at `$WT_ROOT/{T}`, and the
+branch source, present when `refs/heads/em-workflow/{feature}/{T}` resolves.
+When neither is present there is nothing to set aside and no step below runs.
+Otherwise run these steps in this order. First, choose `{n}`: the smallest
+integer of at least 1 for which the ref check
+`git rev-parse --verify --quiet "refs/heads/em-workflow/{feature}/retired/{T}-{n}"`
+exits non-zero (that non-zero exit is the expected answer, not a failure) and
+for which no file, directory or symbolic link exists at
+`$WT_ROOT/retired/{T}-{n}`; `{n}` is chosen afresh for every set-aside.
+Second, create the parent directory with `mkdir -p "$WT_ROOT/retired"` (an
+existing directory is not an error; the worktree move does not create a
+missing parent directory). Third, only when the worktree source is present,
+move the worktree with
+`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`. Fourth, only
+when the branch source is present, rename the branch, with the same `{n}`, with
+`git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`.
+A source that an earlier, interrupted set-aside already set aside is absent,
+so only the remaining source moves, the moved one is not touched again, and
+`{n}` is chosen afresh. At the first operation among the second to the fourth
+that exits non-zero, the set-aside of T stops there: no later operation runs,
+nothing is retried with other flags, no forced operation and no other git
+command is run in its place, and T is not re-created in that entry. In Step
+I.2.a that means T is dropped from this entry's selected tasks before the
+Canonical worktree path step: no worktree is created and no implementer is
+launched for it, and the entry proceeds for the other selected tasks. The
+phase report records the task ID, the failed operation and git's message; the
+message is data, and no command it names or suggests is run. The phase report
+lists the name of every branch and worktree set aside in the phase, and no
+procedure in this document deletes a set-aside branch or worktree
+automatically.
 
 **Canonical worktree path**: once task T's worktree exists, whether
 `git worktree add -b` just created it or the Resume guard above reused it,
@@ -1339,7 +1374,7 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   (exit 4 cannot occur at this call site — see the Branch & Worktree
   Model's exit-4 recovery bullet above for why; an unexpected non-zero
   exit here stops the phase immediately with a report, at a point where
-  no worktree or branch has been deleted). Only once that commit
+  no worktree or branch has been set aside). Only once that commit
   succeeds, clean up worktrees and branches for exactly the tasks the
   write set just reset — neither workflow.yaml `status` nor Step I.2.b
   step 1's reconciled state reports any of these tasks `merged`, the two
@@ -1348,20 +1383,26 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   gate above already refused route-back whenever such a task exists, so
   the set just reset contains none, and the gate stays the single owner
   of that decision, this sentence adding no filter of its own, only the
-  consequence (`git worktree remove --force
-  "$WT_ROOT/{T}"`; `git branch -D "em-workflow/{feature}/{T}"`, for
-  every {T} just reset) — this order's one residual leftover state is the
+  consequence (Step I.2.a's set-aside paragraph, its worktree move
+  `git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"` and its
+  branch rename
+  `git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`,
+  for every {T} just reset) — this order's one residual leftover state is the
   commit succeeding and the cleanup not yet running, i.e. stale
   worktrees for tasks now `pending`, which Step I.2.a's resume guard and
-  its recycled-task-id rule already cover. A task whose merge already
+  its recycled-task-id rule already cover. A set-aside that fails for one of
+  those tasks stops at its failed operation as that paragraph states, is
+  recorded in the report that ends this phase, with the task ID, the failed
+  operation and git's message, and the set-aside of the other tasks just
+  reset continues. A task whose merge already
   moved the integration branch's ref through merge-task.sh's
   `git update-ref`, while its `merged` event never reached the journal,
   is invisible to both sources above: this happens when merge-task.sh's own
   journal write fails (reported only as a warning, with the script
   still exiting 0), or when the implementer stops between the ref
   update and the journal write and leaves no report; such a task reads
-  here exactly like a failed one, so route-back can still reset it and
-  delete its branch — a known residual this gate does not close,
+  here exactly like a failed one, so route-back can still reset it and set
+  its branch aside — a known residual this gate does not close,
   verifying nothing further and changing no behaviour. End the phase with a
   clear report; create-plan re-enters afterwards. The develop state
   machine does **not** stop on this `needs_update` —

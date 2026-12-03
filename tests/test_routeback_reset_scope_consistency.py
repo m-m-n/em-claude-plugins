@@ -3,6 +3,16 @@ I.2.c's route-back derive its admissibility gate, its workflow.yaml write
 set and its worktree/branch cleanup from one source -- Step I.2.b step 1's
 reconciled state -- in `em-workflow/references/implement-phase.md`.
 
+Later change (merged-task-branch-cleanup/task0001): the cleanup sets each
+task just reset aside (a worktree move and a branch rename) instead of
+deleting it. The anchors that read the old forced worktree removal and the
+old forced branch deletion read `git worktree move` and `git branch -m`
+below, with the same intent: ordering after the write tokens and the commit,
+the branch literal occurring exactly once in I.2.c and only inside the
+cleanup sentence, containment after the gate rejects. The pre-change samples
+(SAMPLE_3_CLEANUP_SCOPE, SAMPLE_9F95024_CLEANUP) are history and stay as
+captured.
+
 Covers task0001 Acceptance Criteria
 (feature-docs/routeback-reset-scope-consistency/tasks/task0001.md):
 
@@ -293,6 +303,12 @@ CLEANUP_CONFIRMED_NOT_MERGED_PHRASE = (
     "a task whose reconciled state is `merged` is never a cleanup target, "
     "whatever workflow.yaml says"
 )
+# merged-task-branch-cleanup/task0001: the cleanup sets each task just reset
+# aside (a worktree move and a branch rename) instead of deleting it, so the
+# anchors that read "git worktree remove --force" and "git branch -D" now read
+# the two set-aside literals. Each occurs exactly once in the I.2.c section.
+CLEANUP_WORKTREE_MOVE_LITERAL = "git worktree move"
+CLEANUP_BRANCH_RENAME_LITERAL = "git branch -m"
 
 # Site 4 / AC-4 (FR4): the rejected branch's new enumerated blocker.
 REJECTED_PATH_MARKER = "When the gate does not hold"
@@ -560,7 +576,7 @@ class TestI2cWriteSetResetTargetIsReconciledState(unittest.TestCase):
 
     def test_four_write_instructions_survive_and_precede_cleanup(self):
         section = self.section
-        cleanup_idx = section.index("git worktree remove --force")
+        cleanup_idx = section.index(CLEANUP_WORKTREE_MOVE_LITERAL)
         for token in (
             "`create-plan` to `needs_update`",
             "`implement` step back to `pending`",
@@ -578,9 +594,9 @@ class TestI2cWriteSetResetTargetIsReconciledState(unittest.TestCase):
 class TestI2cCleanupTargetsConfirmedNotMerged(unittest.TestCase):
     """AC-3 / FR3: the cleanup sentence names its targets as exactly the
     tasks the write set just reset and states they are confirmed not
-    merged; `git branch -D` occurs exactly once in the I.2.c section and
-    only within that sentence; ordering and the leftover-state sentence
-    survive."""
+    merged; the branch rename (`git branch -m`, formerly the forced branch
+    deletion) occurs exactly once in the I.2.c section and only within that
+    sentence; ordering and the leftover-state sentence survive."""
 
     @classmethod
     def setUpClass(cls):
@@ -597,7 +613,8 @@ class TestI2cCleanupTargetsConfirmedNotMerged(unittest.TestCase):
     ):
         section = self.section
         occurrences = [
-            m.start() for m in re.finditer(re.escape("git branch -D"), section)
+            m.start()
+            for m in re.finditer(re.escape(CLEANUP_BRANCH_RENAME_LITERAL), section)
         ]
         self.assertEqual(len(occurrences), 1)
         scope_idx = section.index(CLEANUP_TARGET_SCOPE_PHRASE)
@@ -610,7 +627,7 @@ class TestI2cCleanupTargetsConfirmedNotMerged(unittest.TestCase):
     def test_commit_docs_precedes_cleanup_precedes_end_of_phase(self):
         section = self.section
         commit_idx = section.index("commit-docs.sh")
-        cleanup_idx = section.index("git worktree remove --force")
+        cleanup_idx = section.index(CLEANUP_WORKTREE_MOVE_LITERAL)
         report_idx = section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)
         self.assertLess(cleanup_idx, report_idx)
@@ -663,7 +680,7 @@ class TestI2cRejectedBranchEnumeratesReconciledMergedBlocker(
     def test_containment_after_gate_rejects(self):
         tail = self.tail
         self.assertNotIn("make one ordered workflow.yaml write set", tail)
-        self.assertNotIn("git worktree remove --force", tail)
+        self.assertNotIn(CLEANUP_WORKTREE_MOVE_LITERAL, tail)
         self.assertNotIn("ROUTEBACK_TIP", tail)
 
     def test_no_rework_or_append_in_i2c(self):
@@ -858,7 +875,7 @@ class TestRegressionGuards(unittest.TestCase):
         self.assertIn("pending", window)
 
     def test_write_tokens_precede_cleanup(self):
-        cleanup_idx = self.section.index("git worktree remove --force")
+        cleanup_idx = self.section.index(CLEANUP_WORKTREE_MOVE_LITERAL)
         for token in (
             "`create-plan` to `needs_update`",
             "`implement` step back to `pending`",
@@ -869,7 +886,7 @@ class TestRegressionGuards(unittest.TestCase):
 
     def test_commit_precedes_cleanup_precedes_end_of_phase(self):
         commit_idx = self.section.index("commit-docs.sh")
-        cleanup_idx = self.section.index("git worktree remove --force")
+        cleanup_idx = self.section.index(CLEANUP_WORKTREE_MOVE_LITERAL)
         report_idx = self.section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)
         self.assertLess(cleanup_idx, report_idx)
@@ -1286,8 +1303,9 @@ class TestTask0001I2cCleanupIsSourceQualified(unittest.TestCase):
     names only workflow.yaml `status` and Step I.2.b step 1's reconciled
     state; the bare "confirmed not merged" is gone; the gate above is
     given as the reason no reconciled-`merged` task is ever a cleanup
-    target; the retained cleanup literals survive verbatim; `git branch -D`
-    still occurs exactly once in I.2.c."""
+    target; the retained cleanup literals survive verbatim; the branch
+    rename (`git branch -m`, formerly the forced branch deletion) still
+    occurs exactly once in I.2.c."""
 
     @classmethod
     def setUpClass(cls):
@@ -1318,7 +1336,9 @@ class TestTask0001I2cCleanupIsSourceQualified(unittest.TestCase):
     def test_git_branch_d_still_occurs_exactly_once(self):
         occurrences = [
             m.start()
-            for m in re.finditer(re.escape("git branch -D"), self.section)
+            for m in re.finditer(
+                re.escape(CLEANUP_BRANCH_RENAME_LITERAL), self.section
+            )
         ]
         self.assertEqual(len(occurrences), 1)
 
