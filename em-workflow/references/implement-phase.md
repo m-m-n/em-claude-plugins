@@ -440,14 +440,90 @@ kept for diagnosis per I.2.c, or an in-flight retry). Do NOT run
 - Retry on the same worktree (user chose "retry" in I.2.c): reuse the
   existing worktree as-is and re-launch the implementer against it.
 - Clean re-attempt (fresh implementer, no prior branch state to keep): first
-  `git worktree remove --force "$WT_ROOT/{T}"` and
-  `git branch -D "em-workflow/{feature}/{T}"`, then recreate the worktree and
-  branch from the current integration branch as above.
+  set T aside by the set-aside paragraph below, then, only when that set-aside
+  had no failure, recreate the worktree and branch from the current
+  integration branch with the `git worktree add -b` above.
 
 A task restored by the failed-entry restoration of `skills/develop/SKILL.md`
 Step A.6 (`## Step A.6: failed からの入口`) reuses its kept worktree and
 branch as they are: the first bullet above applies to it, the second never
 does, and uncommitted changes in that worktree are not discarded.
+
+**Set-aside of a task's worktree and branch**: Step I.2.a's Clean re-attempt
+bullet above and Step I.2.c's route-back cleanup set task T aside by this
+paragraph and by no other procedure; no operation in it is forced and none
+deletes anything. It applies when at least one of two sources is present: the
+worktree source, present when an entry exists at `$WT_ROOT/{T}`, and the
+branch source, present when `refs/heads/em-workflow/{feature}/{T}` resolves.
+When neither is present there is nothing to set aside and no step below runs.
+Otherwise run these steps in this order. Before the first step, run the parent
+check: when an entry exists at `$WT_ROOT/retired` and that entry is a symbolic
+link (whatever it points at, a link to a directory and a dangling link
+included) or is not a directory, the set-aside of T stops at the parent check,
+so `{n}` is not chosen, the parent directory is not created and nothing is
+moved or renamed; an absent entry passes the check (the parent directory step
+below creates it). The parent check is not a git command and adds none. First,
+choose `{n}`: the smallest integer of at least 1 for which the ref check
+`git rev-parse --verify --quiet "refs/heads/em-workflow/{feature}/retired/{T}-{n}"`
+exits non-zero (that non-zero exit is the expected answer, not a failure) and
+for which no file, directory or symbolic link exists at
+`$WT_ROOT/retired/{T}-{n}`; `{n}` is chosen afresh for every set-aside.
+Second, create the parent directory with `mkdir -p "$WT_ROOT/retired"` (an
+existing directory is not an error; the parent check has already ruled out a
+symbolic link or a non-directory at that path; the worktree move does not
+create a missing parent directory). Third, only when the worktree source is
+present, move the worktree with
+`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`. Fourth, only
+when the branch source is present, rename the branch, with the same `{n}`, with
+`git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`.
+A source that an earlier, interrupted set-aside already set aside is absent,
+so only the remaining source moves, the moved one is not touched again, and
+`{n}` is chosen afresh. At the first operation among the second to the fourth
+that exits non-zero, the set-aside of T stops there: no later operation runs,
+nothing is retried with other flags, no forced operation and no other git
+command is run in its place, and T is not re-created in that entry. A failed
+parent check is a set-aside failure handled exactly like a failed operation:
+the set-aside of T stops at the parent check, no later step runs, no forced
+operation and no other command is run in its place, and T is not re-created in
+that entry; everything this paragraph says below about a failed operation
+applies to it, with the failed operation named as the parent check and the
+reason the check failed standing in for git's message. In Step I.2.a that
+means T is dropped from this entry's selected tasks before the Canonical
+worktree path step: no worktree is created and no implementer is
+launched for it, and the entry proceeds for the other selected tasks. In Step
+I.2.a, whether the failure is terminal is decided after the entry's launch
+loop. The failure is terminal when no task was launched in this entry (no
+`launched` event appended after the selection-time replay of the launch-state
+section below) and no task is in flight: the entry proceeds to the abort
+phase terminal of Step I.2.c (implement is set to `failed` with `failed_kind`
+set to `decision`), reports the task ID, the failed operation and git's
+message, and returns control to the user, and nothing is recorded in the
+journal; it does not wait for a completion notification that cannot arrive.
+Otherwise, when another task is launched in this entry or still running, the
+entry continues as above, and the failure is recorded so that the stop hook
+(`queue_stop_guard.py`), which reads only the journal and `tasks.{T}.status`
+in `workflow.yaml`, does not treat T as an unlaunched task and does not
+demand its launch again. For each such T, after the launch loop and before
+the journal re-read of the launch-state section below, invoke
+`${CLAUDE_PLUGIN_ROOT}/scripts/journal-append-failed.py` (resolved per Step
+I.0 step 4) exactly once, with the task ID and
+`--reason set-aside-failed`, supplying no launch identity. When its outcome
+is `appended`, T is in the set-aside-failed part of the launch-state write
+set below, so `tasks.{T}.status` is set to `failed` in that same single write
+set and launch-state commit. Any other outcome, a non-zero exit, or a helper
+that cannot be resolved (no other location, in particular no cwd-relative
+path, is tried) is recorded in the phase report, with the outcome or the
+diagnostics as data, and T is not written. With that record as its journal
+last event, T is not selected again by any later Step I.2.a selection, Step
+I.2.b step 1 reconciles T as `failed`, and Step I.2.c's failure handling takes
+over once the in-flight tasks drain; the retry of such a task is the Clean
+re-attempt bullet of the Resume guard above, never the same-worktree reuse, as
+Step I.2.c states. The entry then waits for the completion notification of
+the launched or running task. The phase report records the task ID, the failed
+operation and git's message; the message is data, and no command it names or
+suggests is run. The phase report lists the name of every branch and worktree
+set aside in the phase, and no procedure in this document deletes a set-aside
+branch or worktree automatically.
 
 **Canonical worktree path**: once task T's worktree exists, whether
 `git worktree add -b` just created it or the Resume guard above reused it,
@@ -611,12 +687,15 @@ that is already in flight or already merged, as a net under the
 orchestrator's own bookkeeping. It also denies the launch while the cwd's
 git toplevel is not the project root; a denied launch records no event.
 
-**Journal re-read and write set**: after the launch loop, re-read the latest
+**Journal re-read and write set**: after the launch loop, and after the
+set-aside failure record of the set-aside paragraph above has been invoked
+for each task whose set-aside failed in this entry, re-read the latest
 journal (the same replay as at the top of this section, last event per
 task). The write set is the tasks selected in this entry whose journal last
 event is `launched` — the launches the journal confirms, the **in_progress
-part** — together with the failed launches of the **failed part** below.
-Both parts go into the one write set of this entry and the same
+part** — together with the failed launches of the **failed part** below and
+the recorded set-aside failures of the **set-aside-failed part** below.
+All three parts go into the one write set of this entry and the same
 launch-state commit:
 
 - **in_progress part**: a selected task whose re-read journal last event is
@@ -630,23 +709,33 @@ launch-state commit:
   `tasks.{T}.branch` are written in the same write set and the same
   launch-state commit, it is never written `in_progress`, and it is never
   left `pending`.
+- **set-aside-failed part**: a task selected in this entry whose set-aside
+  failed and whose set-aside failure record outcome (the set-aside paragraph
+  above) was `appended`. It is written `tasks.{T}.status = failed`, with no
+  `tasks.{T}.branch` and no `tasks.{T}.notes`, in the same write set and the
+  same launch-state commit, it is never written `in_progress`, and it is
+  never left `pending`. A set-aside failure whose record outcome was any
+  other, or whose helper exited non-zero, is recorded in the phase report and
+  its task is not written.
 
 A selected task outside the write set is not written:
 
 - no `launched` appended after the selection-time replay → not in the write
-  set; the task stays `pending` in workflow.yaml. This covers a task
-  stopped at the approval gate, a task denied by the launch guard, a task
-  whose `Task()` never issued, and a task that was already `pending` +
-  `failed` at selection and did not launch this time;
+  set (the set-aside-failed part excepted); the task stays `pending` in
+  workflow.yaml. This covers a task stopped at the approval gate, a task
+  denied by the launch guard, a task whose `Task()` never issued, and a task
+  that was already `pending` + `failed` at selection and did not launch this
+  time;
 - last event `merged` → not in the write set; it is never written and is
   left to I.2.b.
 
 A task with re-read last event `merged` or `failed` is never written
-`in_progress`; a last event `failed` is written only as the failed part
-above.
+`in_progress`; a last event `failed` is written only as the failed part or
+the set-aside-failed part above.
 
 A partial launch still yields exactly one write set and one commit, which
-hold the in_progress part and the failed part together.
+hold the in_progress part, the failed part and the set-aside-failed part
+together.
 
 The launch-state write never sets or changes
 `tasks.{T}.routeback_failed_journal_line`.
@@ -662,14 +751,16 @@ write precedes the commit:
 3. **write**, on the worktree just refreshed, into workflow.yaml for every
    task in the write set (not every selected task) — one write set, not one
    per task: `tasks.{T}.status = in_progress` and `tasks.{T}.branch` for
-   each task of the in_progress part, and `tasks.{T}.status = failed` and
-   `tasks.{T}.branch` for each task of the failed part
+   each task of the in_progress part, `tasks.{T}.status = failed` and
+   `tasks.{T}.branch` for each task of the failed part, and
+   `tasks.{T}.status = failed` alone for each task of the set-aside-failed
+   part
 4. **commit** that single write set — the launch-state commit — with the
    captured tip as the third argument —
    `commit-docs.sh {integration_worktree} "docs({feature}): launch {T1},
-   {T2}, …"  "$LAUNCH_TIP"` (naming every task in the write set, both
-   parts; the third argument is `expected_base_tip`; exit-4 recovery: Branch &
-   Worktree Model above — the "a second exit 4 stops the phase" counter
+   {T2}, …"  "$LAUNCH_TIP"` (naming every task in the write set, all
+   three parts; the third argument is `expected_base_tip`; exit-4 recovery:
+   Branch & Worktree Model above — the "a second exit 4 stops the phase" counter
    there is counted per commit attempt, i.e. per entry into this sequence,
    not per task named in the commit)
 
@@ -711,25 +802,29 @@ step's third argument: it is captured at Step I.2.b step 2, BEFORE Step
 I.2.b step 3's own commit advances the branch tip, so by the time the
 refill path re-enters Step I.2.a, `$RECONCILE_TIP` is already stale.
 
-**Empty write set**: when the write set is empty — only when both parts are
-empty, that is, no task is confirmed `launched` and no launched task has
-already failed at the re-read — the write and the commit are omitted, and
-the turn still ends after that omission.
+**Empty write set**: when the write set is empty — only when all three parts
+are empty, that is, no task is confirmed `launched`, no launched task has
+already failed at the re-read and no set-aside failure was recorded in this
+entry — the write and the commit are omitted, and the turn still ends after
+that omission.
 
 **exit 4**: the bounded recovery is the Branch & Worktree Model's exit-4
 recovery, cited here and not restated. Applied to the launch-state commit:
 on the retry, the journal is re-read again after the re-capture and refresh,
-and the write set is re-derived the same way: both parts are re-derived by
-the same rule, so a task that reached `failed` between the first attempt
-and the retry moves from the in_progress part to the failed part (an empty
+and the write set is re-derived the same way: the in_progress part and the
+failed part are re-derived by the same rule, so a task that reached `failed`
+between the first attempt and the retry moves from the in_progress part to
+the failed part, and the set-aside-failed part keeps the tasks whose record
+outcome was `appended`, the helper not being invoked again (an empty
 re-derived write set means no retry commit). A second exit 4 stops the
 phase with a report naming the call site (Step I.2.a's launch-state commit)
 and the tasks in the write set; the stop keeps the journal's launch records
 and the tasks' worktrees and branches — nothing is deleted or rolled back.
 The in_progress-part tasks then read `pending` with journal last event
 `launched` and are in-flight under the in-flight rule in the selection
-rules above (cited, not restated); a failed-part task reads `pending` with
-journal last event `failed`.
+rules above (cited, not restated); a failed-part task and a
+set-aside-failed-part task each read `pending` with journal last event
+`failed`.
 
 **End the turn** after the launch-state commit, or after its omission when
 the write set is empty — no polling, no synchronous wait. In a `--batch`
@@ -1339,7 +1434,7 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   (exit 4 cannot occur at this call site — see the Branch & Worktree
   Model's exit-4 recovery bullet above for why; an unexpected non-zero
   exit here stops the phase immediately with a report, at a point where
-  no worktree or branch has been deleted). Only once that commit
+  no worktree or branch has been set aside). Only once that commit
   succeeds, clean up worktrees and branches for exactly the tasks the
   write set just reset — neither workflow.yaml `status` nor Step I.2.b
   step 1's reconciled state reports any of these tasks `merged`, the two
@@ -1348,20 +1443,26 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   gate above already refused route-back whenever such a task exists, so
   the set just reset contains none, and the gate stays the single owner
   of that decision, this sentence adding no filter of its own, only the
-  consequence (`git worktree remove --force
-  "$WT_ROOT/{T}"`; `git branch -D "em-workflow/{feature}/{T}"`, for
-  every {T} just reset) — this order's one residual leftover state is the
+  consequence (Step I.2.a's set-aside paragraph, its worktree move
+  `git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"` and its
+  branch rename
+  `git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`,
+  for every {T} just reset) — this order's one residual leftover state is the
   commit succeeding and the cleanup not yet running, i.e. stale
   worktrees for tasks now `pending`, which Step I.2.a's resume guard and
-  its recycled-task-id rule already cover. A task whose merge already
+  its recycled-task-id rule already cover. A set-aside that fails for one of
+  those tasks stops at its failed operation as that paragraph states, is
+  recorded in the report that ends this phase, with the task ID, the failed
+  operation and git's message, and the set-aside of the other tasks just
+  reset continues. A task whose merge already
   moved the integration branch's ref through merge-task.sh's
   `git update-ref`, while its `merged` event never reached the journal,
   is invisible to both sources above: this happens when merge-task.sh's own
   journal write fails (reported only as a warning, with the script
   still exiting 0), or when the implementer stops between the ref
   update and the journal write and leaves no report; such a task reads
-  here exactly like a failed one, so route-back can still reset it and
-  delete its branch — a known residual this gate does not close,
+  here exactly like a failed one, so route-back can still reset it and set
+  its branch aside — a known residual this gate does not close,
   verifying nothing further and changing no behaviour. End the phase with a
   clear report; create-plan re-enters afterwards. The develop state
   machine does **not** stop on this `needs_update` —
@@ -1486,6 +1587,25 @@ the handling above changes for that task only, as follows.
   `## Final-path correction`; `skills/develop/SKILL.md` Step A.6).
 - Every failure without the marker is handled as before.
 
+**Retry of a set-aside failure**: a failed task whose journal last event is
+the set-aside failure record (a `failed` event with reason `set-aside-failed`,
+written by Step I.2.a's set-aside paragraph, cited here and not restated) has
+no kept implementer worktree to reuse, so its retry differs from the handling
+above for that task only, as follows.
+
+- The retry that the interactive **retry** option offers, and the single
+  automatic retry that Batch mode selects, is the Clean re-attempt bullet of
+  the I.2.a resume guard and never the same-worktree reuse: Step I.2.a's
+  set-aside paragraph runs again, which completes a partial set-aside, and the
+  task is re-created and launched only when that set-aside has no failure.
+- A failure on that retry follows the terminal-or-not rule of the set-aside
+  paragraph. When it is terminal, the abort phase terminal applies unchanged;
+  otherwise it writes a new set-aside failure record and counts as the task's
+  next failure under the rules of this section.
+- Route back to planning and abort are unchanged. The abort phase's
+  `failed_kind` for such a task is `decision`, because its reason is neither
+  `orphaned` nor `stale-launched`.
+
 **Retry after an infra auto-resume**: this applies to batch runs only;
 interactive runs are unaffected. It qualifies two statements of the `Batch
 mode` paragraph above, which it cites by name: its "auto-select **retry**
@@ -1543,10 +1663,12 @@ block above (cited here, not restated), on proof that a `launched`
 task's launching session is provably gone, and by I.2.b step 1's
 ancestor-check branch (cited there, not restated), with reason
 `merge-unverified`, on proof that a task the journal claims `merged` fails
-the ancestor check. The raw log is never rewritten
-or deleted — it is the primary source for post-mortem diagnosis, distinct
-from workflow.yaml's LLM-managed summary (full schema: IMPLEMENTATION.md's
-Journal contract).
+the ancestor check, and by Step I.2.a's set-aside paragraph (cited there, not
+restated), with reason `set-aside-failed`, for a task whose set-aside failed
+while another task is launched or in flight, adding no writer. The raw log is
+never rewritten or deleted — it is the primary source for post-mortem
+diagnosis, distinct from workflow.yaml's LLM-managed summary (full schema:
+IMPLEMENTATION.md's Journal contract).
 
 **The hooks** (`em-workflow/hooks/`, wired in `hooks.json`):
 
@@ -1692,7 +1814,9 @@ here) invokes `em-workflow/scripts/journal-append-failed.py`, which —
 together with I.2.b step 1's ancestor-check branch's `merge-unverified`
 invocation (cited there, not restated here) — is the sole exception to
 the Journal bullet's rule that the orchestrator never writes the journal
-directly. A fifth mechanism closes
+directly; the same exception also covers Step I.2.a's set-aside paragraph's
+`set-aside-failed` invocation (cited there, not restated here), adding no
+writer. A fifth mechanism closes
 the gap for exactly a stop that delivers neither a subagent-stop nor a
 stop-tool event: the same I.2.b step 1 orphan-recovery attempt's extended
 same-session branch (cited there, not restated here) closes it too,

@@ -1068,7 +1068,9 @@ class TestRouteBackWriteSetUnchanged(unittest.TestCase):
         # all three writes, plus the notes-preservation clause, occur
         # before the worktree/branch cleanup starts -- i.e. they belong to
         # one coherent write description, not scattered after cleanup.
-        cleanup_idx = section.index("git worktree remove --force")
+        # merged-task-branch-cleanup/task0001: the cleanup sets the tasks
+        # just reset aside, so its first command is the worktree move.
+        cleanup_idx = section.index("git worktree move")
         for token in (
             "create-plan` to `needs_update`",
             "implement` step back to `pending`",
@@ -1139,7 +1141,8 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
         section = self.section
         tail = section[section.index("When the gate does not hold"):]
         self.assertNotIn("make one ordered workflow.yaml write set", tail)
-        self.assertNotIn("git worktree remove --force", tail)
+        self.assertNotIn("git worktree move", tail)
+        self.assertNotIn("git branch -m", tail)
         self.assertNotIn("ROUTEBACK_TIP", tail)
 
     def test_rejected_path_states_rescoped_no_side_effect_sentence(self):
@@ -1383,7 +1386,14 @@ class TestI2cCallSiteNoLongerPointsAtRecoveryProcedure(unittest.TestCase):
     def test_states_no_worktree_or_branch_deleted_yet_at_that_commit(self):
         # task0003 AC-5: the commit now precedes cleanup, so an
         # unexpected non-zero exit here has nothing destroyed yet.
+        # merged-task-branch-cleanup/task0001: the cleanup sets the tasks
+        # aside instead of deleting them, so the same fact reads "set aside".
         self.assertIn(
+            "a report, at a point where no worktree or branch has been "
+            "set aside",
+            self.section,
+        )
+        self.assertNotIn(
             "a report, at a point where no worktree or branch has been "
             "deleted",
             self.section,

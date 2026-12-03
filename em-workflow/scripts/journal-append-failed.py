@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """journal-append-failed.py -- the sole new journal writer authorized to
-record a terminal `failed` event with reason `orphaned`, `stale-launched`,
-or `merge-unverified` (SC2', feature-docs/stale-launched-retry-recovery/
-IMPLEMENTATION.md; formerly SC2, feature-docs/orphaned-implementer-recovery/
-IMPLEMENTATION.md; SC-1, feature-docs/routeback-deferred-findings/
-IMPLEMENTATION.md).
+record a `failed` event with reason `orphaned`, `stale-launched`,
+`merge-unverified`, or `set-aside-failed` (SC2',
+feature-docs/stale-launched-retry-recovery/IMPLEMENTATION.md; formerly SC2,
+feature-docs/orphaned-implementer-recovery/IMPLEMENTATION.md; SC-1,
+feature-docs/routeback-deferred-findings/IMPLEMENTATION.md; "Set-aside
+failure record", feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md).
 
 This is a narrow write authority, not a general-purpose journal tool: the
 `--reason` value is checked against a closed set -- `orphaned`,
-`stale-launched` and `merge-unverified` (D5, widened; SC-1, widened again)
--- before the journal is even opened. Widening the set is a deliberate,
+`stale-launched`, `merge-unverified` and `set-aside-failed` (D5, widened;
+SC-1, widened again; "Set-aside failure record", widened a third time) --
+before the journal is even opened. Widening the set is a deliberate,
 reviewable change to that constant, never a side effect of adding a generic
 writer.
 
@@ -22,11 +24,22 @@ caller is the orchestrator's I.2.b step 1 ancestor-check branch in
 feature-docs/routeback-deferred-findings/IMPLEMENTATION.md); this module
 neither restates nor depends on that document's prose.
 
+`set-aside-failed` also has its OWN precondition: it appends over a task
+that has NO journal event, or whose OWN final journal event is `failed`,
+and writes nothing over `launched`, `merged` or any other final event --
+never over `launched`. It never accepts a launch identity (`--launch-at`
+supplied together with it is a usage error). Its sole caller is the
+orchestrator's Step I.2.a set-aside failure handling in
+`em-workflow/references/implement-phase.md`, for a task whose set-aside
+failed while another task is launched or in flight; this module neither
+restates nor depends on that document's prose.
+
 Usage:
   journal-append-failed.py --journal PATH --task TASKID --reason orphaned
   journal-append-failed.py --journal PATH --task TASKID --reason stale-launched \\
       --launch-at RAW_AT_VALUE
   journal-append-failed.py --journal PATH --task TASKID --reason merge-unverified
+  journal-append-failed.py --journal PATH --task TASKID --reason set-aside-failed
 
 Preconditions (never relaxed, never silently repaired):
   - The journal file must already exist. This helper never creates it and
@@ -62,18 +75,25 @@ made INSIDE the same lock as the replay:
     `reason` value differs);
   - anything else (`launched`, `failed`, no event at all for this task, any
     other event name) -> no append; never over `launched`.
+  For `set-aside-failed` (never accepts `--launch-at`; rejected earlier,
+  before the journal is opened -- see below):
+  - the task has no journal event, or the task's OWN final event is
+    `failed` -> append exactly one `failed` line through the same line
+    builder the other reasons use (only the `reason` value differs);
+  - anything else (`launched`, `merged`, any other event name) -> no
+    append; never over `launched`.
 This is the fail-safe direction (NFR1): doubt about the task's real state,
 or about which launch is being terminated, never produces a write.
 
-`--launch-at` supplied together with `--reason merge-unverified` is a usage
-error, decided BEFORE the journal is opened (D4): the new reason has no
-launch-identity semantics.
+`--launch-at` supplied together with `--reason merge-unverified` or
+`--reason set-aside-failed` is a usage error, decided BEFORE the journal is
+opened (D4): neither reason has launch-identity semantics.
 
 Outcome: one line of JSON on stdout with keys `outcome`
 (`appended` | `noop_terminal` | `launch_changed`), `task`, `reason`. Exit 0
 for all three decided outcomes. Exit non-zero (and no write) for a usage
-error (argparse, the reason check, or the merge-unverified/--launch-at
-combination) or an internal error (this module's own diagnostics);
+error (argparse, the reason check, or the --launch-at combination with
+merge-unverified or set-aside-failed) or an internal error (this module's own diagnostics);
 diagnostics go to stderr, never stdout, in either case.
 """
 
@@ -87,9 +107,15 @@ from datetime import datetime
 
 # D5 / SC-1: the closed set of `--reason` values this helper accepts.
 # Widening this is a deliberate, reviewable change (IMPLEMENTATION.md D5;
-# feature-docs/routeback-deferred-findings/IMPLEMENTATION.md SC-1) -- never a
-# consequence of the helper being made more generic.
-VALID_REASONS = {"orphaned", "stale-launched", "merge-unverified"}
+# feature-docs/routeback-deferred-findings/IMPLEMENTATION.md SC-1;
+# feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md "Set-aside failure
+# record") -- never a consequence of the helper being made more generic.
+VALID_REASONS = {"orphaned", "stale-launched", "merge-unverified", "set-aside-failed"}
+
+# The reasons that have no launch-identity semantics: `--launch-at` supplied
+# together with one of them is a usage error, decided before the journal is
+# opened.
+REASONS_WITHOUT_LAUNCH_IDENTITY = {"merge-unverified", "set-aside-failed"}
 
 
 class JournalAccessError(Exception):
@@ -223,6 +249,14 @@ def decide_and_append(journal_path, task_id, reason, launch_at=None):
     -- is a no-op. `launch_at` is never supplied with this reason (rejected
     earlier, in `main`, before the journal is opened -- D4).
 
+    For `set-aside-failed` ("Set-aside failure record",
+    feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md): append ONLY
+    when the task has no event at all or that final event is `failed`; every
+    other observed state -- `launched`, `merged`, or any other event name --
+    is a no-op, never an append over `launched`. `launch_at` is never
+    supplied with this reason (rejected earlier, in `main`, before the
+    journal is opened).
+
     Returns the outcome string (`appended` | `noop_terminal` |
     `launch_changed`). Raises JournalAccessError for a precondition
     failure on the journal path itself -- the journal is left untouched in
@@ -237,6 +271,12 @@ def decide_and_append(journal_path, task_id, reason, launch_at=None):
 
             if reason == "merge-unverified":
                 if last_event != "merged":
+                    return "noop_terminal"
+                append_failed_fd(fd, task_id, reason)
+                return "appended"
+
+            if reason == "set-aside-failed":
+                if last_event is not None and last_event != "failed":
                     return "noop_terminal"
                 append_failed_fd(fd, task_id, reason)
                 return "appended"
@@ -261,10 +301,11 @@ def build_arg_parser():
     parser = argparse.ArgumentParser(
         prog="journal-append-failed.py",
         description=(
-            "Append one terminal `failed` journal event for an orphaned, "
-            "stale-launched, or ancestor-check-failed (merge-unverified) "
-            "implementer task (SC2'; SC-1, "
-            "feature-docs/routeback-deferred-findings/IMPLEMENTATION.md)."
+            "Append one `failed` journal event for an orphaned, "
+            "stale-launched, ancestor-check-failed (merge-unverified) or "
+            "set-aside-failed task (SC2'; SC-1, "
+            "feature-docs/routeback-deferred-findings/IMPLEMENTATION.md; "
+            "feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md)."
         ),
     )
     parser.add_argument("--journal", required=True, metavar="PATH", help="path to the feature's journal.jsonl")
@@ -284,7 +325,8 @@ def build_arg_parser():
             "raw `at` value of the `launched` event this decision was made "
             "against; compared as an exact string against the task's last "
             "event inside the lock, never parsed or normalised (D-C); not "
-            "accepted together with --reason merge-unverified"
+            "accepted together with --reason merge-unverified or "
+            "--reason set-aside-failed"
         ),
     )
     return parser
@@ -301,12 +343,12 @@ def main(argv=None):
         )
         return 2
 
-    if args.reason == "merge-unverified" and args.launch_at is not None:
-        # D4: decided BEFORE the journal is opened -- the new reason has no
+    if args.reason in REASONS_WITHOUT_LAUNCH_IDENTITY and args.launch_at is not None:
+        # D4: decided BEFORE the journal is opened -- these reasons have no
         # launch-identity semantics. Distinct diagnostic from the
         # unknown-reason rejection above.
         print(
-            "journal-append-failed: --launch-at is not accepted together with --reason merge-unverified",
+            f"journal-append-failed: --launch-at is not accepted together with --reason {args.reason}",
             file=sys.stderr,
         )
         return 2

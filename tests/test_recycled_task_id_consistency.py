@@ -1428,7 +1428,9 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
 class TestI2cOrderings(unittest.TestCase):
     """TS-10: normalized I.2.c orderings survive -- first `tasks.{T}.status`
     has `pending` within 60 characters; the four write tokens precede
-    `git worktree remove --force`; the first `commit-docs.sh` precedes
+    `git worktree move` (merged-task-branch-cleanup/task0001: the cleanup
+    sets the tasks aside, formerly `git worktree remove --force`); the first
+    `commit-docs.sh` precedes
     cleanup, which precedes `End the phase with a`. The commit-before-
     cleanup order is owned by I.2.c itself: an unexpected non-zero exit at
     the route-back commit must not leave the write set uncommitted with
@@ -1444,7 +1446,7 @@ class TestI2cOrderings(unittest.TestCase):
         self.assertIn("pending", window)
 
     def test_write_tokens_precede_cleanup(self):
-        cleanup_idx = self.section.index("git worktree remove --force")
+        cleanup_idx = self.section.index("git worktree move")
         for token in (
             "`create-plan` to `needs_update`",
             "`implement` step back to `pending`",
@@ -1454,7 +1456,7 @@ class TestI2cOrderings(unittest.TestCase):
             self.assertLess(self.section.index(token), cleanup_idx)
 
     def test_commit_precedes_cleanup_precedes_end_of_phase_report(self):
-        cleanup_idx = self.section.index("git worktree remove --force")
+        cleanup_idx = self.section.index("git worktree move")
         commit_idx = self.section.index("commit-docs.sh")
         report_idx = self.section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)

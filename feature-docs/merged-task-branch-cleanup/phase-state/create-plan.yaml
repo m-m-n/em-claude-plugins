@@ -1,0 +1,64 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+phase: create-plan
+status: completed
+generation: 1
+base_revision: fc8971cc0334bb44f80b43f557c034ff6cb1ea3d
+last_input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
+  output_digest: sha256:13e54c1cab09ea5ed42974cb83873bfe073a2f2558ae05b6af47258f122e3a73
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:b8ea207a7df8564a1baf7789b5e0ae8eee27086f6a09cf3f21e7daa20dec1c10
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/merged-task-branch-cleanup/REQUIREMENTS.md: sha256:6de04c32604b14e8ef7d25e50e7787eacecec62e67e20c4aee97a1697ca6280d
+    feature-docs/merged-task-branch-cleanup/SPEC.md: sha256:038eb353d537fa22c05e5a48aee027768314e782f87e6ee0d811edd4c199dc58
+    feature-docs/merged-task-branch-cleanup/workflow.yaml: sha256:5090669367890ddf7c7bb789ba388c4eede5a95cc75002e1e72ce75dd33a4c73
+  self_write_set:
+  - feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md
+  - feature-docs/merged-task-branch-cleanup/THREAT-MODEL.md
+  - feature-docs/merged-task-branch-cleanup/VERIFICATION.md
+  - feature-docs/merged-task-branch-cleanup/tasks/task0001.md
+  - feature-docs/merged-task-branch-cleanup/tasks/task0002.md
+  - feature-docs/merged-task-branch-cleanup/tasks/task0003.md
+artifacts:
+- path: feature-docs/merged-task-branch-cleanup/IMPLEMENTATION.md
+  sha256: sha256:c466ad5b7fdda940884db0798739447c9b24d30c3684560a019c24093b18ef38
+  produced_by: create-plan-run-0001
+- path: feature-docs/merged-task-branch-cleanup/VERIFICATION.md
+  sha256: sha256:3612870025b08c791af987c1f5ca2a827992d51589dd8adaac7e4c38bcb36592
+  produced_by: create-plan-run-0001
+- path: feature-docs/merged-task-branch-cleanup/THREAT-MODEL.md
+  sha256: sha256:c90e8ce10d4eefd5154e92afa1d50ac562eb48c134328c7d58c7a60242b3660f
+  produced_by: create-plan-run-0001
+- path: feature-docs/merged-task-branch-cleanup/tasks/task0001.md
+  sha256: sha256:ee33a0c42421cb1dc43861ac4274e7c9e6bb43e7216c261f7393a16a98354399
+  produced_by: create-plan-run-0001
+- path: feature-docs/merged-task-branch-cleanup/tasks/task0002.md
+  sha256: sha256:a00fd3b39b61fe996804dff5930dc99d688bf9770dbff8b24fc8ba9240fa39b9
+  produced_by: create-plan-run-0001
+- path: feature-docs/merged-task-branch-cleanup/tasks/task0003.md
+  sha256: sha256:ff23238221cca20ee753abdd2b43e1bf1388a7a5f30f44cb8b220af94cd22960
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: merged-task-branch-cleanup-p0001
+  status: applied
+  base_input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
+  base_workflow_blob: 42c310fefb1389270c5cfa799ac114f71ab9dbcc
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

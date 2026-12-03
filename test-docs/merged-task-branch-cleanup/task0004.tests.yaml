@@ -1,0 +1,71 @@
+task_id: task0004
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18389 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18420 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_the_paragraph_states_the_parent_check
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_matcher_flags_the_base_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_matcher_flags_each_removed_statement
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_matcher_flags_a_check_that_names_only_one_of_the_two_failing_entries
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_matcher_flags_a_git_command_spelled_in_the_parent_check
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_the_parent_check_adds_no_git_command_to_the_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_the_parent_directory_step_says_the_check_has_ruled_out_a_link
+      - tests.test_implement_phase_task_set_aside_docs.TestPreChangeSampleGuards.test_the_base_set_aside_paragraph_retains_its_anchors_and_lacks_the_parent_check
+    red_confirmed: true
+    red_reason: "Run against the unedited document, with the new tests in place: test_the_paragraph_states_the_parent_check failed (AssertionError: Lists differ, 'missing: Before the first step, run the parent check ...' for all six statements), test_the_parent_directory_step_says_the_check_has_ruled_out_a_link failed (the statement is not in the paragraph), the six removal subtests of test_matcher_flags_each_removed_statement failed (AssertionError: nothing to remove, the statement is absent), the two forged-paragraph matcher tests failed for the same reason, and test_the_parent_check_adds_no_git_command_to_the_paragraph errored with ValueError: substring not found (no parent check in the paragraph). The negative proofs against the verbatim base excerpt (test_matcher_flags_the_base_paragraph) and the non-vacuity guard over that excerpt in TestPreChangeSampleGuards test fixed text, so they passed before the edit; no red state occurred for them."
+  AC-2:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_the_steps_run_in_the_contract_order
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_order_matcher_flags_the_base_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_order_matcher_flags_the_parent_check_moved_after_the_choice_of_n
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_order_matcher_flags_swapped_ordinal_words
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_a_failed_parent_check_is_handled_as_the_other_failures
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_failure_matcher_flags_the_base_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_failure_matcher_flags_each_removed_statement
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_failure_matcher_flags_the_sentence_moved_before_the_steps
+    red_confirmed: true
+    red_reason: "Run against the unedited document, with the new tests in place: test_the_steps_run_in_the_contract_order failed (AssertionError: Lists differ, 'step marker absent' and 'parent check does not precede the commands'), test_a_failed_parent_check_is_handled_as_the_other_failures failed (the three parent-check failure statements are missing), the three removal subtests of test_failure_matcher_flags_each_removed_statement failed (nothing to remove), and the two forgery tests that move the parent-check block or the failure sentence errored with ValueError: substring not found. The base-excerpt negative proofs and the ordinal-swap forgery pass on fixed text before the edit; no red state occurred for them. The first-failure statements the new sentence rests on (TestAC3SetAsideFailure.test_failure_statements) pass before and after: they are retained."
+  AC-3:
+    tests:
+      - tests.test_task_set_aside_git.TestTask0004AC3ParentCheckStopsTheSetAside.test_link_to_a_directory_outside_wt_root_stops_at_step_0
+      - tests.test_task_set_aside_git.TestTask0004AC3ParentCheckStopsTheSetAside.test_link_to_an_empty_directory_outside_wt_root_gains_no_entry
+      - tests.test_task_set_aside_git.TestTask0004AC3ParentCheckStopsTheSetAside.test_regular_file_at_the_parent_path_stops_at_step_0
+      - tests.test_task_set_aside_git.TestTask0004AC3ParentCheckStopsTheSetAside.test_dangling_symbolic_link_at_the_parent_path_stops_at_step_0
+      - tests.test_task_set_aside_git.TestTask0004AC3ParentCheckStopsTheSetAside.test_recreation_is_not_run_after_a_failed_parent_check
+      - tests.test_task_set_aside_git.TestTask0004AC3ParentCheckStopsTheSetAside.test_the_same_link_without_step_0_would_move_the_worktree_through_it
+    red_confirmed: true
+    red_reason: "Run with the new tests in place and the set-aside helper not yet performing step 0 (real git, throwaway repositories): the link-to-a-directory tests failed with AssertionError: None != 'parent-check' (the helper moved the task worktree to a path under the link target), the regular-file and dangling-link tests errored with FileExistsError on the parent-directory step, and test_recreation_is_not_run_after_a_failed_parent_check failed with AssertionError not raised. test_the_same_link_without_step_0_would_move_the_worktree_through_it passes before and after by design: it runs contract steps 1-4 without step 0 and shows the worktree lands under the link target, the non-vacuity proof of the cases above."
+  AC-4:
+    tests:
+      - tests.test_task_set_aside_git.TestTask0004AC4ParentCheckPasses.test_absent_entry_passes_and_the_parent_directory_step_creates_it
+      - tests.test_task_set_aside_git.TestTask0004AC4ParentCheckPasses.test_existing_real_directory_passes_and_is_used_as_it_is
+      - tests.test_task_set_aside_git.TestTask0004AC4ParentCheckPasses.test_real_directory_left_by_an_earlier_partial_set_aside_passes
+      - tests.test_task_set_aside_git.TestTask0004AC4ParentCheckPasses.test_every_failure_free_set_aside_records_the_check_as_passed
+      - tests.test_task_set_aside_git.TestTask0004AC4ParentCheckPasses.test_a_failure_at_step_3_follows_a_passed_check
+      - tests.test_task_set_aside_git.TestTask0004AC4ParentCheckPasses.test_the_check_is_not_a_git_operation_and_issues_none_of_its_own
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_set_aside_ran_without_failure_with_n_1
+      - tests.test_task_set_aside_git.TestAC2ChooseNFreeInBothNamespaces.test_existing_set_aside_branch_name_makes_n_2
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_branch_already_set_aside_only_the_worktree_moves_to_the_smallest_free_n
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_locked_worktree_move_exits_non_zero_and_reports_git_message
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_conflicting_branch_name_makes_the_rename_exit_non_zero_after_the_move
+    red_confirmed: true
+    red_reason: "Run with the new tests in place and the helper not yet performing step 0: the six new tests that read the recorded outcome (absent entry, real directory, partial set-aside, failure-free set-aside, failure at step 3, no git command of its own) failed with AssertionError: 'not run' != 'passed'. The existing cases of tests/test_task_set_aside_git.py (no failure, n selection, partial set-asides, locked worktree, conflicting branch name) pass before the helper change and after it, unchanged and unedited, now running through the helper that performs step 0: the existing tests detect the unchanged set-aside behaviour and have no red state for this change."
+  AC-5:
+    tests:
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_module_defines_no_exclusion_machinery
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_each_former_exclusion_yields_a_worktree_move_and_a_branch_rename
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestBothClaudeBatchVariantsAreExercised.test_a_failure_of_the_batch_variant_alone_fails_the_site_check
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_protocol_git_ops_pass_destructive_guard module detects a git command in the I.2.a resume-guard site that the guard answers deny or ask, with CLAUDE_BATCH unset and set, and any exclusion list; no red state occurred for this change. The parent check is written as prose with no git command span, so the extraction yields the same commands from the edited paragraph as before, and the module passed before and after the edit (searched tests/ by the path em-workflow/references/implement-phase.md and the filename implement-phase.md: the module reads the live document, not a synthetic copy)."
+  AC-6:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene.test_no_absolute_home_directory_path
+      - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene.test_no_notion_url
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_deliverables_hold_no_notion_url_or_home_path
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_other_uses_of_wt_root_t_are_kept
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_step_i0_opening_and_resume_guard_bullets_are_retained
+    red_confirmed: false
+    red_reason: "implement-phase.md carried no home-directory path and no Notion URL before the edit and carries none after it, so the hygiene checks pass without any implementation; the existing tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene detects both and no red state occurred for this change. No pin of the seven modules named in the plan was invalidated by the edit (the I.2.c digest, the Resume guard bullet pin, the kept-uses pin and the set-aside wording pins all pass unchanged), so no pin was updated. That the suite shows no new failure compared with base_commit is the full-suite run (baseline_failures and final_failures above), not a single test."

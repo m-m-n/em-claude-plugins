@@ -58,6 +58,13 @@ SAME_CAUSE_LAST_BULLET = (
 )
 I2C_HEADING = "### I.2.c: Failed handling"
 SUPPORTING_CAST_HEADING = "### Supporting cast: journal, hooks, resume"
+# merged-task-branch-cleanup, task0005: the "Retry of a set-aside failure"
+# block of Step I.2.c sits between the Same-cause block and this module's
+# paragraph. The label and the end of its last bullet anchor the adjacency pin
+# below; the block itself is owned (and pinned) by
+# tests/test_implement_phase_task_set_aside_docs.py.
+SET_ASIDE_RETRY_LABEL = "**Retry of a set-aside failure**"
+SET_ASIDE_RETRY_LAST_BULLET_END = "`orphaned` nor `stale-launched`."
 
 # The Same-cause block as it stands in the base revision, from its label to
 # the end of its last bullet. Captured verbatim; never paraphrase it.
@@ -452,10 +459,30 @@ class TestAC1LabelPlacementAndRound(_Case):
         self.assertIn(LABEL, self.i2c)
 
     def test_paragraph_follows_the_same_cause_last_bullet_by_one_blank_line(self):
+        # merged-task-branch-cleanup, task0005: the "Retry of a set-aside
+        # failure" block now sits between the Same-cause block and this
+        # paragraph. The pin keeps its intent -- this paragraph is the last
+        # labeled paragraph of Step I.2.c and follows the Same-cause block --
+        # and is restated for the one block in between: the Same-cause block
+        # is followed by one blank line and that block, and that block's last
+        # bullet is followed by one blank line and this paragraph.
         block = _same_cause_block(self.text)
         end_of_block = self.text.index(block) + len(block)
         self.assertEqual(self.text[end_of_block : end_of_block + 2], "\n\n")
-        self.assertTrue(self.text[end_of_block + 2 :].startswith(LABEL))
+        between = self.text[end_of_block + 2 : self.text.index(LABEL)]
+        self.assertTrue(between.startswith(SET_ASIDE_RETRY_LABEL))
+        self.assertTrue(
+            between.endswith(SET_ASIDE_RETRY_LAST_BULLET_END + "\n\n"), between[-80:]
+        )
+        self.assertFalse(between.endswith("\n\n\n"))
+        self.assertEqual(between.count("\n\n**"), 0)
+
+    def test_the_block_between_is_absent_from_the_base_tail(self):
+        # Non-vacuity of the adjacency pin above: the base revision's Step
+        # I.2.c tail has no such block, and the block's anchors are live.
+        self.assertNotIn(SET_ASIDE_RETRY_LABEL, BASE_I2C_TAIL)
+        self.assertEqual(self.text.count(SET_ASIDE_RETRY_LABEL), 1)
+        self.assertEqual(self.text.count(SET_ASIDE_RETRY_LAST_BULLET_END), 1)
 
     def test_paragraph_precedes_the_supporting_cast_heading_by_one_blank_line(self):
         tail = self.text[self.text.index(LABEL) :]

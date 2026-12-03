@@ -423,10 +423,12 @@ class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
             normalized,
         )
         self.assertIn(
+            # merged-task-branch-cleanup/task0001: the clean re-attempt sets T
+            # aside by the set-aside paragraph instead of deleting it.
             "- Clean re-attempt (fresh implementer, no prior branch state to keep): "
-            "first `git worktree remove --force \"$WT_ROOT/{T}\"` and "
-            "`git branch -D \"em-workflow/{feature}/{T}\"`, then recreate the "
-            "worktree and branch from the current integration branch as above.",
+            "first set T aside by the set-aside paragraph below, then, only when "
+            "that set-aside had no failure, recreate the worktree and branch from "
+            "the current integration branch with the `git worktree add -b` above.",
             normalized,
         )
 

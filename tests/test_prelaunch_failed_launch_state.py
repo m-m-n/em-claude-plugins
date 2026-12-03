@@ -132,19 +132,31 @@ ROUTEBACK_RECORD_UNTOUCHED_PHRASE = (
 )
 
 # --- AC-3 literals (FR2, FR3). ---
+#
+# merged-task-branch-cleanup, task0005: the write set gained a third part, the
+# set-aside-failed part (a task whose set-aside failed in the entry and whose
+# set-aside failure record outcome was `appended`), so the four literals below
+# that counted two parts are restated for three parts. The constant names keep
+# their historical "both parts" wording; the pre-change sample constants are
+# history and stay unchanged, and the matchers still fail against them. The
+# third part itself is pinned by tests/test_implement_phase_task_set_aside_docs.py.
 
-COMMIT_NAMES_BOTH_PARTS_PHRASE = "naming every task in the write set, both parts"
+COMMIT_NAMES_BOTH_PARTS_PHRASE = (
+    "naming every task in the write set, all three parts"
+)
 PARTIAL_LAUNCH_PHRASE = (
     "A partial launch still yields exactly one write set and one commit"
 )
 PARTIAL_LAUNCH_BOTH_PARTS_PHRASE = (
-    "which hold the in_progress part and the failed part together"
+    "which hold the in_progress part, the failed part and the "
+    "set-aside-failed part together"
 )
 EMPTY_WRITE_SET_PHRASES = (
     "when the write set is empty",
     "the write and the commit are omitted",
 )
-EMPTY_ONLY_WHEN_BOTH_PARTS_PHRASE = "only when both parts are empty"
+# merged-task-branch-cleanup, task0005: three parts, see the note above.
+EMPTY_ONLY_WHEN_BOTH_PARTS_PHRASE = "only when all three parts are empty"
 TURN_ENDS_AFTER_OMISSION_PHRASE = "the turn still ends after that omission"
 END_OF_TURN_PHRASE = (
     "**End the turn** after the launch-state commit, or after its omission"
@@ -164,7 +176,13 @@ RETRY_REREAD_PHRASES = (
     "refresh",
     "the write set is re-derived the same way",
 )
-RETRY_BOTH_PARTS_PHRASE = "both parts are re-derived by the same rule"
+# merged-task-branch-cleanup, task0005: the set-aside-failed part is not
+# re-derived from the journal (the record helper is not invoked again), so
+# only the in_progress part and the failed part are re-derived by the same
+# rule on the exit-4 retry.
+RETRY_BOTH_PARTS_PHRASE = (
+    "the in_progress part and the failed part are re-derived by the same rule"
+)
 RETRY_FAILED_BETWEEN_PHRASE = (
     "a task that reached `failed` between the first attempt and the retry"
 )

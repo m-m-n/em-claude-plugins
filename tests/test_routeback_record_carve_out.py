@@ -299,8 +299,13 @@ FAIL_OPEN_LITERAL = "fail-open"
 # orphaned-infra-resume/task0005 then edited the classified-set clause of the
 # `Batch mode` paragraph and added the divergence sentence, so
 # BASE_I2C_NORMALIZED_SHA256 was recomputed over the same slice again.
+# merged-task-branch-cleanup/task0001 then reworded the route-back cleanup
+# (the tasks just reset are set aside by Step I.2.a's set-aside paragraph
+# instead of deleted, the failure sentence, the commit parenthetical and the
+# residual), so BASE_I2C_NORMALIZED_SHA256 was recomputed over the same slice
+# once more.
 BASE_I2C_NORMALIZED_SHA256 = (
-    "aa2fbec5da81595386227e5564a7366372bb33c17c0e3b3fcc26c4a56c43f3db"
+    "d2edc2e5965c5de7e55a0924bbddb077eaafd43fc11aa16a9a339d544bfdf122"
 )
 BASE_EXIT4_BULLET_SHA256 = (
     "75bd5d29fce4c48e3b99fd9624de31aaf43c2d6e738bcf9c724383e8d0b7b381"
