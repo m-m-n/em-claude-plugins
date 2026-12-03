@@ -105,7 +105,8 @@ workflow:
   failed_items: []
   completed_at_commit: dcd633832e7b93d395d31ff2c6a4513e28b66b41
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 6fdabf4e12ecc21c773e4bc32b57ca37c8d95fc0
 tasks:
   task0001:
     title: verify-rework-cap step exception in the contract, with regression test
