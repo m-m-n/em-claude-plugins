@@ -59,7 +59,8 @@ workflow:
   completed_at_commit: 4a0dfe640944156e7d98e76c1fbcfe3b6882b462
   base_commit: 56b571d7220755b1f68ff0ce24efe853bc044e69
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 6c6dde8846d6580c1a3729949b5a9b83332f0120
 - id: verify
   status: pending
   result: null
@@ -216,8 +217,8 @@ tasks:
     branch: em-workflow/merged-task-branch-cleanup/task0005
     notes: null
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   plan:
     floor:
     - comprehensive
@@ -233,8 +234,8 @@ review:
     performance: completed
     architecture: completed
     spec: completed
-  residual_critical_high: 4
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: タスクブランチと worktree の退避手順
