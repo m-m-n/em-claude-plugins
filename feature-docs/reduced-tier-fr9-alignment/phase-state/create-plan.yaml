@@ -1,7 +1,7 @@
 schema_version: 1
 feature: reduced-tier-fr9-alignment
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: ed2c381dbd9a602e4f5004f8cbbd101ecfd2a151
 last_input_digest: sha256:b6afae63e7979e029da2b91f25dd27bb33aa5c8c89dee799c4e6c30feaf0f01e

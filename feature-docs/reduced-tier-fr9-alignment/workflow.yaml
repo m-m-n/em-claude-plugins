@@ -69,7 +69,8 @@ workflow:
     skipped_reason: "minimal tier subtracts the design step; also the change is document and test-assertion wording only with no UI and zero design-system candidates (gate create-spec.design-step = skip)"
   - id: create-plan
     artifacts: [TASK.md]
-    status: pending
+    status: completed
+    completed_at_commit: 0dc12eb7ede856b0956be2ec42bea084ae54940a
   - id: implement
     status: pending
   - id: review
