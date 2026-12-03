@@ -1391,9 +1391,17 @@ class TestTaskPlanFilesBulletBacktickEdgeCases(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 def _write_verification_md(dir_path, scenario_ids):
+    # Scenario IDs are read from the ID cells of the scenario table only
+    # (scenario-id-canonical-form/task0001), so the document is a table: a
+    # bullet list yields no ID. A document with no scenario row yields none.
     dir_path.mkdir(parents=True, exist_ok=True)
-    lines = ["### Test Scenarios from SPEC.md", ""]
-    lines.extend(f"- {tid}: something" for tid in scenario_ids)
+    lines = [
+        "### Test Scenarios from SPEC.md",
+        "",
+        "| ID | Scenario | Expected | Layer |",
+        "|---|---|---|---|",
+    ]
+    lines.extend(f"| {tid} | something | ok | Unit |" for tid in scenario_ids)
     (dir_path / "VERIFICATION.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -1433,7 +1441,9 @@ class TestReworkIndexNewScenariosRequireTestsAppend(unittest.TestCase):
             feature_dir = tmp_path / "feature-dir"
             baseline_dir = tmp_path / "baseline-dir"
             _write_verification_md(feature_dir, ["TS-9"])
-            _write_verification_md(baseline_dir, [])
+            # A baseline that holds another ID: a readable baseline with no
+            # scenario ID is an error of its own (scenario-id-canonical-form).
+            _write_verification_md(baseline_dir, ["TS-1"])
             errors = VWO._validate_rework_index(
                 rework_index, workflow_patch, envelope=None, feature_dir=feature_dir, baseline_dir=baseline_dir
             )
@@ -1483,7 +1493,9 @@ class TestReworkIndexRequiresBaselineForNewScenarios(unittest.TestCase):
             feature_dir = tmp_path / "feature-dir"
             baseline_dir = tmp_path / "baseline-dir"
             _write_verification_md(feature_dir, ["TS-9"])
-            _write_verification_md(baseline_dir, [])
+            # A baseline holding another ID, so that no message mentions the
+            # baseline: an empty readable baseline would be reported by name.
+            _write_verification_md(baseline_dir, ["TS-1"])
             errors = VWO._validate_rework_index(
                 rework_index, workflow_patch, envelope=None, feature_dir=feature_dir, baseline_dir=baseline_dir
             )
@@ -1545,25 +1557,28 @@ class TestScenarioIdExtractionAcceptsBothForms(unittest.TestCase):
         ids = VWO.extract_verification_scenario_ids(_scenarios_section("TS-13", "TS13"))
         self.assertEqual(ids, {"TS-13", "TS13"})
 
-    def test_every_id_the_hyphenated_only_rule_finds_is_still_found(self):
-        # Shared Components contract: widening the rule never loses a
-        # hyphenated ID, with or without surrounding characters (no
-        # word-boundary constraint is introduced).
-        texts = [
-            "TS-1",
+    def test_every_whole_cell_id_the_hyphenated_only_rule_finds_is_still_found(self):
+        # Shared Components contract, whole-cell form (scenario-id-canonical-
+        # form FR1): an ID cell whose whole content is a hyphenated ID is
+        # still found with the same literal value, however many digits it
+        # has. The earlier form of this test pinned substring extraction (an
+        # ID inside a longer cell content was found too); that is no longer
+        # an ID, so the same texts now yield nothing.
+        for cell in ("TS-1", "TS-22", "TS-333", "TS-004"):
+            section = "### Test Scenarios from SPEC.md\n\n| " + cell + " | something |\n"
+            with self.subTest(cell=cell):
+                self.assertEqual(VWO.extract_verification_scenario_ids(section), {cell})
+        for text in (
             "see TS-1, TS-22 and TS-333.",
             "TS-1TS-2",
             "XTS-4 and TS-004",
             "TS-12abc",
             "TS--5 TS- TS-7",
             "(TS-8)[TS-9]",
-        ]
-        for text in texts:
-            expected = set(re.findall(r"TS-\d+", text))
+        ):
             section = "### Test Scenarios from SPEC.md\n\n| " + text + " |\n"
             with self.subTest(text=text):
-                ids = VWO.extract_verification_scenario_ids(section)
-                self.assertTrue(expected.issubset(ids), (expected, ids))
+                self.assertEqual(VWO.extract_verification_scenario_ids(section), set())
 
 
 class TestReworkIndexNoveltyWithBothScenarioIdForms(unittest.TestCase):
@@ -3725,8 +3740,10 @@ class TestScenarioIdFormCheckOnVerification(_ScenarioIdFormCheckCase):
         self.assertEqual(self.validate(), [])
 
     def test_ac1_hyphenless_id_yields_exactly_one_error_naming_file_and_id(self):
+        # The hyphen-less ID sits outside the ID cell: an ID cell that is not
+        # canonical is an error of its own (TestScenarioIdCellFormCheck).
         self.write_plan()
-        self.write_verification(_scenario_verification_text("| TS3 | something | ok | Unit |"))
+        self.write_verification(_scenario_verification_text("| TS-1 | something TS3 | ok | Unit |"))
         found = self.form_errors(self.validate())
         self.assertEqual(len(found), 1, found)
         self.assertIn("VERIFICATION.md", found[0]["message"])
@@ -3735,7 +3752,7 @@ class TestScenarioIdFormCheckOnVerification(_ScenarioIdFormCheckCase):
     def test_ac1_ids_are_listed_deduplicated_and_sorted(self):
         self.write_plan()
         self.write_verification(
-            _scenario_verification_text("| TS3 | a |", "| TS12 | b |", "| TS3 | c |", "| TS2 | d |")
+            _scenario_verification_text("| TS-1 | TS3 |", "| TS-2 | TS12 |", "| TS-3 | TS3 |", "| TS-4 | TS2 |")
         )
         found = self.form_errors(self.validate())
         self.assertEqual(len(found), 1, found)
@@ -3745,7 +3762,7 @@ class TestScenarioIdFormCheckOnVerification(_ScenarioIdFormCheckCase):
     def test_ac1_hyphenated_spelling_of_the_same_number_does_not_hide_the_error(self):
         self.write_plan()
         self.write_verification(
-            _scenario_verification_text("| TS-3 | hyphenated |", "| TS3 | hyphen-less |")
+            _scenario_verification_text("| TS-3 | hyphenated |", "| TS-4 | TS3 hyphen-less |")
         )
         found = self.form_errors(self.validate())
         self.assertEqual(len(found), 1, found)
@@ -3829,7 +3846,7 @@ class TestScenarioIdFormCheckOnTaskPlans(_ScenarioIdFormCheckCase):
 
     def test_ac2_both_targets_are_reported_independently(self):
         self.write_plan(extra="Covers TS7.")
-        self.write_verification(_scenario_verification_text("| TS3 | a |"))
+        self.write_verification(_scenario_verification_text("| TS-1 | TS3 |"))
         found = self.form_errors(self.validate())
         self.assertEqual(len(found), 2, found)
         messages = " ".join(e["message"] for e in found)
@@ -3888,7 +3905,7 @@ class TestScenarioIdFormCheckScope(_ScenarioIdFormCheckCase):
 
     def _hyphenless_feature_dir(self):
         self.write_plan(extra="Covers TS7.")
-        self.write_verification(_scenario_verification_text("| TS3 | a |"))
+        self.write_verification(_scenario_verification_text("| TS-1 | TS3 |"))
 
     def test_ac4_control_the_same_directory_is_rejected_for_a_completed_planner_result(self):
         self._hyphenless_feature_dir()
@@ -4116,7 +4133,7 @@ class TestScenarioIdFormCheckCli(_ScenarioIdFormCheckCase):
 
     def test_hyphenless_verification_md_exits_one_with_the_code_in_the_json(self):
         self.write_plan()
-        self.write_verification(_scenario_verification_text("| TS3 | a |"))
+        self.write_verification(_scenario_verification_text("| TS-1 | TS3 |"))
         result = self.run_cli_on(_planner_result_obj({"task0001": "tasks/task0001.md"}))
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         output = json.loads(result.stdout)
@@ -4128,6 +4145,714 @@ class TestScenarioIdFormCheckCli(_ScenarioIdFormCheckCase):
         self.write_verification(_scenario_verification_text("| TS-3 | a |"))
         result = self.run_cli_on(_planner_result_obj({"task0001": "tasks/task0001.md"}))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+# ---------------------------------------------------------------------------
+# scenario-id-canonical-form / task0001: scenario IDs are read from whole ID
+# cells (FR1), a needed VERIFICATION.md that yields no ID fails closed on the
+# rework path (FR2), and a planner VERIFICATION.md whose ID cells are not
+# exactly the TS-n form is rejected (FR3). AC-n in the test names are the task
+# plan's acceptance criteria; TS-n in the docstrings are the scenarios of the
+# feature's VERIFICATION.md; TM-n are its threat-model mitigations.
+#
+# Hyphen-less IDs are test data built here, as in the classes above. An "ID
+# cell" is the first cell of a table row that is neither a header row (the row
+# before a separator row) nor a separator row.
+# ---------------------------------------------------------------------------
+
+_TABLE_HEADER_LINES = (
+    "| ID | Scenario | Expected Result | Test Type |",
+    "|----|----------|-----------------|-----------|",
+)
+
+
+def _scenario_section_text(*lines):
+    """A VERIFICATION.md body whose scenario section holds `lines`."""
+    return "\n".join(["## Test Verification", "", "### Test Scenarios from SPEC.md", "", *lines, ""])
+
+
+def _id_table(*cells, header=True):
+    """The lines of one scenario table: a header row and a separator row
+    (unless `header` is false), then one data row per item of `cells`, each
+    item being the raw text of the ID cell between the pipes."""
+    lines = list(_TABLE_HEADER_LINES) if header else []
+    lines.extend(f"|{cell}| something | ok | Unit |" for cell in cells)
+    return lines
+
+
+class TestScenarioIdWholeCellReading(unittest.TestCase):
+    """AC-1 and AC-2 (TS-1, TS-2, TS-3, TM-1): `extract_verification_scenario_ids`
+    takes IDs only from whole ID cells."""
+
+    def ids(self, *lines):
+        return VWO.extract_verification_scenario_ids(_scenario_section_text(*lines))
+
+    def test_ac1_the_task_reproduction_takes_ts_1_to_ts_7_and_not_ts_8(self):
+        # TS-1: TS-8-T3 in prose, in a bullet, in a cell other than the first
+        # and in the ID cell of a second table; the ID cells of the first
+        # table are TS-1 to TS-7.
+        first_table = _id_table(*(f" TS-{n} " for n in range(1, 8)))
+        lines = [
+            "Prose that mentions `TS-8-T3` as a failed item.",
+            "",
+            "- TS-8-T3: a bullet that names the failed item",
+            "",
+            *first_table,
+            "| TS-7 | covers TS-8-T3 | ok | Unit |",
+            "",
+            "A second table:",
+            "",
+            *_id_table(" TS-8-T3 "),
+        ]
+        ids = self.ids(*lines)
+        self.assertEqual(ids, {f"TS-{n}" for n in range(1, 8)})
+        self.assertNotIn("TS-8", ids)
+
+    def test_ac1_a_ts_8_row_adds_exactly_ts_8(self):
+        lines = [*_id_table(*(f" TS-{n} " for n in range(1, 9))), "", "- TS-8-T3: a bullet", "", *_id_table(" TS-8-T3 ")]
+        self.assertEqual(self.ids(*lines), {f"TS-{n}" for n in range(1, 9)})
+
+    def test_ac1_header_row_separator_row_and_bullets_yield_no_id(self):
+        # TS-3: a header row whose first cell is "ID", the separator row and
+        # the bullets of the section.
+        self.assertEqual(self.ids(*_id_table()), set())
+        self.assertEqual(self.ids("- TS-1: a bullet", "* TS-2: another", "1. TS-3: numbered"), set())
+        self.assertEqual(self.ids(*_id_table(), "- TS-4: a bullet under the table"), set())
+
+    def test_ac1_a_separator_row_with_alignment_colons_is_not_an_id_cell(self):
+        lines = ["| ID | Scenario | Result |", "|:---|:---:|---:|", "| TS-1 | a | b |"]
+        self.assertEqual(self.ids(*lines), {"TS-1"})
+        lines = ["| ID | Scenario |", "| :-- | --: |", "| TS-2 | a |"]
+        self.assertEqual(self.ids(*lines), {"TS-2"})
+
+    def test_ac1_every_row_of_a_table_with_no_separator_is_a_data_row(self):
+        self.assertEqual(self.ids(*_id_table(" TS-1 ", " TS2 ", header=False)), {"TS-1", "TS2"})
+
+    def test_ac1_ids_are_read_from_every_table_of_the_section(self):
+        lines = [*_id_table(" TS-1 ", " TS-2 "), "", "Another table:", "", *_id_table(" TS-3 ")]
+        self.assertEqual(self.ids(*lines), {"TS-1", "TS-2", "TS-3"})
+
+    def test_ac1_a_row_may_be_indented_with_spaces_and_tabs(self):
+        self.assertEqual(self.ids("  | TS-1 | a |", "\t| TS-2 | b |"), {"TS-1", "TS-2"})
+
+    def test_ac1_ids_outside_the_scenario_section_are_not_read(self):
+        text = (
+            "## Test Verification\n\n| TS-9 | a table before the section |\n\n"
+            "### Test Scenarios from SPEC.md\n\n| TS-1 | a |\n\n"
+            "### Other Section\n\n| TS-8 | a table after the section |\n"
+        )
+        self.assertEqual(VWO.extract_verification_scenario_ids(text), {"TS-1"})
+
+    def test_ac1_fenced_blocks_and_html_comments_are_still_excluded(self):
+        lines = ["| TS-1 | a |", "```", "| TS-2 | in a fence |", "```", "<!-- | TS-3 | in a comment | -->"]
+        self.assertEqual(self.ids(*lines), {"TS-1"})
+
+    def test_ac2_cells_that_are_not_a_whole_id_yield_nothing(self):
+        # TS-2: suffixed IDs, a backtick-wrapped ID and a bold ID; the rest
+        # are other shapes that are not exactly one ID.
+        cells = (
+            "TS-8-T3",
+            "TS-1b",
+            "TS-12abc",
+            "TS1b",
+            "`TS-3`",
+            "**TS-3**",
+            "TS-3.",
+            "(TS-3)",
+            "TS-3 TS-4",
+            "TS-3, TS-4",
+            "xTS-3",
+            "TS-",
+            "TS",
+            "TS--5",
+            "ts-3",
+            "TS 3",
+            "",
+        )
+        for cell in cells:
+            with self.subTest(cell=cell):
+                self.assertEqual(self.ids(*_id_table(f" {cell} ")), set())
+
+    def test_ac2_whole_cells_yield_their_literal_strings(self):
+        for cell in ("TS-3", "TS3", "TS-13", "TS13"):
+            for padding in ("", " ", "   ", "\t"):
+                with self.subTest(cell=cell, padding=padding):
+                    self.assertEqual(self.ids(*_id_table(f"{padding}{cell}{padding}")), {cell})
+
+    def test_ac2_ts_13_and_the_hyphen_less_13_stay_distinct(self):
+        self.assertEqual(self.ids(*_id_table(" TS-13 ", " TS13 ")), {"TS-13", "TS13"})
+        self.assertEqual(self.ids(*_id_table(" TS3 ", " TS-3 ")), {"TS3", "TS-3"})
+
+    def test_ac2_the_read_grammar_and_the_hyphenless_finder_are_retained(self):
+        # AC-2 last sentence: a retention check, true before and after the change.
+        self.assertEqual(VWO._TS_ID_RE.pattern, r"TS-?\d+")
+        self.assertEqual(VWO.find_hyphenless_scenario_ids("| TS3 | TS1b | TS-4 |"), {"TS3", "TS1"})
+        self.assertEqual(VWO.find_hyphenless_scenario_ids("XTS1 and (TS2)"), {"TS2"})
+
+
+_MALFORMED_SCENARIO_DOCUMENTS = {
+    # label: (VERIFICATION.md text, IDs the read side yields)
+    "empty ID cell": (_scenario_section_text("| | a |", "| TS-1 | b |"), {"TS-1"}),
+    "row with no closing pipe": (_scenario_section_text("| TS-1 | a", "| TS-2"), {"TS-1", "TS-2"}),
+    "separator row with no header": (_scenario_section_text("|---|---|", "| TS-1 | a |"), {"TS-1"}),
+    "header row with no data row": (_scenario_section_text("| ID | Scenario |", "|---|---|"), set()),
+    "table as the last line with no line end": (
+        "### Test Scenarios from SPEC.md\n\n| ID | Scenario |\n|---|---|\n| TS-1 | a |",
+        {"TS-1"},
+    ),
+    "CRLF line ends": (
+        "### Test Scenarios from SPEC.md\r\n\r\n| ID | Scenario |\r\n|---|---|\r\n| TS-1 | a |\r\n| TS-2 | b |\r\n",
+        {"TS-1", "TS-2"},
+    ),
+    "lone pipe": (_scenario_section_text("|"), set()),
+    "section with no table": (_scenario_section_text("Prose only, no table.", "- TS-1: a bullet"), set()),
+    "heading only": ("### Test Scenarios from SPEC.md", set()),
+    "no scenario section": ("## Test Verification\n\n| TS-1 | a |\n", set()),
+    "empty document": ("", set()),
+}
+
+
+class TestScenarioIdMalformedTables(_ScenarioIdFormCheckCase):
+    """AC-6 (TS-11, NFR2, TM-3): malformed tables never make reading or a
+    check raise; the rework-index check and the CLI report errors."""
+
+    REWORK_FIXTURE = FIXTURES_ROOT / "worker-result" / "rework-planner" / "invalid-new-scenarios-without-baseline"
+
+    def rework_errors(self, post_text):
+        """`_validate_rework_index` with `post_text` as the post-change
+        document, a one-ID baseline and TS-9 declared as a new scenario."""
+        feature_dir = self.tmp_path / "rework-feature"
+        baseline_dir = self.tmp_path / "rework-baseline"
+        feature_dir.mkdir(exist_ok=True)
+        (feature_dir / "VERIFICATION.md").write_bytes(post_text.encode("utf-8"))
+        _write_verification_md(baseline_dir, ["TS-1"])
+        rework_index = {"task0007": {"covered_by_existing": [], "new_scenarios": ["TS-9"], "rationale": "new case"}}
+        workflow_patch = {
+            "tasks_patch": {"entries": {"task0007": {}}},
+            "requirements_patch": {
+                "mode": "merge_entries",
+                "entries": {"FR1": {"expected": {}, "set": {"tests_append": ["TS-9"]}}},
+            },
+        }
+        errors = VWO._validate_rework_index(
+            rework_index, workflow_patch, envelope=None, feature_dir=feature_dir, baseline_dir=baseline_dir
+        )
+        return errors, feature_dir, baseline_dir
+
+    def test_ac6_reading_returns_the_ids_of_the_valid_rows_without_raising(self):
+        for label, (text, expected) in _MALFORMED_SCENARIO_DOCUMENTS.items():
+            with self.subTest(document=label):
+                self.assertEqual(VWO.extract_verification_scenario_ids(text), expected)
+
+    def test_ac6_the_scenario_id_form_check_returns_without_raising(self):
+        self.write_plan()
+        for label, (text, _expected) in _MALFORMED_SCENARIO_DOCUMENTS.items():
+            with self.subTest(document=label):
+                (self.feature_dir / "VERIFICATION.md").write_bytes(text.encode("utf-8"))
+                errors = VWO._validate_scenario_id_form(
+                    _planner_result_obj({"task0001": "tasks/task0001.md"})["workflow_patch"], self.feature_dir
+                )
+                self.assertIsInstance(errors, list)
+                self.assertEqual({e["code"] for e in errors} - {SCENARIO_ID_FORM}, set())
+
+    def test_ac6_the_cell_finder_returns_a_set_for_every_document(self):
+        for label, (text, _expected) in _MALFORMED_SCENARIO_DOCUMENTS.items():
+            with self.subTest(document=label):
+                self.assertIsInstance(VWO.find_non_canonical_scenario_id_cells(text), set)
+
+    def test_ac6_an_empty_id_cell_is_reported_by_the_form_check_as_an_empty_string(self):
+        self.write_plan()
+        self.write_verification(_MALFORMED_SCENARIO_DOCUMENTS["empty ID cell"][0])
+        found = self.form_errors(self.validate())
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("''", found[0]["message"])
+
+    def test_ac6_the_rework_index_check_reports_errors_instead_of_raising(self):
+        for label, (text, expected) in _MALFORMED_SCENARIO_DOCUMENTS.items():
+            with self.subTest(document=label):
+                errors, feature_dir, _baseline_dir = self.rework_errors(text)
+                self.assertTrue(errors, "TS-9 is defined by none of these documents")
+                self.assertEqual({e["code"] for e in errors}, {"rework-index"})
+                messages = " ".join(e["message"] for e in errors)
+                if expected:
+                    self.assertIn("new_scenarios 'TS-9' is not a new VERIFICATION.md scenario", messages)
+                else:
+                    self.assertNotIn("is not a new VERIFICATION.md scenario", messages)
+                    self.assertEqual(len(errors), 1, errors)
+                    self.assertIn(str(feature_dir / "VERIFICATION.md"), messages)
+
+    def test_ac6_the_cli_exits_one_with_json_errors_for_every_document_on_the_rework_path(self):
+        for label, (text, _expected) in _MALFORMED_SCENARIO_DOCUMENTS.items():
+            with self.subTest(document=label):
+                feature_dir = self.tmp_path / "cli-feature"
+                baseline_dir = self.tmp_path / "cli-baseline"
+                feature_dir.mkdir(exist_ok=True)
+                (feature_dir / "VERIFICATION.md").write_bytes(text.encode("utf-8"))
+                _write_verification_md(baseline_dir, ["TS-1"])
+                result = run_cli(
+                    [
+                        "--kind", "worker-result",
+                        "--worker", "rework-planner",
+                        "--input", str(self.REWORK_FIXTURE / "input.json"),
+                        "--input-envelope", str(self.REWORK_FIXTURE / "envelope.json"),
+                        "--feature-dir", str(feature_dir),
+                        "--baseline-dir", str(baseline_dir),
+                    ]
+                )
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertIn("errors", json.loads(result.stdout))
+
+    def test_ac6_the_cli_never_exits_two_for_a_planner_result_on_any_document(self):
+        self.write_plan()
+        result_obj = _planner_result_obj({"task0001": "tasks/task0001.md"})
+        for label, (text, _expected) in _MALFORMED_SCENARIO_DOCUMENTS.items():
+            with self.subTest(document=label):
+                (self.feature_dir / "VERIFICATION.md").write_bytes(text.encode("utf-8"))
+                result = self.run_cli_on(result_obj)
+                self.assertIn(result.returncode, (0, 1), result.stdout + result.stderr)
+                self.assertEqual(result.stderr, "")
+
+
+class _ReworkIndexCase(unittest.TestCase):
+    """Real temporary feature and baseline directories, and a direct call of
+    `_validate_rework_index` with the declarations a rework-planner result
+    makes."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp_path = Path(tmp.name)
+        self.feature_dir = self.tmp_path / "feature-dir"
+        self.baseline_dir = self.tmp_path / "baseline-dir"
+        self.feature_dir.mkdir()
+        self.baseline_dir.mkdir()
+
+    def write(self, directory, *lines):
+        (directory / "VERIFICATION.md").write_text(_scenario_section_text(*lines), encoding="utf-8")
+
+    @staticmethod
+    def entry(new=(), covered=()):
+        return {"covered_by_existing": list(covered), "new_scenarios": list(new), "rationale": "case"}
+
+    def check(self, rework_index, envelope=None, payload=None, baseline_dir="default"):
+        """Every new scenario is also appended to `tests_append`, so no error
+        about that cross-check is mixed into the result."""
+        tests_append = sorted({sid for entry in rework_index.values() for sid in entry["new_scenarios"]})
+        workflow_patch = {
+            "tasks_patch": {"entries": {task_id: {} for task_id in rework_index}},
+            "requirements_patch": {
+                "mode": "merge_entries",
+                "entries": {"FR1": {"expected": {}, "set": {"tests_append": tests_append}}},
+            },
+        }
+        if baseline_dir == "default":
+            baseline_dir = self.baseline_dir
+        return VWO._validate_rework_index(
+            rework_index,
+            workflow_patch,
+            envelope=envelope,
+            feature_dir=self.feature_dir,
+            baseline_dir=baseline_dir,
+            payload=payload,
+        )
+
+    @property
+    def post_path(self):
+        return str(self.feature_dir / "VERIFICATION.md")
+
+    @property
+    def baseline_path(self):
+        return str(self.baseline_dir / "VERIFICATION.md")
+
+
+NOT_NEW = "is not a new VERIFICATION.md scenario"
+
+
+class TestReworkIndexZeroExtraction(_ReworkIndexCase):
+    """AC-3 (TS-4, TS-5, TS-6, FR2, TM-2): a needed VERIFICATION.md that
+    yields no ID gives one `rework-index` error naming the file and the ID
+    form, accepts nothing on its set and gives no per-ID error."""
+
+    def assert_one_id_form_error(self, errors, path, label):
+        self.assertEqual(len(errors), 1, errors)
+        self.assertEqual(errors[0]["code"], "rework-index")
+        message = errors[0]["message"]
+        self.assertIn(path, message)
+        self.assertIn(label, message)
+        self.assertIn("ID cells", message)
+        self.assertIn("TS-n", message)
+        self.assertNotIn(NOT_NEW, message)
+
+    def test_ac3a_a_post_change_document_with_only_non_canonical_id_cells(self):
+        # TS-4, the task reproduction on the rework path.
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 ", " TS-1b "))
+        self.write(self.baseline_dir, *_id_table(" TS-1 "))
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assert_one_id_form_error(errors, self.post_path, "post-change")
+
+    def test_ac3a_no_per_id_error_is_reported_for_any_declared_id(self):
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        self.write(self.baseline_dir, *_id_table(" TS-1 "))
+        errors = self.check({"task0007": self.entry(new=["TS-9", "TS-10"]), "task0008": self.entry(new=["TS-11"])})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertNotIn(NOT_NEW, " ".join(e["message"] for e in errors))
+
+    def test_ac3a_a_bullet_only_post_change_document_is_the_same_case(self):
+        self.write(self.feature_dir, "- TS-9: the old bullet form")
+        self.write(self.baseline_dir, *_id_table(" TS-1 "))
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assert_one_id_form_error(errors, self.post_path, "post-change")
+
+    def test_ac3b_a_readable_baseline_with_no_valid_id_cell(self):
+        # TS-5: the new scenario is not accepted against an empty baseline.
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        self.write(self.baseline_dir, *_id_table(" TS-1b ", "`TS-2`"))
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assert_one_id_form_error(errors, self.baseline_path, "baseline")
+
+    def test_ac3b_a_baseline_with_a_header_and_no_row_is_the_same_case(self):
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        self.write(self.baseline_dir, *_id_table())
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assert_one_id_form_error(errors, self.baseline_path, "baseline")
+
+    def test_ac3b_a_baseline_without_the_scenario_section_is_the_same_case(self):
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        (self.baseline_dir / "VERIFICATION.md").write_text("# Nothing here\n", encoding="utf-8")
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assert_one_id_form_error(errors, self.baseline_path, "baseline")
+
+    def test_ac3c_an_absent_baseline_is_still_the_empty_set(self):
+        # TS-6: the baseline directory holds no VERIFICATION.md.
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        self.assertFalse((self.baseline_dir / "VERIFICATION.md").exists())
+        self.assertEqual(self.check({"task0007": self.entry(new=["TS-9"])}), [])
+
+    def test_ac3c_an_absent_baseline_directory_is_the_empty_set_too(self):
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        errors = self.check({"task0007": self.entry(new=["TS-9"])}, baseline_dir=self.tmp_path / "no-such-dir")
+        self.assertEqual(errors, [])
+
+    def test_ac3c_an_existing_scenario_is_still_not_new_against_a_baseline_that_holds_it(self):
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        self.write(self.baseline_dir, *_id_table(" TS-9 "))
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn(NOT_NEW, errors[0]["message"])
+
+    def test_ac3d_a_baseline_that_no_judgement_needs_gives_no_error(self):
+        # covered_by_existing needs the post-change set only.
+        self.write(self.feature_dir, *_id_table(" TS-3 "))
+        self.write(self.baseline_dir, *_id_table(" TS-3b "))
+        envelope = {"verification_index": {"TS-3": ["FR1"]}}
+        self.assertEqual(self.check({"task0007": self.entry(covered=["TS-3"])}, envelope=envelope), [])
+
+    def test_ac3d_a_post_change_set_that_no_judgement_needs_gives_no_error(self):
+        # TS-5 is neither a verification_index key nor a rename target, so it
+        # is rejected without any set.
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        errors = self.check({"task0007": self.entry(covered=["TS-5"])}, envelope={"verification_index": {}})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("not in verification_index", errors[0]["message"])
+
+    def test_ac3d_no_baseline_directory_means_the_post_change_set_is_not_needed(self):
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        errors = self.check({"task0007": self.entry(new=["TS-9"])}, baseline_dir=None)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("--baseline-dir", errors[0]["message"])
+
+    def test_ac3d_no_declaration_needs_no_set(self):
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        self.write(self.baseline_dir, *_id_table())
+        errors = self.check({"task0007": self.entry()})
+        self.assertEqual([e["message"] for e in errors if "ID cells" in e["message"]], [])
+
+    def test_ac3e_a_zero_id_file_is_reported_once_however_many_ids_need_it(self):
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        self.write(self.baseline_dir, *_id_table(" TS-1 "))
+        rework_index = {
+            "task0007": self.entry(new=["TS-9", "TS-10"], covered=["TS-3", "TS-4"]),
+            "task0008": self.entry(new=["TS-11"]),
+        }
+        envelope = {"verification_index": {"TS-3": ["FR1"], "TS-4": ["FR1"]}}
+        errors = self.check(rework_index, envelope=envelope)
+        self.assert_one_id_form_error(errors, self.post_path, "post-change")
+
+    def test_ac3e_each_of_two_zero_id_files_is_reported_once(self):
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        self.write(self.baseline_dir, "- TS-1: a bullet")
+        rework_index = {
+            "task0007": self.entry(new=["TS-9", "TS-10"]),
+            "task0008": self.entry(new=["TS-11"]),
+        }
+        errors = self.check(rework_index)
+        self.assertEqual(len(errors), 2, errors)
+        by_path = {path: [e for e in errors if path in e["message"]] for path in (self.post_path, self.baseline_path)}
+        self.assertEqual([len(v) for v in by_path.values()], [1, 1])
+        self.assertIn("post-change", by_path[self.post_path][0]["message"])
+        self.assertIn("baseline", by_path[self.baseline_path][0]["message"])
+        self.assertNotIn(NOT_NEW, " ".join(e["message"] for e in errors))
+
+    def test_ac3e_the_post_change_judgement_of_a_covered_id_gives_no_per_id_error(self):
+        # The row of a verification_index key: no "missing from the
+        # post-change VERIFICATION.md" error beside the one error of the file.
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        envelope = {"verification_index": {"TS-3": ["FR1"]}}
+        errors = self.check({"task0007": self.entry(covered=["TS-3"])}, envelope=envelope)
+        self.assert_one_id_form_error(errors, self.post_path, "post-change")
+
+    def test_ac3e_the_rename_confirmation_gives_no_per_id_error(self):
+        # The row of a declared rename target needs both sets.
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        self.write(self.baseline_dir, *_id_table(" TS3 "))
+        payload = {"doc_corrections": [{"scenario_renames": [{"from": "TS3", "to": "TS-3"}]}]}
+        envelope = {"verification_index": {"TS3": ["FR1"]}}
+        errors = self.check({"task0007": self.entry(covered=["TS-3"])}, envelope=envelope, payload=payload)
+        self.assert_one_id_form_error(errors, self.post_path, "post-change")
+        self.assertNotIn("is not confirmed by the VERIFICATION.md diff", errors[0]["message"])
+
+    def test_ac3_the_hyphen_less_form_in_an_existing_document_still_counts_as_an_id(self):
+        # The TSn form is valid when an existing document is read, so a
+        # baseline that holds only such cells is not an empty set.
+        self.write(self.feature_dir, *_id_table(" TS13 "))
+        self.write(self.baseline_dir, *_id_table(" TS12 "))
+        self.assertEqual(self.check({"task0007": self.entry(new=["TS13"])}), [])
+
+    def test_ac3_the_loader_tells_a_readable_file_with_no_id_from_one_with_ids(self):
+        path = self.feature_dir / "VERIFICATION.md"
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 "))
+        self.assertEqual(VWO._load_scenario_ids(path), ("no-id", None))
+        self.write(self.feature_dir, *_id_table(" TS-8-T3 ", " TS-2 "))
+        self.assertEqual(VWO._load_scenario_ids(path), ("ok", {"TS-2"}))
+        path.unlink()
+        self.assertEqual(VWO._load_scenario_ids(path), ("absent", None))
+
+    def test_ac3_an_unreadable_file_keeps_its_own_error(self):
+        self.write(self.feature_dir, *_id_table(" TS-9 "))
+        (self.baseline_dir / "VERIFICATION.md").write_bytes(b"\xff\xfe\x80\x81")
+        errors = self.check({"task0007": self.entry(new=["TS-9"])})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("cannot be read as text", errors[0]["message"])
+        self.assertNotIn("ID cells", errors[0]["message"])
+
+
+class TestReworkIndexZeroExtractionCli(unittest.TestCase):
+    """AC-4 (TS-7, FR2, TM-2): the CLI with `--kind worker-result --worker
+    rework-planner --feature-dir --baseline-dir`."""
+
+    FIXTURE = FIXTURES_ROOT / "worker-result" / "rework-planner" / "invalid-new-scenarios-without-baseline"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.feature_dir = Path(tmp.name) / "feature-dir"
+        self.baseline_dir = Path(tmp.name) / "baseline-dir"
+
+    def run_cli_with(self, post_lines, baseline_lines):
+        for directory, lines in ((self.feature_dir, post_lines), (self.baseline_dir, baseline_lines)):
+            directory.mkdir(exist_ok=True)
+            (directory / "VERIFICATION.md").write_text(_scenario_section_text(*lines), encoding="utf-8")
+        return run_cli(
+            [
+                "--kind", "worker-result",
+                "--worker", "rework-planner",
+                "--input", str(self.FIXTURE / "input.json"),
+                "--input-envelope", str(self.FIXTURE / "envelope.json"),
+                "--feature-dir", str(self.feature_dir),
+                "--baseline-dir", str(self.baseline_dir),
+            ]
+        )
+
+    def test_ac4_a_post_change_document_with_no_valid_id_cell_exits_one_with_the_id_form_error(self):
+        result = self.run_cli_with(_id_table(" TS-8-T3 ", " TS-1b "), _id_table(" TS-1 "))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        errors = json.loads(result.stdout)["errors"]
+        id_form = [e for e in errors if e["code"] == "rework-index" and "ID cells" in e["message"]]
+        self.assertEqual(len(id_form), 1, errors)
+        self.assertIn(str(self.feature_dir / "VERIFICATION.md"), id_form[0]["message"])
+        self.assertNotIn(NOT_NEW, result.stdout)
+
+    def test_ac4_a_baseline_with_no_valid_id_cell_exits_one_with_the_id_form_error(self):
+        result = self.run_cli_with(_id_table(" TS-9 "), _id_table(" TS-1b "))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        errors = json.loads(result.stdout)["errors"]
+        id_form = [e for e in errors if e["code"] == "rework-index" and "ID cells" in e["message"]]
+        self.assertEqual(len(id_form), 1, errors)
+        self.assertIn(str(self.baseline_dir / "VERIFICATION.md"), id_form[0]["message"])
+        self.assertNotIn(NOT_NEW, result.stdout)
+
+    def test_ac4_the_same_result_against_valid_documents_has_no_id_form_error(self):
+        result = self.run_cli_with(_id_table(" TS-1 ", " TS-9 "), _id_table(" TS-1 "))
+        self.assertNotIn("ID cells", result.stdout)
+        self.assertNotIn(NOT_NEW, result.stdout)
+
+
+class TestScenarioIdCellFormCheck(_ScenarioIdFormCheckCase):
+    """AC-5 (TS-8, TS-9, FR3): a `completed` implementation-planner result
+    validated with `--feature-dir` whose VERIFICATION.md has an ID cell that is
+    not exactly the TS-n form is rejected with `scenario-id-form`."""
+
+    def setUp(self):
+        super().setUp()
+        self.write_plan()
+
+    def cell_errors(self, *lines):
+        self.write_verification(_scenario_verification_text(*lines))
+        return self.form_errors(self.validate())
+
+    def test_ac5_a_suffixed_id_cell_is_rejected_naming_the_cell_string(self):
+        for cell in ("TS-8-T3", "TS-1b"):
+            with self.subTest(cell=cell):
+                found = self.cell_errors(*_id_table(f" {cell} "))
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("VERIFICATION.md", found[0]["message"])
+                self.assertIn(f"'{cell}'", found[0]["message"])
+
+    def test_ac5_the_other_non_canonical_shapes_are_rejected(self):
+        for cell in ("TS-12abc", "`TS-3`", "**TS-3**", "TS-3, TS-4", "ID-3", "TS-", "x"):
+            with self.subTest(cell=cell):
+                found = self.cell_errors(*_id_table(f" {cell} "))
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(f"'{cell}'", found[0]["message"])
+
+    def test_ac5_the_cell_strings_are_listed_once_each_in_sorted_order(self):
+        found = self.cell_errors(*_id_table(" TS-9x ", " TS-2y ", " TS-9x ", " TS-5 "))
+        self.assertEqual(len(found), 1, found)
+        message = found[0]["message"]
+        self.assertIn("'TS-2y', 'TS-9x'", message)
+        self.assertEqual(message.count("TS-9x"), 1)
+        self.assertNotIn("'TS-5'", message)
+
+    def test_ac5_an_empty_id_cell_is_visible_in_the_message(self):
+        found = self.cell_errors(*_id_table("", " TS-1 "))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("''", found[0]["message"])
+
+    def test_ac5_a_hyphen_less_id_cell_gets_both_errors(self):
+        # The existing hyphen-less error is additive: the cell is also not
+        # the canonical form.
+        found = self.cell_errors(*_id_table(" TS3 ", " TS-1 "))
+        self.assertEqual(len(found), 2, found)
+        hyphenless = [e for e in found if "hyphen-less" in e["message"]]
+        cells = [e for e in found if "hyphen-less" not in e["message"]]
+        self.assertEqual(len(hyphenless), 1, found)
+        self.assertEqual(len(cells), 1, found)
+        self.assertIn("TS3", hyphenless[0]["message"])
+        self.assertIn("'TS3'", cells[0]["message"])
+
+    def test_ac5_a_cell_is_judged_on_its_trimmed_content(self):
+        for padding in ("", " ", "    ", "\t"):
+            with self.subTest(padding=padding):
+                self.assertEqual(self.cell_errors(*_id_table(f"{padding}TS-3{padding}")), [])
+
+    def test_ac5_a_table_of_ts_n_cells_only_gives_no_error(self):
+        # TS-9: the header row and the separator row are never reported.
+        self.write_verification(_scenario_verification_text(*_id_table(" TS-1 ", " TS-2 ", " TS-13 ")))
+        self.assertEqual(self.validate(), [])
+
+    def test_ac5_cells_other_than_the_first_and_prose_are_not_checked(self):
+        found = self.cell_errors("| TS-1 | covers TS-8-T3 | TS-1b |", "", "Prose about TS-8-T3 and TS-1b.", "- TS-1b: a bullet")
+        self.assertEqual(found, [])
+
+    def test_ac5_an_id_cell_inside_a_fenced_block_or_an_html_comment_is_not_checked(self):
+        cases = {
+            "backtick fence": ["```", "| TS-8-T3 | in a fence |", "```"],
+            "tilde fence": ["~~~", "| TS-1b | in a fence |", "~~~"],
+            "html comment": ["<!--", "| TS-8-T3 | in a comment |", "-->"],
+            "one-line html comment": ["<!-- | TS-1b | a | -->"],
+        }
+        for label, body in cases.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.cell_errors("| TS-1 | a |", *body), [])
+
+    def test_ac5_an_id_cell_after_a_closed_fence_is_checked(self):
+        found = self.cell_errors("```", "| TS-1b | in a fence |", "```", "| TS-8-T3 | after the fence |")
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("'TS-8-T3'", found[0]["message"])
+        self.assertNotIn("TS-1b", found[0]["message"])
+
+    def test_ac5_a_rework_planner_result_is_not_checked(self):
+        fixture = FIXTURES_ROOT / "worker-result" / "rework-planner" / "valid-completed"
+        result_obj = json.loads((fixture / "input.json").read_text(encoding="utf-8"))
+        envelope_obj = json.loads((fixture / "envelope.json").read_text(encoding="utf-8"))
+        self.write_verification(_scenario_verification_text(*_id_table(" TS-8-T3 ", " TS-1b ")))
+        errors = VWO.validate_worker_result(
+            result_obj, "rework-planner", envelope=envelope_obj, feature_dir=self.feature_dir
+        )
+        self.assertEqual(self.form_errors(errors), [])
+
+    def test_ac5_an_absent_verification_md_is_not_an_error(self):
+        self.assertFalse((self.feature_dir / "VERIFICATION.md").exists())
+        self.assertEqual(self.validate(), [])
+
+    def test_ac5_the_document_is_not_scanned_on_the_correction_entry(self):
+        self.write_verification(_scenario_verification_text(*_id_table(" TS-8-T3 ")))
+        patch = _planner_result_obj({"task0001": "tasks/task0001.md"})["workflow_patch"]
+        patch["tasks_patch"]["path_corrections"] = [
+            {"task_id": "task0001", "old_path": "a.md", "new_path": "b.md"}
+        ]
+        workflow = {
+            "workflow": [{"id": "create-plan", "status": "completed"}, {"id": "implement", "status": "failed"}]
+        }
+        self.assertEqual(VWO._validate_scenario_id_form(patch, self.feature_dir, workflow), [])
+        # The same patch without the workflow is scanned.
+        found = VWO._validate_scenario_id_form(patch, self.feature_dir)
+        self.assertEqual([e["code"] for e in found], [SCENARIO_ID_FORM])
+
+    def test_ac5_a_file_that_fails_the_read_safety_checks_gives_only_the_not_scanned_error(self):
+        target = self.tmp_path / "elsewhere.md"
+        target.write_text(_scenario_verification_text(*_id_table(" TS-8-T3 ")), encoding="utf-8")
+        self.symlink_or_skip(self.feature_dir / "VERIFICATION.md", target)
+        found = self.form_errors(self.validate())
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("symlink", found[0]["message"])
+        self.assertNotIn("TS-8-T3", found[0]["message"])
+
+    def test_ac5_a_not_utf8_file_gives_only_the_not_scanned_error(self):
+        (self.feature_dir / "VERIFICATION.md").write_bytes(b"| TS-8-T3 | a |\n\xff\xfe\xfa")
+        found = self.form_errors(self.validate())
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("not UTF-8", found[0]["message"])
+
+    def test_ac5_the_cli_exits_one_with_the_code_for_a_suffixed_id_cell(self):
+        self.write_verification(_scenario_verification_text(*_id_table(" TS-8-T3 ")))
+        result = self.run_cli_on(_planner_result_obj({"task0001": "tasks/task0001.md"}))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        errors = json.loads(result.stdout)["errors"]
+        self.assertEqual([e["code"] for e in errors], [SCENARIO_ID_FORM])
+        self.assertIn("'TS-8-T3'", errors[0]["message"])
+
+    def test_ac5_the_cli_exits_zero_for_ts_n_cells_only(self):
+        self.write_verification(_scenario_verification_text(*_id_table(" TS-1 ", " TS-2 ")))
+        result = self.run_cli_on(_planner_result_obj({"task0001": "tasks/task0001.md"}))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class TestNonCanonicalCellFinder(unittest.TestCase):
+    """The pure function behind AC-5: the same text exclusion as the
+    hyphen-less finder (line-start fenced blocks, then HTML comments), and
+    the same ID cell rule as the read side."""
+
+    def cells(self, *lines):
+        return VWO.find_non_canonical_scenario_id_cells(_scenario_section_text(*lines))
+
+    def test_the_finder_returns_the_trimmed_literal_strings(self):
+        self.assertEqual(self.cells(*_id_table(" TS-1b ", "\tTS-8-T3\t", " TS-1 ")), {"TS-1b", "TS-8-T3"})
+
+    def test_a_tilde_block_is_excluded_here_and_read_by_the_read_side(self):
+        # The read side keeps `_strip_noise`; the check keeps the exclusion of
+        # the hyphen-less finder (SPEC A7 of scenario-id-fence-scope).
+        lines = ["~~~", "| TS-1b | a |", "~~~"]
+        self.assertEqual(self.cells(*lines), set())
+        self.assertEqual(VWO.extract_verification_scenario_ids(_scenario_section_text(*lines)), set())
+        lines = ["~~~", "| TS-1 | a |", "~~~"]
+        self.assertEqual(VWO.extract_verification_scenario_ids(_scenario_section_text(*lines)), {"TS-1"})
+
+    def test_the_finder_never_raises_and_returns_a_set(self):
+        for text in ("", "|", "||", "| |", "|\r\n|", "### Test Scenarios from SPEC.md", "### Test Scenarios from SPEC.md\n|"):
+            with self.subTest(text=text):
+                self.assertIsInstance(VWO.find_non_canonical_scenario_id_cells(text), set)
 
 
 if __name__ == "__main__":
