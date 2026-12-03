@@ -96,7 +96,8 @@ workflow:
   - TM-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 46b1fdce74d9a4abdac32d20347cd47066accc06
 tasks:
   task0001:
     title: Set-aside instead of forced deletion in implement-phase.md
