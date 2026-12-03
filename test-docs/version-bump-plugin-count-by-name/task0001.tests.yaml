@@ -1,0 +1,46 @@
+task_id: task0001
+baseline_failures: []          # python3 -m unittest discover -s tests, run before any edit: Ran 18568 tests, OK (skipped=1)
+final_failures: []             # full suite re-executed after all edits, this record included: Ran 18579 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: false
+    red_reason: "Absence of EXPECTED_PLUGINS_COUNT, of an equality check on len(plugins) and of a method named test_plugins_list_length_unchanged is a property of the module source; no executable check can be made to fail first. Search of tests/ by repository-relative path and by basename (test_goal_vs_spec_divergence_version_bump, test_rework_contract_drift_version_bump) found no existing test that reads either module's source or asserts these absences (the hits resolve record IDs only, or are synthetic fixtures for other records). Verified by grep over both modules: no EXPECTED_PLUGINS_COUNT, no plugins-length comparison, no test_plugins_list_length_unchanged."
+  AC-2:
+    tests:
+      - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_guarded_entries_found_by_name
+      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_guarded_entries_found_by_name
+    red_confirmed: true
+    red_reason: "NameError: name '_assert_guarded_entries_present' is not defined, in both modules, when the new method was first run before the module-level helper existed. Green after adding the helper; passes against the unchanged .claude-plugin/marketplace.json."
+  AC-3:
+    tests:
+      - tests.test_goal_vs_spec_divergence_version_bump.TestValidationDetectsRegressions.test_added_unrelated_entry_is_accepted_wherever_it_sits
+      - tests.test_rework_contract_drift_version_bump.TestValidationDetectsRegressions.test_added_unrelated_entry_is_accepted_wherever_it_sits
+    red_confirmed: true
+    red_reason: "NameError: name '_assert_guarded_entries_present' is not defined, for each of the three subtests (third-plugin last, first, between) in both modules, before the helper existed. Green after adding the helper; the mapping is built in memory from test-local data and nothing is written to disk."
+  AC-4:
+    tests:
+      - tests.test_goal_vs_spec_divergence_version_bump.TestValidationDetectsRegressions.test_presence_helper_rejects_mapping_without_em_workflow
+      - tests.test_goal_vs_spec_divergence_version_bump.TestValidationDetectsRegressions.test_presence_helper_rejects_mapping_without_em_review
+      - tests.test_goal_vs_spec_divergence_version_bump.TestValidationDetectsRegressions.test_presence_helper_rejects_a_guarded_entry_under_a_changed_name
+      - tests.test_goal_vs_spec_divergence_version_bump.TestValidationDetectsRegressions.test_presence_helper_names_every_missing_guarded_entry
+      - tests.test_rework_contract_drift_version_bump.TestValidationDetectsRegressions.test_presence_helper_rejects_mapping_without_em_workflow
+      - tests.test_rework_contract_drift_version_bump.TestValidationDetectsRegressions.test_presence_helper_rejects_mapping_without_em_review
+      - tests.test_rework_contract_drift_version_bump.TestValidationDetectsRegressions.test_presence_helper_rejects_a_guarded_entry_under_a_changed_name
+      - tests.test_rework_contract_drift_version_bump.TestValidationDetectsRegressions.test_presence_helper_names_every_missing_guarded_entry
+    red_confirmed: true
+    red_reason: "NameError: name '_assert_guarded_entries_present' is not defined (not an AssertionError, so assertRaises(AssertionError) did not catch it) in all eight tests, before the helper existed. Green after adding the helper. The existing negative proofs (test_entry_lookup_flags_a_missing_entry_name and the em-review matcher tests) are untouched and keep passing."
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_goal_vs_spec_divergence_task0011_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_orphan_recovery_plugin_root_path_task0002_tests_yaml
+    red_confirmed: true
+    red_reason: "After the method was renamed and before the records followed, both record tests failed: 'attribute not found: tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion has no attribute test_plugins_list_length_unchanged' (task0011 AC-3; task0002 AC-4 for both modules). Green after the three acceptance_tests IDs were changed in place. That the diff of each record changes only those IDs is a property of the task diff, verified by reading git diff; it has no executable check."
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "Verified by comparing the unittest test-ID listing of the two modules with base_commit: the only ID removed per module is test_plugins_list_length_unchanged and the only additions are test_guarded_entries_found_by_name and the five new regression methods; the pinned constants and existing assertions are untouched by the diff, and the existing pinned-value tests in both modules pass. No executable check can be made to fail first; search of tests/ by path and basename found no test that asserts the module's test-ID set. The docstring plugins-count item and the count comment block now describe the name-based check (read in the diff)."
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "Suite-level outcome, not a single test: python3 -m unittest discover -s tests ended OK before any edit and ends OK after. Scope and version properties (no file outside the plan, no plugin version change, stdlib-only imports) are verified by git status / git diff --name-only and by reading the import block; they pass vacuously before implementation, so no executable red exists."
