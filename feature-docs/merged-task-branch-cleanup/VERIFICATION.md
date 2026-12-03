@@ -27,6 +27,9 @@
 | TS-8 | Set-aside reporting and no automatic deletion (added at planning for FR6) | The set-aside paragraph states that the phase report lists every set-aside branch and worktree and that no procedure deletes them automatically | Unit (tests/test_implement_phase_task_set_aside_docs.py) |
 | TS-9 | No home-directory path or Notion URL in the changed documents (added at planning for NFR4) | implement-phase.md and the worktree-task-workflow SKILL.md contain neither | Unit (tests/test_implement_phase_task_set_aside_docs.py, tests/test_write_rejection_parent_docs.py, tests/test_worktree_skill_no_check_refs.py) |
 | TS-10 | No plugin version change in requirements, SPEC or acceptance criteria (added at planning for NFR5) | REQUIREMENTS.md, SPEC.md and every task plan's Acceptance Criteria instruct no plugin version change | Manual |
+| TS-11 | Parent check of the set-aside (added at review round 1): `$WT_ROOT/retired` is a symbolic link to a directory outside `$WT_ROOT`, then a regular file, then a dangling link; the document states the check | The set-aside stops before choosing n: the task worktree stays at `$WT_ROOT/{T}` with its changes, the branch keeps its name and tip, the link target gains no entry, no git command runs after the check; the document states the check first and handles its failure like the other set-aside failures | Integration (tests/test_task_set_aside_git.py) + Unit (tests/test_implement_phase_task_set_aside_docs.py) |
+| TS-12 | Pre-launch set-aside failure record (added at review round 1): the helper with reason `set-aside-failed`; a task whose only journal event is that record while another task launched and merged; the document's record, write-set part and terminal condition | The helper appends one `failed` line over no event or a last `failed` event and writes nothing over `launched` or `merged`; the stop hook does not block naming the task (status `failed` or `pending`) while it does for a task with no event; the launch guard admits a later launch; the document states the invocation, its point and the set-aside-failed part of the launch-state write set | Unit (tests/test_journal_append_failed.py, tests/test_set_aside_failure_queue_state.py, tests/test_implement_phase_task_set_aside_docs.py) |
+| TS-13 | Retry of a task whose set-aside failed (added at review round 1) | The document states that its Step I.2.c retry, interactive and batch, is the Clean re-attempt that completes a partial set-aside before re-creation, never the same-worktree reuse; no sentence makes Step A.6 the way back; the same-worktree bullet and the Step A.6 paragraph are byte-identical to base_commit | Unit (tests/test_implement_phase_task_set_aside_docs.py) |
 
 ## Code Quality Verification
 - Format: none (`format_command` is empty) / Static analysis: none
@@ -40,8 +43,8 @@
 | AC3 | The extraction test has no exclusion list and covers both regions | TS-1 |
 | AC4 | The set-aside as written frees the names, keeps commits and changes, and the re-creation succeeds | TS-2 |
 | AC5 | The sequence number is free in both namespaces | TS-3 |
-| AC6 | A partial set-aside completes on retry | TS-4 |
-| AC7 | A failed non-forced set-aside forces nothing, re-creates nothing, and is recorded | TS-5 |
+| AC6 | A partial set-aside completes on retry | TS-4, TS-13 |
+| AC7 | A failed non-forced set-aside forces nothing, re-creates nothing, and is recorded | TS-5, TS-11, TS-12 |
 | AC8 | The FR9 rule is in the skill and tested | TS-6 |
 | AC9 | Existing cleanup and guard suites pass unchanged; guard files have no diff | TS-7 |
 | AC10 | `python3 -m unittest discover -s tests` passes | TS-7 |
@@ -49,38 +52,38 @@
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
 |-------------|-------|--------------|
-| FR1 | task0001, task0003 | TS-1, TS-2, TS-3 |
-| FR2 | task0001, task0003 | TS-1, TS-2 |
+| FR1 | task0001, task0003, task0004 | TS-1, TS-2, TS-3, TS-11 |
+| FR2 | task0001, task0003, task0005 | TS-1, TS-2, TS-13 |
 | FR3 | task0001 | TS-1, TS-7 |
-| FR4 | task0001, task0003 | TS-4 |
-| FR5 | task0001, task0003 | TS-5 |
+| FR4 | task0001, task0003, task0005 | TS-4, TS-13 |
+| FR5 | task0001, task0003, task0004, task0005 | TS-5, TS-11, TS-12, TS-13 |
 | FR6 | task0001 | TS-8 |
 | FR7 | task0001 | TS-7 |
 | FR8 | task0001 | TS-7 |
 | FR9 | task0002 | TS-6 |
 | FR10 | task0001, task0002 | TS-1, TS-6, TS-7 |
-| NFR1 | task0001, task0002, task0003 | TS-7 |
-| NFR2 | task0003 | TS-2, TS-3, TS-4, TS-5 |
+| NFR1 | task0001, task0002, task0003, task0004, task0005 | TS-7 |
+| NFR2 | task0003, task0004, task0005 | TS-2, TS-3, TS-4, TS-5, TS-11, TS-12 |
 | NFR3 | task0001 | TS-7 |
-| NFR4 | task0001, task0002 | TS-9 |
+| NFR4 | task0001, task0002, task0004, task0005 | TS-9 |
 | NFR5 | (none — a constraint on the planning documents themselves) | TS-10 |
 
 ## Manual Testing (E2E Not Possible)
 - [ ] TS-10: read REQUIREMENTS.md, SPEC.md and the Acceptance Criteria of every task plan; none instructs a plugin version change.
-- [ ] Read Step I.2.a's set-aside paragraph and Step I.2.c's route-back cleanup end to end: every placeholder is defined in implement-phase.md, the order of the operations, the failure handling and the report entries can be followed without another document.
+- [ ] Read Step I.2.a's set-aside paragraph and Step I.2.c's route-back cleanup end to end: every placeholder is defined in implement-phase.md, the order of the operations (parent check first), the failure handling, the set-aside failure record with its launch-state write-set part, the retry of a set-aside-failed task in Step I.2.c, and the report entries can be followed without another document.
 
 ## Performance / Security Verification (if applicable)
 - TM-1: message is data, no forced or alternative command — the set-aside paragraph states it (tests/test_implement_phase_task_set_aside_docs.py, TS-5 document half); review confirms no sentence of either region invites running a command taken from git's output.
 - TM-2: n free in both namespaces, chosen afresh — TS-3 and the n-rule statement checked by tests/test_implement_phase_task_set_aside_docs.py.
-- TM-3: a locked worktree surfaces as a reported failure — TS-5 (the move fails, nothing is forced, no re-creation; the text names the report fields).
-- TM-4: no home-directory path or Notion URL in implement-phase.md or the worktree-task-workflow SKILL.md — TS-9.
+- TM-3: a locked worktree surfaces as a reported failure — TS-5 (the move fails, nothing is forced, no re-creation; the text names the report fields); a link or a non-directory at `$WT_ROOT/retired` surfaces the same way before anything moves — TS-11.
+- TM-4: no home-directory path or Notion URL in implement-phase.md, workflow-schema.md, em-workflow/README.md or the worktree-task-workflow SKILL.md — TS-9.
 
 ## Verification Summary
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
 | Build | 0 | 0 | 0 | 0 |
-| Unit (document tests, extraction test) | 4 (TS-1, TS-6, TS-8, TS-9) | 4 | 0 | 0 |
-| Integration (git, throwaway repositories) | 4 (TS-2, TS-3, TS-4, TS-5) | 4 | 0 | 0 |
+| Unit (document tests, extraction test, helper and hook tests) | 6 (TS-1, TS-6, TS-8, TS-9, TS-12, TS-13) | 6 | 0 | 0 |
+| Integration (git, throwaway repositories) | 5 (TS-2, TS-3, TS-4, TS-5, TS-11) | 5 | 0 | 0 |
 | Regression | 1 (TS-7) | 1 | 0 | 0 |
 | Security (TM-n) | 4 (TM-1, TM-2, TM-3, TM-4) | 4 | 0 | 1 (TM-1 review) |
 | Manual | 2 (TS-10, procedure read-through) | 0 | 0 | 2 |
