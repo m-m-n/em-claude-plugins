@@ -126,7 +126,20 @@ worker_runs:
     tests/test_protocol_git_ops_pass_destructive_guard.py: sha256:8ca17f8ab10dbd87cc9c204231c3c57bf067c38bb152a32c61e0d6e00132c673
     tests/test_routeback_reset_scope_consistency.py: sha256:213b2ee6efb172deafa6be8ccfb879b2a1abe9ad6674eec47fa7289c7529b7a3
     tests/test_write_rejection_parent_docs.py: sha256:51097a0bbf1696b4956d4683e03d0617f4a8ce83d248b01d8402dca6b9134083
-artifacts: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:1c3aa3135747432c3f0f19e8063e93a2a7a9651fdb281b515334946ab7c3ffb3
+  output_digest: null
+  self_write_set:
+  - feature-docs/merged-task-branch-cleanup/REQUIREMENTS.md
+  - feature-docs/merged-task-branch-cleanup/SPEC.md
+artifacts:
+- path: feature-docs/merged-task-branch-cleanup/REQUIREMENTS.md
+  sha256: sha256:6de04c32604b14e8ef7d25e50e7787eacecec62e67e20c4aee97a1697ca6280d
+  produced_by: create-spec-run-0003
+- path: feature-docs/merged-task-branch-cleanup/SPEC.md
+  sha256: sha256:038eb353d537fa22c05e5a48aee027768314e782f87e6ee0d811edd4c199dc58
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
