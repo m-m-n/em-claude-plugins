@@ -122,7 +122,7 @@ Notion のステータス・本文は触らない。「中断」への遷移は�
 
 #### FR9: reduced の引き算
 
-`reduced` は `full` から REQUIREMENTS.md / IMPLEMENTATION.md / design を引く。
+`reduced` は `full` から REQUIREMENTS.md / IMPLEMENTATION.md / design を引く。ただし複数タスクが同一ファイルを宣言する場合は IMPLEMENTATION.md を引かずに維持し、`## Shared Components` 節を含める。この節の要件は `references/phases/create-plan-phase.md` の Shared Components 節（`## 9. Planning invariants` 内の項）を参照する。
 
 #### FR10: minimal の引き算
 
@@ -334,7 +334,7 @@ Jev の呼び出し方（`~/.claude/skills/jev`）とモデル特性・質問設
 |------|------|
 | tier | 走行段。full / reduced / minimal の 3 段階を取る |
 | full | 引き算を行わない走行段。reduced / minimal の基準となる |
-| reduced | full から REQUIREMENTS.md / IMPLEMENTATION.md / design を引いた段（FR9） |
+| reduced | full から REQUIREMENTS.md / IMPLEMENTATION.md / design を引いた段。複数タスクが同一ファイルを宣言する場合は IMPLEMENTATION.md を維持し、`## Shared Components` 節を含める（FR9） |
 | minimal | reduced からさらに SPEC.md（TASK.md に置き換え）/ `tasks/` の分割 / VERIFICATION.md / 並列 worktree を引いた段（FR10、FR21） |
 | TASK.md | minimal で SPEC.md の代わりに置く文書。「変更点」と「期待結果」の 2 つだけを持つ（FR10） |
 | 昇格 | tier を上げること。`skipped` の step を `pending` に戻して表現する（FR12、FR19） |

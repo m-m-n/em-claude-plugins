@@ -79,7 +79,21 @@ workflow:
   - id: retrospect
     status: pending
 
-tasks: {}
+tasks:
+  task0001:
+    title: develop SKILL.md の reduced→full 昇格手順で IMPLEMENTATION.md を必ず未作成と断定する記述を条件付きに直し、固定テストを合わせる
+    plan: TASK.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_tier_upgrade_authorization.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: low
+    requirements: []
+    status: pending
+    notes: null
+    branch: em-workflow/reduced-tier-fr9-alignment/task0001
 
 review:
   status: pending
