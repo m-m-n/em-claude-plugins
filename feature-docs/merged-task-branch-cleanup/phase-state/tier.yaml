@@ -1,0 +1,65 @@
+schema_version: 2
+feature: merged-task-branch-cleanup
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.12
+    confidence: 0.88
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.88
+      '2': 0.12
+      '3': 0.0
+  observed_at: '2026-12-03T13:31:10+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.27
+    confidence: 0.71
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.72
+      '2': 0.26
+      '3': 0.01
+  observed_at: '2026-12-03T13:40:20+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/references/implement-phase.md
+  - em-workflow/skills/worktree-task-workflow/SKILL.md
+  - tests/test_implement_phase_step4_cleanup_script.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_canonical_worktree_path_docs.py
+  - tests/test_write_rejection_parent_docs.py
+  - tests/test_worktree_skill_instruction_source.py
+  changed_lines_approx: 140
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: true
+  spillover_modules:
+  - tests
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 4
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 5
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: em-workflow/references/implement-phase.md:1157 は既に cleanup-task.py を呼び、cleanup-task.py:360,377,440 は integration を基準に非強制で作業ツリーとブランチを削除する。tests/test_cleanup_task.py:515–549 はリポジトリ直下とリポジトリ外からの削除を検証し、destructive-guard-cases.json:288–289,1160 は非強制削除の許可とタスクの -D 拒否を検証する。implement-phase.md:443–444,1351–1352 の作り直しには git branch -D と強制作業ツリー削除が残り、destructive-guard.py:13028,13071 は両方を拒否する。worktree-task-workflow/SKILL.md:12–26 には確認用の参照作成を禁じる規則がない。概算は現行スクリプトを使い続けて指定の二コマンドを明記し、失敗時はブランチと作業ツリーを別名へ退避する案に基づく。既存テストは手順内の Git コマンドを禁止し、作り直しの強制削除を前提にしている（test_implement_phase_step4_cleanup_script.py:687、test_protocol_git_ops_pass_destructive_guard.py:561）。呼び出し元と依存先には develop、implementer、cleanup-task.py、destructive-guard.py、Git を数えた。
+decided_at: '2026-12-03T13:40:30+09:00'
