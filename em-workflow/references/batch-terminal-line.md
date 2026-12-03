@@ -243,7 +243,11 @@ the `failed`, `stop-condition-3` for a later run that reads it.
 Correspondingly, the `stop-condition-3` row's meaning binds a stop at Step
 B's entry evaluation that reads a `failed` / `needs_update` status no
 route of the current run produced — for example, a `failed` left by an
-earlier run's `implement-second-failure` — and, for the `implement`
+earlier run's `implement-second-failure` — or a status the current run
+wrote as the ordinary failure of a step other than `implement` (for
+example, `review`'s `failed`, or `verify`'s `failed` below the rework
+cap), when it was not written through a route that has a row of its own
+(a phase-specific stop point or a gate's abort); and, for the `implement`
 step's `failed`, further restricted to the cases where `failed_kind`
 reads `decision`, or where the automatic-resume attempt count has reached
 its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`
