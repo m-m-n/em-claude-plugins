@@ -31,6 +31,25 @@ Judgement is confined to the text sliced out by heading (Test Notes: "判定
 は切り出した範囲の中だけで行う"), never the surrounding document, and is
 identifier-word based rather than exact-sentence based, tolerant of case
 and line-break placement (Test Notes).
+
+Tests for task0001 (tdd-red-reason-observed-branch): the found-case rule of
+the same SKILL.md section chooses the red_reason form by the recorded
+red_confirmed value, so one `*.tests.yaml` entry never records both an
+observed red and "no red state occurred for this change".
+
+Covers task0001 Acceptance Criteria
+(feature-docs/tdd-red-reason-observed-branch/tasks/task0001.md):
+
+- AC-3 (FR4): matcher M6 and its two halves -- (a) the three-part
+  red_reason shape bound to `red_confirmed: false`, (b) the observed-failure
+  rule bound to `red_confirmed: true` -- each judged inside one block
+  (split_into_blocks), applied to the live section by the M6 real-file test
+  (TestMatcherM6BranchedRedReason.test_real_skill_section_passes). It also
+  carries AC-1 and AC-2 for the live found-case list.
+- AC-4 (FR5): four self-contained fakes (branched full, unconditional,
+  not-observed-only, observed-only) give the half-by-half and whole-matcher
+  results; every negative fake carries the decoys that a check over the
+  whole section, or over a whole list, would pass.
 """
 
 import re
@@ -152,6 +171,88 @@ def matches_m5_reference(step4c_text, skill_text, section_title=SECTION_TITLE):
     return references_skill and references_heading and heading_is_real
 
 
+# --- Branch matcher M6 (tdd-red-reason-observed-branch task0001) --------
+#
+# The found-case rule chooses the red_reason form by the recorded
+# red_confirmed value. Each condition is bound to its content only inside
+# one block, so a literal elsewhere in the section (the trigger sentence,
+# the red_confirmed decision item) cannot satisfy the binding.
+
+_LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+
+
+def split_into_blocks(section_text):
+    """Split sliced section text into blocks: a paragraph that is not a
+    list is one block; each list item together with its continuation lines
+    is one block; a nested list item is a block of its own. A whole list is
+    never returned as a single block."""
+    blocks = []
+    current = []
+
+    def flush():
+        if current:
+            blocks.append("\n".join(current))
+            current.clear()
+
+    for line in section_text.splitlines():
+        if not line.strip():
+            flush()
+        elif _LIST_MARKER.match(line):
+            flush()
+            current.append(line)
+        else:
+            current.append(line)
+    flush()
+    return blocks
+
+
+def _is_list_item_block(block):
+    return bool(_LIST_MARKER.match(block))
+
+
+def matches_m6a_not_observed_shape(section_text):
+    """M6 (a): some single block binds `red_confirmed: false` to the
+    three-part red_reason shape (out of scope / detect / no red state)."""
+    for block in split_into_blocks(section_text):
+        n = _normalize(block)
+        if (
+            "red_confirmed: false" in n
+            and "out of scope" in n
+            and "detect" in n
+            and "no red state" in n
+        ):
+            return True
+    return False
+
+
+def matches_m6b_observed_failure_rule(section_text):
+    """M6 (b): some single block binds `red_confirmed: true` to a
+    red_reason that states the observed failure, and states that the
+    three-part shape is not used there."""
+    for block in split_into_blocks(section_text):
+        n = _normalize(block)
+        says_shape_not_used = (
+            re.search(r"\b(?:not|never)\b|n't", n) is not None
+            and ("three-part" in n or "no red state" in n)
+        )
+        if (
+            "red_confirmed: true" in n
+            and "red_reason" in n
+            and "observ" in n
+            and "fail" in n
+            and says_shape_not_used
+        ):
+            return True
+    return False
+
+
+def matches_m6_branched_red_reason(section_text):
+    """M6: both halves hold."""
+    return matches_m6a_not_observed_shape(
+        section_text
+    ) and matches_m6b_observed_failure_rule(section_text)
+
+
 # --- Fake samples for negative proofs (AC-5) ---------------------------
 #
 # Self-contained: independent of the real documents' wording, so these
@@ -257,6 +358,109 @@ FAKE_SKILL_WITHOUT_HEADING = (
     "## Some other section\n\n"
     "Body.\n"
 )
+
+
+# --- Fake sections for the M6 branch matcher (FR5) ----------------------
+#
+# Self-contained. Every negative fake carries the decoys that make a check
+# over the whole section, or over a whole list, pass: `red_confirmed: false`
+# in the trigger sentence and in another item of the same list as the
+# red_reason item, and `red_confirmed: true` with "observed" and "fail"
+# wording in the red_confirmed decision item.
+
+FAKE_BRANCHED_FULL_SECTION = """## Search existing tests before declaring none exist
+
+Before you write `tests: []` for a criterion, or cite the absence of an
+existing test as the reason for `red_confirmed: false`, you must search
+the test directory. Search by both the file's repository-relative path
+and its basename.
+
+If the search finds an existing test:
+
+- List the test's module or class under `tests:`.
+- Record `red_confirmed` as the observed fact: `red_confirmed: true` only
+  if you watched that test fail, `red_confirmed: false` otherwise.
+- When you record `red_confirmed: false`, write `red_reason` in this
+  three-part shape: a dedicated module is out of scope, the existing test
+  detects the behavior, no red state occurred for this change.
+- When you record `red_confirmed: true`, write `red_reason` as the
+  failure you observed: which test failed and what failure it reported.
+  The three-part shape above is not used there.
+
+A hit against a synthetic fixture copy does not count as coverage;
+discard it and keep searching.
+
+If nothing is found, write `tests: []` as before.
+"""
+
+FAKE_UNCONDITIONAL_SECTION = """## Search existing tests before declaring none exist
+
+Before you write `tests: []` for a criterion, or cite the absence of an
+existing test as the reason for `red_confirmed: false`, you must search
+the test directory. Search by both the file's repository-relative path
+and its basename.
+
+If the search finds an existing test:
+
+- List the test's module or class under `tests:`.
+- Record `red_confirmed` as the observed fact: `red_confirmed: true` only
+  if you watched that test fail, `red_confirmed: false` otherwise.
+- Write `red_reason` in this shape: a dedicated module is out of scope,
+  but the existing test detects the behavior; no red state occurred for
+  this change.
+
+A hit against a synthetic fixture copy does not count as coverage;
+discard it and keep searching.
+
+If nothing is found, write `tests: []` as before.
+"""
+
+FAKE_NOT_OBSERVED_ONLY_SECTION = """## Search existing tests before declaring none exist
+
+Before you write `tests: []` for a criterion, or cite the absence of an
+existing test as the reason for `red_confirmed: false`, you must search
+the test directory. Search by both the file's repository-relative path
+and its basename.
+
+If the search finds an existing test:
+
+- List the test's module or class under `tests:`.
+- Record `red_confirmed` as the observed fact: `red_confirmed: true` only
+  if you watched that test fail, `red_confirmed: false` otherwise.
+- When you record `red_confirmed: false`, write `red_reason` in this
+  three-part shape: a dedicated module is out of scope, the existing test
+  detects the behavior, no red state occurred for this change.
+
+A hit against a synthetic fixture copy does not count as coverage;
+discard it and keep searching.
+
+If nothing is found, write `tests: []` as before.
+"""
+
+FAKE_OBSERVED_ONLY_SECTION = """## Search existing tests before declaring none exist
+
+Before you write `tests: []` for a criterion, or cite the absence of an
+existing test as the reason for `red_confirmed: false`, you must search
+the test directory. Search by both the file's repository-relative path
+and its basename.
+
+If the search finds an existing test:
+
+- List the test's module or class under `tests:`.
+- Record `red_confirmed` as the observed fact: `red_confirmed: true` only
+  if you watched that test fail, `red_confirmed: false` otherwise.
+- Write `red_reason` in this three-part shape: a dedicated module is out
+  of scope, the existing test detects the behavior, no red state occurred
+  for this change.
+- When you record `red_confirmed: true`, write `red_reason` as the
+  failure you observed: which test failed and what failure it reported.
+  The three-part shape above is not used there.
+
+A hit against a synthetic fixture copy does not count as coverage;
+discard it and keep searching.
+
+If nothing is found, write `tests: []` as before.
+"""
 
 
 class TestSectionExtractionHelper(unittest.TestCase):
@@ -391,6 +595,154 @@ class TestNewSectionHeadingExistsInSkillDocument(unittest.TestCase):
     def test_section_title_is_a_real_heading_line_in_skill_md(self):
         skill_text = _read(SKILL_PATH)
         self.assertTrue(heading_exists_as_heading_line(skill_text, SECTION_TITLE))
+
+
+def _has_negative_fake_decoys(section_text):
+    """True iff the sample carries the decoys every negative M6 fake must
+    contain: `red_confirmed: false` in a non-list paragraph (the trigger
+    sentence) and in a list item other than the red_reason item, and
+    `red_confirmed: true` with observed/fail wording in a list item that
+    has no red_reason (the red_confirmed decision item)."""
+    blocks = split_into_blocks(section_text)
+    in_trigger = any(
+        not _is_list_item_block(b) and "red_confirmed: false" in _normalize(b)
+        for b in blocks
+    )
+    in_other_item = any(
+        _is_list_item_block(b)
+        and "red_confirmed: false" in _normalize(b)
+        and "no red state" not in _normalize(b)
+        for b in blocks
+    )
+    in_decision_item = any(
+        _is_list_item_block(b)
+        and "red_confirmed: true" in _normalize(b)
+        and "observ" in _normalize(b)
+        and "fail" in _normalize(b)
+        and "red_reason" not in _normalize(b)
+        for b in blocks
+    )
+    return in_trigger and in_other_item and in_decision_item
+
+
+class TestBlockSplitter(unittest.TestCase):
+    """The binding of a condition to its content is only as good as the
+    block boundaries: a list item is one block, never the whole list."""
+
+    def test_non_list_paragraph_is_one_block(self):
+        text = "first line\nsecond line\n\nnext paragraph\n"
+        self.assertEqual(
+            split_into_blocks(text),
+            ["first line\nsecond line", "next paragraph"],
+        )
+
+    def test_list_item_with_continuation_lines_is_one_block(self):
+        text = "- item one\n  continues here\n- item two\n"
+        self.assertEqual(
+            split_into_blocks(text),
+            ["- item one\n  continues here", "- item two"],
+        )
+
+    def test_nested_list_item_is_a_block_of_its_own(self):
+        text = "- parent\n  - child\n- sibling\n"
+        self.assertEqual(
+            split_into_blocks(text), ["- parent", "  - child", "- sibling"]
+        )
+
+    def test_whole_list_is_never_a_single_block(self):
+        text = "intro:\n\n- a\n- b\n- c\n"
+        self.assertEqual(len(split_into_blocks(text)), 4)
+
+    def test_list_directly_after_a_paragraph_line_starts_a_new_block(self):
+        text = "changed file:\n- first\n"
+        self.assertEqual(split_into_blocks(text), ["changed file:", "- first"])
+
+
+class TestMatcherM6BranchedRedReason(unittest.TestCase):
+    """M6: the found-case rule chooses the red_confirmed-specific red_reason
+    form -- (a) the three-part shape bound to `red_confirmed: false`, (b)
+    the observed-failure rule bound to `red_confirmed: true` -- each inside
+    one block (AC-3, AC-4)."""
+
+    def test_branched_full_fake_passes_both_halves_and_whole(self):
+        self.assertTrue(matches_m6a_not_observed_shape(FAKE_BRANCHED_FULL_SECTION))
+        self.assertTrue(
+            matches_m6b_observed_failure_rule(FAKE_BRANCHED_FULL_SECTION)
+        )
+        self.assertTrue(matches_m6_branched_red_reason(FAKE_BRANCHED_FULL_SECTION))
+
+    def test_unconditional_fake_fails_both_halves_and_whole(self):
+        self.assertFalse(matches_m6a_not_observed_shape(FAKE_UNCONDITIONAL_SECTION))
+        self.assertFalse(
+            matches_m6b_observed_failure_rule(FAKE_UNCONDITIONAL_SECTION)
+        )
+        self.assertFalse(matches_m6_branched_red_reason(FAKE_UNCONDITIONAL_SECTION))
+
+    def test_not_observed_only_fake_passes_a_fails_b_fails_whole(self):
+        self.assertTrue(
+            matches_m6a_not_observed_shape(FAKE_NOT_OBSERVED_ONLY_SECTION)
+        )
+        self.assertFalse(
+            matches_m6b_observed_failure_rule(FAKE_NOT_OBSERVED_ONLY_SECTION)
+        )
+        self.assertFalse(
+            matches_m6_branched_red_reason(FAKE_NOT_OBSERVED_ONLY_SECTION)
+        )
+
+    def test_observed_only_fake_fails_a_passes_b_fails_whole(self):
+        self.assertFalse(matches_m6a_not_observed_shape(FAKE_OBSERVED_ONLY_SECTION))
+        self.assertTrue(
+            matches_m6b_observed_failure_rule(FAKE_OBSERVED_ONLY_SECTION)
+        )
+        self.assertFalse(matches_m6_branched_red_reason(FAKE_OBSERVED_ONLY_SECTION))
+
+    def test_negative_fakes_contain_the_decoys(self):
+        negatives = {
+            "unconditional": FAKE_UNCONDITIONAL_SECTION,
+            "not-observed-only": FAKE_NOT_OBSERVED_ONLY_SECTION,
+            "observed-only": FAKE_OBSERVED_ONLY_SECTION,
+        }
+        for label, sample in negatives.items():
+            with self.subTest(fake=label):
+                self.assertTrue(_has_negative_fake_decoys(sample))
+
+    def test_decoy_check_rejects_a_sample_without_decoys(self):
+        self.assertFalse(
+            _has_negative_fake_decoys("## S\n\n- a plain item\n")
+        )
+
+    def test_whole_section_check_would_pass_the_unconditional_fake(self):
+        # Why the binding is judged per block: the section-wide identifier
+        # words of both halves are all present in the unconditional fake.
+        n = _normalize(FAKE_UNCONDITIONAL_SECTION)
+        for word in (
+            "red_confirmed: false",
+            "red_confirmed: true",
+            "red_reason",
+            "out of scope",
+            "detect",
+            "no red state",
+            "observ",
+            "fail",
+        ):
+            with self.subTest(word=word):
+                self.assertIn(word, n)
+
+    def test_real_skill_section_passes(self):
+        full = _read(SKILL_PATH)
+        section = _extract_section_to_next_heading(
+            full, "## " + SECTION_TITLE
+        )
+        halves = (
+            "a (not-observed shape): %s; b (observed-failure rule): %s"
+            % (
+                matches_m6a_not_observed_shape(section),
+                matches_m6b_observed_failure_rule(section),
+            )
+        )
+        self.assertTrue(
+            matches_m6_branched_red_reason(section), halves + "\n" + section
+        )
 
 
 if __name__ == "__main__":
