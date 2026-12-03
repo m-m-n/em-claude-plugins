@@ -89,7 +89,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/scenario-id-canonical-form/task0001
     notes: null
   task0002:
     title: Planner-side rule documents state the ID cell rule and the ID-cell form check
@@ -109,7 +110,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/scenario-id-canonical-form/task0002
     notes: null
   task0003:
     title: Rework-side rule documents state whole-ID-cell sets and the zero-extraction rejection
@@ -129,7 +131,8 @@ tasks:
     - FR4
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/scenario-id-canonical-form/task0003
     notes: null
 review:
   status: pending
