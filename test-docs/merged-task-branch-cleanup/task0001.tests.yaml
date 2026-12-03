@@ -1,0 +1,70 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18254 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18325 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_bullet_sets_t_aside_then_recreates_only_after_no_failure
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_region_holds_none_of_the_four_forced_forms
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_whole_launch_phase_holds_none_of_the_four_forced_forms
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_set_aside_paragraph_sits_after_the_a6_paragraph_before_canonical_path
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_set_aside_paragraph_is_one_labeled_paragraph
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_step_i0_opening_and_resume_guard_bullets_are_retained
+    red_confirmed: true
+    red_reason: "Run against the unchanged document before the edit: the bullet matcher failed (the old bullet names no set-aside), the region and launch-phase forced-form checks failed (git worktree remove --force and git branch -D present), the paragraph-position test errored with ValueError (the label was not in the document) and the one-labeled-paragraph test failed. The pinned bullet in test_write_rejection_parent_docs was observed failing after the document edit and before its pin was updated, and, updated, failing again against the base document run in memory. The byte-identity checks of the Retry bullet and the Step A.6 paragraph, and the exactly-two-bullets check, passed before and after: a retention check has no red state, and the same module holds the negative proofs against the verbatim base excerpts."
+  AC-2:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_precondition_and_the_two_source_checks
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_choice_of_n
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_parent_directory_then_move_then_rename_each_when_its_source_is_present
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_partial_completion_rule
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_argument_words_of_the_commands_equal_the_contract
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_the_ref_check_is_a_git_command_span
+    red_confirmed: true
+    red_reason: "Run against the unchanged document before the edit: each statement subtest failed with AssertionError (the statement is not in the paragraph) and the command-words test failed because the paragraph did not exist (git commands differ from the contract). The forged-command, forged-order and extra-command negative proofs of the same class pass against the live paragraph and fail it when one argument word, the order or the command set is altered."
+  AC-3:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestAC3SetAsideFailure.test_failure_statements
+    red_confirmed: true
+    red_reason: "Run against the unchanged document before the edit: all nine failure statements failed as subtests (AssertionError: the statement is not in the paragraph). Each statement also has a removal proof and a check that the base resume-guard text lacks it."
+  AC-4:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestAC4SetAsideReporting.test_reporting_statements
+    red_confirmed: true
+    red_reason: "Run against the unchanged document before the edit: both reporting statements failed as subtests (AssertionError: the statement is not in the paragraph)."
+  AC-5:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs.TestAC5RouteBackCleanup.test_cleanup_sets_aside_every_task_just_reset_by_the_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestAC5RouteBackCleanup.test_i2c_holds_none_of_the_four_forced_forms
+      - tests.test_implement_phase_task_set_aside_docs.TestAC5RouteBackCleanup.test_the_commit_parenthetical_says_nothing_has_been_set_aside
+      - tests.test_routeback_reset_scope_consistency.TestI2cCleanupTargetsConfirmedNotMerged.test_git_branch_d_occurs_exactly_once_and_within_cleanup_sentence
+      - tests.test_routeback_reset_scope_consistency.TestTask0001I2cCleanupIsSourceQualified.test_git_branch_d_still_occurs_exactly_once
+      - tests.test_implement_routeback_gate.TestI2cCallSiteNoLongerPointsAtRecoveryProcedure.test_states_no_worktree_or_branch_deleted_yet_at_that_commit
+    red_confirmed: true
+    red_reason: "Run against the unchanged document before the edit: the cleanup matcher failed (citation, set-aside commands, failure sentence and reworded residual missing), the I.2.c forced-form check failed and the commit-parenthetical test failed. The updated pins in test_routeback_reset_scope_consistency and test_implement_routeback_gate (the branch rename literal occurring exactly once inside the cleanup sentence, the nothing-set-aside-yet parenthetical) were observed failing against the base document run in memory. The retained target-scope, not-merged, leftover-state and residual sentences, the raw line wrap and the no-rework-no-append checks pass before and after: they are retention checks with no red state."
+  AC-6:
+    tests:
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_each_former_exclusion_yields_a_worktree_move_and_a_branch_rename
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_no_extracted_command_of_any_site_carries_a_forced_flag
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_the_set_aside_commands_expand_to_the_contract_words
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestForcedFormsFailTheSiteCheck.test_each_old_forced_form_fails_naming_the_site
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestBothClaudeBatchVariantsAreExercised.test_a_failure_of_the_batch_variant_alone_fails_the_site_check
+    red_confirmed: true
+    red_reason: "The reworked module run against the base document in memory (nothing edited): the I.2.a resume guard clean re-attempt site, the I.2.c route-back cleanup site and the I.2.c refresh site each failed with AssertionError naming the site: command carries the forced flag '--force' (git worktree remove --force). The tests that reach those sites failed with it: the per-site yield test, the former-exclusions move-and-rename test, the no-forced-flag test and the contract-words test. The synthetic-sample tests (each old forced form, the batch-variant-alone failure) assert the new per-site check itself; they have no separate red against the document."
+  AC-7:
+    tests:
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_step_i0_opening_and_resume_guard_bullets_are_retained
+      - tests.test_routeback_reset_scope_consistency.TestI2cWriteSetResetTargetIsReconciledState.test_four_write_instructions_survive_and_precede_cleanup
+      - tests.test_routeback_reset_scope_consistency.TestI2cCleanupTargetsConfirmedNotMerged.test_commit_docs_precedes_cleanup_precedes_end_of_phase
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_write_tokens_precede_cleanup
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_commit_precedes_cleanup_precedes_end_of_phase
+      - tests.test_implement_routeback_gate.TestRouteBackWriteSetUnchanged.test_status_reset_create_plan_and_implement_are_one_write_set
+      - tests.test_recycled_task_id_consistency.TestI2cOrderings.test_write_tokens_precede_cleanup
+      - tests.test_recycled_task_id_consistency.TestI2cOrderings.test_commit_precedes_cleanup_precedes_end_of_phase_report
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_other_uses_of_wt_root_t_are_kept
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
+      - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene.test_no_absolute_home_directory_path
+      - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene.test_no_notion_url
+    red_confirmed: true
+    red_reason: "The old pins were observed failing against the edited document (the ordering anchors raised ValueError because the old forced worktree removal literal is gone, the digest pin and the clean re-attempt, kept-uses and parenthetical pins failed); with the pins updated to the new wording the same tests fail against the base document run in memory (6 failures, 7 errors across the seven pinned modules), and pass against the edited one. The home-directory and Notion hygiene checks pass before and after (the base document already satisfied them): they guard the edit, they cannot be made red without a violating edit. test_failed_kind_write_paths needed no change (its raw line-wrap literal is kept) and stays green. The Branch & Worktree Model, Step I.2 introduction and Step I.2.b step 4 digest and wording pins pass unchanged. The destructive-guard case runner (1771/1771) and the files named in the criterion (hook, case table, runner, cleanup script, test_cleanup_task) have no diff."
