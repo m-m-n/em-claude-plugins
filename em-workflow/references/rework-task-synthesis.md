@@ -483,6 +483,21 @@ Machine-checkable rules a validator applies against the synthesis output:
     a message that names the violated condition. An `implement` entry
     therefore reports both codes.
 
+Every scenario-ID set that this section uses (the post-change set, the baseline
+set and the VERIFICATION.md diff) is read from the whole ID cells of the
+document's scenario table only. The ID cell is defined by the scenario ID rule
+of `skills/plan-writing/SKILL.md` (cited, not restated here). When a set is
+needed and the `VERIFICATION.md` it comes from exists and is read as text but
+yields no scenario ID, the check reports one `rework-index` error per such
+file. The message names the file, says whether it is the post-change or the
+baseline document, and states that none of the ID cells of its scenario table
+holds a scenario ID in a valid form. Neither a `covered_by_existing` ID nor a
+`new_scenarios` ID is accepted on the strength of such a set, and no "is not a
+new VERIFICATION.md scenario" error is reported against it. A set that no
+judgement needs gives no error, an absent baseline `VERIFICATION.md` is still
+the empty set, and the handling of a `VERIFICATION.md` that cannot be read as
+text is unchanged.
+
 ## 13. Execution adapter
 
 The worker that performs this synthesis today is `agents/rework-planner.md`;

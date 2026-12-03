@@ -216,7 +216,12 @@ The validation script (5.11.1) performs these four checks:
    `references/rework-task-synthesis.md` Section 12 states the full rule
    (cited, not restated).
 3. Every ID in `new_scenarios` actually exists in the `VERIFICATION.md` diff
-   (i.e. the scenario was really added, not merely claimed).
+   (i.e. the scenario was really added, not merely claimed). The scenario IDs
+   on both sides of that diff (the pre-change and the post-change
+   `VERIFICATION.md`) are read from whole ID cells only, and a needed side that
+   yields no scenario ID is rejected with the code `rework-index`;
+   `references/rework-task-synthesis.md` Section 12 states both rules (cited,
+   not restated).
 4. If `new_scenarios` is non-empty, the same IDs also appear in the
    `workflow_patch`'s `requirements_patch.entries.*.set.tests_append`.
 
