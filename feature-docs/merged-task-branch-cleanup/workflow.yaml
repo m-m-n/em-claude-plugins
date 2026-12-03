@@ -120,7 +120,7 @@ tasks:
     - FR10
     - NFR1
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/merged-task-branch-cleanup/task0002
     notes: null
   task0003:
