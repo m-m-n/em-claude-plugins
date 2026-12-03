@@ -356,7 +356,12 @@ to every invariant that would be desirable:
   the error code `scenario-id-form`. The check runs for the `completed`
   status only, and `rework-planner` output is not checked. The authoring rule
   is owned by `skills/plan-writing/SKILL.md` (its scenario ID rule) and is
-  not restated here.
+  not restated here. For the feature directory's VERIFICATION.md only, the
+  same check also reports every ID cell of its scenario table whose whole
+  content is not exactly one ID in the TS-n form, under the same code
+  `scenario-id-form`; the error names the cell's string. The ID cell is the
+  one that scenario ID rule defines; this bullet cites it and does not
+  restate it. Task plans get no cell check.
 - No new report-artifact name in the `files` of `tasks_patch.entries`: a name
   that `skills/plan-writing/SKILL.md`'s `## Report Artifact Names` matches, and
   that is not a regular file at the base commit, is reported with the error code
