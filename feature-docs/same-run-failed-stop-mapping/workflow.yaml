@@ -99,7 +99,8 @@ workflow:
   failed_items: []
   completed_at_commit: a772169ec11f30e1a823b63c65343d6a1ed22079
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: ca3d64602b6981d649b0dc8265403d18bc2c77df
 tasks:
   task0001:
     title: Bind same-run non-implement step failures to the stop-condition-3 row

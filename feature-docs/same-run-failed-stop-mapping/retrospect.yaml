@@ -1,0 +1,84 @@
+feature: same-run-failed-stop-mapping
+collected_at: '2026-12-03T22:24:48+09:00'
+session_ids:
+- 01a23c13-6d0f-70dc-b23f-d91cbd3c7c19
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: description_plus_code の最終読みでバケット 1（規則の追加とテスト追加）の確率 0.91 により reduced
+      と判定
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.0
+        confidence: 0.97
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.02
+          '1': 0.97
+          '2': 0.01
+          '3': 0.0
+      observed_at: '2026-12-03T21:09:30+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.08
+        confidence: 0.91
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.91
+          '2': 0.08
+          '3': 0.0
+      observed_at: '2026-12-03T21:12:20+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/batch-terminal-line.md
+      - tests/test_batch_stop_contract.py
+      - tests/test_final_path_correction_docs.py
+      changed_lines_approx: 30
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules:
+      - tests/test_final_path_correction_docs.py
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 2
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 10
+      changes_external_contract: true
+      changes_behavior: true
+      evidence: em-workflow/skills/develop/SKILL.md:546,673 では review の失敗と cap 未到達の
+        verify の失敗が停止条件 3 の対象になる。em-workflow/references/batch-terminal-line.md:243,306
+        は同じ走行が書いた通常の失敗を除外するため、専用行がなければ unmapped_stop になる。この限定は feature-docs/stop-reason-coverage/SPEC.md:91
+        の FR8 と一致する。tests/test_batch_stop_contract.py:633 は限定句を照合するが、同じ走行の review
+        failed と前の走行から残った failed を個別に照合していない。tests/test_final_path_correction_docs.py:2919
+        は優先規則の段落全体を完全一致で照合する
+follow_up_drafts: []
+lessons_candidates:
+- review round 1 の medium 2 件（9d5d6a29e7cf1657 / 944ad7f14d52e3ab）は同じ欠点（語句の個別有無だけを照合し結び付きの後退を見逃す）で、unresolved
+  のまま残った
