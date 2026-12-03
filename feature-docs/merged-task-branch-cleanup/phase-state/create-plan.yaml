@@ -1,11 +1,11 @@
 schema_version: 1
 feature: merged-task-branch-cleanup
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: fc8971cc0334bb44f80b43f557c034ff6cb1ea3d
 last_input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -55,7 +55,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: merged-task-branch-cleanup-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:91cae1d311a7f97a90f061a2d6ce3eb680d39312c006884882551047d746c2ae
   base_workflow_blob: 42c310fefb1389270c5cfa799ac114f71ab9dbcc
 progress_fingerprint: null
