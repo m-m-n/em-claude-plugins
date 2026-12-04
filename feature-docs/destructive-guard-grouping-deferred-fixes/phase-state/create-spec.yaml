@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: e103b8229fc2d023de8069e0631c406e8ad84f13
-last_input_digest: sha256:480f51bb2e45b8342896f82677cc8c129d6011464ecb47412709541304ea0ae0
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:3fd22db36346566b45b2a6a5d4d6dcfdbaad99ac0654dbd5455b2fb8e34eb24b
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -19,9 +19,9 @@ answers:
     normalized_answer: 'feature name derived from the task description: destructive-guard-grouping-deferred-fixes'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:480f51bb2e45b8342896f82677cc8c129d6011464ecb47412709541304ea0ae0
-  output_digest: null
+  output_digest: sha256:2f1e7cc366343cc2a43edb5a3415621d4cc22b1e177eaaa1ae09c3535999e8ee
   dispatch_digest_inputs:
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -33,6 +33,15 @@ worker_runs:
     feature-docs/destructive-guard-write-target-scoping/REQUIREMENTS.md: sha256:1daa2b56d6e043dd501bfb1c45bd0a3228f74d326302789aeede3a0653573afb
     feature-docs/destructive-guard-write-target-scoping/SPEC.md: sha256:0ae5f43aaf976a7eff14cacdd1a9032e790b666c850ec80290cd919bb4ca51f4
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:3fd22db36346566b45b2a6a5d4d6dcfdbaad99ac0654dbd5455b2fb8e34eb24b
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
