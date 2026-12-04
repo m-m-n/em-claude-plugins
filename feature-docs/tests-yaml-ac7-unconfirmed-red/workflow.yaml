@@ -85,7 +85,8 @@ workflow:
     base_commit: 7b5d768eef549f8c63dc0c1d05e2bb0101e0a48a
     completed_at_commit: 0a20c7176818f3351136e62ee3aafbefa7352cb1
   - id: review
-    status: in_progress
+    status: completed
+    completed_at_commit: dcd8b50d05e72d70baf48f06f408f7cfffc2bf47
   - id: verify
     status: pending
   - id: retrospect
@@ -106,9 +107,9 @@ tasks:
     branch: em-workflow/tests-yaml-ac7-unconfirmed-red/task0001
 
 review:
-  status: in_progress
-  rounds_completed: 0
-  perspectives: []
+  status: completed
+  rounds_completed: 1
+  perspectives: [comprehensive, security]
   plan:
     floor: [comprehensive, security]
     discretionary: []
