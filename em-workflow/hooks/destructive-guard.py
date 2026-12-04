@@ -4258,6 +4258,22 @@ def _lex_layout(chunk, track):
                     t[i] in SEGMENT_CHARS
                 ):
                     j += 1
+                # 閉じ括弧などに融合した `>|` / `>&`(`)>|` `)>&` `(>|`)。
+                # 非区切り文字の連なりが単独の `>` で終わり、直後が `|` か
+                # `&` のとき、その 1 文字は演算子の一部であり、区切りでも
+                # バックグラウンド指定でもない。連なりに含めて 1 片にし、
+                # リダイレクト先が次の文へ流出しないようにする。`>` の前が
+                # 括弧でない形(`>>|` `<>|`)は、ここで読む演算子ではない
+                # ので、従来どおり割る。
+                if (
+                    t[i] not in SEGMENT_CHARS
+                    and j < len(t)
+                    and t[j] in "|&"
+                    and t[j - 1] == ">"
+                    and j - 2 >= i
+                    and t[j - 2] in "()"
+                ):
+                    j += 1
                 pieces.append(t[i:j])
                 i = j
             segs = [Tok(p, t.is_operator) for p in pieces]
@@ -12548,9 +12564,11 @@ def _split_fused_closer_redirects(toks):
     in the remainder becomes its own subshell-opener token (also split one
     per `(`, in case more than one follows), and — once every leading
     closer/opener character has been peeled off — anything still left
-    (typically a real redirect operator: `)>`, `)>>`, `)2>`, `))>`, `)(`
-    and similar) is kept as a single token, unchanged, so split_redirects()
-    can still match it against REDIRECT as a whole.
+    (typically a real redirect operator: `)>`, `)>>`, `)>|`, `)>&`, `)2>`,
+    `))>`, `)(` and similar) is kept as a single token, unchanged, so
+    split_redirects() can still match it against REDIRECT as a whole. The
+    `|` or `&` of `)>|` / `)>&` reaches this function already inside the
+    token: _lex_layout() keeps it there instead of ending the statement.
 
     shlex's punctuation_chars fuses ANY run of contiguous punctuation
     characters into one raw token regardless of which characters they are,
