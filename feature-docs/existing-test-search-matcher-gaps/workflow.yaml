@@ -109,14 +109,14 @@ workflow:
   status: completed
   completed_at_commit: 2ef0268a6301429f0c7aaed30509168a4aa7fd75
 - id: implement
-  status: completed
+  status: pending
   base_commit: abb5c338c7bda6e7c584e3ad4e3286d245830d87
   completed_at_commit: 9f40f3f6c86ccdc8ea697addcccd6c9ec32ba016
 - id: review
   status: completed
   completed_at_commit: a43d8be379d3251a6fe4f9b55cfec8289862e16d
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 2
   passed_ids:
@@ -173,6 +173,20 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/existing-test-search-matcher-gaps/task0001
+  task0002:
+    title: Align the found-unit split test with the merged SKILL.md section
+    plan: tasks/task0002.md
+    files:
+    - tests/test_existing_test_search_discipline.py
+    skills: []
+    domains: []
+    complexity: low
+    requirements:
+    - FR1
+    - NFR1
+    status: pending
+    branch: null
+    notes: null
 review:
   status: completed
   rounds_completed: 1
@@ -197,6 +211,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-7
@@ -282,6 +297,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-9
   NFR2:
