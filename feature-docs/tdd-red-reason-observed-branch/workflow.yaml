@@ -93,7 +93,8 @@ workflow:
   base_commit: 03d5e8b4902939729d7b663eb487ac998337a348
   completed_at_commit: 124b171f7c881be1a8ac02389f5b1fad80a62e32
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: d5d51e6be1d317e5977caefc603ee4cb5c2a3429
 - id: verify
   status: pending
 - id: retrospect
@@ -124,7 +125,11 @@ tasks:
     branch: em-workflow/tdd-red-reason-observed-branch/task0001
     notes: null
 review:
-  status: pending
+  status: completed
+  rounds_completed: 1
+  perspectives: [comprehensive, security, spec]
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
