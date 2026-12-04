@@ -104,7 +104,8 @@ workflow:
   base_commit: c9fd636f1484c699c493548e5e67137b31bb2571
   completed_at_commit: bde6f1b97138b3d5d359a24c9a77c6a1ae66c6a9
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 0c8edb4fe49459bf9a227100a6075373e8a82982
 - id: verify
   status: pending
 - id: retrospect
@@ -167,8 +168,13 @@ tasks:
     notes: null
     branch: em-workflow/decide-tier-nonfinite-rule-guard/task0002
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - spec
   residual_critical_high: 0
   needs_rework: false
   plan:
