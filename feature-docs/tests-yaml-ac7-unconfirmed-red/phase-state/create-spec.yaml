@@ -1,0 +1,17 @@
+schema_version: 1
+feature: tests-yaml-ac7-unconfirmed-red
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: c73533a224b9b9e7d6a72d7d1314bc7689e91239
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
