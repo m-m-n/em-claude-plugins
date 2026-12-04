@@ -81,7 +81,8 @@ workflow:
     status: completed
     completed_at_commit: 9d51719a28bc77b49dfab10f88e2687ceeb7323e
   - id: implement
-    status: pending
+    status: in_progress
+    base_commit: 7b5d768eef549f8c63dc0c1d05e2bb0101e0a48a
   - id: review
     status: pending
   - id: verify
