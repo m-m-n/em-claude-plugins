@@ -1,0 +1,34 @@
+schema_version: 1
+feature: decide-tier-nonfinite-rule-guard
+phase: create-plan
+status: in_progress
+generation: 1
+base_revision: bc6673735a118382a905f8de3c04844ae1d16d94
+last_input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/decide-tier-nonfinite-rule-guard/REQUIREMENTS.md: sha256:75e5a0c705f1b43b1a4beef5e0688450d492ec0679560bc60e2e6afea990df0a
+    feature-docs/decide-tier-nonfinite-rule-guard/SPEC.md: sha256:cc53ed807af999f539685c91fca6adfffe158e1104ac5429be4536758fe937e5
+    feature-docs/decide-tier-nonfinite-rule-guard/workflow.yaml: sha256:b259ab21604f8dd2105c683839cfa8a2351e9bb43a377f2d96b9e8831a8bdda5
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
