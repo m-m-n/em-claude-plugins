@@ -143,7 +143,7 @@ workflow:
   - SC-9
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Unit-scoped matchers and per-element negative tests
