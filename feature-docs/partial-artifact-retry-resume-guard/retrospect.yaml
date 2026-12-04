@@ -1,0 +1,84 @@
+feature: partial-artifact-retry-resume-guard
+collected_at: '2026-12-04T18:34:44+09:00'
+session_ids:
+- 01a24067-45a0-7340-aaf6-f2d1387ed1ae
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: description_plus_code の最終読みでバケット 1（規則の追加とテスト追加）の確率 0.97 により reduced
+      と判定
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.01
+        confidence: 0.94
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change
+            spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change
+            to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.02
+          '1': 0.95
+          '2': 0.02
+          '3': 0.01
+      observed_at: '2026-12-04T17:22:46+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.01
+        confidence: 0.97
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change
+            spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change
+            to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.97
+          '2': 0.02
+          '3': 0.0
+      observed_at: '2026-12-04T17:22:46+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/implement-phase.md
+      - tests/test_implement_phase_task_set_aside_docs.py
+      changed_lines_approx: 35
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules: []
+      work_still_required: true
+      work_still_required_evidence: 指摘 ad81306f22284a5f は未解決と記録されている（feature-docs/routeback-deferred-findings/reviews/round1.yaml:58、feature-docs/routeback-deferred-findings/reviews/round1.yaml:68）。現行の
+        I.2.b は、ブランチか worktree の片方だけが残るタスクも、終了を確認できれば failed として I.2.c に渡す（em-workflow/references/implement-phase.md:930、em-workflow/references/implement-phase.md:949）。I.2.c
+        の対話・バッチ再試行は保持済み worktree を前提とし、Resume guard には片方だけが残る場合の復旧手順がない（em-workflow/references/implement-phase.md:435、em-workflow/references/implement-phase.md:1328、em-workflow/references/implement-phase.md:1534）。片方だけを退避できる規則はあるが、再試行で退避をやり直す例外は
+        set-aside-failed に限られる（em-workflow/references/implement-phase.md:452、em-workflow/references/implement-phase.md:474、em-workflow/references/implement-phase.md:1590）。既存テストは失敗判定から再試行を選べるところまでと、退避失敗時の再試行を検証している（tests/test_stale_launched_missing_artifacts_doc_contract.py:217、tests/test_implement_phase_task_set_aside_docs.py:2170）。見積もりは、ブランチだけ残る場合はそのブランチから
+        worktree を作り直し、worktree だけ残る場合は既存の退避と再作成を使う規則を追加し、両方の状態を既存テストファイルで検証する前提。テストは実行していない。
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 2
+      body_change_kind: wording_or_rule_addition
+      change_containment: single_module
+      caller_and_dependency_count: 3
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- 'review round 1 で medium 2 件が unresolved のまま残った（fffcf90a03eb6b7e: 両方ありの判定が worktree
+  とブランチの対応を確かめない。変更前からの挙動で SPEC FR5 が維持を求めるため別 feature の候補。11bbe579468bb1d0: doc-contract
+  テストの git コマンド検出がオプション付きや空白付きスパンを見逃す）'
+- evaluator が demoted とした comprehensive#0 の 451 行（worktree の登録だけが残ると再作成に失敗する）は、変更前の
+  Clean re-attempt にもある穴で、別 feature の候補
