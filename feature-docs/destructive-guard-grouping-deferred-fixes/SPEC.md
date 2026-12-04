@@ -284,6 +284,7 @@ NFR3（1 評価 10 秒）は TS-10 のランナー実行で確かめる。
 
 - A1: この分析ではフックを実行していないため、base_revision の時点で各再現がまだ起きるかは確かめていない。round 2 以降にフックは大きく変わっており（ケース表は 401 件から 1770 件、`_split_fused_closer_redirects()` は `((` と `()` を除いて `(` に続く融合トークンを既に分割し、`_shape_leading()` の pattern_first は引用された esac で閉じない判定を既に持つ）、2424f565d83939e8 と c0f203e8f68badee は既に解消している可能性がある。その場合もケースは追加し、base での red / green を記録する。
 - A2: 期待する判定は、同じコマンドを単体・通常の形で書いたときの判定とする。既存の規則に従い、自己設定への書き込みは ask（self-modification）、transcript への書き込みは deny（transcript-write）、rm の再帰削除と git reset --hard は deny とする。
+  - 判定の基準は、`CLAUDE_BATCH` を未設定にした base フックが、同じコマンドを単体・通常の形で書いた参照形に返す判定とする。未解決の `$HOME/x`・`$HOME/important` などを対象とする rm の再帰削除は、参照形が ask（`rm-unresolvable`）なので ask（`rule: "rm-unresolvable"`、`batch` は付けない）を期待する。この文書・REQUIREMENTS.md・IMPLEMENTATION.md・VERIFICATION.md・タスク計画でこれらの形に deny と書かれている箇所は、この規則で読み替える。
 - A3: medium 4 件（41774f12f61e3cdc、4d221c0832b2d238、c632163a87554a4c、8b3d2874bd08ba47）を範囲に含める。前の 3 件は同じ整形・本文抽出の経路にあり、最後の 1 件は前 feature の文書の修正として扱う。
 - A4: tar の `--remove-files` は書き込み先（self-modification / transcript-write の照合対象）として扱い、rm の再帰削除と同じ deny にはしない。保護対象外のパスを `--remove-files` で消す形は allow のまま（報告例が無い）。
 - A5: 範囲外: tar 以外のコマンド（wget / curl / unzip など）の長いオプションの省略形、コマンド文字列の外で既に設定されている TAR_OPTIONS。いずれも報告された再現が無い。

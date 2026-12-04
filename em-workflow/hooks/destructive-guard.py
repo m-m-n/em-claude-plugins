@@ -7095,6 +7095,15 @@ def _defines_function(words, lead):
     therefore read from index 0 through LEAD, so every spelling shows up
     exactly once. A name ending in `=` is an assignment (`arr=()`), not a
     function name.
+
+    The head is the one _shape_leading() reads (task0003 FR4, FR5): one
+    unquoted `()` operator token, or an operator `(` and `)` with or without a
+    blank between them -- a quoted `'()'` word is no operator, so it is never
+    one. This reading is deliberately WIDER than the name rule of
+    _is_function_name() and asks for no body: any word before such a head
+    counts, so a definition bash accepts under a name that rule leaves out
+    (`$f ()`, `123 ()`) still turns every data judgment of the command into
+    undetermined (fail-closed).
     """
     n = len(words)
     for i in range(min(lead, n - 1) + 1):
@@ -12503,6 +12512,77 @@ def _split_fused_closer_redirects(toks):
     return out
 
 
+# Digits only: a word of this shape is never a function name (task0003 FR5).
+_ALL_DIGITS = re.compile(r"[0-9]+")
+
+
+def _is_function_name(tok):
+    """Whether TOK is read as the NAME of a function definition (task0003
+    FR5): a word that is unquoted, holds no `$`, is not made of digits only
+    and is not an assignment word (`NAME=...`). A hyphenated name
+    (`clean-up`) qualifies, as does any other word bash takes as a name in
+    its default (non-POSIX) mode that none of those four rules excludes. An
+    operator token never does.
+
+    One predicate serves both spellings of a definition head: `NAME ()` /
+    `NAME ( )` (_function_head_end()) and `function NAME` with or without a
+    parenthesis pair (_shape_leading()). IDENT and FUNC_SIGNATURE keep their
+    values, because other readers (strip_grouping_prefix()) still use them.
+    """
+    if not tok or getattr(tok, "is_operator", False) or getattr(tok, "quoted", False):
+        return False
+    if "$" in tok or _ALL_DIGITS.fullmatch(tok):
+        return False
+    return not ASSIGNMENT_PREFIX.match(tok)
+
+
+def _paren_pair_end(toks, j):
+    """The index just past the parenthesis pair of a function head that
+    starts at TOKS[J] (task0003 FR4), or None when none starts there: one
+    unquoted `()` operator token, or an operator `(` token and an operator `)`
+    token with or without a blank between them. A quoted `()` word
+    (`echo '()' {`) is no operator, so it never is a pair."""
+    n = len(toks)
+    if j >= n or not getattr(toks[j], "is_operator", False):
+        return None
+    if toks[j] == FUNC_SIGNATURE:
+        return j + 1
+    if (
+        toks[j] == "("
+        and j + 1 < n
+        and toks[j + 1] == ")"
+        and getattr(toks[j + 1], "is_operator", False)
+    ):
+        return j + 2
+    return None
+
+
+def _function_body_opens(toks, k):
+    """Whether TOKS[K] opens the body of a function definition (task0003
+    FR4): an unquoted `{` (brace body) or an operator token made of `(` only
+    (subshell body; a fused `((` is read the same fail-closed way
+    _shape_leading() reads one at command position)."""
+    if k >= len(toks):
+        return False
+    t = toks[k]
+    if getattr(t, "is_operator", False):
+        return set(t) == {"("}
+    return t == "{" and not getattr(t, "quoted", False)
+
+
+def _function_head_end(toks, i):
+    """The index of the body opener when TOKS[I] is the NAME of a function
+    definition head `NAME ()` / `NAME ( )` followed by a body (task0003 FR4,
+    FR5), else None. The head's own tokens are NAME and the parenthesis pair;
+    the body opener stays for the scan to read next."""
+    if not _is_function_name(toks[i]):
+        return None
+    k = _paren_pair_end(toks, i + 1)
+    if k is not None and _function_body_opens(toks, k):
+        return k
+    return None
+
+
 def _shape_leading(toks, case_stack, tail=False):
     """Advance past every construct that can sit at command position:
     grouping and compound-construct syntax (task0001 FR1/FR2 — the
@@ -12710,26 +12790,20 @@ def _shape_leading(toks, case_stack, tail=False):
         if t == "{" and not quoted:
             i += 1
             continue
-        if (
-            i + 2 < n
-            and not quoted
-            and IDENT.match(t)
-            and toks[i + 1] == FUNC_SIGNATURE
-            and toks[i + 2] == "{"
-        ):
-            i += 2  # `NAME() {` — the `{` itself is picked up next round
+        # A function definition (task0003 FR4, FR5): the head is skipped and
+        # the body opener (`{`, or a subshell `(`) is picked up next round,
+        # so a body is shaped and checked as written.
+        body = _function_head_end(toks, i)
+        if body is not None:
+            i = body  # `NAME() {`, `NAME ( ) (`, ...
             continue
-        if (
-            t == "function"
-            and not quoted
-            and i + 1 < n
-            and IDENT.match(toks[i + 1])
-        ):
-            if i + 3 < n and toks[i + 2] == FUNC_SIGNATURE and toks[i + 3] == "{":
-                i += 3  # `function NAME() {`
+        if t == "function" and not quoted and i + 1 < n and _is_function_name(toks[i + 1]):
+            pair_end = _paren_pair_end(toks, i + 2)
+            if pair_end is not None and _function_body_opens(toks, pair_end):
+                i = pair_end  # `function NAME() {`, `function NAME ( ) (`
                 continue
-            if i + 2 < n and toks[i + 2] == "{":
-                i += 2  # `function NAME {`
+            if _function_body_opens(toks, i + 2):
+                i += 2  # `function NAME {`, `function NAME (`
                 continue
         break
     return i
