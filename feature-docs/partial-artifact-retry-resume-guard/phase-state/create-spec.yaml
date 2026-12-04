@@ -1,7 +1,7 @@
 schema_version: 1
 feature: partial-artifact-retry-resume-guard
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: 858540517845c44ace893be46de47ca1fe03c832
 last_input_digest: sha256:813a514b9a402506df0f07f379c9a5f962ab979436d6a26285837e55783cba47
