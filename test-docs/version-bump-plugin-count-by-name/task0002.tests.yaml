@@ -1,0 +1,44 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_matcher_accepts_reordered_list_with_unrelated_entry
+    red_confirmed: true
+    red_reason: "AssertionError: 3 != 2 -- the length comparison at the head of the old matcher rejected a list that holds the two baseline entries plus an unrelated one; the same list in a different order is only accepted once entries are found by name rather than paired by position. The unchanged signature is checked by inspection (the matcher keeps (test, other_entries, baseline_entries) and every existing caller still passes)."
+  AC-2:
+    tests:
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_matcher_accepts_reordered_list_with_unrelated_entry
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_matcher_rejects_other_entries_missing_plugin_dev
+    red_confirmed: true
+    red_reason: "test_matcher_accepts_reordered_list_with_unrelated_entry failed before the matcher changed with AssertionError: 3 != 2. test_matcher_rejects_other_entries_missing_plugin_dev is an existing test that already passed under the length-based matcher and keeps passing under the name-based one; no red state occurred for that half of the criterion."
+  AC-3:
+    tests:
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_marketplace_with_added_unrelated_plugin_passes_module_checks
+    red_confirmed: true
+    red_reason: "AssertionError: 3 != 2 in both subtests (third-plugin appended, third-plugin first) -- the old matcher compared the length of the derived other-entries list (em-review, plugin-dev, third-plugin) with the two-entry baseline."
+  AC-4:
+    tests:
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_matcher_rejects_and_names_a_missing_or_renamed_baseline_entry
+    red_confirmed: true
+    red_reason: "The old matcher already raised AssertionError for every mapping, but its message did not name the missing baseline entry: the subtests without em-review, without plugin-dev, with em-review renamed and with plugin-dev renamed failed on the message check (the old message read 1 != 2 or 3 != 2, which does not contain the baseline name). The subtest where em-review is replaced by an unrelated entry already passed before the change, because the old position pairing happened to put em-review in its message."
+  AC-5:
+    tests:
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_em_review_matcher_rejects_altered_identity_field
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_em_review_matcher_rejects_missing_or_malformed_version
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_em_review_matcher_accepts_forged_higher_version
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_em_review_matcher_rejects_new_unexpected_key
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_plugin_dev_matcher_accepts_unaltered_entry
+      - tests.test_batch_policy_option_id_version_bump.TestValidationDetectsRegressions.test_plugin_dev_matcher_rejects_altered_identity_field
+      - tests.test_batch_policy_option_id_version_bump.TestOtherMarketplaceEntriesUnchanged.test_other_entries_match_expected_identity_and_version_shape
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing em-review and plugin-dev matcher tests of this module detect a changed key set, identity field, description anchor or version shape on an entry the matcher finds; no red state occurred for this change because the per-entry checks were kept as they are and these tests passed before and after the matcher change."
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "Preservation criterion with no executable check that can be made to fail before the change. Checked by comparing the unittest test-ID listing of the module with the base commit (20 base IDs, all still present, 3 added), by git diff showing BASELINE_PATCH, OTHER_PLUGIN_ENTRIES_BASELINE and EXPECTED_OTHER_ENTRY_KEYS untouched, and by inspection of the rewritten baseline comment. Searched tests/ by path and by basename: tests/test_unattended_merge_manifest_version_bump.py, tests/test_recycled_task_id_contract_version_bump.py and tests/test_goal_vs_spec_divergence_version_bump.py name the module only in comments; the per-record tests of tests/test_tests_yaml_id_resolution.py resolve the existing records' IDs of this module, so a renamed or removed cited ID would fail there, but they are generated per record and have no selectable ID."
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "Verified by running `python3 -m unittest discover -s tests` after the change (no failure, same as the baseline) and by git diff showing only tests/test_batch_policy_option_id_version_bump.py plus this record changed, standard-library imports only (copy, json, re, unittest, pathlib), and no plugin version touched. A full-suite outcome cannot be asserted from inside the suite, so no executable red exists."

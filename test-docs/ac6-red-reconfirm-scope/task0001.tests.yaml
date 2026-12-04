@@ -1,0 +1,140 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      Inspection by an inline script (not kept in the repository: the plan
+      puts tests/ out of scope). It loads
+      test-docs/recycled-task-id-contract/task0001.tests.yaml with
+      yaml.safe_load, takes the notes sentences that claim reconfirmation by
+      restoring the document, and checks that they name
+      test_documented_classification_matches_observed_classification_for_every_row,
+      test_inverted_classification_produces_a_disagreement and
+      test_agreeing_table_produces_no_disagreements and do not name
+      test_row_with_unresolvable_path_fails. Run against the pre-edit file:
+      FAILED with "reconfirmation sentence names
+      test_row_with_unresolvable_path_fails". Re-run against the edited file:
+      PASSED. Searched tests/ by repository-relative path and by the basename
+      task0001.tests.yaml: tests.test_recycled_contract_red_records reads
+      this record but checks only AC-6's tests list and the Test class names
+      in AC-6's red_reason, never the notes, so no existing test covers this
+      criterion.
+  AC-2:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      Same inline inspection: it looks in the notes of
+      test-docs/recycled-task-id-contract/task0001.tests.yaml for a sentence
+      other than the reconfirmation sentence that names
+      test_row_with_unresolvable_path_fails and says it does not depend on
+      the document and stays green. Run against the pre-edit file: FAILED
+      with "no separate notes sentence says
+      test_row_with_unresolvable_path_fails is document-independent and
+      stays green" (the notes listed it inside the reconfirmation sentence).
+      Re-run against the edited file: PASSED. The same path and basename
+      search as AC-1 found no existing test that reads the notes.
+  AC-3:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      Same inline inspection on AC-6's red_reason in
+      test-docs/recycled-task-id-contract/task0001.tests.yaml: each of the
+      three tests (test_documented_classification_matches_observed_classification_for_every_row,
+      test_inverted_classification_produces_a_disagreement and
+      test_agreeing_table_produces_no_disagreements) must appear in a
+      sentence saying ERROR, test_row_with_unresolvable_path_fails must
+      appear in a sentence saying PASS, the text "do not depend on the live
+      table" must be absent, and
+      test_documented_classification_matches_observed_classification_for_every_row
+      must not sit in a sentence that calls it document-independent. Run
+      against the pre-edit file: FAILED with "no red_reason sentence says
+      test_row_with_unresolvable_path_fails PASSes". Re-run against the
+      edited file: PASSED. The facts the new text states were observed
+      directly: with em-workflow/references/implement-phase.md temporarily
+      restored to its version before commit 9032f33bc (the commit that added
+      the classification table), the three tests ERROR with
+      ClassificationTableError ("hook classification table anchor
+      '**Hook classification table**' not found") and
+      test_row_with_unresolvable_path_fails runs OK; the document was
+      restored byte for byte afterwards and git status was clean. The path
+      and basename search as AC-1 found no existing test that checks this
+      wording; the Test class name check on AC-6's red_reason is covered by
+      AC-7.
+  AC-4:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      Same inline inspection on AC-6's red_reason in
+      test-docs/recycled-test-docs-drift/task0001.tests.yaml: the passage
+      describing the post-edit notes must name the three tests and
+      test_row_with_unresolvable_path_fails, say it stays green, and not
+      scope AC-6 to its four pre-existing tests; a later sentence must say
+      the earlier judgment was incorrect because that test never reads the
+      document. Run against the pre-edit file: FAILED with "post-edit
+      description lacks
+      test_documented_classification_matches_observed_classification_for_every_row".
+      Re-run against the edited file: PASSED. Searched tests/ by
+      repository-relative path and by the basename task0001.tests.yaml:
+      no existing test reads test-docs/recycled-test-docs-drift/, so no
+      existing test covers this criterion.
+  AC-5:
+    tests:
+      - tests.test_recycled_contract_red_records.TestTask0001Ac6ListsEveryAddedId
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_recycled_contract_red_records.TestTask0001Ac6ListsEveryAddedId
+      detects a change to AC-6's tests list in the recycled-task-id-contract
+      record; no red state occurred for this change. The rest of the
+      criterion is a preservation criterion that holds trivially before any
+      edit (the diff is empty by construction), so there is no failure to
+      observe. Verified post-edit by the inline inspection: git diff against
+      the merge base names no file other than the two records, this task's
+      test record and this feature's feature-docs; in both records every
+      top-level key other than notes and acceptance_tests, every AC entry
+      other than AC-6, AC-6's tests and red_confirmed, and (in the drift
+      record) notes are equal to the base blobs when loaded as YAML; and
+      every changed line of the diff lies in AC-6's red_reason or, in the
+      recycled-task-id-contract record, in the notes. The same check passed
+      on the unedited files.
+  AC-6:
+    tests:
+      - tests.test_recycled_contract_red_records.TestRecordReaderOnRealRecords
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_recycled_contract_red_records.TestRecordReaderOnRealRecords
+      detects an unreadable structure in the recycled-task-id-contract
+      record, and the generated record check of
+      tests.test_tests_yaml_id_resolution reads every record under test-docs;
+      no red state occurred for this change. The inline inspection loaded
+      both edited records with yaml.safe_load without error (task_id
+      task0001, acceptance_tests present); it also passed on the unedited
+      files, so no failure was observed first.
+  AC-7:
+    tests:
+      - tests.test_recycled_contract_red_records
+    red_confirmed: false
+    red_reason: >-
+      Suite-wide criterion that already held before the edit, so no failure
+      was observed first: the baseline run of the project test command
+      passed (1771 of 1771 destructive-guard cases; 18634 unittest tests,
+      OK, skipped=1). The existing
+      tests.test_recycled_contract_red_records module checks the contract
+      record's AC-6 tests list and that every Test class named in AC-6's
+      red_reason has an ID in AC-6's tests; the new red_reason names only
+      TestPinIsNotAVacuousCheck, which has IDs in AC-6's tests. The
+      verbatim re-run after the edit and after writing this record is
+      reported as final_failures above.
+notes: >-
+  The acceptance criteria above are the seven Expected Result items of the
+  task plan, in order: AC-1 and AC-2 for the notes of the
+  recycled-task-id-contract record, AC-3 for its AC-6 red_reason, AC-4 for
+  the recycled-test-docs-drift record's AC-6 red_reason, AC-5 for the diff
+  scope and byte preservation, AC-6 for loading both records as YAML, AC-7
+  for the test commands. The plan forbids changing tests/, so AC-1 to AC-4
+  are checked by an inline inspection script that was run against the
+  pre-edit and the edited files and is not kept in the repository.

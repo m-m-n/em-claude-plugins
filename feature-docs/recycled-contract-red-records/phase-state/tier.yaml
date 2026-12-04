@@ -1,0 +1,52 @@
+schema_version: 2
+feature: recycled-contract-red-records
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 0.88
+    confidence: 0.82
+    probabilities:
+      '0': 0.15
+      '1': 0.82
+      '2': 0.03
+      '3': 0.0
+  observed_at: '2026-12-04T01:02:27+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.09
+    confidence: 0.88
+    probabilities:
+      '0': 0.01
+      '1': 0.9
+      '2': 0.07
+      '3': 0.02
+  observed_at: '2026-12-04T01:02:27+09:00'
+pre_survey_estimate:
+  files_expected:
+  - test-docs/recycled-task-id-contract/task0001.tests.yaml
+  - test-docs/recycled-task-id-contract/task0003.tests.yaml
+  - tests/test_recycled_task_id_test_docs.py
+  changed_lines_approx: 45
+  new_functions_needed: 2
+  new_files_needed: 1
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  work_still_required_evidence: 'task0003.tests.yaml:68–99 では AC-6〜AC-8 がすべて red_confirmed:
+    true。AC-6 と AC-7 の根拠は事後の点検で、AC-8 は変更前後とも全テストの失敗が 0 件と記録している。implementer.md:204–208
+    は、実装前に実行した検査の失敗を実際に観測した場合に限って true を認めている。task0001.tests.yaml:70–95 では、AC-6 の
+    red_reason に TestParseClassificationTableFailureModes が登場し、tests には同クラスと TestNonVacuityGuards
+    の両方が欠けている。両クラスのテスト ID は解決できた。既存の ID 解決検査は対象の 2 ファイルとも通過し、記録の根拠や ID の記載漏れは検査対象外。見積もりは、対象の
+    2 ファイルを修正し、2 種類のずれをそれぞれ検出する専用テストを追加する前提。'
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 2
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 2
+  changes_external_contract: false
+  changes_behavior: false
+decided_at: '2026-12-04T01:02:27+09:00'
