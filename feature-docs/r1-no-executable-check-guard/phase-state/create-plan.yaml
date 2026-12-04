@@ -1,7 +1,7 @@
 schema_version: 1
 feature: r1-no-executable-check-guard
 phase: create-plan
-status: in_progress
+status: completed
 generation: 1
 base_revision: a4544d1ca625226dc3775efecb2a339fc8772f2c
 last_input_digest: sha256:1ce29093a3243c1e5f425818e76553eae3d0ad703b6fb6ec1bce3631ad9b57d1
@@ -41,7 +41,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: create-plan-run-0001-p0001
-  status: applying
+  status: applied
   base_input_digest: sha256:1ce29093a3243c1e5f425818e76553eae3d0ad703b6fb6ec1bce3631ad9b57d1
   base_workflow_blob: e4d50619279f7eb170bf9112c52f288ea7ce8810
 progress_fingerprint: null
