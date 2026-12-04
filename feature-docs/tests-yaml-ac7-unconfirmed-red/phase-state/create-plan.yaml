@@ -1,7 +1,7 @@
 schema_version: 1
 feature: tests-yaml-ac7-unconfirmed-red
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 8df3b175ae888eeaf859157394a0d810dcbc6397
 last_input_digest: sha256:1b034d49cb49ab184033968b598b50e7171f49894ce6bff7d4e8ebbf78aa1d85

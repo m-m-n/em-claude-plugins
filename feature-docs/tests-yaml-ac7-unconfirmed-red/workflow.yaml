@@ -78,7 +78,8 @@ workflow:
     skipped_reason: "minimal tier subtracts the design step; also the change is a test-record YAML data fix with no UI and zero design-system candidates (gate create-spec.design-step = skip)"
   - id: create-plan
     artifacts: [TASK.md]
-    status: pending
+    status: completed
+    completed_at_commit: 9d51719a28bc77b49dfab10f88e2687ceeb7323e
   - id: implement
     status: pending
   - id: review
