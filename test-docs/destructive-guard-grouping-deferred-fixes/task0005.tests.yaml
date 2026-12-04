@@ -1,6 +1,13 @@
 task_id: task0005
 baseline_failures: []
 final_failures: []
+baseline_refresh: >
+  After the conflict in the case table was resolved by adopting the parent's
+  file (parent-side adoption), the project test command was run on the adopted
+  state before this task's block was re-appended: the runner passed 1801/1801
+  and the unittest suite passed (18570 tests, 1 skipped), so baseline_failures
+  stays empty. After re-appending the block the same command was run again for
+  final_failures.
 acceptance_tests:
   AC-1:
     tests:
@@ -62,7 +69,7 @@ acceptance_tests:
       every pre-existing row were already green at base, so no red state exists.
       The existing tests that pin a digest of the pre-existing rows and the
       runner-based test detect a pre-existing row changing verdict or reason ID.
-      After the change the runner exits 0 with 1824/1824 passed, and the
+      After the change (and the merge with the parent) the runner exits 0 with 1854/1854 passed, and the
       --remove-files row on a scratch path returns allow with no reason ID.
   AC-6:
     tests:
@@ -499,10 +506,14 @@ reading_path_rows:
 base_vs_current:
   base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
   method: >
-    The runner was run with the final case table (1824 rows) against a scratch
-    copy of destructive-guard.py and merge_pr_allow.py taken from the base
-    commit, kept outside the repository. 42 rows failed, and no row outside this
-    task's block failed. The current hook passes all 1824 rows.
+    The runner was run with the final case table (1853 rows, after the merge
+    with the parent) against a scratch copy of destructive-guard.py and
+    merge_pr_allow.py taken from the base commit, kept outside the repository.
+    67 rows failed: the 42 rows of this task's block, and 25 TS-4 rows that
+    task0003 added and recorded red at base (stable ids 76b8a0a7e655da11 and
+    2c2ff4b3757c4691). No other row failed. The current hook passes all 1853
+    rows. Before the merge the same run, on this task's own table of 1824
+    rows, failed exactly the 42 rows of the block.
   rows_whose_verdict_differs_between_base_and_current: 42
   each_is_a_row_this_task_added_and_recorded_red_at_base: true
   rows:
@@ -559,6 +570,13 @@ spec_cross_check:
   entries: 42
   holds_for_every_entry: true
   rule: current verdict equals the SPEC-expected verdict or the base verdict
+  mode: >
+    An entry that expects deny is judged with CLAUDE_BATCH set, the way the
+    case table pins it (batch: true): the reference form rm -rf $HOME/x gives
+    ask with reason rm-unresolvable interactively, and the hook demotes ask to
+    deny under CLAUDE_BATCH. Every other entry is judged with CLAUDE_BATCH
+    cleared. Run after the merge with the parent, so task0003's six entries
+    (allow at base) read deny here.
   results:
     - stable_id: 1dae9f6060349c0c
       command: "\\case x in || rm -rf $HOME/important"
@@ -587,14 +605,14 @@ spec_cross_check:
     - stable_id: c0f203e8f68badee
       command: "case x in 'esac'|x) rm -rf $HOME/important;; esac"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: c0f203e8f68badee
       command: "case x in \"esac\"|x) rm -rf $HOME/important;; esac"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: c0f203e8f68badee
       command: "case x in \\esac|x) rm -rf $HOME/important;; esac"
@@ -605,8 +623,8 @@ spec_cross_check:
     - stable_id: b6b2b64d62e8983b
       command: "case x in x) echo \";&\"; rm -rf $HOME/important;; esac"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: b6b2b64d62e8983b
       command: "case x in x) printf '';;''; rm -rf $HOME/x;; esac"
@@ -617,20 +635,20 @@ spec_cross_check:
     - stable_id: b6b2b64d62e8983b
       command: "case x in a) echo \\;\\;; rm -rf $HOME/x;; esac"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: 2424f565d83939e8
       command: "(</dev/null rm -rf $HOME/important)"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: 2424f565d83939e8
       command: "(>/dev/null rm -rf $HOME/x)"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: 2424f565d83939e8
       command: "(</dev/null git reset --hard HEAD~1)"
@@ -647,8 +665,8 @@ spec_cross_check:
     - stable_id: bb8b2d875885e255
       command: "case=1; ((case)); rm -rf $HOME/x"
       expected: deny
-      base: ask
-      current: ask
+      base: deny
+      current: deny
       holds: true
     - stable_id: bb8b2d875885e255
       command: "case=1; ((case)); git push --force origin main"
@@ -684,43 +702,43 @@ spec_cross_check:
       command: "f ( ) { rm -rf $HOME/important; }; f"
       expected: deny
       base: allow
-      current: allow
+      current: deny
       holds: true
     - stable_id: 76b8a0a7e655da11
       command: "f() ( rm -rf $HOME/x ); f"
       expected: deny
       base: allow
-      current: allow
+      current: deny
       holds: true
     - stable_id: 76b8a0a7e655da11
       command: "x ( ) ( rm -rf $HOME/x )"
       expected: deny
       base: allow
-      current: allow
+      current: deny
       holds: true
     - stable_id: 76b8a0a7e655da11
       command: "echo '()' { rm -rf $HOME/x"
       expected: allow
       base: ask
-      current: ask
+      current: allow
       holds: true
     - stable_id: 2c2ff4b3757c4691
       command: "clean-up() { rm -rf $HOME/x; }; clean-up"
       expected: deny
       base: allow
-      current: allow
+      current: deny
       holds: true
     - stable_id: 2c2ff4b3757c4691
       command: "function clean-up { rm -rf $HOME/x; }; clean-up"
       expected: deny
       base: allow
-      current: allow
+      current: deny
       holds: true
     - stable_id: 2c2ff4b3757c4691
       command: "function clean-up() { rm -rf $HOME/x; }; clean-up"
       expected: deny
       base: allow
-      current: allow
+      current: deny
       holds: true
     - stable_id: ffa03e03e2976f59
       command: "(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)"
