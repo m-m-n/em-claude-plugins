@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 548fe02ba2579e97b26b22a606a6be342fc24a0a
 last_input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
-active_request_id: create-spec-run-0003
+active_request_id: create-spec-run-0004
 packets: {}
 answers:
   design-step.recommendation:
@@ -41,6 +41,10 @@ worker_runs:
   output_digest: sha256:327abb31f4ac3c784cb9f76527210dd84a9dc15ed518bf455393e1c86930ba72
   self_write_set: []
 - request_id: create-spec-run-0003
+  status: invalid_input
+  input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
+  output_digest: null
+- request_id: create-spec-run-0004
   status: dispatched
   input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
   output_digest: null
@@ -55,4 +59,7 @@ resolved_input_cache:
     paths: []
     digests: {}
     truncated: false
-last_error: null
+last_error:
+  request_id: create-spec-run-0003
+  message: orchestrator wrote the requirements_analysis file after dispatch; worker
+    returned invalid_input
