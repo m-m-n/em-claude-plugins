@@ -1,11 +1,11 @@
 schema_version: 1
 feature: decide-tier-nonfinite-rule-guard
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: bc6673735a118382a905f8de3c04844ae1d16d94
 last_input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -51,7 +51,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: decide-tier-nonfinite-rule-guard-p0001
-  status: pending
+  status: applied
   base_input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
   base_workflow_blob: a252c4016adb5d3fdeb8f5b630dc69705c2a1a6d
 progress_fingerprint: null
