@@ -103,7 +103,8 @@ workflow:
   passed_ids: [TS-1, TS-2, TS-3, TS-4, AC-1, AC-2, AC-3, AC-4]
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 66eb07032d9049d5a6488651b81c57c83b071d6c
 tasks:
   task0001:
     title: Branch the found-case red_reason on red_confirmed and add its regression
