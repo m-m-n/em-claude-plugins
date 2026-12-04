@@ -1,7 +1,7 @@
 schema_version: 1
 feature: decide-tier-nonfinite-rule-guard
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 7869c50587310ffbce098953d2e492d9ccc5d83e
 last_input_digest: sha256:ceefdb8fd73d666adbff54cf7ed6baec4cb27268e01a65e7702567707ac6a858
