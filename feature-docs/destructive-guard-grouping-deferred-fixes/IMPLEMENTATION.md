@@ -193,6 +193,7 @@ These are the reproductions SPEC.md names, with the verdict SPEC.md expects and 
   - Each representative has a **reference form**: a command the base hook already judges the way SPEC.md expects the representative to be judged. For a fault in a surrounding construct, the reference form is the command written alone (A2). Each task plan names its reference forms.
   - The expected verdict of a variant on RP-2 to RP-7 is the base hook's verdict of the same variant built around the reference form. The test record lists both commands.
   - A reference form whose own base verdict differs from SPEC.md's expectation is a plan deviation, and the task stops.
+  - Exception, per SPEC.md A2's sub-rule: a recursive rm of an unresolved `$HOME/...` target (for example `$HOME/x`, `$HOME/important`) is expected to be `ask` with `rule: "rm-unresolvable"` and no `batch` key, because that is the base verdict of its reference form with `CLAUDE_BATCH` unset. Wherever this document, SPEC.md, REQUIREMENTS.md, VERIFICATION.md or a task plan writes `deny` for such a form, read it as `ask` / `rm-unresolvable`. Such a form is not a plan deviation, and the task does not stop on it.
 - **Rationale**: the rule requires reading-path cases to be enumerated at planning time. Naming reference forms makes every variant's expected verdict mechanical rather than a judgement call.
 - **Affected tasks**: all.
 

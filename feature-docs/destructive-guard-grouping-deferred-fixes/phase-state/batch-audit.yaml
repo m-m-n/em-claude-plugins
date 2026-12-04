@@ -1,0 +1,12 @@
+schema_version: 1
+feature: destructive-guard-grouping-deferred-fixes
+records:
+  - question_id: implement.spec-expectation-unresolved-home-rm
+    packet_id: null
+    answered_at: "2026-12-04T20:10:00+09:00"
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "Option 1: SPEC A2's first sentence governs; recursive rm of unresolved $HOME/... targets expects ask with rule rm-unresolvable (no batch key). Added the sub-rule to SPEC.md A2 and an exception bullet to IMPLEMENTATION.md D4, then retry the failed task."
+    normalized_answer: "expect ask / rm-unresolvable for recursive rm of unresolved $HOME targets"
+    resolution_note: "gate: unlisted non-packet decision during implement (task0004 stopped under IMPLEMENTATION.md D4: reference form `bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null` is ask/rm-unresolvable at base, SPEC TS-5 expected deny); options: (1) amend SPEC/plan to ask/rm-unresolvable, (2) keep deny and add batch:true rows, (3) no amendment, let retry abort; chosen: (1); not chosen: (2) deny is only the batch demotion of ask and does not test the normal verdict, (3) the retry would hit the same D4 stop; codex_consulted: true; opus_escalation: false"
