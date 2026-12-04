@@ -1,7 +1,7 @@
 schema_version: 1
 feature: r1-no-executable-check-guard
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: c203b5d015c116ddacdbe9df8d4a2c193783f51a
 last_input_digest: sha256:363cea724fff805da3e1043b161664e58eacca66af44dc2eb5329d69b72cfffb
