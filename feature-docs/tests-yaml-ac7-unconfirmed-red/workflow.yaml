@@ -95,7 +95,7 @@ workflow:
     failed_items: []
     completed_at_commit: 45f325a855288febe48d8e79d2d1f5a614fdeded
   - id: retrospect
-    status: pending
+    status: in_progress
 
 tasks:
   task0001:
