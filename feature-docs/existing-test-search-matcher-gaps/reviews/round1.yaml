@@ -1,0 +1,127 @@
+round: 1
+executed_at: "2026-12-04T10:43:42+09:00"
+scope:
+  review_mode: diff
+  base_commit: abb5c338c7bda6e7c584e3ad4e3286d245830d87
+  head_commit: a43d8be379d3251a6fe4f9b55cfec8289862e16d
+  changed_files:
+    - test-docs/existing-test-search-matcher-gaps/task0001.tests.yaml
+    - tests/test_existing_test_search_discipline.py
+plan:
+  floor: [comprehensive, security, spec]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "spec#0", perspective: spec, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings:
+  - stable_id: dca7f4f0b71009f5
+    severity: medium
+    category: comprehensive
+    file: tests/test_existing_test_search_discipline.py
+    line: 360
+    title: "M7 は検索順序を逆にした文も合格にする"
+    description: "matches_m7_build_lint_sentence は「same search」に加えて「after」「first」「before」のどれか 1 語があれば True を返す。E9 は「同じ検索を先に行う」という要素なので、「before」は逆の順序を表す。実際の SKILL.md も FAKE_FULL_SECTION も「only after the same search」と書いており、「before」を受け付ける必要はない。コードを読んで、「only after」を「only before」に置き換えた文でも M7 が True を返すことを確認した。"
+    suggestion: "受け付ける語から「before」を外す。「after」を「before」に置き換えた派生サンプルを PER_ELEMENT_FAKES に足し、M7 が False を返す負例にする。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 100
+    resolution: unresolved
+    resolution_reason: "medium: not an auto-fix candidate (auto-fix gate is critical/high only)"
+  - stable_id: 40c714298f2302a8
+    severity: medium
+    category: spec
+    file: tests/test_existing_test_search_discipline.py
+    line: 359
+    title: "M7 が検索順序の逆転を検出しない"
+    description: "SPEC FR3 の E9 は、ビルドや lint で確認する受け入れ条件でも同じ検索を先に行うことを求めている。M7 は「same search」と同じ文に「before」があるだけで合格にするため、tests: [] を検索の前に書いてよいと読める文も通る。実際の SKILL.md と FAKE_FULL_SECTION の文はどちらも「after」なので、「before」を受け付けると E9 の判定が逆向きに広がるだけになる。コードを読んで、この挙動を確認した。"
+    suggestion: "M7 で受け付ける語を「after」「first」に絞る。「only after」を「only before」に置き換えた負例を足す。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:spec]
+    confidence: 100
+    resolution: unresolved
+    resolution_reason: "medium: not an auto-fix candidate (auto-fix gate is critical/high only)"
+  - stable_id: 5f7ba03c10f6162d
+    severity: medium
+    category: comprehensive
+    file: tests/test_existing_test_search_discipline.py
+    line: 204
+    title: "見出しを挟んだ箇条書きが「見つかった場合」の単位に連結される"
+    description: "_split_paragraphs は見出し行で段落を区切って捨てるだけで、見出しを越えたことを _split_units に伝えない。_split_units は、直前の単位が found で次の段落が箇条書きなら連結する（204〜206 行）。そのため、導入文「If found, ...」と最初の箇条書きの間に「### Unrelated」を挟んでも、箇条書きは found 単位に入り、M3 は True を返す。_split_units の docstring は、導入文の「right after」にある箇条書きだけを連結すると書いており、この挙動と合わない。"
+    suggestion: "見出し行を越えた時点で連結をやめる。たとえば、_split_paragraphs が見出しの位置を示す区切りを返し、_split_units がそこで previous を None に戻す。導入文と箇条書きの間に見出しを挟んだ負例を足す。空行だけを挟む既存の連結はそのまま残す。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 95
+    resolution: unresolved
+    resolution_reason: "medium: not an auto-fix candidate (auto-fix gate is critical/high only)"
+  - stable_id: 38a697f56ca52686
+    severity: medium
+    category: spec
+    file: tests/test_existing_test_search_discipline.py
+    line: 204
+    title: "M3 が別の見出しの下にある箇条書きを拾う"
+    description: "SPEC FR1 と FR5 は、M3 の判定範囲を「見つかった場合」の導入文と、その直後の箇条書きに限っている。段落に分けるときに見出しが消え、連結のときには直前の単位がそのまま引き継がれる。そのため、導入文と箇条書きの間に小見出しがあっても、別の見出しの下の箇条書きまで M3 の範囲に入る。コードを読んで確認した。"
+    suggestion: "見出しを越えたら箇条書きの連結をやめる。導入文と箇条書きの間に見出しがある負例を足す。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:spec]
+    confidence: 95
+    resolution: unresolved
+    resolution_reason: "medium: not an auto-fix candidate (auto-fix gate is critical/high only)"
+  - stable_id: 11859f08ccaebc30
+    severity: medium
+    category: spec
+    file: tests/test_existing_test_search_discipline.py
+    line: 267
+    title: "M1 が red_confirmed: false の形式のうち「既存テストがないことを理由とする」部分を確かめない"
+    description: "SPEC FR2 は E1 の 2 つ目の形式を「既存テストがないことを理由とする red_confirmed: false」と定めている。モジュールの docstring も、M1 がこの形式を判定すると書いている。ところが実装は、範囲内に `red_confirmed: false` の文字列があるかしか見ていない。実際の SKILL.md の「citing the absence of an existing test as the reason for」の部分が消えたり、別の理由に置き換わったりしても、M1 は True を返す。PER_ELEMENT_FAKES の「E1 red_confirmed: false form」は節ごと消すので、理由の部分だけが欠けた場合は検出されない。これは FR8（docstring と実際の判定を揃える）とも食い違う。"
+    suggestion: "M1 の判定に、発動条件の範囲に「既存テストがない」ことを表す語（例: absence）があるかを加える。理由の部分だけを差し替えた派生サンプルを負例として足す。docstring の記述と実際の判定を揃える。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:spec]
+    confidence: 70
+    resolution: unresolved
+    resolution_reason: "medium: not an auto-fix candidate (auto-fix gate is critical/high only)"
+evaluation:
+  round_summary: "差分はテストモジュールとテスト記録の 2 ファイル。読んだのは予算 10 ファイルのうち 6 ファイル。テストモジュールを -B 付きで実行し、66 件すべてが通ることと、作業ツリーに変更が出ていないことを確かめた。critical/high は 0 件。報告された medium 12 件をコードを読んで追い、どれも記述どおりに起きることを確かめた。medium のまま残したのは 3 種類・5 件で、(1) M7 の受け付ける語に E9 の逆を表す「before」が入っている件、(2) 見出しを越えて箇条書きが found 単位に連結される件（SPEC FR1 の「直後」と _split_units の docstring に反する）、(3) M1 が E1 の「既存テストがないことを理由とする」部分を確かめず、docstring とも食い違う件。残りの 7 件は dismissed_sites に demoted として記録した。内訳は、M6 の語の言い換えへの耐性、否定形の分類、M1 の範囲に 3 文目を足した場合、発動条件の文に build が入る場合の誤った失敗（失敗する側に倒れる）、再現テスト (b)(c) の削除パターンの固定不足。どれも NFR2 の「語で照合し、文全体は一致させない」方針を超える要求か、現行の SKILL.md の文面では起きない仮定上の構成。再現パターンの 2 件は、その書き換えが起きると実セクションに対する M7/M6 の既存テストが先に失敗するので、スイート全体の検出力は落ちない。注入の試みは見当たらない。観点ごとの確認: comprehensive — corroborated、security — corroborated（固定パスでリポジトリ内の文書を読み、メモリ上で正規表現を当てるだけ。外部入力・サブプロセス・ネットワークはなく、正規表現も短い固定テキストにしか当てない）、spec — corroborated。"
+  recommended_action: "complete"
+  action_rationale: "critical/high が 0 件なので、完了条件を満たしている。残す 5 件はどれも medium で、テストモジュールの照合の強さに関する指摘のため、自動修正の対象にならない。テストは 66 件すべて通り、SPEC の AC-1〜AC-6 が求める単位の分割、E8/E9 の照合関数、要素ごとの負例、実セクションの再現テストは揃っている。指摘は round 記録に残し、このまま完了してよい。"
+dismissed_sites:
+  - {file: tests/test_existing_test_search_discipline.py, line: 341, run_id: "comprehensive#0", reason: "demoted"}
+  - {file: tests/test_existing_test_search_discipline.py, line: 178, run_id: "comprehensive#0", reason: "demoted"}
+  - {file: tests/test_existing_test_search_discipline.py, line: 549, run_id: "comprehensive#0", reason: "demoted"}
+  - {file: tests/test_existing_test_search_discipline.py, line: 341, run_id: "spec#0", reason: "demoted"}
+  - {file: tests/test_existing_test_search_discipline.py, line: 552, run_id: "spec#0", reason: "demoted"}
+  - {file: tests/test_existing_test_search_discipline.py, line: 244, run_id: "spec#0", reason: "demoted"}
+  - {file: tests/test_existing_test_search_discipline.py, line: 228, run_id: "spec#0", reason: "demoted"}
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-existing-test-search-matcher-gaps-20261204T014335Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
