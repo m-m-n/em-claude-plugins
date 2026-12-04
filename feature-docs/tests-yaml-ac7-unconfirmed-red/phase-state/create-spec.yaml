@@ -4,16 +4,32 @@ phase: create-spec
 status: in_progress
 generation: 1
 base_revision: c73533a224b9b9e7d6a72d7d1314bc7689e91239
-last_input_digest: null
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:056c0a7112d177f5fbcde65c38bb8c30aac52a88e2f69589bab9ce3cab1464e1
+active_request_id: null
 packets: {}
-answers: {}
+answers:
+  requirement.ac7-red-recording:
+    packet_id: null
+    answered_at: '2026-12-04T14:20:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - false-and-unconfirmed
+    freeform: null
+    normalized_answer: 'AC-7 は tests: [] のまま red_confirmed: false にし、red_reason に red を観測していないこと（bump
+      前の値を読んだことは失敗の観測に当たらない）を書き、notes の unconfirmed_reds に AC-8 と並べて載せる。当時の bump 後の手動確認の事実は、当時の確認と明記して残す。'
+    resolution_note: 'gate: create-spec.requirement-clarification (analyst assumption A-1); codex_consulted:
+      true (harness codex, 1 turn); Codex: Step 4c は実装前に実行した検査の失敗を実際に観測することを求める。AC-7 で当時行ったのは値の読み取りまでで、今から旧版を比較して得る終了コードは実装後の観測になる。bump
+      後の確認の事実は時点を明記して残す / options not chosen: run-comparison-now-and-keep-true'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:056c0a7112d177f5fbcde65c38bb8c30aac52a88e2f69589bab9ce3cab1464e1
   output_digest: null
-artifacts: []
+artifacts:
+- path: feature-docs/tests-yaml-ac7-unconfirmed-red/TASK.md
+  sha256: sha256:1dad502d1fa2b1f6088c6c9734a9901294fca8d48cf85a51f1664feed76b8275
+  produced_by: orchestrator
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
