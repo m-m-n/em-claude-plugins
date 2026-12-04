@@ -152,7 +152,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: in_progress
+    status: failed
     branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0001
     notes: null
   task0002:
