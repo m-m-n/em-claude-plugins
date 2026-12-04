@@ -109,7 +109,8 @@ workflow:
   base_commit: ed83d6eddf8e4f48f7cad0a84d629eb8218c9d25
   completed_at_commit: 6c6ada9fcf46aae554585555366bfcb6721783ba
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 338460e99af1cdd894477e2b46f2669e8c87c2d2
 - id: verify
   status: pending
 - id: retrospect
@@ -155,8 +156,16 @@ tasks:
     branch: em-workflow/partial-artifact-retry-resume-guard/task0001
     notes: null
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
