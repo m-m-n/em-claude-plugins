@@ -1,7 +1,7 @@
 schema_version: 1
 feature: decide-tier-nonfinite-rule-guard
 phase: create-plan
-status: in_progress
+status: applying_patch
 generation: 1
 base_revision: bc6673735a118382a905f8de3c04844ae1d16d94
 last_input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
@@ -10,8 +10,9 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
+  output_digest: sha256:689920c7136bfe3251bbaf88ce01629bcf5047185be83003de393f95a6a126df
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -24,10 +25,35 @@ worker_runs:
     feature-docs/decide-tier-nonfinite-rule-guard/REQUIREMENTS.md: sha256:75e5a0c705f1b43b1a4beef5e0688450d492ec0679560bc60e2e6afea990df0a
     feature-docs/decide-tier-nonfinite-rule-guard/SPEC.md: sha256:cc53ed807af999f539685c91fca6adfffe158e1104ac5429be4536758fe937e5
     feature-docs/decide-tier-nonfinite-rule-guard/workflow.yaml: sha256:b259ab21604f8dd2105c683839cfa8a2351e9bb43a377f2d96b9e8831a8bdda5
-artifacts: []
+  self_write_set:
+  - feature-docs/decide-tier-nonfinite-rule-guard/IMPLEMENTATION.md
+  - feature-docs/decide-tier-nonfinite-rule-guard/THREAT-MODEL.md
+  - feature-docs/decide-tier-nonfinite-rule-guard/VERIFICATION.md
+  - feature-docs/decide-tier-nonfinite-rule-guard/tasks/task0001.md
+  - feature-docs/decide-tier-nonfinite-rule-guard/tasks/task0002.md
+artifacts:
+- path: feature-docs/decide-tier-nonfinite-rule-guard/IMPLEMENTATION.md
+  sha256: sha256:df13a8b89ff506cf0eafed8765fc508d9e0192713bc5f9a11d0f4672d804b8b2
+  produced_by: create-plan-run-0001
+- path: feature-docs/decide-tier-nonfinite-rule-guard/THREAT-MODEL.md
+  sha256: sha256:a61761b5759e8c037e0af64bb5c7bd0d70c1c7356c12aebaef40045e5bad7756
+  produced_by: create-plan-run-0001
+- path: feature-docs/decide-tier-nonfinite-rule-guard/VERIFICATION.md
+  sha256: sha256:7c9ce7a7d6ab77ffb21a229099ec7f1b778a4b8c3d335276f5daa186105933cd
+  produced_by: create-plan-run-0001
+- path: feature-docs/decide-tier-nonfinite-rule-guard/tasks/task0001.md
+  sha256: sha256:de5148fa99a190aec2c9d6ef5690439dda70f661f73ad21806af7dc37dbb80cb
+  produced_by: create-plan-run-0001
+- path: feature-docs/decide-tier-nonfinite-rule-guard/tasks/task0002.md
+  sha256: sha256:b30b0f3fe2f0bf45128d68230afd18f2bde4686a42349aede146aed4ddc33158
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: decide-tier-nonfinite-rule-guard-p0001
+  status: pending
+  base_input_digest: sha256:45e966f6c9da17839ea19e3eb3f616b29d2dddcfb02a4dbd40061c10f71505cd
+  base_workflow_blob: a252c4016adb5d3fdeb8f5b630dc69705c2a1a6d
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
