@@ -1,0 +1,28 @@
+schema_version: 1
+feature: decide-tier-nonfinite-rule-guard
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 7869c50587310ffbce098953d2e492d9ccc5d83e
+last_input_digest: sha256:df6734b0f6bfe55c975a4f422a8c7c3ab1fb16a4967bd21ed40808dd71d9f6fe
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-04T15:33:00+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: decide-tier-nonfinite-rule-guard'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:df6734b0f6bfe55c975a4f422a8c7c3ab1fb16a4967bd21ed40808dd71d9f6fe
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
