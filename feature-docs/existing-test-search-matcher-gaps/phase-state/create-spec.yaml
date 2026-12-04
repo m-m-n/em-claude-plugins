@@ -45,10 +45,19 @@ worker_runs:
   input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
   output_digest: null
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: completed
   input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
-  output_digest: null
-artifacts: []
+  output_digest: sha256:801eba8993e6cbb0534bf1d2da863207072c381067cb5e7ad5eeabc942c3db81
+  self_write_set:
+  - feature-docs/existing-test-search-matcher-gaps/REQUIREMENTS.md
+  - feature-docs/existing-test-search-matcher-gaps/SPEC.md
+artifacts:
+- path: feature-docs/existing-test-search-matcher-gaps/REQUIREMENTS.md
+  sha256: sha256:1f9d81ce11ba714e02d344eb02a51474d15ec0fabc8d77147ff6b0a3809c9ffb
+  produced_by: create-spec-run-0004
+- path: feature-docs/existing-test-search-matcher-gaps/SPEC.md
+  sha256: sha256:2413db23953dc033ed56489cdd18c317b0f85e8ee0e0acdc68aa70f087d0f87b
+  produced_by: create-spec-run-0004
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
@@ -59,7 +68,4 @@ resolved_input_cache:
     paths: []
     digests: {}
     truncated: false
-last_error:
-  request_id: create-spec-run-0003
-  message: orchestrator wrote the requirements_analysis file after dispatch; worker
-    returned invalid_input
+last_error: null
