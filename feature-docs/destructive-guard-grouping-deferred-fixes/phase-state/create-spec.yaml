@@ -1,7 +1,7 @@
 schema_version: 1
 feature: destructive-guard-grouping-deferred-fixes
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: e103b8229fc2d023de8069e0631c406e8ad84f13
 last_input_digest: sha256:3fd22db36346566b45b2a6a5d4d6dcfdbaad99ac0654dbd5455b2fb8e34eb24b

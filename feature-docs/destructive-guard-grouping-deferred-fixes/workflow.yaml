@@ -1,0 +1,297 @@
+schema_version: 1
+feature: destructive-guard-grouping-deferred-fixes
+created: '2026-12-04'
+base_branch: main
+goal: |
+  # destructive-guard: グルーピング対応のレビュー deferred high 10 件（case 状態・関数定義・融合リダイレクト・tar モード判定）
+
+
+  ## 現象 (必須)
+
+  feature `destructive-guard-grouping-spec-drift`（PR https://github.com/m-m-n/em-claude-plugins/pull/62 ）のレビュー round 2 で high と判定された 10 件が、batch モードの rework 上限（`batch.review_rework_count == 1`）到達により `deferred` のまま未修正で残っている。多くは destructive-guard の判定迂回（allow になる）で、一部は base からの後退。
+
+  ### high（deferred）
+
+  - `1dae9f6060349c0c` 引数位置の `case` がパターン状態を開き、`||` 以降の rm を読み飛ばす。`\case x in || rm -rf $HOME/important`、`'time' case x in || rm -rf $HOME/x`、`command ! case x in || rm -rf $HOME/important` が base の deny から allow
+  - `0dd489bfdec64271` エスケープされた case を予約語として扱ってしまう。`\case x in a || rm -rf $HOME/x` が deny から allow（1dae9f6060349c0c と同じ原因）
+  - `c0f203e8f68badee` パターンの最初の選択肢にある引用された esac で case の状態を終える。`case x in 'esac'|x) rm -rf $HOME/important;; esac` が allow
+  - `2424f565d83939e8` 開き括弧とリダイレクトが空白なしで続くとサブシェル内を検査しない。`(</dev/null rm -rf $HOME/important)`、`(>/dev/null cp /tmp/x ~/.claude/settings.json)` が allow
+  - `76b8a0a7e655da11` 関数定義の認識が単一の `()` トークンとの文字列一致に頼る。`f ( ) { rm -rf $HOME/important; }; f`、`f() ( rm -rf $HOME/x ); f` が allow、`echo '()' { rm -rf $HOME/x` が誤爆 deny
+  - `2c2ff4b3757c4691` ハイフンを含む関数名で本文を検査しない。`clean-up() { rm -rf $HOME/x; }; clean-up` が allow
+  - `ffa03e03e2976f59` 並行するトークン列の語数が合わないと本文の再走査が素通りになる。`(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)` が allow
+  - `2484eb8e4f93e99d` 閉じ括弧に `>|` / `>&` が続くとリダイレクト先が書き込み先から漏れる。`(echo x)>|~/.claude/settings.json`、`(:)>& ~/.claude/projects/a/b.jsonl` が allow
+  - `2300ecaf383a620e` tar の展開モード判定が長いオプションの省略形と `TAR_OPTIONS` を見逃す。`tar --extr -f /tmp/a.tar -C ~/.claude/hooks`、`TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks` が base の ask から allow
+  - `c85ea01ded12085f` tar の `--remove-files` と `-f` の出力先が作成モードで書き込み先として検査されない。`tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks .` が base の ask から allow
+
+  ### medium（未解決）
+
+  - `41774f12f61e3cdc` eval 本文の再走査で数値の引数が fd と誤読される（`eval >/dev/null rm -rf 123` が deny から allow）
+  - `4d221c0832b2d238` 字句解析失敗時の代替整形で、引数位置の fi / done を取り除く
+  - `c632163a87554a4c` 代替整形で、ラッパーの後ろの囲み構文を取り除かない
+  - `8b3d2874bd08ba47` 前 feature（destructive-guard-write-target-scoping）の SPEC.md / REQUIREMENTS.md で cp / ln の区分 (c) / (d) が FR2 と図・用語集とで食い違う
+
+  ## 再現手順 (必須)
+
+  1. PR #62 のブランチ `em-workflow/destructive-guard-grouping-spec-drift/integration`（またはマージ後の main）に切り替える
+  2. 上記の各コマンドを `em-workflow/hooks/destructive-guard.py` に食わせ、記載の判定（allow など）が返ることを確認する
+
+  ## 期待する挙動 (必須)
+
+  - 上記の各コマンドが、同じコマンドを単体・通常の形で書いたときと同じ判定を受ける
+  - base で ask / deny だったものが allow に後退しない
+  - 引用・エスケープされた予約語やデータとしての括弧で誤爆しない
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある（`em-workflow/hooks/tests/destructive-guard-cases.json` に各 stable\_id の再現コマンドのケースを追加）
+  - [ ] `python3 em-workflow/hooks/tests/run-destructive-guard.py` が緑
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/hooks/destructive-guard.py`（`_TrackingLexer`、case 状態の管理、`_split_fused_closer_redirects()`、関数定義の認識、`_shape_parallel()`、`tar_extract_mode()`、`_shape_fallback()`）
+  - レビュー記録: `feature-docs/destructive-guard-grouping-spec-drift/reviews/round2.yaml`
+
+  ## 実害・発生条件 (任意)
+
+  `ALLOW_NON_DESTRUCTIVE=True` の構成では、allow になった形はそのまま無条件で通るため、rm 再帰削除・git 系・self-modification・transcript-write の判定を迂回できる。review の自動修正は round 1・round 2 とも shell 構文解析の状態機械に退行を持ち込んで revert になったため、ケースを先に足す test-first の実装タスクとして扱うのがよい。
+parent_branch: em-workflow/destructive-guard-grouping-deferred-fixes/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.15
+      '2': 0.84
+      '3': 0.01
+    description_plus_code:
+      '0': 0.0
+      '1': 0.29
+      '2': 0.69
+      '3': 0.02
+  at: '2026-12-04T19:03:00+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    hooks:
+      language: python
+      build_command: ''
+      test_command: python3 em-workflow/hooks/tests/run-destructive-guard.py
+      format_command: ''
+      e2e_test_command: ''
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 2ba4fd76ebbdc27add73d4ee29b053a47f9becaf
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI を持たない変更（Python のフックとテストケース、Markdown 文書）で、画面設計の対象が無い。design system 候補は 0 件
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 引数位置・エスケープ・引用された語で case 構文を開かない（1dae9f6060349c0c / 0dd489bfdec64271）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+  FR2:
+    title: 引用された esac は case を閉じない（c0f203e8f68badee）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-2
+  FR3:
+    title: 開き括弧に空白なしで続くリダイレクトがあってもサブシェル内を検査する（2424f565d83939e8）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+  FR4:
+    title: 関数定義を括弧の書き方によらず認識し、本体を検査する（76b8a0a7e655da11）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR5:
+    title: bash が受け付ける関数名（ハイフンを含む）で本体を検査する（2c2ff4b3757c4691）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR6:
+    title: 並行するトークン列の語数が合わなくても本文の検査を続ける（ffa03e03e2976f59）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+  FR7:
+    title: 閉じ括弧に続く `>|` / `>&` のリダイレクト先を書き込み先にする（2484eb8e4f93e99d）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+  FR8:
+    title: tar の展開モード判定で長いオプションの省略形と TAR_OPTIONS を扱う（2300ecaf383a620e）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  FR9:
+    title: tar の `--remove-files` と、作成系モードの `-f` の出力先を書き込み先にする（c85ea01ded12085f）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  FR10:
+    title: eval 本文の再走査で数値の引数を fd と誤読しない（41774f12f61e3cdc、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+  FR11:
+    title: 代替整形で、引数位置の fi / done を取り除かない（4d221c0832b2d238、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+  FR12:
+    title: 代替整形で、ラッパーの後ろの囲み構文も取り除く（c632163a87554a4c、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+  FR13:
+    title: 前 feature の文書で cp / ln の区分をそろえる（8b3d2874bd08ba47、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR14:
+    title: 各 stable_id の再現コマンドをケース表で固定する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+  NFR1:
+    title: 既存ケースの維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-10
+  NFR2:
+    title: 判定ロジック変更時の確認（.claude/rules/hook-tests.md）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-10
+  NFR3:
+    title: 処理時間
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-10
+  NFR4:
+    title: 依存とバージョン
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: リポジトリのテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-10
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
