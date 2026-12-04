@@ -1,7 +1,7 @@
 schema_version: 1
 feature: tests-yaml-ac7-unconfirmed-red
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: c73533a224b9b9e7d6a72d7d1314bc7689e91239
 last_input_digest: sha256:056c0a7112d177f5fbcde65c38bb8c30aac52a88e2f69589bab9ce3cab1464e1

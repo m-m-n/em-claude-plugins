@@ -1,0 +1,109 @@
+schema_version: 1
+feature: tests-yaml-ac7-unconfirmed-red
+created: 2026-12-04
+base_branch: main
+goal: |-
+  # em-workflow: tests-yaml-record-contract の task0001.tests.yaml が AC-7 を観測なしで red_confirmed: true にしている
+
+  Notion タスク: <notion-url>
+
+  ## 現象 (必須)
+
+  feature `tests-yaml-record-contract` の review round 1（finding stable_id: `ab5031648a732de9`、severity: medium、resolution: unresolved）で見つかった。
+
+  `test-docs/tests-yaml-record-contract/task0001.tests.yaml` の AC-7（version bump）が `tests: []` かつ `red_confirmed: true` になっている。`red_reason` は bump 前の version（0.2.8）を読んで「厳密に baseline を超える比較なら落ちるはず」と推論しているだけで、実行した検査が落ちるのは観測していない。
+
+  この feature 自身が `em-workflow/agents/implementer.md` Step 4c に加えた規則では、`red_confirmed: true` は実行した検査が実装前に落ちるのを実際に見た場合だけを指し、実行可能な検査が無い criterion は `tests: []` + `red_confirmed: false` + `red_reason` + report の `unconfirmed_reds` で記録する。同ファイルの `notes` は AC-8 だけを `unconfirmed_reds` に載せ、AC-7 を「意図的に恒久化しない手動確認」と呼んでおり、規則が禁じるローカル再定義になっている。
+
+  ## 再現手順 (必須)
+
+  1. `em-workflow/tests-yaml-record-contract/integration` ブランチの `test-docs/tests-yaml-record-contract/task0001.tests.yaml` を開く
+  2. AC-7 のエントリ（81 行付近）と `notes`（108〜111 行付近）を見る
+
+  ## 期待する挙動 (必須)
+
+  - AC-7 は `tests: []` のまま `red_confirmed: false` にし、`red_reason` に「実行した検査の red は観測していない（bump 前の値を読んだことは失敗の観測に当たらない）」と書く
+  - `notes` の `unconfirmed_reds` に AC-8 と並べて AC-7 を載せる
+  - 実行した検査で red を残したい場合は、bump 前のマニフェストに対して実際に比較コマンドを走らせ、観測した失敗の exit を記録したうえでのみ `true` にする
+
+  ## 完了の定義 (必須)
+
+  - [ ] AC-7 の記録が implementer.md Step 4c の規則どおりになっている
+  - [ ] `unconfirmed_reds` の集計に AC-7 が含まれている
+
+  ## 該当箇所 (任意)
+
+  - `test-docs/tests-yaml-record-contract/task0001.tests.yaml:81`
+  - `feature-docs/tests-yaml-record-contract/reviews/round1.yaml`（finding `ab5031648a732de9`）
+
+  ## 実害・発生条件 (任意)
+
+  tests.yaml を機械的に読む後続タスク・verify・`unconfirmed_reds` 集計が AC-7 に red→green の証跡があると誤読する。medium だったため review の auto-fix（critical/high のみ）の対象外で残った。
+
+  ## 追加指示（起動時）
+  - 実装完了後、integration ブランチを remote に push し、gh pr create で base_branch への PR を作成する。integration ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。
+  - 不明点は Codex に相談し、比較的良いと判断した選択肢を採用する。
+  - その議論内容を Notion に記録する。
+parent_branch: em-workflow/tests-yaml-ac7-unconfirmed-red/integration
+tier: minimal
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only: {"0": 0.74, "1": 0.26, "2": 0.0, "3": 0.0}
+    description_plus_code: {"0": 0.89, "1": 0.11, "2": 0.0, "3": 0.0}
+  at: "2026-12-04T14:11:30+09:00"
+  reductions: [REQUIREMENTS.md, IMPLEMENTATION.md, design step, SPEC.md (replaced by TASK.md), task split, VERIFICATION.md, task-level parallelism]
+
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: "Python / Markdown / YAML"
+      build_command: ""
+      test_command: "python3 -m unittest discover -s tests"
+      format_command: ""
+      e2e_test_command: ""
+
+workflow:
+  - id: create-spec
+    artifacts: [TASK.md]
+    status: completed
+    completed_at_commit: a50b57a5ac7f012deb7eca19fc0c0be89600e0cd
+  - id: design
+    artifacts: [DESIGN.md, design/]
+    status: skipped
+    skipped_reason: "minimal tier subtracts the design step; also the change is a test-record YAML data fix with no UI and zero design-system candidates (gate create-spec.design-step = skip)"
+  - id: create-plan
+    artifacts: [TASK.md]
+    status: pending
+  - id: implement
+    status: pending
+  - id: review
+    status: pending
+  - id: verify
+    status: pending
+  - id: retrospect
+    status: pending
+
+tasks: {}
+
+review:
+  status: pending
+  rounds_completed: 0
+  perspectives: []
+  residual_critical_high: 0
+  needs_rework: false
+
+requirements: {}
+
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
