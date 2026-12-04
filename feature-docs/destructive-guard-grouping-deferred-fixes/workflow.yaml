@@ -152,9 +152,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: failed
+    status: in_progress
     branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0001
-    notes: null
+    notes: "batch auto-retry consumed (implement.failed-task)"
   task0002:
     title: Fused parenthesis and redirect tokens
     plan: tasks/task0002.md
@@ -242,9 +242,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: failed
+    status: in_progress
     branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0004
-    notes: null
+    notes: "batch auto-retry consumed (implement.failed-task)"
   task0005:
     title: tar mode and write targets
     plan: tasks/task0005.md
