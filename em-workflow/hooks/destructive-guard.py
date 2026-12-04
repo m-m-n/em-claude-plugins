@@ -6894,12 +6894,19 @@ def _shape_parallel(source_toks, canonical_word_count, lead):
 _FALLBACK_OPENERS = "({"
 _FALLBACK_CLOSERS = ")}"
 
+# The words that open a construct a trailing `fi` / `done` closes (FR11 of
+# destructive-guard-grouping-deferred-fixes). `for` and `select` are named
+# here as the FR gives them, but RESERVED_SKIP_WORDS has neither, so the front
+# loop of _shape_fallback() strips neither: today `if`, `while` and `until`
+# are the words that can set the flag.
+_FALLBACK_COMPOUND_OPENERS = frozenset({"if", "for", "while", "until", "select"})
+
 
 def _shape_fallback(words):
-    """Strip grouping/reserved-word syntax at the front, and a fused
-    closer at the tail, from a parse-failure fallback segment's plain-text
-    WORDS (task0004 postcondition 7: "grouping and compound syntax at
-    command position is still removed before the command word is
+    """Strip wrapper, grouping and reserved-word syntax at the front, and a
+    fused closer at the tail, from a parse-failure fallback segment's
+    plain-text WORDS (task0004 postcondition 7: "grouping and compound syntax
+    at command position is still removed before the command word is
     located... That syntax includes an opener fused to the first word
     (`(rm`) and a closer fused to the last argument (`/home/user/x)`)").
 
@@ -6917,17 +6924,37 @@ def _shape_fallback(words):
     attempted here — this fallback path is rare (an unbalanced quote,
     usually) and untracked case constructs on it are out of scope; see
     lex_segments()'s own docstring for why the fallback exists at all.
-    WRAPPERS/VAR=value are left alone: head()'s own existing skip
-    (_skip_to_command_word(), unchanged by this task) still applies to
-    whatever this returns, exactly as it already does for every fallback
-    statement.
+
+    Front stripping repeats two steps until neither removes anything
+    (destructive-guard-grouping-deferred-fixes FR12): (1) leading
+    VAR=value assignments and WRAPPERS, with their value-taking options, as
+    _skip_assignments_and_wrappers() reads them -- the same skipper the
+    lexed path interleaves in _shape_leading(), unchanged here -- and (2) the
+    leading reserved words, case words and group openers. So `time ( rm -rf
+    x )` and `! time { rm -rf x; }` reach the same command word as the same
+    statement written alone, where one pass of step 2 alone would have left
+    the opener behind the wrapper as the "command".
+
+    A trailing `fi` / `done` is stripped only when step 2 stripped one of
+    _FALLBACK_COMPOUND_OPENERS at the front of this same statement (FR11);
+    otherwise it is an argument (`rm -rf done`) and stays. The trailing
+    group closers keep their handling: a closer is stripped wherever it
+    ends the statement.
     """
     words = list(words)
+    # The reserved and case words step 2 stripped at the front.
+    front_stripped = set()
     changed = True
     while words and changed:
         changed = False
+        skipped = _skip_assignments_and_wrappers(words)
+        if skipped:
+            del words[:skipped]
+            changed = True
+            continue
         w = words[0]
         if w in RESERVED_SKIP_WORDS or w in ("case", "esac"):
+            front_stripped.add(w)
             words.pop(0)
             changed = True
             continue
@@ -6939,11 +6966,12 @@ def _shape_fallback(words):
                 words.pop(0)
             changed = True
             continue
+    closes_compound = bool(front_stripped & _FALLBACK_COMPOUND_OPENERS)
     changed = True
     while words and changed:
         changed = False
         w = words[-1]
-        if w in ("fi", "done"):
+        if w in ("fi", "done") and closes_compound:
             words.pop()
             changed = True
             continue
