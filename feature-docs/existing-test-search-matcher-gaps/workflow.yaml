@@ -184,8 +184,8 @@ tasks:
     requirements:
     - FR1
     - NFR1
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/existing-test-search-matcher-gaps/task0002
     notes: null
 review:
   status: completed
