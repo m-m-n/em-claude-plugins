@@ -1,0 +1,43 @@
+schema_version: 1
+feature: existing-test-search-matcher-gaps
+phase: rework
+status: completed
+generation: 1
+base_revision: 50add51e4cb99b5a19c1fbf1d5be7918f3c271d7
+last_input_digest: sha256:b956f135ee78226f15e4d50b9e8dad55cd69a8103b53184bef39a1270a001614
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: completed
+  input_digest: sha256:b956f135ee78226f15e4d50b9e8dad55cd69a8103b53184bef39a1270a001614
+  output_digest: sha256:7a1272fd51a7de254c39b90abf3637d9e0c6d3261b0c351c1a44e767fb22a8aa
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/existing-test-search-matcher-gaps/IMPLEMENTATION.md: sha256:026ea239a31c09413bd5707cb2d59200edc7439dd5889c0a27ac9df913c8d04e
+    feature-docs/existing-test-search-matcher-gaps/SPEC.md: sha256:2413db23953dc033ed56489cdd18c317b0f85e8ee0e0acdc68aa70f087d0f87b
+    feature-docs/existing-test-search-matcher-gaps/VERIFICATION.md: sha256:ae869b143e7c3a1135fe987850bf3465dfc8f6c2d74fcc65a263b822944056b1
+    feature-docs/existing-test-search-matcher-gaps/tasks/task0001.md: sha256:facebea6f7020d19a31d6d23fa88bb63df15c7d52525560fa8ca1d9db71225b0
+    feature-docs/existing-test-search-matcher-gaps/workflow.yaml: sha256:a0179b4250a362e900bb3f940241e38e27214783c687a6979276513eef8a26c0
+  self_write_set:
+  - feature-docs/existing-test-search-matcher-gaps/tasks/task0002.md
+artifacts:
+- path: feature-docs/existing-test-search-matcher-gaps/tasks/task0002.md
+  sha256: sha256:5b5b9be69068bbb60a95219ddda13226a78040659074819ed67ad9d5fcbfde6b
+  produced_by: rework-run-0001
+patches:
+- patch_id: rework-verify-r2-p0001
+  status: applied
+  base_input_digest: sha256:b956f135ee78226f15e4d50b9e8dad55cd69a8103b53184bef39a1270a001614
+  base_workflow_blob: 6367941ffd884310b87fa5445d421558a8b47661
+origin_kind: verify
+origin_ids:
+- TS-9
+- SC-7
+last_error: null

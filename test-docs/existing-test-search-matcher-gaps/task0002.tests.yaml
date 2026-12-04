@@ -1,0 +1,72 @@
+task_id: task0002
+baseline_failures:
+  - tests.test_existing_test_search_discipline.TestUnitSplit.test_real_found_unit_holds_lead_and_all_three_bullets
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_real_found_unit_holds_lead_and_all_three_bullets
+    red_confirmed: true
+    red_reason: >-
+      Before any change the existing test failed against the merged SKILL.md
+      section with "AssertionError: 'write `red_reason` in this shape' not
+      found in 'if the search finds an existing test that genuinely
+      reads/exercises the changed file: ...'". After the test was rewritten
+      to the found-unit check, a run that still carried the pre-change
+      expectation (the old identifying words, no `red_confirmed: true`
+      bullet) failed with "Lists differ: ['red_confirmed: false and the
+      three-part red_reason shape'] != []".
+  AC-2:
+    tests:
+      - tests.test_existing_test_search_discipline.TestFoundUnitBulletsOnRealSection.test_check_passes_when_letter_case_and_line_breaks_change
+    red_confirmed: true
+    red_reason: >-
+      Run with the pre-change expectation still in place, on the recased
+      and rewrapped real section, it failed with "Lists differ:
+      ['red_confirmed: false and the three-part red_reason shape'] != []".
+      After the identifying words were updated to the merged wording it
+      passes, so the check does not depend on letter case, line-break
+      position or a whole-sentence match.
+  AC-3:
+    tests:
+      - tests.test_existing_test_search_discipline.TestFoundUnitBulletsOnRealSection.test_removing_the_red_confirmed_true_bullet_is_reported_missing
+      - tests.test_existing_test_search_discipline.TestFoundUnitBulletsOnRealSection.test_removing_any_one_bullet_reports_exactly_that_bullet_missing
+      - tests.test_existing_test_search_discipline.TestFoundUnitBulletsOnRealSection.test_removing_the_lead_sentence_is_reported_missing
+    red_confirmed: true
+    red_reason: >-
+      Run with the pre-change expectation still in place, the true-bullet
+      test failed with "Lists differ: ['red_confirmed: false and the
+      three-part red_reason shape'] != ['red_confirmed: true and the
+      observed-failure red_reason']": the check did not know the bullet, so
+      its removal was not reported. The per-bullet and lead-sentence tests
+      failed the same way. Three supporting tests in the same class
+      (words spread over two bullets, removal target absent, text without a
+      found unit) were already green in that run, so they are not listed
+      here; an in-memory mutation (judging a bullet over the whole list
+      instead of its own block) made the spread-words test fail.
+  AC-4:
+    tests:
+      - tests.test_existing_test_search_discipline.TestExistingTestNamesKept.test_existing_classes_and_methods_are_still_defined
+      - tests.test_assumptions_reversible_criterion.TestStandardLibraryOnlyImports.test_every_test_module_imports_only_stdlib
+    red_confirmed: false
+    red_reason: >-
+      Searched tests/ by repository-relative path and by file name before
+      writing this entry. No test names the module, but
+      tests/test_assumptions_reversible_criterion.py scans every
+      tests/*.py (this module included) for non-standard-library imports: a
+      dedicated new module is out of scope, but the existing
+      TestStandardLibraryOnlyImports detects a non-standard-library import
+      in this module, and TestExistingTestNamesKept detects a removed or
+      renamed class or method it lists; no red state occurred for this
+      change. The TestUnitSplit method name is kept, as the AC-1 test ID
+      resolves.
+  AC-5:
+    tests:
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_real_found_unit_holds_lead_and_all_three_bullets
+    red_confirmed: true
+    red_reason: >-
+      The full suite (python3 -m unittest discover -s tests) run before any
+      change ran 18694 tests with 1 failure, the test listed here, failing
+      with "AssertionError: 'write `red_reason` in this shape' not found".
+      After the change, with this record in place, the full suite ends OK
+      with 1 skipped and no failure (seven new tests in the module).

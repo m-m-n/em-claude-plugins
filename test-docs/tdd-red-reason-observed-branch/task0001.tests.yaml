@@ -1,0 +1,97 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_real_skill_section_passes
+      - tests.test_existing_test_search_discipline.TestMatcherM1TriggerAndMandatorySearch.test_real_skill_section_passes
+      - tests.test_existing_test_search_discipline.TestMatcherM2SearchKeys.test_real_skill_section_passes
+      - tests.test_existing_test_search_discipline.TestMatcherM3FoundCase.test_real_skill_section_passes
+      - tests.test_existing_test_search_discipline.TestMatcherM4SyntheticFixtureExclusion.test_real_skill_section_passes
+    red_confirmed: true
+    red_reason: >-
+      Ran
+      TestMatcherM6BranchedRedReason.test_real_skill_section_passes against
+      the unedited SKILL.md section: it failed with "AssertionError: False
+      is not true : a (not-observed shape): False; b (observed-failure
+      rule): False", because no single block bound red_confirmed: false to
+      the three-part shape. It went green after the found-case list was
+      rewritten. The M1 to M4 real-file tests were green before and after
+      and guard that the identifier words they read are kept. That the
+      red_confirmed decision item text and the surrounding paragraphs are
+      unchanged is read off git diff against base_commit (no test reads a
+      diff).
+  AC-2:
+    tests:
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_real_skill_section_passes
+    red_confirmed: true
+    red_reason: >-
+      Same run as AC-1: against the unedited section, half (b) was reported
+      False in "a (not-observed shape): False; b (observed-failure rule):
+      False", because no block bound red_confirmed: true and red_reason to
+      the observed-failure wording. Green after the observed item was added.
+  AC-3:
+    tests:
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_real_skill_section_passes
+      - tests.test_existing_test_search_discipline.TestBlockSplitter.test_non_list_paragraph_is_one_block
+      - tests.test_existing_test_search_discipline.TestBlockSplitter.test_list_item_with_continuation_lines_is_one_block
+      - tests.test_existing_test_search_discipline.TestBlockSplitter.test_nested_list_item_is_a_block_of_its_own
+      - tests.test_existing_test_search_discipline.TestBlockSplitter.test_whole_list_is_never_a_single_block
+      - tests.test_existing_test_search_discipline.TestBlockSplitter.test_list_directly_after_a_paragraph_line_starts_a_new_block
+    red_confirmed: true
+    red_reason: >-
+      The real-file test
+      TestMatcherM6BranchedRedReason.test_real_skill_section_passes was run
+      against the unedited SKILL.md section and failed with
+      "AssertionError: False is not true : a (not-observed shape): False; b
+      (observed-failure rule): False" (the only failing test of the module;
+      the other 34 were green). The five TestBlockSplitter tests were
+      observed to error with "NameError: name 'split_into_blocks' is not
+      defined" against a copy of the module with the M6 block removed.
+  AC-4:
+    tests:
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_branched_full_fake_passes_both_halves_and_whole
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_unconditional_fake_fails_both_halves_and_whole
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_not_observed_only_fake_passes_a_fails_b_fails_whole
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_observed_only_fake_fails_a_passes_b_fails_whole
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_negative_fakes_contain_the_decoys
+      - tests.test_existing_test_search_discipline.TestMatcherM6BranchedRedReason.test_decoy_check_rejects_a_sample_without_decoys
+    red_confirmed: true
+    red_reason: >-
+      Against a copy of the module with the M6 block removed, the fake tests
+      errored with "NameError: name 'matches_m6a_not_observed_shape' is not
+      defined". Against a copy whose split_into_blocks returned the whole
+      text as one block, the unconditional, not-observed-only and
+      observed-only fake tests and the three decoy-presence subtests failed
+      (for example "AssertionError: True is not false" on the unconditional
+      fake), showing the fakes reject a section-wide check.
+  AC-5:
+    tests:
+      - tests.test_existing_test_search_discipline
+      - tests.test_assumptions_reversible_criterion.TestStandardLibraryOnlyImports.test_every_test_module_imports_only_stdlib
+    red_confirmed: false
+    red_reason: >-
+      Searched tests/ by repository-relative path and by basename
+      (test_existing_test_search_discipline.py): the module itself is the
+      only test that reads the changed SKILL.md section, and
+      tests/test_assumptions_reversible_criterion.py already scans every
+      test module for stdlib-only imports. A dedicated new module is out of
+      scope, but the existing
+      TestStandardLibraryOnlyImports.test_every_test_module_imports_only_stdlib
+      detects a non-stdlib import in the module; no red state occurred for
+      this change. That the pre-existing code of the module is
+      byte-identical (diff against base_commit shows 352 insertions and 0
+      deletions in the module) is a diff property no test reads. The module
+      and the full discover run passed after the change.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      Searched tests/ by path and basename for tests referencing
+      plugin.json, marketplace.json and implementer.md: they check version
+      consistency and document contracts of those files, none inspects what
+      a task's diff touches, and this task changed none of the three. The
+      criterion is a property of the diff against base_commit, checked with
+      git diff --name-only (only SKILL.md and the test module, plus this
+      record); there is no executable check that can be made to fail first.

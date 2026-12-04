@@ -1,0 +1,64 @@
+schema_version: 2
+feature: existing-test-search-matcher-gaps
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.09
+    confidence: 0.91
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.91
+      '2': 0.09
+      '3': 0.0
+  observed_at: '2026-12-04T09:39:43+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.2
+    confidence: 0.8
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.8
+      '2': 0.2
+      '3': 0.0
+  observed_at: '2026-12-04T09:41:30+09:00'
+pre_survey_estimate:
+  files_expected:
+  - tests/test_existing_test_search_discipline.py
+  changed_lines_approx: 80
+  new_functions_needed: 5
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: true
+  spillover_modules: []
+  work_still_required: true
+  work_still_required_evidence: 'HEAD の em-workflow/skills/tdd-testing/SKILL.md:80、83–86、109–110
+    にある発動条件の `tests: []`、ビルド・lint の規則、見つからない場合の段落をそれぞれメモリ上で削除したところ、いずれも M1〜M4 はすべて
+    True を返し、既存の22テストはすべて通った。tests/test_existing_test_search_discipline.py:10–17 では
+    E8・E9 も網羅すると記載しているが、同ファイル:95–141 では M1 がセクション全体を照合し、E8・E9 の専用検査がない。'
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 8
+  body_change_kind: new_logic
+  change_containment: single_module
+  caller_and_dependency_count: 5
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-04T09:41:44+09:00'

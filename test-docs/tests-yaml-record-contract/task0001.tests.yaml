@@ -78,19 +78,16 @@ acceptance_tests:
       confirms the module imports only `ast`, `re`, `sys`, `unittest`, `pathlib` (all stdlib).
   AC-7:
     tests: []
-    red_confirmed: true
+    red_confirmed: false
     red_reason: >
-      No automated test (Out of Scope: a version-equality test between the two manifests is
-      explicitly excluded from this task). Manually verified: before the bump, `python3 -c "import
-      json; print(json.load(open('em-workflow/.claude-plugin/plugin.json'))['version'])"` and the
-      equivalent read of the em-workflow entry in `.claude-plugin/marketplace.json` (found via
-      `grep -n '"version": "0.2.8"' .claude-plugin/marketplace.json`, a single match at the
-      em-workflow entry) both read "0.2.8" -- equal to the task-base baseline, so a "strictly past
-      baseline" check would fail. After editing both files to "0.2.9" and re-running
-      `python3 -c "import json; json.load(open(...))"` on both, both files parse as valid JSON and
-      both read "0.2.9": equal to each other, and exactly one patch increment above the 0.2.8
-      baseline. No other plugin's version field was touched in either manifest (single-match grep
-      before editing confirmed only the em-workflow entry read 0.2.8).
+      No executable check of this criterion was run before the bump, so no red was observed (Out
+      of Scope: a version-equality test between the two manifests is explicitly excluded from
+      this task, so no automated test exists either). Reading the pre-bump version value (0.2.8)
+      from `em-workflow/.claude-plugin/plugin.json` and from the em-workflow entry of
+      `.claude-plugin/marketplace.json` is not an observation of a failure: no comparison command
+      was executed against the pre-bump manifests, so nothing was seen to fail. Recorded for
+      reference only, and not as a red: after the bump, a manual check at the time confirmed that
+      both manifests parse as valid JSON and both read "0.2.9".
   AC-8:
     tests: []
     red_confirmed: false
@@ -106,6 +103,7 @@ acceptance_tests:
       not touching any other path. The third item (no suite regression) is verified by the
       discover run recorded in `final_failures` above, not by an AC-8-specific red/green pair.
 notes: >
-  AC-7 and AC-8 have no automated test per this task's own R1 rule (no executable check that can
-  be made to fail, for AC-8; a deliberately non-permanent manual check for AC-7, per Out of
-  Scope). AC-8 is carried into the report's `unconfirmed_reds` as `red_confirmed: false`.
+  AC-7 and AC-8 have no automated test per this task's own R1 rule: AC-7 has no executable check
+  whose failure was observed before the bump, and AC-8 has no executable check that can be made
+  to fail. Both are carried into the report's `unconfirmed_reds` (AC-7 and AC-8) as
+  `tests: []` with `red_confirmed: false`.
