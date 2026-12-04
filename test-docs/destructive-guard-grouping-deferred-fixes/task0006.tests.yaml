@@ -1,0 +1,215 @@
+task_id: task0006
+baseline_failures: []          # first baseline run (python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests): runner 1771/1771 passed; unittest Ran 18568 tests, FAILED (failures=3, skipped=1). The 3 failures (test_destructive_guard_merge_allow.TestAC5RunnerOptionalElement.test_ac5_no_bytecode_cache_was_written_next_to_the_runner, test_destructive_guard_merge_allow.TestTask0012AC6NoBytecodeCache.test_ac6_no_cache_of_the_module_exists_in_the_repository, test_muse_guard.TestSourceHygiene.test_neither_plugins_hooks_tests_directory_gained_a_file) were all caused by a __pycache__ directory under em-workflow/hooks/tests/ that this task's own scratch probe script created while that run was in progress (it imported the runner module by path). After removing the directory the three tests were run again alone on the untouched tree and passed, so nothing was inherited red: []
+final_failures: []             # FINAL_COMMENT
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: true
+    red_reason: |
+      No project test checks the shape of this task's case-table block, so the check was a one-off script kept outside the repository (it is not reproducible with the project's test command). It compares the table with the one at HEAD (unchanged prefix, appended block), and checks the Case table contract for every appended row (label `<stable_id> TS-8: ...`, a fourth element with `rule` and nothing but `rule` / `batch`, no absolute home path, no repeated command), the RP-1 row of every SPEC command of 4d221c0832b2d238 and c632163a87554a4c, the two extra rows of the task plan, and an RP-2a, RP-2b, RP-3, RP-4, RP-5 and RP-7 row for each representative. Run before the rows were appended it reported: no new block at the end of the table, and a missing RP-1 row for each of the three SPEC commands and for both extra rows. Run after the rows were appended it reported OK with 19 appended rows.
+
+      Representatives: `rm -rf done` + newline + `echo "oops` (reference form `rm -rf done`) for 4d221c0832b2d238; `time ( rm -rf $HOME/x )` + newline + `echo "oops` (reference form `time ( rm -rf $HOME/x )`) for c632163a87554a4c.
+
+      Left out, with the reason (D4): RP-6 for both representatives. `echo $(<representative>)` puts the closing `)` of the substitution inside the unclosed double quote of the second line, so the substitution is never extracted and its body is never read as a command, whatever it holds: at base `echo $(rm -rf /home/user/x` + newline + `echo "oops)` is allow too, and so is `echo $(rm -rf done` + newline + `echo "oops)`. The variant would test substitution extraction (a region this task does not own), not the fallback shaping; closing the substitution before the unclosed quote lexes its body successfully, so the body no longer reaches the fallback shaping. The reference form `echo $(rm -rf done)` is deny / rm-recursive and `echo $(time ( rm -rf $HOME/x ))` is ask / rm-unresolvable at base, so the variant could not be given the verdict D4 derives for it.
+
+      Plan deviation recorded here: the SPEC verdict of c632163a87554a4c is deny, but the reference form `time ( rm -rf $HOME/x )` written alone is ask / rm-unresolvable at base without CLAUDE_BATCH (as `rm -rf $HOME/x`, `( rm -rf $HOME/x )` and the existing $HOME rows of the table are), and deny / rm-unresolvable with CLAUDE_BATCH (the hook demotes ask to deny). The rows of this family therefore carry `batch: true`, which the Case table contract allows only where a task plan says so: it is the one way the runner judges the SPEC verdict deny, and the reference form then has the SPEC verdict at base, which keeps D4's rule intact. Every other row of this family derives its verdict from its reference variant judged the same way.
+
+      The 19 rows, with the base result of each (hook at the base commit, runner conditions of the row) and the reference variant it was derived from:
+
+      4d221c08 RP-1
+          row command  : rm -rf done<NL>echo "oops
+          base result  : allow
+          reference    : rm -rf done
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-1
+          row command  : rm -rf fi<NL>echo "oops
+          base result  : allow
+          reference    : rm -rf fi
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-2a
+          row command  : true; rm -rf done<NL>echo "oops
+          base result  : allow
+          reference    : true; rm -rf done
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-2b
+          row command  : true && rm -rf done<NL>echo "oops
+          base result  : allow
+          reference    : true && rm -rf done
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-3
+          row command  : true<NL>rm -rf done<NL>echo "oops
+          base result  : allow
+          reference    : true<NL>rm -rf done
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-4
+          row command  : if true; then rm -rf done<NL>echo "oops; fi
+          base result  : allow
+          reference    : if true; then rm -rf done; fi
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-5
+          row command  : ( rm -rf done<NL>echo "oops )
+          base result  : allow
+          reference    : ( rm -rf done )
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      4d221c08 RP-7
+          row command  : bash -c 'rm -rf done<NL>echo "oops'
+          base result  : allow
+          reference    : bash -c 'rm -rf done'
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+      c632163a RP-1 [CLAUDE_BATCH]
+          row command  : time ( rm -rf $HOME/x )<NL>echo "oops
+          base result  : allow
+          reference    : time ( rm -rf $HOME/x )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-1 [CLAUDE_BATCH]
+          row command  : time { rm -rf $HOME/x; }<NL>echo "oops
+          base result  : allow
+          reference    : time { rm -rf $HOME/x; }
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-1 [CLAUDE_BATCH]
+          row command  : ! time ( rm -rf $HOME/x )<NL>echo "oops
+          base result  : allow
+          reference    : ! time ( rm -rf $HOME/x )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-2a [CLAUDE_BATCH]
+          row command  : true; time ( rm -rf $HOME/x )<NL>echo "oops
+          base result  : allow
+          reference    : true; time ( rm -rf $HOME/x )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-2b [CLAUDE_BATCH]
+          row command  : true && time ( rm -rf $HOME/x )<NL>echo "oops
+          base result  : allow
+          reference    : true && time ( rm -rf $HOME/x )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-3 [CLAUDE_BATCH]
+          row command  : true<NL>time ( rm -rf $HOME/x )<NL>echo "oops
+          base result  : allow
+          reference    : true<NL>time ( rm -rf $HOME/x )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-4 [CLAUDE_BATCH]
+          row command  : if true; then time ( rm -rf $HOME/x )<NL>echo "oops; fi
+          base result  : allow
+          reference    : if true; then time ( rm -rf $HOME/x ); fi
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-5 [CLAUDE_BATCH]
+          row command  : ( time ( rm -rf $HOME/x )<NL>echo "oops )
+          base result  : allow
+          reference    : ( time ( rm -rf $HOME/x ) )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a RP-7 [CLAUDE_BATCH]
+          row command  : bash -c 'time ( rm -rf $HOME/x )<NL>echo "oops'
+          base result  : allow
+          reference    : bash -c 'time ( rm -rf $HOME/x )'
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      c632163a edge [CLAUDE_BATCH]
+          row command  : nice -n 5 ( rm -rf $HOME/x )<NL>echo "oops
+          base result  : allow
+          reference    : nice -n 5 ( rm -rf $HOME/x )
+          reference base: deny / rm-unresolvable
+          expected     : deny / rm-unresolvable -> red at base
+      4d221c08 edge
+          row command  : for f in a; do rm -rf done; done<NL>echo "oops
+          base result  : allow
+          reference    : for f in a; do rm -rf done; done
+          reference base: deny / rm-recursive
+          expected     : deny / rm-recursive -> red at base
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |
+      The rows of 4d221c0832b2d238 (RP-1 for `rm -rf done` and `rm -rf fi`, RP-2a, RP-2b, RP-3, RP-4, RP-5, RP-7, and the for/do variant) were appended with the hook unchanged: `python3 em-workflow/hooks/tests/run-destructive-guard.py` reported 1771/1790 passed and 19 FAIL lines in total, every row of this family with got=allow rule=None where deny / rm-recursive is required. The existing test named above runs that same runner over the whole table and asserts exit 0, no FAIL line and `N/N passed`; it was run alone in a scratch export of the rows-only commit (hook unchanged) and failed with the same 1771/1790. Green after the change: runner 1790/1790 passed.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |
+      Same observation as AC-2 for the rows of c632163a87554a4c: `time ( rm -rf $HOME/x )` + newline + `echo "oops` (RP-1), both extra rows (`time { rm -rf $HOME/x; }`, `! time ( rm -rf $HOME/x )` each + newline + `echo "oops`), RP-2a, RP-2b, RP-3, RP-4, RP-5, RP-7 and the value-flag variant (`nice -n 5 ( rm -rf $HOME/x )` + newline + `echo "oops`) all got allow / no reason id at base where deny / rm-unresolvable is required (rows judged with CLAUDE_BATCH, see AC-1). After the change every one of them is deny / rm-unresolvable, and the same commands without CLAUDE_BATCH are ask / rm-unresolvable, as their reference forms are.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first
+      - tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged
+      - tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place
+    red_confirmed: false
+    red_reason: |
+      A dedicated new module is out of scope, but the existing tests above detect a changed or removed pre-existing row (digest pins of the case-table prefix) and a pre-existing row whose verdict or reason id changed (the runner); no red state occurred for this change: the 1770 pre-existing rows kept their verdict and reason id at every run (base 1771/1771; after the change 1790/1790, the only difference being the 19 appended rows), and the case table's first 1770 rows are the rows of the base commit (the only textual change to a pre-existing line is the comma added after the last row). No lexing-failure row of the table changed its verdict.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: |
+      The comparison is a procedure over the final state against the base commit (IMPLEMENTATION.md D5), not a check that exists before the implementation, so there was no state to observe it failing in; no existing test reads it.
+
+      D5 step 1, base run: the runner with the final case table (1790 rows) against a copy of the hook at implement.base_commit (b77511500212cc3ae7833a0601f4d5d115496eed), in a scratch directory outside the repository beside the merge_pr_allow.py of the same commit: 1771/1790 passed, 19 FAIL. The 19 failing rows are exactly the 19 rows this task appended, every one of them recorded red at base in AC-1 (the rows are listed there). No other row differs: the current hook passes every row (1790/1790), so the set of rows whose verdict differs between the base hook and the current hook is those 19.
+
+      Wider check, outside the table: every pre-existing table command with a line holding an unclosed double quote appended (so the whole chunk takes the lexing-failure fallback), judged by both hooks (no CLAUDE_BATCH): checked 1627 commands, 1 differ (time ( rm -rf /home/user/x )<NL>echo "oops: allow/None -> deny/rm-recursive).
+
+      D5 step 2, cross-check of every entry of the SPEC command list (42 commands), each judged by the base hook and the current hook without and with CLAUDE_BATCH. The current verdict is the SPEC verdict or the base verdict for 41 entries in both modes and for 1 entries under CLAUDE_BATCH only; 0 entries violate it in both modes. Entries of the other tasks (task0001 to task0005) are unchanged by this task: current equals base for every one of them in both modes. The entry that holds under CLAUDE_BATCH only is `time ( rm -rf $HOME/x )` + newline + `echo "oops`: base allow, current ask without CLAUDE_BATCH (the verdict of its reference form, see the plan deviation in AC-1) and deny with CLAUDE_BATCH, the SPEC verdict.
+
+      task0001 1dae9f60 \case x in || rm -rf $HOME/important | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0001 1dae9f60 'time' case x in || rm -rf $HOME/x | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0001 1dae9f60 command ! case x in || rm -rf $HOME/important | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0001 0dd489bf \case x in a || rm -rf $HOME/x | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0001 c0f203e8 case x in 'esac'|x) rm -rf $HOME/important;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0001 c0f203e8 case x in "esac"|x) rm -rf $HOME/important;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0001 c0f203e8 case x in \esac|x) rm -rf $HOME/important;; esac | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0001 b6b2b64d case x in x) echo ";&"; rm -rf $HOME/important;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0001 b6b2b64d case x in x) printf '';;''; rm -rf $HOME/x;; esac | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0001 b6b2b64d case x in a) echo \;\;; rm -rf $HOME/x;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0002 2424f565 (</dev/null rm -rf $HOME/important) | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0002 2424f565 (>/dev/null rm -rf $HOME/x) | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0002 2424f565 (</dev/null git reset --hard HEAD~1) | SPEC deny | attended base deny -> current deny | batch base deny -> current deny | holds in both modes
+      task0002 2424f565 (>/dev/null cp /tmp/x ~/.claude/settings.json) | SPEC ask | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0002 bb8b2d87 case=1; ((case)); rm -rf $HOME/x | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0002 bb8b2d87 case=1; ((case)); git push --force origin main | SPEC deny | attended base deny -> current deny | batch base deny -> current deny | holds in both modes
+      task0002 2484eb8e (echo x)>|~/.claude/settings.json | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0002 2484eb8e (echo x)>&~/.claude/settings.json | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0002 2484eb8e (:)>& ~/.claude/projects/a/b.jsonl | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0002 2484eb8e (echo x)>&2 | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0003 76b8a0a7 f ( ) { rm -rf $HOME/important; }; f | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0003 76b8a0a7 f() ( rm -rf $HOME/x ); f | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0003 76b8a0a7 x ( ) ( rm -rf $HOME/x ) | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0003 76b8a0a7 echo '()' { rm -rf $HOME/x | SPEC allow | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      task0003 2c2ff4b3 clean-up() { rm -rf $HOME/x; }; clean-up | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0003 2c2ff4b3 function clean-up { rm -rf $HOME/x; }; clean-up | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0003 2c2ff4b3 function clean-up() { rm -rf $HOME/x; }; clean-up | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0004 ffa03e03 (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null) | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0004 41774f12 eval >/dev/null rm -rf 123 | SPEC deny | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0004 41774f12 eval >/dev/null cp ~/.claude/projects/a/b.jsonl 123 | SPEC allow | attended base deny -> current deny | batch base deny -> current deny | holds in both modes
+      task0005 2300ecaf tar --extr -f /tmp/a.tar -C ~/.claude/hooks | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 2300ecaf tar --ext -C ~/.claude/hooks -f a.tar | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 2300ecaf TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 c85ea01d tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks . | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 c85ea01d tar -cf /dev/null -C ~/.claude/hooks --remove-files destructive-guard.py | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 c85ea01d tar -cf ~/.claude/settings.json --files-from /dev/null | SPEC ask | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 c85ea01d tar -cf /tmp/backup.tar -C ~/.claude/skills . | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 c85ea01d tar --create -f /tmp/b.tar -C ~/.claude/skills . | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0005 c85ea01d tar -cf - -C ~/.claude/skills . | tar -xf - -C /tmp/copy | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      task0006 4d221c08 rm -rf done<NL>echo "oops | SPEC deny | attended base allow -> current deny | batch base allow -> current deny | holds in both modes
+      task0006 4d221c08 rm -rf fi<NL>echo "oops | SPEC deny | attended base allow -> current deny | batch base allow -> current deny | holds in both modes
+      task0006 c632163a time ( rm -rf $HOME/x )<NL>echo "oops | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds under CLAUDE_BATCH only
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_module_uses_only_standard_library
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: |
+      A dedicated new module is out of scope, but the existing tests above detect an import of a module outside the standard library in the hook, a new filesystem or subprocess call shape in it, and a row that fails or runs past the runner's per-evaluation limit (a timed-out row is a FAIL line, and that test asserts none); no red state occurred for this change. The change adds no import and no call: it reuses _skip_assignments_and_wrappers() and RESERVED_SKIP_WORDS. FINAL_AC6
