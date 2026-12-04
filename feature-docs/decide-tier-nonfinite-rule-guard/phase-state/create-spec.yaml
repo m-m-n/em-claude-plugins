@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 7869c50587310ffbce098953d2e492d9ccc5d83e
 last_input_digest: sha256:ceefdb8fd73d666adbff54cf7ed6baec4cb27268e01a65e7702567707ac6a858
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -50,9 +50,18 @@ worker_runs:
   status: completed
   input_digest: sha256:16960c44a07bad573676f23e9d585c65740cfe60fd12db1ec8b2bf7ba644a046
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:ceefdb8fd73d666adbff54cf7ed6baec4cb27268e01a65e7702567707ac6a858
-artifacts: []
+  self_write_set:
+  - feature-docs/decide-tier-nonfinite-rule-guard/REQUIREMENTS.md
+  - feature-docs/decide-tier-nonfinite-rule-guard/SPEC.md
+artifacts:
+- path: feature-docs/decide-tier-nonfinite-rule-guard/REQUIREMENTS.md
+  sha256: sha256:75e5a0c705f1b43b1a4beef5e0688450d492ec0679560bc60e2e6afea990df0a
+  produced_by: create-spec-run-0003
+- path: feature-docs/decide-tier-nonfinite-rule-guard/SPEC.md
+  sha256: sha256:cc53ed807af999f539685c91fca6adfffe158e1104ac5429be4536758fe937e5
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
