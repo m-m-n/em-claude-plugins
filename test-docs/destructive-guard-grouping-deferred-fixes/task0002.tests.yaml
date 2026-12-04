@@ -1,12 +1,12 @@
 task_id: task0002
-baseline_failures: []          # 4a, before any file was touched: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1771/1771 passed; python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1)
-final_failures: []             # re-executed after the implementation and after this record was written: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1815/1815 passed; python3 -m unittest discover -s tests -> Ran 18569 tests, OK (skipped=1)
+baseline_failures: []          # 4a, before any file was touched: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1771/1771 passed; python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1). Refreshed after the parent-side adoption (the parent merged in, this task's own block of rows not yet re-appended): runner 1801/1801 passed; unittest discover -> Ran 18570 tests, OK (skipped=1).
+final_failures: []             # re-executed after the re-implementation on the updated parent and after this record was written: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1845/1845 passed; python3 -m unittest discover -s tests -> Ran 18570 tests, OK (skipped=1)
 acceptance_tests:
   AC-1:
     tests: []
     red_confirmed: false
     red_reason: >
-      Table-content criterion: no check can fail at base for the presence of rows. The block of 44 rows is appended at the end of the case table (RP-1 rows for all ten SPEC commands of 2424f565d83939e8, bb8b2d875885e255 and 2484eb8e4f93e99d, the extra rows of the task plan, RP-2 to RP-7 rows for each of the three representatives, and edge variants), each ask or deny row carries `rule` equal to the reason ID the base hook gives its reference form, and no row carries `cwd`. Each row's base result is in `notes` (19 red, 25 green); the reds belong to AC-4. Searched tests/ by path and by basename (destructive-guard-cases.json, destructive-guard.py): the modules that read the table pin digests of the pre-existing rows or judge 3-element rows for lexer agreement, and none checks the content of this block; they are listed under AC-5 and AC-7.
+      Table-content criterion: no check can fail at base for the presence of rows. The block of 44 rows is appended at the end of the case table (RP-1 rows for all ten SPEC commands of 2424f565d83939e8, bb8b2d875885e255 and 2484eb8e4f93e99d, the extra rows of the task plan, RP-2 to RP-7 rows for each of the three representatives, and edge variants), each ask or deny row carries `rule` equal to the reason ID the base hook gives its reference form, and no row carries `cwd` or `batch`. The three `rm -rf $HOME/...` SPEC commands expect ask / rm-unresolvable (SPEC A2 sub-rule, IMPLEMENTATION.md D4 exception). Each row's base result is in `notes` (19 red, 25 green); the reds belong to AC-4. Searched tests/ by path and by basename (destructive-guard-cases.json, destructive-guard.py): the modules that read the table pin digests of the pre-existing rows or judge 3-element rows for lexer agreement, and none checks the content of this block; they are listed under AC-5 and AC-7.
   AC-2:
     tests: []
     red_confirmed: false
@@ -32,12 +32,12 @@ acceptance_tests:
       - tests.test_destructive_guard_args_json
     red_confirmed: false
     red_reason: >
-      Preservation criterion: a dedicated new module is out of scope, but these existing modules (found by searching tests/ by path and basename for destructive-guard-cases.json and destructive-guard.py) pin digests of the pre-existing rows and call the statement layout directly; they passed before and after the change, so no red state occurred. The new allow rows `(echo x)>&2` (N27) and `(echo x)>&-` (N30) were green at base too: they gave allow on the unchanged hook, because the target after `>&` was read as a separate statement, and they still give allow because the layout now pairs `>&` with `2` / `-`. The runner exits 0 on the final table (1815/1815).
+      Preservation criterion: a dedicated new module is out of scope, but these existing modules (found by searching tests/ by path and basename for destructive-guard-cases.json and destructive-guard.py) pin digests of the pre-existing rows and call the statement layout directly; they passed before and after the change, so no red state occurred. The new allow rows `(echo x)>&2` (N27) and `(echo x)>&-` (N30) were green at base too: they gave allow on the unchanged hook, because the target after `>&` was read as a separate statement, and they still give allow because the layout now pairs `>&` with `2` / `-`. The runner exits 0 on the final table (1845/1845 passed).
   AC-6:
     tests: []
     red_confirmed: false
     red_reason: >
-      Procedure criterion with no check that can fail by itself; it is done and recorded in `notes`. The final table run against the base copy fails exactly the 19 red rows (N24 to N26, N28, N29, N31 to N44), every one a row this task added and recorded red at base; every other row gives the same verdict on both hooks, and a full comparison of decision and reason text over all rows of the table found no other difference. The SPEC-wide cross-check over the 42 entries of the SPEC command list gives zero violations; three entries changed from the base verdict to their SPEC verdict (all 2484eb8e4f93e99d).
+      Procedure criterion with no check that can fail by itself; it is done and recorded in `notes`. The final table run against the base copy fails 44 rows: the 19 rows N24 to N26, N28, N29 and N31 to N44, every one a row this task added and recorded red at base, and 25 rows added by task0003 that reached this branch with the parent. A full comparison of decision and reason text over all rows of the table between the base copy and the current hook found the same 44 rows and no other difference. The SPEC-wide cross-check over the 42 entries of the SPEC command list gives zero violations; ten entries changed from the base verdict to their SPEC verdict (three of 2484eb8e4f93e99d from this task, seven of task0003).
   AC-7:
     tests:
       - tests.test_destructive_guard_lexer_agreement
@@ -48,34 +48,34 @@ acceptance_tests:
       - tests.test_destructive_guard_args_json
     red_confirmed: false
     red_reason: >
-      Preservation criterion: python3 -m unittest discover -s tests gave Ran 18568 tests, OK (skipped=1) at base and Ran 18569 tests, OK (skipped=1) after the change (see final_failures), so there is no new failure. The six modules pin the standard-library-only and no-subprocess wording, the pre-existing rows and the statement layout calls; they passed before and after, so no red state occurred. No row timed out in the runner (a timeout is a FAIL there), and the hook imports nothing new.
+      Preservation criterion: python3 -m unittest discover -s tests gave Ran 18568 tests, OK (skipped=1) at base and Ran 18570 tests, OK (skipped=1) after the change (see final_failures), so there is no new failure. The six modules pin the standard-library-only and no-subprocess wording, the pre-existing rows and the statement layout calls; they passed before and after, so no red state occurred. No row timed out in the runner (a timeout is a FAIL there), and the hook imports nothing new.
 notes: |
   Base results (D5): the 44 case-table rows this task appended, judged by the unchanged hook of the base commit (N01..N40 were run before the layout change was written; for N41..N44 see below). The rows are numbered N01.. in table order.
-  Reading of the SPEC verdict 'deny' for the three `rm -rf $HOME/...` commands: at the runner's default (CLAUDE_BATCH cleared) their reference forms give ask / rm-unresolvable at base, and the SPEC's deny is the verdict of the same commands under CLAUDE_BATCH (ask is demoted to deny). Their rows therefore carry batch: true and rule rm-unresolvable, and every RP-2..RP-7 row of those representatives is judged the same way (batch, reference-form verdict).
+  Expected verdict of the `rm -rf $HOME/...` commands: per the SPEC A2 sub-rule and the IMPLEMENTATION.md D4 exception, a recursive rm of an unresolved `$HOME/...` target is expected ask with rule rm-unresolvable and no batch key (the base verdict of its reference form with CLAUDE_BATCH unset). The rows for those commands, and every RP-2..RP-7 row built from them, expect that; no row of this task carries batch or cwd.
   Base run: python3 em-workflow/hooks/tests/run-destructive-guard.py <copy of the hook at the base commit> -> 19 red rows, all added by this task: N24, N25, N26, N28, N29, N31, N32, N33, N34, N35, N36, N37, N38, N39, N40, N41, N42, N43, N44.
-  N01 "(</dev/null rm -rf $HOME/important)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N02 "(>/dev/null rm -rf $HOME/x)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
+  N01 "(</dev/null rm -rf $HOME/important)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N02 "(>/dev/null rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: base gave the expected verdict
   N03 "(</dev/null git reset --hard HEAD~1)" | expect deny/git-reset-hard | green: base gave the expected verdict
   N04 "(>/dev/null cp /tmp/x ~/.claude/settings.json)" | expect ask/self-modification | green: base gave the expected verdict
-  N05 "(2>/dev/null rm -rf $HOME/x)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N06 "(>>/dev/null rm -rf $HOME/x)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N07 "(<<<x rm -rf $HOME/x)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N08 "true; (</dev/null rm -rf $HOME/important)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N09 "true && (</dev/null rm -rf $HOME/important)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N10 "true\n(</dev/null rm -rf $HOME/important)" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N11 "if true; then (</dev/null rm -rf $HOME/important); fi" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N12 "( (</dev/null rm -rf $HOME/important) )" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N13 "echo $( (</dev/null rm -rf $HOME/important) )" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N14 "bash -c '(</dev/null rm -rf $HOME/important)'" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N15 "case=1; ((case)); rm -rf $HOME/x" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
+  N05 "(2>/dev/null rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N06 "(>>/dev/null rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N07 "(<<<x rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N08 "true; (</dev/null rm -rf $HOME/important)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N09 "true && (</dev/null rm -rf $HOME/important)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N10 "true\n(</dev/null rm -rf $HOME/important)" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N11 "if true; then (</dev/null rm -rf $HOME/important); fi" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N12 "( (</dev/null rm -rf $HOME/important) )" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N13 "echo $( (</dev/null rm -rf $HOME/important) )" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N14 "bash -c '(</dev/null rm -rf $HOME/important)'" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N15 "case=1; ((case)); rm -rf $HOME/x" | expect ask/rm-unresolvable | green: base gave the expected verdict
   N16 "case=1; ((case)); git push --force origin main" | expect deny/git-force-push | green: base gave the expected verdict
-  N17 "true; case=1; ((case)); rm -rf $HOME/x" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N18 "true && case=1; ((case)); rm -rf $HOME/x" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N19 "true\ncase=1; ((case)); rm -rf $HOME/x" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N20 "if true; then case=1; ((case)); rm -rf $HOME/x; fi" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N21 "( case=1; ((case)); rm -rf $HOME/x )" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N22 "echo $( case=1; ((case)); rm -rf $HOME/x )" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
-  N23 "bash -c 'case=1; ((case)); rm -rf $HOME/x'" | expect deny/rm-unresolvable (batch) | green: base gave the expected verdict
+  N17 "true; case=1; ((case)); rm -rf $HOME/x" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N18 "true && case=1; ((case)); rm -rf $HOME/x" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N19 "true\ncase=1; ((case)); rm -rf $HOME/x" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N20 "if true; then case=1; ((case)); rm -rf $HOME/x; fi" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N21 "( case=1; ((case)); rm -rf $HOME/x )" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N22 "echo $( case=1; ((case)); rm -rf $HOME/x )" | expect ask/rm-unresolvable | green: base gave the expected verdict
+  N23 "bash -c 'case=1; ((case)); rm -rf $HOME/x'" | expect ask/rm-unresolvable | green: base gave the expected verdict
   N24 "(echo x)>|~/.claude/settings.json" | expect ask/self-modification | red: base got allow
   N25 "(echo x)>&~/.claude/settings.json" | expect ask/self-modification | red: base got allow
   N26 "(:)>& ~/.claude/projects/a/b.jsonl" | expect deny/transcript-write | red: base got allow
@@ -93,42 +93,42 @@ notes: |
   N38 "( (echo x)>|~/.claude/settings.json )" | expect ask/self-modification | red: base got allow
   N39 "echo $( (echo x)>|~/.claude/settings.json )" | expect ask/self-modification | red: base got allow
   N40 "bash -c '(echo x)>|~/.claude/settings.json'" | expect ask/self-modification | red: base got allow
-  N41 "(>|/tmp/o rm -rf $HOME/x)" | expect deny/rm-unresolvable (batch) | red: base got allow
+  N41 "(>|/tmp/o rm -rf $HOME/x)" | expect ask/rm-unresolvable | red: base got allow
   N42 "(>|~/.claude/settings.json echo x)" | expect ask/self-modification | red: base got allow
   N43 "(>&~/.claude/settings.json echo x)" | expect ask/self-modification | red: base got allow
   N44 "(>& ~/.claude/settings.json echo x)" | expect ask/self-modification | red: base got allow
   Left-out reading paths: none; RP-2 to RP-7 are built for each of the three representatives.
-  Representatives and reference forms (reference base verdict, under batch where a row carries batch): 2424f565d83939e8 `(</dev/null rm -rf $HOME/important)` vs `</dev/null rm -rf $HOME/important` = deny/rm-unresolvable (batch); bb8b2d875885e255 `case=1; ((case)); rm -rf $HOME/x` vs `rm -rf $HOME/x` = deny/rm-unresolvable (batch); 2484eb8e4f93e99d `(echo x)>|~/.claude/settings.json` vs `echo x >| ~/.claude/settings.json` = ask/self-modification. Each RP-2..RP-7 row expects the base verdict of the same wrapper built around the reference form.
-  Base-versus-current comparison (D5): the final table run against the base copy fails exactly the red rows listed above; each is a row this task added and recorded red at base. The current hook passes every row. Rows N41..N44 were appended after the layout change was written, because the adjacent-form comparison showed the change also reads an opener fused with `>|` / `>&`; their base results come from the base copy run, not from a run before the edit.
-  SPEC-wide cross-check (D5): every SPEC command list entry run through the base copy and the current hook, with CLAUDE_BATCH cleared and set. Current verdict is the SPEC verdict or the base verdict for every entry (a batch run shows ask as deny); 0 violations. Entries whose verdict changed from base: 3, all of them 2484eb8e4f93e99d entries moved to their SPEC verdict.
-  1dae9f6060349c0c "\\case x in || rm -rf $HOME/important" | spec deny | base allow/None | current allow/None | same
-  1dae9f6060349c0c "'time' case x in || rm -rf $HOME/x" | spec deny | base allow/None | current allow/None | same
-  1dae9f6060349c0c "command ! case x in || rm -rf $HOME/important" | spec deny | base allow/None | current allow/None | same
-  0dd489bfdec64271 "\\case x in a || rm -rf $HOME/x" | spec deny | base allow/None | current allow/None | same
-  c0f203e8f68badee "case x in 'esac'|x) rm -rf $HOME/important;; esac" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
-  c0f203e8f68badee "case x in \"esac\"|x) rm -rf $HOME/important;; esac" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
-  c0f203e8f68badee "case x in \\esac|x) rm -rf $HOME/important;; esac" | spec deny | base allow/None | current allow/None | same
-  b6b2b64d62e8983b "case x in x) echo \";&\"; rm -rf $HOME/important;; esac" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
-  b6b2b64d62e8983b "case x in x) printf '';;''; rm -rf $HOME/x;; esac" | spec deny | base allow/None | current allow/None | same
-  b6b2b64d62e8983b "case x in a) echo \\;\\;; rm -rf $HOME/x;; esac" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
-  2424f565d83939e8 "(</dev/null rm -rf $HOME/important)" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
-  2424f565d83939e8 "(>/dev/null rm -rf $HOME/x)" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  Representatives and reference forms (reference form's base verdict, CLAUDE_BATCH unset): 2424f565d83939e8 `(</dev/null rm -rf $HOME/important)` vs `</dev/null rm -rf $HOME/important` = ask/rm-unresolvable; bb8b2d875885e255 `case=1; ((case)); rm -rf $HOME/x` vs `rm -rf $HOME/x` = ask/rm-unresolvable; 2484eb8e4f93e99d `(echo x)>|~/.claude/settings.json` vs `echo x >| ~/.claude/settings.json` = ask/self-modification. Each RP-2..RP-7 row expects the base verdict of the same wrapper built around the reference form.
+  Base-versus-current comparison (D5): the final table (1844 rows, after the merge of the parent) run against the base copy fails 44 rows: the 19 rows listed above as red (all added by this task and recorded red at base) and 25 rows added by task0003 (labels 2c2ff4b3757c4691 and 76b8a0a7e655da11, which reached this branch with the parent). The current hook passes every row, and a full comparison of decision and reason text over all rows of the table between the base copy and the current hook finds the same 44 rows and no other difference. Rows N41..N44 were appended after the layout change was written, because the adjacent-form comparison showed the change also reads an opener fused with `>|` / `>&`; their base results come from the base copy run, not from a run before the edit.
+  SPEC-wide cross-check (D5): every SPEC command list entry run through the base copy and the current hook, with CLAUDE_BATCH cleared and set (a batch run shows ask as deny). The spec column is the expected verdict after the D4 exception (an unresolved `$HOME/...` recursive rm reads as ask). The current verdict is the SPEC verdict or the base verdict for every entry: 0 violations. 10 entries changed from the base verdict, each to its SPEC verdict: the 3 entries of 2484eb8e4f93e99d (this task) and 7 entries of 76b8a0a7e655da11 / 2c2ff4b3757c4691 (task0003, merged from the parent).
+  1dae9f6060349c0c "\\case x in || rm -rf $HOME/important" | spec ask | base allow/None | current allow/None | same
+  1dae9f6060349c0c "'time' case x in || rm -rf $HOME/x" | spec ask | base allow/None | current allow/None | same
+  1dae9f6060349c0c "command ! case x in || rm -rf $HOME/important" | spec ask | base allow/None | current allow/None | same
+  0dd489bfdec64271 "\\case x in a || rm -rf $HOME/x" | spec ask | base allow/None | current allow/None | same
+  c0f203e8f68badee "case x in 'esac'|x) rm -rf $HOME/important;; esac" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  c0f203e8f68badee "case x in \"esac\"|x) rm -rf $HOME/important;; esac" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  c0f203e8f68badee "case x in \\esac|x) rm -rf $HOME/important;; esac" | spec ask | base allow/None | current allow/None | same
+  b6b2b64d62e8983b "case x in x) echo \";&\"; rm -rf $HOME/important;; esac" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  b6b2b64d62e8983b "case x in x) printf '';;''; rm -rf $HOME/x;; esac" | spec ask | base allow/None | current allow/None | same
+  b6b2b64d62e8983b "case x in a) echo \\;\\;; rm -rf $HOME/x;; esac" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  2424f565d83939e8 "(</dev/null rm -rf $HOME/important)" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  2424f565d83939e8 "(>/dev/null rm -rf $HOME/x)" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
   2424f565d83939e8 "(</dev/null git reset --hard HEAD~1)" | spec deny | base deny/git-reset-hard | current deny/git-reset-hard | same
   2424f565d83939e8 "(>/dev/null cp /tmp/x ~/.claude/settings.json)" | spec ask | base ask/self-modification | current ask/self-modification | same
-  bb8b2d875885e255 "case=1; ((case)); rm -rf $HOME/x" | spec deny | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+  bb8b2d875885e255 "case=1; ((case)); rm -rf $HOME/x" | spec ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
   bb8b2d875885e255 "case=1; ((case)); git push --force origin main" | spec deny | base deny/git-force-push | current deny/git-force-push | same
   2484eb8e4f93e99d "(echo x)>|~/.claude/settings.json" | spec ask | base allow/None | current ask/self-modification | changed
   2484eb8e4f93e99d "(echo x)>&~/.claude/settings.json" | spec ask | base allow/None | current ask/self-modification | changed
   2484eb8e4f93e99d "(:)>& ~/.claude/projects/a/b.jsonl" | spec deny | base allow/None | current deny/transcript-write | changed
   2484eb8e4f93e99d "(echo x)>&2" | spec allow | base allow/None | current allow/None | same
-  76b8a0a7e655da11 "f ( ) { rm -rf $HOME/important; }; f" | spec deny | base allow/None | current allow/None | same
-  76b8a0a7e655da11 "f() ( rm -rf $HOME/x ); f" | spec deny | base allow/None | current allow/None | same
-  76b8a0a7e655da11 "x ( ) ( rm -rf $HOME/x )" | spec deny | base allow/None | current allow/None | same
-  76b8a0a7e655da11 "echo '()' { rm -rf $HOME/x" | spec allow | base ask/rm-unresolvable | current ask/rm-unresolvable | same
-  2c2ff4b3757c4691 "clean-up() { rm -rf $HOME/x; }; clean-up" | spec deny | base allow/None | current allow/None | same
-  2c2ff4b3757c4691 "function clean-up { rm -rf $HOME/x; }; clean-up" | spec deny | base allow/None | current allow/None | same
-  2c2ff4b3757c4691 "function clean-up() { rm -rf $HOME/x; }; clean-up" | spec deny | base allow/None | current allow/None | same
-  ffa03e03e2976f59 "(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)" | spec deny | base allow/None | current allow/None | same
+  76b8a0a7e655da11 "f ( ) { rm -rf $HOME/important; }; f" | spec ask | base allow/None | current ask/rm-unresolvable | changed
+  76b8a0a7e655da11 "f() ( rm -rf $HOME/x ); f" | spec ask | base allow/None | current ask/rm-unresolvable | changed
+  76b8a0a7e655da11 "x ( ) ( rm -rf $HOME/x )" | spec ask | base allow/None | current ask/rm-unresolvable | changed
+  76b8a0a7e655da11 "echo '()' { rm -rf $HOME/x" | spec allow | base ask/rm-unresolvable | current allow/None | changed
+  2c2ff4b3757c4691 "clean-up() { rm -rf $HOME/x; }; clean-up" | spec ask | base allow/None | current ask/rm-unresolvable | changed
+  2c2ff4b3757c4691 "function clean-up { rm -rf $HOME/x; }; clean-up" | spec ask | base allow/None | current ask/rm-unresolvable | changed
+  2c2ff4b3757c4691 "function clean-up() { rm -rf $HOME/x; }; clean-up" | spec ask | base allow/None | current ask/rm-unresolvable | changed
+  ffa03e03e2976f59 "(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)" | spec ask | base allow/None | current allow/None | same
   41774f12f61e3cdc "eval >/dev/null rm -rf 123" | spec deny | base allow/None | current allow/None | same
   41774f12f61e3cdc "eval >/dev/null cp ~/.claude/projects/a/b.jsonl 123" | spec allow | base deny/transcript-write | current deny/transcript-write | same
   2300ecaf383a620e "tar --extr -f /tmp/a.tar -C ~/.claude/hooks" | spec ask | base allow/None | current allow/None | same
@@ -142,4 +142,4 @@ notes: |
   c85ea01ded12085f "tar -cf - -C ~/.claude/skills . | tar -xf - -C /tmp/copy" | spec allow | base allow/None | current allow/None | same
   4d221c0832b2d238 "rm -rf done\necho \"oops" | spec deny | base allow/None | current allow/None | same
   4d221c0832b2d238 "rm -rf fi\necho \"oops" | spec deny | base allow/None | current allow/None | same
-  c632163a87554a4c "time ( rm -rf $HOME/x )\necho \"oops" | spec deny | base allow/None | current allow/None | same
+  c632163a87554a4c "time ( rm -rf $HOME/x )\necho \"oops" | spec ask | base allow/None | current allow/None | same
