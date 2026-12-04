@@ -93,7 +93,7 @@ workflow:
   base_commit: 03d5e8b4902939729d7b663eb487ac998337a348
   completed_at_commit: 124b171f7c881be1a8ac02389f5b1fad80a62e32
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -125,6 +125,13 @@ tasks:
     notes: null
 review:
   status: pending
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
 requirements:
   FR1:
     title: red を観測しなかった場合だけ 3 部構成の red_reason を使う
