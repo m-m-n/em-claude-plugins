@@ -1,11 +1,11 @@
 schema_version: 1
 feature: existing-test-search-matcher-gaps
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 548fe02ba2579e97b26b22a606a6be342fc24a0a
 last_input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets: {}
 answers:
   design-step.recommendation:
