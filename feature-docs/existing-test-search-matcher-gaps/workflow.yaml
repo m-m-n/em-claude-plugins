@@ -116,9 +116,9 @@ workflow:
   status: completed
   completed_at_commit: a43d8be379d3251a6fe4f9b55cfec8289862e16d
 - id: verify
-  status: pending
-  result: fail
-  round: 2
+  status: completed
+  result: pass
+  round: 3
   passed_ids:
   - TS-1
   - TS-2
@@ -128,6 +128,7 @@ workflow:
   - TS-6
   - TS-7
   - TS-8
+  - TS-9
   - TS-10
   - TS-11
   - SC-1
@@ -136,15 +137,11 @@ workflow:
   - SC-4
   - SC-5
   - SC-6
+  - SC-7
   - SC-8
   - SC-9
-  failed_items:
-  - id: TS-9
-    category: spec
-    note: "python3 -m unittest discover -s tests on the integration branch after the main merge: 18694 tests, failures=1. TestUnitSplit.test_real_found_unit_holds_lead_and_all_three_bullets in tests/test_existing_test_search_discipline.py asserts the literal 'write `red_reason` in this shape', while the merged em-workflow/skills/tdd-testing/SKILL.md now says 'write `red_reason` in this three-part shape' and adds a red_confirmed: true bullet; the assertion is stale against the merged section."
-  - id: SC-7
-    category: spec
-    note: "AC-7 requires python3 -m unittest discover -s tests to pass; it fails with the one failure recorded under TS-9."
+  failed_items: []
+  completed_at_commit: 79b43310e7bb056e9641616f83ffe503d241788a
 - id: retrospect
   status: completed
   completed_at_commit: 60005f85fa0425ee2321c1c2404b998e0133572a
