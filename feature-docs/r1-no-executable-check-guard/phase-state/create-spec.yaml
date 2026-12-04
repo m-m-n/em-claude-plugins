@@ -1,0 +1,20 @@
+schema_version: 1
+feature: r1-no-executable-check-guard
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: c203b5d015c116ddacdbe9df8d4a2c193783f51a
+last_input_digest: sha256:0e4773b597dff4d1e825cef8b2ed8debc02c210c90840dc83fb622460ac4954d
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:0e4773b597dff4d1e825cef8b2ed8debc02c210c90840dc83fb622460ac4954d
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
