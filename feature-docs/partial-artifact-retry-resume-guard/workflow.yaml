@@ -2,33 +2,57 @@ schema_version: 1
 feature: partial-artifact-retry-resume-guard
 created: '2026-12-04'
 base_branch: main
-goal: |
-  # em-workflow: 成果物が一部欠けた状態から failed になったタスクの再試行手順が無い（routeback-deferred-findings review ad81306f22284a5f）
+goal: '# em-workflow: 成果物が一部欠けた状態から failed になったタスクの再試行手順が無い（routeback-deferred-findings
+  review ad81306f22284a5f）
+
 
   種別: バグ
 
+
   ## 現象
-  feature `routeback-deferred-findings`（PR #59）の review round 1 で、medium の指摘 `ad81306f22284a5f` が unresolved のまま残った。`em-workflow/references/implement-phase.md` の Resume guard に、成果物が部分的に欠損した状態から failed になったタスクを retry するときの手順が無い。
+
+  feature `routeback-deferred-findings`（PR #59）の review round 1 で、medium の指摘 `ad81306f22284a5f`
+  が unresolved のまま残った。`em-workflow/references/implement-phase.md` の Resume guard に、成果物が部分的に欠損した状態から
+  failed になったタスクを retry するときの手順が無い。
+
 
   ## 再現手順
+
   1. `em-workflow/routeback-deferred-findings/integration` ブランチをチェックアウトする
-  2. `feature-docs/routeback-deferred-findings/reviews/round1.yaml` の stable_id `ad81306f22284a5f` を読む
+
+  2. `feature-docs/routeback-deferred-findings/reviews/round1.yaml` の stable_id `ad81306f22284a5f`
+  を読む
+
   3. `em-workflow/references/implement-phase.md` の Resume guard を確認する
 
+
   ## 期待する挙動
+
   成果物が一部欠けた状態から failed になったタスクを retry するとき、Resume guard が取るべき手順が定義されている。
 
+
   ## 完了の定義
+
   - 再現手順で現象が起きない
+
   - 再発を検出するテストがある
 
+
   ## 該当箇所
+
   - `em-workflow/references/implement-phase.md`（Resume guard）
+
   - 記録: `feature-docs/routeback-deferred-findings/reviews/round1.yaml`
 
+
   ## 追加指示（起動者から）
+
   - 不明点は Codex に相談し、比較してより良いと判断した選択肢を採る。
-  - 完了後は integration ブランチを remote に push し、base_branch へ gh pr create で PR を作る。integration ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。
+
+  - 完了後は integration ブランチを remote に push し、base_branch へ gh pr create で PR を作る。integration
+  ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。
+
+  '
 parent_branch: em-workflow/partial-artifact-retry-resume-guard/integration
 tier: reduced
 tier_decision:
@@ -70,14 +94,16 @@ workflow:
   - DESIGN.md
   - design/
   status: skipped
-  skipped_reason: 'tier reduced により design step を削減（プラグインの参照文書と doc-contract テストだけの変更で UI 無し、design-system 候補 0 件。create-spec.design-step: decide_autonomously → skip）'
+  skipped_reason: 'tier reduced により design step を削減（プラグインの参照文書と doc-contract テストだけの変更で
+    UI 無し、design-system 候補 0 件。create-spec.design-step: decide_autonomously → skip）'
 - id: create-plan
   artifacts:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - THREAT-MODEL.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: abc1cd8a47947ba33f5632b5f07c77cba5b6d782
 - id: implement
   status: pending
 - id: review
@@ -86,7 +112,46 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Partial-artifact retry rule in the Resume guard introduction, with its
+      doc-contract test
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_partial_artifact_retry_resume_guard_doc_contract.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    skills:
+    - infra-impl
+    domains:
+    - config-infra
+    - external-io
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: pending
+    branch: em-workflow/partial-artifact-retry-resume-guard/task0001
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -96,92 +161,131 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
   FR2:
     title: 部分欠損の retry は Clean re-attempt
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
   FR3:
     title: 記載位置
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
   FR4:
     title: 適用範囲
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
   FR5:
     title: 両方ありの場合は変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
   FR6:
     title: 安全性の維持
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
   FR7:
     title: 回帰テスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
   NFR1:
     title: set-aside の doc テストが固定する文言を壊さない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-7
+    - TS-8
   NFR2:
     title: I.2.b を変更せず SC6 の reason code を I.2.b の外に書かない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+    - TS-8
   NFR3:
     title: batch-mode.md の行と I.2.a の選択規則を書き換えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-8
   NFR4:
     title: ホームディレクトリの絶対パスと Notion URL を書かない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+    - TS-9
   NFR5:
     title: 標準ライブラリの unittest だけを使い、既存のテストは変更しない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-7
+    - TS-8
   NFR6:
     title: plugin の version を変更しない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-8
 batch:
   review_rework_count: 0
   verify_rework:
