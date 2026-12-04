@@ -81,11 +81,22 @@ case):
   and `test_em_review_matcher_rejects_missing_or_malformed_version`; the
   positive proof that the version is asserted by shape, never by literal, is
   `test_em_review_matcher_accepts_forged_higher_version`.
+- `_assert_guarded_entries_present` (the presence matcher): the guarded
+  marketplace entries (em-workflow, em-review) are found by their `name`
+  field, never by the length of the `plugins` list or by the position of an
+  entry, so an added entry under any other name does not fail it. The
+  repository check is `test_guarded_entries_found_by_name`; the proofs are
+  `test_added_unrelated_entry_is_accepted_wherever_it_sits` (an entry named
+  `third-plugin` in any position is accepted) and the negative proofs
+  `test_presence_helper_rejects_mapping_without_em_workflow`,
+  `test_presence_helper_rejects_mapping_without_em_review`,
+  `test_presence_helper_rejects_a_guarded_entry_under_a_changed_name` and
+  `test_presence_helper_names_every_missing_guarded_entry`.
 
 Retention matchers (no negative proof needed, per the module docstring
 convention in tests/test_spec_file_set_completeness_version_bump.py): the
 key-set checks and the small identity-field pins (name/author/category/
-source/$schema/owner/plugins-count) and the description anchors -- this
+source/$schema/owner) and the description anchors -- this
 task does not touch any of those fields, so there is nothing for this
 task's own edit to have broken; a forged sample there would only prove the
 equality operator works, not that this task's edit respected the field.
@@ -120,10 +131,12 @@ EXPECTED_MARKETPLACE_DESCRIPTION = (
     "Personal marketplace of Claude Code plugins maintained by em"
 )
 EXPECTED_MARKETPLACE_OWNER = {"name": "em"}
-# The marketplace lists three plugins (em-review, em-workflow, plugin-dev);
-# 3 since the `plugin-dev` entry was added (orphan-recovery-plugin-root-path
-# task0002).
-EXPECTED_PLUGINS_COUNT = 3
+# The marketplace's `plugins` list is not pinned by length or by position.
+# This module guards the em-workflow and em-review entries and finds each one
+# by its `name` field (`_assert_guarded_entries_present`); an entry under any
+# other name is ignored, so adding a plugin to the marketplace does not fail
+# this module.
+GUARDED_ENTRY_NAMES = ("em-workflow", "em-review")
 
 EXPECTED_EM_WORKFLOW_ENTRY_KEYS = {
     "name",
@@ -178,6 +191,22 @@ def _marketplace_entry(data, name):
         if entry.get("name") == name:
             return entry
     raise AssertionError(f"no marketplace entry named {name!r}")
+
+
+def _assert_guarded_entries_present(test, data):
+    """The presence matcher: every guarded entry (em-workflow, em-review)
+    must be found in `data["plugins"]` by its `name` field. It never reads
+    the length of the list, never depends on the order of the entries, and
+    never inspects an entry under any other name. A missing guarded entry --
+    including one whose name changed -- fails with an AssertionError that
+    names every missing guarded name, never with an unrelated lookup
+    exception."""
+    present = {entry.get("name") for entry in data.get("plugins", [])}
+    missing = [name for name in GUARDED_ENTRY_NAMES if name not in present]
+    if missing:
+        test.fail(
+            "no marketplace entry named " + ", ".join(repr(name) for name in missing)
+        )
 
 
 def _parse_version_components(version):
@@ -266,7 +295,9 @@ class TestPluginManifestVersion(unittest.TestCase):
 class TestMarketplaceEntryVersion(unittest.TestCase):
     """AC-2, AC-3: marketplace.json's em-workflow entry version is past
     baseline and equals the plugin manifest's exactly; no other field of
-    the file, the em-workflow entry, or the em-review entry changed."""
+    the file, the em-workflow entry, or the em-review entry changed. The
+    guarded entries are found by `name`, whatever the list's length or
+    order."""
 
     @classmethod
     def setUpClass(cls):
@@ -292,8 +323,8 @@ class TestMarketplaceEntryVersion(unittest.TestCase):
     def test_owner_field_unchanged(self):
         self.assertEqual(self.data.get("owner"), EXPECTED_MARKETPLACE_OWNER)
 
-    def test_plugins_list_length_unchanged(self):
-        self.assertEqual(len(self.data.get("plugins", [])), EXPECTED_PLUGINS_COUNT)
+    def test_guarded_entries_found_by_name(self):
+        _assert_guarded_entries_present(self, self.data)
 
     # -- em-workflow entry --
 
@@ -470,6 +501,95 @@ class TestValidationDetectsRegressions(unittest.TestCase):
         # so a forged sample differing only by a higher version is accepted.
         forged = dict(self.FORGED_EM_REVIEW_ENTRY, version="99.0.0")
         _assert_em_review_entry_matches(self, forged)  # must not raise
+
+    # -- guarded entries are found by name (version-bump-plugin-count-by-name
+    # task0001). Every mapping below is built in memory from test-local data:
+    # nothing is written to disk and the class-level parsed marketplace is
+    # never mutated. --
+
+    FORGED_EM_WORKFLOW_ENTRY = {
+        "name": "em-workflow",
+        "author": {"name": "em"},
+        "category": "workflow",
+        "source": "./em-workflow",
+        "version": "0.5.7",
+    }
+    FORGED_THIRD_PLUGIN_ENTRY = {"name": "third-plugin"}
+
+    def test_added_unrelated_entry_is_accepted_wherever_it_sits(self):
+        """An unrelated entry (`third-plugin`) next to the guarded ones does
+        not fail the presence helper, the name lookup or the em-review
+        matcher, whichever position it takes in the list."""
+        workflow = self.FORGED_EM_WORKFLOW_ENTRY
+        review = self.FORGED_EM_REVIEW_ENTRY
+        third = self.FORGED_THIRD_PLUGIN_ENTRY
+        for position, entries in (
+            ("last", [workflow, review, third]),
+            ("first", [third, workflow, review]),
+            ("between", [workflow, third, review]),
+        ):
+            with self.subTest(third_plugin_position=position):
+                forged = {"plugins": [dict(entry) for entry in entries]}
+                _assert_guarded_entries_present(self, forged)  # must not raise
+                found_workflow = _marketplace_entry(forged, "em-workflow")
+                found_review = _marketplace_entry(forged, "em-review")
+                self.assertEqual(found_workflow.get("name"), "em-workflow")
+                _assert_em_review_entry_matches(self, found_review)
+
+    def test_presence_helper_rejects_mapping_without_em_workflow(self):
+        forged = {
+            "plugins": [
+                dict(self.FORGED_EM_REVIEW_ENTRY),
+                dict(self.FORGED_THIRD_PLUGIN_ENTRY),
+            ]
+        }
+        with self.assertRaises(AssertionError) as raised:
+            _assert_guarded_entries_present(self, forged)
+        self.assertIn("'em-workflow'", str(raised.exception))
+        self.assertNotIn("'em-review'", str(raised.exception))
+
+    def test_presence_helper_rejects_mapping_without_em_review(self):
+        forged = {
+            "plugins": [
+                dict(self.FORGED_EM_WORKFLOW_ENTRY),
+                dict(self.FORGED_THIRD_PLUGIN_ENTRY),
+            ]
+        }
+        with self.assertRaises(AssertionError) as raised:
+            _assert_guarded_entries_present(self, forged)
+        self.assertIn("'em-review'", str(raised.exception))
+        self.assertNotIn("'em-workflow'", str(raised.exception))
+
+    def test_presence_helper_rejects_a_guarded_entry_under_a_changed_name(self):
+        for guarded, changed in (
+            ("em-workflow", "em-workflow-forked"),
+            ("em-review", "em-review-forked"),
+        ):
+            with self.subTest(guarded_name=guarded):
+                forged = {
+                    "plugins": [
+                        dict(self.FORGED_EM_WORKFLOW_ENTRY),
+                        dict(self.FORGED_EM_REVIEW_ENTRY),
+                    ]
+                }
+                for entry in forged["plugins"]:
+                    if entry["name"] == guarded:
+                        entry["name"] = changed
+                with self.assertRaises(AssertionError) as raised:
+                    _assert_guarded_entries_present(self, forged)
+                self.assertIn(repr(guarded), str(raised.exception))
+
+    def test_presence_helper_names_every_missing_guarded_entry(self):
+        for label, forged in (
+            ("only an unrelated entry", {"plugins": [dict(self.FORGED_THIRD_PLUGIN_ENTRY)]}),
+            ("empty plugins list", {"plugins": []}),
+            ("no plugins key", {}),
+        ):
+            with self.subTest(mapping=label):
+                with self.assertRaises(AssertionError) as raised:
+                    _assert_guarded_entries_present(self, forged)
+                self.assertIn("'em-workflow'", str(raised.exception))
+                self.assertIn("'em-review'", str(raised.exception))
 
 
 if __name__ == "__main__":

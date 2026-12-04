@@ -12,7 +12,8 @@ Covers task0004 Acceptance Criteria
   `.claude-plugin/marketplace.json` carry the same version string, it
   parses as a semantic version, and it is strictly greater than 0.5.7.
 - AC-3: no field other than the version changed in the three edited files,
-  and no other marketplace entry changed.
+  and the guarded marketplace entries (em-review, em-workflow, plugin-dev)
+  are unchanged apart from their versions.
 - AC-4: this module asserts AC-1 through AC-3 using version-ordered
   comparison rather than string comparison, imports no third-party
   package, and passes under `python3 -m unittest discover -s tests`. The
@@ -68,7 +69,8 @@ EM_REVIEW_BASELINE_VERSION = "0.5.7"
 # MARKETPLACE_NONVERSION_SHA256 was recomputed from the current tree after
 # the `plugin-dev` entry was added to the marketplace
 # (orphan-recovery-plugin-root-path task0002, FR6); canonicalizing the
-# marketplace with that entry removed gives the previous value, so the entry
+# marketplace with that entry removed, as the canonical form read it at that
+# time (every entry in file order), gave the previous value, so the entry
 # addition is the only non-version change it absorbs.
 # Re-baselined by unattended-merge task0009 (FR23): the em-workflow
 # descriptions now mention /em-workflow:merge; the digests below cover the
@@ -82,6 +84,11 @@ EM_REVIEW_MANIFEST_NONVERSION_SHA256 = (
 MARKETPLACE_NONVERSION_SHA256 = (
     "7eed644b599c660721bf9daf172530532ab4b159402acdfd56317a21564fc216"
 )
+
+# The marketplace entries `_canonicalize_marketplace` hashes, selected by
+# `name` in this fixed order (the order the repository file lists them in, so
+# the pinned digest above is unchanged by selecting by name).
+MARKETPLACE_GUARDED_NAMES = ("em-review", "em-workflow", "plugin-dev")
 
 VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
@@ -134,8 +141,11 @@ def _canonicalize_manifest(data):
 
 
 def _canonicalize_marketplace(data):
-    """Canonical form of marketplace.json with every entry's `version`
-    stripped, entry order preserved (a reorder counts as a change)."""
+    """Canonical form of marketplace.json: the entries this module guards
+    (MARKETPLACE_GUARDED_NAMES) are selected by `name`, in that fixed order,
+    each with its `version` stripped. An entry with any other name is not part
+    of the canonical form, and a guarded name with no entry fails with
+    AssertionError, so the position of entries in the file is not a contract."""
     return json.dumps(
         {
             "$schema": data.get("$schema"),
@@ -143,8 +153,12 @@ def _canonicalize_marketplace(data):
             "description": data.get("description"),
             "owner": data.get("owner"),
             "plugins": [
-                {k: v for k, v in entry.items() if k != "version"}
-                for entry in data.get("plugins", [])
+                {
+                    k: v
+                    for k, v in _marketplace_entry(data, name).items()
+                    if k != "version"
+                }
+                for name in MARKETPLACE_GUARDED_NAMES
             ],
         },
         sort_keys=True,
@@ -324,6 +338,72 @@ class TestValidationDetectsRegressions(unittest.TestCase):
             _sha256(_canonicalize_manifest(base)),
             _sha256(_canonicalize_manifest(forged)),
         )
+
+    GUARDED_MARKETPLACE_NAMES = ("em-review", "em-workflow", "plugin-dev")
+
+    @staticmethod
+    def _in_memory_marketplace(*entry_names):
+        """A fresh marketplace mapping built in memory (IMPLEMENTATION.md C3):
+        one entry per given name, in the given order. Nothing is read from or
+        written to disk, and no parsed repository data is shared."""
+        return {
+            "$schema": "https://example.invalid/marketplace.schema.json",
+            "name": "in-memory-marketplace",
+            "description": "in-memory marketplace for the digest regression tests",
+            "owner": {"name": "em"},
+            "plugins": [
+                {
+                    "name": name,
+                    "source": f"./{name}",
+                    "version": "1.2.3",
+                    "category": "test",
+                }
+                for name in entry_names
+            ],
+        }
+
+    def test_marketplace_digest_ignores_an_unrelated_third_plugin_entry(self):
+        # FR3/FR4(a): an entry whose name the module does not guard never
+        # enters the canonical form, wherever it sits in `plugins`.
+        guarded = self.GUARDED_MARKETPLACE_NAMES
+        without = _sha256(_canonicalize_marketplace(self._in_memory_marketplace(*guarded)))
+        for label, names in (
+            ("appended", guarded + ("third-plugin",)),
+            ("prepended", ("third-plugin",) + guarded),
+            ("between", guarded[:1] + ("third-plugin",) + guarded[1:]),
+        ):
+            with self.subTest(position=label):
+                with_extra = _sha256(
+                    _canonicalize_marketplace(self._in_memory_marketplace(*names))
+                )
+                self.assertEqual(with_extra, without)
+
+    def test_marketplace_canonicalization_fails_when_a_guarded_entry_is_missing(self):
+        # FR3/FR4(b): a guarded name with no entry fails with AssertionError
+        # naming that guarded name (IMPLEMENTATION.md C2).
+        for missing in self.GUARDED_MARKETPLACE_NAMES:
+            with self.subTest(missing=missing):
+                names = tuple(
+                    n for n in self.GUARDED_MARKETPLACE_NAMES if n != missing
+                ) + ("third-plugin",)
+                forged = self._in_memory_marketplace(*names)
+                with self.assertRaises(AssertionError) as caught:
+                    _canonicalize_marketplace(forged)
+                self.assertIn(missing, str(caught.exception))
+
+    def test_marketplace_canonicalization_fails_when_a_guarded_entry_is_renamed(self):
+        # FR3/FR4(b): a renamed guarded entry is the same case -- its guarded
+        # name is no longer found.
+        for renamed in self.GUARDED_MARKETPLACE_NAMES:
+            with self.subTest(renamed=renamed):
+                names = tuple(
+                    f"{n}-renamed" if n == renamed else n
+                    for n in self.GUARDED_MARKETPLACE_NAMES
+                )
+                forged = self._in_memory_marketplace(*names)
+                with self.assertRaises(AssertionError) as caught:
+                    _canonicalize_marketplace(forged)
+                self.assertIn(renamed, str(caught.exception))
 
 
 class TestOwnModuleStdlibOnly(unittest.TestCase):

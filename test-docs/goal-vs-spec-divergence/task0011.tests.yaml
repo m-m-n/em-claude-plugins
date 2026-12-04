@@ -30,7 +30,7 @@ acceptance_tests:
       - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_top_level_name_field_unchanged
       - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_top_level_description_field_unchanged
       - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_owner_field_unchanged
-      - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_plugins_list_length_unchanged
+      - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_guarded_entries_found_by_name
       - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_key_set_unchanged
       - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_name_unchanged
       - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_author_unchanged
