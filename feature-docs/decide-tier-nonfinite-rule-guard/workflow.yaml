@@ -136,9 +136,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/decide-tier-nonfinite-rule-guard/task0001
   task0002:
     title: Single-owner confidence transcription rule for missing buckets
     plan: tasks/task0002.md
@@ -162,9 +162,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/decide-tier-nonfinite-rule-guard/task0002
 review:
   status: pending
   rounds_completed: 0
