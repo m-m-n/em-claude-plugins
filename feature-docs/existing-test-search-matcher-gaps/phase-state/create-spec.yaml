@@ -5,11 +5,15 @@ status: dispatching
 generation: 1
 base_revision: 548fe02ba2579e97b26b22a606a6be342fc24a0a
 last_input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
-active_request_id: create-spec-run-0001
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
+  status: invalid_output
+  input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
+  output_digest: null
+- request_id: create-spec-run-0002
   status: dispatched
   input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
   output_digest: null
@@ -24,4 +28,8 @@ resolved_input_cache:
     paths: []
     digests: {}
     truncated: false
-last_error: null
+last_error:
+  request_id: create-spec-run-0001
+  layer: 1
+  message: result is not parseable YAML (unquoted colon in an acceptance_criteria
+    statement)
