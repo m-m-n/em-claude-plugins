@@ -99,6 +99,14 @@ Covers task0001 Acceptance Criteria
   not-observed-only, observed-only) give the half-by-half and whole-matcher
   results; every negative fake carries the decoys that a check over the
   whole section, or over a whole list, would pass.
+
+Tests for existing-test-search-matcher-gaps task0002: the found-unit check
+on the real section (TestUnitSplit.
+test_real_found_unit_holds_lead_and_all_three_bullets) expects the lead
+sentence and every bullet of the list after it as the section reads now,
+the `red_confirmed: true` bullet included. Each bullet is identified by
+identifying words inside its own block, ignoring letter case and line-break
+position (TestFoundUnitBulletsOnRealSection).
 """
 
 import inspect
@@ -1008,6 +1016,71 @@ class TestNewSectionHeadingExistsInSkillDocument(unittest.TestCase):
         self.assertTrue(heading_exists_as_heading_line(skill_text, SECTION_TITLE))
 
 
+# --- existing-test-search-matcher-gaps task0002 ------------------------
+#
+# The found unit of the real section: the lead sentence and every bullet of
+# the list after it. A bullet is identified by identifying words as it reads
+# in the current section, judged inside the bullet's own block, with letter
+# case and line-break position ignored. No check needs a whole-sentence
+# match of a bullet.
+
+FOUND_LEAD_LABEL = "lead sentence"
+FOUND_LEAD_WORDS = "if the search finds an existing test"
+
+BULLET_LIST_TESTS = "list under tests:"
+BULLET_RECORD_OBSERVED = "record red_confirmed as observed"
+BULLET_FALSE_SHAPE = "red_confirmed: false and the three-part red_reason shape"
+BULLET_TRUE_FAILURE = "red_confirmed: true and the observed-failure red_reason"
+
+# (label, first words of the bullet, identifying words that must all occur
+# inside that bullet's own block)
+FOUND_BULLETS = (
+    (
+        BULLET_LIST_TESTS,
+        "List that test's module/class under `tests:`",
+        ("list that test's module/class under `tests:`",),
+    ),
+    (
+        BULLET_RECORD_OBSERVED,
+        "Record `red_confirmed` as whatever",
+        ("record `red_confirmed` as whatever you actually observed",),
+    ),
+    (
+        BULLET_FALSE_SHAPE,
+        "When you record `red_confirmed: false`",
+        (
+            "when you record `red_confirmed: false`",
+            "write `red_reason` in this three-part shape",
+        ),
+    ),
+    (
+        BULLET_TRUE_FAILURE,
+        "When you record `red_confirmed: true`",
+        (
+            "when you record `red_confirmed: true`",
+            "write `red_reason` as the failure you actually observed",
+        ),
+    ),
+)
+
+
+def _found_unit_missing(found_text):
+    """Labels of the found-unit elements that `found_text` does not hold:
+    the lead sentence in a non-list block, and each bullet's identifying
+    words together inside one list-item block. An empty list means the
+    found unit holds the lead sentence and every bullet."""
+    blocks = split_into_blocks(found_text)
+    lead_blocks = [_normalize(b) for b in blocks if not _is_list_item_block(b)]
+    bullet_blocks = [_normalize(b) for b in blocks if _is_list_item_block(b)]
+    missing = []
+    if not any(FOUND_LEAD_WORDS in b for b in lead_blocks):
+        missing.append(FOUND_LEAD_LABEL)
+    for label, _first_words, words in FOUND_BULLETS:
+        if not any(all(w in b for w in words) for b in bullet_blocks):
+            missing.append(label)
+    return missing
+
+
 # --- existing-test-search-matcher-gaps task0001 ------------------------
 
 
@@ -1023,11 +1096,15 @@ class TestUnitSplit(unittest.TestCase):
         self.assertEqual(sorted(units), sorted(UNIT_NAMES), units)
 
     def test_real_found_unit_holds_lead_and_all_three_bullets(self):
-        found = _normalize(_split_units(_real_section())[UNIT_FOUND])
-        self.assertIn("if the search finds an existing test", found)
-        self.assertIn("list that test's module/class under `tests:`", found)
-        self.assertIn("write `red_reason` in this shape", found)
-        self.assertIn("record `red_confirmed` as whatever you actually observed", found)
+        """AC-1 (task0002): the found unit of the real section holds the lead
+        sentence and every bullet of the list after it, the
+        `red_confirmed: true` bullet included."""
+        found = _split_units(_real_section())[UNIT_FOUND]
+        self.assertEqual(
+            _found_unit_missing(found), [],
+            "the found unit lacks these elements: %s\n%s"
+            % (_found_unit_missing(found), found),
+        )
 
     def test_real_trigger_unit_holds_build_lint_sentence_but_range_does_not(self):
         trigger = _split_units(_real_section())[UNIT_TRIGGER]
@@ -1106,6 +1183,61 @@ class TestUnitSplit(unittest.TestCase):
                 self.assertIsInstance(units, dict)
                 for value in units.values():
                     self.assertIsInstance(value, str)
+
+
+class TestFoundUnitBulletsOnRealSection(unittest.TestCase):
+    """task0002: the found-unit check on the real section judges every
+    bullet by identifying words, and each bullet is needed."""
+
+    def test_check_passes_when_letter_case_and_line_breaks_change(self):
+        """AC-2: identifying words, not whole-sentence matches."""
+        variant = _recase_and_rewrap(_real_section())
+        found = _split_units(variant)[UNIT_FOUND]
+        self.assertEqual(_found_unit_missing(found), [], found)
+
+    def test_removing_the_red_confirmed_true_bullet_is_reported_missing(self):
+        """AC-3: the remaining bullets alone do not satisfy the check."""
+        section = _remove_target_or_fail(
+            _real_section(), _bullet_pattern("When you record `red_confirmed: true`")
+        )
+        found = _split_units(section)[UNIT_FOUND]
+        self.assertEqual(_found_unit_missing(found), [BULLET_TRUE_FAILURE], found)
+
+    def test_removing_any_one_bullet_reports_exactly_that_bullet_missing(self):
+        for label, first_words, _words in FOUND_BULLETS:
+            with self.subTest(bullet=label):
+                section = _remove_target_or_fail(
+                    _real_section(), _bullet_pattern(first_words)
+                )
+                found = _split_units(section)[UNIT_FOUND]
+                self.assertEqual(_found_unit_missing(found), [label], found)
+
+    def test_removing_the_lead_sentence_is_reported_missing(self):
+        found = _split_units(_real_section())[UNIT_FOUND]
+        lead_pattern = _phrase_pattern("If the search finds an existing test")
+        stripped = _remove_target_or_fail(found, lead_pattern)
+        self.assertEqual(_found_unit_missing(stripped), [FOUND_LEAD_LABEL])
+
+    def test_bullet_words_spread_over_two_bullets_do_not_satisfy_the_check(self):
+        text = (
+            "If the search finds an existing test, then:\n\n"
+            "- When you record `red_confirmed: false`, say so.\n"
+            "- Write `red_reason` in this three-part shape.\n"
+        )
+        self.assertIn(BULLET_FALSE_SHAPE, _found_unit_missing(text))
+
+    def test_removal_fails_when_the_bullet_is_not_in_the_section(self):
+        without = _remove_target_or_fail(
+            _real_section(), _bullet_pattern("When you record `red_confirmed: true`")
+        )
+        with self.assertRaises(AssertionError):
+            _remove_target_or_fail(
+                without, _bullet_pattern("When you record `red_confirmed: true`")
+            )
+
+    def test_check_reports_every_element_for_text_without_a_found_unit(self):
+        expected = [FOUND_LEAD_LABEL] + [label for label, _f, _w in FOUND_BULLETS]
+        self.assertEqual(_found_unit_missing(""), expected)
 
 
 class TestUnitScopedJudgement(unittest.TestCase):
