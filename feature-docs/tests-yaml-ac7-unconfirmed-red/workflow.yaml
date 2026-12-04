@@ -88,7 +88,19 @@ workflow:
   - id: retrospect
     status: pending
 
-tasks: {}
+tasks:
+  task0001:
+    title: task0001.tests.yaml の AC-7 を観測していない red として記録し直す
+    plan: TASK.md
+    files:
+    - test-docs/tests-yaml-record-contract/task0001.tests.yaml
+    skills: []
+    domains: []
+    complexity: low
+    requirements: []
+    status: pending
+    notes: null
+    branch: em-workflow/tests-yaml-ac7-unconfirmed-red/task0001
 
 review:
   status: pending

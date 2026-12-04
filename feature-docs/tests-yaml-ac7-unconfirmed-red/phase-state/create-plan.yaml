@@ -1,16 +1,16 @@
 schema_version: 1
 feature: tests-yaml-ac7-unconfirmed-red
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 8df3b175ae888eeaf859157394a0d810dcbc6397
 last_input_digest: sha256:1b034d49cb49ab184033968b598b50e7171f49894ce6bff7d4e8ebbf78aa1d85
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:1b034d49cb49ab184033968b598b50e7171f49894ce6bff7d4e8ebbf78aa1d85
   output_digest: null
   dispatch_digest_inputs:
@@ -24,10 +24,19 @@ worker_runs:
     em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
     feature-docs/tests-yaml-ac7-unconfirmed-red/TASK.md: sha256:1dad502d1fa2b1f6088c6c9734a9901294fca8d48cf85a51f1664feed76b8275
     feature-docs/tests-yaml-ac7-unconfirmed-red/workflow.yaml: sha256:94f33117d7283735fff97cfaa88ab3871133b114d35da2a5492d6f8d21a4c159
-artifacts: []
+  self_write_set:
+  - feature-docs/tests-yaml-ac7-unconfirmed-red/THREAT-MODEL.md
+artifacts:
+- path: feature-docs/tests-yaml-ac7-unconfirmed-red/THREAT-MODEL.md
+  sha256: sha256:0ea191b29200e514db438aa1f0bd3650f82241707740eeaaa683dd8f051af227
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: create-plan-run-0001-p0001
+  status: applied
+  base_input_digest: sha256:1b034d49cb49ab184033968b598b50e7171f49894ce6bff7d4e8ebbf78aa1d85
+  base_workflow_blob: 35ab440afc26dc6b06d10b8d7ffcf7ae56ae98e3
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
