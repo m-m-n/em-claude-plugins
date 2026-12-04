@@ -4316,7 +4316,7 @@ def extract_shell_payload(toks, lexed, quoted_toks=None):
     return extract_shell_payload_anchored(toks, lexed, quoted_toks)[0]
 
 
-def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
+def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, word_count=None):
     """Return (payload, anchor): the literal script a shell-invocation
     segment (TOKS) will execute via `-c`, `eval`, or a here-string (`<<<`)
     redirect aimed at a shell word, and the token of TOKS that script was
@@ -4444,6 +4444,18 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
     / Tok's three attributes) is unchanged, and no quote knowledge leaks
     into head() / git_subcommand() / check_rm(), which keep working from
     tokens alone.
+
+    WORD_COUNT (FR10, 41774f12f61e3cdc) is, when the caller has it, how many
+    of the leading tokens of TOKS are the statement's own words — the caller
+    built TOKS as its shaped words followed by its redirects. `eval` builds
+    its payload from those words alone: the redirects are handed over as the
+    tokens after them and never join the payload text, and a digit word among
+    eval's words stays a word. Splitting TOKS again would lift such a digit
+    word out as the file descriptor of the first redirect that follows it
+    (`eval >/dev/null rm -rf 123` read the `123` that way, and its payload
+    came out as `rm -rf`). Without WORD_COUNT (None) the whole of TOKS is
+    split, as before; the `-c` and here-string branches always read the
+    split TOKS.
     """
     if not lexed:
         return None, None
@@ -4481,6 +4493,14 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
     quoted_args = quoted_words[-len(args):] if args else []
 
     if word == "eval":
+        if word_count is not None:
+            # FR10: eval's own words, exactly as the statement's shaping
+            # separated them from its redirects (WORD_COUNT, see the
+            # docstring) — not the words of a second split of TOKS, which
+            # reads a digit word right before the redirects as their fd.
+            eval_marked = list(toks[:word_count])
+            _eval_word, eval_args = head(_strip_unresolved_marks(eval_marked))
+            marked_args = eval_marked[-len(eval_args):] if eval_args else []
         if marked_args:
             return " ".join(marked_args), marked_args[0]
         return None, None
@@ -6800,6 +6820,25 @@ def _shaped_remainder(words, lead):
     ]
 
 
+def _marker_free_text(tok):
+    """TOK's text with every marker residue of the marking passes taken out
+    (the well-formed `UNRESOLVED_MARK + digits + _MARK_TERMINATOR` runs, then
+    any stray marker character, QUOTED_MARK included): the text
+    _strip_unresolved_marks() leaves the token with, or "" when nothing but
+    marker residue was in it (that function renders such a token as
+    SUBSTITUTION_STANDIN; split_redirects() reads neither that nor "" as a
+    digit word or an operator, so the two spellings split alike). The marked
+    and the quoted-marked parallel lists both read through this, so both give
+    the canonical list's own text.
+    """
+    text = _MARK_RE.sub("", tok)
+    return (
+        text.replace(UNRESOLVED_MARK, "")
+        .replace(QUOTED_MARK, "")
+        .replace(_MARK_TERMINATOR, "")
+    )
+
+
 def _shape_parallel(source_toks, canonical_word_count, lead):
     """Apply the SAME fused-closer split, redirect separation, and LEAD
     slice that produced the canonical shaped statement to SOURCE_TOKS — a
@@ -6814,27 +6853,64 @@ def _shape_parallel(source_toks, canonical_word_count, lead):
     A marker character never occurs inside an operator token — markers are
     word content, and a PUNCTUATION/REDIRECT operator token is built
     purely from shlex punctuation_chars — so _split_fused_closer_redirects()
-    and split_redirects() make IDENTICAL closer/redirect/word-boundary
-    decisions on SOURCE_TOKS as they did on the canonical, marker-stripped
-    tokens: the two word-only lists this produces are the same length and
-    shape, differing only in the TEXT of non-operator tokens. LEAD
-    (computed once, from the canonical pass, via _shape_leading() —
-    calling that scan a second time here would double-mutate CASE_STACK)
-    therefore slices SOURCE_TOKS's own word list at the same real
-    boundary. When that invariant does not hold — SOURCE_TOKS's own
-    word-only list comes out a different length than
-    CANONICAL_WORD_COUNT — LEAD is not trusted against a list it was not
-    computed from (an index computed on one list must not be applied to a
-    list that was split differently): the word/redirect split is still
-    returned, but unsliced, matching the same fail-safe shape
-    extract_shell_payload() itself already falls back to on a length
-    mismatch.
+    makes IDENTICAL closer/redirect/word-boundary decisions on SOURCE_TOKS as
+    it did on the canonical, marker-stripped tokens: the two token lists it
+    gives are the same length and shape, differing only in the TEXT of
+    non-operator tokens. split_redirects() is the one step whose decision a
+    marker can change: it lifts a digit word that precedes a redirect
+    operator out of the words as that redirect's file descriptor, and a
+    word that is digits plus a marker (`2$(printf '')>/dev/null`) is no digit
+    word in SOURCE_TOKS although its marker-stripped canonical spelling `2`
+    is, so the SOURCE_TOKS word list comes out longer than the canonical one
+    (FR6, ffa03e03e2976f59).
+
+    LEAD counts words of the canonical list, so it cannot be applied to a
+    list of another length. The two lists are aligned by token position
+    instead: the word/redirect split is run on the marker-free spelling of
+    every token — the spelling the canonical list was split on, through
+    split_redirects() itself — to find the token the canonical command starts
+    at (the word LEAD names), and the words of SOURCE_TOKS's own split from
+    that token on are returned. The returned words never start with a token
+    the canonical shaping consumed as a leading construct (a group opener, a
+    reserved word, a case pattern, a function head): the payload extraction
+    always sees the command word. A digit-plus-marker word stays a word of
+    the payload, as the shell reads it (the reading that exposes the command
+    to the checks, the stricter direction of IMPLEMENTATION.md Conventions).
+    LEAD itself is computed once, from the canonical pass, via
+    _shape_leading() — calling that scan a second time here would
+    double-mutate CASE_STACK.
+
+    When the marker-free split still does not come out CANONICAL_WORD_COUNT
+    words long (the invariant above does not hold), the lists cannot be
+    aligned. The words are then never returned unshaped — that would leave
+    the leading construct in front of the command word, where the payload
+    extraction cannot see the command at all. The word/redirect split of
+    SOURCE_TOKS itself is cut at LEAD all the same: a leading construct sits
+    at the front of the statement, ahead of any digit-word difference, so
+    LEAD still names its end.
     """
     fused = _split_fused_closer_redirects(source_toks)
-    words, redirects = split_redirects(fused, True)
-    if len(words) != canonical_word_count:
-        return words, redirects
-    return _shaped_remainder(words, lead), redirects
+
+    def split_positions(spellings):
+        # split_redirects() over copies of FUSED carrying SPELLINGS, as the
+        # positions (in FUSED) of the words and of the redirect tokens.
+        probes = [
+            Tok(spelling, getattr(tok, "is_operator", False))
+            for spelling, tok in zip(spellings, fused)
+        ]
+        where = {id(probe): i for i, probe in enumerate(probes)}
+        words, redirects = split_redirects(probes, True)
+        return [where[id(w)] for w in words], [where[id(r)] for r in redirects]
+
+    canonical_words, _ = split_positions([_marker_free_text(tok) for tok in fused])
+    source_words, source_redirects = split_positions(fused)
+    redirects = [fused[i] for i in source_redirects]
+    if len(canonical_words) != canonical_word_count:
+        return _shaped_remainder([fused[i] for i in source_words], lead), redirects
+    if lead >= len(canonical_words):
+        return [], redirects
+    start = canonical_words[lead]
+    return _shaped_remainder([fused[i] for i in source_words if i >= start], 0), redirects
 
 
 # Characters a parse-failure fallback token can start/end with while still
@@ -11693,6 +11769,19 @@ def statements(command, unsettled=None, early_stop=None):
     position counter — so this is not a new read of the raw command string
     beyond what this loop already performs, just string processing over
     CHUNK alone plus one running list.
+
+    The two parallel lists of the payload extraction are cut at the canonical
+    LEAD by token position, not by word count (FR6, ffa03e03e2976f59): a word
+    that is digits plus a substitution marker (`2$(printf '')>/dev/null`) is
+    no file-descriptor digit in a marked list although its marker-stripped
+    spelling is one in the canonical list, so the word counts of the lists can
+    differ; _shape_parallel() still starts every list at the token the
+    canonical command starts at, and the extraction always reads the command
+    word. The extraction is also told how many of the tokens it gets are the
+    statement's shaped words (the rest are its redirects), so `eval` reads a
+    digit word among them as a word and not as the descriptor of a redirect
+    that follows it (FR10, 41774f12f61e3cdc). The queueing, the scan budget
+    and the `--args-json` step are as described above.
     """
     # Each entry is (chunk text, anchor, substitution index, Python-body
     # mark): the anchor is the chunk's origin-position prefix (see "Origin
@@ -12173,7 +12262,8 @@ def statements(command, unsettled=None, early_stop=None):
                     else:
                         quoted_payload_toks = None
                     payload, payload_word = extract_shell_payload_anchored(
-                        payload_toks, lexed, quoted_payload_toks
+                        payload_toks, lexed, quoted_payload_toks,
+                        len(shaped_marked_words),
                     )
                     if payload and payload.strip():
                         if budget[0] > 0:
