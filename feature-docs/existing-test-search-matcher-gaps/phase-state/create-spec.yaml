@@ -1,0 +1,27 @@
+schema_version: 1
+feature: existing-test-search-matcher-gaps
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 548fe02ba2579e97b26b22a606a6be342fc24a0a
+last_input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
+  output_digest: null
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  design_system_candidates:
+    generation_digest: null
+    resolved_at_generation: 1
+    paths: []
+    digests: {}
+    truncated: false
+last_error: null
