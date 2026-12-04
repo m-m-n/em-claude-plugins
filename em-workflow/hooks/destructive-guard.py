@@ -501,14 +501,6 @@ class Tok(str):
     it is what _read_word_as_written() restores the word as written from.
     None on a token no tokenizer read (an operator piece split off a fused
     token, a plain split word).
-    `.escaped` (destructive-guard-grouping-deferred-fixes task0001, D3) is
-    True when any character of the word was backslash-escaped outside quotes
-    (`\\case`, `ca\\se`, `\\!`), whether or not the word also holds a quote.
-    It is an attribute of its own and not a widening of `.quoted`: every
-    reader of `.quoted` keeps the meaning it has always had (the span holds
-    a quote of any kind), and only the keyword readings -- _shape_leading()'s
-    `case` / `esac` / `time` / `!` rules, through _is_plain_word() -- ask
-    for both. A word that is quoted or escaped is no reserved word in bash.
     Every consumer besides split_redirects()/check_rm()/
     read_command_name_evidence()/_shape_leading() treats it as an ordinary
     str; every attribute but `.trailing_cr` (empty: nothing was taken off)
@@ -521,21 +513,19 @@ class Tok(str):
     substitution_only = False
     raw_substitution_body = None
     quoted = False
-    escaped = False
     trailing_cr = ""
     fd_prefix = False
     span = None
 
     def __new__(
         cls, value, is_operator=False, unresolved=False, substitution_only=False,
-        quoted=False, escaped=False,
+        quoted=False,
     ):
         obj = str.__new__(cls, value)
         obj.is_operator = is_operator
         obj.unresolved = unresolved
         obj.substitution_only = substitution_only
         obj.quoted = quoted
-        obj.escaped = escaped
         return obj
 
 
@@ -560,20 +550,11 @@ class _TrackingLexer(shlex.shlex):
     follows the closing quote within the same word. `state` is overridden as
     a property purely to observe every assignment the base class's
     `read_token()` already makes; no parsing behaviour changes.
-
-    `last_was_escaped` (destructive-guard-grouping-deferred-fixes task0001)
-    is the same kind of signal for a backslash escape outside quotes: it is
-    set when `state` is assigned the escape character from any state that is
-    not a quote state (a backslash inside double quotes is part of the quoted
-    span, which `last_was_quoted` already records), and it too stays set for
-    the rest of the token. A `\\case` and a bare `case` come out of shlex as
-    the same string, and bash reads only the second as a reserved word.
     """
 
     def __init__(self, *args, **kwargs):
         self.last_was_operator = False
         self.last_was_quoted = False
-        self.last_was_escaped = False
         self.last_end = 0
         super().__init__(*args, **kwargs)
 
@@ -583,24 +564,15 @@ class _TrackingLexer(shlex.shlex):
 
     @state.setter
     def state(self, value):
-        previous = self.__dict__.get("_state", " ")
         self.__dict__["_state"] = value
         if value == "c":
             self.last_was_operator = True
         elif isinstance(value, str) and value in self.quotes:
             self.last_was_quoted = True
-        elif (
-            isinstance(value, str)
-            and value
-            and value in self.escape
-            and not (isinstance(previous, str) and previous in self.quotes)
-        ):
-            self.last_was_escaped = True
 
     def read_token(self):
         self.last_was_operator = False
         self.last_was_quoted = False
-        self.last_was_escaped = False
         token = super().read_token()
         # How many characters of the input the lexer has taken in once this
         # token is complete -- the token's own end, or one past it when the
@@ -2702,12 +2674,6 @@ def _lex_pass(
                 cs = f.cs
                 if step > 1 and cs and cs[-1] == "body":
                     cs[-1] = "pattern_next"
-                elif step == 1 and cs and cs[-1] in _LEX_CASE_PATTERN_STATES:
-                    # A `;` that is no item terminator, read before the
-                    # pattern's closing `)`: the pattern is dropped and what
-                    # follows is read at a command position, as the statement
-                    # shaping reads it (_drop_open_case_pattern()).
-                    cs.pop()
                 f.cmd = kind != "array"
                 f.in_word = False
                 f.redir = False
@@ -2728,18 +2694,9 @@ def _lex_pass(
                     mark_redirect(f)
                     i += 3 if text.startswith("&>>", i) else 2
                     continue
-                in_pattern = bool(f.cs) and f.cs[-1] in _LEX_CASE_PATTERN_STATES
-                if in_pattern and c == "|" and not text.startswith("||", i):
-                    # An alternative of the pattern (a `|&` is read the same
-                    # way, its `&` taken with it).
-                    i += 2 if text.startswith("|&", i) else 1
+                if c == "|" and f.cs and f.cs[-1] in _LEX_CASE_PATTERN_STATES:
+                    i += 1
                     continue
-                if in_pattern:
-                    # `&&`, `||` or `&` before the pattern's closing `)`: the
-                    # pattern is dropped and what follows is read at a command
-                    # position, as the statement shaping reads it
-                    # (_drop_open_case_pattern()).
-                    f.cs.pop()
                 if text.startswith("&&", i) or text.startswith("||", i) or text.startswith("|&", i):
                     i += 2
                 else:
@@ -3947,11 +3904,9 @@ def _tokenize_marked(marked, layout=True):
     off): the view has them blank.
 
     Each Tok's value is restored from MARKED (restore()), is_operator comes
-    from the lexer's own state, quoted is True when the token's span holds
-    a quote region or quote delimiter of any kind, and escaped is True when
-    the lexer read a backslash escape outside quotes in the word. Raises
-    ValueError when the view does not tokenize (an unclosed quote, a trailing
-    backslash).
+    from the lexer's own state, and quoted is True when the token's span holds
+    a quote region or quote delimiter of any kind. Raises ValueError when the
+    view does not tokenize (an unclosed quote, a trailing backslash).
 
     The text shlex splits is the view without the backslash-newline pairs bash
     removes before it reads (MARKED.PAIRS: every pair outside single-quoted
@@ -4014,9 +3969,7 @@ def _tokenize_marked(marked, layout=True):
             start, end = first, last
         value = marked.restore(raw, start, end)
         quoted = lex.last_was_quoted or marked.touches_quote(start, end)
-        tok = Tok(
-            value, lex.last_was_operator, quoted=quoted, escaped=lex.last_was_escaped
-        )
+        tok = Tok(value, lex.last_was_operator, quoted=quoted)
         tok.span = (start, end)
         if (
             touches_redirect
@@ -5895,7 +5848,6 @@ def _build_statement_table(chunk, marked_chunk):
             )
             if ends_case_item and case_stack and case_stack[-1] == "body":
                 case_stack[-1] = "pattern_first"
-            _drop_open_case_pattern(case_stack, sep)
             word, args = head(shaped_words)
             if word == "git":
                 if not _git_is_data(args):
@@ -6819,7 +6771,6 @@ def _strip_unresolved_marks(toks, chunk_subs=None):
                 getattr(t, "is_operator", False),
                 substitution_only=True,
                 quoted=getattr(t, "quoted", False),
-                escaped=getattr(t, "escaped", False),
             )
             new_tok.raw_substitution_body = raw_body
             new_tok.span = getattr(t, "span", None)
@@ -6830,7 +6781,6 @@ def _strip_unresolved_marks(toks, chunk_subs=None):
             getattr(t, "is_operator", False),
             unresolved=True,
             quoted=getattr(t, "quoted", False),
-            escaped=getattr(t, "escaped", False),
         )
         new_tok.span = getattr(t, "span", None)
         out.append(new_tok)
@@ -7145,6 +7095,15 @@ def _defines_function(words, lead):
     therefore read from index 0 through LEAD, so every spelling shows up
     exactly once. A name ending in `=` is an assignment (`arr=()`), not a
     function name.
+
+    The head is the one _shape_leading() reads (task0003 FR4, FR5): one
+    unquoted `()` operator token, or an operator `(` and `)` with or without a
+    blank between them -- a quoted `'()'` word is no operator, so it is never
+    one. This reading is deliberately WIDER than the name rule of
+    _is_function_name() and asks for no body: any word before such a head
+    counts, so a definition bash accepts under a name that rule leaves out
+    (`$f ()`, `123 ()`) still turns every data judgment of the command into
+    undetermined (fail-closed).
     """
     n = len(words)
     for i in range(min(lead, n - 1) + 1):
@@ -10038,7 +9997,6 @@ def _args_json_shadow_scan(marked):
         if sep and any(term in sep for term in (";;", ";&", ";|")):
             if case_stack and case_stack[-1] == "body":
                 case_stack[-1] = "pattern_first"
-        _drop_open_case_pattern(case_stack, sep)
     return False
 
 
@@ -10823,7 +10781,6 @@ def _args_json_chunk_statements(marked):
         if sep and any(term in sep for term in (";;", ";&", ";|")):
             if case_stack and case_stack[-1] == "body":
                 case_stack[-1] = "pattern_first"
-        _drop_open_case_pattern(case_stack, sep)
 
 
 def _args_json_statement_words(marked, word):
@@ -12169,7 +12126,6 @@ def statements(command, unsettled=None, early_stop=None):
                 )
                 if ends_case_item and case_stack and case_stack[-1] == "body":
                     case_stack[-1] = "pattern_first"
-                _drop_open_case_pattern(case_stack, sep)
             else:
                 fallback_words, redirects = split_redirects(toks, lexed)
                 shaped_words = _shape_fallback(fallback_words)
@@ -12556,54 +12512,75 @@ def _split_fused_closer_redirects(toks):
     return out
 
 
-def _is_plain_word(tok):
-    """Whether the word token TOK carries neither a quote nor a backslash
-    escape (destructive-guard-grouping-deferred-fixes task0001, FR1/FR2). Only
-    such a word can act as the reserved word `case`, `esac`, `time` or `!`:
-    bash reads `\\case`, `'esac'` and `"time"` as ordinary words. A token
-    that is no Tok (a fallback word) has neither mark and is plain."""
-    return not getattr(tok, "quoted", False) and not getattr(tok, "escaped", False)
+# Digits only: a word of this shape is never a function name (task0003 FR5).
+_ALL_DIGITS = re.compile(r"[0-9]+")
 
 
-# A list operator ends the statement it follows: `||`, `&&`, `;` and `&`. The
-# case item terminators (`;;`, `;&`, `;|`, `;;&`), `|` and `|&` are not among
-# them.
-_CASE_ITEM_TERMINATOR_OR_LIST_OPERATOR = re.compile(r";;&|;[;&|]|&&|\|&|\|\||[;&|]")
-_CASE_LIST_OPERATORS = frozenset({"||", "&&", ";", "&"})
+def _is_function_name(tok):
+    """Whether TOK is read as the NAME of a function definition (task0003
+    FR5): a word that is unquoted, holds no `$`, is not made of digits only
+    and is not an assignment word (`NAME=...`). A hyphenated name
+    (`clean-up`) qualifies, as does any other word bash takes as a name in
+    its default (non-POSIX) mode that none of those four rules excludes. An
+    operator token never does.
 
-
-def _sep_has_list_operator(sep):
-    """Whether SEP, the separator text that ended a statement (None for the
-    last statement of a chunk), holds a `||`, `&&`, `;` or `&` that is no case
-    item terminator. The text is read left to right, the longest operator
-    first, the way the lexer pass reads it, so `;;&`, `;&` and `;|` are item
-    terminators, `|&` is a pipe, and `&&` is one operator."""
-    if not sep:
+    One predicate serves both spellings of a definition head: `NAME ()` /
+    `NAME ( )` (_function_head_end()) and `function NAME` with or without a
+    parenthesis pair (_shape_leading()). IDENT and FUNC_SIGNATURE keep their
+    values, because other readers (strip_grouping_prefix()) still use them.
+    """
+    if not tok or getattr(tok, "is_operator", False) or getattr(tok, "quoted", False):
         return False
-    return any(
-        piece in _CASE_LIST_OPERATORS
-        for piece in _CASE_ITEM_TERMINATOR_OR_LIST_OPERATOR.findall(sep)
-    )
+    if "$" in tok or _ALL_DIGITS.fullmatch(tok):
+        return False
+    return not ASSIGNMENT_PREFIX.match(tok)
 
 
-def _drop_open_case_pattern(case_stack, sep):
-    """A case pattern that the statement just shaped left open -- the top of
-    CASE_STACK is "pattern_first" or "pattern_rest" -- is dropped when that
-    statement ended at a list operator (`||`, `&&`, `;` or `&`) before the
-    pattern's closing `)` (destructive-guard-grouping-deferred-fixes task0001,
-    FR1 item 4): a pattern holds words and `|` only, so what follows the
-    operator is a command, and the next statement is read at command
-    position. The case item terminators keep the handling the callers give
-    them (a "body" frame turns back to "pattern_first"), and so do `|` and the
-    newline, which a pattern may be split across. Called by every statement
-    loop that carries CASE_STACK, right after its item-terminator flip, and
-    the lexer pass drops its own pattern state at the same operators."""
+def _paren_pair_end(toks, j):
+    """The index just past the parenthesis pair of a function head that
+    starts at TOKS[J] (task0003 FR4), or None when none starts there: one
+    unquoted `()` operator token, or an operator `(` token and an operator `)`
+    token with or without a blank between them. A quoted `()` word
+    (`echo '()' {`) is no operator, so it never is a pair."""
+    n = len(toks)
+    if j >= n or not getattr(toks[j], "is_operator", False):
+        return None
+    if toks[j] == FUNC_SIGNATURE:
+        return j + 1
     if (
-        case_stack
-        and case_stack[-1] in ("pattern_first", "pattern_rest")
-        and _sep_has_list_operator(sep)
+        toks[j] == "("
+        and j + 1 < n
+        and toks[j + 1] == ")"
+        and getattr(toks[j + 1], "is_operator", False)
     ):
-        case_stack.pop()
+        return j + 2
+    return None
+
+
+def _function_body_opens(toks, k):
+    """Whether TOKS[K] opens the body of a function definition (task0003
+    FR4): an unquoted `{` (brace body) or an operator token made of `(` only
+    (subshell body; a fused `((` is read the same fail-closed way
+    _shape_leading() reads one at command position)."""
+    if k >= len(toks):
+        return False
+    t = toks[k]
+    if getattr(t, "is_operator", False):
+        return set(t) == {"("}
+    return t == "{" and not getattr(t, "quoted", False)
+
+
+def _function_head_end(toks, i):
+    """The index of the body opener when TOKS[I] is the NAME of a function
+    definition head `NAME ()` / `NAME ( )` followed by a body (task0003 FR4,
+    FR5), else None. The head's own tokens are NAME and the parenthesis pair;
+    the body opener stays for the scan to read next."""
+    if not _is_function_name(toks[i]):
+        return None
+    k = _paren_pair_end(toks, i + 1)
+    if k is not None and _function_body_opens(toks, k):
+        return k
+    return None
 
 
 def _shape_leading(toks, case_stack, tail=False):
@@ -12649,27 +12626,10 @@ def _shape_leading(toks, case_stack, tail=False):
     real `case` (`time case x in ...` opens one, same as bare `case`).
     CASE_BLOCKED tracks this: set True whenever the wrapper/assignment skip
     below consumes at least one VAR=value token or one WRAPPERS entry other
-    than a plain `time`, read by the `case`/`esac` check of every later token
-    of the simple command (see the task0001 paragraph below); entering a
-    case-pattern state (`top` no longer `None`/"body")
+    than `time`, consumed (and reset) by the very next token's `case`/`esac`
+    check; entering a case-pattern state (`top` no longer `None`/"body")
     always clears it, since a stale block from tokens before the construct
     started must never leak into pattern content.
-
-    destructive-guard-grouping-deferred-fixes task0001 (FR1, FR2) tightens
-    that reading in three ways. A word acts as `case`, `esac`, `time` or `!`
-    only when it is plain -- neither `.quoted` nor `.escaped`
-    (_is_plain_word()): `\\case` and `\\esac` are ordinary words, so an escaped
-    `esac` is pattern text in every pattern position, and an escaped `case`
-    opens nothing. A quoted or escaped `time` is a command name: the skip
-    below still passes over it (so what follows it stays exposed to the
-    checks, as before), but it blocks `case` like any other wrapper. And the
-    block holds for the rest of the simple command: a `!`, a reserved word or
-    a second `time` after a wrapper or assignment never lifts it, so
-    `command ! case x in ...` opens no case; it ends only at a group opener
-    (`(`, `{`), where the scan reads a command position again. An escaped
-    `!` or reserved word is still skipped, and blocks `case` the same way.
-    The caller's separator handling (_drop_open_case_pattern()) drops a
-    pattern left open at `||`, `&&`, `;` or `&`.
 
     CASE_STACK (task0001 "Case patterns") is a list of per-case-construct
     stage strings, carried by the caller across every statement of one
@@ -12751,7 +12711,11 @@ def _shape_leading(toks, case_stack, tail=False):
                     and toks[i + 1] == ")"
                     and getattr(toks[i + 1], "is_operator", False)
                 )
-                if t == "esac" and _is_plain_word(t) and not followed_by_closer:
+                if (
+                    t == "esac"
+                    and not getattr(t, "quoted", False)
+                    and not followed_by_closer
+                ):
                     case_stack.pop()
                     i += 1
                     continue
@@ -12777,37 +12741,26 @@ def _shape_leading(toks, case_stack, tail=False):
         if advance:
             consumed = toks[i : i + advance]
             if any(
-                re.match(r"^[A-Za-z_]\w*=", c)
-                or (c in WRAPPERS and (c != "time" or not _is_plain_word(c)))
+                re.match(r"^[A-Za-z_]\w*=", c) or (c in WRAPPERS and c != "time")
                 for c in consumed
             ):
-                # A quoted or escaped `time` is a command name, not the
-                # reserved word, so it blocks like any other wrapper.
                 case_blocked = True
+            else:
+                case_blocked = False
             i += advance
             continue
 
-        # The block, once set, holds for the rest of the simple command: after
-        # a wrapper or an assignment no word is a reserved word any more, so
-        # neither `!` nor a second `time` lifts it (FR1 item 3). It ends at a
-        # group opener below, where the scan reads a command position again.
-        blocked = case_blocked
+        blocked, case_blocked = case_blocked, False
         quoted = getattr(t, "quoted", False)
-        plain = _is_plain_word(t)
-        if t == "esac" and case_stack and not blocked and plain:
+        if t == "esac" and case_stack and not blocked and not quoted:
             case_stack.pop()
             i += 1
             continue
-        if t == "case" and not blocked and plain and not tail:
+        if t == "case" and not blocked and not quoted and not tail:
             case_stack.append("await_subject")
             i += 1
             continue
         if t in RESERVED_SKIP_WORDS and not quoted:
-            if not plain:
-                # `\!`, `\then` and the like are read as the reserved word
-                # for the words that follow, as before, but are no keyword
-                # for `case`: the rest of the simple command is arguments.
-                case_blocked = True
             i += 1
             continue
         if t == "}" and not quoted:
@@ -12832,33 +12785,25 @@ def _shape_leading(toks, case_stack, tail=False):
             # `(` or a fused run `((`: each is a subshell opener, so the
             # text after it is read as a command (fail-closed for `((`
             # arithmetic: its body is inspected too).
-            case_blocked = False
             i += 1
             continue
         if t == "{" and not quoted:
-            case_blocked = False
             i += 1
             continue
-        if (
-            i + 2 < n
-            and not quoted
-            and IDENT.match(t)
-            and toks[i + 1] == FUNC_SIGNATURE
-            and toks[i + 2] == "{"
-        ):
-            i += 2  # `NAME() {` — the `{` itself is picked up next round
+        # A function definition (task0003 FR4, FR5): the head is skipped and
+        # the body opener (`{`, or a subshell `(`) is picked up next round,
+        # so a body is shaped and checked as written.
+        body = _function_head_end(toks, i)
+        if body is not None:
+            i = body  # `NAME() {`, `NAME ( ) (`, ...
             continue
-        if (
-            t == "function"
-            and not quoted
-            and i + 1 < n
-            and IDENT.match(toks[i + 1])
-        ):
-            if i + 3 < n and toks[i + 2] == FUNC_SIGNATURE and toks[i + 3] == "{":
-                i += 3  # `function NAME() {`
+        if t == "function" and not quoted and i + 1 < n and _is_function_name(toks[i + 1]):
+            pair_end = _paren_pair_end(toks, i + 2)
+            if pair_end is not None and _function_body_opens(toks, pair_end):
+                i = pair_end  # `function NAME() {`, `function NAME ( ) (`
                 continue
-            if i + 2 < n and toks[i + 2] == "{":
-                i += 2  # `function NAME {`
+            if _function_body_opens(toks, i + 2):
+                i += 2  # `function NAME {`, `function NAME (`
                 continue
         break
     return i
