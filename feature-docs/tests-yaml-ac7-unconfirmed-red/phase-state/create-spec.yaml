@@ -5,10 +5,14 @@ status: in_progress
 generation: 1
 base_revision: c73533a224b9b9e7d6a72d7d1314bc7689e91239
 last_input_digest: null
-active_request_id: null
+active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:056c0a7112d177f5fbcde65c38bb8c30aac52a88e2f69589bab9ce3cab1464e1
+  output_digest: null
 artifacts: []
 patches: []
 progress_fingerprint: null
