@@ -152,7 +152,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0001
     notes: null
   task0002:
     title: Fused parenthesis and redirect tokens
@@ -181,7 +182,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0002
     notes: null
   task0003:
     title: Function definition reading
@@ -209,7 +211,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0003
     notes: null
   task0004:
     title: Payload re-scan alignment
@@ -239,7 +242,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: failed
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0004
     notes: null
   task0005:
     title: tar mode and write targets
@@ -269,7 +273,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0005
     notes: null
   task0006:
     title: Lexing-failure fallback shaping
@@ -297,7 +302,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0006
     notes: null
 review:
   status: pending
