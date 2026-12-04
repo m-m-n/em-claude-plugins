@@ -1,6 +1,6 @@
 task_id: task0001
-baseline_failures: []          # both parts of the test command, run on the parent branch as it stands at the last adoption (task0003 and task0005 merged; a scratch export of that commit, before the re-implementation): run-destructive-guard.py 1854/1854 passed (1853 rows + 1 hard-coded unattended-demotion check); python3 -m unittest discover -s tests: Ran 18570 tests, all passing except 1 error that the scratch export itself causes: test_codex_wrapper_fallback_removal_integrated_checks.TestTierBChangeSetContainmentSweep.test_tracked_occurrences_are_contained_in_allowed_areas runs git ls-files, which exits 128 in a directory without a repository; the same test passes in the worktree (see the final run). The earlier baselines: before any adoption, runner 1771/1771 and unittest Ran 18568 tests OK (skipped=1); after the first adoption (task0003 merged), runner 1801/1801 and unittest Ran 18570 tests OK (skipped=1)
-final_failures: []             # both parts re-run after the re-implementation on the adopted parent and the record: run-destructive-guard.py 1908/1908 passed (1907 rows + 1 check); python3 -m unittest discover -s tests: Ran 18571 tests, OK (skipped=1). Earlier runs of the same command: on the first state of this task 10 failures, all from a SyntaxWarning that a docstring of the hook wrote to stderr, fixed in the hook (then Ran 18569 tests, OK); after the first adoption Ran 18570 tests, OK (skipped=1)
+baseline_failures: []          # both parts of the test command, run on the parent branch as it stands at the last adoption (task0003, task0004, task0005 and task0006 merged; a scratch export of that commit with a git index, before the re-implementation): run-destructive-guard.py 1873/1873 passed (1872 rows + 1 hard-coded unattended-demotion check); python3 -m unittest discover -s tests: Ran 18571 tests, OK (skipped=1). The earlier baselines: before any adoption, runner 1771/1771 and unittest Ran 18568 tests OK (skipped=1); after the first adoption (task0003 merged), runner 1801/1801 and unittest Ran 18570 tests OK (skipped=1); after the second adoption (task0003 and task0005 merged), runner 1854/1854 and unittest Ran 18570 tests in an export without an index, with 1 error that the missing index caused
+final_failures: []             # both parts re-run after the re-implementation on the adopted parent and the record: run-destructive-guard.py 1927/1927 passed (1926 rows + 1 check); python3 -m unittest discover -s tests: Ran 18572 tests, OK (skipped=1). Earlier runs of the same command: on the first state of this task 10 failures, all from a SyntaxWarning that a docstring of the hook wrote to stderr, fixed in the hook (then Ran 18569 tests, OK); after the first adoption Ran 18570 tests, OK (skipped=1); after the second adoption Ran 18571 tests, OK (skipped=1)
 acceptance_tests:
   AC-1:
     tests:
@@ -10,9 +10,9 @@ acceptance_tests:
       Case-table rows added by this task: 54, as one contiguous block at the end of
       em-workflow/hooks/tests/destructive-guard-cases.json, appended before the
       hook was touched. None of the new commands was in the table before, none repeats
-      inside the block, and every pre-existing row is unchanged (the first 1853 rows,
-      1770 of the base commit and 83 that the merged task0003 and task0005 added, compare
-      equal).
+      inside the block, and every pre-existing row is unchanged (the first 1872 rows,
+      1770 of the base commit and 102 that the merged task0003, task0004, task0005 and
+      task0006 added, compare equal).
       No reading path was left out.
 
       Situation: every rm -rf $HOME/... row is judged with batch set. Without batch
@@ -28,8 +28,10 @@ acceptance_tests:
       (task0003 merged) was adopted, against the adopted hook with the table of 1800 + 54
       rows: 1824/1855 passed. Then, after the parent branch (task0003 and task0005 merged)
       was adopted again, against the hook of that parent with the table of 1853 + 54 rows:
-      1877/1908 passed. All runs have the same 31 FAIL lines, the rows marked red below,
-      and no other row of this block failed.
+      1877/1908 passed. Then, after the parent branch (task0003, task0004, task0005 and
+      task0006 merged) was adopted a third time, against the hook of that parent with the
+      table of 1872 + 54 rows: 1896/1927 passed. All runs have the same 31 FAIL lines, the
+      rows marked red below, and no other row of this block failed.
 
       Per row: [stable_id path] variant command; reference command; the base hook's
       verdict/rule for each, in the row's situation; expected; red or green at base.
@@ -277,7 +279,7 @@ acceptance_tests:
       result recorded. The reading-path rows of the 'esac' representative (RP-2a to RP-7) were green at
       base as well. The pre-existing rows for an esac in a later alternative
       (`case x in a|'esac'|x) ...`), for a case whose only pattern is 'esac', and for a case with no item
-      (`case x in esac; ...`) keep their expected verdicts (runner 1908/1908).
+      (`case x in esac; ...`) keep their expected verdicts (runner 1927/1927).
   AC-4:
     tests:
       - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
@@ -301,8 +303,8 @@ acceptance_tests:
       verdict or reason ID on any pre-existing row (including the rows with an escaped command word
       such as `\! rm -rf`, `\time rm -rf` and `\if true; then rm -rf ...; fi` forms of the table), and
       test_existing_cases_stay_in_place_and_new_ones_come_after detects an edited or reordered
-      pre-existing row; no red state occurred for this change. The runner exits 0 (1908/1908) after
-      the change; the first 1853 rows compare equal to the table of the adopted parent.
+      pre-existing row; no red state occurred for this change. The runner exits 0 (1927/1927) after
+      the change; the first 1872 rows compare equal to the table of the adopted parent.
   AC-6:
     tests: []
     red_confirmed: false
@@ -314,12 +316,12 @@ acceptance_tests:
       runs a second copy of the hook, so no existing test covers the comparison and no red state
       occurred. The result of the comparison:
 
-      D5 step 1 (base run). The parent branch (task0003 and task0005 merged) was adopted
-      during this task, so two base hooks were used, each kept in a scratch directory
+      D5 step 1 (base run). The parent branch (task0003, task0004, task0005 and task0006
+      merged) was adopted during this task, so two base hooks were used, each kept in a scratch directory
       outside the repository beside the merge_pr_allow.py of the same state. The runner was
-      run with the final case table (1907 rows) against each of them.
+      run with the final case table (1926 rows) against each of them.
       (a) The hook of the adopted parent, i.e. the parent branch before this task's change:
-      1877/1908 passed, 31 FAIL lines. The current hook passes 1908/1908. The 31 rows whose
+      1896/1927 passed, 31 FAIL lines. The current hook passes 1927/1927. The 31 rows whose
       verdict differs between that hook and the current hook, each a row of this task's
       block that is recorded red at base above:
         - [1dae9f6060349c0c RP-1] \case x in || rm -rf $HOME/important (base allow/- -> current deny/rm-unresolvable)
@@ -353,12 +355,13 @@ acceptance_tests:
         - [1dae9f6060349c0c RP-1] FOO=bar ! case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
         - [1dae9f6060349c0c RP-1] \! case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
         - [1dae9f6060349c0c RP-1] \time case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
-      No other row differs: all 1853 pre-existing rows and the other 23 new rows
+      No other row differs: all 1872 pre-existing rows and the other 23 new rows
       (green at base) give the same verdict and reason ID under both hooks.
-      (b) The hook of implement.base_commit: 1810/1908 passed, 98 FAIL lines. They are the
-      same 31 rows plus 67 rows that the merged tasks added: 25 of task0003 (stable IDs
-      76b8a0a7e655da11 and 2c2ff4b3757c4691) and 42 of task0005 (2300ecaf383a620e and
-      c85ea01ded12085f). They are not rows of this task and fail only because those
+      (b) The hook of implement.base_commit: 1810/1927 passed, 117 FAIL lines. They are the
+      same 31 rows plus 86 rows that the merged tasks added: 25 of task0003 (stable IDs
+      76b8a0a7e655da11 and 2c2ff4b3757c4691), 42 of task0005 (2300ecaf383a620e and
+      c85ea01ded12085f) and 19 of task0004 and task0006 (4d221c0832b2d238 and
+      c632163a87554a4c). They are not rows of this task and fail only because those
       tasks' fixes are in the parent. No pre-existing row and no other row of this
       block fails.
 
@@ -366,11 +369,12 @@ acceptance_tests:
       tasks), each judged by the current hook and by each of the two base hooks above (batch
       set for the deny entries, unset for the ask and allow entries). Every current verdict is
       either the SPEC-expected verdict or the base verdict; none moved to a third verdict (0
-      third verdicts against either base hook). 33 of the 42 are at their SPEC verdict; the
-      other 9 belong to tasks not merged yet and keep their base verdict. Against the
+      third verdicts against either base hook). 36 of the 42 are at their SPEC verdict; the
+      other 6 belong to a task not merged yet and keep their base verdict. Against the
       adopted parent hook 6 verdicts change, all of this task's own SPEC commands; against
-      the hook of implement.base_commit 19 change: those 6 and 13 of the merged tasks'
-      commands (76b8a0a7e655da11, 2c2ff4b3757c4691, 2300ecaf383a620e, c85ea01ded12085f).
+      the hook of implement.base_commit 22 change: those 6 and 16 of the merged tasks'
+      commands (76b8a0a7e655da11, 2c2ff4b3757c4691, 2300ecaf383a620e, c85ea01ded12085f,
+      4d221c0832b2d238, c632163a87554a4c).
       Both bb8b2d875885e255
       commands stay deny (rm-unresolvable, git-force-push). This task's own 10 SPEC
       commands: base allow for 1dae9f6060349c0c (3), 0dd489bfdec64271, the escaped
@@ -398,4 +402,4 @@ acceptance_tests:
       every evaluation at GUARD_TIMEOUT_SECONDS (a row past it is a FAIL), and
       test_module_uses_only_standard_library and test_hook_and_test_import_only_the_standard_library
       detect an import outside the standard library (the hook's imports are unchanged). The suite
-      compared with the baseline of the adopted parent (Ran 18570 tests in a scratch export of the parent commit, whose only error is the export artifact named on the baseline_failures line): Ran 18571 tests, OK (skipped=1), no failure.
+      compared with the baseline of the adopted parent (Ran 18571 tests, OK (skipped=1), run in a scratch export of the parent commit): Ran 18572 tests, OK (skipped=1), no failure.
