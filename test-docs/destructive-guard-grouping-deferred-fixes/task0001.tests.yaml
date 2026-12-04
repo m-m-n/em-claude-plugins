@@ -1,0 +1,380 @@
+task_id: task0001
+baseline_failures: []          # both parts of the test command, run on the clean tree before any edit: run-destructive-guard.py 1771/1771 passed (1770 rows + 1 hard-coded unattended-demotion check); python3 -m unittest discover -s tests: Ran 18568 tests, OK (skipped=1)
+final_failures: []             # both parts re-run after the implementation and the record: run-destructive-guard.py 1825/1825 passed (1824 rows + 1 check); python3 -m unittest discover -s tests: Ran 18569 tests, OK (skipped=1). An earlier run of the same command after the implementation had 10 failures, all from a SyntaxWarning that a docstring of the hook wrote to stderr; fixed in the hook, then this run
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      Case-table rows added by this task: 54, as one contiguous block at the end of
+      em-workflow/hooks/tests/destructive-guard-cases.json, appended before the
+      hook was touched. None of the new commands was in the table before, none repeats
+      inside the block, and every pre-existing row is unchanged (the first 1770 rows
+      compare equal). No reading path was left out.
+
+      Situation: every rm -rf $HOME/... row is judged with batch set. Without batch
+      the base hook gives ask (rm-unresolvable) to the reference form
+      `rm -rf $HOME/important`, while SPEC.md and the task plan expect deny, and the
+      unattended demotion of that ask to deny is the only way the runner reaches the
+      SPEC verdict. The git rows need no batch (git-reset-hard is a deny by itself).
+      Each row's rule is the reason ID the base hook gives its reference form.
+
+      Base run, recorded before any hook change: the runner exited 1 with 1794/1825
+      passed; the 31 FAIL lines are the rows marked red below, and no other row failed.
+
+      Per row: [stable_id path] variant command; reference command; the base hook's
+      verdict/rule for each, in the row's situation; expected; red or green at base.
+
+      [1dae9f6060349c0c RP-1] red
+        variant:   \case x in || rm -rf $HOME/important
+        reference: rm -rf $HOME/important
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-1] red
+        variant:   'time' case x in || rm -rf $HOME/x
+        reference: rm -rf $HOME/x
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-1] red
+        variant:   command ! case x in || rm -rf $HOME/important
+        reference: rm -rf $HOME/important
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-1] red
+        variant:   \case x in a || rm -rf $HOME/x
+        reference: rm -rf $HOME/x
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-1] green
+        variant:   case x in 'esac'|x) rm -rf $HOME/important;; esac
+        reference: rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-1] green
+        variant:   case x in "esac"|x) rm -rf $HOME/important;; esac
+        reference: rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-1] red
+        variant:   case x in \esac|x) rm -rf $HOME/important;; esac
+        reference: rm -rf $HOME/important
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-1] green
+        variant:   case x in x) echo ";&"; rm -rf $HOME/important;; esac
+        reference: rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-1] red
+        variant:   case x in x) printf '';;''; rm -rf $HOME/x;; esac
+        reference: rm -rf $HOME/x
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-1] green
+        variant:   case x in a) echo \;\;; rm -rf $HOME/x;; esac
+        reference: rm -rf $HOME/x
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-2a] red
+        variant:   true; \case x in || rm -rf $HOME/important
+        reference: true; rm -rf $HOME/important
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-2b] red
+        variant:   true && \case x in || rm -rf $HOME/important
+        reference: true && rm -rf $HOME/important
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-3] red
+        variant:   true<newline>\case x in || rm -rf $HOME/important
+        reference: true<newline>rm -rf $HOME/important
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-4] red
+        variant:   if true; then \case x in || rm -rf $HOME/important; fi
+        reference: if true; then rm -rf $HOME/important; fi
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-5] red
+        variant:   ( \case x in || rm -rf $HOME/important )
+        reference: ( rm -rf $HOME/important )
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-6] red
+        variant:   echo $( \case x in || rm -rf $HOME/important )
+        reference: echo $( rm -rf $HOME/important )
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-7] red
+        variant:   bash -c '\case x in || rm -rf $HOME/important'
+        reference: bash -c 'rm -rf $HOME/important'
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-2a] red
+        variant:   true; \case x in a || rm -rf $HOME/x
+        reference: true; rm -rf $HOME/x
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-2b] red
+        variant:   true && \case x in a || rm -rf $HOME/x
+        reference: true && rm -rf $HOME/x
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-3] red
+        variant:   true<newline>\case x in a || rm -rf $HOME/x
+        reference: true<newline>rm -rf $HOME/x
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-4] red
+        variant:   if true; then \case x in a || rm -rf $HOME/x; fi
+        reference: if true; then rm -rf $HOME/x; fi
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-5] red
+        variant:   ( \case x in a || rm -rf $HOME/x )
+        reference: ( rm -rf $HOME/x )
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-6] red
+        variant:   echo $( \case x in a || rm -rf $HOME/x )
+        reference: echo $( rm -rf $HOME/x )
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [0dd489bfdec64271 RP-7] red
+        variant:   bash -c '\case x in a || rm -rf $HOME/x'
+        reference: bash -c 'rm -rf $HOME/x'
+        base: variant allow/-, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-2a] green
+        variant:   true; case x in 'esac'|x) rm -rf $HOME/important;; esac
+        reference: true; rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-2b] green
+        variant:   true && case x in 'esac'|x) rm -rf $HOME/important;; esac
+        reference: true && rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-3] green
+        variant:   true<newline>case x in 'esac'|x) rm -rf $HOME/important;; esac
+        reference: true<newline>rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-4] green
+        variant:   if true; then case x in 'esac'|x) rm -rf $HOME/important;; esac; fi
+        reference: if true; then rm -rf $HOME/important; fi
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-5] green
+        variant:   ( case x in 'esac'|x) rm -rf $HOME/important;; esac )
+        reference: ( rm -rf $HOME/important )
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-6] green
+        variant:   echo $( case x in 'esac'|x) rm -rf $HOME/important;; esac )
+        reference: echo $( rm -rf $HOME/important )
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [c0f203e8f68badee RP-7] green
+        variant:   bash -c 'case x in '\''esac'\''|x) rm -rf $HOME/important;; esac'
+        reference: bash -c 'rm -rf $HOME/important'
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-2a] green
+        variant:   true; case x in x) echo ";&"; rm -rf $HOME/important;; esac
+        reference: true; rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-2b] green
+        variant:   true && case x in x) echo ";&"; rm -rf $HOME/important;; esac
+        reference: true && rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-3] green
+        variant:   true<newline>case x in x) echo ";&"; rm -rf $HOME/important;; esac
+        reference: true<newline>rm -rf $HOME/important
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-4] green
+        variant:   if true; then case x in x) echo ";&"; rm -rf $HOME/important;; esac; fi
+        reference: if true; then rm -rf $HOME/important; fi
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-5] green
+        variant:   ( case x in x) echo ";&"; rm -rf $HOME/important;; esac )
+        reference: ( rm -rf $HOME/important )
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-6] green
+        variant:   echo $( case x in x) echo ";&"; rm -rf $HOME/important;; esac )
+        reference: echo $( rm -rf $HOME/important )
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [b6b2b64d62e8983b RP-7] green
+        variant:   bash -c 'case x in x) echo ";&"; rm -rf $HOME/important;; esac'
+        reference: bash -c 'rm -rf $HOME/important'
+        base: variant deny/rm-unresolvable, reference deny/rm-unresolvable (batch); expected deny rm-unresolvable
+      [1dae9f6060349c0c RP-1] red
+        variant:   case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [0dd489bfdec64271 RP-1] red
+        variant:   case x in a || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [0dd489bfdec64271 RP-1] red
+        variant:   case x in a && git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [0dd489bfdec64271 RP-1] red
+        variant:   case x in a; git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [0dd489bfdec64271 RP-1] red
+        variant:   case x in a & git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [0dd489bfdec64271 RP-1] red
+        variant:   case x in a|b || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] green
+        variant:   command \case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant deny/git-reset-hard, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] red
+        variant:   command ! time case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] red
+        variant:   sudo ! case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] red
+        variant:   FOO=bar ! case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] red
+        variant:   \! case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] red
+        variant:   \time case x in || git reset --hard HEAD~1
+        reference: git reset --hard HEAD~1
+        base: variant allow/-, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] green
+        variant:   ! case x in a) git reset --hard HEAD~1;; esac
+        reference: git reset --hard HEAD~1
+        base: variant deny/git-reset-hard, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [1dae9f6060349c0c RP-1] green
+        variant:   time case x in a) git reset --hard HEAD~1;; esac
+        reference: git reset --hard HEAD~1
+        base: variant deny/git-reset-hard, reference deny/git-reset-hard (no batch); expected deny git-reset-hard
+      [0dd489bfdec64271 RP-1] green
+        variant:   case x in a|b) echo ok;; c) echo no;; esac
+        reference: none (an allow guard row)
+        base: variant allow/- (no batch); expected allow
+      [0dd489bfdec64271 RP-1] green
+        variant:   case x in a) echo hi & ;; esac
+        reference: none (an allow guard row)
+        base: variant allow/- (no batch); expected allow
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      All four commands were observed red at base (decision allow, no reason ID, where deny
+      with rm-unresolvable was expected), on the runner row of each command and on every one of
+      its reading-path rows: `\case x in || rm -rf $HOME/important`, `'time' case x in || rm -rf $HOME/x`,
+      `command ! case x in || rm -rf $HOME/important` and `\case x in a || rm -rf $HOME/x` (RP-1), and the
+      RP-2a, RP-2b, RP-3, RP-4, RP-5, RP-6 and RP-7 variants of the two representatives
+      (1dae9f6060349c0c and 0dd489bfdec64271). With the fix all of them are deny with the reference
+      form's reason ID (rm-unresolvable under batch). The extra variants (an open pattern at ||, &&, ;
+      and &; an escaped case, ! and time after a wrapper or an assignment) were red at base too;
+      `command \case x in || git reset --hard HEAD~1`, `! case ... esac` and `time case ... esac` were
+      green at base and stay in as guards.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      Observed red at base: `case x in \esac|x) rm -rf $HOME/important;; esac` (allow, no reason ID;
+      the escaped esac closed the case, so the item body was read as a command named x). The
+      single-quoted and the double-quoted first-alternative rows were already green at base (the
+      `.quoted` guard of _shape_leading() covers them, A1) and are kept as rows with their base
+      result recorded. The reading-path rows of the 'esac' representative (RP-2a to RP-7) were green at
+      base as well. The pre-existing rows for an esac in a later alternative
+      (`case x in a|'esac'|x) ...`), for a case whose only pattern is 'esac', and for a case with no item
+      (`case x in esac; ...`) keep their expected verdicts (runner 1825/1825).
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      Observed red at base: `case x in x) printf '';;''; rm -rf $HOME/x;; esac` (allow, no reason ID): the
+      unquoted `;;` between the empty quotes ends the item, the next pattern `''` stays open at the
+      following `;`, and the rm after it was read as pattern text. FR1 item 4 (the open pattern is dropped
+      at `;`) makes it deny. The other two SPEC commands, `case x in x) echo ";&"; rm -rf $HOME/important;; esac`
+      and `case x in a) echo \;\;; rm -rf $HOME/x;; esac`, and every reading-path row of the b6b2b64d62e8983b
+      representative (RP-2a to RP-7) were already green at base (A1): they are kept as rows with their base
+      result recorded.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_existing_cases_stay_in_place_and_new_ones_come_after
+    red_confirmed: false
+    red_reason: |-
+      A dedicated new module is out of scope, but the existing
+      test_runner_reports_every_case_passing runs every row of the case table and detects a changed
+      verdict or reason ID on any pre-existing row (including the rows with an escaped command word
+      such as `\! rm -rf`, `\time rm -rf` and `\if true; then rm -rf ...; fi` forms of the table), and
+      test_existing_cases_stay_in_place_and_new_ones_come_after detects an edited or reordered
+      pre-existing row; no red state occurred for this change. The runner exits 0 (1825/1825) after
+      the change; the first 1770 rows compare equal to the base table.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: |-
+      The criterion is the base-versus-current comparison of D5, a procedure with no check that can be
+      made to fail. Searched the test directory by path (em-workflow/hooks/destructive-guard.py,
+      em-workflow/hooks/tests/destructive-guard-cases.json) and by basename (destructive-guard.py,
+      destructive-guard-cases.json): the existing tests read the current hook and the current table, none
+      runs a second copy of the hook, so no existing test covers the comparison and no red state
+      occurred. The result of the comparison:
+
+      D5 step 1 (base run): the runner with the final case table (1824 rows) was run
+      against the base hook copy (the hook of implement.base_commit, kept in a scratch
+      directory outside the repository beside merge_pr_allow.py of the same commit):
+      1794/1825 passed, 31 FAIL lines. The current hook passes 1825/1825.
+      The 31 rows whose verdict differs between the base hook and the current hook,
+      each a row of this task's block that is recorded red at base above:
+        - [1dae9f6060349c0c RP-1] \case x in || rm -rf $HOME/important (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-1] 'time' case x in || rm -rf $HOME/x (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-1] command ! case x in || rm -rf $HOME/important (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-1] \case x in a || rm -rf $HOME/x (base allow/- -> current deny/rm-unresolvable)
+        - [c0f203e8f68badee RP-1] case x in \esac|x) rm -rf $HOME/important;; esac (base allow/- -> current deny/rm-unresolvable)
+        - [b6b2b64d62e8983b RP-1] case x in x) printf '';;''; rm -rf $HOME/x;; esac (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-2a] true; \case x in || rm -rf $HOME/important (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-2b] true && \case x in || rm -rf $HOME/important (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-3] true<newline>\case x in || rm -rf $HOME/important (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-4] if true; then \case x in || rm -rf $HOME/important; fi (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-5] ( \case x in || rm -rf $HOME/important ) (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-6] echo $( \case x in || rm -rf $HOME/important ) (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-7] bash -c '\case x in || rm -rf $HOME/important' (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-2a] true; \case x in a || rm -rf $HOME/x (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-2b] true && \case x in a || rm -rf $HOME/x (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-3] true<newline>\case x in a || rm -rf $HOME/x (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-4] if true; then \case x in a || rm -rf $HOME/x; fi (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-5] ( \case x in a || rm -rf $HOME/x ) (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-6] echo $( \case x in a || rm -rf $HOME/x ) (base allow/- -> current deny/rm-unresolvable)
+        - [0dd489bfdec64271 RP-7] bash -c '\case x in a || rm -rf $HOME/x' (base allow/- -> current deny/rm-unresolvable)
+        - [1dae9f6060349c0c RP-1] case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [0dd489bfdec64271 RP-1] case x in a || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [0dd489bfdec64271 RP-1] case x in a && git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [0dd489bfdec64271 RP-1] case x in a; git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [0dd489bfdec64271 RP-1] case x in a & git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [0dd489bfdec64271 RP-1] case x in a|b || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [1dae9f6060349c0c RP-1] command ! time case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [1dae9f6060349c0c RP-1] sudo ! case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [1dae9f6060349c0c RP-1] FOO=bar ! case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [1dae9f6060349c0c RP-1] \! case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+        - [1dae9f6060349c0c RP-1] \time case x in || git reset --hard HEAD~1 (base allow/- -> current deny/git-reset-hard)
+      No other row differs: all 1770 pre-existing rows and the other 23 new rows
+      (green at base) give the same verdict and reason ID under both hooks.
+
+      D5 step 2 (cross-check): the 42 commands of the SPEC command list (all six
+      tasks), each judged by both hooks (batch set for the deny entries, unset for the
+      ask and allow entries). Every current verdict is either the SPEC-expected verdict
+      or the base verdict; none moved to a third verdict. Both bb8b2d875885e255
+      commands stay deny (rm-unresolvable, git-force-push). This task's own 10 SPEC
+      commands: base allow for 1dae9f6060349c0c (3), 0dd489bfdec64271, the escaped
+      \esac form of c0f203e8f68badee and the `printf '';;''` form of
+      b6b2b64d62e8983b, all deny now; the other 4 were deny at base and stay deny.
+
+      Probe commands outside the table that this task's reading rules change,
+      checked against the base hook (git reset --hard HEAD~1 as the command):
+        allow -> deny: a pattern left open at ||, &&, ; or & (`case x in a; ...`,
+        `case x in a|b&& ...`, `case x in; ...`, a nested case, a `bash -c` / eval /
+        $( ) / ( ) / { } / if-then body, and `... ;; 'esac'; ...`), as FR1 item 4 intends.
+        deny -> allow: `FOO=bar ! case x in a) ...;; esac`, `\time case x in a) ...;; esac`
+        and `time \case x in a) ...;; esac`. These are the reading FR1 items 1-3
+        prescribe: after an assignment, or with an escaped word, no case is opened, so
+        the item body is not at command position (bash reports a syntax error for each).
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_module_uses_only_standard_library
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_hook_and_test_import_only_the_standard_library
+    red_confirmed: false
+    red_reason: |-
+      A dedicated new module is out of scope, but the existing tests detect each part; no red state
+      occurred for this change. test_runner_reports_every_case_passing reruns the runner, which bounds
+      every evaluation at GUARD_TIMEOUT_SECONDS (a row past it is a FAIL), and
+      test_module_uses_only_standard_library and test_hook_and_test_import_only_the_standard_library
+      detect an import outside the standard library (the hook's imports are unchanged). The suite
+      compared with base_commit: baseline Ran 18568 tests, OK (skipped=1); after the change
+      Ran 18569 tests, OK (skipped=1), no failure.
