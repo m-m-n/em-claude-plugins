@@ -100,7 +100,7 @@ tasks:
     domains: []
     complexity: low
     requirements: []
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/tests-yaml-ac7-unconfirmed-red/task0001
 
