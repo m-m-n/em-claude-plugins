@@ -4,7 +4,7 @@ phase: create-spec
 status: in_progress
 generation: 1
 base_revision: 858540517845c44ace893be46de47ca1fe03c832
-last_input_digest: sha256:cdbe7a8628abf66ffa00c64b66d424068e34037b0c989a1b228ff6fb5349030a
+last_input_digest: sha256:813a514b9a402506df0f07f379c9a5f962ab979436d6a26285837e55783cba47
 active_request_id: null
 packets:
   create-spec-q0001:
@@ -70,7 +70,15 @@ worker_runs:
 - request_id: create-spec-run-0002
   status: completed
   input_digest: sha256:cdbe7a8628abf66ffa00c64b66d424068e34037b0c989a1b228ff6fb5349030a
-artifacts: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:813a514b9a402506df0f07f379c9a5f962ab979436d6a26285837e55783cba47
+  self_write_set:
+  - feature-docs/partial-artifact-retry-resume-guard/SPEC.md
+artifacts:
+- path: feature-docs/partial-artifact-retry-resume-guard/SPEC.md
+  sha256: sha256:f9ecd7742db604c91f0700622e4deb6f36c5c3030cff207e4bfb4b22e6a378ae
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
