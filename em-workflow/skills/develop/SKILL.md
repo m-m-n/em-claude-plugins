@@ -327,6 +327,9 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
      その `decided_by` と理由テキストをまとめたものである。
    フィールドの詳細な定義は `references/phase-state.md` の tier decision
    persistence 節参照。
+   `tier_decision.confidence` への転記（バケットが欠けた score の扱いを
+   含む）は `references/phases/create-spec-phase.md` の Tier-decision
+   record mapping 表に従い、その規則はここでは繰り返さない。
 
 この記録の各フィールドから、後で `workflow.yaml` の `tier_decision` と
 retrospect の `signals.tier_decision` へどう対応するかは
