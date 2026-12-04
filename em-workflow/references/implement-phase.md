@@ -435,8 +435,29 @@ so far).
 **Resume guard**: before running `git worktree add -b` for task T, check
 whether `em-workflow/{feature}/{T}` and/or `$WT_ROOT/{T}` already exist (this
 happens on re-entry after a prior failed/interrupted run whose worktree was
-kept for diagnosis per I.2.c, or an in-flight retry). Do NOT run
-`git worktree add -b` blindly in that case:
+kept for diagnosis per I.2.c, or an in-flight retry). This guard also routes
+a failed task selected for retry, by any of the three retry routes: the
+interactive retry of Step I.2.c, the single automatic retry of batch mode
+(`implement.failed-task`) and the retry after an infra auto-resume; each
+route's "kept worktree" wording is read through this rule. For such a task,
+before the worktree creation command runs, observe both sides with the
+definitions of the set-aside paragraph below: the worktree side is present
+when an entry exists at `$WT_ROOT/{T}`, and the branch side is present when
+`refs/heads/em-workflow/{feature}/{T}` resolves. The task is partial when
+either side is absent; a partial task is in one of three states: only the
+branch remains, only the worktree remains, or both are missing. The decision
+reads the observed state at retry time, not the journal's failure reason. A
+partial task is retried by the Clean re-attempt bullet below and never by
+reusing the same worktree: the set-aside paragraph below sets aside only the
+side that remains (nothing, when neither side remains), and only when that
+set-aside had no failure are the worktree and branch re-created from the
+current integration branch with the `git worktree add -b` above, after which a
+fresh implementer is launched. A set-aside failure follows the set-aside
+paragraph below as written there. A failed task with both sides present is
+retried as before, by the Retry on the same worktree bullet below; this does
+not override the paragraph of Step I.2.c on the retry of a set-aside failure,
+which sends its own task to the Clean re-attempt bullet. Do NOT run
+`git worktree add -b` blindly when either side already exists:
 - Retry on the same worktree (user chose "retry" in I.2.c): reuse the
   existing worktree as-is and re-launch the implementer against it.
 - Clean re-attempt (fresh implementer, no prior branch state to keep): first
