@@ -118,7 +118,7 @@ tasks:
     - FR3
     - NFR1
     - NFR2
-    status: in_progress
+    status: merged
     branch: em-workflow/r1-no-executable-check-guard/task0001
 review:
   status: pending
