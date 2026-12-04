@@ -108,7 +108,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 0be2c39f27f8fb3fdd5a6af083089a034bc49d2e
 - id: implement
   status: pending
   base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
@@ -122,7 +123,182 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Case construct and keyword reading
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0002:
+    title: Fused parenthesis and redirect tokens
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR3
+    - FR7
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0003:
+    title: Function definition reading
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR4
+    - FR5
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0004:
+    title: Payload re-scan alignment
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR6
+    - FR10
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0005:
+    title: tar mode and write targets
+    plan: tasks/task0005.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_parent_ref.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR8
+    - FR9
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0006:
+    title: Lexing-failure fallback shaping
+    plan: tasks/task0006.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR11
+    - FR12
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -134,7 +310,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
   FR2:
@@ -142,7 +319,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-2
   FR3:
@@ -150,7 +328,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
     tests:
     - TS-3
   FR4:
@@ -158,7 +337,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0003
     tests:
     - TS-4
   FR5:
@@ -166,7 +346,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0003
     tests:
     - TS-4
   FR6:
@@ -174,7 +355,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0004
     tests:
     - TS-5
   FR7:
@@ -182,7 +364,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
     tests:
     - TS-6
   FR8:
@@ -190,7 +373,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0005
     tests:
     - TS-7
   FR9:
@@ -198,7 +382,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0005
     tests:
     - TS-7
   FR10:
@@ -206,7 +391,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0004
     tests:
     - TS-8
   FR11:
@@ -214,7 +400,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0006
     tests:
     - TS-8
   FR12:
@@ -222,7 +409,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0006
     tests:
     - TS-8
   FR13:
@@ -237,7 +425,13 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
     tests:
     - TS-1
     - TS-2
@@ -253,7 +447,13 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
     tests:
     - TS-10
   NFR2:
@@ -261,7 +461,13 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
     tests:
     - TS-10
   NFR3:
@@ -269,7 +475,13 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
     tests:
     - TS-10
   NFR4:
@@ -277,14 +489,26 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
     tests: []
   NFR5:
     title: リポジトリのテスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
     tests:
     - TS-10
 batch:
