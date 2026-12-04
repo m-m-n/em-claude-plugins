@@ -95,7 +95,8 @@ workflow:
   base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
   completed_at_commit: af8894fbedb488aa7e8961854bd6a644c7d77f24
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 58e80a121ba986d9a64a574cced68190bab3717e
 - id: verify
   status: pending
   result: null
@@ -122,8 +123,12 @@ tasks:
     status: merged
     branch: em-workflow/r1-no-executable-check-guard/task0001
 review:
-  status: in_progress
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - spec
   plan:
     floor:
     - comprehensive
