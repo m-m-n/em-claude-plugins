@@ -132,7 +132,8 @@ workflow:
   - TM-3
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: d5ae512e784e20372ce46cb520859f31e790e815
 tasks:
   task0001:
     title: Rule-table defect guards and exact sum boundary in decide-tier.py
