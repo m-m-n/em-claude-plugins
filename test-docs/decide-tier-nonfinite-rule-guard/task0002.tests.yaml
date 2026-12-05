@@ -1,0 +1,106 @@
+task_id: task0002
+baseline_failures: []          # `python3 -m unittest discover -s tests` run in the
+                                # task worktree before any file was touched: 18568
+                                # tests, all passing (one skipped).
+final_failures: []             # same command, actually re-executed after the
+                                # implementation and this record were written. Every
+                                # test passes, so nothing is outside the baseline.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_tier_confidence_transcription_rule.TestMappingSectionStatesRule.test_ac1_every_rule_element_has_its_phrase
+      - tests.test_tier_confidence_transcription_rule.TestMappingSectionStatesRule.test_ac1_each_element_is_checked_on_its_own
+    red_confirmed: true
+    red_reason: >-
+      Watched both fail against the unedited create-spec-phase.md. The
+      aggregate test reported "Lists differ: ['a', 'b', 'c', 'd', 'e', 'f']
+      != []" (no element phrase present), and the per-element test failed
+      once for each of the six elements. Both passed after the rule
+      paragraph was added to the mapping section. The matcher's negative
+      proofs (removing one phrase is detected; the frozen pre-change mapping
+      sample fails) and non-vacuity guards (a complete sample passes; a line
+      wrap does not break a phrase; the locator stops at the end marker) are
+      in the same module and are green from the first run by construction.
+  AC-2:
+    tests:
+      - tests.test_tier_confidence_transcription_rule.TestPinnedMappingPhrasesRemain.test_ac2_pinned_phrases_are_still_in_the_mapping_section
+      - tests.test_tier_record_schema_v2.TestMappingTableRowPerMember.test_confidence_receives_basis_and_four_bucket_probabilities
+    red_confirmed: false
+    red_reason: >-
+      The three pinned phrases pre-exist in the mapping section, so this is
+      a retention criterion with no red state. A dedicated red is out of
+      scope, but the existing
+      tests.test_tier_record_schema_v2.TestMappingTableRowPerMember detects
+      removal of those phrases, and the new TestPinnedMappingPhrasesRemain
+      repeats the check inside the new module (with a negative proof that
+      removing a phrase is detected). Both were green before the
+      implementation. The other five existing modules named in the task
+      (test_tier_decision_record, test_tier_worktree_bootstrap,
+      test_tier_phase_preconditions, test_develop_tier_staged_procedure,
+      test_tier_decision_step_a) also passed unmodified after the edit.
+      "No difference from base_commit" for
+      tests/test_tier_record_schema_v2.py is a git property, not a text
+      property of the working tree; it is checked with git diff against
+      base_commit when the task is finished.
+  AC-3:
+    tests:
+      - tests.test_tier_confidence_transcription_rule.TestPersistenceSectionCitesTable.test_ac3_section_cites_the_table_for_confidence_transcription
+    red_confirmed: true
+    red_reason: >-
+      Watched it fail against the unedited phase-state.md persistence
+      section: "AssertionError: False is not true" (no statement there names
+      references/phases/create-spec-phase.md, the Tier-decision record
+      mapping table and tier_decision.confidence together). It passed after
+      the citing statement was added. Negative proofs (frozen pre-change
+      persistence sample; statement missing the path, the table name or the
+      confidence field; the three pieces split across paragraphs) and
+      non-vacuity guards (a good statement passes; a line wrap does not
+      break the citation) are in the same module.
+  AC-4:
+    tests:
+      - tests.test_tier_confidence_transcription_rule.TestStep8CitesTable.test_ac4_item_cites_the_table_for_confidence_transcription
+    red_confirmed: true
+    red_reason: >-
+      Watched it fail against the unedited SKILL.md step 8 list item:
+      "AssertionError: False is not true". The paragraph after the list
+      already cites the table, but it lies outside the item and does not
+      count. It passed after the citing sentence was added inside the item.
+      Negative proofs (frozen pre-change item sample; the after-list
+      paragraph does not count; sentence missing the path, the table name or
+      the confidence field) and non-vacuity guards (a good sentence passes;
+      the item locator keeps sub-bullets and blank lines and stops at the
+      next column-0 line) are in the same module.
+  AC-5:
+    tests:
+      - tests.test_tier_confidence_transcription_rule.TestSingleOwnership.test_ac5_rule_phrases_live_only_in_the_owner
+    red_confirmed: true
+    red_reason: >-
+      Watched it fail against the unedited documents: "Lists differ:
+      [\"owner lacks phrase 'b'\", \"owner lacks phrase 'c'\", \"owner lacks
+      phrase 'd'\"] != []". It passed after the rule was written in
+      create-spec-phase.md only, with phase-state.md, SKILL.md and
+      workflow-schema.md free of the (b), (c) and (d) phrases. The negative
+      proofs (a forged phase-state.md persistence section, SKILL.md or
+      workflow-schema.md with one of the phrases added trips the check, a
+      line-wrapped copy included; the frozen pre-change sample of each of the
+      three documents fails its own check) use a synthetic complete owner so
+      they do not depend on the real owner, and are green from the first run
+      by construction.
+  AC-6:
+    tests:
+      - tests.test_tier_confidence_transcription_rule.TestModuleHygiene.test_ac6_only_standard_library_imports
+      - tests.test_tier_confidence_transcription_rule.TestModuleHygiene.test_ac6_module_file_name_matches_discovery_convention
+    red_confirmed: false
+    red_reason: >-
+      These two checks inspect the new module itself (standard-library-only
+      imports; a test_*.py name), so the only state in which they could fail
+      is before the module exists, and that state was not observed as a
+      failing run of these checks. Their matcher has a negative proof (a
+      third-party import is detected) and a non-vacuity guard in the same
+      module. Discovery by `python3 -m unittest discover -s tests` was
+      confirmed by the full-suite run counting the new module's tests. The
+      remaining parts of the criterion are not text properties of the
+      working tree: "no new failure compared with base_commit" is the
+      baseline/final comparison above (both empty), and "no plugin.json and
+      no .claude-plugin/marketplace.json is changed" is checked with git
+      diff against base_commit when the task is finished.

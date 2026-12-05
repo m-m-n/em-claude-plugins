@@ -63,6 +63,11 @@ question_set:
 #    probability_sum_tolerance of 1) BEFORE evaluating any row below; a
 #    validation failure gives full with the offending bucket or the sum
 #    named in the reason, and never reaches these rows.
+#
+#    A non-finite floor (NaN, +Infinity or -Infinity) on a row this
+#    evaluator reaches is a rule-table defect: the evaluator gives full,
+#    naming the member in the reason. A row it never reaches is not
+#    inspected.
 # -----------------------------------------------------------------------
 threshold_rows:
   - id: minimal
@@ -88,10 +93,11 @@ threshold_rows:
       fail-open).
 
 # The maximum absolute difference between the four-bucket probability sum
-# and 1 that scripts/decide-tier.py still accepts; the boundary value
-# itself passes. A missing or non-numeric value here is a rule-table
-# defect: the evaluator gives full with a reason naming this member,
-# holding no numeric default of its own (NFR1).
+# and 1 that scripts/decide-tier.py still accepts. The difference is judged
+# on exact decimal values, so the boundary value itself passes. A missing,
+# non-numeric, non-finite or negative value here is a rule-table defect:
+# the evaluator gives full with a reason naming this member, holding no
+# numeric default of its own (NFR1). Zero is valid.
 probability_sum_tolerance: 0.02
 
 # -----------------------------------------------------------------------
