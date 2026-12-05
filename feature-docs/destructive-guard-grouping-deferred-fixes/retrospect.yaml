@@ -1,0 +1,193 @@
+feature: destructive-guard-grouping-deferred-fixes
+collected_at: '2026-12-05T22:36:53+09:00'
+session_ids:
+- 01a2466a-7d75-70d7-9e9d-7e5f422fe04d
+signals:
+  review_critical_high:
+  - stable_id: d4fda421e024e1b7
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 関数名の後の `()` と本体の `(` が空白なしで続くと、本体のコマンドを検査しない
+    resolution: unresolved
+  - stable_id: 73b9b0a4141fa81c
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 数字だけの関数名を除外しており、bash が受け付ける関数定義の本体を検査しない
+    resolution: unresolved
+  - stable_id: 0843f820a22a71b3
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: ラッパーと同じ名前の関数定義（`env() { ...; }` など）は本体を検査しない
+    resolution: unresolved
+  - stable_id: 86e03d036115a91a
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 開き括弧に融合した `<&` の `&` を文の区切りとして割り、サブシェル本体を検査しない
+    resolution: unresolved
+  - stable_id: c886219582ff04c0
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: ラッパーの後の `{` / `\{` が case の抑止を解除し、パイプの右辺がパターンとして吸収される
+    resolution: unresolved
+  - stable_id: 8bfe453b3bd82689
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TAR_OPTIONS が届く tar 文で、--remove-files の削除対象と TAR_OPTIONS の値に書かれた出力先が書き込み先に入らない
+    resolution: unresolved
+  - stable_id: c5388cc59c9f64e4
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 先頭の `TAR_OPTIONS+=` を代入として読み飛ばさず、後続の tar 文全体が検査から外れる
+    resolution: unresolved
+  - stable_id: ca058028cb6f1541
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 字句解析に失敗した文では tar の書き込み先を検査しない
+    resolution: unresolved
+  - stable_id: add013091be21bd1
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 相対指定の -C を直前のディレクトリに連結せず、--remove-files の削除対象を照合できない
+    resolution: unresolved
+  - stable_id: b5414c00efc1ddf5
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 値を取る長いオプションの別引数の値を消費せず、`--` を値にすると後続の --file を読み落とす
+    resolution: unresolved
+  - stable_id: 90c185755bdb5a5c
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: エスケープされた `{` をグループ開始として読み飛ばし、後続の case がパイプ右辺の rm を吸収する
+    resolution: deferred
+  - stable_id: bc5d613acf812a10
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: '`function` 形で代入語の形の関数名（`demo=ok`）を認めず、本体の rm を検査しない'
+    resolution: deferred
+  - stable_id: e56339c7145905d5
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: tar の `--add-file` で指定した削除対象が書き込み先に入らない
+    resolution: deferred
+  - stable_id: 87fe59232cf70402
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 値が必須の `--no-quote-chars` が一覧に無く、値の `--` をオプション終端と誤認して後続の `--file` を見失う
+    resolution: deferred
+  - stable_id: 0a73c372e9877912
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 一度 TAR_OPTIONS が届いた tar 文を、後から別チャンクで見つかった代入で再判定しない
+    resolution: deferred
+  - stable_id: 43e4cf0d737390f6
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TAR_OPTIONS の値を代入ごとに空白分割し、`+=` の連結・`=` の置き換え・エスケープを再現しない
+    resolution: deferred
+  - stable_id: b5daced0cd268846
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 字句解析失敗時の tar 判定が文字列照合だけで、連結した `-C` と TAR_OPTIONS 由来の出力先を見落とす
+    resolution: deferred
+  - stable_id: 4e60d31595d237a0
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 長い `()()…` の連続で RecursionError になり、遅延していた rm の判定ごとフックの判定が失われる
+    resolution: deferred
+  conflict_reworks:
+  - task: task0001
+    retries: 1
+  - task: task0002
+    retries: 2
+  - task: task0004
+    retries: 1
+  - task: task0005
+    retries: 1
+  - task: task0006
+    retries: 2
+  - task: task0008
+    retries: 2
+  - task: task0009
+    retries: 1
+  - task: task0010
+    retries: 3
+  file_prediction_misses:
+  - task: task0001
+    files:
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+  - task: task0003
+    files:
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+  - task: task0006
+    files:
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終読みがバケット 2 に 0.69 の確率を置き、full を採用した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.86
+        confidence: 0.84
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files
+            together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to
+            the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.15
+          '2': 0.84
+          '3': 0.01
+      observed_at: '2026-12-04T19:00:10+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.72
+        confidence: 0.69
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files
+            together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to
+            the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.29
+          '2': 0.69
+          '3': 0.02
+      observed_at: '2026-12-04T19:02:50+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/hooks/tests/destructive-guard-cases.json
+      - feature-docs/destructive-guard-write-target-scoping/SPEC.md
+      - feature-docs/destructive-guard-write-target-scoping/REQUIREMENTS.md
+      changed_lines_approx: 0
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: extend_existing_one_to_one
+      added_test_cases_approx: 20
+      body_change_kind: new_logic
+      change_containment: single_module
+      caller_and_dependency_count: 3
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- 'IMPLEMENTATION.md D4 の前提（rm -rf $HOME/... の参照形が base で deny）が、ランナー既定モードでは ask / rm-unresolvable だった。task0001
+  / task0003 / task0006 が D4 の停止規則を守らず batch: true を付けて進めた。計画段階で参照形の base 判定を実測してから期待値を書くべき'
+- round 1 の high 10 件を rework で直した後、round 2 で tar / TAR_OPTIONS / 関数定義の周辺に新しい high 8 件が出た。静的解析ガードの迂回は
+  1 ラウンドで収束しにくい
+- conflict_retries が 8 タスクで 1 以上（最大 3）。全タスクが destructive-guard.py と cases.json を共有しており、並列実装の衝突が多い
