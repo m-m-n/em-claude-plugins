@@ -30,3 +30,13 @@ records:
   freeform: null
   normalized_answer: Discard rework-run-0003's result and re-dispatch rework-planner under a new request_id with a correctly shaped envelope.
   resolution_note: 'gate: rework.result-envelope-shape-deviation (unlisted, orchestrator-raised; the orchestrator nested top-level envelope keys inside rework_source, so validation of run-0003 failed on the as-dispatched envelope and passed only on a corrected envelope with a different input_digest); codex_consulted: true; opus_escalation: false; options: (a) discard and re-dispatch with a corrected envelope, (b) accept the result and record the deviation; choice: a; not chosen: b. Key points: with (a) digest matching and validation both hold against the input the worker actually received; with (b) the digest check and the validation would use different envelopes, a mismatch an audit note cannot remove. The re-dispatch also passes the round-1 medium findings routed to auto-rework (per the earlier review.auto-fix-loop-continuation.round1 decision that mediums be named to the planner).'
+- question_id: develop.once-boundary-after-review-rework.round1
+  packet_id: null
+  answered_at: '2026-12-05T21:10:00+09:00'
+  source: codex-consultation
+  answer_mode: option
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: A review-sourced rework patch is not a --once phase boundary; continue in the same launch into the implement phase and end at its completion boundary.
+  resolution_note: 'gate: develop.once-boundary-after-review-rework (unlisted, orchestrator-raised; the --once boundary table lists verify-failure rework and automatic re-entry routing but not review-sourced rework); codex_consulted: true; opus_escalation: false; options: (a) treat the applied review rework patch as a boundary analogous to verify-failure rework and end the turn, (b) continue into implement; choice: b; not chosen: a. Key points: review-sourced rework is not among the defined boundaries and the review step did not complete, so the --once end condition is not met.'
