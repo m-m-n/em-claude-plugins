@@ -1692,16 +1692,20 @@ class TestVersionGroupCapPrecedence(VersionGroupCase):
         self.assertSkipped(result, "pip_direct_manifest_not_found")
         self.assertNotLaunched()
 
-    def test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile(self):
-        self.write("poetry.lock", poetry_lock_text([{"name": "foo", "version": "1.0"}]))
-        self.write("pyproject.toml", self.PYPROJECT_FOO_BAR)
+    def test_an_unavailable_toml_parser_makes_an_over_cap_poetry_lock_report_the_unconvertible_reason_alone(self):
+        # TS-3 (b): the same fixture as the next test (one name at five
+        # versions beside its valid pyproject.toml), which reports the cap
+        # alone while the TOML parser is available. Only the parser is
+        # unavailable here -- a fresh copy of the script is loaded while the
+        # module cannot be imported -- and the real conversion and
+        # declaration checks run: the lockfile cannot be parsed, so the unit
+        # reports the unconvertible reason before the cap is ever reached.
+        self.foo_project(5)
+        with mock.patch.dict(sys.modules, {"tomllib": None}):
+            module = _load_script("scan_dependencies_without_tomllib_over_cap")
         self.install_pip_audit()
-        groups = [[f"foo=={n}.0"] for n in range(1, 6)]
-        with mock.patch.object(SCAN, "tomllib", None), \
-                mock.patch.object(SCAN, "convert_pip_lockfile", return_value=(groups, 0)), \
-                mock.patch.object(SCAN, "pip_declaration_found", return_value=True):
-            result = self.scan(["poetry.lock"])
-        self.assertSkipped(result, "pip_toml_parser_unavailable")
+        result = self.scan(["poetry.lock"], module=module)
+        self.assertSkipped(result, "pip_lockfile_unconvertible")
         self.assertNotLaunched()
 
     def test_an_over_cap_lockfile_that_passes_every_check_reports_the_cap_alone(self):

@@ -28,9 +28,9 @@ acceptance_tests:
   AC-3:
     tests:
       - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_a_missing_declaration_file_is_reported_alone_for_an_over_cap_lockfile
-      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_an_unavailable_toml_parser_makes_an_over_cap_poetry_lock_report_the_unconvertible_reason_alone
     red_confirmed: false
-    red_reason: "The behavior pre-existed: before the change nothing checks the cap, so an over-cap lockfile with a missing declaration file or an unavailable TOML parser already reports exactly pip_direct_manifest_not_found or pip_toml_parser_unavailable and launches nothing; both tests passed on their first run, before any implementation. They guard the placement of the new check after the three existing ones. Their discriminating power was shown with a temporary mutation (the cap check moved before the declaration check, since reverted): both failed with 'pip_version_groups_exceeded' != 'pip_direct_manifest_not_found' and != 'pip_toml_parser_unavailable'."
+    red_reason: "The behavior pre-existed: before the change nothing checks the cap, so an over-cap lockfile with a missing declaration file or an unavailable TOML parser already reports exactly pip_direct_manifest_not_found or pip_toml_parser_unavailable and launches nothing; both tests passed on their first run, before any implementation. They guard the placement of the new check after the three existing ones. Their discriminating power was shown with a temporary mutation (the cap check moved before the declaration check, since reverted): both failed with 'pip_version_groups_exceeded' != 'pip_direct_manifest_not_found' and != 'pip_toml_parser_unavailable'. Afterwards task0002 replaced the unavailable-TOML-parser test named in that run with the test listed above, which runs the real conversion and declaration checks and expects pip_lockfile_unconvertible alone; the pip_toml_parser_unavailable expectation and its mutation result describe the replaced test."
   AC-4:
     tests:
       - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_each_launch_sees_exactly_its_own_prepared_file
