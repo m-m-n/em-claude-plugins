@@ -1,0 +1,166 @@
+schema_version: 1
+feature: destructive-guard-multi-herestring
+created: '2026-12-05'
+base_branch: main
+goal: "# destructive-guard: 1 つのシェル呼び出しに here-string（<<<）が複数あると最初の本文だけ判定し、後続の破壊的本文が素通りする\n\n種別: バグ\n\n\
+  ## 現象\n\ndestructive-guard で、1 つのシェル呼び出しに here-string（`<<<`）が複数あると、最初の `<<<` の本文だけを判定して走査を終える。後続の here-string\
+  \ に書いた破壊的な本文が判定されず、allow になる。bash は最後の標準入力リダイレクトを使うので、後続の本文が実際に実行される。\n\nem-workflow/destructive-guard-herestring-subst-only\
+  \ の review round 2 で検出した（security 観点、評価者が SPEC 範囲外として demoted）。ベース 7ded2cfd 以前からある穴で、置換の有無とは無関係。\n\n\
+  ## 再現手順\n\n1. 次のコマンドを `em-workflow/hooks/destructive-guard.py` に PreToolUse の入力として渡す\n   - `bash <<<\
+  \ 'echo hi' <<< 'rm -rf /var/b'`\n   - `bash <<< $(:) <<< 'rm -rf /var/b'`\n2. どちらも allow が返る\n\n##\
+  \ 期待する挙動\n\n実際に有効になる最後の here-string の本文を検査し、`rm -rf /var/b` を deny する。\n\n## 完了の定義\n\n- [ ] 再現手順で現象が起きない\n\
+  - [ ] 再発を検出するテストがある\n- [ ] 直す前に `em-workflow/hooks/tests/destructive-guard-cases.json` に上の 2 入力の deny\
+  \ ケースを足している（`.claude/rules/hook-tests.md`）\n\n## 該当箇所\n\n`em-workflow/hooks/destructive-guard.py:918`\
+  \ 付近（`extract_shell_payload_anchored()` の here-string 分岐。最初の `<<<` で return する）\n\n## 実害・発生条件\n\nシェル呼び出しに\
+  \ `<<<` を 2 つ以上並べると、最後以外の本文で判定が終わり、最後の本文の破壊的コマンドが素通りする。\n"
+parent_branch: em-workflow/destructive-guard-multi-herestring/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.91
+      '2': 0.09
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.91
+      '2': 0.09
+      '3': 0.0
+  at: '2026-12-05T17:04:55+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 72a413ee1e058325679beabee9bba23def335d92
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'Bug fix in a PreToolUse hook''s static shell analysis; no user interface. Design-system
+    candidates: 0. The reduced tier also drops the design step.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+requirements:
+  FR1:
+    title: Judge the last stdin here-string as an additional candidate
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-7
+    - TS-11
+    - TS-12
+  FR2:
+    title: Only here-strings that feed stdin count for the additional candidate
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-9
+    - TS-11
+  FR3:
+    title: Per-here-string handling applies to each candidate; the search continues past a substitution-only
+      first here-string
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-2
+    - TS-10
+  FR4:
+    title: Regression cases added before the fix
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+  FR5:
+    title: The additional candidate draws on the existing payload budget
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Existing deny/ask cases unchanged; run-destructive-guard.py passes in full
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+  NFR2:
+    title: Per-read-path case enumeration and base-vs-new verdict comparison
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-12
+  NFR3:
+    title: Static analysis only; no new runtime dependency
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Plugin version not touched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
