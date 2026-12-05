@@ -1,19 +1,33 @@
 schema_version: 1
 feature: pip-audit-group-cap
 phase: rework
-status: awaiting_answers
+status: completed
 generation: 1
-base_revision: 4f60459a1ece56e26c78ad384fe6ef6f1c4afa85
+base_revision: f127cb2a949916266b715b1a0e9b20906b9bbb36
 last_input_digest: sha256:329d62283631d6257180e11abb2947b30cf5cfa3423ad4f1befb37ec37f5c344
-active_request_id: rework-run-0001
+active_request_id: null
 packets:
   rework-q0001:
-    status: issued
-    issued_at: '2026-12-06T02:40:00+09:00'
+    status: answered
+    issued_at: '2026-12-06T02:31:28+09:00'
     questions:
     - question_id: rework.ac5-toml-parser-reason
-      status: issued
-answers: {}
+      status: answered
+answers:
+  rework.ac5-toml-parser-reason:
+    packet_id: rework-q0001
+    answered_at: '2026-12-06T02:32:42+09:00'
+    source: batch-classification-gate
+    answer_mode: single_select
+    selected_option_ids:
+    - change-spec
+    freeform: null
+    normalized_answer: Change SPEC AC-5 and TS-3 so that an over-cap poetry.lock with
+      tomllib unavailable reports only pip_lockfile_unconvertible (the existing conversion
+      check), with no pip_version_groups_exceeded and no launch; re-plan so the TS-3
+      test runs the real conversion with only tomllib unavailable. Code unchanged.
+    resolution_note: 'classification gate pass 1: verdict spec_gap (classifier codex),
+      decision proceed; see classification[0]'
 worker_runs:
 - request_id: rework-run-0001
   status: needs_user_input
@@ -37,3 +51,33 @@ patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
+classification:
+- classifier: codex
+  verdict: spec_gap
+  evidence_ids:
+  - FR1
+  - FR2
+  - FR4
+  - FR5
+  - AC-1
+  - AC-5
+  - TS-1
+  - TS-3
+  - SC-1
+  - SC-2
+  decision: proceed
+  reason: The goal (fixed version-group cap, no launch or prepared file above it,
+    per-group temporary files, regression test) is met (FR1, FR2, FR5, AC-1, TS-1).
+    With tomllib unavailable the existing conversion check fails first per FR4 and
+    reports only pip_lockfile_unconvertible, which diverges from the AC-5 / TS-3 text
+    only. Codex recommended change-spec; the orchestrator agrees.
+spec_change:
+  reason: 'verify round 1: SPEC AC-5 / TS-3 expect pip_toml_parser_unavailable for
+    an over-cap poetry.lock with tomllib unavailable, but the existing conversion
+    check reports pip_lockfile_unconvertible first (same at the implement base commit).
+    Classification gate: spec_gap, option change-spec.'
+  origin_kind: verify
+  origin_id: AC-5
+  recorded_at_commit: f127cb2a949916266b715b1a0e9b20906b9bbb36
+  consumed: false
+  replan_authorized: true
