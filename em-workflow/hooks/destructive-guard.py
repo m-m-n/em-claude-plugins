@@ -226,7 +226,10 @@ SHELL_WORDS = {"sh", "bash", "zsh", "dash", "ksh"}
 # dropped silently: statements() holds the scan-budget `ask` for it, settled
 # once after its queue is drained (mcp-bridge-args-json-exec-guard FR12). A
 # top-level `command` string of a decoded `--args-json` value is not counted
-# here (FR5); the relative scan budget in statements() bounds it.
+# here (FR5); the relative scan budget in statements() bounds it. The
+# additional here-string candidate of a segment takes its count only after
+# every other payload of the command has taken its own
+# (destructive-guard-multi-herestring FR5; see statements()).
 MAX_SHELL_PAYLOAD_EXPANSIONS = 25
 
 # Wrapper commands that prefix the real one. `mise exec -- gcloud …` and
@@ -4481,10 +4484,12 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=No
     before this feature, the body of the FIRST `<<<` operator that has a
     target, and the extra pair is the body of the LAST `<<<` that feeds stdin
     (_here_string_feeds_stdin()), when that is another operator than the
-    first. statements() queues the first pair, then the extra one, each taking
-    one count of MAX_SHELL_PAYLOAD_EXPANSIONS; with the counter used up a
-    candidate is not queued and the scan-budget ask is held, as for any other
-    payload. Each target word goes through the rules of
+    first. Each candidate takes one count of MAX_SHELL_PAYLOAD_EXPANSIONS; with
+    the counter used up a candidate is not queued and the scan-budget ask is
+    held, as for any other payload. statements() queues the first pair like
+    any other payload, and the extra one only after every payload that is not
+    derived from an extra pair has taken its own count (see statements()).
+    Each target word goes through the rules of
     _here_string_candidate() on its own: a substitution-only first target
     still decides the first pair, and the walk goes on to the last stdin
     here-string; a quoted whole-word substitution as the last target gives no
@@ -11781,6 +11786,24 @@ def statements(command, unsettled=None, early_stop=None):
     earn (env-route-partial-overrun-check). A JSON syntax error is no
     overrun, and the statement keeps the raw-string verdict.
 
+    The payload counter MAX_SHELL_PAYLOAD_EXPANSIONS is spent in a fixed order
+    (destructive-guard-multi-herestring FR5). A base-derived payload is a `-c`
+    payload, an eval payload, the first here-string candidate of a segment, or
+    any payload found while re-scanning a base-derived payload; an
+    additional-derived payload is the additional here-string candidate of a
+    segment (the body of the last stdin here-string), or any payload found
+    while re-scanning an additional-derived payload. Base-derived payloads are
+    queued and counted in the same order, and with the same counts, as when no
+    segment has an additional candidate. An additional candidate takes no
+    count while any base-derived payload of the command remains to be found or
+    counted: it is parked when it is found, and queued only once the queue
+    holds nothing else, in the order the candidates were found, each taking
+    one count from what is left; with the counter used up it is not queued and
+    the scan-budget ask is held, settled as above. So an additional candidate
+    never takes a count a base-derived payload needs, and a `deny` the hook
+    gave through a base-derived payload is not turned into the scan-budget
+    `ask` by it. A blank candidate takes no count and holds no ask.
+
     The text is the tokens rejoined, so quoting is already resolved by the
     time the regex-based checks see it. LEXED is lex_segments()'s per-segment
     parse-success flag — False only on the parse-failure fallback, where
@@ -11976,8 +11999,27 @@ def statements(command, unsettled=None, early_stop=None):
     # already masked bodies; data judgments and the FR7 flag are not affected.
     masking_stopped = False
     deferred_python_bodies = []
+    # The additional here-string candidates found while base-derived payloads
+    # are still being found or counted (destructive-guard-multi-herestring
+    # FR5): parked here, ready to be queued, in the order they were found. When
+    # the queue runs empty -- nothing base-derived is left to find or count --
+    # each is queued against what is left of the payload counter, or holds the
+    # scan-budget ask; from then on a candidate is taken as it is found,
+    # since every payload still in the queue is additional-derived.
+    parked_extras = []
+    extras_released = False
     command_chunk = True
-    while pending:
+    while pending or parked_extras:
+        if not pending:
+            extras_released = True
+            for parked in parked_extras:
+                if budget[0] > 0:
+                    budget[0] -= 1
+                    pending.append(parked)
+                else:
+                    asks.hold_scan_budget()
+            parked_extras = []
+            continue
         chunk, anchor, sub_index, py_mark = pending.pop()
         is_command, command_chunk = command_chunk, False
         # What a chunk derived from this one carries (Component 5): the mark
@@ -12403,31 +12445,36 @@ def statements(command, unsettled=None, early_stop=None):
                     # A segment of several here-strings has two candidates
                     # (destructive-guard-multi-herestring FR5): the first
                     # here-string's body, then the body of the last one that
-                    # feeds stdin. They are taken in that order, each one
-                    # against the counter on its own: with exactly one count
-                    # left the first is queued and the second holds the ask.
-                    for body, body_word in (
-                        (payload, payload_word),
-                        (extra, extra_word),
+                    # feeds stdin. The first is taken like any other payload,
+                    # against the counter as it stands. The additional one
+                    # takes no count while a base-derived payload of the
+                    # command remains to be found or counted: it is parked,
+                    # and the loop head above queues it once the queue holds
+                    # nothing else. A blank candidate takes no count and
+                    # holds no ask.
+                    for body, body_word, additional in (
+                        (payload, payload_word, False),
+                        (extra, extra_word, True),
                     ):
                         if body and body.strip():
-                            if budget[0] > 0:
-                                budget[0] -= 1
-                                pending.append(
+                            queued = (
+                                body,
+                                anchor
+                                + (
                                     (
-                                        body,
-                                        anchor
-                                        + (
-                                            (
-                                                seg_index,
-                                                _token_index(marked, body_word),
-                                                0,
-                                            ),
-                                        ),
-                                        None,
-                                        derived_mark,
-                                    )
-                                )
+                                        seg_index,
+                                        _token_index(marked, body_word),
+                                        0,
+                                    ),
+                                ),
+                                None,
+                                derived_mark,
+                            )
+                            if additional and not extras_released:
+                                parked_extras.append(queued)
+                            elif budget[0] > 0:
+                                budget[0] -= 1
+                                pending.append(queued)
                             else:
                                 asks.hold_scan_budget()
                 # The `--args-json` step of this statement: one call per
