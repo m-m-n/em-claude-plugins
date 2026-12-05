@@ -1,0 +1,98 @@
+# Verification Document: destructive-guard-multi-herestring
+
+## Overview
+**Feature**: destructive-guard-multi-herestring / **SPEC.md**: `feature-docs/destructive-guard-multi-herestring/SPEC.md` / **IMPLEMENTATION.md**: not created (reduced tier; one task, no file shared between tasks) / **THREAT-MODEL.md**: `feature-docs/destructive-guard-multi-herestring/THREAT-MODEL.md`
+
+## Build Verification
+- Command: none (`project.components.main.build_command` is empty; the hook is a Python script run directly).
+- Expected: not applicable.
+
+## Test Verification
+- Command 1 (hook expectation suite): `python3 em-workflow/hooks/tests/run-destructive-guard.py`
+  - Expected: exit code 0, `N/N passed`, no FAIL line and no `[TIMEOUT` marker.
+- Command 2 (repository unit tests): `python3 -m unittest discover -s tests`
+  - Expected: no new failure compared with the implement base commit.
+- Coverage target: not measured (no coverage tool is configured for the component); coverage is by scenario, below.
+- Base-versus-new comparison (NFR2):
+  1. Take the implement base commit's versions of `em-workflow/hooks/destructive-guard.py` and of its sibling module `em-workflow/hooks/merge_pr_allow.py`, and place them together in a temporary directory outside the repository.
+  2. Run Command 1 with that copy's path as its argument, and run it again on the current hook.
+  3. Expected: the pre-existing cases pass on both. Every case whose verdict differs between the two runs is a case of this feature listed below, and goes from allow on the base hook to deny, or to the ask with reason id `scan-budget-exceeded`, on the new hook. No input that is deny or ask on the base hook is allow on the new hook.
+
+### Test Scenarios from SPEC.md
+
+Every scenario is one or more cases in `em-workflow/hooks/tests/destructive-guard-cases.json` whose label starts with `destructive-guard-multi-herestring TS-n`, run by Command 1. TS-13 to TS-20 are planner-added: they complete the read paths NFR2 asks the plan to enumerate.
+
+| ID | Scenario | Expected Result | Test Type |
+|----|----------|-----------------|-----------|
+| TS-1 | `bash <<< 'echo hi' <<< 'rm -rf /var/b'` (reproduction 1) | deny (allow on base) | Integration (case runner) |
+| TS-2 | `bash <<< $(:) <<< 'rm -rf /var/b'` (reproduction 2; first target unquoted substitution-only) | deny (allow on base) | Integration (case runner) |
+| TS-3 | `sh <<< 'echo a' <<< 'echo b' <<< 'rm -rf /var/b'` (three here-strings) | deny | Integration (case runner) |
+| TS-4 | `bash <<< 'echo hi' 0<<< 'rm -rf /var/b'` (touching fd 0 is stdin) | deny | Integration (case runner) |
+| TS-5 | `bash <<< 'rm -rf /var/b' 3<<< 'echo hi'` (fd 3 is not stdin; first candidate unchanged) | deny (deny on base) | Integration (case runner) |
+| TS-6 | `bash <<< 'rm -rf /var/b' {fd}<<< 'echo hi'` (named fd is not stdin) | deny (deny on base) | Integration (case runner) |
+| TS-7 | `bash <<< 'rm -rf /var/b' <<< 'echo hi'` (first candidate kept) | deny (deny on base) | Integration (case runner) |
+| TS-8 | Full existing suite | every pre-existing case keeps its verdict; Command 1 passes in full; Command 2 shows no new failure | Integration (case runner + unittest) |
+| TS-9 | `bash 3<<< 'echo hi' <<< 'rm -rf /var/b'` (first here-string aimed at fd 3; last stdin one destructive) | deny (base verdict confirmed by the comparison) | Integration (case runner) |
+| TS-10 | `bash <<< "$(:)" <<< 'rm -rf /var/b'` (first target quoted substitution-only; the search continues) | deny (allow on base) | Integration (case runner) |
+| TS-11 | `bash 3<<< 'rm -rf /var/b' <<< 'echo hi'` (first candidate kept although aimed at fd 3) | deny (deny on base) | Integration (case runner) |
+| TS-12 | `{ bash <<< 'echo hi' <<< 'rm -rf /var/b'; }` (grouping) | deny | Integration (case runner) |
+| TS-13 | (planner-added) Words that are not a prefix of the last stdin here-string: `bash -s <<< 'echo hi' 3 <<< 'rm -rf /var/b'`, `bash -s <<< 'echo hi' {fd} <<< 'rm -rf /var/b'` (a word separated from the operator by a blank is `$1`), and `bash <<< 'echo hi' 2>&1<<< 'rm -rf /var/b'` (the touching digit is the target of `>&`) | deny for all three | Integration (case runner) |
+| TS-14 | (planner-added) A later here-string aimed at another descriptor does not take the stdin place: `bash <<< 'echo hi' <<< 'rm -rf /var/b' 3<<< 'echo ok'` and `bash <<< 'echo hi' <<< 'rm -rf /var/b' {fd}<<< 'echo ok'` | deny for both | Integration (case runner) |
+| TS-15 | (planner-added) Last target unquoted substitution-only, promoted to the following word: `bash <<< 'echo hi' <<< $(:) 'rm -rf /var/b'` | deny | Integration (case runner) |
+| TS-16 | (planner-added) Last target quoted substitution-only gives no payload and the first candidate is kept: `bash <<< 'rm -rf /var/b' <<< "$(:)"` | deny (deny on base) | Integration (case runner) |
+| TS-17 | (planner-added) Read paths: wrapper `command <<< 'echo hi' <<< 'rm -rf /var/b' bash`; subshell `( bash <<< 'echo hi' <<< 'rm -rf /var/b' )`; followed by a statement `bash <<< 'echo hi' <<< 'rm -rf /var/b'; echo done`; after a reserved word `if true; then bash <<< 'echo hi' <<< 'rm -rf /var/b'; fi`; another redirect between `bash <<< 'echo hi' >/dev/null <<< 'rm -rf /var/b'` | deny for all five | Integration (case runner) |
+| TS-18 | (planner-added) A receiver that is not a shell word: `grep foo <<< 'echo hi' <<< 'rm -rf /var/b'` | allow (allow on base) | Integration (case runner) |
+| TS-19 | (planner-added) 24 statements `bash -c 'true'` followed by `bash <<< 'echo hi' <<< 'rm -rf /var/b'`: the first candidate takes the last count, the additional candidate meets a used-up counter | ask with reason id `scan-budget-exceeded` (allow on base) | Integration (case runner) |
+| TS-20 | (planner-added) 24 statements `bash -c 'true'` followed by `bash <<< $(:) <<< $(:) 'echo ok'`: both candidates resolve to the same token, so no second count is taken | allow (allow on base) | Integration (case runner) |
+
+## Code Quality Verification
+- Format: none configured (`format_command` is empty).
+- Static analysis: none configured.
+
+## SPEC.md Compliance
+
+### Success Criteria
+| ID | Criterion | How to Verify |
+|----|-----------|---------------|
+| AC-1 | `bash <<< 'echo hi' <<< 'rm -rf /var/b'` returns deny | TS-1 |
+| AC-2 | `bash <<< $(:) <<< 'rm -rf /var/b'` returns deny | TS-2 |
+| AC-3 | The AC-1/AC-2 deny cases are in the case file and were added before the fix | git log of the task: the commit adding the cases precedes the first commit changing `em-workflow/hooks/destructive-guard.py`; TS-1 and TS-2 fail on the base copy in the comparison |
+| AC-4 | TS-3 to TS-7 and TS-9 to TS-12 are in the case file and pass | Command 1 |
+| AC-5 | The expectation suite passes with zero failures and keeps all pre-existing cases | TS-8 |
+| AC-6 | Every changed verdict goes from allow to deny or to the scan-budget ask and is listed in Test Scenarios; no deny or ask becomes allow | Base-versus-new comparison |
+| SC-1 | All functional requirements are implemented and tested | Functional Requirements Coverage below |
+| SC-2 | All test scenarios pass | Command 1 and Command 2 |
+| SC-3 | AC-1 to AC-6 are satisfied | The rows above |
+
+### Functional Requirements Coverage
+| Requirement | Tasks | Verification |
+|-------------|-------|--------------|
+| FR1 | task0001 | TS-1, TS-2, TS-3, TS-7, TS-11, TS-12, TS-17, TS-18 |
+| FR2 | task0001 | TS-4, TS-5, TS-6, TS-9, TS-11, TS-13, TS-14 |
+| FR3 | task0001 | TS-2, TS-10, TS-15, TS-16, TS-20 |
+| FR4 | task0001 | TS-1, TS-2, and the commit order check of AC-3 |
+| FR5 | task0001 | TS-19, TS-20 |
+| NFR1 | task0001 | TS-8 |
+| NFR2 | task0001 | TS-12, TS-13, TS-14, TS-15, TS-16, TS-17, TS-18, and the base-versus-new comparison |
+| NFR3 | task0001 | Manual check: the diff of `em-workflow/hooks/destructive-guard.py` adds no import and nothing that evaluates or runs the inspected text |
+| NFR4 | task0001 | Manual check: the feature's diff touches no `.claude-plugin` file |
+
+## Manual Testing (E2E Not Possible)
+- [ ] NFR3: read the diff of `em-workflow/hooks/destructive-guard.py`; it adds no import and no step that evaluates or runs the inspected text.
+- [ ] NFR4: list the files the feature changed against the implement base commit; no `.claude-plugin/plugin.json` and no `.claude-plugin/marketplace.json` is among them.
+
+## Performance / Security Verification (if applicable)
+- TM-1: the last stdin here-string body is judged as an additional candidate, with descriptor prefixes recognized only when they touch the operator as its own prefix — checked by TS-1, TS-2, TS-3, TS-4, TS-9, TS-10, TS-12, TS-13, TS-14, TS-15 and TS-17 being deny on the new hook.
+- TM-2: the additional candidate takes one count from the shell-payload counter and, at zero, holds the scan-budget ask instead of being queued; a candidate on the same token as the first is not queued twice — checked by TS-19 (ask, `scan-budget-exceeded`) and TS-20 (allow).
+- TM-3: today's first candidate is kept, and no deny or ask becomes allow — checked by TS-5, TS-6, TS-7, TS-11 and TS-16 staying deny, TS-8, and the base-versus-new comparison.
+
+## Verification Summary
+| Category | Items | Automated | E2E | Manual |
+|----------|-------|-----------|-----|--------|
+| Build | 0 | 0 | 0 | 0 |
+| Test scenarios (TS-1 to TS-20) | 20 | 20 | 0 | 0 |
+| Base-versus-new comparison (NFR2) | 1 | 1 | 0 | 0 |
+| Code quality | 0 | 0 | 0 | 0 |
+| Manual checks (NFR3, NFR4) | 2 | 0 | 0 | 2 |
+| Security (TM-1, TM-2, TM-3) | 3 | 3 | 0 | 0 |
+| Total | 26 | 24 | 0 | 2 |
