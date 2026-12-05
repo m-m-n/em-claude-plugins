@@ -1,7 +1,7 @@
 schema_version: 1
 feature: destructive-guard-multi-herestring
 phase: create-spec
-status: dispatching
+status: completed
 generation: 2
 base_revision: 73a76ec76215ab6eac8754425c5d50705ea7aa23
 last_input_digest: sha256:f602f5719eb52a3ec518d0d6c20d602ee8c2ae2c52505b689dcae308955410d5

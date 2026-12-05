@@ -38,8 +38,8 @@ workflow:
 - id: create-spec
   artifacts:
   - SPEC.md
-  status: in_progress
-  completed_at_commit: 72a413ee1e058325679beabee9bba23def335d92
+  status: completed
+  completed_at_commit: 8ff0416d173af9fa622ac52bbb9b89598e356d57
 - id: design
   artifacts:
   - DESIGN.md
@@ -322,7 +322,7 @@ requirements:
     - TS-29
     - TS-30
   NFR1:
-    title: Existing deny/ask cases unchanged; run-destructive-guard.py passes in full
+    title: Existing cases unchanged and full suite passes
     status: ok
     tbd_reason: null
     excluded_reason: null
