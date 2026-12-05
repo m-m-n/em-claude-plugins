@@ -75,6 +75,11 @@ negative proof over a forged/synthetic sample plus a non-vacuity guard):
   TestMatchersRejectOldWording.test_continuation_matcher_rejects_old_stop_on_cap_wording,
   non-vacuity guard is
   TestMatchersRejectOldWording.test_continuation_matcher_accepts_the_real_clause.
+- `_states_one_terminal_result_per_run` (batch-nonterminal-turn-result/
+  task0004, AC-4): negative proof is
+  TestMatchersRejectOldWording.test_one_terminal_result_matcher_rejects_the_pre_change_sentence,
+  non-vacuity guard is
+  TestMatchersRejectOldWording.test_forged_pre_change_paragraph_is_well_formed_and_found.
 
 Extended again by batch-structured-result-output/task0003: `TERMINAL_LINE_
 HEADING` is retargeted from the retired "## バッチ終端行" to "## バッチ構造化
@@ -98,6 +103,19 @@ class's existing cap-specific pins. The full matcher, its negative proof
 and its non-vacuity guard live in
 `tests/test_batch_stop_contract_skill_wiring.py`, whose binding assertion
 for SC10 is the one D5 requires (SKILL.md is that task's own file).
+
+Extended again by batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md
+SC2, D5). `TestTerminalLineCapReachedState` is retargeted in two places: the
+retained-content pin no longer expects 「構造化結果を出力しない」 (a turn that
+ends without a terminal state now emits the SSOT's non-terminal result, cited
+as `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` together with
+`## Result on a non-terminal turn`), and the cardinality pin
+`test_one_result_per_run_emitted_right_after_step_c_report` (name kept; it is
+referenced by recorded test IDs) now requires ONE TERMINAL result per run and
+the absence of the unconditional pre-change sentence as a substring, while the
+Step C report first / result last ordering sentence is kept. The new matcher
+`_states_one_terminal_result_per_run` carries a negative proof and a
+non-vacuity guard (inventory above).
 """
 
 import ast
@@ -202,6 +220,33 @@ def _extract_step_c_heading_constant(test_module_text):
             "given module text"
         )
     return match.group(1)
+
+
+# batch-nonterminal-turn-result/task0004: the cap-reached paragraph states
+# one TERMINAL result per run; the unconditional pre-change sentence must not
+# survive as a substring (a non-terminal turn also emits a result, so "one
+# result per run" is no longer true).
+PRE_CHANGE_ONE_RESULT_SENTENCE = "構造化結果は 1 走行につき 1 件出力し"
+ONE_TERMINAL_RESULT_SENTENCE = "終端の構造化結果は 1 走行につき 1 件だけ出力し"
+STEP_C_REPORT_FIRST_SENTENCE = (
+    "cap 到達走行では Step C の完了報告を先に出力してから、"
+    "その直後の最後の assistant メッセージとして構造化結果を出す"
+)
+NONTERMINAL_RESULT_REFERENCE = "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
+NONTERMINAL_RESULT_HEADING = "## Result on a non-terminal turn"
+
+
+def _states_one_terminal_result_per_run(text):
+    """AC-4 matcher (batch-nonterminal-turn-result/task0004): true iff `text`
+    states that ONE TERMINAL result is emitted per run, does not contain the
+    unconditional pre-change one-result-per-run sentence as a substring, and
+    keeps the Step C report first and the result as the final message."""
+    stripped = _strip_ws(text)
+    return (
+        _strip_ws(ONE_TERMINAL_RESULT_SENTENCE) in stripped
+        and _strip_ws(PRE_CHANGE_ONE_RESULT_SENTENCE) not in stripped
+        and _strip_ws(STEP_C_REPORT_FIRST_SENTENCE) in stripped
+    )
 
 
 def _states_step_c_cap_continuation_heading(heading):
@@ -406,8 +451,13 @@ class TestTerminalLineCapReachedState(unittest.TestCase):
         cls.section = _section(cls.text, TERMINAL_LINE_HEADING, FILE_END_MARKER)
 
     def test_existing_section_content_is_retained(self):
+        # Retargeted by batch-nonterminal-turn-result/task0004: the section
+        # no longer says a turn without a terminal state emits no structured
+        # result (「構造化結果を出力しない」); it says those turns emit the
+        # SSOT's non-terminal result, citing the section.
         self.assertIn("対象は Step C の完了処理（通常完了）と", self.section)
-        self.assertIn("構造化結果を出力しない", self.section)
+        self.assertNotIn(_strip_ws("構造化結果を出力しない"), _strip_ws(self.section))
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), _strip_ws(self.section))
         self.assertIn(
             "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、",
             self.section,
@@ -440,16 +490,16 @@ class TestTerminalLineCapReachedState(unittest.TestCase):
         # restated as "1 件" (one instance) per run, and the cap-reached
         # run's ordering (Step C's completion report first, the structured
         # result as the message that follows it) is stated explicitly.
-        self.assertIn(
-            _strip_ws("構造化結果は 1 走行につき 1 件出力し"), _strip_ws(self.section)
+        # Retargeted by batch-nonterminal-turn-result/task0004: a
+        # non-terminal turn also emits a result, so the cardinality is
+        # restated as one TERMINAL result per run, and the unconditional
+        # pre-change sentence must not survive as a substring. The ordering
+        # sentence is kept unchanged.
+        self.assertTrue(_states_one_terminal_result_per_run(self.section))
+        self.assertNotIn(
+            _strip_ws(PRE_CHANGE_ONE_RESULT_SENTENCE), _strip_ws(self.section)
         )
-        self.assertIn(
-            _strip_ws(
-                "cap 到達走行では Step C の完了報告を先に出力してから、"
-                "その直後の最後の assistant メッセージとして構造化結果を出す"
-            ),
-            _strip_ws(self.section),
-        )
+        self.assertIn(_strip_ws(STEP_C_REPORT_FIRST_SENTENCE), _strip_ws(self.section))
 
     def test_reason_code_literal_is_never_restated_anywhere_in_skill_md(self):
         # NFR1 / D5 (module docstring deviation note): the reason code
@@ -505,6 +555,37 @@ class TestMatchersRejectOldWording(unittest.TestCase):
         )
         self.assertIn("既に 1 以上なら", forged_old_text)
         self.assertIn("停止する", forged_old_text)
+
+    def test_one_terminal_result_matcher_rejects_the_pre_change_sentence(self):
+        # batch-nonterminal-turn-result/task0004: the real pre-change
+        # cap-reached paragraph (verbatim) carries the unconditional
+        # one-result-per-run sentence.
+        forged_old_paragraph = (
+            "cap 到達走行の実行した step は verify である。`detail` には\n"
+            "「Step C まで到達し、worktree 掃除と終了報告は完了した」旨を含める。\n"
+            "構造化結果は 1 走行につき 1 件出力し、cap 到達走行では Step C の完了\n"
+            "報告を先に出力してから、その直後の最後の assistant メッセージとして\n"
+            "構造化結果を出す。"
+        )
+        self.assertFalse(_states_one_terminal_result_per_run(forged_old_paragraph))
+
+    def test_forged_pre_change_paragraph_is_well_formed_and_found(self):
+        # Non-vacuity guard: the forged paragraph genuinely carries the
+        # unconditional sentence AND the ordering sentence, so the rejection
+        # above exercises the one-terminal-result requirement only.
+        forged_old_paragraph = (
+            "構造化結果は 1 走行につき 1 件出力し、cap 到達走行では Step C の完了\n"
+            "報告を先に出力してから、その直後の最後の assistant メッセージとして\n"
+            "構造化結果を出す。"
+        )
+        stripped = _strip_ws(forged_old_paragraph)
+        self.assertIn(_strip_ws(PRE_CHANGE_ONE_RESULT_SENTENCE), stripped)
+        self.assertIn(_strip_ws(STEP_C_REPORT_FIRST_SENTENCE), stripped)
+
+    def test_one_terminal_result_matcher_accepts_the_real_paragraph(self):
+        text = _read(SKILL_PATH)
+        section = _section(text, TERMINAL_LINE_HEADING, FILE_END_MARKER)
+        self.assertTrue(_states_one_terminal_result_per_run(section))
 
     def test_continuation_matcher_accepts_the_real_clause(self):
         text = _read(SKILL_PATH)

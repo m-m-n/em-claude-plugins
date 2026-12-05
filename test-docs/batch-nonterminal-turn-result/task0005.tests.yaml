@@ -1,0 +1,130 @@
+task_id: task0005
+baseline_failures: []          # python3 -m unittest discover -s tests at the task base, before any edit: Ran 18382 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record was written (python3 -m unittest discover -s tests): Ran 18454 tests (18382 + 72 new), OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_trigger_names_both_conditions
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_each_element_is_stated
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_no_wording_defers_the_reconcile_to_a_later_wake
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_both_conditions_are_named_as_handled_before_the_turn_ends
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_trigger_matcher_accepts_the_live_paragraph_with_both_conditions
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_trigger_matcher_rejects_a_paragraph_whose_trigger_names_only_launched
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_pre_task0005_paragraph_keeps_the_unchanged_trigger_anchors
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_rejects_the_paragraph_as_it_stood_before_task0005
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_rejects_a_paragraph_that_keeps_and_on_the_next_wake_otherwise
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_pre_task0005_resume_paragraph_keeps_the_unchanged_anchors
+    red_confirmed: true
+    red_reason: "Run against the base document (implement-phase.md restored to the base revision, tests as written): AssertionError False is not true for test_trigger_names_both_conditions, test_each_element_is_stated (the trigger, trigger-exclusions and unrecorded-merged-condition elements: the base trigger names only `launched`) and test_trigger_matcher_accepts_the_live_paragraph_with_both_conditions; AssertionError \"'on the next wake' unexpectedly found\" for test_no_wording_defers_the_reconcile_to_a_later_wake; AssertionError False is not true for test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors; AssertionError unexpectedly None for test_both_conditions_are_named_as_handled_before_the_turn_ends (the base citation reads 'when tasks were left `launched`, and on the next wake otherwise'). The two rejection proofs and the two non-vacuity guards run over forged text captured verbatim from the base revision, so they were green before the edit by design"
+  AC-2:
+    tests:
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_resume_paragraph_states_the_five_branches_in_order
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_failed_entry_selects_no_pending_task
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_order_is_stated_once_in_the_document
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_old_sentence_without_precedence_is_gone
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_reconcile_paragraph_cites_the_order
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_step_i0_unrecorded_paragraph_cites_the_order
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_step_i0_unrecorded_paragraph_keeps_its_admission
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_accepts_the_live_resume_paragraph
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_rejects_the_pre_change_resume_paragraph
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_rejects_a_paragraph_that_keeps_the_sentence_without_precedence
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_rejects_a_paragraph_with_two_branches_swapped
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_rejects_a_paragraph_missing_any_one_branch
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_rejects_a_failed_branch_that_does_not_stop_pending_selection
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_rejects_a_paragraph_without_the_first_match_intro
+      - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_accepts_the_live_citing_paragraphs
+      - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_pre_change_paragraphs_keep_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_rejects_the_pre_change_citing_paragraphs
+      - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_rejects_a_citing_paragraph_that_restates_a_branch
+      - tests.test_resume_merged_routing.TestCitationMatcherCanFail.test_rejects_a_citing_paragraph_that_keeps_the_old_sentence
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError False is not true for test_ac2_resume_paragraph_states_the_five_branches_in_order, test_ac2_reconcile_paragraph_cites_the_order and test_ac2_step_i0_unrecorded_paragraph_cites_the_order; AssertionError 0 != 1 for test_ac2_order_is_stated_once_in_the_document (each of the four branch sentences, 0 occurrences); AssertionError \"'a `failed` task goes to I.2.c, `pending` tasks go to selection' unexpectedly found\" for test_ac2_old_sentence_without_precedence_is_gone; ValueError substring not found for test_ac2_failed_entry_selects_no_pending_task (no failed branch to locate). The live-text acceptance tests of the matcher classes failed the same way (False is not true) and their edited-live-text rejection proofs failed on the missing anchors. The pre-change rejection proofs, the non-vacuity guards and test_ac2_step_i0_unrecorded_paragraph_keeps_its_admission run over text the base revision already carries, so they were green before the edit by design"
+  AC-3:
+    tests:
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_resume_paragraph_states_the_liveness_exit
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_the_state_update_still_applies_clause_is_gone_everywhere
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_the_exit_is_the_existing_gate_rejected_terminal
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_branch_one_of_the_routing_order_covers_the_liveness_exit
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_reconcile_paragraph_routes_the_liveness_exit_to_the_terminal
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_liveness_is_cited_from_step_1_not_restated
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_reconcile_paragraph_keeps_the_tm2_guards
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_accepts_the_live_resume_paragraph
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_rejects_the_pre_change_resume_paragraph
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_rejects_a_paragraph_that_keeps_the_old_clause
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_rejects_a_paragraph_that_lets_the_phase_enter_step_i3
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_rejects_a_paragraph_missing_any_one_statement
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_rejects_a_paragraph_that_sets_the_task_merged
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError False is not true for test_ac3_resume_paragraph_states_the_liveness_exit; AssertionError \"'the state update still applies' unexpectedly found\" for test_ac3_the_state_update_still_applies_clause_is_gone_everywhere; AssertionError (the 'I.2.c's existing cause enumeration for that terminal already names this state' sentence not found) for test_ac3_the_exit_is_the_existing_gate_rejected_terminal; AssertionError (the first routing branch not found) for test_ac3_branch_one_of_the_routing_order_covers_the_liveness_exit; AssertionError (the 'and so does an unrecorded merged task with unresolved liveness' wording not found) for test_ac3_reconcile_paragraph_routes_the_liveness_exit_to_the_terminal. The live-text edit proofs of TestLiveImplementerMatcherCanFail failed on the missing anchors. test_ac3_liveness_is_cited_from_step_1_not_restated, test_ac3_reconcile_paragraph_keeps_the_tm2_guards and the pre-change rejection proof run over wording the base revision already carries, so they were green before the edit by design"
+  AC-4:
+    tests:
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_resume_paragraph_states_the_batch_handling
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_the_reason_is_the_launch_guard_denial
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_failed_kind_follows_the_i2c_rule
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_reconcile_paragraph_failed_route_cites_the_exception
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_the_exception_is_stated_in_the_resume_paragraph_only
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_i2c_batch_paragraph_is_not_edited
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_accepts_the_live_resume_paragraph
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_rejects_the_pre_change_resume_paragraph
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_rejects_a_paragraph_where_the_task_gets_the_single_retry
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_rejects_a_paragraph_missing_any_one_statement
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_rejects_a_paragraph_that_re_sets_the_task_merged
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_reconcile_exception_matcher_accepts_live_and_rejects_pre_change
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_reconcile_exception_matcher_rejects_a_route_without_the_citation
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError False is not true for test_ac4_resume_paragraph_states_the_batch_handling and test_ac4_reconcile_paragraph_failed_route_cites_the_exception; AssertionError 0 != 1 for test_ac4_the_exception_is_stated_in_the_resume_paragraph_only; AssertionError (the 'because the launch guard denies a launch whose journal last event is `merged` (the launch guard bullet above, cited, not restated)' sentence not found) for test_ac4_the_reason_is_the_launch_guard_denial; AssertionError (the failed_kind-follows-I.2.c sentence not found) for test_ac4_failed_kind_follows_the_i2c_rule. The live-text acceptance and edit proofs of TestFailedPlusJournalMergedMatcherCanFail failed on the missing anchors. test_ac4_i2c_batch_paragraph_is_not_edited and the pre-change rejection proof run over text the base revision already carries, so they were green before the edit by design"
+  AC-5:
+    tests:
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_step_i0_admits_in_progress_with_every_task_merged
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_the_paragraph_sits_between_the_unrecorded_and_abort_paragraphs
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_the_paragraph_is_a_single_paragraph
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_the_abort_sentence_stays_as_written
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_the_abort_paragraph_is_byte_identical_to_the_base_revision
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_accepts_the_live_step_i0
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_pre_change_step_i0_keeps_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_rejects_a_step_i0_built_from_the_pre_change_paragraphs
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_rejects_a_step_i0_where_the_paragraph_follows_the_abort
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_rejects_a_step_i0_where_the_paragraph_precedes_the_unrecorded
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_rejects_a_paragraph_missing_any_one_statement
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail.test_rejects_a_paragraph_that_does_not_skip_step_i2
+      - tests.test_failed_kind_resume_reentry.TestAC1ThreeEntryRoutes.test_abort_covers_neither_condition
+      - tests.test_spec_change_implement_reentry.TestAC4AbortRemains.test_abort_remains_for_every_other_non_fresh_entry_in_order
+      - tests.test_spec_change_implement_reentry.TestAC4NegativeProofs.test_abort_placed_before_the_spec_change_paragraph_is_rejected
+      - tests.test_spec_change_implement_reentry.TestAC4NegativeProofs.test_abort_placed_after_the_step_a6_paragraph_is_rejected
+    red_confirmed: true
+    red_reason: "Run against the base document: AssertionError unexpectedly None for test_ac5_step_i0_admits_in_progress_with_every_task_merged, test_ac5_the_paragraph_is_a_single_paragraph and test_accepts_the_live_step_i0 (the base Step I.0 has no paragraph that admits `in_progress` with every registered task `merged`); ValueError substring not found for test_ac5_the_paragraph_sits_between_the_unrecorded_and_abort_paragraphs (the paragraph's opening is absent). The live-text edit proofs of TestInterruptionMatcherCanFail failed on the missing paragraph the same way. test_ac5_the_abort_sentence_stays_as_written, test_ac5_the_abort_paragraph_is_byte_identical_to_the_base_revision, the pre-change rejection proofs and the existing ABORT sentence and order pins in tests.test_failed_kind_resume_reentry and tests.test_spec_change_implement_reentry (run unmodified) are retention checks over text the base revision already carries, so they were green before the edit by design"
+  AC-6:
+    tests:
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_trigger_names_both_conditions
+      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_each_element_is_stated
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors
+      - tests.test_resume_launched_reconcile.TestAC4ResumeParagraph.test_no_wording_defers_the_reconcile_to_a_later_wake
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_names_step_1_as_the_only_decider
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_invokes_no_harness_stop_tool
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_invokes_no_journal_append_helper
+      - tests.test_resume_launched_reconcile.TestAC5LivenessStaysWithStep1.test_states_no_elapsed_time_criterion
+      - tests.test_resume_launched_reconcile.TestAC5Step1Untouched.test_i2b_heading_through_step_1_is_byte_identical_to_the_base_revision
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_rejects_a_paragraph_without_its_element
+      - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_accepts_the_forged_paragraph
+      - tests.test_resume_launched_reconcile.TestResumeMatcherCanFail.test_accepts_the_forged_resume_paragraph
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed.test_ac2_resume_paragraph_states_the_five_branches_in_order
+      - tests.test_resume_merged_routing.TestScenarioLiveImplementer.test_ac3_resume_paragraph_states_the_liveness_exit
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_resume_paragraph_states_the_batch_handling
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3.test_ac5_step_i0_admits_in_progress_with_every_task_merged
+    red_confirmed: true
+    red_reason: "Run against the base document: the pins this task changes failed (test_trigger_names_both_conditions, test_each_element_is_stated for the three trigger elements, test_resume_paragraph_cites_the_new_paragraph_and_keeps_its_anchors and test_no_wording_defers_the_reconcile_to_a_later_wake in tests.test_resume_launched_reconcile, with the messages recorded under AC-1), and the four scenario classes of tests.test_resume_merged_routing failed as recorded under AC-2 to AC-5. The TM-2 checks (TestAC5LivenessStaysWithStep1), the I.2.b-through-step-1 digest (TestAC5Step1Untouched) and the existing matcher self-tests are retention pins over text and forged documents the base revision already carries; they passed before the edit by design and still pass on the updated paragraph"
+  AC-7:
+    tests:
+      - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_step_i2_intro_is_byte_identical_to_the_base_revision
+      - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_branch_worktree_model_is_byte_identical_to_the_base_revision
+      - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_branch_worktree_model_is_byte_identical_to_base
+      - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_hook_classification_table_is_byte_identical_to_base
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
+      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_exit4_recovery_bullet_is_byte_identical_to_base
+      - tests.test_exit4_tip_argument_consistency.TestRegressionGuards.test_i3_heading_is_byte_identical
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing modules named in tests detect the byte-identity of I.2.c, the Branch & Worktree Model, the hook table and the Step I.3 heading by digest of the raw slice, found by searching tests/ for both the path em-workflow/references/implement-phase.md and the filename implement-phase.md; no red state occurred for this change, because this task edits none of those regions (git diff of implement-phase.md shows hunks only in Step I.0, I.2.a's Resume reconcile paragraph and the Supporting cast Resume paragraph) and the digests passed before and after. The whole-suite half of the criterion (python3 -m unittest discover -s tests, no new failure compared with base_commit) is the final_failures comparison recorded above; it is not a single selectable test"

@@ -129,6 +129,41 @@ repaired to match the real text (`message preceding the final one` /
 `final assistant message is the result alone`); the literal
 `result following it` no longer occurs anywhere in this module. See
 feature-docs/batch-structured-result-output/tasks/task0007.md AC-4.
+
+Extended by batch-nonterminal-turn-result task0001 (IMPLEMENTATION.md D5:
+task0001 owns the heading-list constant and the class that reads
+`batch-terminal-line.md`; task0002 owns everything that reads
+`batch-mode.md`): `CONTRACT_HEADINGS` names `## Result on a non-terminal
+turn` in place of `## No result on a wait turn`, and the two wait-turn
+tests of `TestContractDocumentUnchangedExceptOneSentence` are retargeted to
+the new section (names kept for the records that cite them), with a negative
+proof built from the pre-change section. `MARKER_PREFIX` stays defined,
+because the `batch-mode.md` region still uses it.
+
+Extended for task0002 (batch-nonterminal-turn-result; see
+feature-docs/batch-nonterminal-turn-result/tasks/task0002.md AC-2, AC-3,
+IMPLEMENTATION.md D5, D7): the marker line is retired. The regions that read
+`batch-mode.md` are retargeted in place -- this task owns them; the
+heading-list constant and the class that reads `batch-terminal-line.md`
+(`CONTRACT_HEADINGS`, `TestContractDocumentUnchangedExceptOneSentence`)
+belong to task0001 and are not edited here.
+
+- `_assert_marker_line_format_stated` becomes
+  `_assert_marker_line_definition_absent` (no prefix literal, no field list
+  naming `phase` and `point`, no point-value set, no "marker line" wording).
+  `TestMarkerFormatMatcherNegativeProof` keeps its class and method names
+  (records of earlier features cite them) and now forges the real pre-change
+  marker paragraph.
+- `_assert_message_shape_disjointness_stated` becomes
+  `_assert_disjointness_claim_absent_and_absence_signal_kept` (no
+  "disjoint" claim, the "no result ... abnormal outcome" signal stays).
+  `TestMessageShapeDisjointnessMatcherNegativeProof` keeps its names and now
+  forges the real pre-change disjoint paragraph.
+- `test_marker_line_format_stated` and `test_message_shape_disjointness_stated`
+  keep their names and assert the retargeted matchers over `batch-mode.md`.
+  `test_non_terminal_turns_paragraph_cites_the_ssot_result_section` is new.
+- `MARKER_PREFIX`, `MARKER_FIELDS` and `POINT_VALUES` stay defined (D5): the
+  absence matchers and the whole-file checks use them.
 """
 
 import re
@@ -229,7 +264,9 @@ CONTRACT_HEADINGS = [
     "Stop reason codes",
     "Stop point coverage",
     "Consumer constraints",
-    "No result on a wait turn",
+    # Retargeted by batch-nonterminal-turn-result task0001: "No result on a
+    # wait turn" -> "Result on a non-terminal turn", at the same position.
+    "Result on a non-terminal turn",
     "Responsibility boundary",
 ]
 
@@ -402,40 +439,77 @@ class TestNewSectionPlacementMatcherNegativeProof(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-def _assert_marker_line_format_stated(test, section_text):
-    """Validates the marker line is defined exactly as IMPLEMENTATION.md
-    D1 fixes it: the prefix literal, the two fields in fixed order, each
-    field's value domain, the one-physical-line / nothing-else guarantee
-    (AC-4)."""
-    normalized = _normalize(section_text)
-    test.assertIn(MARKER_PREFIX, section_text)
-    for field in MARKER_FIELDS:
-        test.assertIn(f"`{field}`", section_text, f"marker field {field!r} not named")
-    order = [section_text.index(f"`{f}`") for f in MARKER_FIELDS]
-    test.assertEqual(order, sorted(order), "marker fields not in fixed order")
-    test.assertIn("one ASCII space", normalized)
-    test.assertIn("one physical line", normalized)
-    for value in POINT_VALUES:
-        test.assertIn(f"`{value}`", section_text, f"point value {value!r} not named")
-    test.assertIn("workflow.yaml", normalized)
-    test.assertIn("step id", normalized)
+def _assert_marker_line_definition_absent(test, text):
+    """Validates that `text` carries no marker-line definition (AC-3 of
+    batch-nonterminal-turn-result/task0002; retargeted from the former
+    `_assert_marker_line_format_stated`, which pinned the definition as
+    IMPLEMENTATION.md D1 of batch-quiet-output fixed it): no prefix
+    literal, no two-field list naming `phase` and `point`, no point-value
+    set, no one-physical-line guarantee, no "marker line" wording."""
+    normalized = _normalize(text)
+    test.assertNotIn(MARKER_PREFIX, text)
+    test.assertFalse(
+        all(f"`{field}`" in text for field in MARKER_FIELDS),
+        "a field list naming both marker fields remains",
+    )
+    test.assertFalse(
+        all(f"`{value}`" in text for value in POINT_VALUES),
+        "the marker's point-value set remains",
+    )
+    test.assertNotIn("one physical line", normalized)
+    test.assertNotIn("marker line", normalized)
 
 
 class TestMarkerFormatMatcherNegativeProof(unittest.TestCase):
-    """Negative proof + non-vacuity guard for `_assert_marker_line_format_stated`."""
+    """Negative proof + non-vacuity guard for
+    `_assert_marker_line_definition_absent`. The class and method names are
+    kept from batch-quiet-output/task0001 so the records that cite them keep
+    resolving; the matcher they exercise now proves the definition is gone
+    (batch-nonterminal-turn-result/task0002)."""
 
-    FORGED_INCOMPLETE = (
+    # The real pre-change marker paragraph and its two field bullets.
+    FORGED_PRE_CHANGE_MARKER_PARAGRAPH = (
+        "**The marker line.** Prefix literal `EM_WORKFLOW_PROGRESS:` followed by\n"
+        "one ASCII space, then exactly two `key=value` fields in fixed order:\n"
+        "`phase`, then `point`. No space appears around `=`; a single ASCII space\n"
+        "separates the two fields; the line is always exactly one physical line\n"
+        "and the message consists of this line and nothing else.\n"
+        "\n"
+        "- `phase` — the `workflow.yaml` step id in effect for that turn (domain\n"
+        "  owned by `references/workflow-schema.md`).\n"
+        "- `point` — one of the closed set `wait`, `launch`, `wake`.\n"
+    )
+    FORGED_PREFIX_ONLY = (
         "Prefix literal `EM_WORKFLOW_PROGRESS:` is used for a non-terminal "
         "turn. It carries the `phase` field."
     )
+    WELL_FORMED_NON_TERMINAL_TEXT = (
+        "**Non-terminal turns.** A turn that ends without the run reaching "
+        "any terminal state `references/batch-terminal-line.md` defines "
+        "emits, as its final assistant message, ONLY the result that "
+        "document defines under `## Result on a non-terminal turn`, and "
+        "nothing else."
+    )
 
     def test_forged_marker_section_otherwise_well_formed(self):
-        self.assertIn(MARKER_PREFIX, self.FORGED_INCOMPLETE)
-        self.assertIn("`phase`", self.FORGED_INCOMPLETE)
+        # Non-vacuity: the forged paragraphs carry the real pre-change
+        # fragments the rejections below are about, and a well-formed
+        # sample without a marker definition is accepted.
+        self.assertIn(MARKER_PREFIX, self.FORGED_PRE_CHANGE_MARKER_PARAGRAPH)
+        self.assertIn("`phase`", self.FORGED_PRE_CHANGE_MARKER_PARAGRAPH)
+        self.assertIn("`point`", self.FORGED_PRE_CHANGE_MARKER_PARAGRAPH)
+        self.assertIn("one physical line", self.FORGED_PRE_CHANGE_MARKER_PARAGRAPH)
+        self.assertIn(MARKER_PREFIX, self.FORGED_PREFIX_ONLY)
+        self.assertIn("`phase`", self.FORGED_PREFIX_ONLY)
+        _assert_marker_line_definition_absent(self, self.WELL_FORMED_NON_TERMINAL_TEXT)
 
     def test_incomplete_marker_section_is_rejected(self):
         with self.assertRaises(AssertionError):
-            _assert_marker_line_format_stated(self, self.FORGED_INCOMPLETE)
+            _assert_marker_line_definition_absent(
+                self, self.FORGED_PRE_CHANGE_MARKER_PARAGRAPH
+            )
+        with self.assertRaises(AssertionError):
+            _assert_marker_line_definition_absent(self, self.FORGED_PREFIX_ONLY)
 
 
 # ---------------------------------------------------------------------------
@@ -450,16 +524,17 @@ class TestMarkerFormatMatcherNegativeProof(unittest.TestCase):
 # AC-2, Design point 2.
 
 
-def _assert_message_shape_disjointness_stated(test, section_text):
-    """Validates the discipline states message-shape disjointness (AC-2):
-    names `EM_WORKFLOW_PROGRESS:`, names `references/batch-terminal-line.md`,
-    states the two message shapes are "disjoint", and preserves the
-    "no result = abnormal outcome" signal (NFR6) -- never reproducing the
-    removed terminal prefix literal."""
+def _assert_disjointness_claim_absent_and_absence_signal_kept(test, section_text):
+    """Validates the discipline makes no claim that the two message shapes
+    are disjoint, and keeps the "no result = abnormal outcome" signal
+    (NFR6) (AC-3 of batch-nonterminal-turn-result/task0002; retargeted from
+    the former `_assert_message_shape_disjointness_stated`, which required
+    the disjointness statement). A non-terminal turn now emits a result, so
+    the disjointness claim is retired; the absence signal stays. The
+    removed terminal prefix literal is still never reproduced."""
     normalized = _normalize(section_text)
-    test.assertIn(MARKER_PREFIX, section_text)
-    test.assertIn("references/batch-terminal-line.md", section_text)
-    test.assertIn("disjoint", normalized)
+    test.assertNotIn("disjoint", normalized)
+    test.assertNotIn("two message shapes", normalized)
     test.assertIn("no result", normalized)
     test.assertIn("abnormal outcome", normalized)
     test.assertNotIn(TERMINAL_PREFIX, section_text)
@@ -467,7 +542,10 @@ def _assert_message_shape_disjointness_stated(test, section_text):
 
 class TestMessageShapeDisjointnessMatcherNegativeProof(unittest.TestCase):
     """Negative proof + non-vacuity guard for
-    `_assert_message_shape_disjointness_stated`."""
+    `_assert_disjointness_claim_absent_and_absence_signal_kept`. The class
+    and method names are kept from batch-structured-result-output/task0002
+    so the records that cite them keep resolving
+    (batch-nonterminal-turn-result/task0002)."""
 
     FORGED_DISJOINT_NO_ABSENCE_SIGNAL = (
         f"A non-terminal turn's whole message begins with `{MARKER_PREFIX}`; "
@@ -475,8 +553,32 @@ class TestMessageShapeDisjointnessMatcherNegativeProof(unittest.TestCase):
         "references/batch-terminal-line.md defines. The two message shapes "
         "are disjoint."
     )
+    # The real pre-change disjoint paragraph: it keeps the absence signal
+    # and carries the disjointness claim.
+    FORGED_PRE_CHANGE_DISJOINT_PARAGRAPH = (
+        "A non-terminal turn's whole message is one line beginning with the "
+        "prefix literal `EM_WORKFLOW_PROGRESS:`; a terminal turn's whole "
+        "message is instead the structured result "
+        "`references/batch-terminal-line.md` defines. The two message shapes "
+        "are disjoint, so a consumer that applies that document's parse to a "
+        "non-terminal turn's output does not obtain a result. A turn that "
+        "reaches no terminal state therefore produces no result, and a "
+        "consumer that sees no result at the end of a RUN reads that absence "
+        "as an abnormal outcome."
+    )
+    FORGED_NO_ABSENCE_SIGNAL_NO_DISJOINTNESS = (
+        "A terminal turn's whole message is the structured result "
+        "`references/batch-terminal-line.md` defines."
+    )
+    WELL_FORMED_ABSENCE_SIGNAL = (
+        "A consumer that sees no result at the end of a run reads that "
+        "absence as an abnormal outcome."
+    )
 
     def test_forged_disjointness_text_otherwise_well_formed(self):
+        # Non-vacuity: the forged pre-change paragraph genuinely carries the
+        # absence signal (so its rejection below comes from the disjointness
+        # claim alone), and a well-formed sample is accepted.
         self.assertIn(MARKER_PREFIX, self.FORGED_DISJOINT_NO_ABSENCE_SIGNAL)
         self.assertIn(
             "references/batch-terminal-line.md",
@@ -484,11 +586,27 @@ class TestMessageShapeDisjointnessMatcherNegativeProof(unittest.TestCase):
         )
         self.assertIn("disjoint", self.FORGED_DISJOINT_NO_ABSENCE_SIGNAL)
         self.assertNotIn(TERMINAL_PREFIX, self.FORGED_DISJOINT_NO_ABSENCE_SIGNAL)
+        self.assertIn("no result", self.FORGED_PRE_CHANGE_DISJOINT_PARAGRAPH)
+        self.assertIn("abnormal outcome", self.FORGED_PRE_CHANGE_DISJOINT_PARAGRAPH)
+        self.assertIn("disjoint", self.FORGED_PRE_CHANGE_DISJOINT_PARAGRAPH)
+        _assert_disjointness_claim_absent_and_absence_signal_kept(
+            self, self.WELL_FORMED_ABSENCE_SIGNAL
+        )
 
     def test_missing_absence_signal_is_rejected(self):
         with self.assertRaises(AssertionError):
-            _assert_message_shape_disjointness_stated(
+            _assert_disjointness_claim_absent_and_absence_signal_kept(
+                self, self.FORGED_NO_ABSENCE_SIGNAL_NO_DISJOINTNESS
+            )
+        with self.assertRaises(AssertionError):
+            _assert_disjointness_claim_absent_and_absence_signal_kept(
                 self, self.FORGED_DISJOINT_NO_ABSENCE_SIGNAL
+            )
+
+    def test_pre_change_disjoint_paragraph_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_disjointness_claim_absent_and_absence_signal_kept(
+                self, self.FORGED_PRE_CHANGE_DISJOINT_PARAGRAPH
             )
 
 
@@ -722,10 +840,28 @@ class TestNonTerminalTurnsAndMarkerLine(unittest.TestCase):
         self.assertIn("its wake turn", self.normalized)
 
     def test_marker_line_format_stated(self):
-        _assert_marker_line_format_stated(self, self.section)
+        # Name kept from batch-quiet-output/task0001 (records cite it).
+        # Retargeted by batch-nonterminal-turn-result/task0002: the marker
+        # line is retired, so this now proves its definition is absent.
+        _assert_marker_line_definition_absent(self, self.text)
 
     def test_message_shape_disjointness_stated(self):
-        _assert_message_shape_disjointness_stated(self, self.section)
+        # Name kept from batch-structured-result-output/task0002 (records
+        # cite it). Retargeted by batch-nonterminal-turn-result/task0002:
+        # the disjointness claim is retired, the absence signal stays.
+        _assert_disjointness_claim_absent_and_absence_signal_kept(self, self.section)
+
+    def test_non_terminal_turns_paragraph_cites_the_ssot_result_section(self):
+        # Added by batch-nonterminal-turn-result/task0002 (IMPLEMENTATION.md
+        # SC2): the paragraph that named the marker line now cites the SSOT
+        # path together with the section heading. The full matcher and its
+        # negative proofs live in tests/test_nonterminal_result_batch_mode.py.
+        paragraph = self.section[self.section.index("**Non-terminal turns.**"):]
+        paragraph = _normalize(paragraph.split("\n\n", 1)[0])
+        self.assertIn("references/batch-terminal-line.md", paragraph)
+        self.assertIn("## Result on a non-terminal turn", paragraph)
+        self.assertIn("final assistant message", paragraph)
+        self.assertIn("and nothing else", paragraph)
 
     def test_whole_file_absence_of_terminal_prefix(self):
         self.assertNotIn(TERMINAL_PREFIX, self.text)
@@ -884,6 +1020,39 @@ class TestAuditItemSourceMap(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+NONTERMINAL_SECTION_HEADING = "Result on a non-terminal turn"
+
+# The pre-change wait-turn section body (it carried this feature's one
+# cross-reference sentence), verbatim from the base commit of
+# batch-nonterminal-turn-result task0001.
+PRE_CHANGE_WAIT_TURN_SECTION = (
+    "\n"
+    "A turn that has not reached any of the contract's terminal states emits\n"
+    "no result. Develop's stop condition 5 (waiting for an implementer\n"
+    "notification) is one instance: that wait is in-flight, not a stop, and\n"
+    "the run resumes when the notification arrives — a result at that point\n"
+    "would be misread as a stop by a consumer parsing the output. Implement's\n"
+    "launch turn and wake turn (`references/implement-phase.md`) are further\n"
+    "instances: both end the turn mid-run, without the batch run itself having\n"
+    "reached a terminal state. What such a turn emits instead is owned by\n"
+    "`references/batch-mode.md`, not by this document.\n"
+    "\n"
+)
+
+
+def _assert_nonterminal_section_names_turns_without_batch_mode(test, section):
+    """The section names stop condition 5 and implement's launch and wake
+    turns, and neither points at `references/batch-mode.md` nor says that
+    such a turn emits no result."""
+    normalized = _normalize(section)
+    test.assertIn("stop condition 5", normalized)
+    test.assertIn("`launch`", section)
+    test.assertIn("`wake`", section)
+    test.assertIn("`wait`", section)
+    test.assertNotIn("references/batch-mode.md", section)
+    test.assertNotIn("emits no result", normalized)
+
+
 class TestContractDocumentUnchangedExceptOneSentence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -920,20 +1089,37 @@ class TestContractDocumentUnchangedExceptOneSentence(unittest.TestCase):
         self.assertNotIn(MARKER_PREFIX, self.text)
 
     def test_no_line_on_wait_turn_section_gains_cross_reference(self):
-        # Section name retargeted by batch-structured-result-output
-        # task0001 (deviation): "No line on a wait turn" -> "No result on a
-        # wait turn" (SC2). The content this test checks is otherwise
-        # untouched by that rename.
-        section = self.sections["No result on a wait turn"]
-        normalized = _normalize(section)
-        self.assertIn("references/batch-mode.md", section)
-        # Pre-existing wording (regression guard, no negative proof needed):
-        self.assertIn("Develop's stop condition 5", normalized)
-        self.assertIn("Implement's launch turn and wake turn", normalized)
+        # Retargeted by batch-nonterminal-turn-result task0001 (method name
+        # kept: other features' records cite it by ID). The section is now
+        # `## Result on a non-terminal turn`, which names the turns it
+        # covers and no longer points at `references/batch-mode.md` for what
+        # such a turn emits: the cross-reference sentence this test used to
+        # pin is gone on purpose.
+        section = self.sections[NONTERMINAL_SECTION_HEADING]
+        _assert_nonterminal_section_names_turns_without_batch_mode(self, section)
 
     def test_new_sentence_does_not_restate_marker_prefix(self):
-        section = self.sections["No result on a wait turn"]
+        section = self.sections[NONTERMINAL_SECTION_HEADING]
         self.assertNotIn(MARKER_PREFIX, section)
+
+    def test_pre_change_wait_turn_section_is_rejected(self):
+        # Negative proof (batch-nonterminal-turn-result task0001): the
+        # pre-change section still cites `references/batch-mode.md` and
+        # names the same turns, but says that such a turn emits no result.
+        normalized = _normalize(PRE_CHANGE_WAIT_TURN_SECTION)
+        self.assertIn("references/batch-mode.md", PRE_CHANGE_WAIT_TURN_SECTION)
+        self.assertIn("Develop's stop condition 5", normalized)
+        self.assertIn("Implement's launch turn and wake turn", normalized)
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_names_turns_without_batch_mode(
+                self, PRE_CHANGE_WAIT_TURN_SECTION
+            )
+
+    def test_real_section_with_a_batch_mode_pointer_is_rejected(self):
+        real = self.sections[NONTERMINAL_SECTION_HEADING]
+        forged = real + "What such a turn emits is defined in `references/batch-mode.md`.\n"
+        with self.assertRaises(AssertionError):
+            _assert_nonterminal_section_names_turns_without_batch_mode(self, forged)
 
 
 if __name__ == "__main__":
