@@ -1,0 +1,218 @@
+task_id: task0007
+baseline_failures: []          # run before any file was touched: run-destructive-guard.py 1996/1996 passed;
+                                # python3 -m unittest discover -s tests: Ran 18574 tests, OK (skipped=1)
+final_failures: []             # same two commands re-run after implementation and after this record was written:
+                                # run-destructive-guard.py 2039/2039 passed (1996 pre-task + 43 rows added this task);
+                                # python3 -m unittest discover -s tests: OK (Ran 18575 tests, skipped=1; baseline Ran 18574, skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      The 43 rows of this task's block were appended to the case table (1995 -> 2038 rows)
+      and the one feature row `123 ( ) { rm -rf $HOME/x; }` was rewritten in place (allow ->
+      ask/rm-unresolvable, label "73b9b0a4141fa81c TS-11: ..."), then
+      `run-destructive-guard.py` was run with that table against a copy of the unchanged hook
+      (byte-identical to the worktree's hook at that moment, checked with cmp) before any code
+      change: 1999/2039 passed, exit 1, with exactly 40 FAIL lines, every one "want ask,
+      got=allow rule=None" (14 rows of 73b9b0a4141fa81c including the rewritten row, 14 of
+      0843f820a22a71b3, 12 of c886219582ff04c0). Four rows already passed at base and are
+      kept and recorded as green: `nice ( ) { rm -rf $HOME/x; }; nice`, `sudo ( ) ( rm -rf
+      $HOME/x ); sudo` (the old wrapper skip consumed the name and the `( )` pair then read
+      as an opener and a closer, so the body was exposed) and the two control rows. The
+      hook of base_commit gives the same verdict as the unchanged hook for every new row
+      (both were probed). Every row's base result is listed in notes (BASE RESULT TABLE).
+      The block follows the Case table contract: appended as one contiguous block at the
+      end, labels "<stable_id> TS-11: ...", commands use $HOME only, no row carries cwd or
+      batch, allow rows carry no fourth element, every ask row carries rule
+      rm-unresolvable (the base verdict of the reference form `rm -rf $HOME/x` in the
+      runner's default mode, D4 exception). RP-2 to RP-7 exist for all three
+      representatives (RP-2 twice, `true; ` and `true && `), so no path was left out. No
+      command of the block was already in the table (checked before appending), and no
+      other existing row changed.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      At base `123() { rm -rf $HOME/x; }; 123`, `123 ( ) { rm -rf $HOME/x; }; 123`,
+      `function 123 { rm -rf $HOME/x; }; 123`, `0() ( rm -rf $HOME/x ); 0` and the rewritten
+      `123 ( ) { rm -rf $HOME/x; }` all came back "got=allow rule=None" (the name predicate
+      excluded a word made of digits), and so did `env() { ... }; env`, `command() { ... };
+      command`, `sudo() { ... }; sudo`, `nohup() ( ... ); nohup`, `doas() { ... }; doas` and
+      `ionice() { ... }; ionice` (the wrapper skip ran before the function-head check and
+      consumed the name), plus the RP-2 to RP-7 rows of the `123() { ... }` and the
+      `env() { ... }` representatives. After the change all of them are judged
+      ask/rm-unresolvable, the verdict of `rm -rf $HOME/x`.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      At base `command \{ case x in | rm -rf $HOME/x`, `command { case x in | rm -rf
+      $HOME/x`, `FOO=1 { case x in | rm -rf $HOME/x`, `'time' { case x in | rm -rf
+      $HOME/x` and `command ( case x in | rm -rf $HOME/x` all came back "got=allow
+      rule=None": the `{` or `(` cleared the block, `case` opened a construct and the
+      `rm -rf $HOME/x` after the pipe was read as a pattern word. The RP-2 to RP-7 rows of
+      the `command \{ case x in | rm -rf $HOME/x` representative failed the same way. The
+      two control rows (`{ case x in rm|b) echo ok;; esac; }` and `( case x in rm|b) echo
+      ok;; esac )`) were judged allow by the hook as merged before the change (checked, so
+      no plan deviation) and are green at base: they pin that a case at command position
+      after a group opener is still read as a case.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_a_scan_structure_follows_the_lexer
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_every_pre_task_command_preserved_with_only_named_changes detects a changed
+      expectation on any pre-task row and the runner test detects any pre-existing row whose
+      verdict or reason ID moved; no red state occurred for this change. Before the change
+      the runner passed 1996/1996; after it, with the 43 new rows, it passes 2039/2039, so
+      every pre-existing row (the function-definition, command-override and wrapper rows,
+      the escaped-word and case rows, and the quoted-pair row `echo '()' { rm -rf $HOME/x`)
+      keeps its verdict and reason ID. Searched tests/ and em-workflow/hooks/tests/ by
+      repository-relative path and by filename (destructive-guard.py,
+      destructive-guard-cases.json) before concluding no further existing test covers this.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_every_pre_task_command_preserved_with_only_named_changes detects a changed
+      expectation on any pre-task row; no red state occurred for this change. The
+      base-versus-current comparison itself (D5) is not selectable by the project's test
+      command: it runs the runner with its final table against the base hook copy (a scratch
+      directory outside the repository, beside the base merge_pr_allow.py) and feeds every
+      SPEC command to both hooks. Results are in notes (D5 BASE VERSUS CURRENT).
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_module_uses_only_standard_library
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_hook_and_test_import_only_the_standard_library
+    red_confirmed: false
+    red_reason: >-
+      No red state occurred: the unittest suite, the runner time limit and the
+      standard-library-only imports held before and after the change. The existing tests
+      above detect them (the runner counts a row that runs past its per-evaluation limit as
+      a FAIL; the two import tests parse the hook's imports). `python3 -m unittest discover
+      -s tests` was OK at baseline (Ran 18574 tests, skipped=1) and after (see
+      final_failures), so no new failure against base_commit; no row timed out.
+notes: |-
+  Files: only em-workflow/hooks/destructive-guard.py and
+  em-workflow/hooks/tests/destructive-guard-cases.json changed (both in the planned files).
+  No test module was edited. The lexer pass needed no edit: its function-head regex is
+  name-agnostic (any command word followed by `()` / `( )`), and it already reads a `{` or
+  `(` after a wrapper or assignment word as no command position of a case; the lexer
+  agreement tests pass over every new row.
+
+  What changed in the hook. _is_function_name() no longer excludes a word made of digits
+  (the _ALL_DIGITS constant is gone); callers already confirm a definition (a parenthesis
+  pair and a body opener, or the word after `function`). In _shape_leading() the
+  function-head check now runs first in the command-position branch, before
+  _skip_assignments_and_wrappers(), so a name that is also a wrapper is a definition;
+  the old later copy of that check is gone, and `function NAME` stays where it was. The
+  two `case_blocked = False` lines at the `(` and `{` pass-overs are gone, so no group
+  opener lifts a block; the head branches (`NAME()`, `function NAME`) clear the block
+  because the body is a command of its own (this keeps `FOO=1 f() { case x in a) rm ...`
+  and `sudo f() { ... }` at their verdicts). The `_defines_function()` docstring no longer
+  names `123 ()` as a name the rule leaves out.
+
+  Verdict changes outside the case table (probed against the hook as merged before the
+  change; none is a table row, SPEC command or plan row):
+  - allow -> ask (stricter): a definition whose name is a reserved word or a case word,
+    `if() { rm -rf $HOME/x; }; if`, `case() {...}`, `then() {...}`, and a wrapper-named
+    definition nested in another definition, `f() { env() { rm -rf $HOME/x; }; env; }; f`.
+    The head check now runs before the reserved-word and wrapper branches, so a body is
+    read wherever a name, a parenthesis pair and a body opener appear in a row.
+  - ask -> allow, only for forms bash rejects as a syntax error: `command { case x in a)
+    rm -rf $HOME/x;; esac; }`, `FOO=1 { case x in a) ...`, `command ( case x in a) ...`,
+    `env FOO=1 ( case x in a) ...`, `case x in a) command { case y in b) rm ...`. After a
+    blocking word `case` is no keyword, so the `)` of `a)` ends the arguments and the `rm`
+    behind it is no longer a command of the statement, exactly as for
+    `command case x in a) rm -rf $HOME/x;; esac`, which is allow at base too. The plan rows
+    (`command { case x in | rm -rf $HOME/x` and the others) are judged ask.
+  - `time() { rm -rf $HOME/x; }; time` is read as a definition (any other wrapper-list
+    entry, per the plan); bash rejects `time () {` as a syntax error, so the row pins the
+    stricter reading only.
+
+  BASE RESULT TABLE (recorded by running the runner with the final table against a copy of
+  the unchanged hook, before any code change; the hook of base_commit gives the same verdict
+  for every row). Columns: row number, stable_id prefix, reading path, expected, base result
+  and red/green, current result, reference form and its base result, command. Every ask row
+  runs in the runner's default mode (CLAUDE_BATCH cleared, no batch key); the reference form
+  `rm -rf $HOME/x` is ask/rm-unresolvable there (D4 exception).
+      01 73b9b0a4 RP-1 (rewritten row) | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | 123 ( ) { rm -rf $HOME/x; }
+      02 73b9b0a4 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | 123() { rm -rf $HOME/x; }; 123
+      03 73b9b0a4 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | 123 ( ) { rm -rf $HOME/x; }; 123
+      04 73b9b0a4 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | function 123 { rm -rf $HOME/x; }; 123
+      05 73b9b0a4 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | 0() ( rm -rf $HOME/x ); 0
+      06 73b9b0a4 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | function 123() { rm -rf $HOME/x; }; 123
+      07 73b9b0a4 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | function 123 ( ) ( rm -rf $HOME/x ); 123
+      08 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | env() { rm -rf $HOME/x; }; env
+      09 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | command() { rm -rf $HOME/x; }; command
+      10 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | sudo() { rm -rf $HOME/x; }; sudo
+      11 0843f820 RP-1 | want ask(rm-unresolvable) | base ask(rm-unresolvable) => green | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | nice ( ) { rm -rf $HOME/x; }; nice
+      12 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | nohup() ( rm -rf $HOME/x ); nohup
+      13 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | doas() { rm -rf $HOME/x; }; doas
+      14 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | ionice() { rm -rf $HOME/x; }; ionice
+      15 0843f820 RP-1 | want ask(rm-unresolvable) | base ask(rm-unresolvable) => green | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | sudo ( ) ( rm -rf $HOME/x ); sudo
+      16 0843f820 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | time() { rm -rf $HOME/x; }; time
+      17 c8862195 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | command \{ case x in | rm -rf $HOME/x
+      18 c8862195 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | command { case x in | rm -rf $HOME/x
+      19 c8862195 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | FOO=1 { case x in | rm -rf $HOME/x
+      20 c8862195 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | 'time' { case x in | rm -rf $HOME/x
+      21 c8862195 RP-1 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[rm -rf $HOME/x]=ask(rm-unresolvable) | command ( case x in | rm -rf $HOME/x
+      22 c8862195 control | want allow(-) | base allow(-) => green | cur allow(-) | own base verdict | { case x in rm|b) echo ok;; esac; }
+      23 c8862195 control | want allow(-) | base allow(-) => green | cur allow(-) | own base verdict | ( case x in rm|b) echo ok;; esac )
+      24 73b9b0a4 RP-2 true; | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true; rm -rf $HOME/x]=ask(rm-unresolvable) | true; 123() { rm -rf $HOME/x; }; 123
+      25 73b9b0a4 RP-2 true && | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true && rm -rf $HOME/x]=ask(rm-unresolvable) | true && 123() { rm -rf $HOME/x; }; 123
+      26 73b9b0a4 RP-3 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true\nrm -rf $HOME/x]=ask(rm-unresolvable) | true\n123() { rm -rf $HOME/x; }; 123
+      27 73b9b0a4 RP-4 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[if true; then rm -rf $HOME/x; fi]=ask(rm-unresolvable) | if true; then 123() { rm -rf $HOME/x; }; 123; fi
+      28 73b9b0a4 RP-5 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[( rm -rf $HOME/x )]=ask(rm-unresolvable) | ( 123() { rm -rf $HOME/x; }; 123 )
+      29 73b9b0a4 RP-6 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[echo $(rm -rf $HOME/x)]=ask(rm-unresolvable) | echo $(123() { rm -rf $HOME/x; }; 123)
+      30 73b9b0a4 RP-7 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[bash -c 'rm -rf $HOME/x']=ask(rm-unresolvable) | bash -c '123() { rm -rf $HOME/x; }; 123'
+      31 0843f820 RP-2 true; | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true; rm -rf $HOME/x]=ask(rm-unresolvable) | true; env() { rm -rf $HOME/x; }; env
+      32 0843f820 RP-2 true && | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true && rm -rf $HOME/x]=ask(rm-unresolvable) | true && env() { rm -rf $HOME/x; }; env
+      33 0843f820 RP-3 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true\nrm -rf $HOME/x]=ask(rm-unresolvable) | true\nenv() { rm -rf $HOME/x; }; env
+      34 0843f820 RP-4 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[if true; then rm -rf $HOME/x; fi]=ask(rm-unresolvable) | if true; then env() { rm -rf $HOME/x; }; env; fi
+      35 0843f820 RP-5 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[( rm -rf $HOME/x )]=ask(rm-unresolvable) | ( env() { rm -rf $HOME/x; }; env )
+      36 0843f820 RP-6 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[echo $(rm -rf $HOME/x)]=ask(rm-unresolvable) | echo $(env() { rm -rf $HOME/x; }; env)
+      37 0843f820 RP-7 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[bash -c 'rm -rf $HOME/x']=ask(rm-unresolvable) | bash -c 'env() { rm -rf $HOME/x; }; env'
+      38 c8862195 RP-2 true; | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true; rm -rf $HOME/x]=ask(rm-unresolvable) | true; command \{ case x in | rm -rf $HOME/x
+      39 c8862195 RP-2 true && | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true && rm -rf $HOME/x]=ask(rm-unresolvable) | true && command \{ case x in | rm -rf $HOME/x
+      40 c8862195 RP-3 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[true\nrm -rf $HOME/x]=ask(rm-unresolvable) | true\ncommand \{ case x in | rm -rf $HOME/x
+      41 c8862195 RP-4 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[if true; then rm -rf $HOME/x; fi]=ask(rm-unresolvable) | if true; then command \{ case x in | rm -rf $HOME/x; fi
+      42 c8862195 RP-5 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[( rm -rf $HOME/x )]=ask(rm-unresolvable) | ( command \{ case x in | rm -rf $HOME/x )
+      43 c8862195 RP-6 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[echo $(rm -rf $HOME/x)]=ask(rm-unresolvable) | echo $(command \{ case x in | rm -rf $HOME/x)
+      44 c8862195 RP-7 | want ask(rm-unresolvable) | base allow(-) => RED | cur ask(rm-unresolvable) | ref[bash -c 'rm -rf $HOME/x']=ask(rm-unresolvable) | bash -c 'command \{ case x in | rm -rf $HOME/x'
+
+  Left-out paths: none. All three representatives have RP-2 (`true; ` and `true && `),
+  RP-3, RP-4, RP-5, RP-6 and RP-7 rows. Edge variants added: a wrapper-named definition
+  with separated parentheses and a subshell body (`sudo ( ) ( rm -rf $HOME/x ); sudo`, row
+  15), an all-digit name after `function` with a parenthesis pair (`function 123() { ... }`,
+  row 06) and with separated parentheses and a subshell body (row 07).
+
+  D5 BASE VERSUS CURRENT. (1) Base run: the runner with the final 2038-row table against a
+  copy of the hook as of implement.base_commit (in a scratch directory outside the
+  repository, beside that commit's merge_pr_allow.py) gave 1843/2039 passed, exit 1; its 196
+  FAIL lines are 196 distinct rows, every one at an index at or past 1770, the length of the
+  case table at base_commit (which is an exact prefix of the current table), so no
+  pre-existing row changed verdict. They are all rows this feature added and recorded red at
+  base: 40 are this task's rows (the 40 rows numbered RED above; the 40 FAIL lines of the red
+  run are identical to them), and the other 156 are rows of tasks 1 to 6, whose records
+  count 31 (task0001), 19 (task0002), 25 (task0003), 20 (task0004), 42 (task0005) and 19
+  (task0006) red rows, 156 in total. The rewritten row is counted among this task's 40.
+  (2) SPEC-wide cross-check: all 42 SPEC command list entries were fed to the base hook and
+  the current hook (with CLAUDE_BATCH set for the rows whose table entry sets batch). All 42
+  have a current verdict equal to the SPEC-expected verdict pinned by their table row; 28
+  differ from their base verdict (they moved to the SPEC verdict) and 14 are unchanged;
+  none moved to a third verdict. This task's change moved none of the 42: the hook as merged
+  before the change and the current hook give the same verdict for every one.
+
+  Final run: after the record was written, `python3 em-workflow/hooks/tests/run-destructive-guard.py`
+  passed 2039/2039 and `python3 -m unittest discover -s tests` gave OK (Ran 18575 tests, skipped=1; baseline Ran 18574, skipped=1).
