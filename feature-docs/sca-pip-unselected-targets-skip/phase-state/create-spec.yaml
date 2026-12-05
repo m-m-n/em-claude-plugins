@@ -1,7 +1,7 @@
 schema_version: 1
 feature: sca-pip-unselected-targets-skip
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: b22464709101817f81e059c3052cfce5afc39925
 last_input_digest: sha256:e33c426bc39d8446a3438edb13ce25b13394be4bddb08349e65aff912188226c
