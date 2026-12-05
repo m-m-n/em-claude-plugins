@@ -827,7 +827,7 @@ class TestUnconvertibleLockfiles(LockfileScanCase):
         self.write("pyproject.toml", PYPROJECT_DJANGO)
         self.write("requirements.txt", "django==3.2.0\n")
         result = self.scan(["pyproject.toml", "requirements.txt", "poetry.lock"])
-        self.assertSkipped(result, "pip_lockfile_unconvertible")
+        self.assertSkipped(result, "pip_lockfile_unconvertible+pip_unselected_targets")
         self.assertNotLaunched()
 
     def test_with_cargo_absent_and_npm_completing_the_reasons_combine_and_npm_findings_stay(self):

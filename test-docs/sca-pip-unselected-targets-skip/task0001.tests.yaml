@@ -1,0 +1,104 @@
+task_id: task0001
+baseline_failures: []          # python3 -m unittest discover -s tests at the worktree base: 18568 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record was written: no failure, none outside the baseline
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestAnUnauditedRequirementsBesideASelectedLockfile
+    red_confirmed: true
+    red_reason: >-
+      Watched fail before implementation:
+      test_ac1_the_result_is_skipped_with_the_token_and_the_summary_lists_it and
+      test_ac1_a_vulnerable_selected_lockfile_keeps_its_finding_beside_the_token
+      ("AssertionError: False is not true" with the result showing 'skipped': False,
+      'skip_reason': None), and the two once-per-scan tests (same failure).
+      The launch-count and no-finding-for-requirements.txt tests of the class were green
+      before the change: they pin selection, launches and findings that must stay
+      as they were.
+  AC-2:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestSameDirectoryCombinationsRecordTheToken
+    red_confirmed: true
+    red_reason: >-
+      Watched fail before implementation:
+      test_ac2_each_same_directory_combination_gives_the_token_with_at_most_one_launch
+      failed in all five subTests ("AssertionError: False is not true" with 'skipped':
+      False), and test_ac2_a_requirements_file_listed_but_absent_from_disk_gives_the_token
+      and test_ac2_a_consistent_poetry_update_reads_skipped failed
+      ("AssertionError: None != 'pip_unselected_targets'").
+  AC-3:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestNoTokenWhenNothingIsUnselected
+    red_confirmed: false
+    red_reason: >-
+      The criterion states where the token must NOT appear, and no token existed
+      before the change, so these tests were green before any implementation; no red
+      state occurred for this change. They guard against the new judgment
+      over-triggering for a lone file, for alternate spellings of one file and for
+      files of different directories. No executable check can be made to fail first
+      for an absence the base behavior already has.
+  AC-4:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestTheTokenBesideOtherReasons
+    red_confirmed: true
+    red_reason: >-
+      Watched fail before implementation:
+      test_ac4_an_unconvertible_lockfile_and_a_requirements_file_give_both_reasons
+      ("AssertionError: 'pip_lockfile_unconvertible' != 'pip_lockfile_unconvertible+pip_unselected_targets'")
+      and
+      test_ac4_a_lockfile_without_its_declaration_file_and_a_requirements_file_give_both_reasons
+      ("AssertionError: 'pip_direct_manifest_not_found' != 'pip_direct_manifest_not_found+pip_unselected_targets'").
+      test_ac4_without_pip_audit_on_path_the_reason_is_the_tool_absence_alone pins
+      behavior that pre-existed (no pip plan, no judgment) and was green before the change.
+  AC-5:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestTheReasonCarriesNothingFromTheChange
+    red_confirmed: true
+    red_reason: >-
+      Watched fail before implementation:
+      test_ac5_the_reason_and_the_summary_carry_no_file_name_package_name_or_content
+      ("AssertionError: False is not true": the result was not skipped, so there was no
+      token to inspect) and test_ac5_the_reason_is_the_fixed_token
+      ("AttributeError: module has no attribute 'PIP_UNSELECTED_TARGETS'").
+      The two-runs-identical test was green before the change (determinism pre-existed).
+  AC-6:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestPlanningIsUnchanged
+      - tests.test_sca_pip_unselected_targets.TestTheJudgmentHelper
+      - tests.test_sca_pip_unselected_targets.TestRunScanNeverReselectsForTheJudgment
+    red_confirmed: true
+    red_reason: >-
+      Watched fail before implementation: every TestTheJudgmentHelper test errored
+      ("AttributeError: module has no attribute '_pip_plan_has_unselected_targets'"),
+      and test_ac6_a_hand_built_plan_reports_the_token_with_target_selection_patched_to_fail
+      failed ("AssertionError: False is not true" with 'skipped': False).
+      TestPlanningIsUnchanged was green before the change: build_scan_jobs is not
+      modified, so its reasons never held the token and its plan shape stays as it was.
+  AC-7:
+    tests:
+      - tests.test_sca_per_project_scan_binding.TestPipGroupsKeepTheirExistingBehavior.test_pip_is_audited_once_per_group_with_lockfile_first_selection
+      - tests.test_sca_pip_lockfile_audit.TestUnconvertibleLockfiles.test_neither_the_manifest_form_nor_the_directory_form_is_used
+      - tests.test_sca_run_scan_plan_units.TestRunScanLaunchesThePlansBuildScanJobsReturns.test_a_pip_plan_is_launched_for_its_own_target_not_for_a_reselected_one
+      - tests.test_sca_pip_unselected_targets.TestThisModuleImportsOnlyTheStandardLibrary
+      - tests.test_bytecode_free_loads_scan_dependencies.TestScanDependenciesLoadersWriteNoBytecode
+    red_confirmed: true
+    red_reason: >-
+      Watched fail with the updated expectations run against the base script (the
+      implementation absent): the binding test ("AssertionError: False is not true",
+      'skipped': False), the lockfile-audit test ("AssertionError:
+      'pip_lockfile_unconvertible' != 'pip_lockfile_unconvertible+pip_unselected_targets'")
+      and the plan-units test ("AssertionError: None != 'pip_unselected_targets'").
+      The site-table row count check failed on registering the new loader row before
+      the expected count was updated ("AssertionError: 22 != 21"). The standard-library-only
+      import check was green before the change (the module imports nothing else from the
+      start). That no other failure appears compared with the base commit is the
+      full-suite comparison recorded in baseline_failures / final_failures.
+  AC-8:
+    tests:
+      - tests.test_sca_pip_unselected_targets.TestTheDocstringsNameTheToken
+    red_confirmed: true
+    red_reason: >-
+      Watched fail before implementation: the subTests for run_scan and
+      _scan_pip_group failed ("AssertionError: 'pip_unselected_targets' not found in"
+      the docstring), and the subTest for _pip_plan_has_unselected_targets errored
+      ("AttributeError: module has no attribute '_pip_plan_has_unselected_targets'").
