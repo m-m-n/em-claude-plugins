@@ -1,0 +1,28 @@
+schema_version: 1
+feature: destructive-guard-rm-dashdash-operand
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: 3687ea022cdef2c7af974732b4dd76332d7cf9bc
+last_input_digest: sha256:5af442fd5e7cad7a1a00ecf12e660ca7f50bf07d54a0fadb86007a8b46b068df
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-05T16:57:00+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: destructive-guard-rm-dashdash-operand'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:5af442fd5e7cad7a1a00ecf12e660ca7f50bf07d54a0fadb86007a8b46b068df
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
