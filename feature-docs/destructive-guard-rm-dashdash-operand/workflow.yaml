@@ -2,28 +2,46 @@ schema_version: 1
 feature: destructive-guard-rm-dashdash-operand
 created: '2026-12-05'
 base_branch: main
-goal: |
-  # destructive-guard: -- の後ろの - 始まりのオペランドが rm の判定から漏れて allow になる
+goal: '# destructive-guard: -- の後ろの - 始まりのオペランドが rm の判定から漏れて allow になる
+
 
   種別: バグ
 
+
   ## 現象
-  em-workflow/hooks/destructive-guard.py の check_rm() は - で始まる語を対象から一律に除くため、-- の後ろにある - 始まりのオペランドが判定されない。rm -rf -- -targets のように、- 始まりの名前を再帰削除するコマンドが allow になる。destructive-guard-rm-holes の review round 1 の評価者が範囲外の既存の穴として報告した（同 feature は判定を変えない制約のため扱っていない）。
+
+  em-workflow/hooks/destructive-guard.py の check_rm() は - で始まる語を対象から一律に除くため、-- の後ろにある
+  - 始まりのオペランドが判定されない。rm -rf -- -targets のように、- 始まりの名前を再帰削除するコマンドが allow になる。destructive-guard-rm-holes
+  の review round 1 の評価者が範囲外の既存の穴として報告した（同 feature は判定を変えない制約のため扱っていない）。
+
 
   ## 再現手順
+
   1. rm -rf -- -targets を destructive-guard.py に PreToolUse の入力として渡す
+
   2. 判定が allow になることを確認する
 
+
   ## 期待する挙動
+
   -- の後ろのオペランドは - 始まりでも削除対象として判定され、他の対象と同じ規則で deny / ask / allow が決まる。
 
+
   ## 完了の定義
+
   - 再現手順で現象が起きない
+
   - 再発を検出するテストがある
+
   - 既存の deny / ask ケースが 1 件も allow に変わらない
 
+
   ## 該当箇所
-  - em-workflow/hooks/destructive-guard.py:2229 付近（targets の絞り込み。em-workflow/destructive-guard-rm-holes/integration の 33fdaf16 時点）
+
+  - em-workflow/hooks/destructive-guard.py:2229 付近（targets の絞り込み。em-workflow/destructive-guard-rm-holes/integration
+  の 33fdaf16 時点）
+
+  '
 parent_branch: em-workflow/destructive-guard-rm-dashdash-operand/integration
 tier: reduced
 tier_decision:
@@ -79,7 +97,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 2fe431cffe5bb66eefa70bc40428ebe24e2efcad
 - id: implement
   status: pending
 - id: review
@@ -92,7 +111,35 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Judge dash-leading rm operands after the double dash
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_rm_dashdash_operand.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_parent_ref.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
 review:
   status: pending
 requirements:
@@ -101,71 +148,102 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-5
+    - TS-6
+    - TS-7
   FR2:
     title: Operand numbering unchanged
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
   FR3:
     title: Both routes covered
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-10
   FR4:
     title: Recursive-flag reading unchanged
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-8
   FR5:
     title: Only check_rm's filter changes
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+    - TS-12
   FR6:
     title: check_rm descriptions updated
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-12
   NFR1:
     title: No deny/ask to allow regression
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-11
+    - TS-13
   NFR2:
     title: Hook case-file rules
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-13
   NFR3:
     title: Judgment-logic change procedure
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-11
   NFR4:
     title: Plugin version unchanged
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-14
 batch:
   review_rework_count: 0
   verify_rework:
