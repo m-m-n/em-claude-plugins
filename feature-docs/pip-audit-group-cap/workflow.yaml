@@ -211,7 +211,7 @@ tasks:
     complexity: low
     requirements:
     - FR4
-    status: in_progress
+    status: merged
     branch: em-workflow/pip-audit-group-cap/task0002
 review:
   status: completed
