@@ -14551,7 +14551,14 @@ def check_self_modification(word, args, redirects, segment, lexed, tar_options=F
     but only when a `writes` boolean (write-form redirect / INPLACE_WRITERS /
     `sed -i` / rm・mv・cp・ln・chmod・chown) is true, the same gate this
     judgment always had on this fallback path before the write-target set
-    existed.
+    existed. The gate also holds for a statement whose command word is tar,
+    one of the commands of FLAG_DEST_FLAGS (unzip, curl, wget), rsync, or
+    `git clone`: those write to a destination the lexed path reads from the
+    write-target set, and a complete line of one of them before a line that
+    fails to lex must not go unchecked (bash runs the complete line before it
+    reports the syntax error). The whole-segment match then decides, as it
+    does for the other writers, so a tar statement that merely names a
+    protected path (a create from it, say) is asked about too.
 
     Each candidate is also checked in its normalized form (`~`/`$HOME`/
     `${HOME}` expanded, `..` segments collapsed lexically) so equivalent
@@ -14574,6 +14581,10 @@ def check_self_modification(word, args, redirects, segment, lexed, tar_options=F
             or word in INPLACE_WRITERS
             or (word == "sed" and any(a.startswith("-i") for a in args))
             or word in ("rm", "mv", "cp", "ln", "chmod", "chown")
+            or word == "tar"
+            or word in FLAG_DEST_FLAGS
+            or word == "rsync"
+            or (word == "git" and git_subcommand(args)[0] == "clone")
         )
         candidates = [segment] if writes else []
     for target in candidates:

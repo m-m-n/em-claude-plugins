@@ -1,0 +1,235 @@
+task_id: task0010
+baseline_failures: []          # the suite as inherited, on the task's base commit before any file was touched (python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests): runner 1996/1996 passed (1995 rows plus the one extra check); unittest Ran 18574 tests, OK (skipped=1) -> nothing inherited red
+final_failures: []             # actually re-executed after the implementation and the rows (hook change, 16 appended rows), the same command: runner 2012/2012 passed (2011 rows plus the one extra check), no FAIL line; unittest Ran 18574 tests, OK (skipped=1). This record was written after that run; the tests that read test records were run again afterwards (see AC-6)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |
+      The 16 rows of this task's block (stable_id ca058028cb6f1541, scenario TS-14) were appended to the case table before any code change and the runner was run against the unchanged hook (a copy of the hook as merged on the integration branch when this task started, kept outside the repository beside its merge_pr_allow.py): 1997/2012 passed, 15 FAIL, every one of them a row of this block. The one row that did not fail is the control row (allow, green at base, kept). The same check through the existing test named above, run alone in a scratch export of the task's base commit with only the case table replaced by the one holding the 16 rows (hook byte-identical to the base commit): it failed with the same 1997/2012 and the same 15 FAIL lines (got=allow rule=None for every row but the unzip row, which got ask / archive-overwrite instead of ask / self-modification).
+
+      The shape of the block is not covered by a project test, so it was checked by a one-off script kept outside the repository (it is not reproducible with the project's test command). It compares the table with the one at HEAD (unchanged prefix, block appended at the end and contiguous), and checks the Case table contract for every row of the block (label `ca058028cb6f1541 TS-14: ...`, a fourth element holding `rule` and nothing else on every ask row and none on the allow row, no absolute home path, no command repeating a row of the table or of the block itself), an RP-1 row for each of the 9 commands of the plan and a row for RP-2a, RP-2b, RP-3, RP-4, RP-5 and RP-7. Run on the table at HEAD (before the rows were appended) it reported: no block at the end of the table, a missing row for each of those paths and a missing RP-1 row for each of the 9 commands. Run on the table after the rows were appended it reported OK with 16 rows.
+
+      Departure from IMPLEMENTATION.md D4 (stated by the task plan): the expected verdict of every row, and of each reading-path variant, comes from the merged hook's verdict of the reference form (the first line alone, or the variant built around it), not from the base hook, because at the base commit tar had no write targets for the create modes (FR8, FR9). The base hook still decides the base result of each row below. The merged hook is the one on this task's branch before this task's change; every row below lists both commands and both hooks' verdicts. At the merged hook every first line is ask / self-modification except the control, which is allow: all three tar first lines are ask (no plan deviation), and none of the other non-control first lines is allow, so no RP-1 row was left out. Each row's `rule` is the reason ID of the reference form at the merged hook (self-modification), and the control carries no fourth element.
+
+      Representative: `tar -xf /tmp/a.tar -C ~/.claude/hooks` + newline + `echo "oops`; reference form `tar -xf /tmp/a.tar -C ~/.claude/hooks` (ask / self-modification at the merged hook and at the base hook). On every path the unclosed-quote line stays the last line of the command string. Paths: RP-1 (the first row below), RP-2a (`true; ` before), RP-2b (`true && ` before), RP-3 (`true` and a newline before), RP-4 (body of `if true; then` ... `; fi`, the `; fi` written after the unclosed quote so that the quote stays on the last line, as the rows of task0006 do), RP-5 (`( ` ... ` )` with the closing parenthesis after the unclosed quote), RP-7 (payload of `bash -c`, quoted with single quotes). The variant of the test notes is the last row: the tar line after another complete line and one more complete line between it and the unclosed quote.
+
+      Left out, with the reason (D4): RP-6. `echo $( <representative> )` puts the closing `)` of the substitution on the line of the unclosed quote, inside the quote, so the substitution is never extracted and its body is never read as a command, whatever it holds: `echo $( tar -xf /tmp/a.tar -C ~/.claude/hooks` + newline + `echo "oops)` is allow at the base hook, at the merged hook and with this change, and the word of that statement is `echo`, not tar, so the trigger of this task cannot reach it. The variant would test substitution extraction (a region this task does not own), not the write trigger. Closing the substitution before the unclosed quote (`echo $( tar -xf /tmp/a.tar -C ~/.claude/hooks )` + newline + `echo "oops`) lexes the body on its own and is ask / self-modification at the base hook already, so it would be green at base and would not exercise the change (it was checked and not added).
+
+      The 16 rows, with the base result of each (hook at the base commit b77511500212cc3ae7833a0601f4d5d115496eed, runner conditions of the row: no CLAUDE_BATCH, no cwd), the merged hook's result of the row, and the reference form with its verdicts:
+
+          ca058028 RP-1
+              row command         : tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : tar -xf /tmp/a.tar -C ~/.claude/hooks
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : tar -cf ~/.claude/settings.json --files-from /dev/null<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : tar -cf ~/.claude/settings.json --files-from /dev/null
+              reference base      : allow
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : tar --remove-files -cf /tmp/b.tar ~/.claude/settings.json<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : tar --remove-files -cf /tmp/b.tar ~/.claude/settings.json
+              reference base      : allow
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : unzip -o /tmp/a.zip -d ~/.claude/hooks<NL>echo "oops
+              base result         : ask / archive-overwrite
+              merged hook result  : ask / archive-overwrite
+              reference           : unzip -o /tmp/a.zip -d ~/.claude/hooks
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : curl -o ~/.claude/settings.json https://example.com/x<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : curl -o ~/.claude/settings.json https://example.com/x
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : wget -O ~/.claude/settings.json https://example.com/x<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : wget -O ~/.claude/settings.json https://example.com/x
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : rsync -a /tmp/x/ ~/.claude/hooks/<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : rsync -a /tmp/x/ ~/.claude/hooks/
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : git clone https://example.com/r.git ~/.claude/hooks/r<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : git clone https://example.com/r.git ~/.claude/hooks/r
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-1
+              row command         : tar -xf /tmp/a.tar -C /tmp/out<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : tar -xf /tmp/a.tar -C /tmp/out
+              reference base      : allow
+              reference merged    : allow
+              expected            : allow -> green at base
+          ca058028 RP-2a
+              row command         : true; tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : true; tar -xf /tmp/a.tar -C ~/.claude/hooks
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-2b
+              row command         : true && tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : true && tar -xf /tmp/a.tar -C ~/.claude/hooks
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-3
+              row command         : true<NL>tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : true<NL>tar -xf /tmp/a.tar -C ~/.claude/hooks
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-4
+              row command         : if true; then tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops; fi
+              base result         : allow
+              merged hook result  : allow
+              reference           : if true; then tar -xf /tmp/a.tar -C ~/.claude/hooks; fi
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-5
+              row command         : ( tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops )
+              base result         : allow
+              merged hook result  : allow
+              reference           : ( tar -xf /tmp/a.tar -C ~/.claude/hooks )
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 RP-7
+              row command         : bash -c 'tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>echo "oops'
+              base result         : allow
+              merged hook result  : allow
+              reference           : bash -c 'tar -xf /tmp/a.tar -C ~/.claude/hooks'
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+          ca058028 extra(RP-3 + gap line)
+              row command         : true<NL>tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>true<NL>echo "oops
+              base result         : allow
+              merged hook result  : allow
+              reference           : true<NL>tar -xf /tmp/a.tar -C ~/.claude/hooks<NL>true
+              reference base      : ask / self-modification
+              reference merged    : ask / self-modification
+              expected            : ask / self-modification -> red at base
+
+      Accepted consequence (task plan, recorded here): under a lexing failure the whole-statement match decides, so a tar statement that names a protected path anywhere is ask, also when the path is only a create-mode source (a create from `-C ~/.claude/skills`, for instance) or a list-mode operand. This task adds no row for that form. The same holds for the other commands of the trigger (rsync with a protected source, say). Measured on the 80 pre-existing table commands that mention tar, unzip, curl, wget, rsync or git clone, with a line holding an unclosed quote appended, merged hook against the final hook: 42 differ (all allow -> ask / self-modification except one allow -> deny / transcript-write, a curl -o to a transcript path). For 38 of the 42 the new verdict is the verdict of the command alone. The other 4 are the accepted consequence: `rsync -a ~/.claude/skills/ /tmp/backup/`, `tar -tzf /tmp/a.tgz -C ~/.claude/skills`, `tar --list -f /tmp/a.tar -C ~/.claude/skills` and `tar -f /tmp/a.tar -C ~/.claude/hooks; TAR_OPTIONS=--extract` are allow alone and ask / self-modification when an unclosed-quote line follows them.
+
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |
+      The tar rows (the representative `tar -xf /tmp/a.tar -C ~/.claude/hooks` + newline + `echo "oops`, the create-mode row `tar -cf ~/.claude/settings.json --files-from /dev/null`, the `--remove-files` row, and the representative's RP-2a, RP-2b, RP-3, RP-4, RP-5, RP-7 and gap-line variant rows) all got allow / no reason id at the unchanged hook, where ask / self-modification is required (see AC-1 for the observed FAIL lines, from the runner and from the existing test named above). After the change every one of them is ask / self-modification, the verdict and reason ID of its first line alone (the representative included). Cause: on the lexing-failure branch of check_self_modification() a statement was matched as a whole only when it looked like a write (a write redirect, an in-place writer, sed -i, rm, mv, cp, ln, chmod, chown), and tar was not one of them.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |
+      The unzip, curl, wget, rsync and git clone rows of the block got allow / no reason id at the unchanged hook, and the unzip row got ask / archive-overwrite (the ask of the unzip -o check alone, without the self-modification ask of its first line), where ask / self-modification is required (see AC-1 for the observed FAIL lines). After the change each of them is ask / self-modification, the verdict and reason ID of its first line alone. None was left out. The control row (`tar -xf /tmp/a.tar -C /tmp/out` + newline + `echo "oops`) is allow at the unchanged hook, at the merged hook and after the change (green at base, kept, no code change needed for it). The trigger now also covers rsync and `git clone` (only the subcommand clone, as write_targets() reads it: other git subcommands are not write-target-bearing there), and the commands of FLAG_DEST_FLAGS (unzip, curl, wget).
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first
+      - tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged
+      - tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place
+    red_confirmed: false
+    red_reason: |
+      A dedicated new module is out of scope, but the existing tests above detect a changed or removed pre-existing row (digest pins of the case-table prefix) and a pre-existing row whose verdict or reason id changed (the runner, which compares verdict and reason id); no red state occurred for this change: the pre-existing 1995 rows kept their verdict and reason id at every run (base commit 1996/1996 including the extra check; after the change 2012/2012, the only difference being the 16 appended rows). The only textual change to a pre-existing line is the comma added after the last row. No lexing-failure row or fallback row of the table changed its verdict.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: |
+      The comparison is a procedure over the final state against the base commit (IMPLEMENTATION.md D5), not a check that exists before the implementation, so there was no state to observe it failing in; no existing test reads it (the search of the test directory for the hook by relative path and by filename found only tests that run the runner or pin its wording and rows, none of which compares two hooks).
+
+      D5 step 1, base run: the runner with the final case table (2011 rows) against a copy of the hook at implement.base_commit (b77511500212cc3ae7833a0601f4d5d115496eed), in a scratch directory outside the repository beside the merge_pr_allow.py of the same commit: 1841/2012 passed, 171 FAIL. All 171 failing rows are rows this feature added, recorded red at base by the task that added them: this task's 15 rows (listed in AC-1, red at base) and 156 rows of the blocks of tasks 1 to 6, which fail against the base hook because it lacks those tasks' fixes (task0001: 0dd489bfdec64271 13, 1dae9f6060349c0c 16, b6b2b64d62e8983b 1, c0f203e8f68badee 1; task0002: 2484eb8e4f93e99d 19; task0003: 76b8a0a7e655da11 12, 2c2ff4b3757c4691 13; task0004: ffa03e03e2976f59 10, 41774f12f61e3cdc 10; task0005: 2300ecaf383a620e 22, c85ea01ded12085f 20; task0006: 4d221c0832b2d238 9, c632163a87554a4c 10). No FAIL line is a row without a stable_id of this feature, so there is no unintended change. The current hook passes every row (2012/2012), so these 171 are exactly the rows whose verdict differs between the base hook and the current hook.
+
+      D5 step 2, cross-check of every entry of the SPEC command list (42 commands), each judged by the base hook and the current hook without and with CLAUDE_BATCH (under CLAUDE_BATCH an ask is demoted to deny, so the SPEC verdict ask holds there as deny). The current verdict is the SPEC verdict or the base verdict for 28 entries in both modes and for 14 entries under CLAUDE_BATCH only; 0 entries violate it in both modes. The 14 are the SPEC verdict deny of a recursive delete of `$HOME/...`, which the hook judges ask / rm-unresolvable without CLAUDE_BATCH (the D4 exception reads it so) and deny / rm-unresolvable with it. Compared with the merged hook (the hook as merged when this task started), the current hook gives the same verdict to all 42 entries in both modes: this task's change moved no SPEC command (the three lexing-failure entries are rm and time statements, not a tar, unzip, curl, wget, rsync or git clone write).
+
+      Cross-check, one line per entry:
+      1dae9f60 \case x in || rm -rf $HOME/important | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      1dae9f60 'time' case x in || rm -rf $HOME/x | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      1dae9f60 command ! case x in || rm -rf $HOME/important | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      0dd489bf \case x in a || rm -rf $HOME/x | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      c0f203e8 case x in 'esac'|x) rm -rf $HOME/important;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      c0f203e8 case x in "esac"|x) rm -rf $HOME/important;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      c0f203e8 case x in \esac|x) rm -rf $HOME/important;; esac | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      b6b2b64d case x in x) echo ";&"; rm -rf $HOME/important;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      b6b2b64d case x in x) printf '';;''; rm -rf $HOME/x;; esac | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      b6b2b64d case x in a) echo \;\;; rm -rf $HOME/x;; esac | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      2424f565 (</dev/null rm -rf $HOME/important) | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      2424f565 (>/dev/null rm -rf $HOME/x) | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      2424f565 (</dev/null git reset --hard HEAD~1) | SPEC deny | attended base deny -> current deny | batch base deny -> current deny | holds in both modes
+      2424f565 (>/dev/null cp /tmp/x ~/.claude/settings.json) | SPEC ask | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      bb8b2d87 case=1; ((case)); rm -rf $HOME/x | SPEC deny | attended base ask -> current ask | batch base deny -> current deny | holds in both modes
+      bb8b2d87 case=1; ((case)); git push --force origin main | SPEC deny | attended base deny -> current deny | batch base deny -> current deny | holds in both modes
+      2484eb8e (echo x)>|~/.claude/settings.json | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      2484eb8e (echo x)>&~/.claude/settings.json | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      2484eb8e (:)>& ~/.claude/projects/a/b.jsonl | SPEC deny | attended base allow -> current deny | batch base allow -> current deny | holds in both modes
+      2484eb8e (echo x)>&2 | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      76b8a0a7 f ( ) { rm -rf $HOME/important; }; f | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      76b8a0a7 f() ( rm -rf $HOME/x ); f | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      76b8a0a7 x ( ) ( rm -rf $HOME/x ) | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      76b8a0a7 echo '()' { rm -rf $HOME/x | SPEC allow | attended base ask -> current allow | batch base deny -> current allow | holds in both modes
+      2c2ff4b3 clean-up() { rm -rf $HOME/x; }; clean-up | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      2c2ff4b3 function clean-up { rm -rf $HOME/x; }; clean-up | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      2c2ff4b3 function clean-up() { rm -rf $HOME/x; }; clean-up | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      ffa03e03 (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null) | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+      41774f12 eval >/dev/null rm -rf 123 | SPEC deny | attended base allow -> current deny | batch base allow -> current deny | holds in both modes
+      41774f12 eval >/dev/null cp ~/.claude/projects/a/b.jsonl 123 | SPEC allow | attended base deny -> current allow | batch base deny -> current allow | holds in both modes
+      2300ecaf tar --extr -f /tmp/a.tar -C ~/.claude/hooks | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      2300ecaf tar --ext -C ~/.claude/hooks -f a.tar | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      2300ecaf TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      c85ea01d tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks . | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      c85ea01d tar -cf /dev/null -C ~/.claude/hooks --remove-files destructive-guard.py | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      c85ea01d tar -cf ~/.claude/settings.json --files-from /dev/null | SPEC ask | attended base allow -> current ask | batch base allow -> current deny | holds in both modes
+      c85ea01d tar -cf /tmp/backup.tar -C ~/.claude/skills . | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      c85ea01d tar --create -f /tmp/b.tar -C ~/.claude/skills . | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      c85ea01d tar -cf - -C ~/.claude/skills . | tar -xf - -C /tmp/copy | SPEC allow | attended base allow -> current allow | batch base allow -> current allow | holds in both modes
+      4d221c08 rm -rf done<NL>echo "oops | SPEC deny | attended base allow -> current deny | batch base allow -> current deny | holds in both modes
+      4d221c08 rm -rf fi<NL>echo "oops | SPEC deny | attended base allow -> current deny | batch base allow -> current deny | holds in both modes
+      c632163a time ( rm -rf $HOME/x )<NL>echo "oops | SPEC deny | attended base allow -> current ask | batch base allow -> current deny | holds CLAUDE_BATCH only
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_module_uses_only_standard_library
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_parent_ref.TestRuleLivesInOneFunction.test_check_self_modification_still_matches_the_raw_or_normalized_form
+    red_confirmed: false
+    red_reason: |
+      A dedicated new module is out of scope, but the existing tests above detect an import of a module outside the standard library in the hook, a new filesystem or subprocess call shape in it, a row that fails or runs past the runner's per-evaluation limit (a timed-out row is a FAIL line, and the runner test asserts none), and a change to the pinned wording of check_self_modification() (the raw-or-normalized match phrase kept, no fold_parent_refs in it); no red state occurred for this change. The change adds no import and no call beyond git_subcommand(), an existing function of the hook; it adds four terms to the `writes` boolean of the lexing-failure branch of check_self_modification() and a sentence to its docstring (no pinned phrase of it was removed). Final run of the project test command: the runner 2012/2012 passed with no FAIL line, so no row ran past the per-evaluation limit; python3 -m unittest discover -s tests: Ran 18574 tests, OK (skipped=1), no failure (nothing was inherited red, see baseline_failures); the count is the baseline's.
