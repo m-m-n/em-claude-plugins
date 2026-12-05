@@ -43,6 +43,7 @@ import inspect
 import json
 import os
 import random
+import re
 import socket
 import stat
 import subprocess
@@ -1239,7 +1240,7 @@ class TestPreparedFilesAreOwnerOnlyAndRemoved(ManifestScanCase):
         with mock.patch.object(SCAN, "run_ecosystem_command", explode):
             with self.assertRaises(RuntimeError):
                 self.scan_raw(["requirements.txt"])
-        self.assertEqual(len(seen), 2)  # both prepared files exist when the launch step fails
+        self.assertEqual(len(seen), 1)  # exactly one prepared file exists when the launch step fails
         self.assertOwnerOnly([mode for _path, mode in seen])
         self.assertPreparedFilesGone([path for path, _mode in seen])
         self.assertEqual(tree_snapshot(self.root), before)
@@ -1250,6 +1251,218 @@ class TestPreparedFilesAreOwnerOnlyAndRemoved(ManifestScanCase):
         self.scan(["requirements.txt"])
         path = self.calls()[0]["path"]
         self.assertEqual(os.path.dirname(path), str(self.systmp))
+
+
+# ---------------------------------------------------------------------------
+# pip-audit-group-cap task0001: at most 4 version groups per pip unit, and one
+# prepared file at a time.
+# ---------------------------------------------------------------------------
+
+CAP_TOKEN = "pip_version_groups_exceeded"
+PREPARED_NAME = re.compile(r"pip-lockfile-.+\.txt")
+
+
+class LaunchRecorder:
+    """Stands in for the execution step (`run_ecosystem_command`). At each
+    call it records the listing of the test's redirected system temporary
+    directory and what the job's prepared file holds, then returns a
+    completed outcome with an empty dependency list -- or raises the exception
+    the case scripted for that call (`effects[k]` is an exception instance to
+    raise at call k, or None)."""
+
+    def __init__(self, case, effects=()):
+        self.case = case
+        self.effects = list(effects)
+        self.events = []
+
+    def __call__(self, job):
+        argv = job["argv"]
+        path = argv[argv.index("-r") + 1]
+        self.events.append(
+            {
+                "listing": sorted(os.listdir(self.case.systmp)),
+                "path": path,
+                "mode": stat.S_IMODE(os.stat(path).st_mode),
+                "content": Path(path).read_text(encoding="utf-8"),
+            }
+        )
+        index = len(self.events) - 1
+        effect = self.effects[index] if index < len(self.effects) else None
+        if effect is not None:
+            raise effect
+        return SCAN.OUTCOME_COMPLETED, {"dependencies": []}
+
+
+class VersionGroupCase(ManifestScanCase):
+    def spread_foo(self, count):
+        """A requirements.txt that spreads the name `foo` over `count`
+        versions: the first in the file itself, the others through `-r`
+        includes."""
+        lines = ["foo==1.0"]
+        for n in range(2, count + 1):
+            lines.append(f"-r inc{n}.txt")
+            self.write(f"inc{n}.txt", f"foo=={n}.0\n")
+        self.write("requirements.txt", "\n".join(lines) + "\n")
+
+    def scan_counting_creations(self, changed_files):
+        """The scan result with the number of calls of the temporary-file
+        creation primitive and of the prepared-file scope made during it."""
+        with mock.patch.object(tempfile, "mkstemp", wraps=tempfile.mkstemp) as mkstemp, \
+                mock.patch.object(
+                    SCAN, "prepared_requirements_files", wraps=SCAN.prepared_requirements_files
+                ) as scope:
+            result = self.scan(changed_files)
+        return result, mkstemp.call_count, scope.call_count
+
+    def scan_with(self, execution_step, changed_files):
+        """Runs `run_scan` with the execution step replaced and no assertion
+        on the temporary directory, because the case may expect an
+        exception."""
+        # The scanner is resolved on PATH before any launch; the stub is
+        # never started because the execution step is replaced.
+        self.install_pip_audit()
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin_dir)}), \
+                mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", side_effect=execution_step):
+            return SCAN.run_scan(self.root, changed_files, SCAN.DEFAULT_REGISTRY_PATH)
+
+
+class TestManifestVersionGroupCap(VersionGroupCase):
+    def test_one_name_at_five_versions_over_includes_launches_nothing_and_creates_no_file(self):
+        self.spread_foo(5)
+        self.install_pip_audit()
+        result, mkstemp_calls, scope_calls = self.scan_counting_creations(["requirements.txt"])
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], CAP_TOKEN)
+        self.assertEqual(result["findings"], [])
+        self.assertNotLaunched()
+        self.assertEqual(mkstemp_calls, 0)
+        self.assertEqual(scope_calls, 0)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_line_that_is_not_a_pin_adds_the_entries_token_beside_the_cap_token(self):
+        self.spread_foo(5)
+        with open(self.root / "requirements.txt", "a", encoding="utf-8") as handle:
+            handle.write("flask>=2\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], f"{ENTRIES_UNPINNABLE}+{CAP_TOKEN}")
+        self.assertNotLaunched()
+
+    def test_an_over_cap_unit_is_not_the_no_pin_case(self):
+        self.spread_foo(5)
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertNotIn(UNPINNABLE, result["skip_reason"])
+        self.assertNotIn("Scanned pip", result["summary"])
+
+    def test_one_name_at_exactly_four_versions_launches_four_times_in_group_order(self):
+        self.spread_foo(4)
+        self.install_pip_audit()
+        result, mkstemp_calls, scope_calls = self.scan_counting_creations(["requirements.txt"])
+        self.assertEqual(
+            [self.lines_of(c) for c in self.calls()],
+            [["foo==1.0"], ["foo==2.0"], ["foo==3.0"], ["foo==4.0"]],
+        )
+        self.assertEqual(mkstemp_calls, 4)
+        self.assertEqual(scope_calls, 4)
+        self.assertFalse(result["skipped"], result)
+        self.assertIsNone(result["skip_reason"])
+
+    def test_an_item_that_is_not_a_pin_beside_four_groups_adds_only_the_entries_token(self):
+        self.spread_foo(4)
+        with open(self.root / "requirements.txt", "a", encoding="utf-8") as handle:
+            handle.write("flask>=2\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertEqual(len(self.calls()), 4)
+        self.assertEqual(result["skip_reason"], ENTRIES_UNPINNABLE)
+
+    def test_the_cap_applies_to_the_count_of_groups_not_to_the_count_of_names(self):
+        names = "".join(f"pkg{n}==1.0\n" for n in range(12))
+        self.write("requirements.txt", names + "foo==1.0\n-r inc.txt\n")
+        self.write("inc.txt", "foo==2.0\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertEqual(len(self.calls()), 2)
+        self.assertFalse(result["skipped"], result)
+
+
+class TestManifestOnePreparedFileAtATime(VersionGroupCase):
+    def test_each_launch_sees_exactly_its_own_prepared_file(self):
+        self.write("requirements.txt", "foo==1.0\nbar==1.0\n-r inc2.txt\n-r inc3.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        self.write("inc3.txt", "foo==3.0\n")
+        recorder = LaunchRecorder(self)
+        result = self.scan_with(recorder, ["requirements.txt"])
+        self.assertFalse(result["skipped"], result)
+        events = recorder.events
+        self.assertEqual(len(events), 3)
+        root = os.path.realpath(self.root)
+        for event in events:
+            with self.subTest(path=event["path"]):
+                self.assertEqual(event["listing"], [os.path.basename(event["path"])])
+                self.assertRegex(os.path.basename(event["path"]), PREPARED_NAME)
+                self.assertEqual(os.path.dirname(os.path.realpath(event["path"])), str(self.systmp))
+                real = os.path.realpath(event["path"])
+                self.assertFalse(real == root or real.startswith(root + os.sep), real)
+                self.assertEqual(event["mode"] & 0o077, 0, oct(event["mode"]))
+                self.assertEqual(event["mode"] & 0o600, 0o600, oct(event["mode"]))
+        self.assertEqual(len({e["path"] for e in events}), 3)
+        self.assertEqual(
+            [e["content"] for e in events],
+            ["bar==1.0\nfoo==1.0\n", "foo==2.0\n", "foo==3.0\n"],
+        )
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_the_first_groups_file_is_gone_before_the_second_is_created(self):
+        self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        listings_at_creation = []
+        real_mkstemp = tempfile.mkstemp
+
+        def recording_mkstemp(*args, **kwargs):
+            listings_at_creation.append(sorted(os.listdir(self.systmp)))
+            return real_mkstemp(*args, **kwargs)
+
+        recorder = LaunchRecorder(self)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=recording_mkstemp):
+            self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(listings_at_creation, [[], []])
+        self.assertEqual(len(recorder.events), 2)
+
+    def test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left(self):
+        self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        recorder = LaunchRecorder(self, effects=[None, RuntimeError("boom")])
+        with self.assertRaises(RuntimeError):
+            self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(len(recorder.events), 2)
+        self.assertEqual(len(recorder.events[1]["listing"]), 1)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates(self):
+        self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        real_mkstemp = tempfile.mkstemp
+        counter = {"n": 0}
+        listing_at_failure = []
+
+        def flaky_mkstemp(*args, **kwargs):
+            counter["n"] += 1
+            if counter["n"] == 2:
+                listing_at_failure.append(sorted(os.listdir(self.systmp)))
+                raise OSError("no space left")
+            return real_mkstemp(*args, **kwargs)
+
+        recorder = LaunchRecorder(self)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp):
+            with self.assertRaises(OSError):
+                self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(listing_at_failure, [[]])
+        self.assertEqual(len(recorder.events), 1)
+        self.assertEqual(os.listdir(self.systmp), [])
 
 
 if __name__ == "__main__":
