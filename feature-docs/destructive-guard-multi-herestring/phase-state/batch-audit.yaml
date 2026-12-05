@@ -7,9 +7,23 @@ records:
   source: codex-consultation
   answer_mode: freeform
   selected_option_ids: []
-  freeform: 'Option (c): keep today''s candidate (the first here-string body) and ADDITIONALLY judge the body of the last here-string that feeds stdin (no fd prefix, or a touching fd 0; `3<<<` and `{fd}<<<` are not stdin). Search continues past a first here-string whose target is substitution-only. `bash <<< ''rm -rf /var/b'' <<< ''echo hi''` stays deny (no existing verdict is loosened). If the extra candidate hits the scan budget, the existing scan-budget-exceeded ask applies.'
-  normalized_answer: Judge the existing first here-string candidate plus the last stdin here-string body as an additional candidate; replaces analyst assumptions A-1/A-2 and TS-7 (TS-7 expects deny).
-  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised on analyst warning about TS-7/A-2 loosening a deny verdict); codex_consulted: true; opus_escalation: false; options: (a) judge only the last stdin here-string (TS-7 deny->allow), (b) judge every stdin here-string body, (c) keep the first body as today and add the last stdin here-string body as an extra candidate; choice: c; not chosen: a, b. Key points: Codex confirmed on the current hook that both repro commands allow, the first-destructive form denies, and lone 3<<< / {fd}<<< destructive bodies deny; statements() already queues a (body, token) pair as an independent scan unit so an extra candidate fits without changing main()''s aggregation; use Tok.fd_prefix for numeric fd (split_redirects lifts space-separated digits too) and check {fd} adjacency on pre-reorder tokens; (c) keeps every existing deny and avoids (b)''s false positives on overridden middle bodies.'
+  freeform: 'Option (c): keep today''s candidate (the first here-string body) and ADDITIONALLY judge the
+    body of the last here-string that feeds stdin (no fd prefix, or a touching fd 0; `3<<<` and `{fd}<<<`
+    are not stdin). Search continues past a first here-string whose target is substitution-only. `bash
+    <<< ''rm -rf /var/b'' <<< ''echo hi''` stays deny (no existing verdict is loosened). If the extra
+    candidate hits the scan budget, the existing scan-budget-exceeded ask applies.'
+  normalized_answer: Judge the existing first here-string candidate plus the last stdin here-string body
+    as an additional candidate; replaces analyst assumptions A-1/A-2 and TS-7 (TS-7 expects deny).
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised on analyst warning
+    about TS-7/A-2 loosening a deny verdict); codex_consulted: true; opus_escalation: false; options:
+    (a) judge only the last stdin here-string (TS-7 deny->allow), (b) judge every stdin here-string body,
+    (c) keep the first body as today and add the last stdin here-string body as an extra candidate; choice:
+    c; not chosen: a, b. Key points: Codex confirmed on the current hook that both repro commands allow,
+    the first-destructive form denies, and lone 3<<< / {fd}<<< destructive bodies deny; statements() already
+    queues a (body, token) pair as an independent scan unit so an extra candidate fits without changing
+    main()''s aggregation; use Tok.fd_prefix for numeric fd (split_redirects lifts space-separated digits
+    too) and check {fd} adjacency on pre-reorder tokens; (c) keeps every existing deny and avoids (b)''s
+    false positives on overridden middle bodies.'
 - question_id: review.auto-fix-loop-continuation.round1
   packet_id: null
   answered_at: '2026-12-05T19:05:00+09:00'
@@ -18,8 +32,18 @@ records:
   selected_option_ids:
   - b
   freeform: null
-  normalized_answer: End the Phase R4 auto-fix loop after loop 1; defer the pre-existing out-of-SPEC-scope holes (positional -c, <& duplication, ANSI-C / substitution output, zsh MULTIOS) as separate tasks; send the in-scope residuals to the batch auto-rework so they are fixed test-first.
-  resolution_note: 'gate: review.auto-fix-loop-continuation (unlisted, orchestrator-raised; Phase R4 would otherwise dispatch loop-2 Edit-only editors for 8 candidates); codex_consulted: true; opus_escalation: false; options: (a) continue loops 2-3 mechanically with Apply as-is editors, then rework; (b) stop auto-fix after loop 1, defer out-of-scope pre-existing items as separate tasks, rework the in-scope residuals; choice: b; not chosen: a. Key points: the loop-1 in-scope editor fix for the `{fd}`-before-shell-name finding broke the existing deny case TS-14 (2), so in-scope parser fixes should add cases first per .claude/rules/hook-tests.md; out-of-scope items should not widen this feature. Codex-noted risks: the stop is not a literal R4 no-progress (recorded as an exception); R5 auto-rework only passes high residuals so mediums must be named explicitly to the planner; 406a2cb1060fc650 is in aborted_stable_ids.'
+  normalized_answer: End the Phase R4 auto-fix loop after loop 1; defer the pre-existing out-of-SPEC-scope
+    holes (positional -c, <& duplication, ANSI-C / substitution output, zsh MULTIOS) as separate tasks;
+    send the in-scope residuals to the batch auto-rework so they are fixed test-first.
+  resolution_note: 'gate: review.auto-fix-loop-continuation (unlisted, orchestrator-raised; Phase R4 would
+    otherwise dispatch loop-2 Edit-only editors for 8 candidates); codex_consulted: true; opus_escalation:
+    false; options: (a) continue loops 2-3 mechanically with Apply as-is editors, then rework; (b) stop
+    auto-fix after loop 1, defer out-of-scope pre-existing items as separate tasks, rework the in-scope
+    residuals; choice: b; not chosen: a. Key points: the loop-1 in-scope editor fix for the `{fd}`-before-shell-name
+    finding broke the existing deny case TS-14 (2), so in-scope parser fixes should add cases first per
+    .claude/rules/hook-tests.md; out-of-scope items should not widen this feature. Codex-noted risks:
+    the stop is not a literal R4 no-progress (recorded as an exception); R5 auto-rework only passes high
+    residuals so mediums must be named explicitly to the planner; 406a2cb1060fc650 is in aborted_stable_ids.'
 - question_id: rework.result-envelope-shape-deviation.run0003
   packet_id: null
   answered_at: '2026-12-05T20:52:00+09:00'
@@ -28,8 +52,17 @@ records:
   selected_option_ids:
   - a
   freeform: null
-  normalized_answer: Discard rework-run-0003's result and re-dispatch rework-planner under a new request_id with a correctly shaped envelope.
-  resolution_note: 'gate: rework.result-envelope-shape-deviation (unlisted, orchestrator-raised; the orchestrator nested top-level envelope keys inside rework_source, so validation of run-0003 failed on the as-dispatched envelope and passed only on a corrected envelope with a different input_digest); codex_consulted: true; opus_escalation: false; options: (a) discard and re-dispatch with a corrected envelope, (b) accept the result and record the deviation; choice: a; not chosen: b. Key points: with (a) digest matching and validation both hold against the input the worker actually received; with (b) the digest check and the validation would use different envelopes, a mismatch an audit note cannot remove. The re-dispatch also passes the round-1 medium findings routed to auto-rework (per the earlier review.auto-fix-loop-continuation.round1 decision that mediums be named to the planner).'
+  normalized_answer: Discard rework-run-0003's result and re-dispatch rework-planner under a new request_id
+    with a correctly shaped envelope.
+  resolution_note: 'gate: rework.result-envelope-shape-deviation (unlisted, orchestrator-raised; the orchestrator
+    nested top-level envelope keys inside rework_source, so validation of run-0003 failed on the as-dispatched
+    envelope and passed only on a corrected envelope with a different input_digest); codex_consulted:
+    true; opus_escalation: false; options: (a) discard and re-dispatch with a corrected envelope, (b)
+    accept the result and record the deviation; choice: a; not chosen: b. Key points: with (a) digest
+    matching and validation both hold against the input the worker actually received; with (b) the digest
+    check and the validation would use different envelopes, a mismatch an audit note cannot remove. The
+    re-dispatch also passes the round-1 medium findings routed to auto-rework (per the earlier review.auto-fix-loop-continuation.round1
+    decision that mediums be named to the planner).'
 - question_id: develop.once-boundary-after-review-rework.round1
   packet_id: null
   answered_at: '2026-12-05T21:10:00+09:00'
@@ -38,8 +71,14 @@ records:
   selected_option_ids:
   - b
   freeform: null
-  normalized_answer: A review-sourced rework patch is not a --once phase boundary; continue in the same launch into the implement phase and end at its completion boundary.
-  resolution_note: 'gate: develop.once-boundary-after-review-rework (unlisted, orchestrator-raised; the --once boundary table lists verify-failure rework and automatic re-entry routing but not review-sourced rework); codex_consulted: true; opus_escalation: false; options: (a) treat the applied review rework patch as a boundary analogous to verify-failure rework and end the turn, (b) continue into implement; choice: b; not chosen: a. Key points: review-sourced rework is not among the defined boundaries and the review step did not complete, so the --once end condition is not met.'
+  normalized_answer: A review-sourced rework patch is not a --once phase boundary; continue in the same
+    launch into the implement phase and end at its completion boundary.
+  resolution_note: 'gate: develop.once-boundary-after-review-rework (unlisted, orchestrator-raised; the
+    --once boundary table lists verify-failure rework and automatic re-entry routing but not review-sourced
+    rework); codex_consulted: true; opus_escalation: false; options: (a) treat the applied review rework
+    patch as a boundary analogous to verify-failure rework and end the turn, (b) continue into implement;
+    choice: b; not chosen: a. Key points: review-sourced rework is not among the defined boundaries and
+    the review step did not complete, so the --once end condition is not met.'
 - question_id: review.auto-fix-test-first.round2
   packet_id: null
   answered_at: '2026-12-05T22:59:26+09:00'
@@ -48,8 +87,17 @@ records:
   selected_option_ids:
   - b
   freeform: null
-  normalized_answer: Do not run Phase R4 auto-fix on the two round-2 high findings ({slot[0]} array-element descriptor, digit strings above 2147483647); mark them deferred (batch rework cap reached) and file follow-up tasks; ship the PR disclosing the remaining misses.
-  resolution_note: 'gate: review.auto-fix-test-first (unlisted, orchestrator-raised; Phase R4 would dispatch Apply-as-is single-file editors on destructive-guard.py while .claude/rules/hook-tests.md requires regression cases first); codex_consulted: true; opus_escalation: false; options: (a) editor fixes destructive-guard.py and the orchestrator adds deny cases in the same fix commit, then runs the suites, (b) no auto-fix, defer both highs and file follow-up tasks, (c) editor fix only without cases; choice: b; not chosen: a, c. Key points: the fix commit may stage only files authorized by the findings, so cases cannot join it under the protocol; (c) violates the cases-first rule and round 1''s similar Edit-only fix broke an existing deny case; the PR must state the remaining high misses.'
+  normalized_answer: Do not run Phase R4 auto-fix on the two round-2 high findings ({slot[0]} array-element
+    descriptor, digit strings above 2147483647); mark them deferred (batch rework cap reached) and file
+    follow-up tasks; ship the PR disclosing the remaining misses.
+  resolution_note: 'gate: review.auto-fix-test-first (unlisted, orchestrator-raised; Phase R4 would dispatch
+    Apply-as-is single-file editors on destructive-guard.py while .claude/rules/hook-tests.md requires
+    regression cases first); codex_consulted: true; opus_escalation: false; options: (a) editor fixes
+    destructive-guard.py and the orchestrator adds deny cases in the same fix commit, then runs the suites,
+    (b) no auto-fix, defer both highs and file follow-up tasks, (c) editor fix only without cases; choice:
+    b; not chosen: a, c. Key points: the fix commit may stage only files authorized by the findings, so
+    cases cannot join it under the protocol; (c) violates the cases-first rule and round 1''s similar
+    Edit-only fix broke an existing deny case; the PR must state the remaining high misses.'
 - question_id: verify.ac-6-ask-to-deny-interpretation.round1
   packet_id: null
   answered_at: '2026-12-05T23:23:53+09:00'
@@ -59,7 +107,12 @@ records:
   - b
   freeform: null
   normalized_answer: Record verify round 1 as failed on AC-6 (and SC-3) and send it to the batch auto-rework.
-  resolution_note: 'gate: verify.ac-6-ask-to-deny-interpretation (unlisted, orchestrator-raised while evaluating AC-6); codex_consulted: true; opus_escalation: false; options: (a) pass verify and record the discrepancy, (b) fail AC-6 and rework; choice: b; not chosen: a. Key points: AC-6 limits the starting verdict of a changed case to allow, so TS-25 (1)(2) going ask->deny violates its text even though it is stricter; TS-26 (1)(2) do not change (deny on both) but are annotated allow on base, as is TS-25; accepting ask->deny requires stating it in AC-6 and VERIFICATION.md step 3.'
+  resolution_note: 'gate: verify.ac-6-ask-to-deny-interpretation (unlisted, orchestrator-raised while
+    evaluating AC-6); codex_consulted: true; opus_escalation: false; options: (a) pass verify and record
+    the discrepancy, (b) fail AC-6 and rework; choice: b; not chosen: a. Key points: AC-6 limits the starting
+    verdict of a changed case to allow, so TS-25 (1)(2) going ask->deny violates its text even though
+    it is stricter; TS-26 (1)(2) do not change (deny on both) but are annotated allow on base, as is TS-25;
+    accepting ask->deny requires stating it in AC-6 and VERIFICATION.md step 3.'
 - question_id: rework.spec-change.ac-6-ask-to-deny
   packet_id: rework-q0001
   answered_at: '2026-12-05T23:23:53+09:00'
@@ -68,5 +121,30 @@ records:
   selected_option_ids:
   - change-spec
   freeform: null
-  normalized_answer: Change SPEC.md AC-6 to also accept ask-on-base to deny for cases listed in Test Scenarios; re-enter create-spec.
-  resolution_note: 'gate: rework.spec-change (classification gate, batch); codex_consulted: true; opus_escalation: false; options: change-spec, keep-spec; choice: change-spec; not chosen: keep-spec (it would make the hook stop at ask for a destructive body it now recognizes). Classification verdict spec_gap, evidence FR1-FR4, AC-1, AC-2, AC-3, AC-6, NFR2; no security, license or irreversible concern; origins AC-6 / SC-3 verified in verify failed_items (category spec).'
+  normalized_answer: Change SPEC.md AC-6 to also accept ask-on-base to deny for cases listed in Test Scenarios;
+    re-enter create-spec.
+  resolution_note: 'gate: rework.spec-change (classification gate, batch); codex_consulted: true; opus_escalation:
+    false; options: change-spec, keep-spec; choice: change-spec; not chosen: keep-spec (it would make
+    the hook stop at ask for a destructive body it now recognizes). Classification verdict spec_gap, evidence
+    FR1-FR4, AC-1, AC-2, AC-3, AC-6, NFR2; no security, license or irreversible concern; origins AC-6
+    / SC-3 verified in verify failed_items (category spec).'
+- question_id: create-spec.ac-6-scenario-scope
+  packet_id: null
+  answered_at: '2026-12-05T23:35:00+09:00'
+  source: codex-consultation
+  answer_mode: option
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: 'AC-6 names the scenario lists explicitly: a changed verdict must be listed in the
+    Test Scenarios of SPEC.md or VERIFICATION.md.'
+  resolution_note: 'gate: create-spec.ac-6-scenario-scope (unlisted, orchestrator-raised on the requirements-analyst
+    warning that AC-6 ''listed in Test Scenarios'' names SPEC.md TS-1..TS-12 while the changed-verdict
+    cases are VERIFICATION.md TS-n); codex_consulted: true; opus_escalation: false; options: (a) keep
+    ''listed in Test Scenarios'', (b) name ''the Test Scenarios of SPEC.md or VERIFICATION.md'', (c) copy
+    the rework cases into SPEC.md Test Scenarios; choice: b; not chosen: a, c. Key points: (a) leaves
+    the referenced document ambiguous and decides whether TS-25 counts; (b) covers the planning/rework
+    cases TS-13..TS-30 without copying them into SPEC.md as (c) would; keeps the ban on deny/ask on base
+    becoming allow. Codex-noted risk: at re-planning, VERIFICATION.md''s comparison procedure, table notes
+    and AC-6 row must also drop the allow-only wording, recording TS-25 (1)(2) ask->deny and TS-26 (1)(2)
+    deny->deny.'

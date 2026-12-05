@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 2
 base_revision: 73a76ec76215ab6eac8754425c5d50705ea7aa23
-last_input_digest: sha256:2f0a38888da6cb4d70d295abdd4c61771c1dd84dbc1c663e4fec6590a7b0b880
-active_request_id: create-spec-run-0004
+last_input_digest: sha256:f602f5719eb52a3ec518d0d6c20d602ee8c2ae2c52505b689dcae308955410d5
+active_request_id: create-spec-run-0005
 packets: {}
 answers:
   create-spec.requirement-clarification.herestring-selection:
@@ -34,6 +34,26 @@ answers:
       of TS-25 (1)(2) (ask) and TS-26 (1)(2) (deny) in VERIFICATION.md when create-plan runs again.
     resolution_note: 'Classification gate verdict spec_gap (classifier: codex, Claude convinced); see
       classification[0] in this file.'
+  create-spec.ac-6-scenario-scope:
+    packet_id: null
+    answered_at: '2026-12-05T23:35:00+09:00'
+    source: codex-consultation
+    answer_mode: option
+    selected_option_ids:
+    - b
+    freeform: null
+    normalized_answer: 'AC-6 names the scenario lists explicitly: a changed verdict must be listed in
+      the Test Scenarios of SPEC.md or VERIFICATION.md.'
+    resolution_note: 'gate: create-spec.ac-6-scenario-scope (unlisted, orchestrator-raised on the requirements-analyst
+      warning that AC-6 ''listed in Test Scenarios'' names SPEC.md TS-1..TS-12 while the changed-verdict
+      cases are VERIFICATION.md TS-n); codex_consulted: true; opus_escalation: false; options: (a) keep
+      ''listed in Test Scenarios'', (b) name ''the Test Scenarios of SPEC.md or VERIFICATION.md'', (c)
+      copy the rework cases into SPEC.md Test Scenarios; choice: b; not chosen: a, c. Key points: (a)
+      leaves the referenced document ambiguous and decides whether TS-25 counts; (b) covers the planning/rework
+      cases TS-13..TS-30 without copying them into SPEC.md as (c) would; keeps the ban on deny/ask on
+      base becoming allow. Codex-noted risk: at re-planning, VERIFICATION.md''s comparison procedure,
+      table notes and AC-6 row must also drop the allow-only wording, recording TS-25 (1)(2) ask->deny
+      and TS-26 (1)(2) deny->deny.'
 worker_runs:
 - request_id: create-spec-run-0001
   status: completed
@@ -46,7 +66,7 @@ worker_runs:
   input_digest: sha256:68faac55be53888adab5ac223d7e46de8d46a557681ca1576a2cacf2e8bf26cb
   self_write_set: []
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: completed
   input_digest: sha256:2f0a38888da6cb4d70d295abdd4c61771c1dd84dbc1c663e4fec6590a7b0b880
   dispatch_digest_inputs:
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
@@ -57,6 +77,14 @@ worker_runs:
     em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
     feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+  self_write_set: []
+- request_id: create-spec-run-0005
+  status: dispatched
+  input_digest: sha256:f602f5719eb52a3ec518d0d6c20d602ee8c2ae2c52505b689dcae308955410d5
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+    feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
 artifacts:
 - path: feature-docs/destructive-guard-multi-herestring/SPEC.md
   sha256: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
