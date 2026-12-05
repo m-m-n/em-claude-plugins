@@ -1,0 +1,25 @@
+schema_version: 1
+feature: pip-audit-group-cap
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: 84ff2d743e619755d61f9eea0acb5d0c9970534d
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-05T20:05:00+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: pip-audit-group-cap'
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
