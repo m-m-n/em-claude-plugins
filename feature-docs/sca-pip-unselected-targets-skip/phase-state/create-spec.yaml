@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: b22464709101817f81e059c3052cfce5afc39925
 last_input_digest: sha256:e33c426bc39d8446a3438edb13ce25b13394be4bddb08349e65aff912188226c
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -57,6 +57,17 @@ answers:
     freeform: null
     normalized_answer: 推奨どおり design ステップを skip する。
     resolution_note: 'gate: create-spec.design-step; batch policy decide_autonomously'
+  create-spec.design-system:
+    packet_id: null
+    answered_at: '2026-12-05T19:18:29+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - top_candidate_or_none
+    freeform: null
+    normalized_answer: 'project_native: em-workflow/references/templates/design-tokens.yaml'
+    resolution_note: 'gate: create-spec.design-system; batch policy top_candidate_or_none;
+      1 candidate (Token definition files) -> project_native'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
@@ -68,9 +79,19 @@ worker_runs:
   output_digest: sha256:1dbc59fc3af63dddb2e7388819bd0033076df45cc329508d53be0eea44247070
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:e33c426bc39d8446a3438edb13ce25b13394be4bddb08349e65aff912188226c
-artifacts: []
+  output_digest: sha256:d349502bbfa7279cce50c4b521342c4658e015c004310514c4cb9b465c4d0942
+  self_write_set:
+  - feature-docs/sca-pip-unselected-targets-skip/REQUIREMENTS.md
+  - feature-docs/sca-pip-unselected-targets-skip/SPEC.md
+artifacts:
+- path: feature-docs/sca-pip-unselected-targets-skip/REQUIREMENTS.md
+  sha256: sha256:6e87f80c68ddb694d852b24f4c406747863cdfe2c8959b870771cf63e1a2e9c5
+  produced_by: create-spec-run-0003
+- path: feature-docs/sca-pip-unselected-targets-skip/SPEC.md
+  sha256: sha256:f39051f5156ebc898c57ae9a1953b993c7f807f33c5747c033fb77e820e96f92
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: sha256:fb195b8a138386213d81bedefb5a03826f5fc90cb3da1c5c6331785f2b9729b8
 stale_redispatch_count: 0
