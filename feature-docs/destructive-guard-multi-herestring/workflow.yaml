@@ -61,9 +61,10 @@ workflow:
   status: completed
   completed_at_commit: b83048f3e199371d88b99c8e0fd0fa2464371f7e
 - id: verify
-  status: in_progress
-  result: fail
-  round: 1
+  status: completed
+  completed_at_commit: 6441206f55eb327871de6b8ddcfbf0f60dd2981f
+  result: pass
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
@@ -100,20 +101,16 @@ workflow:
   - AC-3
   - AC-4
   - AC-5
+  - AC-6
   - SC-1
   - SC-2
+  - SC-3
   - NFR3
   - NFR4
   - TM-1
   - TM-2
   - TM-3
-  failed_items:
-  - id: AC-6
-    category: spec
-    note: "Base-vs-new comparison (base 5b63e818 copies of destructive-guard.py and merge_pr_allow.py): 34 cases differ, all labelled destructive-guard-multi-herestring TS-n. TS-25 (1) and TS-25 (2) go from ask (rule unreadable-heredoc-delimiter) on base to deny on new; AC-6 requires every changed verdict to go from allow on base. VERIFICATION.md also annotates TS-25 and TS-26 as allow on base, while the base hook gives ask for TS-25 (1)(2) and deny for TS-26 (1)(2). No deny or ask on base became allow."
-  - id: SC-3
-    category: spec
-    note: "SC-3 requires AC-1 to AC-6 to be satisfied; AC-6 fails as recorded under AC-6."
+  failed_items: []
 - id: retrospect
   status: pending
 tasks:
