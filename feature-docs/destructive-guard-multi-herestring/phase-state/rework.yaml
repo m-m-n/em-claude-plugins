@@ -1,13 +1,29 @@
 schema_version: 1
 feature: destructive-guard-multi-herestring
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: 1ac423b9f220584ae0d59841a85952b2bf61dda1
-last_input_digest: sha256:18f66b6ae85f21e30fc2a8814f451937f25072173e92537375aae28576b7c35c
-active_request_id: rework-run-0005
-packets: {}
-answers: {}
+last_input_digest: sha256:f513a006597b1c093bd9c101c00add67005f08272dc5f51841fb95d9c204c03e
+active_request_id: null
+packets:
+  rework-q0001:
+    status: answered
+    issued_at: '2026-12-05T23:23:42+09:00'
+    questions:
+    - question_id: rework.spec-change.ac-6-ask-to-deny
+      status: answered
+answers:
+  rework.spec-change.ac-6-ask-to-deny:
+    packet_id: rework-q0001
+    answered_at: '2026-12-05T23:23:42+09:00'
+    source: batch-classification-gate
+    answer_mode: single_select
+    selected_option_ids:
+    - change-spec
+    freeform: null
+    normalized_answer: Change SPEC.md AC-6 so it also accepts an ask-on-base to deny change for a case listed in Test Scenarios, keeping that no deny or ask on base becomes allow; correct the base verdicts of TS-25 (1)(2) (ask) and TS-26 (1)(2) (deny) in VERIFICATION.md when create-plan runs again.
+    resolution_note: 'Classification gate verdict spec_gap (classifier: codex, Claude convinced); see classification[0] in this file.'
 worker_runs:
 - request_id: rework-run-0001
   status: blocked
@@ -75,7 +91,7 @@ worker_runs:
   - feature-docs/destructive-guard-multi-herestring/tasks/task0002.md
   - feature-docs/destructive-guard-multi-herestring/tasks/task0003.md
 - request_id: rework-run-0005
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:f513a006597b1c093bd9c101c00add67005f08272dc5f51841fb95d9c204c03e
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
@@ -91,6 +107,7 @@ worker_runs:
     feature-docs/destructive-guard-multi-herestring/tasks/task0002.md: sha256:e36e8ac1f4da1a44036fb952a8a4c8838f8d6d98601ba52d66e24f5e8da33eb8
     feature-docs/destructive-guard-multi-herestring/tasks/task0003.md: sha256:884c1557f0b3092a1182d9f34576bf85146ddebe50d43fbd9a475f8c0fb61386
     feature-docs/destructive-guard-multi-herestring/workflow.yaml: sha256:19ffa08ca294bdabfa2effa6ed0c321c3823514f11b9e0994734abbc77e75905
+  self_write_set: []
 artifacts:
 - path: feature-docs/destructive-guard-multi-herestring/IMPLEMENTATION.md
   sha256: sha256:f2e48b50a32073041950a683ae34bbcea3746e7c1e74c7ed6a8998b556752519
@@ -108,3 +125,25 @@ patches:
 - patch_id: destructive-guard-multi-herestring-rework-p0001
   request_id: rework-run-0004
   status: applied
+classification:
+- classifier: codex
+  verdict: spec_gap
+  evidence_ids:
+  - FR1
+  - FR2
+  - FR3
+  - FR4
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-6
+  - NFR2
+  decision: proceed
+  reason: The two reproductions deny on the last stdin here-string body (FR1-FR3, AC-1, AC-2), regression cases precede the fix (FR4, AC-3), all 1819 cases pass. The only AC-6 misses are TS-25 (1)(2) going ask->deny, a stricter verdict; AC-6 wording (allow on base only) is narrower than the no-loosening objective. No security, license or irreversible concern. Goal block present; origins AC-6 and SC-3 are members of verify failed_items, both category spec.
+spec_change:
+  reason: 'verify round 1: AC-6 requires every changed verdict to start from allow on base, but TS-25 (1)(2) go from ask (unreadable-heredoc-delimiter) to deny; SPEC.md AC-6 is to also accept ask-on-base to deny for cases listed in Test Scenarios. VERIFICATION.md base annotations of TS-25 / TS-26 are to be corrected at re-planning.'
+  origin_kind: verify
+  origin_id: AC-6
+  recorded_at_commit: 77a28e6f3cb5f5ad52f2bb90a93879a2cee46915
+  consumed: false
+  replan_authorized: true

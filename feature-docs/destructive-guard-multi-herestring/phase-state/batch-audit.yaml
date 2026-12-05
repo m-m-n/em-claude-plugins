@@ -50,3 +50,23 @@ records:
   freeform: null
   normalized_answer: Do not run Phase R4 auto-fix on the two round-2 high findings ({slot[0]} array-element descriptor, digit strings above 2147483647); mark them deferred (batch rework cap reached) and file follow-up tasks; ship the PR disclosing the remaining misses.
   resolution_note: 'gate: review.auto-fix-test-first (unlisted, orchestrator-raised; Phase R4 would dispatch Apply-as-is single-file editors on destructive-guard.py while .claude/rules/hook-tests.md requires regression cases first); codex_consulted: true; opus_escalation: false; options: (a) editor fixes destructive-guard.py and the orchestrator adds deny cases in the same fix commit, then runs the suites, (b) no auto-fix, defer both highs and file follow-up tasks, (c) editor fix only without cases; choice: b; not chosen: a, c. Key points: the fix commit may stage only files authorized by the findings, so cases cannot join it under the protocol; (c) violates the cases-first rule and round 1''s similar Edit-only fix broke an existing deny case; the PR must state the remaining high misses.'
+- question_id: verify.ac-6-ask-to-deny-interpretation.round1
+  packet_id: null
+  answered_at: '2026-12-05T23:23:53+09:00'
+  source: codex-consultation
+  answer_mode: option
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: Record verify round 1 as failed on AC-6 (and SC-3) and send it to the batch auto-rework.
+  resolution_note: 'gate: verify.ac-6-ask-to-deny-interpretation (unlisted, orchestrator-raised while evaluating AC-6); codex_consulted: true; opus_escalation: false; options: (a) pass verify and record the discrepancy, (b) fail AC-6 and rework; choice: b; not chosen: a. Key points: AC-6 limits the starting verdict of a changed case to allow, so TS-25 (1)(2) going ask->deny violates its text even though it is stricter; TS-26 (1)(2) do not change (deny on both) but are annotated allow on base, as is TS-25; accepting ask->deny requires stating it in AC-6 and VERIFICATION.md step 3.'
+- question_id: rework.spec-change.ac-6-ask-to-deny
+  packet_id: rework-q0001
+  answered_at: '2026-12-05T23:23:53+09:00'
+  source: batch-classification-gate
+  answer_mode: single_select
+  selected_option_ids:
+  - change-spec
+  freeform: null
+  normalized_answer: Change SPEC.md AC-6 to also accept ask-on-base to deny for cases listed in Test Scenarios; re-enter create-spec.
+  resolution_note: 'gate: rework.spec-change (classification gate, batch); codex_consulted: true; opus_escalation: false; options: change-spec, keep-spec; choice: change-spec; not chosen: keep-spec (it would make the hook stop at ask for a destructive body it now recognizes). Classification verdict spec_gap, evidence FR1-FR4, AC-1, AC-2, AC-3, AC-6, NFR2; no security, license or irreversible concern; origins AC-6 / SC-3 verified in verify failed_items (category spec).'
