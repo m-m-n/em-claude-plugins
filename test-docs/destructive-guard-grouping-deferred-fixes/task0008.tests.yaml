@@ -1,0 +1,139 @@
+task_id: task0008
+baseline_failures: []          # 4a, before any file was touched: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 2039/2039 passed; python3 -m unittest discover -s tests -> Ran 18576 tests, OK (skipped=1). Refreshed after the first parent-side adoption (the parent, with task0007 merged, adopted whole; this task's rows not yet re-appended). The first run before any file was touched, on the earlier parent state, was 1996/1996 passed and Ran 18574 tests, OK (skipped=1). No separate baseline run was made after the second adoption (task0009 merged in), so that the merge into the parent was not delayed again by a second long suite run while the parent kept advancing; the one full run on the re-implemented state ended with no failure, so final_failures is a subset of any baseline.
+final_failures: []             # re-executed on the final hook and case table; this record's text was refreshed with these results afterwards, and the tests that read test records were run again after that and pass: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 2153/2153 passed; python3 -m unittest discover -s tests -> Ran 18577 tests, OK (skipped=1). The same run before the second conflict (on the earlier parent state) was 2080/2080 passed and Ran 18576 tests, OK (skipped=1).
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      Table-content criterion: no check can fail at base for the presence of rows. The block of 41 rows is the last block of the case table: every RP-1 row of the plan (the four input-duplicate rows, the two control rows, the four fused function heads and the arithmetic body), RP-2 to RP-7 rows (RP-2 as two rows) for both representatives (86e03d036115a91a `(<&0 rm -rf $HOME/x)`, d4fda421e024e1b7 `f()( rm -rf $HOME/x ); f`), and the edge variants named in the plan (a separator after `<&0`, a hyphenated fused head with the input-duplicate redirect). Every row's label starts with its stable_id and TS-12, each ask or deny row carries `rule` equal to the reason ID of its reference form, no row carries cwd or batch, and no command was already in the table. Each row's base result is in `notes`; 29 are red. Searched tests/ by path and by basename (destructive-guard-cases.json, destructive-guard.py): the modules that read the table pin digests of its pre-existing rows or judge its 3-element rows for lexer agreement, and none checks the content of this block; they are listed under AC-4 and AC-6.
+  AC-2:
+    tests: []
+    red_confirmed: true
+    red_reason: >
+      Observed red on the runner (python3 em-workflow/hooks/tests/run-destructive-guard.py, which selects no single row by ID, so the rows are named here) against the unchanged hook, with the rows already in place. These failed with got=allow rule=None: N01 `(<&0 rm -rf $HOME/x)` (expected ask / rm-unresolvable), N02 `(<&- rm -rf $HOME/x)` (ask / rm-unresolvable), N03 `(<&0 git reset --hard HEAD~1)` (deny / git-reset-hard), N04 `(<&0 cp /tmp/x ~/.claude/settings.json)` (ask / self-modification), the RP-2 to RP-7 rows N07 to N13, and N20, the same run after the closing parenthesis of a case pattern. Cause: _lex_layout() split the fused `(<&` into `(<` and `&` and took the `&` as a statement separator, so the next statement began with the fd number and the command after it was never inspected. The control rows N05 `(<&0 echo ok)` (allow) and N06 `(>&2 rm -rf $HOME/x)` (ask / rm-unresolvable) were green on the unchanged hook; N06 was red at the base commit and was fixed by the merged task0002 change. N14 to N19 (a separator after the redirect, a closing-parenthesis form, a quoted form) were green before the change and stay green. All pass after the change.
+  AC-3:
+    tests: []
+    red_confirmed: true
+    red_reason: >
+      Observed red on the runner against the unchanged hook, with the rows in place (rows named here, the runner selecting no single row by ID). These failed with got=allow rule=None: N21 `f()( rm -rf $HOME/x ); f`, N22 `f()(rm -rf $HOME/x); f`, N23 `clean-up()( rm -rf $HOME/x ); clean-up`, N24 `f()(<&0 rm -rf $HOME/x); f`, the RP-2 to RP-7 rows N26 to N32, and the variants N33 to N38 (hyphenated name with `<&0`, `<&-`, a blank before the pair, the `function` keyword, a definition without a call, a `((` body); all are expected ask / rm-unresolvable. Cause: _split_fused_closer_redirects() split the fused `()(` into `(` and `)(`, so the head reader found no parenthesis pair and the body's first command stayed an argument of the function name. `f()((1<<2))` (N25) expects allow, the verdict of `f() ((1<<2))`; it was green before the change and stays green, and so are the harmless controls N39 to N41. All pass after the change.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_lexer_agreement
+      - tests.test_destructive_guard_mixed_rm_precedence
+      - tests.test_destructive_guard_merge_allow
+      - tests.test_destructive_guard_home_parent_ref
+      - tests.test_destructive_guard_command_substitution
+      - tests.test_destructive_guard_args_json
+    red_confirmed: false
+    red_reason: >
+      Preservation criterion: a dedicated new module is out of scope, but these existing modules (found by searching tests/ by path and by basename for destructive-guard-cases.json and destructive-guard.py, and for `_split_fused_closer_redirects` / `_lex_layout` by name) pin digests of the pre-existing rows, judge every row for lexer agreement, and call the statement layout directly; they detect a changed verdict of an arithmetic, function-definition or fused-redirect row, and they passed before and after the change, so no red state occurred. The runner exits 0 on the final table (see final_failures), so every pre-existing row keeps its expected verdict and reason ID.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      Procedure criterion with no check that can fail by itself; it is done and recorded in `notes`. The final table run against the base commit hook copy fails 286 rows, every one a row this feature added (this task's 30, red at base as recorded in the notes; the rows of other findings are recorded red at base in their own tasks' records): 13 of 86e03d036115a91a and 17 of d4fda421e024e1b7; 256 of other findings, merged with the parent). A full comparison of decision and reason text over the table between the base copy and the current hook finds the same rows and no other difference. The SPEC-wide cross-check over the 42 entries of the SPEC command list gives 0 violations, and no entry moved because of this task.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_lexer_agreement
+      - tests.test_destructive_guard_mixed_rm_precedence
+      - tests.test_destructive_guard_merge_allow
+      - tests.test_destructive_guard_home_parent_ref
+      - tests.test_destructive_guard_command_substitution
+      - tests.test_destructive_guard_args_json
+    red_confirmed: false
+    red_reason: >
+      Preservation criterion: python3 -m unittest discover -s tests gave the result in baseline_failures at the start and the result in final_failures after the change, so there is no new failure. The six modules pin the standard-library-only and no-subprocess wording of the hook, the pre-existing rows and the statement layout calls; they passed before and after, so no red state occurred. No row timed out in the runner (a timeout is a FAIL there), and the hook imports nothing new (the two edits add no import).
+notes: |
+  Base results (D5): the 41 case-table rows this task appended (one block at the end of the table), judged by the unchanged hook, that is the hook of the parent branch tip (it holds the merged first-pass tasks and the rework tasks merged before it, task0007 and task0009) without this task's change; the base commit hook's verdict is added where it differs. Earlier passes of this task, before the parent advanced, saw the same red set. The rows are numbered N01.. in table order. The runner selects no single row by ID, so the rows are named here.
+  Expected verdict of the `rm -rf $HOME/...` commands: per the IMPLEMENTATION.md D4 exception, a recursive rm of an unresolved `$HOME/...` target is expected ask with rule rm-unresolvable and no batch key (the verdict of its reference form with CLAUDE_BATCH unset). The rows for those commands, and every RP-2..RP-7 row built from them, expect that. No row of this task carries batch or cwd, and every ask or deny row carries `rule` equal to the reason ID the hook gives its reference form.
+  Red rows (run of python3 em-workflow/hooks/tests/run-destructive-guard.py, given the hook of the parent branch tip without this task's change, with all 41 rows in place: 2124/2153 passed; the 29 failures were all got=allow rule=None): 29 of 41 rows are red on the unchanged hook: N01, N02, N03, N04, N07, N08, N09, N10, N11, N12, N13, N20, N21, N22, N23, N24, N26, N27, N28, N29, N30, N31, N32, N33, N34, N35, N36, N37, N38. The other 12 rows are green on it.
+    N01 "(<&0 rm -rf $HOME/x)" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N02 "(<&- rm -rf $HOME/x)" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N03 "(<&0 git reset --hard HEAD~1)" | expect deny/git-reset-hard | red: the unchanged hook got allow/None
+    N04 "(<&0 cp /tmp/x ~/.claude/settings.json)" | expect ask/self-modification | red: the unchanged hook got allow/None
+    N05 "(<&0 echo ok)" | expect allow | green: the unchanged hook gave the expected verdict
+    N06 "(>&2 rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: the unchanged hook gave the expected verdict; the base commit hook got allow/None (red there; fixed by an earlier merged task)
+    N07 "true; (<&0 rm -rf $HOME/x)" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N08 "true && (<&0 rm -rf $HOME/x)" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N09 "true\n(<&0 rm -rf $HOME/x)" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N10 "if true; then (<&0 rm -rf $HOME/x); fi" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N11 "( (<&0 rm -rf $HOME/x) )" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N12 "echo $( (<&0 rm -rf $HOME/x) )" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N13 "bash -c '(<&0 rm -rf $HOME/x)'" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N14 "(<&0; rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: the unchanged hook gave the expected verdict
+    N15 "(<&-; rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: the unchanged hook gave the expected verdict
+    N16 "(<&0 echo ok; rm -rf $HOME/x)" | expect ask/rm-unresolvable | green: the unchanged hook gave the expected verdict
+    N17 "(echo x)<&0" | expect allow | green: the unchanged hook gave the expected verdict
+    N18 "(echo x)<&0; rm -rf $HOME/x" | expect ask/rm-unresolvable | green: the unchanged hook gave the expected verdict
+    N19 "echo '(<&0 rm -rf $HOME/x)'" | expect allow | green: the unchanged hook gave the expected verdict
+    N20 "case x in a)(<&0 rm -rf $HOME/x);; esac" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N21 "f()( rm -rf $HOME/x ); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N22 "f()(rm -rf $HOME/x); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N23 "clean-up()( rm -rf $HOME/x ); clean-up" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N24 "f()(<&0 rm -rf $HOME/x); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N25 "f()((1<<2))" | expect allow | green: the unchanged hook gave the expected verdict
+    N26 "true; f()( rm -rf $HOME/x ); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N27 "true && f()( rm -rf $HOME/x ); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N28 "true\nf()( rm -rf $HOME/x ); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N29 "if true; then f()( rm -rf $HOME/x ); f; fi" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N30 "( f()( rm -rf $HOME/x ); f )" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N31 "echo $( f()( rm -rf $HOME/x ); f )" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N32 "bash -c 'f()( rm -rf $HOME/x ); f'" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N33 "clean-up()(<&0 rm -rf $HOME/x); clean-up" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N34 "f()(<&- rm -rf $HOME/x); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N35 "f ()( rm -rf $HOME/x ); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N36 "function f()( rm -rf $HOME/x ); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N37 "x()( rm -rf $HOME/x )" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N38 "f()(( rm -rf $HOME/x ); echo y); f" | expect ask/rm-unresolvable | red: the unchanged hook got allow/None
+    N39 "f()( echo x ); f" | expect allow | green: the unchanged hook gave the expected verdict
+    N40 "f()(<&0 echo ok); f" | expect allow | green: the unchanged hook gave the expected verdict
+    N41 "echo 'f()( rm -rf $HOME/x )'" | expect allow | green: the unchanged hook gave the expected verdict
+  Left-out reading paths: none; RP-2 to RP-7 (RP-2 as two rows) are built for both representatives.
+  Representatives and reference forms (the reference form's verdict, CLAUDE_BATCH unset; the base commit hook gives the same): 86e03d036115a91a `(<&0 rm -rf $HOME/x)` vs `rm -rf $HOME/x` = ask/rm-unresolvable; d4fda421e024e1b7 `f()( rm -rf $HOME/x ); f` vs `rm -rf $HOME/x` = ask/rm-unresolvable. Each RP-2..RP-7 row expects the verdict of the same wrapper built around the reference form (true; / true && / newline / if..then..fi / ( ) / echo $( ) / bash -c '...'); every wrapped reference form was run and gave ask/rm-unresolvable. The arithmetic row N25 `f()((1<<2))` expects allow, the verdict of its reference form `f() ((1<<2))`. Every other row names its own reference form in its label.
+  Additions beyond the plan's RP-1 list: N14..N16 and N18 (a separator after `<&0` / `<&-` / the closing parenthesis), N17, N19 and N39..N41 (harmless and quoted controls), N20 (the same run after the closing parenthesis of a case pattern, reference `case x in a) rm -rf $HOME/x;; esac`), and N33..N38 (other spellings of a head fused to its body: hyphenated name with `<&0`, `<&-`, a blank before the pair, the `function` keyword, a definition without a call, a `((` body). No plan row was left out.
+  Code change (two edits, both in the regions this task owns, in em-workflow/hooks/destructive-guard.py): in _lex_layout() a non-separator run that ends in a single `<`, preceded by a parenthesis and followed by `&`, now keeps the `&` (the existing rule for `>` followed by `|` or `&`), so `(<&`, `(<&-` and `)<&` stay one piece and the `&` is not read as a statement separator; _split_fused_closer_redirects() now splits a token that starts with `()` and is longer than `()` into a `()` token and the remainder, read as a token of its own (`()(` gives `()` and `(`; `()((` gives `()` and `((`; `()(<&` gives `()`, `(` and `<&`), so the head reader sees the same tokens as for a spaced head. The lexer pass (_lex_pass()) needed no change: it reads the characters of `(<&` and the `()` before a body opener itself, and the lexer agreement test passes on every new row. The function-name predicate, the head and body readers, the leading shaping and tar are untouched.
+  Base-versus-current comparison (D5): the final table (2152 rows) run through the runner against a copy of the base commit hook (kept outside the repository, beside the base commit's merge_pr_allow.py) fails 286 rows, every one a row this feature added (this task's are red at base as recorded above; the rows of other findings are recorded red at base in their own tasks' records): 13 rows of 86e03d036115a91a (this task's N01..N04, N07..N13 and N20, plus N06 `(>&2 rm -rf $HOME/x)`, which is red at the base commit and was fixed by the merged task0002 change, so it is green on the unchanged hook of this branch), 17 rows of d4fda421e024e1b7 (all added by this task) and 256 rows of other findings that reached this branch with the parent (0843f820a22a71b3 14; 0dd489bfdec64271 13; 1dae9f6060349c0c 16; 2300ecaf383a620e 22; 2484eb8e4f93e99d 19; 2c2ff4b3757c4691 13; 41774f12f61e3cdc 10; 4d221c0832b2d238 9; 73b9b0a4141fa81c 14; 76b8a0a7e655da11 12; 8bfe453b3bd82689 16; add013091be21bd1 13; b5414c00efc1ddf5 16; b6b2b64d62e8983b 1; c0f203e8f68badee 1; c5388cc59c9f64e4 15; c632163a87554a4c 10; c85ea01ded12085f 20; c886219582ff04c0 12; ffa03e03e2976f59 10). A comparison of decision and reason text over every row of the table between the base copy and the current hook (rows that need the merge fixture excluded) found exactly the same 286 rows and no other difference. The same comparison between the unchanged hook (parent branch tip without this task's change) and the current hook gave exactly the 29 red rows of this task and nothing else.
+  SPEC-wide cross-check (D5): every SPEC command list entry (42) run through the base copy and the current hook, with CLAUDE_BATCH cleared and set (a batch run shows ask as deny). The spec column is the SPEC verdict, with `->ask` where the D4 exception reads an unresolved `$HOME/...` recursive rm as ask. The current verdict is the SPEC verdict or the base verdict for every entry: 0 violations. 28 entries differ from the base verdict, each moved to its SPEC verdict by the other findings' tasks; this task has no SPEC command of its own (its two findings come from review round 1). The same list run through the unchanged hook of this branch and the current hook shows no entry moved (entries: 42 violations: 0 changed (both modes): 0).
+    1dae9f6060349c0c "\\case x in || rm -rf $HOME/important" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    1dae9f6060349c0c "'time' case x in || rm -rf $HOME/x" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    1dae9f6060349c0c "command ! case x in || rm -rf $HOME/important" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    0dd489bfdec64271 "\\case x in a || rm -rf $HOME/x" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    c0f203e8f68badee "case x in 'esac'|x) rm -rf $HOME/important;; esac" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    c0f203e8f68badee "case x in \"esac\"|x) rm -rf $HOME/important;; esac" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    c0f203e8f68badee "case x in \\esac|x) rm -rf $HOME/important;; esac" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    b6b2b64d62e8983b "case x in x) echo \";&\"; rm -rf $HOME/important;; esac" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    b6b2b64d62e8983b "case x in x) printf '';;''; rm -rf $HOME/x;; esac" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    b6b2b64d62e8983b "case x in a) echo \\;\\;; rm -rf $HOME/x;; esac" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    2424f565d83939e8 "(</dev/null rm -rf $HOME/important)" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    2424f565d83939e8 "(>/dev/null rm -rf $HOME/x)" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    2424f565d83939e8 "(</dev/null git reset --hard HEAD~1)" | spec deny | base deny/git-reset-hard | current deny/git-reset-hard | same
+    2424f565d83939e8 "(>/dev/null cp /tmp/x ~/.claude/settings.json)" | spec ask | base ask/self-modification | current ask/self-modification | same
+    bb8b2d875885e255 "case=1; ((case)); rm -rf $HOME/x" | spec deny->ask | base ask/rm-unresolvable | current ask/rm-unresolvable | same
+    bb8b2d875885e255 "case=1; ((case)); git push --force origin main" | spec deny | base deny/git-force-push | current deny/git-force-push | same
+    2484eb8e4f93e99d "(echo x)>|~/.claude/settings.json" | spec ask | base allow/None | current ask/self-modification | changed
+    2484eb8e4f93e99d "(echo x)>&~/.claude/settings.json" | spec ask | base allow/None | current ask/self-modification | changed
+    2484eb8e4f93e99d "(:)>& ~/.claude/projects/a/b.jsonl" | spec deny | base allow/None | current deny/transcript-write | changed
+    2484eb8e4f93e99d "(echo x)>&2" | spec allow | base allow/None | current allow/None | same
+    76b8a0a7e655da11 "f ( ) { rm -rf $HOME/important; }; f" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    76b8a0a7e655da11 "f() ( rm -rf $HOME/x ); f" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    76b8a0a7e655da11 "x ( ) ( rm -rf $HOME/x )" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    76b8a0a7e655da11 "echo '()' { rm -rf $HOME/x" | spec allow | base ask/rm-unresolvable | current allow/None | changed
+    2c2ff4b3757c4691 "clean-up() { rm -rf $HOME/x; }; clean-up" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    2c2ff4b3757c4691 "function clean-up { rm -rf $HOME/x; }; clean-up" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    2c2ff4b3757c4691 "function clean-up() { rm -rf $HOME/x; }; clean-up" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    ffa03e03e2976f59 "(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed
+    41774f12f61e3cdc "eval >/dev/null rm -rf 123" | spec deny | base allow/None | current deny/rm-recursive | changed
+    41774f12f61e3cdc "eval >/dev/null cp ~/.claude/projects/a/b.jsonl 123" | spec allow | base deny/transcript-write | current allow/None | changed
+    2300ecaf383a620e "tar --extr -f /tmp/a.tar -C ~/.claude/hooks" | spec ask | base allow/None | current ask/self-modification | changed
+    2300ecaf383a620e "tar --ext -C ~/.claude/hooks -f a.tar" | spec ask | base allow/None | current ask/self-modification | changed
+    2300ecaf383a620e "TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks" | spec ask | base allow/None | current ask/self-modification | changed
+    c85ea01ded12085f "tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks ." | spec ask | base allow/None | current ask/self-modification | changed
+    c85ea01ded12085f "tar -cf /dev/null -C ~/.claude/hooks --remove-files destructive-guard.py" | spec ask | base allow/None | current ask/self-modification | changed
+    c85ea01ded12085f "tar -cf ~/.claude/settings.json --files-from /dev/null" | spec ask | base allow/None | current ask/self-modification | changed
+    c85ea01ded12085f "tar -cf /tmp/backup.tar -C ~/.claude/skills ." | spec allow | base allow/None | current allow/None | same
+    c85ea01ded12085f "tar --create -f /tmp/b.tar -C ~/.claude/skills ." | spec allow | base allow/None | current allow/None | same
+    c85ea01ded12085f "tar -cf - -C ~/.claude/skills . | tar -xf - -C /tmp/copy" | spec allow | base allow/None | current allow/None | same
+    4d221c0832b2d238 "rm -rf done\necho \"oops" | spec deny | base allow/None | current deny/rm-recursive | changed
+    4d221c0832b2d238 "rm -rf fi\necho \"oops" | spec deny | base allow/None | current deny/rm-recursive | changed
+    c632163a87554a4c "time ( rm -rf $HOME/x )\necho \"oops" | spec deny->ask | base allow/None | current ask/rm-unresolvable | changed

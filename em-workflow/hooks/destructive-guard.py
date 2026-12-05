@@ -4274,6 +4274,22 @@ def _lex_layout(chunk, track):
                     and t[j - 2] in "()"
                 ):
                     j += 1
+                # 括弧に融合した入力の fd 複製 `(<&0` `(<&-` `)<&0`。非区切り
+                # 文字の連なりが単独の `<` で終わり、直後が `&` で、`<` の前が
+                # 括弧のとき、その `&` は `<&` の一部であり、区切りでも
+                # バックグラウンド指定でもない。連なりに含めて 1 片にし、
+                # fd 番号とその後のコマンドが次の文へ流出しないようにする
+                # (`>` の形と同じ読み方。`<<&` `<>&` は演算子でないので従来
+                # どおり割る)。
+                elif (
+                    t[i] not in SEGMENT_CHARS
+                    and j < len(t)
+                    and t[j] == "&"
+                    and t[j - 1] == "<"
+                    and j - 2 >= i
+                    and t[j - 2] in "()"
+                ):
+                    j += 1
                 pieces.append(t[i:j])
                 i = j
             segs = [Tok(p, t.is_operator) for p in pieces]
@@ -12675,6 +12691,16 @@ def _split_fused_closer_redirects(toks):
     null` as one ordinary (non-redirect) word, and `( (rm -rf /tmp/x))`
     reads its trailing `))` as one ordinary (non-closer) word too.
 
+    A token that STARTS with `()` and is longer than `()` -- a function's
+    parenthesis pair fused to its body (`f()(`, `f()((`, `f()(<&`;
+    destructive-guard-grouping-deferred-fixes task0008, FR4) -- comes out as
+    a `()` token first and then the remainder, split by the rules above as if
+    it were a token of its own: a remainder made only of `(` stays one token
+    (as a fused `((` does), and one like `(<` or `(<&` comes apart into the
+    opener and the redirect. So the body opener that follows a `()` is read
+    the way it is when a blank separates the two. An unquoted `()` token and
+    a `((` token always come out unsplit.
+
     Applied to a statement's full token list before redirects are pulled
     out and before _shape_leading() scans it, so a fused closer/opener run
     is already clean by the time redirect-separation and closer-recognition
@@ -12688,6 +12714,16 @@ def _split_fused_closer_redirects(toks):
             and (t[0] == ")" or (t[0] == "(" and t != FUNC_SIGNATURE and t.lstrip("(")))
         ):
             out.append(t)
+            continue
+        if t.startswith(FUNC_SIGNATURE):
+            # A function's `()` fused to what follows it (`f()(`, `f()(<&0`):
+            # the `()` comes out whole, and the remainder is read as a token
+            # of its own, so a body opener stays an opener (a run of `(` only
+            # stays one token, as `((` does) and a redirect after it comes
+            # apart from it.
+            out.append(Tok(FUNC_SIGNATURE, True))
+            rest_tok = Tok(t[len(FUNC_SIGNATURE):], True)
+            out.extend(_split_fused_closer_redirects([rest_tok]))
             continue
         rest = t
         while rest and rest[0] == ")":
