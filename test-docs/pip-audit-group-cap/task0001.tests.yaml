@@ -1,0 +1,75 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record was written: python3 -m unittest discover -s tests -> see commit; no failure absent from the baseline
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_the_cap_and_its_reason_are_module_level_constants
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_one_name_at_five_versions_launches_nothing_and_creates_no_prepared_file
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_an_over_cap_unit_that_is_the_only_pip_unit_does_not_count_as_scanned
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_one_name_at_exactly_four_versions_launches_four_times_in_plain_string_order
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_the_plain_string_order_decides_the_group_a_version_goes_to_within_the_cap
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_many_names_in_one_group_do_not_count_toward_the_cap
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_a_pipfile_lock_over_the_cap_launches_nothing_too
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_the_launch_loop_decides_the_cap_from_the_group_count_alone
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCap.test_the_launch_loop_returns_true_when_it_ran
+    red_confirmed: true
+    red_reason: "Run before the implementation: test_the_cap_and_its_reason_are_module_level_constants errored with AttributeError: module has no attribute 'PIP_MAX_VERSION_GROUPS'; test_one_name_at_five_versions_launches_nothing_and_creates_no_prepared_file failed because the over-cap lockfile was scanned (skipped False, skip_reason None, launches happened); test_one_name_at_exactly_four_versions_launches_four_times_in_plain_string_order failed with 1 != 4 (the prepared-file scope was entered once for all four groups, not once per group); the launch-loop tests, the not-counted-as-scanned test and the Pipfile.lock over-cap test also failed. test_the_plain_string_order_decides_the_group_a_version_goes_to_within_the_cap and test_many_names_in_one_group_do_not_count_toward_the_cap passed before the change (grouping order and multi-name groups pre-existed) and guard that the cap counts groups, not names."
+  AC-2:
+    tests:
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestVersionGroupCap.test_one_name_at_five_versions_over_includes_launches_nothing_and_creates_no_file
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestVersionGroupCap.test_a_line_that_is_not_a_pin_adds_the_entries_token_beside_the_cap_token
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestVersionGroupCap.test_an_over_cap_unit_is_not_the_no_pin_case
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestVersionGroupCap.test_one_name_at_exactly_four_versions_launches_four_times_in_group_order
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestVersionGroupCap.test_an_item_that_is_not_a_pin_beside_four_groups_adds_only_the_entries_token
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestVersionGroupCap.test_the_cap_applies_to_the_count_of_groups_not_to_the_count_of_names
+    red_confirmed: true
+    red_reason: "Run before the implementation: test_one_name_at_five_versions_over_includes_launches_nothing_and_creates_no_file failed because the five-version requirements.txt was scanned (skipped False, skip_reason None); test_a_line_that_is_not_a_pin_adds_the_entries_token_beside_the_cap_token failed with 'pip_manifest_entries_unpinnable' != 'pip_manifest_entries_unpinnable+pip_version_groups_exceeded'; test_one_name_at_exactly_four_versions_launches_four_times_in_group_order failed on the per-group scope count; test_an_over_cap_unit_is_not_the_no_pin_case errored on the None skip_reason. The two remaining tests pass before the change (the entries token beside four groups and the multi-name group pre-exist) and guard the boundary."
+  AC-3:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_a_missing_declaration_file_is_reported_alone_for_an_over_cap_lockfile
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile
+    red_confirmed: false
+    red_reason: "The behavior pre-existed: before the change nothing checks the cap, so an over-cap lockfile with a missing declaration file or an unavailable TOML parser already reports exactly pip_direct_manifest_not_found or pip_toml_parser_unavailable and launches nothing; both tests passed on their first run, before any implementation. They guard the placement of the new check after the three existing ones. Their discriminating power was shown with a temporary mutation (the cap check moved before the declaration check, since reverted): both failed with 'pip_version_groups_exceeded' != 'pip_direct_manifest_not_found' and != 'pip_toml_parser_unavailable'."
+  AC-4:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_each_launch_sees_exactly_its_own_prepared_file
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_the_first_groups_file_is_gone_before_the_second_is_created
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_prepared_file_scope_holds_one_group_and_removes_its_file_on_normal_and_exceptional_exit
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_each_launch_sees_exactly_its_own_prepared_file
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_the_first_groups_file_is_gone_before_the_second_is_created
+    red_confirmed: true
+    red_reason: "Run before the implementation (with the execution step replaced by a recorder): at each launch the directory listing held every group's prepared file at once (Lists differ: three file names != the one file of that launch, in both routes); the creation listing before the second group's file was not empty ([[], ['pip-lockfile-...txt']] != [[], []]); the per-group scope test failed because the scope yielded a list of paths, not a str."
+  AC-5:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_an_exception_on_the_first_launch_propagates_with_one_file_present_and_none_left
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates
+      - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_an_exception_in_the_execution_step_propagates_and_the_files_are_removed
+    red_confirmed: true
+    red_reason: "Run before the implementation: the exception tests failed with 3 != 1 (lockfile route, three groups) and 2 != 1 (manifest route, two groups) because every group's file existed when the execution step raised; the failing-second-creation tests failed with Lists differ: [['pip-lockfile-...txt']] != [[]] because the first file was still present when the second creation failed. The rewritten manifest test now expects exactly one file and failed with 2 != 1. test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing and test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created passed before the change (creation and write failure cleanup pre-existed) and guard the per-group form."
+  AC-6:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOverCapResultCarriesNoUntrustedText.test_neither_skip_reason_nor_summary_names_the_input_or_counts_its_groups
+      - tests.test_sca_pip_lockfile_audit.TestOverCapResultCarriesNoUntrustedText.test_the_summary_has_no_excluded_entries_note
+      - tests.test_sca_pip_lockfile_audit.TestOverCapResultCarriesNoUntrustedText.test_scanning_the_same_input_twice_gives_byte_identical_result_json
+      - tests.test_sca_pip_lockfile_audit.TestOverCapResultCarriesNoUntrustedText.test_the_same_lockfile_within_the_cap_still_reports_its_excluded_entry
+    red_confirmed: true
+    red_reason: "Run before the implementation: test_neither_skip_reason_nor_summary_names_the_input_or_counts_its_groups failed because the seven-version lockfile in a subdirectory was scanned (skipped False, no skip_reason); test_the_summary_has_no_excluded_entries_note failed because the summary ended with the counts note 1 pip lockfile entry not auditable. The determinism test and the within-cap excluded-note test passed before the change (both behaviors pre-existed) and guard that the note still appears within the cap."
+  AC-7:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_prepared_file_scope_holds_one_group_and_removes_its_file_on_normal_and_exceptional_exit
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing
+      - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_an_exception_in_the_execution_step_propagates_and_the_files_are_removed
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapIsDocumented.test_the_two_routes_and_run_scan_name_the_reason_token
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapIsDocumented.test_run_scan_states_the_cap_of_four_version_groups
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapIsDocumented.test_the_prepared_file_scope_and_the_launch_loop_describe_the_per_group_lifecycle
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapIsDocumented.test_the_pinned_run_scan_phrases_stay
+      - tests.test_sca_run_scan_plan_units.TestTheDocumentationDescribesPlanUnits.test_the_run_side_docstrings_keep_the_pinned_phrases_and_name_the_plan
+      - tests.test_sca_scanner_project_config_isolation.TestTheNewExecutionLocationIsDocumented.test_ac8_run_scan_names_both_isolation_reason_tokens
+    red_confirmed: true
+    red_reason: "Run before the implementation: the rewritten assertions failed (the per-group scope test with 'is not an instance of str', the manifest exception test with 2 != 1) and the three docstring tests failed because the docstrings of _scan_pip_lockfile, _scan_pip_manifest and run_scan did not name pip_version_groups_exceeded and run_scan did not state 4 version groups. test_the_pinned_run_scan_phrases_stay and test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing passed before the change and guard the preserved phrases and the per-group form. The two last entries are existing classes that pin docstring phrases of run_scan; they passed before and still pass after the docstring edit (no red state for them). The no-new-failure part is the full suite run recorded in baseline_failures and final_failures."
