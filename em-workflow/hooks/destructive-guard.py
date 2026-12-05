@@ -4309,6 +4309,109 @@ def _payload_index(seq, start):
     return j if j < len(seq) else start
 
 
+# The `{name}` word of a redirection written `{name}<<< word`: the variable
+# form of a file-descriptor number (the shape _args_json_strip_redirections()
+# reads the same way).
+_NAMED_FD_WORD = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
+
+
+def _named_fd_target_starts(words, text):
+    """The offsets in TEXT where the target word of a `<<<` starts, for every
+    `<<<` that a `{name}` word touches (destructive-guard-multi-herestring FR2):
+    the word is unquoted, has the `{name}` shape, and the operator follows its
+    last character with no blank between them (a line continuation, which
+    Bash removes before it reads the word, is not a blank). Such a here-string
+    is aimed at the descriptor the name stands for, not at stdin. A blank
+    between the word and the operator makes the word an ordinary word of the
+    command (`bash -s` reads it as `$1`).
+
+    WORDS are the statement's words (split_redirects()) and TEXT is the text
+    their `.span` offsets index (the lexer's _MarkedText.text). An operator
+    carries no `.span` of its own, so the target word that follows it, read
+    past the blanks and line continuations, stands for it. Nothing is found
+    when TEXT is not a str: the adjacency cannot be established then, and
+    every here-string reads as feeding stdin."""
+    starts = set()
+    if not isinstance(text, str):
+        return starts
+    size = len(text)
+    for word in words:
+        span = getattr(word, "span", None)
+        if (
+            span is None
+            or getattr(word, "is_operator", False)
+            or getattr(word, "quoted", False)
+            or not _NAMED_FD_WORD.fullmatch(word)
+        ):
+            continue
+        at = span[1]
+        while text.startswith("\\\n", at):
+            at += 2
+        if not text.startswith("<<<", at):
+            continue
+        at += 3
+        while at < size and (text[at] in " \t" or text.startswith("\\\n", at)):
+            at += 2 if text[at] == "\\" else 1
+        starts.add(at)
+    return starts
+
+
+def _here_string_feeds_stdin(descriptor, target, named_fd_starts):
+    """Whether a `<<<` operator feeds stdin (destructive-guard-multi-herestring
+    FR2). It is aimed at another descriptor only when one of these is
+    observed; in every other case it feeds stdin:
+
+    - DESCRIPTOR, the descriptor word split_redirects() lifted in front of
+      this operator (None when the walk met none), has `.fd_prefix` (an
+      unquoted digit word that touches the operator) and a value other than 0;
+    - a `{name}` word touches the operator: the offset where TARGET (the
+      operator's target word) starts is in NAMED_FD_STARTS
+      (_named_fd_target_starts()).
+
+    split_redirects() lifts any digit word that precedes an operator, touching
+    or not, so the lift alone never decides: a digit word that a blank
+    separates from the operator is an ordinary word of the command, and a
+    digit word the walk took as the target of the redirect before (the `1` of
+    `2>&1<<<`) is no descriptor word at all, which the caller sees as
+    DESCRIPTOR None. A target without a `.span` cannot be placed, so it feeds
+    stdin."""
+    if getattr(descriptor, "fd_prefix", False):
+        return str(descriptor).strip("0") == ""
+    span = getattr(target, "span", None)
+    return span is None or span[0] not in named_fd_starts
+
+
+def _here_string_candidate(
+    at, words, marked_words, redirects, marked_redirects, quoted_redirects
+):
+    """(payload, anchor) of the here-string whose `<<<` operator stands at AT
+    in REDIRECTS (its target is the next element): the rules the here-string
+    branch of extract_shell_payload_anchored() applies to one target word.
+
+    A plain word is the payload. A whole-word substitution (`.substitution_only`)
+    is, when it sat inside a pair of double quotes (QUOTED_REDIRECTS), no
+    payload (None, None): the substitution's own output would be the script
+    (FR7, out of scope). Unquoted, it is an unresolved expansion that resolves
+    to nothing and disappears along with its word, so the word after it is
+    what a real shell runs: the first word of WORDS from position 1 that is not
+    such a placeholder (_payload_index()), or the placeholder itself when
+    nothing follows. The words after the `<<<` and its target are in WORDS,
+    not in REDIRECTS, since split_redirects() takes only the operator and the
+    ONE token right after it into the redirections."""
+    if not getattr(redirects[at + 1], "substitution_only", False):
+        return marked_redirects[at + 1], marked_redirects[at + 1]
+    if at + 1 < len(quoted_redirects) and QUOTED_MARK in quoted_redirects[at + 1]:
+        return None, None
+    j = _payload_index(words, 1)
+    if (
+        j > 0
+        and j < len(words)
+        and not getattr(words[j], "substitution_only", False)
+    ):
+        return marked_words[j], marked_words[j]
+    return marked_redirects[at + 1], marked_redirects[at + 1]
+
+
 def extract_shell_payload(toks, lexed, quoted_toks=None):
     """The literal script a shell-invocation segment (TOKS) will execute —
     extract_shell_payload_anchored()'s first value, None when there is no
@@ -4316,19 +4419,45 @@ def extract_shell_payload(toks, lexed, quoted_toks=None):
     return extract_shell_payload_anchored(toks, lexed, quoted_toks)[0]
 
 
-def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
-    """Return (payload, anchor): the literal script a shell-invocation
-    segment (TOKS) will execute via `-c`, `eval`, or a here-string (`<<<`)
-    redirect aimed at a shell word, and the token of TOKS that script was
-    taken from — the payload word (for `eval`, its first argument) whose
-    position in the original command string is where the payload's own
-    statements are anchored (statements() origin positions). Returns
-    (None, None) when the segment is not such an invocation, its
-    payload is not a single literal token statements() can push back onto
-    its own queue and re-scan like any other statement, or (task0001 FR4/
-    FR7) the payload argument position is a substitution enclosed in
-    quotes. ANCHOR is always one of the very objects in TOKS (never a
-    rebuilt copy), so statements() finds it again by identity.
+def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=None):
+    """Return (payload, anchor, extra_payload, extra_anchor): the literal
+    script a shell-invocation segment (TOKS) will execute via `-c`, `eval`, or
+    a here-string (`<<<`) redirect aimed at a shell word, and the token of
+    TOKS that script was taken from — the payload word (for `eval`, its first
+    argument) whose position in the original command string is where the
+    payload's own statements are anchored (statements() origin positions).
+    Returns (None, None, None, None) when the segment is not such an
+    invocation, its payload is not a single literal token statements() can
+    push back onto its own queue and re-scan like any other statement, or
+    (task0001 FR4/FR7) the payload argument position is a substitution
+    enclosed in quotes. ANCHOR is always one of the very objects in TOKS
+    (never a rebuilt copy), so statements() finds it again by identity.
+
+    The two EXTRA values (destructive-guard-multi-herestring FR1) are an
+    additional candidate of the here-string source and (None, None) for every
+    other source. A shell word without a `-c` payload reads its script from
+    stdin, and a segment may hold several here-strings, of which bash feeds
+    the last one that is aimed at stdin. So the first pair stays what it was
+    before this feature, the body of the FIRST `<<<` operator that has a
+    target, and the extra pair is the body of the LAST `<<<` that feeds stdin
+    (_here_string_feeds_stdin()), when that is another operator than the
+    first. statements() queues the first pair, then the extra one, each taking
+    one count of MAX_SHELL_PAYLOAD_EXPANSIONS; with the counter used up a
+    candidate is not queued and the scan-budget ask is held, as for any other
+    payload. Each target word goes through the rules of
+    _here_string_candidate() on its own: a substitution-only first target
+    still decides the first pair, and the walk goes on to the last stdin
+    here-string; a quoted whole-word substitution as the last target gives no
+    extra pair, and the walk does not fall back to an earlier here-string.
+    When the extra pair's anchor is the very token the first pair's anchor is
+    (both promote to the same following word), the extra pair is dropped.
+    Other stdin redirects (`<file`, `<&`, `<>`, here-doc `<<`) are not looked
+    at when the last stdin here-string is chosen. The `eval` and `-c`
+    branches take precedence and give no extra pair. SOURCE_TEXT is the text
+    the `.span` offsets of TOKS index (the chunk's _MarkedText.text), which
+    the `{name}` file-descriptor word of a here-string is read from
+    (_named_fd_target_starts()); None means the adjacency of such a word
+    cannot be established, and a here-string then feeds stdin.
 
     Out-of-scope declaration (FR7, task0002; stated identically in the case
     labels for the two forms it covers and here — a divergence in scope
@@ -4446,7 +4575,7 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
     tokens alone.
     """
     if not lexed:
-        return None, None
+        return None, None, None, None
 
     # Structural decisions use marker-stripped spellings. The parallel
     # marked lists retain the evidence that must be copied into a payload
@@ -4482,8 +4611,8 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
 
     if word == "eval":
         if marked_args:
-            return " ".join(marked_args), marked_args[0]
-        return None, None
+            return " ".join(marked_args), marked_args[0], None, None
+        return None, None, None, None
     if word in SHELL_WORDS:
         if "-c" in args:
             idx = args.index("-c")
@@ -4496,39 +4625,57 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
                 # "this is the payload boundary" (quoted) and "promote to
                 # the next word" (unquoted).
                 if not getattr(args[idx + 1], "substitution_only", False):
-                    return marked_args[idx + 1], marked_args[idx + 1]
+                    return marked_args[idx + 1], marked_args[idx + 1], None, None
                 if idx + 1 < len(quoted_args) and QUOTED_MARK in quoted_args[idx + 1]:
-                    return None, None
+                    return None, None, None, None
                 promoted = marked_args[_payload_index(args, idx + 1)]
-                return promoted, promoted
+                return promoted, promoted, None, None
+        # Walk the redirections in order: an operator consumes itself and its
+        # one target word, a non-operator element is a descriptor word that
+        # split_redirects() lifted for the operator right after it. The walk
+        # does not stop at the first `<<<`: it remembers the first one that
+        # has a target (the first candidate, handled as before) and the last
+        # one that feeds stdin (the additional candidate).
+        first_at = None
+        stdin_at = None
+        descriptor = None
+        named_fd_starts = None
         i = 0
         while i < len(redirects):
             t = redirects[i]
             if REDIRECT.fullmatch(t):
                 if t == "<<<" and i + 1 < len(redirects):
-                    # split_redirects() puts only the `<<<` operator and the
-                    # ONE token right after it into `redirects`; every other
-                    # word of the statement lands in `words`. So when that
-                    # one token is a `.substitution_only` placeholder, the
-                    # next candidate is not further along in `redirects` —
-                    # it is the first non-placeholder word in `words[1:]`,
-                    # the actual here-string body a real shell would run.
-                    if not getattr(redirects[i + 1], "substitution_only", False):
-                        return marked_redirects[i + 1], marked_redirects[i + 1]
-                    if i + 1 < len(quoted_redirects) and QUOTED_MARK in quoted_redirects[i + 1]:
-                        return None, None
-                    j = _payload_index(words, 1)
-                    if (
-                        j > 0
-                        and j < len(words)
-                        and not getattr(words[j], "substitution_only", False)
+                    if first_at is None:
+                        first_at = i
+                    if named_fd_starts is None:
+                        named_fd_starts = _named_fd_target_starts(
+                            marked_words, source_text
+                        )
+                    if _here_string_feeds_stdin(
+                        descriptor, marked_redirects[i + 1], named_fd_starts
                     ):
-                        return marked_words[j], marked_words[j]
-                    return marked_redirects[i + 1], marked_redirects[i + 1]
+                        stdin_at = i
+                descriptor = None
                 i += 2
             else:
+                descriptor = marked_redirects[i]
                 i += 1
-    return None, None
+        if first_at is None:
+            return None, None, None, None
+        lists = (redirects, marked_redirects, quoted_redirects)
+        payload, anchor = _here_string_candidate(
+            first_at, words, marked_words, *lists
+        )
+        extra_payload, extra_anchor = None, None
+        if stdin_at is not None and stdin_at != first_at:
+            extra_payload, extra_anchor = _here_string_candidate(
+                stdin_at, words, marked_words, *lists
+            )
+            if extra_anchor is anchor:
+                # The same token a second time (SPEC A-8): not queued twice.
+                extra_payload, extra_anchor = None, None
+        return payload, anchor, extra_payload, extra_anchor
+    return None, None, None, None
 
 
 class HeredocRecord:
@@ -12172,23 +12319,42 @@ def statements(command, unsettled=None, early_stop=None):
                         quoted_payload_toks = shaped_quoted_words + quoted_redirects
                     else:
                         quoted_payload_toks = None
-                    payload, payload_word = extract_shell_payload_anchored(
-                        payload_toks, lexed, quoted_payload_toks
+                    payload, payload_word, extra, extra_word = (
+                        extract_shell_payload_anchored(
+                            payload_toks, lexed, quoted_payload_toks,
+                            marked_chunk.text,
+                        )
                     )
-                    if payload and payload.strip():
-                        if budget[0] > 0:
-                            budget[0] -= 1
-                            pending.append(
-                                (
-                                    payload,
-                                    anchor
-                                    + ((seg_index, _token_index(marked, payload_word), 0),),
-                                    None,
-                                    derived_mark,
+                    # A segment of several here-strings has two candidates
+                    # (destructive-guard-multi-herestring FR5): the first
+                    # here-string's body, then the body of the last one that
+                    # feeds stdin. They are taken in that order, each one
+                    # against the counter on its own: with exactly one count
+                    # left the first is queued and the second holds the ask.
+                    for body, body_word in (
+                        (payload, payload_word),
+                        (extra, extra_word),
+                    ):
+                        if body and body.strip():
+                            if budget[0] > 0:
+                                budget[0] -= 1
+                                pending.append(
+                                    (
+                                        body,
+                                        anchor
+                                        + (
+                                            (
+                                                seg_index,
+                                                _token_index(marked, body_word),
+                                                0,
+                                            ),
+                                        ),
+                                        None,
+                                        derived_mark,
+                                    )
                                 )
-                            )
-                        else:
-                            asks.hold_scan_budget()
+                            else:
+                                asks.hold_scan_budget()
                 # The `--args-json` step of this statement: one call per
                 # statement yielded, all of its bookkeeping in the
                 # collaborator (mcp-bridge-args-json-exec-guard NFR5).
