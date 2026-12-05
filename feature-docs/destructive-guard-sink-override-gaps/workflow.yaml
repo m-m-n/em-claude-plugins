@@ -1,0 +1,224 @@
+schema_version: 1
+feature: destructive-guard-sink-override-gaps
+created: '2026-12-05'
+base_branch: main
+goal: |
+  # destructive-guard: sink 指定・コマンド差し替えの判定の穴（review medium 5 件: declare PATH・別チャンク・GIT_EDITOR 置換・前の文の editor 設定・字句解析の分散）
+
+  種別: バグ
+
+  ## 現象 (必須)
+
+  feature `destructive-guard-heredoc-sink-gaps` の review で medium として残った、sink 指定・コマンド差し替えの判定の穴 4 件と、字句解析の分散 1 件。いずれも bash 宛てのヒアドキュメント本文を data と判定して allow にする。
+
+  - `0fb4a67c477e8034`（round 1 `aa10c4f0bfc7f194`）: PATH 代入を `declare` / `typeset` / `readonly` / `local` や `builtin export` で書くと、FR7 の差し替え構文に数えられない
+  - `54b0115faf5bc202`（round 1 `43c217cd485a5854`）: 差し替え構文が別のチャンクにあると、ヒアドキュメント自身のチャンクに sink 名が無い限り本文が走査されない
+  - `9f48c2f446a190b2`（round 1 `a8df1e7ccbb3a0e9`）: FR6 が読み飛ばした語の中の置換を見ないため、`GIT_EDITOR=$(command -v bash)` が allow になる
+  - `548598739d198748`（round 1 `8b504c8c24108c71`）: editor を sink にする設定を前の文に移すと、FR6 も FR7 も効かない
+  - `7e700e9f9906edc7`（architecture）: 引用・コメント・置換の読み取りが `_OperatorContext`・`scan_structure()`・shlex（`_lex_layout()`）の 3 か所に分かれており、`$'...'` の読みの食い違いが素通りの原因になっている
+
+  ## 再現手順 (必須)
+
+  1. `python3 em-workflow/hooks/destructive-guard.py` に次の形を流す（本文はいずれも `git reset --hard HEAD`、区切り語 `EOF`）
+     - `declare PATH=/tmp/bash-bin:$PATH; cat <<'EOF'`（`typeset -x` / `readonly` / `builtin export` も同様）→ allow（`export PATH=...` は deny）
+     - `cat() { bash; }; eval "cat <<'EOF' ... EOF"` → allow（同じチャンクの形は deny）
+     - `GIT_EDITOR=$(command -v bash) git commit -e -F - <<'EOF'`（バッククォート版も）→ allow（`GIT_EDITOR=bash` は deny）
+     - `export GIT_EDITOR=bash; git commit -e -F - <<'EOF'`、`git config core.editor sh && git commit -e -F - <<'EOF'` → allow
+  2. 各 finding の詳細は integration ブランチ `em-workflow/destructive-guard-heredoc-sink-gaps/integration` の `feature-docs/destructive-guard-heredoc-sink-gaps/reviews/round2.yaml`（stable_id で検索）
+
+  ## 期待する挙動 (必須)
+
+  上の形はいずれも ask / deny になる。塞がない形は SPEC の Accepted residual risk に明記する。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある（`em-workflow/hooks/tests/destructive-guard-cases.json`）
+  - [ ] 既存の deny / ask ケースが 1 件も消えていない
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/hooks/destructive-guard.py:2996`（`_overrides_command_name()`）
+  - `em-workflow/hooks/destructive-guard.py:3230`（`override_seen` / `chunk_sink_fallback` / `deferred_data_bodies`）
+  - `em-workflow/hooks/destructive-guard.py:2181`（`_build_statement_table()` の `_strip_unresolved_marks`）
+  - `em-workflow/hooks/destructive-guard.py:1006`（`_OperatorContext`）
+
+  ## 実害・発生条件 (任意)
+
+  破壊的コマンドの検知漏れ。review の提案: `builtin` の次の語を実際のコマンド語として扱う、コマンド全体で sink に一致したチャンクがあったかを別フラグで持つ、未解決マーカーを含む読み飛ばし語は判定不能にする、`GIT_EDITOR` / `GIT_SEQUENCE_EDITOR` / `VISUAL` / `EDITOR` と `git config core.editor` / `sequence.editor` を差し替え構文に加える、3 つの読み取りが同じ定義を参照する形にする。
+
+  ## 追加指示
+
+  - 実装完了後、integration ブランチを remote に push し、base_branch へ gh pr create で PR を作成する。integration ブランチはローカル・remote ともに残す（base_branch への自動マージはしない）。
+  - 不明点は Codex に相談し、比較的良いと判断した選択肢を採用する。
+parent_branch: em-workflow/destructive-guard-sink-override-gaps/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.11
+      '2': 0.81
+      '3': 0.08
+    description_plus_code:
+      '0': 0.0
+      '1': 0.23
+      '2': 0.75
+      '3': 0.02
+  at: '2026-12-05T20:17:27+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: python3 em-workflow/hooks/tests/run-destructive-guard.py
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 1d534b8dce38c00840413782a0916d53b9f6a52a
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI の無い Python の PreToolUse フック（destructive-guard.py）のバグ修正で、画面設計の対象が無い。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: 宣言 builtin や builtin 前置で書いた PATH 代入も差し替え構文に数える（0fb4a67c477e8034）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+  FR2:
+    title: 前の文で editor を sink にする設定も差し替え構文に数える（548598739d198748）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR3:
+    title: 差し替え構文で判定不能にした本文は、コマンドのどこかに sink 語があれば再走査する（54b0115faf5bc202）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-2
+  FR4:
+    title: 読み飛ばした語にコマンド置換があれば、data のコマンド語を判定不能にする（9f48c2f446a190b2）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+  FR5:
+    title: 字句解析の分散（7e700e9f9906edc7）は解消済みとして SPEC に記す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: 修正より前にケースを足す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+  FR7:
+    title: 既存ケースを保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+  FR8:
+    title: 塞がない形を Accepted residual risk に書く
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 静的解析のみ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 依存を増やさない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 性能
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+  NFR4:
+    title: 変更範囲
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: 判定差分の確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

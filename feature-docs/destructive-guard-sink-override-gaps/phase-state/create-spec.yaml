@@ -1,7 +1,7 @@
 schema_version: 1
 feature: destructive-guard-sink-override-gaps
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 03cb998fbd910860c5f3f7a56b1f02921b63d979
 last_input_digest: sha256:4dcf5ece174c05952ad077254793124312840cb2556b8d3daf3f620b638a0f1e
