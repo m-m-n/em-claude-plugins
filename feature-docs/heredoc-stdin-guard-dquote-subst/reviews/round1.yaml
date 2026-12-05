@@ -1,0 +1,555 @@
+round: 1
+executed_at: '2026-12-06T08:25:57+09:00'
+scope:
+  review_mode: diff
+  base_commit: e84c119f5da0b453bed2ca4aa81a7dd35a43cf38
+  head_commit: b3357ba20936498697882ffd85245ac2329a0db1
+  changed_files:
+  - em-workflow/hooks/heredoc-stdin-guard.py
+  - test-docs/heredoc-stdin-guard-dquote-subst/task0001.tests.yaml
+  - tests/test_heredoc_stdin_guard.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: f9ce3d9a683cd139
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 351
+  title: 二重引用符内の算術展開 `$((...))` をコマンド置換として読み、左シフト `<<` をヒアドキュメントと誤認する
+  description: L351 は `$(` の次が `(` でも enter_substitution に入る。置換内では 2 つ目の `(` が paren_depth を 1 にし、`1 << 2` の `<<` がヒアドキュメントとして pending に積まれる（区切り語は `2))"`）。次の改行で _skip_heredoc_body が終端行を見つけられず _Undecidable を送出し、スクリプト全体が書き換え対象から外れる。`echo "$((1 << 2))"` の次の行に `cat` を置いたスクリプトは、base では書き換えられていた。変更後は書き換えられず、cat が標準入力を待ち続ける（退行）。算術展開はコマンド置換ではないので、SPEC AC7 にも反する。security#0 と spec#0 も同じ箇所を報告した。
+  suggestion: 二重引用符内で `$((` を見つけたら算術展開として扱い、対応する `))` までをコマンド解析に入れずに読み飛ばす。左シフトの後に cat が続くケースをテストに追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: c44955e50630d007
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 294
+  title: 置換に入るときヒアドキュメント待ち行列 `pending` を共有し、置換内の改行で外側のヒアドキュメント本文を読み飛ばす
+  description: enter_substitution は cmd / word などを退避するが、pending は退避しない。外側の行で `<<OUT` が pending に積まれた後、同じ行の二重引用符内置換が複数行にわたると、置換内の最初の改行で外側の本文を `OUT` まで読み飛ばし、置換の閉じ `)` も本文として消費する。frames が残るので _Undecidable となり、書き換えない。base では書き換えていた（退行）。security#0、architecture#0、spec#0 も同じ欠陥を報告した。
+  suggestion: enter_substitution で pending を退避して空の待ち行列から始め、leave_substitution で外側の待ち行列を復元する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 7967a8488e8701a5
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 479
+  title: 二重引用符内のバッククォート置換で、`#` コメントの読み飛ばしが閉じバッククォートを越えて行末まで進む
+  description: 'バッククォートの frame の中でもコメント処理が先に働き、閉じバッククォートを含めて行末まで飛ばす。閉じ判定に到達しないので frames が残り、_Undecidable となる。`echo "`printf ok # comment`"` の次の行の `cat` は base では書き換えていた（退行）。security#0 と spec#0 も報告した。'
+  suggestion: バッククォートの frame の中でコメントを読み飛ばすときは、行末より前にあるエスケープされていないバッククォートで止めて置換を閉じる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 9c3a73d27774fce0
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 486
+  title: '`case` のパターンを閉じる `)` で二重引用符内のコマンド置換を閉じてしまい、分岐内の cat を見落とす'
+  description: L486 は深さ 0 の `)` で直ちに leave_substitution する。`echo "$(case x in x) cat;; esac)"` では `x)` で置換が閉じ、分岐内の cat を見落とす。base も検出していなかったので退行ではないが、SPEC FR1 には届いていない。
+  suggestion: '`$(` の frame の中で `case` から `esac` までの入れ子を追跡し、パターン終端の `)` を置換の終端として扱わない。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 9e9e35bad5fb10e6
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 336
+  title: 置換内の ANSI-C 引用 `$'...'` のエスケープされたアポストロフィで引用状態が反転し、判定不能になる
+  description: 置換の中では `$'it\'s'` を通常の単一引用符として読むため、`\'` で in_squote が解除され、本来の閉じ引用符で再び開き、_Undecidable になる。
+  suggestion: '`$''` を独立した引用状態として扱い、その中では `\` の次の 1 文字を消費する。'
+  reproduction: '`printf ''<%s>\n'' "$(printf %s $''it\''s'')"` は Bash で `<it''s>` を出す。フックでは `\''` の引用符で `in_squote` が解除され、本来の閉じ引用符で再び有効になるため、534～535行で `_Undecidable` になる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 2c3a404cbc14ccc7
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 304
+  title: 最初のコマンドで置換より前に書いた `<` が先頭リダイレクトとして扱われ、置換内の読み取りを保護しない
+  description: 最初のコマンドで置換より前に `<` があると head_has_redirect が真になり以後解除されない。引用符なしの同形も base から同じ判定で、既存の振る舞い。
+  suggestion: 本変更では対応不要。先頭リダイレクトの規則を見直すなら別タスクで扱う。
+  reproduction: 有限の入力 `sample` を与え、`printf '<%s>\n' < /dev/null "$(IFS= read -r line && printf %s "$line")"` を Bash で確認すると `<sample>` が出る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 1df54249600f0d7d
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 318
+  title: 置換の結果が `-` のとき、外側の cat が標準入力を読むことを検出できない
+  description: leave_substitution は固定文字列 `$(...)` を外側の単語に足すため、`cat "$(printf %s -)"` は入力ありと判定される。SPEC FR3 どおりの振る舞い。
+  suggestion: FR3 に反するので判定は変えない。必要なら既知の取りこぼしとして docstring に記す。
+  reproduction: '`printf ''<%s>\n'' "$(printf %s -)"` で、Bash が渡す引数は `-` と確認できる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 20
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: a40f6dad89c8b6ee
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 197
+  title: '`_reads_stdin_bare` の先頭代入の除去が `pop(0)` の繰り返しで二乗時間になる'
+  description: L197-199 は先頭の代入と予約語を list.pop(0) で 1 語ずつ除くので二乗時間になる。関数は今回の差分で変わっていない。
+  suggestion: 添字で先頭の代入と予約語を読み飛ばしてコマンド名を取る。優先度は低い。
+  reproduction: 置換内の単純コマンドが先頭の代入 n 個と `true` の計 n+1 語で構成される場合、合計 n(n+1)/2 個の要素移動になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 25
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 66f60b30819cb490
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 386
+  title: 算術展開の中で実行される cat を見落とす
+  description: 算術展開の末尾まで読み飛ばすため、その中のコマンド置換も検査対象から外れる。echo "$((1 + $(cat)))" が false。
+  suggestion: 算術演算子をリダイレクトと区別しつつ、式内のコマンド置換は再帰的に解析する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 7e1422991486d0e8
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 343
+  title: 置換を閉じると未終端のヒアドキュメントが破棄される
+  description: echo "$(cat <<'END')" に対して true を返す。未終端なら出力しないという契約に反する。
+  suggestion: 外側の状態を復元する前に内側の pending を確認し、終端を確認できていなければ _Undecidable とする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: ba2bfd0653b44631
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 408
+  title: バッククォートを入れ子にすると内側の cat を見落とす
+  description: echo "`echo \`cat\``" が false。
+  suggestion: バッククォート形式では外側のエスケープを処理してから内側のコマンドを解析する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 3c9d5593bcd8898a
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 544
+  title: case のパターンを閉じる括弧でコマンド置換の解析が終わる
+  description: echo "$(case x in x) cat ;; esac)" が false。
+  suggestion: case のパターンを閉じる括弧とコマンド置換を閉じる括弧を区別する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 6d02987d93e45be7
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 551
+  title: 入れ子のコマンド置換でリダイレクト先の扱いが引用符の有無に依存する
+  description: 二重引用符内で始まる置換は外側のコマンド状態を保存する一方、この分岐は置換を引数に追加して外側のコマンドを確定する。そのため、出力先を置換で指定しただけの cat にファイル引数があると判定し、標準入力の読み取りを見落とす。
+  suggestion: 入れ子の置換では外側のコマンドと読みかけの語を共通の処理で保存・復元し、その語が引数かリダイレクト先かを外側の文脈で判定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: b27990f0c63cee40
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 335
+  title: 置換を閉じると未処理のヒアドキュメントが失われる
+  description: 'leave_substitution は pending の検査をせずに外側の値で上書きする。置換内で終端が欠けていても has_heredoc だけが残り、構造を確定できない入力を書き換える。例: echo "$(cat <<''END'')" が true。'
+  suggestion: 置換内の pending が空であることを確認してから外側の状態を復元する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 3550c9dc4cf1ed59
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 386
+  title: 算術展開を一括で読み飛ばすため、内部のコマンド置換を検査できない
+  description: echo "$((1 + $(cat)))" が false になる。Bash は算術式の値を求める前に cat を実行する。
+  suggestion: 算術式の演算子はリダイレクトの判定対象から外しつつ、式内のコマンド置換は既存の置換解析に渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 3c9d5593bcd8898a
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 544
+  title: case のパターン末尾でコマンド置換を閉じてしまう
+  description: case のパターン末尾でコマンド置換を閉じてしまう
+  suggestion: case のパターンを閉じる ) とコマンド置換を閉じる ) を区別する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 3550c9dc4cf1ed59
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 386
+  title: 算術展開内のコマンド置換を見落とし、ビットシフトを誤検出する
+  description: 算術展開内のコマンド置換を見落とし、ビットシフトを誤検出する
+  suggestion: 引用符を考慮して算術展開の終端を求め、内部の実際のコマンド置換は解析する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: ba2bfd0653b44631
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 408
+  title: バッククォートの入れ子にある cat を検出できない
+  description: バッククォートの入れ子にある cat を検出できない
+  suggestion: バッククォート置換の内部で Bash が取り除くエスケープを反映してから解析する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 66576a4e451c60e3
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 331
+  title: 置換より後ろにある先頭コマンドの標準入力リダイレクトが無視される
+  description: 置換より後ろにある先頭コマンドの標準入力リダイレクトが無視される
+  suggestion: 置換を閉じた後も先頭の exec による標準入力のリダイレクトを認識する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 21d6714d20e646c9
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 386
+  title: TM-1 の読み取り判定が算術展開の内外で抜ける
+  description: 引用符内の算術展開は末尾まで読み飛ばすため、その中のコマンド置換を見落とす。逆に、コマンド置換内の引用されていない算術展開の `<<` をヒアドキュメントと誤認し、置換の後にある独立した読み取りまで保護されない。
+  suggestion: 算術展開を独立した解析状態として扱い、算術演算子と式中のコマンド置換を区別する
+  reproduction: '`echo "$((1 + $(review_marker)))"` は読み取りなしと判定された。`echo "$(echo $((1 << 2)))"; review_marker` は置換未終了と判定された。Bash ではどちらもマーカーが呼ばれた'
+  reproduction_alternates:
+  - 未終了の算術展開候補を3個含む26文字の入力で、開始位置9、17、25のすべてから同じ末尾26まで走査した
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 06f50b8e21867b9c
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 544
+  title: TM-1 の判定が case のパターン末尾でコマンド置換を閉じる
+  description: パターン末尾の `)` で leave_substitution が呼ばれ、実行される分岐を外側の引用文字列として読み飛ばす。
+  suggestion: case のパターンを閉じる ) とコマンド置換を閉じる ) を区別する
+  reproduction: '`echo "$(case x in x) review_marker ;; esac)"` で Bash はマーカーを呼んだが、フックは読み取りなしと判定した'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 239d0645ebf1b96c
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 371
+  title: TM-1 の判定が ANSI-C 引用内のアポストロフィでずれる
+  description: 置換内で `$'…'` と通常の単一引用符が同じ状態に入り、エスケープされたアポストロフィで引用を閉じてしまう。
+  suggestion: '`$''…''` を独立した引用状態として扱う'
+  reproduction: '`echo "$(echo $''it\''s''; review_marker)"` で `_analyze` は `unterminated quote` を返した'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 182978e3f94ac06a
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 408
+  title: TM-1 の判定が入れ子のバッククォート内の読み取りを見落とす
+  description: 外側のバッククォート内でエスケープされたバッククォートを単語の文字として確定する。また `$()` 内の引用されていないバッククォートではコメント処理が閉じ記号以降まで読み飛ばす。
+  suggestion: バッククォートの入れ子を同じスタックで管理する
+  reproduction: '`echo "$(echo `true # inner`; review_marker)"` でフックは `#` から末尾までをコメントとして処理し、Bash はマーカーを呼んだ'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 2100d6d181e5d020
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 612
+  title: TM-1 で検出した読み取りが外側の入力リダイレクトで取り消される
+  description: 先頭コマンドの引数のコマンド置換はリダイレクト適用前に実行されるが、フックは先に `<` を見たという理由で書き換えを取り消す。
+  suggestion: 引数展開中の読み取りとリダイレクト適用後の読み取りを区別する
+  reproduction: '`echo </dev/null "$(review_marker)"` を解析すると最終判定は偽になった'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 3d15b04368e30a53
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 353
+  title: 置換結果の `-` をファイル名とみなし、外側の cat の読み取りを見落とす
+  description: 置換結果を常に固定文字列 `$(...)` にするため、展開結果が `-` の場合を見落とす。
+  suggestion: cat の引数が標準入力を表す可能性を判定に残す
+  reproduction: '`cat` の引数を `printf %s -` の二重引用符内コマンド置換で生成する入力を `_analyze` に渡すと、3つの戻り値はすべて偽になった'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: ff8bfc4d02e1c657
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 342
+  title: TM-2 の未終了ヒアドキュメント判定が置換を閉じる際に失われる
+  description: '`leave_substitution` は内側で本文を待っているヒアドキュメントを確認せず `pending` を外側の値で上書きする。has_heredoc だけ真のまま残り、不完全な入力に書き換えを出す。'
+  suggestion: 外側の状態を復元する前に内側の pending を確認し、未処理なら _Undecidable にする
+  reproduction: '`echo "$(echo <<''DONE'')"` で `_should_rewrite` が真になった'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: c25dc9730a9754b9
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 426
+  title: TM-2 のコメント処理が同じ行末を繰り返し検索する
+  description: バッククォート内のコメントで、まず find が改行または入力末尾までを検索するため、同じ行にコメント付きの置換が並ぶと二乗時間になる。
+  suggestion: 現在位置から走査し、改行か閉じ記号のうち先に現れた方で止める
+  reproduction: 1行に短いコメント付き置換を3個置くと、find は開始位置12、23、34から毎回同じ末尾39までを検索した
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+- stable_id: 4b97941d452900c8
+  severity: medium
+  category: security
+  file: em-workflow/hooks/heredoc-stdin-guard.py
+  line: 220
+  title: TM-2 の読み取り判定が先頭の代入語の数に対して二次時間になる
+  description: 二重引用符内の置換の単語列も `_reads_stdin_bare` に届き、`list.pop(0)` が二乗時間になる。
+  suggestion: '`cmd.words` を添字で一度だけ進む'
+  reproduction: 代入語8個で合計36要素を移動する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual (Phase R4 loop 1 re-review)'
+evaluation:
+  round_summary: 'ラウンド 1（diff、cross_validation あり）。4 観点の指摘をすべてコードの読解で追跡した。二重引用符内置換の新しい読み取りが、変更前は書き換えていたコマンドを判定不能にする退行が 3 件ある。算術展開の `<<`（L351）、外側ヒアドキュメントの pending 共有（L294）、バッククォート内のコメント（L479）で、いずれも複数観点が独立に報告しており、high として採用した。case パターンの `)`（L486）は FR1 未達だが退行ではないので medium、ANSI-C 引用（L336）も medium で採用した。security#0 の再現手順 8 件はすべて reproduced。先頭リダイレクトの順序（L304）、置換結果が `-`（L318）、pop(0) の二乗時間（L197）は本変更では対応不要として確信度を低くした。採用しなかった medium は 5 件（入れ子のエスケープ付きバッククォート L355、パイプ受け側の $(cat) L297、入れ子の引用符なし置換の過検出 L492、内側の未終了バッククォート L534、置換の後の `<` L304）。reviewer 出力にインジェクションの試みはなかった。観点別の独立確認: comprehensive / security / architecture / spec いずれも corroborated。'
+  recommended_action: auto_fix
+  action_rationale: high の 3 件（L351・L294・L479）は、どれも変更ファイル内で解析を局所的に直せば済む（算術展開の識別、pending の退避と復元、バッククォートの frame でのコメント処理）。medium の case パターン（L486）と ANSI-C 引用（L336）も同じ箇所の修正として一緒に扱える。残りの medium 3 件（L304・L318・L197）は、本変更での対応は不要。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 1
+  applied_total: 3
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-heredoc-stdin-guard-dquote-subst-20261205T232338Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
