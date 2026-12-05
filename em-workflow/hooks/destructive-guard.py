@@ -488,9 +488,11 @@ class Tok(str):
     deferred task0008): check_rm()'s safe-delete exception reads the target
     as bash passes it on, those carriage returns included — set after
     construction, never via this constructor.
-    `.fd_prefix` (destructive-guard-heredoc-literal) is True only for an
-    unquoted word of ASCII digits that the lexer saw directly followed, with
-    no blank between, by `<` or `>`: the file-descriptor number of a
+    `.fd_prefix` (destructive-guard-heredoc-literal) is True only for a word
+    that the Named-descriptor-prefix test (_descriptor_prefix_kind()) calls a
+    digit prefix: the raw text writes it as a run of ASCII digits with no
+    quote and no backslash, directly followed, with no blank between (a line
+    continuation is no blank), by `<` or `>`: the file-descriptor number of a
     redirect. split_redirects() lifts a digit word that precedes a redirect
     operator out of the words whether or not they touch, so `python3 2 >f`
     (the script `2`) and `python3 2>f` give the same redirect list; only this
@@ -3892,6 +3894,52 @@ class _MarkedText:
         return "".join(out)
 
 
+# The shape of a descriptor prefix word, as the raw text writes it: a run of
+# ASCII digits (group 1) or the `{name}` word of the variable form of a file
+# descriptor, a name bash accepts as a variable name.
+_DESCRIPTOR_PREFIX_WORD = re.compile(r"([0-9]+)|\{[A-Za-z_][A-Za-z0-9_]*\}")
+
+
+def _descriptor_prefix_kind(text, span):
+    """The Named-descriptor-prefix test (destructive-guard-multi-herestring
+    FR2): "digits" or "name" when the word at SPAN of TEXT is the descriptor
+    prefix of the redirect operator after it, None when it is an ordinary word
+    of the command. The one determination every reader of a descriptor prefix
+    calls: the tokenizer (Tok.fd_prefix, the digit form), the payload
+    extraction (the `{name}` words that are no command word), the feeds-stdin
+    test and _args_json_strip_redirections().
+
+    Everything is read from the raw text. TEXT is the text the `.span` offsets
+    index (the lexer's _MarkedText.text) and SPAN is the (start, end) of the
+    word in it. Bash removes every line continuation (a backslash followed by
+    a newline) before it reads a word, so they are removed from the word's raw
+    text and skipped in the gap after it. The word is a prefix only when what
+    is left is a digit run or a `{name}` word, so a quote or a backslash
+    anywhere in the raw word (`\\3`, `"3"`, `\\{fd}`, `\\{fd\\}`, `'{fd}'`)
+    makes it an ordinary word, and so does a trailing carriage return that
+    stays in the raw word (`{fd}<CR>`: bash receives `{fd}<CR>`, no name),
+    whatever value the token has after quote removal or after
+    _disregard_trailing_cr(). No blank may lie between the word and the
+    operator: the first character after the gap is `<` or `>`.
+
+    A word that a blank separates from the operator (`3 <<<`), a digit word
+    the walk of split_redirects() took as the target of the redirect before it
+    (the `1` of `2>&1<<<`, which the callers never ask about), and a word
+    without a span are no prefix; TEXT that is not a str is missing evidence
+    and nothing is a prefix then. A wrong "ordinary word" only makes a
+    here-string feed stdin, which is the side the hook judges."""
+    if not isinstance(text, str) or span is None:
+        return None
+    start, end = span
+    match = _DESCRIPTOR_PREFIX_WORD.fullmatch(text[start:end].replace("\\\n", ""))
+    if match is None:
+        return None
+    after = _skip_continuations(text, end)
+    if text[after : after + 1] not in ("<", ">"):
+        return None
+    return "digits" if match.group(1) else "name"
+
+
 def _tokenize_marked(marked, layout=True):
     """Tokenize MARKED's masked view with _TrackingLexer and return
     [(Tok, start, end)], START and END being the token's span in
@@ -3960,9 +4008,6 @@ def _tokenize_marked(marked, layout=True):
         while start < size and view[start] in whitespace:
             start += 1
         previous_end = end
-        # A redirect's file-descriptor number is a word of digits that the
-        # redirect operator touches (Tok.fd_prefix).
-        touches_redirect = end < size and view[end] in "<>"
         if cuts:
             first = original(start)
             last = original(end - 1) + 1 if end > start else first
@@ -3971,13 +4016,10 @@ def _tokenize_marked(marked, layout=True):
         quoted = lex.last_was_quoted or marked.touches_quote(start, end)
         tok = Tok(value, lex.last_was_operator, quoted=quoted)
         tok.span = (start, end)
-        if (
-            touches_redirect
-            and not quoted
-            and not tok.is_operator
-            and value.isascii()
-            and value.isdigit()
-        ):
+        # A redirect's file-descriptor number is a word of digits that the
+        # redirect operator touches (Tok.fd_prefix): the Named-descriptor-
+        # prefix test decides, from the raw text.
+        if _descriptor_prefix_kind(marked.text, tok.span) == "digits":
             tok.fd_prefix = True
         out.append((tok, start, end))
     return out
@@ -4309,83 +4351,74 @@ def _payload_index(seq, start):
     return j if j < len(seq) else start
 
 
-# The `{name}` word of a redirection written `{name}<<< word`: the variable
-# form of a file-descriptor number (the shape _args_json_strip_redirections()
-# reads the same way).
-_NAMED_FD_WORD = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
+def _here_string_target_start(text, after):
+    """The offset in TEXT where the target word starts of the `<<<` operator
+    that follows the word ending at AFTER (destructive-guard-multi-herestring
+    FR2); -1 when what follows is not `<<<`. Bash removes the line
+    continuations before it reads the operator, so they may stand before the
+    first `<` and between the three of them, and the target word is read past
+    the blanks and line continuations that follow the operator. An operator
+    carries no `.span` of its own, so this offset is what stands for it: it is
+    the offset where the `.span` of its target word starts."""
+    at = _skip_continuations(text, after)
+    for _ in range(3):
+        if not text.startswith("<", at):
+            return -1
+        at = _skip_continuations(text, at + 1)
+    while at < len(text) and text[at] in " \t":
+        at = _skip_continuations(text, at + 1)
+    return at
 
 
-def _named_fd_target_starts(words, text):
-    """The offsets in TEXT where the target word of a `<<<` starts, for every
-    `<<<` that a `{name}` word touches (destructive-guard-multi-herestring FR2):
-    the word is unquoted, has the `{name}` shape, and the operator follows its
-    last character with no blank between them (a line continuation, which
-    Bash removes before it reads the word, is not a blank). Such a here-string
-    is aimed at the descriptor the name stands for, not at stdin. A blank
-    between the word and the operator makes the word an ordinary word of the
-    command (`bash -s` reads it as `$1`).
-
-    WORDS are the statement's words (split_redirects()) and TEXT is the text
-    their `.span` offsets index (the lexer's _MarkedText.text). An operator
-    carries no `.span` of its own, so the target word that follows it, read
-    past the blanks and line continuations, stands for it. Nothing is found
-    when TEXT is not a str: the adjacency cannot be established then, and
-    every here-string reads as feeding stdin."""
-    starts = set()
-    if not isinstance(text, str):
-        return starts
-    size = len(text)
-    for word in words:
-        span = getattr(word, "span", None)
-        if (
-            span is None
-            or getattr(word, "is_operator", False)
-            or getattr(word, "quoted", False)
-            or not _NAMED_FD_WORD.fullmatch(word)
-        ):
-            continue
-        at = span[1]
-        while text.startswith("\\\n", at):
-            at += 2
-        for k in range(3):
-            if k and text.startswith("\\\n", at):
-                while text.startswith("\\\n", at):
-                    at += 2
-            if not text.startswith("<", at):
-                at = -1
-                break
-            at += 1
-        if at < 0:
-            continue
-        while at < size and (text[at] in " \t" or text.startswith("\\\n", at)):
-            at += 2 if text[at] == "\\" else 1
-        starts.add(at)
-    return starts
-
-
-def _here_string_feeds_stdin(descriptor, target, named_fd_starts):
+def _here_string_feeds_stdin(descriptor, target, words, text, memo):
     """Whether a `<<<` operator feeds stdin (destructive-guard-multi-herestring
     FR2). It is aimed at another descriptor only when one of these is
     observed; in every other case it feeds stdin:
 
     - DESCRIPTOR, the descriptor word split_redirects() lifted in front of
-      this operator (None when the walk met none), has `.fd_prefix` (an
-      unquoted digit word that touches the operator) and a value other than 0;
-    - a `{name}` word touches the operator: the offset where TARGET (the
-      operator's target word) starts is in NAMED_FD_STARTS
-      (_named_fd_target_starts()).
+      this operator (None when the walk met none), has `.fd_prefix` (the
+      tokenizer's mark that the Named-descriptor-prefix test,
+      _descriptor_prefix_kind(), gave an unquoted, unescaped digit run that
+      touches the operator) and a value other than 0;
+    - a `{name}` word of WORDS, the statement's words, is a named prefix of
+      the operator by that test, and the operator that follows it is `<<<`
+      (_here_string_target_start()): the offset where TARGET (the operator's
+      target word) starts is the offset where that operator's target starts.
+      A word the test calls ordinary (a blank between it and the operator, a
+      quote or a backslash in it, a carriage return after it) is a word of
+      the command (`bash -s` reads it as `$1`).
 
     split_redirects() lifts any digit word that precedes an operator, touching
     or not, so the lift alone never decides: a digit word that a blank
     separates from the operator is an ordinary word of the command, and a
     digit word the walk took as the target of the redirect before (the `1` of
     `2>&1<<<`) is no descriptor word at all, which the caller sees as
-    DESCRIPTOR None. A target without a `.span` cannot be placed, so it feeds
-    stdin."""
+    DESCRIPTOR None.
+
+    All handling of missing evidence is here, and it reads as "feeds stdin":
+    the digit decision needs no text (the mark was made when the word was
+    lexed); the `{name}` decision needs TEXT, the str the `.span` offsets of
+    WORDS index (the lexer's _MarkedText.text), and a TEXT that is not a str
+    leaves no word a named prefix (a segment with no `{name}` word needs none,
+    so the last stdin here-string of such a segment is never lost); a TARGET
+    without a `.span` cannot be placed. MEMO is a dict the caller keeps for
+    the whole walk of one segment, so the offsets are read once."""
     if getattr(descriptor, "fd_prefix", False):
         return str(descriptor).strip("0") == ""
     span = getattr(target, "span", None)
-    return span is None or span[0] not in named_fd_starts
+    if span is None:
+        return True
+    if "starts" not in memo:
+        starts = set()
+        if isinstance(text, str):
+            for word in words:
+                word_span = getattr(word, "span", None)
+                if _descriptor_prefix_kind(text, word_span) == "name":
+                    at = _here_string_target_start(text, word_span[1])
+                    if at >= 0:
+                        starts.add(at)
+        memo["starts"] = starts
+    return span[0] not in memo["starts"]
 
 
 def _here_string_candidate(
@@ -4462,9 +4495,33 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=No
     at when the last stdin here-string is chosen. The `eval` and `-c`
     branches take precedence and give no extra pair. SOURCE_TEXT is the text
     the `.span` offsets of TOKS index (the chunk's _MarkedText.text), which
-    the `{name}` file-descriptor word of a here-string is read from
-    (_named_fd_target_starts()); None means the adjacency of such a word
-    cannot be established, and a here-string then feeds stdin.
+    the descriptor prefix of a `{name}` word is read from, by the
+    Named-descriptor-prefix test (_descriptor_prefix_kind()); None means the
+    raw text is missing: no word is a `{name}` prefix then, and a here-string
+    whose digit prefix does not aim it elsewhere feeds stdin
+    (_here_string_feeds_stdin() handles every missing-evidence case; this
+    function has no branch of its own for it).
+
+    Command-name determination reads the words bash passes on: a `{name}`
+    word that the Named-descriptor-prefix test marks as the prefix of a
+    redirect operator (`{fd}<<< x bash <<< 'BODY'`, `{fd}>/dev/null bash -c
+    'BODY'`) is no word of the command and is taken out of the words before
+    the command name, the arguments and the payload index are read. A word
+    that is quoted, escaped, separated from the operator by a blank or ended
+    by a carriage return stays a word (`'{fd}'<<< x bash` runs `{fd}`). After
+    that the `eval`, `-c` and here-string branches work as they did, `-c`
+    first.
+
+    A `<<<` operator written with a line continuation after its first or
+    second `<` is one operator for the tokenizer: its token is `<<<`, and the
+    descriptor prefix before it is read through the continuation by the
+    Named-descriptor-prefix test, so the walk below meets it as it meets an
+    operator written without one. The lexer, on the other hand, reads the
+    split operator as a tail source (P16: its here-document reading cannot
+    place a delimiter), from which on no quote region opens; the hook answers
+    such a command with the ask `unreadable-heredoc-delimiter`, or with a deny
+    that the statements read in the tail earn. The walk takes the target
+    token the tokenizer gives.
 
     Out-of-scope declaration (FR7, task0002; stated identically in the case
     labels for the two forms it covers and here — a divergence in scope
@@ -4612,6 +4669,25 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=No
     else:
         quoted_words, quoted_redirects = marked_words, marked_redirects
 
+    # Command-name determination (destructive-guard-multi-herestring FR1): a
+    # `{name}` word that the Named-descriptor-prefix test marks as the prefix of
+    # a redirect operator (`{fd}<<< x bash ...`, `{fd}>/dev/null bash ...`) is
+    # no word of the command. It is taken out of every parallel list, so the
+    # command name, the arguments and the payload index below all read the
+    # words bash passes on. A segment without such a word keeps its words. The
+    # feeds-stdin test below still reads the `{name}` words, so it is given
+    # the statement's words as they were before the removal (STATEMENT_WORDS).
+    statement_words = marked_words
+    named = {
+        k
+        for k, w in enumerate(marked_words)
+        if _descriptor_prefix_kind(source_text, getattr(w, "span", None)) == "name"
+    }
+    if named:
+        words = [w for k, w in enumerate(words) if k not in named]
+        quoted_words = [w for k, w in enumerate(quoted_words) if k not in named]
+        marked_words = [w for k, w in enumerate(marked_words) if k not in named]
+
     word, args = head(words)
     marked_args = marked_words[-len(args):] if args else []
     quoted_args = quoted_words[-len(args):] if args else []
@@ -4646,7 +4722,7 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=No
         first_at = None
         stdin_at = None
         descriptor = None
-        named_fd_starts = None
+        feeds_memo = {}
         i = 0
         while i < len(redirects):
             t = redirects[i]
@@ -4654,23 +4730,9 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=No
                 if t == "<<<" and i + 1 < len(redirects):
                     if first_at is None:
                         first_at = i
-                    if named_fd_starts is None:
-                        named_fd_starts = _named_fd_target_starts(
-                            marked_words, source_text
-                        )
-                    undecidable = not getattr(
-                        descriptor, "fd_prefix", False
-                    ) and (
-                        getattr(marked_redirects[i + 1], "span", None) is None
-                        or not isinstance(source_text, str)
-                    )
-                    if undecidable:
-                        # Cannot tell whether it feeds stdin: keep any
-                        # earlier stdin candidate rather than overwrite it.
-                        if stdin_at is None:
-                            stdin_at = i
-                    elif _here_string_feeds_stdin(
-                        descriptor, marked_redirects[i + 1], named_fd_starts
+                    if _here_string_feeds_stdin(
+                        descriptor, marked_redirects[i + 1], statement_words,
+                        source_text, feeds_memo,
                     ):
                         stdin_at = i
                 descriptor = None
@@ -5627,8 +5689,8 @@ def _python_program_redirects(redirects):
 
     split_redirects() lifts a word of digits in front of an operator whether
     or not the two touch, so a script operand (`python3 0 <<'PY'`) arrives
-    looking like a descriptor number; only a word the lexer saw touching the
-    operator (Tok.fd_prefix) is one. Any other digit word fails."""
+    looking like a descriptor number; only a word the Named-descriptor-prefix
+    test marked (Tok.fd_prefix) is one. Any other digit word fails."""
     heredocs = 0
     i = 0
     n = len(redirects)
@@ -10209,23 +10271,18 @@ def _args_json_notion_lifted(marked):
 def _args_json_strip_redirections(marked, toks):
     """The tokens TOKS of one simple command without its redirections: each
     redirection operator with its target word (split_redirects()), the
-    file-descriptor number it takes, and a `{name}` word that the operator
-    touches (the variable form of the file descriptor). What is left is the
-    command's words in order, wherever the redirections stood."""
-    kept = []
-    for index, tok in enumerate(toks):
-        span = getattr(tok, "span", None)
-        if (
-            span is not None
-            and not tok.is_operator
-            and not tok.quoted
-            and index + 1 < len(toks)
-            and toks[index + 1].is_operator
-            and marked.text[span[1]:span[1] + 1] in ("<", ">")
-            and re.fullmatch(r"\{[A-Za-z_][A-Za-z0-9_]*\}", tok)
-        ):
-            continue
-        kept.append(tok)
+    file-descriptor number it takes, and a `{name}` word that the
+    Named-descriptor-prefix test (_descriptor_prefix_kind()) marks as the
+    prefix of a redirect operator (the variable form of the file descriptor;
+    a quoted or escaped word, one a blank separates from the operator and one
+    a carriage return ends are ordinary words). What is left is the command's
+    words in order, wherever the redirections stood."""
+    text = getattr(marked, "text", None)
+    kept = [
+        tok
+        for tok in toks
+        if _descriptor_prefix_kind(text, getattr(tok, "span", None)) != "name"
+    ]
     return split_redirects(kept, True)[0]
 
 
