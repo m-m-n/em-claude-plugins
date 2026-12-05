@@ -104,7 +104,8 @@ workflow:
   base_commit: 1296b5e1499886471d1ee4ee1750e9f8178938bb
   completed_at_commit: 55bfbe91b716388cfd0b6cd7bc8692df046359b5
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: cd9227c1dd5cf1855baf43f7543fdf6cbfe1c0e1
 - id: verify
   status: pending
   result: null
@@ -144,7 +145,15 @@ tasks:
     notes: null
     branch: em-workflow/destructive-guard-rm-dashdash-operand/task0001
 review:
-  status: pending
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
