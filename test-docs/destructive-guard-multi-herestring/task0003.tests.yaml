@@ -1,0 +1,74 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18569 tests, OK (skipped=1), measured in the task worktree before any change
+final_failures: []             # re-executed after implementation and after this record was written: python3 -m unittest discover -s tests -> Ran 18570 tests, OK (skipped=1); run-destructive-guard.py 1800/1800 passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      The three cases (TS-28, TS-29, TS-30) were appended after every entry present at
+      the start and committed before the first commit that changes destructive-guard.py.
+      With that commit's hook in place, the selected test failed (the case runner it
+      runs ended with 1797/1800 passed): TS-28 FAIL got=ask rule=scan-budget-exceeded,
+      TS-29 FAIL got=ask rule=scan-budget-exceeded, TS-30 FAIL got=deny
+      rule=rm-recursive.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      Same observed failure as AC-1: on the hook before the change TS-28 and TS-29 gave
+      ask (scan-budget-exceeded) where deny is expected, and TS-30 gave deny
+      (rm-recursive) where ask with reason id scan-budget-exceeded is expected. After
+      the change the runner passes TS-28 and TS-29 as deny and TS-30 as ask with
+      reason id scan-budget-exceeded.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing runner test listed here
+      detects the behavior: TS-19 (ask, scan-budget-exceeded), TS-20 (allow), and TS-1,
+      TS-3, TS-12 and the five forms of TS-17 (deny) are cases of the table the runner
+      judges. They already passed on the hook before the change (they pin verdicts the
+      current hook gives and that the new counting order must keep), so they are
+      no-regression guards and no red state occurred for this change.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+      - tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged
+      - tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place
+      - tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first
+      - tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_the_entries_present_at_the_feature_base_are_unchanged
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_round2_deferred_cases_come_only_after_the_base_entries
+      - tests.test_destructive_guard_extglob_units.TestModuleContract.test_hook_and_test_import_only_the_standard_library
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing tests listed here detect
+      the behavior: the runner passes with zero failures, the pre-existing cases are
+      present, unchanged and in their original positions (the digest and position
+      tests; the three new cases are appended after them), and the hook imports only
+      standard-library modules and holds no subprocess or filesystem-probe call shape.
+      The lexer agreement test reads every case command, the new ones included. They
+      passed after the change and no red state occurred for this change. That the diff
+      changes no file outside the Scope list (apart from this record) is read from git
+      diff --name-only; no test checks it.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      The base-versus-new comparison is a procedure over the verdicts of two copies of
+      the hook, not a check a test command can run: the base-commit
+      destructive-guard.py and merge_pr_allow.py were placed in a directory outside the
+      repository, and every case of the table was run through the runner's verdict()
+      with each hook and compared. No existing test compares the verdicts of two copies
+      of the hook (destructive-guard-cases.json and run-destructive-guard.py were
+      searched in tests/ by relative path and by file name; the tests that read them
+      check the table or run the runner on one hook), so no executable red exists. The
+      result is in the task report: 1799 cases compared, 20 changed, all cases of this
+      feature, 18 from allow to deny (rm-recursive) and TS-19 and TS-30 from allow to
+      ask with reason id scan-budget-exceeded; TS-28 and TS-29 are deny on both hooks;
+      no other case changed.
