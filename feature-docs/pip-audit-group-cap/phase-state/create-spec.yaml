@@ -1,7 +1,7 @@
 schema_version: 1
 feature: pip-audit-group-cap
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: 84ff2d743e619755d61f9eea0acb5d0c9970534d
 last_input_digest: sha256:0c52f8bbe509dadf6c4e7260b70d1465da5dac4321fae94944c2075d04a87bf7
@@ -96,7 +96,19 @@ worker_runs:
 - request_id: create-spec-run-0002
   status: completed
   input_digest: sha256:0c52f8bbe509dadf6c4e7260b70d1465da5dac4321fae94944c2075d04a87bf7
-artifacts: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:9569b607339c79ba368f20382a48da5dd009d5a1317f1e713a69211d0cca6890
+  self_write_set:
+  - feature-docs/pip-audit-group-cap/REQUIREMENTS.md
+  - feature-docs/pip-audit-group-cap/SPEC.md
+artifacts:
+- path: feature-docs/pip-audit-group-cap/REQUIREMENTS.md
+  sha256: sha256:c426765bc6c2d9bbd7e8c8fd9e9af7c87447c41a5672c99c1251dccc94775cf6
+  produced_by: create-spec-run-0003
+- path: feature-docs/pip-audit-group-cap/SPEC.md
+  sha256: sha256:2079395de27d7fb425036ba29de5cd70a28da863d8cda161bb4a5b5ae408b56b
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0

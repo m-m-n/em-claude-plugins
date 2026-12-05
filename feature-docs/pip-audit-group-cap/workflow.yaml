@@ -1,0 +1,227 @@
+schema_version: 1
+feature: pip-audit-group-cap
+created: '2026-12-05'
+base_branch: main
+goal: '# SCA 軸: 同名で多数のバージョンを持つ lockfile に対し pip-audit の起動回数と一時ファイル数に上限がない
+
+
+  ## 現象 (必須)
+
+
+  `em-workflow/scripts/scan-dependencies.py` の `_group_pip_pins` は、1 つの正規化名が持つ異なるバージョンの数 K だけグループを作る。`_scan_pip_lockfile`
+  はグループごとに pip-audit を順番に起動する。1 回の起動には timeout 300 秒があるが、合計時間の上限はない。`prepared_requirements_files` は K
+  個の一時ファイルを最初にまとめて作る。
+
+
+  lockfile は変更作者が書く信頼できない入力なので、同じ名前でバージョンだけ違う項目を大量に並べた lockfile で、無人実行のレビューを長時間止められる。
+
+
+  ## 再現手順 (必須)
+
+
+  1. `name = "a"` のまま version だけを変えた項目を多数並べた poetry.lock を用意する
+
+  2. その poetry.lock を `changed_files` として `scan-dependencies.py scan` を実行する
+
+  3. pip-audit が項目数と同じ回数だけ起動され、一時ファイルも同じ数だけ先に作られる
+
+
+  ## 期待する挙動 (必須)
+
+
+  グループ数に固定の上限があり、超えたら pip-audit を起動せず、機械可読で安定した skip reason で pip を not\_completed にする。一時ファイルはグループごとに作って消す。
+
+
+  ## 完了の定義 (必須)
+
+
+  - [ ] 再現手順で現象が起きない
+
+  - [ ] 再発を検出するテストがある
+
+
+  ## 該当箇所 (任意)
+
+
+  `em-workflow/scripts/scan-dependencies.py:1676`（`_group_pip_pins` / `_scan_pip_lockfile` / `prepared_requirements_files`）
+
+
+  ## 実害・発生条件 (任意)
+
+
+  通常の lockfile では K は 1〜数個なので、普段の性能には影響しない。悪意のある、または壊れた lockfile のときだけ起きる。
+
+
+  ---
+
+
+  出典: em-workflow sca-python-lockfile-audit レビュー round 1 の finding `aa6d3f2db05e9c3c`（severity: medium,
+  category: security）
+
+  '
+parent_branch: em-workflow/pip-audit-group-cap/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.94
+      '2': 0.06
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.57
+      '2': 0.43
+      '3': 0.0
+  at: '2026-12-05T20:04:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 3463bd949aa8eb506f426965217bae6236c5be12
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'CLI script internals only (scan-dependencies.py). No user interface. Design-system
+    candidates: 0.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Fixed cap on group count
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+  FR2:
+    title: Reason when the cap is exceeded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-5
+  FR3:
+    title: Where the cap applies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+  FR4:
+    title: Order of the cap check
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+  FR5:
+    title: Per-group temporary files
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-4
+  FR6:
+    title: Behavior at or below the cap
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-6
+  FR7:
+    title: Lockfile excluded note
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+  NFR1:
+    title: Robustness and determinism
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: No extra I/O
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Performance
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Security
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
