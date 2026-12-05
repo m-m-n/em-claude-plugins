@@ -145,5 +145,5 @@ spec_change:
   origin_kind: verify
   origin_id: AC-6
   recorded_at_commit: 77a28e6f3cb5f5ad52f2bb90a93879a2cee46915
-  consumed: false
+  consumed: true
   replan_authorized: true

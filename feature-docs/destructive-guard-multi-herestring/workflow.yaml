@@ -38,7 +38,7 @@ workflow:
 - id: create-spec
   artifacts:
   - SPEC.md
-  status: needs_update
+  status: in_progress
   completed_at_commit: 72a413ee1e058325679beabee9bba23def335d92
 - id: design
   artifacts:
