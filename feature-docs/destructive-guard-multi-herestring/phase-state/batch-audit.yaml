@@ -40,3 +40,13 @@ records:
   freeform: null
   normalized_answer: A review-sourced rework patch is not a --once phase boundary; continue in the same launch into the implement phase and end at its completion boundary.
   resolution_note: 'gate: develop.once-boundary-after-review-rework (unlisted, orchestrator-raised; the --once boundary table lists verify-failure rework and automatic re-entry routing but not review-sourced rework); codex_consulted: true; opus_escalation: false; options: (a) treat the applied review rework patch as a boundary analogous to verify-failure rework and end the turn, (b) continue into implement; choice: b; not chosen: a. Key points: review-sourced rework is not among the defined boundaries and the review step did not complete, so the --once end condition is not met.'
+- question_id: review.auto-fix-test-first.round2
+  packet_id: null
+  answered_at: '2026-12-05T22:59:26+09:00'
+  source: codex-consultation
+  answer_mode: option
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: Do not run Phase R4 auto-fix on the two round-2 high findings ({slot[0]} array-element descriptor, digit strings above 2147483647); mark them deferred (batch rework cap reached) and file follow-up tasks; ship the PR disclosing the remaining misses.
+  resolution_note: 'gate: review.auto-fix-test-first (unlisted, orchestrator-raised; Phase R4 would dispatch Apply-as-is single-file editors on destructive-guard.py while .claude/rules/hook-tests.md requires regression cases first); codex_consulted: true; opus_escalation: false; options: (a) editor fixes destructive-guard.py and the orchestrator adds deny cases in the same fix commit, then runs the suites, (b) no auto-fix, defer both highs and file follow-up tasks, (c) editor fix only without cases; choice: b; not chosen: a, c. Key points: the fix commit may stage only files authorized by the findings, so cases cannot join it under the protocol; (c) violates the cases-first rule and round 1''s similar Edit-only fix broke an existing deny case; the PR must state the remaining high misses.'

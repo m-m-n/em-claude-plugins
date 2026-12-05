@@ -58,7 +58,8 @@ workflow:
   base_commit: 5b63e818f30a9d85c8324861abf1174b3974d9c2
   completed_at_commit: 889039bdeb81dab0bc2aefbaf246c27299220e4b
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 11173fcae7ddc6ca25ed900f62bb6d99c8e2790d
 - id: verify
   status: pending
 - id: retrospect
@@ -171,15 +172,15 @@ tasks:
       review_round: 1
     branch: em-workflow/destructive-guard-multi-herestring/task0003
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   perspectives:
   - comprehensive
   - security
   - architecture
   - spec
-  residual_critical_high: 8
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
