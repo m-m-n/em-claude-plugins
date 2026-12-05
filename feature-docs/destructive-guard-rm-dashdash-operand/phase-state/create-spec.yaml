@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-rm-dashdash-operand
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: 3687ea022cdef2c7af974732b4dd76332d7cf9bc
 last_input_digest: sha256:12ebe09c4427ebd3f27850611368f2a4b906d140c8250be1abc3e08f6e1cb82b
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
