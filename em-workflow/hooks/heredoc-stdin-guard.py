@@ -35,7 +35,12 @@ Decision flow:
      with no stdin redirect of its own, and (for `cat`) with no file
      operand other than `-`. The reproduction for this second trigger: a
      stray `cat > file` line with no input, left at the head of a prompt-
-     building command, blocked on the socket for good.
+     building command, blocked on the socket for good. A command
+     substitution inside double quotes (`"$(...)"`, or backquotes inside
+     double quotes) is read with the same rules as an unquoted one, so a
+     heredoc or a bare `cat`/`tee` in its text counts; a single-quoted or
+     backslash-escaped `$(` or backquote, and `<(`/`>(` inside double
+     quotes, stay literal text.
   5. Decide whether the FIRST command of the script already redirects
      standard input at its head -- a plain `<` (never a heredoc or
      here-string) with no explicit file-descriptor prefix, or an explicit
@@ -55,10 +60,11 @@ Decision flow:
 
 The reading in step 4/5 does not need to be a complete shell parser
 (Precision boundary): when the command's structure cannot be settled --
-an unterminated quote, an unterminated heredoc body -- it is treated as
-undecidable and the run ends with no output, the same as a plain
-non-match. Over-detection is acceptable and under-detection is safe,
-because the only effect of a rewrite is a closed standard input.
+an unterminated quote, an unterminated heredoc body, a command
+substitution still open at the end -- it is treated as undecidable and the
+run ends with no output, the same as a plain non-match. Over-detection is
+acceptable and under-detection is safe, because the only effect of a
+rewrite is a closed standard input.
 """
 
 import json
@@ -87,6 +93,12 @@ STDIN_CUTOFF = "exec < /dev/null"
 _COMMAND_PREFIX_WORDS = frozenset(
     {"!", "{", "then", "do", "else", "elif", "if", "while", "until", "time"}
 )
+
+# The fixed text that a command substitution inside double quotes adds to the
+# word it sits in. It is non-empty and does not begin with `-`, so the word
+# counts as an operand of the outer command (`cat "$(ls)"` has an input) and
+# a redirect-target or assignment word keeps that role.
+_SUBSTITUTION_OPERAND = "$(...)"
 
 
 class _Undecidable(Exception):
@@ -203,8 +215,10 @@ def _analyze(command):
 
       has_heredoc             -- a heredoc operator (`<<`/`<<-`, never a
                                   here-string `<<<`) exists outside quotes
-                                  and outside any heredoc body already
-                                  opened earlier in the command.
+                                  -- or inside a command substitution that
+                                  sits in double quotes -- and outside any
+                                  heredoc body already opened earlier in
+                                  the command.
       has_bare_stdin_reader   -- some simple command is a `cat` or `tee`
                                   that would read the script's own standard
                                   input (see `_reads_stdin_bare`). The
@@ -221,8 +235,15 @@ def _analyze(command):
                                   them and say nothing about the rest of
                                   the script.
 
+    A command substitution inside double quotes (`$(` or a backquote) is
+    read as a nested context: the outer simple command, partly read word and
+    quote state are saved on a stack, the substitution's text is read as a
+    fresh script with every rule for unquoted text, and on its close the
+    outer state is restored. The substitution leaves a fixed operand text in
+    the outer word. The reading stays one left-to-right pass.
+
     Raises `_Undecidable` when the structure cannot be read with
-    confidence (an unterminated quote or heredoc).
+    confidence (an unterminated quote, command substitution or heredoc).
     """
     n = len(command)
     i = 0
@@ -238,7 +259,15 @@ def _analyze(command):
     word = []  # characters of the word being read; quotes are dropped
     in_word = False
     skip_next_word = False  # the next word is a redirect target, not an operand
-    in_backtick = False  # inside a `...` command substitution
+    in_backtick = False  # inside an unquoted `...` command substitution
+    # One frame per command substitution opened inside double quotes and not
+    # yet closed: (kind, the outer state saved at entry). `kind` is "$(" or
+    # "`". The innermost frame's kind says which substitution is being read.
+    frames = []
+    paren_depth = 0  # unquoted `(` still open in a `$(` substitution's own text
+
+    def in_paren_substitution():
+        return bool(frames) and frames[-1][0] == "$("
 
     def end_word():
         nonlocal word, in_word, skip_next_word
@@ -256,6 +285,38 @@ def _analyze(command):
         if _reads_stdin_bare(cmd):
             has_bare_reader = True
         cmd = _SimpleCommand(pipe_receiver=next_is_pipe_receiver)
+
+    def enter_substitution(kind):
+        """Open a command substitution found inside double quotes: save the
+        outer state and start the inner text as a fresh script."""
+        nonlocal cmd, word, in_word, skip_next_word, in_backtick, in_dquote
+        nonlocal in_head, paren_depth
+        frames.append(
+            (kind, (cmd, word, in_word, skip_next_word, in_backtick, paren_depth))
+        )
+        cmd = _SimpleCommand(pipe_receiver=False)
+        word = []
+        in_word = False
+        skip_next_word = False
+        in_backtick = False
+        in_dquote = False
+        paren_depth = 0
+        # Like an unquoted substitution, it ends the head span: a stdin
+        # redirect at or after it is never the script's leading one.
+        in_head = False
+
+    def leave_substitution():
+        """Close the innermost substitution: judge its last simple command,
+        restore the outer state, and resume inside the outer double quotes
+        with a fixed operand text added to the outer word."""
+        nonlocal cmd, word, in_word, skip_next_word, in_backtick, in_dquote
+        nonlocal paren_depth
+        end_command(next_is_pipe_receiver=False)
+        _, saved = frames.pop()
+        cmd, word, in_word, skip_next_word, in_backtick, paren_depth = saved
+        in_dquote = True
+        word.append(_SUBSTITUTION_OPERAND)
+        in_word = True
 
     def take_fd_prefix():
         """A word made only of digits right before `<`/`>` is the fd
@@ -287,6 +348,14 @@ def _analyze(command):
                 continue
             if ch == '"':
                 in_dquote = False
+            elif ch == "$" and i + 1 < n and command[i + 1] == "(":
+                enter_substitution("$(")
+                i += 2
+                continue
+            elif ch == "`":
+                enter_substitution("`")
+                i += 1
+                continue
             else:
                 word.append(ch)
             i += 1
@@ -321,6 +390,8 @@ def _analyze(command):
             cmd.words.append(ch + "(")
             end_command(next_is_pipe_receiver=False)
             in_head = False
+            if in_paren_substitution():
+                paren_depth += 1
             i += 2
             continue
 
@@ -405,6 +476,20 @@ def _analyze(command):
             i += 2 if is_or or (i + 1 < n and command[i + 1] == "&") else 1
             continue
 
+        if ch == "`" and frames and frames[-1][0] == "`":
+            # The first unescaped backquote of a backquote substitution that
+            # was opened inside double quotes closes it.
+            leave_substitution()
+            i += 1
+            continue
+
+        if ch == ")" and in_paren_substitution() and paren_depth == 0:
+            # An unquoted `)` at depth zero closes a `$(` substitution that
+            # was opened inside double quotes.
+            leave_substitution()
+            i += 1
+            continue
+
         if (ch == "$" and i + 1 < n and command[i + 1] == "(") or (
             ch == "`" and not in_backtick
         ):
@@ -419,12 +504,19 @@ def _analyze(command):
                 in_backtick = True
                 i += 1
             else:
+                if in_paren_substitution():
+                    paren_depth += 1
                 i += 2
             continue
 
         if ch in ";&()`":
             if ch == "`":
                 in_backtick = False
+            elif in_paren_substitution():
+                if ch == "(":
+                    paren_depth += 1
+                elif ch == ")":
+                    paren_depth -= 1
             end_command(next_is_pipe_receiver=False)
             in_head = False
             i += 1
@@ -441,6 +533,8 @@ def _analyze(command):
 
     if in_squote or in_dquote:
         raise _Undecidable("unterminated quote")
+    if frames:
+        raise _Undecidable("unterminated command substitution")
     if pending:
         raise _Undecidable("unterminated heredoc: no body found")
 
