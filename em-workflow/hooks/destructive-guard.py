@@ -4821,13 +4821,13 @@ def strip_heredocs(chunk):
 # substitution().
 PROCESS_SUB_TOKENS = ("<(", ">(")
 
-# VAR=value assignment shape, the same test _skip_assignments_and_wrappers()
-# applies inline -- kept as its own named pattern here rather than reusing a
-# private detail of that function, since _is_assignment_only() below checks
-# it against an ALREADY-shaped statement's remaining words, a different
-# question ("is EVERY word one of these") from that function's own ("skip a
-# run of these at the front").
-ASSIGNMENT_PREFIX = re.compile(r"^[A-Za-z_]\w*=")
+# VAR=value assignment shape (`NAME=value` and the append form `NAME+=value`,
+# which bash reads as an assignment prefix just the same), the one test
+# _skip_assignments_and_wrappers(), _shape_leading() and _deferral_head() apply
+# at command position, and _is_assignment_only() below checks against an
+# ALREADY-shaped statement's remaining words -- a different question ("is EVERY
+# word one of these") from the skip's own ("skip a run of these at the front").
+ASSIGNMENT_PREFIX = re.compile(r"^[A-Za-z_]\w*\+?=")
 
 class _StmtInfo:
     """One statement's contribution to a heredoc destination decision: its
@@ -7248,8 +7248,8 @@ OVERRIDE_BUILTINS = frozenset({"alias", "hash", "enable"})
 # vocabulary (STOP_VARIABLE_NAMES) refer to it.
 OVERRIDE_VARIABLE_NAME = "BASH_CMDS"
 
-# An assignment to PATH, `PATH=` or `PATH+=`. (The latter is not an
-# ASSIGNMENT_PREFIX match, so it surfaces as the command word itself.)
+# An assignment to PATH, `PATH=` or `PATH+=`. (Both are ASSIGNMENT_PREFIX
+# matches, so a leading one is skipped with the other assignment words.)
 PATH_ASSIGNMENT = re.compile(r"^PATH\+?=")
 
 
@@ -12509,7 +12509,7 @@ def _skip_assignments_and_wrappers(toks, start=0, end=None, skipped=None):
     after_env = False
     while i < n:
         t = toks[i]
-        if re.match(r"^[A-Za-z_]\w*=", t) or (
+        if ASSIGNMENT_PREFIX.match(t) or (
             after_env
             and not getattr(t, "is_operator", False)
             and t.find("=") >= 0
@@ -13027,7 +13027,7 @@ def _shape_leading(toks, case_stack, tail=False):
         if advance:
             consumed = toks[i : i + advance]
             if any(
-                re.match(r"^[A-Za-z_]\w*=", c)
+                ASSIGNMENT_PREFIX.match(c)
                 or (c in WRAPPERS and (c != "time" or not _is_plain_word(c)))
                 for c in consumed
             ):
@@ -13123,7 +13123,7 @@ def _deferral_head(words):
     n = len(normalized)
     while i < n:
         t = normalized[i]
-        if re.match(r"^[A-Za-z_]\w*=", t):
+        if ASSIGNMENT_PREFIX.match(t):
             i += 1
             continue
         basename = os.path.basename(t) if os.path.sep in t else t
@@ -14171,6 +14171,60 @@ _TAR_LONG_MODES = (
 # option).
 _TAR_REMOVE_FILES_MIN_PREFIX = 3
 
+# The GNU tar long options that require a value, by full name. Written with
+# `=` the value is in the same word; written without it, the NEXT word is the
+# value whatever it looks like (`--exclude --` makes `--` the pattern), so the
+# reader consumes that word (_tar_value_long_option()).
+_TAR_VALUE_LONG_OPTIONS = (
+    "add-file", "after-date", "blocking-factor", "checkpoint-action",
+    "directory", "exclude", "exclude-from", "exclude-ignore",
+    "exclude-ignore-recursive", "exclude-tag", "exclude-tag-all",
+    "exclude-tag-under", "file", "files-from", "format", "group", "group-map",
+    "hole-detection", "index-file", "info-script", "label", "level",
+    "listed-incremental", "mode", "mtime", "new-volume-script", "newer",
+    "newer-mtime", "owner", "owner-map", "pax-option", "quote-chars",
+    "quoting-style", "record-size", "rmt-command", "rsh-command", "sort",
+    "sparse-version", "starting-file", "strip-components", "suffix",
+    "tape-length", "to-command", "transform", "use-compress-program",
+    "volno-file", "warning", "xattrs-exclude", "xattrs-include", "xform",
+)
+
+# The long options that take no value, or only one written after `=`, whose full
+# name is also the beginning of a name in _TAR_VALUE_LONG_OPTIONS: written as
+# they are, they name themselves and not that longer option.
+_TAR_PLAIN_LONG_OPTIONS = ("checkpoint", "sparse")
+
+
+def _tar_value_long_option(name):
+    """The value-taking long option that NAME (the text of a `--NAME` word
+    before any `=`) names, or None. NAME is a full name of
+    _TAR_VALUE_LONG_OPTIONS, or an abbreviation that is the prefix of exactly
+    one option among those, the mode words (_TAR_LONG_MODES) and
+    `--remove-files`; an abbreviation that is the prefix of more than one of
+    them is ambiguous, and tar refuses an ambiguous option, so it names none
+    and consumes nothing."""
+    if name in _TAR_VALUE_LONG_OPTIONS:
+        return name
+    if name in _TAR_PLAIN_LONG_OPTIONS:
+        return None
+    named = [option for option in _TAR_VALUE_LONG_OPTIONS if option.startswith(name)]
+    others = [word for word, _letter in _TAR_LONG_MODES if word.startswith(name)]
+    if "remove-files".startswith(name):
+        others.append("remove-files")
+    if len(named) == 1 and not others:
+        return named[0]
+    return None
+
+
+class _TarOptionsWord(str):
+    """A word that a TAR_OPTIONS assignment supplies: one of the blank-split
+    words of the assigned value, read as if it came before the statement's own
+    arguments. tar_read() tells these words from the statement's own ones,
+    because the traditional option letters (`tar cf a.tar`) are the first
+    argument of the statement itself."""
+
+    __slots__ = ()
+
 
 def _tar_rooted(operand):
     """Whether OPERAND names its location by itself (absolute, or anchored at
@@ -14178,28 +14232,45 @@ def _tar_rooted(operand):
     return operand.startswith(("/", "~", "$"))
 
 
+def _tar_join(directory, operand):
+    """OPERAND read relative to DIRECTORY: the two joined with one slash, or
+    OPERAND as it stands when DIRECTORY is None or OPERAND names its location
+    by itself (_tar_rooted())."""
+    if directory is None or _tar_rooted(operand):
+        return operand
+    return directory.rstrip("/") + "/" + operand
+
+
 class _TarReading:
     """What tar_read() found in the arguments of one tar statement."""
 
     __slots__ = (
-        "modes", "remove_files", "directories", "archives", "operands", "_current",
+        "modes", "remove_files", "directories", "archives", "operands",
+        "index_files", "_current",
     )
 
     def __init__(self):
         # Mode letters: `x` extract, `c` create, `r` append, `u` update.
         self.modes = set()
         self.remove_files = False
-        # The values of `-C` / `--directory` (and its abbreviations).
+        # The directory every `-C` / `--directory` value (and its
+        # abbreviations) names: a relative value joined to the effective
+        # directory in force before it, as GNU tar resolves it.
         self.directories = []
         # The values of `-f` / `--file`; a single `-` is standard input or
         # output, not a path.
         self.archives = []
-        # The file operands, a relative one joined to the directory value that
-        # precedes it.
+        # The file operands, a relative one joined to the effective directory
+        # in force before it.
         self.operands = []
+        # The values of `--index-file`: the file the verbose listing is
+        # written to.
+        self.index_files = []
+        # The effective directory: None until a `-C` / `--directory` is read.
         self._current = None
 
     def add_directory(self, value):
+        value = _tar_join(self._current, value)
         self.directories.append(value)
         self._current = value
 
@@ -14210,10 +14281,7 @@ class _TarReading:
     def add_operand(self, value):
         if value == "-":
             return
-        if self._current is None or _tar_rooted(value):
-            self.operands.append(value)
-        else:
-            self.operands.append(self._current + "/" + value)
+        self.operands.append(_tar_join(self._current, value))
 
     def add_valued(self, letter, value):
         """The value of the short option LETTER (None when none follows)."""
@@ -14224,13 +14292,25 @@ class _TarReading:
         elif letter == "f":
             self.add_archive(value)
 
+    def add_long_valued(self, option, value):
+        """The value of the long option OPTION, a name of
+        _TAR_VALUE_LONG_OPTIONS. The ones this reading has no use for
+        (`--exclude`, `--files-from`, ...) only consume it."""
+        if option == "directory":
+            self.add_directory(value)
+        elif option == "file":
+            self.add_archive(value)
+        elif option == "index-file":
+            self.index_files.append(value)
+
 
 def tar_read(args):
     """Read the arguments of one tar statement: its operation modes, whether
     it removes files after adding them, the directory values (`-C` /
-    `--directory`), the archive values (`-f` / `--file`) and the file
-    operands. Each tar statement is judged from its own ARGS only; a caller
-    passing one side of a pipeline gets that side's own answer.
+    `--directory`), the archive values (`-f` / `--file`), the index-file
+    values (`--index-file`) and the file operands. Each tar statement is
+    judged from its own ARGS only; a caller passing one side of a pipeline
+    gets that side's own answer.
 
     Modes. A long option written as `--` plus a non-empty prefix of
     `extract`, `get`, `create`, `append` or `update`, with no `=`, names that
@@ -14247,27 +14327,43 @@ def tar_read(args):
     Values. `-C`, `--directory` and every prefix of `--directory` (a prefix
     that GNU tar cannot settle is read as `--directory`) give a directory
     value, in a cluster, as a separate word, or after `=`. `-f` and `--file`
-    give an archive value in the same spellings. A long option that takes its
-    value as a separate word, other than those two, leaves that word among the
-    operands, which only widens the operand list. Everything after a literal
-    `--` is an operand. `--remove-files` and its unique prefixes (`--rem` and
-    longer) set remove_files.
+    give an archive value in the same spellings. A directory value that is
+    relative is joined to the effective directory in force before it (the
+    previous directory value, joined the same way), as GNU tar resolves a
+    chain of `-C` options: the joined path is what is recorded, and every
+    later file operand is joined to it. An absolute or home-relative value
+    replaces the effective directory, and the values before it stay recorded.
+    A long option of _TAR_VALUE_LONG_OPTIONS (by full name or by a prefix
+    that is unique, _tar_value_long_option()) takes the next word as its value
+    when it is written without `=`, and that word is never read as an option,
+    as `--` or as an operand; `--index-file` gives an index-file value. An
+    abbreviation that is ambiguous consumes nothing. Everything after a
+    literal `--` is an operand. `--remove-files` and its unique prefixes
+    (`--rem` and longer) set remove_files.
+
+    ARGS may begin with words of TAR_OPTIONS (_TarOptionsWord), which are read
+    as options written before the statement's own arguments; the traditional
+    form is then the first word of the statement itself.
     """
     reading = _TarReading()
     count = len(args)
+    own = 0
+    while own < count and isinstance(args[own], _TarOptionsWord):
+        own += 1
     i = 0
-    if args and not args[0].startswith("-"):
-        letters = args[0]
-        if "x" in letters:
-            reading.modes.add("x")
-        reading.modes.update(c for c in letters if c in "cru")
-        i = 1
-        for letter in letters:
-            if letter in _TAR_VALUE_LETTERS:
-                value = args[i] if i < count else None
-                i += 1
-                reading.add_valued(letter, value)
     while i < count:
+        if i == own and not args[i].startswith("-"):
+            letters = args[i]
+            if "x" in letters:
+                reading.modes.add("x")
+            reading.modes.update(c for c in letters if c in "cru")
+            i += 1
+            for letter in letters:
+                if letter in _TAR_VALUE_LETTERS:
+                    value = args[i] if i < count else None
+                    i += 1
+                    reading.add_valued(letter, value)
+            continue
         a = args[i]
         i += 1
         if a == "--":
@@ -14282,15 +14378,15 @@ def tar_read(args):
                 for word, letter in _TAR_LONG_MODES:
                     if word.startswith(name):
                         reading.modes.add(letter)
-            if "directory".startswith(name) or name == "file":
+            option = _tar_value_long_option(name)
+            if option is None and "directory".startswith(name):
+                option = "directory"
+            if option is not None:
                 if not sep:
                     value = args[i] if i < count else None
                     i += 1
-                if name == "file":
-                    if value is not None:
-                        reading.add_archive(value)
-                elif value is not None:
-                    reading.add_directory(value)
+                if value is not None:
+                    reading.add_long_valued(option, value)
             elif (
                 not sep
                 and len(name) >= _TAR_REMOVE_FILES_MIN_PREFIX
@@ -14323,10 +14419,12 @@ def tar_read(args):
 def tar_write_targets(args, tar_options=False):
     """The paths one tar statement writes to, from its ARGS (tar_read()).
 
+    - Every index-file value (`--index-file`): the verbose listing is written
+      there, whatever the mode.
     - Extract mode: every directory value.
     - `--remove-files` (or a unique prefix of it): every directory value and
-      every operand, a relative operand joined to the directory value that
-      precedes it. These are write targets for the self-modification and
+      every operand, a relative operand joined to the effective directory in
+      force before it. These are write targets for the self-modification and
       transcript-write checks only; no recursive-delete decision comes of
       them.
     - Create, append or update mode: every archive value (`-f` / `--file`) in
@@ -14334,16 +14432,18 @@ def tar_write_targets(args, tar_options=False):
 
     TAR_OPTIONS is a statement's way of adding options this reading cannot
     see. When TAR_OPTIONS reaches the statement (TAR_OPTIONS is true), its mode
-    and its `--remove-files` are unknown, so every directory value and every
-    archive value is a write target, on top of what the options written in
-    the statement already name.
+    and its `--remove-files` are unknown, so every directory value, every
+    archive value and every operand is a write target, on top of what the
+    options written in the statement already name. The options a statically
+    written TAR_OPTIONS value holds are read as well: the caller puts them, as
+    _TarOptionsWord items, at the front of ARGS.
     """
     reading = tar_read(args)
-    targets = []
-    if tar_options or "x" in reading.modes:
+    targets = list(reading.index_files)
+    if tar_options or reading.remove_files or "x" in reading.modes:
         targets += reading.directories
-    if reading.remove_files:
-        targets += reading.directories + reading.operands
+    if tar_options or reading.remove_files:
+        targets += reading.operands
     if tar_options or reading.modes & {"c", "r", "u"}:
         targets += reading.archives
     return targets
@@ -14606,7 +14706,8 @@ def check_self_modification(word, args, redirects, segment, lexed, tar_options=F
 
     TAR_OPTIONS says that a TAR_OPTIONS assignment of the same command string
     reaches this statement (main() decides); write_targets() reads it only
-    for a `tar` statement.
+    for a `tar` statement. ARGS of such a statement begin with the options the
+    assigned values hold (main() puts them there).
     """
     asked = False
     if lexed:
@@ -15114,29 +15215,46 @@ TAR_OPTIONS_ASSIGNMENT = re.compile(r"^TAR_OPTIONS\+?=")
 TAR_OPTIONS_BUILTINS = ("export", "declare", "typeset", "readonly", "local")
 
 
-def assigns_tar_options(toks, shaped_words):
-    """Whether a statement assigns TAR_OPTIONS: a leading `TAR_OPTIONS=value`
-    word or an `env` argument ahead of the command word, or an operand of
-    export / declare / typeset / readonly / local (TAR_OPTIONS_BUILTINS). A
-    statement that is only the assignment counts. TOKS are the statement's
-    words as lexed and SHAPED_WORDS the command it runs: statement shaping
-    drops the assignments and wrappers ahead of the command word, so those
-    are read from TOKS, the words before the command word's own token. Read
-    from the statement's own words alone: a value set outside the command
-    string is not seen.
+def tar_options_assignments(toks, lexed, shaped_words):
+    """The TAR_OPTIONS assignments a statement makes, as a list with one item
+    per assignment: the options its statically written value holds, split on
+    blanks (_TarOptionsWord items, so the value of `TAR_OPTIONS=` is the empty
+    list). An empty result means the statement assigns nothing.
+
+    A statement assigns TAR_OPTIONS through a `TAR_OPTIONS=value` /
+    `TAR_OPTIONS+=value` word that statement shaping consumed as an assignment
+    or as an `env` environment operand ahead of the command word, or through
+    an operand of export / declare / typeset / readonly / local
+    (TAR_OPTIONS_BUILTINS). The words are read the way
+    _skipped_words_make_undetermined() reads the words skipped before a
+    command word (_collect_skipped_words()): from the statement's own words
+    with the redirect operators and their targets taken out, so the file name
+    of a redirect (`< TAR_OPTIONS=x tar ...`) is never read as an assignment.
+    A statement that is only the assignment counts. TOKS are the statement's
+    words as lexed (LEXED says whether the lexer read them) and SHAPED_WORDS
+    the command it runs. Read from the statement's own words alone: a value
+    set outside the command string is not seen.
     """
-    lead = _token_index(toks, shaped_words[0]) if shaped_words else len(toks)
-    if any(TAR_OPTIONS_ASSIGNMENT.match(w) for w in toks[:lead]):
-        return True
+    if not any("TAR_OPTIONS" in t for t in toks):
+        return []  # an assignment word holds the name as written
+    fused = _split_fused_closer_redirects(toks) if lexed else toks
+    words_only, _redirects = split_redirects(fused, lexed)
+    lead = _token_index(words_only, shaped_words[0]) if shaped_words else len(words_only)
+    skipped = _SkippedWords()
+    _collect_skipped_words(words_only, lead, skipped)
+    skip_index, _saw, _tok = _skip_to_command_word(shaped_words)
+    _collect_skipped_words(shaped_words, skip_index, skipped)
+    assigned = [w for w in skipped.words if TAR_OPTIONS_ASSIGNMENT.match(w)]
     word, args = head(shaped_words)
-    return word in TAR_OPTIONS_BUILTINS and any(
-        TAR_OPTIONS_ASSIGNMENT.match(a) for a in args
-    )
+    if word in TAR_OPTIONS_BUILTINS:
+        assigned += [a for a in args if TAR_OPTIONS_ASSIGNMENT.match(a)]
+    return [[_TarOptionsWord(o) for o in w.partition("=")[2].split()] for w in assigned]
 
 
 class _TarOptionsScope:
     """Which tar statements of one command string a TAR_OPTIONS assignment
-    reaches (task0005 FR8 item 3). One instance belongs to one judgment.
+    reaches (task0005 FR8 item 3), and which options it hands them (task0009).
+    One instance belongs to one judgment.
 
     A statement is identified by its ORIGIN, the (anchor, statement index)
     pair statements() yields: statements of one chunk share the anchor and
@@ -15146,33 +15264,50 @@ class _TarOptionsScope:
     statement can be told; across chunks it cannot, and then the tar
     statement counts as reached (the stricter direction).
 
-    reaches() answers for a tar statement when it is yielded. A statement the
-    scan has not seen an assignment for is kept, and assign() hands it back
-    when an assignment of another chunk comes later, so that the caller can
-    judge it again as reached.
+    assign() records the options of a statement's assignments. reaches()
+    answers for a tar statement when it is yielded: None when no assignment
+    reaches it, else the options of every assignment that does, in the order
+    they were recorded. A statement the scan has not seen an assignment for
+    is kept, and assign() hands it back, with its options so far, whenever an
+    assignment of another chunk comes later, so that the caller can judge it
+    again as reached.
     """
 
     def __init__(self):
         self._assigned = []
         self._waiting = []
 
-    def assign(self, origin):
-        """Record that the statement at ORIGIN assigns TAR_OPTIONS. Returns the
-        kept tar statements it reaches (those of another chunk), each once."""
-        self._assigned.append(origin)
-        reached = [record for o, record in self._waiting if o[0] != origin[0]]
-        self._waiting = [(o, r) for o, r in self._waiting if o[0] == origin[0]]
-        return reached
+    def _options_reaching(self, origin):
+        """The option lists of the recorded assignments that reach the tar
+        statement at ORIGIN: those of another chunk, and those of the same
+        chunk written no later than the statement itself (its own included)."""
+        return [
+            words
+            for assigned_at, words in self._assigned
+            if assigned_at[0] != origin[0] or assigned_at[1] <= origin[1]
+        ]
 
-    def reaches(self, origin, own, record):
-        """Whether TAR_OPTIONS reaches the tar statement at ORIGIN: OWN says
-        the statement's own words assign it, otherwise an assignment of an
-        earlier statement of the same chunk or of any other chunk does. When
-        it does not, RECORD (what a later judgment needs) is kept."""
-        if own or any(a[0] != origin[0] or a[1] < origin[1] for a in self._assigned):
-            return True
-        self._waiting.append((origin, record))
-        return False
+    def assign(self, origin, words):
+        """Record that the statement at ORIGIN assigns TAR_OPTIONS the options
+        WORDS (all its assignments' options, in order). Returns (record,
+        options) for every kept tar statement of another chunk it reaches."""
+        self._assigned.append((origin, words))
+        return [
+            (record, [w for ws in self._options_reaching(o) for w in ws])
+            for o, record in self._waiting
+            if o[0] != origin[0]
+        ]
+
+    def reaches(self, origin, record):
+        """The options TAR_OPTIONS hands the tar statement at ORIGIN (a list,
+        empty when the assigned values are empty), or None when no assignment
+        reaches it. When none does, RECORD (what a later judgment needs) is
+        kept."""
+        reaching = self._options_reaching(origin)
+        if not reaching:
+            self._waiting.append((origin, record))
+            return None
+        return [w for ws in reaching for w in ws]
 
 
 def main(payload):
@@ -15284,11 +15419,21 @@ def main(payload):
             # tar_write_targets() as reached by it. Statements are yielded
             # chunk by chunk, so an assignment can come after the tar
             # statement it reaches: the tar statements kept by tar_scope are
-            # judged again here, before this statement's own checks.
-            tar_assigns = assigns_tar_options(toks, shaped_words)
+            # judged again here, before this statement's own checks. The
+            # options a statically written value holds (task0009) are read as
+            # written before the tar statement's own arguments, which is how
+            # GNU tar reads TAR_OPTIONS, so a file, directory, index-file,
+            # remove-files or mode option written in the value takes effect
+            # as it would on the command line.
+            tar_assigns = tar_options_assignments(toks, lexed, shaped_words)
             if tar_assigns:
-                for kept in tar_scope.assign(origin):
-                    check_self_modification(*kept, True)
+                for kept, tar_words in tar_scope.assign(
+                    origin, [w for words in tar_assigns for w in words]
+                ):
+                    kept_word, kept_args, *kept_rest = kept
+                    check_self_modification(
+                        kept_word, [*tar_words, *kept_args], *kept_rest, True
+                    )
 
             # task0001 D1: every check below reads SHAPED_WORDS/SHAPED_REDIRECTS
             # — statements()'s grouping/case-aware unwrap of TOKS (see that
@@ -15298,16 +15443,26 @@ def main(payload):
             # written alone. The deferral computation below deliberately keeps
             # using the UNSHAPED words instead; see its own comment.
             word, args = head(shaped_words)
-            tar_options = word == "tar" and tar_scope.reaches(
-                origin,
-                tar_assigns,
-                (word, args, shaped_redirects, segment, lexed),
+            # The options a reaching TAR_OPTIONS assignment holds are read as
+            # written before the statement's own arguments (task0009).
+            tar_words = (
+                tar_scope.reaches(
+                    origin, (word, args, shaped_redirects, segment, lexed)
+                )
+                if word == "tar"
+                else None
             )
+            tar_options = tar_words is not None
             held_before = len(held_asks)
             # `> ~/.claude/settings.json` のようにコマンド語を持たない純リダイレクト
             # 文も対象を切り詰める。word が無くても redirects だけで判定する。
             check_self_modification(
-                word or "", args, shaped_redirects, segment, lexed, tar_options
+                word or "",
+                [*tar_words, *args] if tar_options else args,
+                shaped_redirects,
+                segment,
+                lexed,
+                tar_options,
             )
             # The exclusion (destructive-guard-mixed-rm-precedence, per target
             # by mixed-rm-self-config-deny): when THIS statement reached the
