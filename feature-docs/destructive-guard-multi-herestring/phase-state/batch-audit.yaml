@@ -1,0 +1,12 @@
+schema_version: 1
+feature: destructive-guard-multi-herestring
+records:
+- question_id: create-spec.requirement-clarification.herestring-selection
+  packet_id: null
+  answered_at: '2026-12-05T17:15:55+09:00'
+  source: codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 'Option (c): keep today''s candidate (the first here-string body) and ADDITIONALLY judge the body of the last here-string that feeds stdin (no fd prefix, or a touching fd 0; `3<<<` and `{fd}<<<` are not stdin). Search continues past a first here-string whose target is substitution-only. `bash <<< ''rm -rf /var/b'' <<< ''echo hi''` stays deny (no existing verdict is loosened). If the extra candidate hits the scan budget, the existing scan-budget-exceeded ask applies.'
+  normalized_answer: Judge the existing first here-string candidate plus the last stdin here-string body as an additional candidate; replaces analyst assumptions A-1/A-2 and TS-7 (TS-7 expects deny).
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised on analyst warning about TS-7/A-2 loosening a deny verdict); codex_consulted: true; opus_escalation: false; options: (a) judge only the last stdin here-string (TS-7 deny->allow), (b) judge every stdin here-string body, (c) keep the first body as today and add the last stdin here-string body as an extra candidate; choice: c; not chosen: a, b. Key points: Codex confirmed on the current hook that both repro commands allow, the first-destructive form denies, and lone 3<<< / {fd}<<< destructive bodies deny; statements() already queues a (body, token) pair as an independent scan unit so an extra candidate fits without changing main()''s aggregation; use Tok.fd_prefix for numeric fd (split_redirects lifts space-separated digits too) and check {fd} adjacency on pre-reorder tokens; (c) keeps every existing deny and avoids (b)''s false positives on overridden middle bodies.'
