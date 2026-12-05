@@ -1,0 +1,34 @@
+feature: destructive-guard-rm-dashdash-operand
+collected_at: "2026-12-05T18:40:00+09:00"
+session_ids: [01a2458d-86a4-722b-afbf-8f21cae6094b.jsonl]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+    - task: task0001
+      files:
+        - test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "description_plus_code score 1.12 (confidence 0.88): a small change in one module with a new-behavior test addition"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.01, confidence: 0.99, probabilities: {'0': 0.0, '1': 0.99, '2': 0.01, '3': 0.0}}
+        observed_at: "2026-12-05T16:53:37+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 1.12, confidence: 0.88, probabilities: {'0': 0.0, '1': 0.88, '2': 0.12, '3': 0.0}}
+        observed_at: "2026-12-05T16:56:53+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 40
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      body_change_kind: new_logic
+      change_containment: single_module
+      changes_external_contract: false
+follow_up_drafts: []
+lessons_candidates:
+  - "task0001 rewrote another feature's test record (test-docs/destructive-guard-rm-reason-positions) to keep a renamed test ID consistent; the planner's files list did not predict it (review finding 3fb2ed9f2ba624ba)"

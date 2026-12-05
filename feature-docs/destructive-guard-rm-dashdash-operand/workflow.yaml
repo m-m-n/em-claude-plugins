@@ -139,7 +139,8 @@ workflow:
   failed_items: []
   completed_at_commit: 2138ed8340d29f3197065bf0056358f6dc55495c
 - id: retrospect
-  status: pending
+  status: completed
+  completed_at_commit: e6f3754f203a0f1a4ed77866b4e4d4879bc9b8f3
 tasks:
   task0001:
     title: Judge dash-leading rm operands after the double dash
