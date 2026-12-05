@@ -106,6 +106,14 @@ tasks:
     branch: em-workflow/destructive-guard-multi-herestring/task0001
 review:
   status: pending
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 8
+  needs_rework: true
   plan:
     floor:
     - comprehensive
