@@ -106,6 +106,14 @@ tasks:
     branch: em-workflow/destructive-guard-multi-herestring/task0001
 review:
   status: pending
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: Judge the last stdin here-string as an additional candidate
