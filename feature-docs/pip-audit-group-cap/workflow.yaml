@@ -117,12 +117,13 @@ workflow:
   status: completed
   completed_at_commit: 50996a19621855cd7dd64f631d74e3ea9ad010ad
 - id: verify
-  status: pending
+  status: failed
   result: fail
-  round: 1
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
+  - TS-3
   - TS-4
   - TS-5
   - TS-6
@@ -130,13 +131,13 @@ workflow:
   - AC-2
   - AC-3
   - AC-4
-  - AC-6
+  - AC-5
   - AC-7
   - AC-8
   - AC-9
   - AC-10
+  - SC-2
   - SC-3
-  - SC-4
   - SC-5
   - SC-6
   - NFR1
@@ -145,27 +146,20 @@ workflow:
   - NFR4
   - TM-1
   - TM-2
-  - TM-3
   - TM-4
   failed_items:
-  - id: AC-5
+  - id: AC-6
     category: spec
-    note: AC-5 requires an over-cap poetry.lock with tomllib unavailable to report only pip_toml_parser_unavailable.
-      With only tomllib set to None, convert_pip_lockfile returns None for poetry.lock (the TOML parse
-      fails), so the unit reports pip_lockfile_unconvertible instead (one reason, no launch, no cap token).
-      The same order held at the implement base commit. Review finding f09afa46e69e73eb.
-  - id: TS-3
-    category: spec
-    note: 'The TS-3 test (test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile)
-      passes only because it also stubs convert_pip_lockfile and pip_declaration_found; it does not exercise
-      the real poetry.lock result that AC-5 names. Full suite python3 -m unittest discover -s tests: 18606
-      tests OK (skipped=1).'
+    note: 'prepared_requirements_files ignores every OSError from os.unlink in its finally, and _audit_prepared_groups then enters the next group and calls mkstemp. When a removal fails, two prepared files exist at the next launch and one remains after the scan, while the unit completes with no reason. FR5 requires at most one prepared file at any time with no exception for a removal failure. TS-4 does not inject a removal failure, so it still passes. Review finding e94e2202fe5d8cf8.'
   - id: SC-1
     category: spec
-    note: FR4 is verified by TS-3, which fails as recorded under TS-3.
-  - id: SC-2
-    category: spec
-    note: SC-2 requires TS-1 to TS-6 to pass; TS-3 fails as recorded under TS-3.
+    note: 'FR5 is not fully implemented: the at-most-one prepared file rule breaks on a removal failure, as recorded under AC-6.'
+  - id: TM-3
+    category: security
+    note: 'TM-3 requires at most one prepared file at any time; a removal failure leaves the previous file while the next is created, as recorded under AC-6.'
+  - id: SC-4
+    category: security
+    note: 'SC-4 covers TM-1 to TM-4; TM-3 fails as recorded under TM-3.'
 - id: retrospect
   status: pending
 tasks:
@@ -341,12 +335,15 @@ requirements:
 batch:
   review_rework_count: 0
   verify_rework:
-    rounds: 1
+    rounds: 2
     failed_id_counts:
       AC-5: 1
       TS-3: 1
-      SC-1: 1
+      SC-1: 2
       SC-2: 1
+      AC-6: 1
+      TM-3: 1
+      SC-4: 1
   infra_resume:
     rounds: 0
     cap: 2
