@@ -335,7 +335,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0007
     provenance:
       source: review
       source_ids:
@@ -370,7 +371,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0008
     provenance:
       source: review
       source_ids:
@@ -405,7 +407,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0009
     provenance:
       source: review
       source_ids:
@@ -440,7 +443,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0010
     provenance:
       source: review
       source_ids:
