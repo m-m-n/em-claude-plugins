@@ -7272,7 +7272,7 @@ def _defines_function(words, lead):
     one. This reading is deliberately WIDER than the name rule of
     _is_function_name() and asks for no body: any word before such a head
     counts, so a definition bash accepts under a name that rule leaves out
-    (`$f ()`, `123 ()`) still turns every data judgment of the command into
+    (`$f ()`, `'f' ()`) still turns every data judgment of the command into
     undetermined (fail-closed).
     """
     n = len(words)
@@ -12701,26 +12701,29 @@ def _split_fused_closer_redirects(toks):
     return out
 
 
-# Digits only: a word of this shape is never a function name (task0003 FR5).
-_ALL_DIGITS = re.compile(r"[0-9]+")
-
-
 def _is_function_name(tok):
     """Whether TOK is read as the NAME of a function definition (task0003
-    FR5): a word that is unquoted, holds no `$`, is not made of digits only
-    and is not an assignment word (`NAME=...`). A hyphenated name
-    (`clean-up`) qualifies, as does any other word bash takes as a name in
-    its default (non-POSIX) mode that none of those four rules excludes. An
-    operator token never does.
+    FR5): a word that is unquoted, holds no `$` and is not an assignment word
+    (`NAME=...`). A hyphenated name (`clean-up`) qualifies, and so does a
+    word made of digits only (`123`; destructive-guard-grouping-deferred-fixes
+    task0007, FR5: bash in its default mode defines and calls such a
+    function), as does any other word bash takes as a name in its default
+    (non-POSIX) mode that none of those three rules excludes. An operator
+    token never does.
 
-    One predicate serves both spellings of a definition head: `NAME ()` /
-    `NAME ( )` (_function_head_end()) and `function NAME` with or without a
-    parenthesis pair (_shape_leading()). IDENT and FUNC_SIGNATURE keep their
-    values, because other readers (strip_grouping_prefix()) still use them.
+    The predicate looks at the word alone, so a caller confirms the definition
+    before it acts on a name: a parenthesis pair and a body opener follow the
+    word (_function_head_end()), or the word comes after `function`
+    (_shape_leading()). A digits-only word that neither holds for stays an
+    ordinary word (`echo 123`, `123 ()` with no body). One predicate serves
+    both spellings of a definition head: `NAME ()` / `NAME ( )`
+    (_function_head_end()) and `function NAME` with or without a parenthesis
+    pair (_shape_leading()). IDENT and FUNC_SIGNATURE keep their values,
+    because other readers (strip_grouping_prefix()) still use them.
     """
     if not tok or getattr(tok, "is_operator", False) or getattr(tok, "quoted", False):
         return False
-    if "$" in tok or _ALL_DIGITS.fullmatch(tok):
+    if "$" in tok:
         return False
     return not ASSIGNMENT_PREFIX.match(tok)
 
@@ -12881,11 +12884,29 @@ def _shape_leading(toks, case_stack, tail=False):
     checks, as before), but it blocks `case` like any other wrapper. And the
     block holds for the rest of the simple command: a `!`, a reserved word or
     a second `time` after a wrapper or assignment never lifts it, so
-    `command ! case x in ...` opens no case; it ends only at a group opener
-    (`(`, `{`), where the scan reads a command position again. An escaped
-    `!` or reserved word is still skipped, and blocks `case` the same way.
-    The caller's separator handling (_drop_open_case_pattern()) drops a
-    pattern left open at `||`, `&&`, `;` or `&`.
+    `command ! case x in ...` opens no case. An escaped `!` or reserved word
+    is still skipped, and blocks `case` the same way. The caller's separator
+    handling (_drop_open_case_pattern()) drops a pattern left open at `||`,
+    `&&`, `;` or `&`.
+
+    destructive-guard-grouping-deferred-fixes task0007 (FR1 item 3, FR5)
+    tightens two more readings. A group opener lifts no block: once a
+    wrapper, an assignment, or a quoted or escaped `time`, `!` or reserved
+    word has blocked `case`, no later token of that simple command lifts the
+    block, and that includes `{`, an escaped `{` and an operator `(`. After
+    such a word bash reads `{` as an ordinary argument and an operator `(` is
+    a syntax error, so `command { case x in ...`, `FOO=1 { case x in ...`,
+    `command \\{ case x in ...` and `command ( case x in ...` open no case. The
+    scan still passes over the `{` and the `(` as before, so the commands
+    after them stay exposed to the checks. A `{` or `(` that no blocking word
+    precedes finds nothing blocked, so `{ case x in ...` and `( case x in ...`
+    still open a case. The block ends with the statement and at the body of a
+    function definition, which is a command of its own. And a function
+    definition head -- a name, a parenthesis pair, a body opener -- is read
+    before the wrapper and assignment skip, so a definition named like a
+    wrapper (`env() { ...; }`, `command ( ) ( ... )`) is a definition whose
+    body is checked, not a wrapper that is skipped; a wrapper that no
+    parenthesis pair and body opener follow is skipped as before.
 
     CASE_STACK (task0001 "Case patterns") is a list of per-case-construct
     stage strings, carried by the caller across every statement of one
@@ -12989,6 +13010,19 @@ def _shape_leading(toks, case_stack, tail=False):
 
         # top is "body" or CASE_STACK is empty: ordinary command-position
         # scanning, interleaved with the existing assignment/wrapper skip.
+        #
+        # A function definition head (task0003 FR4, FR5; task0007 FR5) -- a
+        # name, a parenthesis pair, then a body opener -- is read before that
+        # skip, so a definition named like a wrapper (`env() {`, `command ( ) {`)
+        # is a definition and not a wrapper that is skipped. The head is
+        # skipped and the body opener (`{`, or a subshell `(`) is picked up
+        # next round, so a body is shaped and checked as written. The body is
+        # a command of its own, so no block set before the head reaches it.
+        body = _function_head_end(toks, i)
+        if body is not None:
+            case_blocked = False
+            i = body  # `NAME() {`, `NAME ( ) (`, ...
+            continue
         advance = _skip_assignments_and_wrappers(toks[i:])
         if advance:
             consumed = toks[i : i + advance]
@@ -13047,27 +13081,29 @@ def _shape_leading(toks, case_stack, tail=False):
         ):
             # `(` or a fused run `((`: each is a subshell opener, so the
             # text after it is read as a command (fail-closed for `((`
-            # arithmetic: its body is inspected too).
-            case_blocked = False
+            # arithmetic: its body is inspected too). A block set earlier in
+            # this simple command stays: after a wrapper or an assignment the
+            # `(` is a syntax error, so it opens no command position (task0007
+            # FR1 item 3).
             i += 1
             continue
         if t == "{" and not quoted:
-            case_blocked = False
+            # Passed over as ever; after a wrapper or an assignment it is an
+            # ordinary argument, and it lifts no block (task0007 FR1 item 3).
             i += 1
             continue
-        # A function definition (task0003 FR4, FR5): the head is skipped and
-        # the body opener (`{`, or a subshell `(`) is picked up next round,
-        # so a body is shaped and checked as written.
-        body = _function_head_end(toks, i)
-        if body is not None:
-            i = body  # `NAME() {`, `NAME ( ) (`, ...
-            continue
+        # `function NAME` (task0003 FR4, FR5): the head is skipped and the body
+        # opener (`{`, or a subshell `(`) is picked up next round, so a body
+        # is shaped and checked as written. The body is a command of its own,
+        # so no block set before the head reaches it.
         if t == "function" and not quoted and i + 1 < n and _is_function_name(toks[i + 1]):
             pair_end = _paren_pair_end(toks, i + 2)
             if pair_end is not None and _function_body_opens(toks, pair_end):
+                case_blocked = False
                 i = pair_end  # `function NAME() {`, `function NAME ( ) (`
                 continue
             if _function_body_opens(toks, i + 2):
+                case_blocked = False
                 i += 2  # `function NAME {`, `function NAME (`
                 continue
         break
