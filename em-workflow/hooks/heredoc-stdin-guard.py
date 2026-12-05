@@ -188,6 +188,29 @@ def _is_assignment(word):
     )
 
 
+def _arith_end(command, start):
+    """Index just past the `))` closing an arithmetic expansion whose body
+    starts at `start` (right after `$((`), or -1 when it never closes."""
+    depth = 2
+    k = start
+    n = len(command)
+    while k < n:
+        c = command[k]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return k + 1
+            if depth == 1 and not command.startswith(")", k + 1):
+                return -1
+            if depth == 1:
+                depth = 0
+                return k + 2
+        k += 1
+    return -1
+
+
 def _reads_stdin_bare(cmd):
     """True iff `cmd` is a `cat` or `tee` that reads the script's own
     standard input: it receives no pipe, redirects no stdin of its own, and
@@ -290,10 +313,14 @@ def _analyze(command):
         """Open a command substitution found inside double quotes: save the
         outer state and start the inner text as a fresh script."""
         nonlocal cmd, word, in_word, skip_next_word, in_backtick, in_dquote
-        nonlocal in_head, paren_depth
+        nonlocal in_head, paren_depth, pending
         frames.append(
-            (kind, (cmd, word, in_word, skip_next_word, in_backtick, paren_depth))
+            (
+                kind,
+                (cmd, word, in_word, skip_next_word, in_backtick, paren_depth, pending),
+            )
         )
+        pending = []
         cmd = _SimpleCommand(pipe_receiver=False)
         word = []
         in_word = False
@@ -310,10 +337,18 @@ def _analyze(command):
         restore the outer state, and resume inside the outer double quotes
         with a fixed operand text added to the outer word."""
         nonlocal cmd, word, in_word, skip_next_word, in_backtick, in_dquote
-        nonlocal paren_depth
+        nonlocal paren_depth, pending
         end_command(next_is_pipe_receiver=False)
         _, saved = frames.pop()
-        cmd, word, in_word, skip_next_word, in_backtick, paren_depth = saved
+        (
+            cmd,
+            word,
+            in_word,
+            skip_next_word,
+            in_backtick,
+            paren_depth,
+            pending,
+        ) = saved
         in_dquote = True
         word.append(_SUBSTITUTION_OPERAND)
         in_word = True
@@ -348,6 +383,15 @@ def _analyze(command):
                 continue
             if ch == '"':
                 in_dquote = False
+            elif ch == "$" and command.startswith("$((", i) and (
+                _arith_end(command, i + 3) != -1
+            ):
+                # Arithmetic expansion `$((...))`: not a command
+                # substitution; its `<<` / `<` are operators, not redirects.
+                i = _arith_end(command, i + 3)
+                word.append(_SUBSTITUTION_OPERAND)
+                in_word = True
+                continue
             elif ch == "$" and i + 1 < n and command[i + 1] == "(":
                 enter_substitution("$(")
                 i += 2
@@ -380,7 +424,21 @@ def _analyze(command):
 
         if ch == "#" and not in_word:
             newline = command.find("\n", i)
-            i = n if newline == -1 else newline
+            end = n if newline == -1 else newline
+            if frames and frames[-1][0] == "`":
+                # Inside a backquote substitution Bash fixes the closing
+                # backquote first, so the comment stops at the first
+                # unescaped backquote before the end of the line.
+                k = i
+                while k < end:
+                    if command[k] == "\\":
+                        k += 2
+                        continue
+                    if command[k] == "`":
+                        end = k
+                        break
+                    k += 1
+            i = end
             continue
 
         if ch in "<>" and i + 1 < n and command[i + 1] == "(":
