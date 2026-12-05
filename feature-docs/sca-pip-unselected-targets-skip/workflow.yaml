@@ -2,41 +2,66 @@ schema_version: 1
 feature: sca-pip-unselected-targets-skip
 created: '2026-12-05'
 base_branch: main
-goal: |
-  # SCA 軸: pip lockfile を優先すると、同じ変更の他の pip 対象が記録なしで監査から外れる
+goal: '# SCA 軸: pip lockfile を優先すると、同じ変更の他の pip 対象が記録なしで監査から外れる
+
 
   ## 現象 (必須)
 
-  `em-workflow/scripts/scan-dependencies.py` の `manifest_file_for` は、pip について 1 スキャンにつき 1 対象を選び、lockfile を最優先にする。同じ変更に含まれる requirements.txt や、2 つ目以降の poetry.lock / Pipfile.lock は監査されない。そのことは skip_reasons にも summary にも残らず、結果は `skipped: false` の「Scanned pip; 0 finding(s)」になる。
+
+  `em-workflow/scripts/scan-dependencies.py` の `manifest_file_for` は、pip について 1 スキャンにつき
+  1 対象を選び、lockfile を最優先にする。同じ変更に含まれる requirements.txt や、2 つ目以降の poetry.lock / Pipfile.lock
+  は監査されない。そのことは skip_reasons にも summary にも残らず、結果は `skipped: false` の「Scanned pip;
+  0 finding(s)」になる。
+
 
   変更作者は、無害な poetry.lock を 1 つ触るだけで、同じ変更で requirements.txt に足した脆弱なピンを監査から外せる。
 
+
   ## 再現手順 (必須)
 
+
   1. 同じ変更で、poetry.lock を無害に書き換え、requirements.txt に脆弱なピンを足す
+
   2. 両方を `changed_files` として `scan-dependencies.py scan` を実行する
+
   3. poetry.lock だけが監査され、requirements.txt の脆弱なピンは記録なしで外れる
+
 
   ## 期待する挙動 (必須)
 
-  選ばれなかった pip のマニフェスト / lockfile が `changed_files` に残る場合、機械可読で安定した skip reason を skip_reasons に足し、結果が `skipped: true` になる。または、変更された pip 対象をすべて監査する。
+
+  選ばれなかった pip のマニフェスト / lockfile が `changed_files` に残る場合、機械可読で安定した skip reason を skip_reasons
+  に足し、結果が `skipped: true` になる。または、変更された pip 対象をすべて監査する。
+
 
   ## 完了の定義 (必須)
 
+
   - [ ] 再現手順で現象が起きない
+
   - [ ] 再発を検出するテストがある
+
 
   ## 該当箇所 (任意)
 
+
   `em-workflow/scripts/scan-dependencies.py:736`（`manifest_file_for`）
+
 
   ## 実害・発生条件 (任意)
 
-  1 つの変更で pip の対象ファイルを複数触ったとき。sca-python-lockfile-audit の SPEC FR1（1 対象・lockfile 優先）と A8（複数 pip プロジェクトは範囲外）が定める動作で、変更前も選ばれなかったマニフェストは記録なしで外れていた。
+
+  1 つの変更で pip の対象ファイルを複数触ったとき。sca-python-lockfile-audit の SPEC FR1（1 対象・lockfile 優先）と
+  A8（複数 pip プロジェクトは範囲外）が定める動作で、変更前も選ばれなかったマニフェストは記録なしで外れていた。
+
 
   ---
 
-  出典: em-workflow sca-python-lockfile-audit レビュー round 1 の security fallback レビュアーの指摘（severity: medium）。evaluator が SPEC どおりの動作として findings から外し、後続タスク候補とした。
+
+  出典: em-workflow sca-python-lockfile-audit レビュー round 1 の security fallback レビュアーの指摘（severity:
+  medium）。evaluator が SPEC どおりの動作として findings から外し、後続タスク候補とした。
+
+  '
 parent_branch: em-workflow/sca-pip-unselected-targets-skip/integration
 tier: full
 tier_decision:
@@ -85,7 +110,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: afd9e7766daddd7dec952c1351b8c5af04f6e109
 - id: implement
   status: pending
   base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
@@ -99,7 +125,38 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Record unselected pip targets as pip_unselected_targets
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/scan-dependencies.py
+    - tests/test_sca_pip_unselected_targets.py
+    - tests/test_sca_per_project_scan_binding.py
+    - tests/test_sca_pip_lockfile_audit.py
+    - tests/test_sca_run_scan_plan_units.py
+    - tests/test_bytecode_free_loads_scan_dependencies.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    branch: null
 review:
   status: pending
   rounds_completed: 0
@@ -111,7 +168,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-2
@@ -122,7 +180,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-2
@@ -132,7 +191,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-5
     - TS-6
@@ -141,7 +201,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
   FR5:
@@ -149,7 +210,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
   FR6:
@@ -157,7 +219,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-8
@@ -166,7 +229,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-7
   NFR2:
@@ -174,7 +238,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-7
   NFR3:
@@ -182,7 +247,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
   NFR4:
@@ -190,7 +256,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
   NFR5:
@@ -198,7 +265,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests: []
 batch:
   review_rework_count: 0
