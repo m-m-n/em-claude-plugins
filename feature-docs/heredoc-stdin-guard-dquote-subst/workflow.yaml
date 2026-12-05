@@ -145,7 +145,8 @@ workflow:
     TS-17 / TS-20 inspection: the test module diff only adds lines; the hook diff adds no import, process, file or network access, stderr write or permission decision.
   completed_at_commit: cc2a094d6fc4af57c92c715d3f1836d7a11aa1a3
 - id: retrospect
-  status: pending
+  status: completed
+  completed_at_commit: 7b67f172000cc46a8c9895fc59227022f3491ec6
 tasks:
   task0001:
     title: Read command substitutions inside double quotes in heredoc-stdin-guard
