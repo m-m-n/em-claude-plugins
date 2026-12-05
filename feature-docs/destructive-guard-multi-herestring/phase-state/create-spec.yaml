@@ -1,0 +1,27 @@
+schema_version: 1
+feature: destructive-guard-multi-herestring
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 73a76ec76215ab6eac8754425c5d50705ea7aa23
+last_input_digest: sha256:425ae1f4880e2798a8482108207d8b7703247423464a932fb7610d05922fe0e1
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:425ae1f4880e2798a8482108207d8b7703247423464a932fb7610d05922fe0e1
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    resolved_at_generation: 1
+    paths:
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/hooks/tests/destructive-guard-cases.json
+      - em-workflow/hooks/tests/run-destructive-guard.py
+      - .claude/rules/hook-tests.md
+last_error: null
