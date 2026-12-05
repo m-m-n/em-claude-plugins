@@ -93,7 +93,7 @@ workflow:
   artifacts:
   - REQUIREMENTS.md
   - SPEC.md
-  status: completed
+  status: needs_update
   completed_at_commit: 3463bd949aa8eb506f426965217bae6236c5be12
 - id: design
   artifacts:
@@ -107,17 +107,17 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: completed
+  status: pending
   completed_at_commit: 567742c597a878c36111de953fc5d30b9b9c5d46
 - id: implement
-  status: completed
+  status: pending
   completed_at_commit: eee4c4e53a98f50b9039f460cf83d8f2820ec926
   base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
 - id: review
-  status: completed
+  status: pending
   completed_at_commit: 2fd1ab451f49608e6d974e5f4f436bb2fe7dd3d7
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 1
   passed_ids:
