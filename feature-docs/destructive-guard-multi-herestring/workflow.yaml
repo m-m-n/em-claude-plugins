@@ -118,7 +118,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
@@ -137,6 +137,7 @@ tasks:
       - 897d37e1680e6619
       - e996dd5642c92716
       review_round: 1
+    branch: em-workflow/destructive-guard-multi-herestring/task0002
   task0003:
     title: Count base-derived payloads before additional candidates
     plan: tasks/task0003.md
@@ -159,7 +160,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
@@ -168,6 +169,7 @@ tasks:
       - d3e9f4e87ca7ce64
       - c96bd97f6e3d70bd
       review_round: 1
+    branch: em-workflow/destructive-guard-multi-herestring/task0003
 review:
   status: pending
   rounds_completed: 1
