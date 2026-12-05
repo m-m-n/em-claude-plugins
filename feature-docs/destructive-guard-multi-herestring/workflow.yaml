@@ -58,8 +58,8 @@ workflow:
   base_commit: 5b63e818f30a9d85c8324861abf1174b3974d9c2
   completed_at_commit: b560282729d22a2ea09f9eac442d351c0ebfafa6
 - id: review
-  status: in_progress
-  completed_at_commit: 11173fcae7ddc6ca25ed900f62bb6d99c8e2790d
+  status: completed
+  completed_at_commit: b83048f3e199371d88b99c8e0fd0fa2464371f7e
 - id: verify
   status: pending
   result: fail
@@ -225,7 +225,7 @@ tasks:
     branch: em-workflow/destructive-guard-multi-herestring/task0003
 review:
   status: completed
-  rounds_completed: 2
+  rounds_completed: 3
   perspectives:
   - comprehensive
   - security
