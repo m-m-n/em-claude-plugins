@@ -1,7 +1,7 @@
 schema_version: 1
 feature: destructive-guard-multi-herestring
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 3a2373ff75ee8b941dcfa951dc86e5d7ae9db80a
 last_input_digest: sha256:01d287b4da10e141fa7cad26e8399e0db5f720b00220cf2cc83b3011ac7e06d6
