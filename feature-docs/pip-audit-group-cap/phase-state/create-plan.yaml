@@ -1,11 +1,11 @@
 schema_version: 1
 feature: pip-audit-group-cap
 phase: create-plan
-status: completed
-generation: 1
-base_revision: ece7badad284173ca255b237c3b810925e0d383a
-last_input_digest: sha256:122439846d860e5992a72c340193b01d6ebbdfef9ce5268efd1a2acebe60c744
-active_request_id: null
+status: dispatching
+generation: 2
+base_revision: 800f68fb6e7236096b3dcd270d65a58a5eb7d986
+last_input_digest: sha256:a7cd9c4045c5aef4d0329238d9a8f393b4b0b7e5e6ef8c23bd8b290657e9d409
+active_request_id: create-plan-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -30,6 +30,25 @@ worker_runs:
   - feature-docs/pip-audit-group-cap/THREAT-MODEL.md
   - feature-docs/pip-audit-group-cap/VERIFICATION.md
   - feature-docs/pip-audit-group-cap/tasks/task0001.md
+- request_id: create-plan-run-0002
+  status: dispatched
+  input_digest: sha256:a7cd9c4045c5aef4d0329238d9a8f393b4b0b7e5e6ef8c23bd8b290657e9d409
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/pip-audit-group-cap/IMPLEMENTATION.md: sha256:032426937442cf36241ebd273743ae6d47073224de618e528963b082d6a601f8
+    feature-docs/pip-audit-group-cap/REQUIREMENTS.md: sha256:30ca84e9b0ca8acefc3ee1c5c213045ce9ae6498296e9c6521c33206ded5bbe8
+    feature-docs/pip-audit-group-cap/SPEC.md: sha256:e588539155b1d4ee5292b0db3363526a8002ad6d352974f0994de5e4747f854b
+    feature-docs/pip-audit-group-cap/THREAT-MODEL.md: sha256:bcd497dbd7fa33502797dd0d7bc4980cddda613104a5ab1a7ae9b31d0d7e500e
+    feature-docs/pip-audit-group-cap/VERIFICATION.md: sha256:f22ff66c2e0932d9411964d6d36910482587dd99a60e9e73a9a5fd49acb65b00
+    feature-docs/pip-audit-group-cap/tasks/task0001.md: sha256:66f1244df56b952876562a48974a957bb48ac403c278dc9a7cb5d29f2d30a0e4
+    feature-docs/pip-audit-group-cap/workflow.yaml: sha256:a9a929a8f22bf35f4a0977aeb6ce68c97390bf0e81edafe347c12bcb997265e3
 artifacts:
 - path: feature-docs/pip-audit-group-cap/IMPLEMENTATION.md
   sha256: sha256:032426937442cf36241ebd273743ae6d47073224de618e528963b082d6a601f8
