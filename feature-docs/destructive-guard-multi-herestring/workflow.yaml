@@ -61,7 +61,7 @@ workflow:
   status: completed
   completed_at_commit: 11173fcae7ddc6ca25ed900f62bb6d99c8e2790d
 - id: verify
-  status: pending
+  status: in_progress
 - id: retrospect
   status: pending
 tasks:
