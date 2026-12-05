@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 73a76ec76215ab6eac8754425c5d50705ea7aa23
 last_input_digest: sha256:68faac55be53888adab5ac223d7e46de8d46a557681ca1576a2cacf2e8bf26cb
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets: {}
 answers:
   create-spec.requirement-clarification.herestring-selection:
@@ -32,9 +32,13 @@ worker_runs:
   status: completed
   input_digest: sha256:70b290198cc997922a4aa183e706ccf01198b35a78d8fb74d9d38ce4fef7def0
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:68faac55be53888adab5ac223d7e46de8d46a557681ca1576a2cacf2e8bf26cb
-artifacts: []
+  self_write_set: []
+artifacts:
+- path: feature-docs/destructive-guard-multi-herestring/SPEC.md
+  sha256: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
