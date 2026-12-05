@@ -48,8 +48,10 @@ Each layer reads only the output of the layer before it.
   `em-workflow/hooks/destructive-guard.py` together with its sibling module
   `em-workflow/hooks/merge_pr_allow.py`, placed in a temporary directory
   outside the repository, run with the runner and compared with the current
-  hook. A verdict may change only from allow to deny or to the ask with reason
-  id `scan-budget-exceeded`.
+  hook. A verdict may change only for a case listed in the Test Scenarios of
+  SPEC.md or VERIFICATION.md, and only from allow to deny, from allow to the
+  ask with reason id `scan-budget-exceeded`, or from ask to deny; no deny or
+  ask on the base hook becomes allow.
 - Inputs in plans use two notations: `\⏎` is a backslash followed by a
   newline character (a line continuation), and `<CR>` is one carriage-return
   character. In the case table they are written with the JSON escapes for
