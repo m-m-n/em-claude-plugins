@@ -5,7 +5,7 @@ status: dispatching
 generation: 2
 base_revision: 73a76ec76215ab6eac8754425c5d50705ea7aa23
 last_input_digest: sha256:f602f5719eb52a3ec518d0d6c20d602ee8c2ae2c52505b689dcae308955410d5
-active_request_id: create-spec-run-0005
+active_request_id: null
 packets: {}
 answers:
   create-spec.requirement-clarification.herestring-selection:
@@ -79,16 +79,21 @@ worker_runs:
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
   self_write_set: []
 - request_id: create-spec-run-0005
-  status: dispatched
+  status: completed
   input_digest: sha256:f602f5719eb52a3ec518d0d6c20d602ee8c2ae2c52505b689dcae308955410d5
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
     feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
+  self_write_set:
+  - feature-docs/destructive-guard-multi-herestring/SPEC.md
 artifacts:
 - path: feature-docs/destructive-guard-multi-herestring/SPEC.md
   sha256: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
   produced_by: create-spec-run-0003
+- path: feature-docs/destructive-guard-multi-herestring/SPEC.md
+  sha256: sha256:1119d21eb30f3b61e2c3f628132b1d6a3d80fbab961a265421ea261a579642b0
+  produced_by: create-spec-run-0005
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0

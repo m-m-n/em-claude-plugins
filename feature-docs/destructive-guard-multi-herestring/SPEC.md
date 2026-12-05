@@ -93,9 +93,10 @@ No verdict the hook gives today is loosened.
 - [ ] AC-5: `python3 em-workflow/hooks/tests/run-destructive-guard.py` passes
   with zero failures and keeps all pre-existing cases.
 - [ ] AC-6: The base-vs-new verdict comparison in NFR2 has been run. Every
-  changed verdict goes from allow on base to deny (or to the scan-budget
-  ask) on the new hook and is listed in Test Scenarios. No input that is
-  deny or ask on base becomes allow.
+  changed verdict is listed in the Test Scenarios of SPEC.md or
+  VERIFICATION.md and goes either from allow on base to deny (or to the
+  scan-budget ask) on the new hook, or from ask on base to deny on the new
+  hook. No input that is deny or ask on base becomes allow.
 
 ## Implementation Approach
 
@@ -253,6 +254,13 @@ Each scenario is a case in
 - A-8: When the additional candidate resolves to the same token as the first
   candidate (for example, both promote to the same following word), it is
   not queued a second time.
+- A-9: Decision from the answer to `rework.spec-change.ac-6-ask-to-deny`
+  (batch-classification-gate, change-spec) and
+  `create-spec.ac-6-scenario-scope` (batch, codex-consultation, option (b)):
+  AC-6 also accepts a verdict that goes from ask on base to deny on the new
+  hook. A changed verdict counts as listed when it is in the Test Scenarios
+  of SPEC.md or VERIFICATION.md. No input that is deny or ask on base
+  becomes allow.
 
 ## Success Criteria
 
