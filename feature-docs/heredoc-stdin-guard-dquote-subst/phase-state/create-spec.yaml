@@ -1,0 +1,17 @@
+schema_version: 1
+feature: heredoc-stdin-guard-dquote-subst
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: 087fd1697bdbfd22ceabdf2e78f01c29ede43e4e
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
