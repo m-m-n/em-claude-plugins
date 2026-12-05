@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-multi-herestring
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: 1ac423b9f220584ae0d59841a85952b2bf61dda1
 last_input_digest: sha256:18f66b6ae85f21e30fc2a8814f451937f25072173e92537375aae28576b7c35c
-active_request_id: rework-run-0004
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -90,4 +90,4 @@ artifacts:
 patches:
 - patch_id: destructive-guard-multi-herestring-rework-p0001
   request_id: rework-run-0004
-  status: validated
+  status: applied

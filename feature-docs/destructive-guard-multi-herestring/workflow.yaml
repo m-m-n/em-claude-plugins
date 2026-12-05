@@ -2,17 +2,7 @@ schema_version: 1
 feature: destructive-guard-multi-herestring
 created: '2026-12-05'
 base_branch: main
-goal: "# destructive-guard: 1 つのシェル呼び出しに here-string（<<<）が複数あると最初の本文だけ判定し、後続の破壊的本文が素通りする\n\n種別: バグ\n\n\
-  ## 現象\n\ndestructive-guard で、1 つのシェル呼び出しに here-string（`<<<`）が複数あると、最初の `<<<` の本文だけを判定して走査を終える。後続の here-string\
-  \ に書いた破壊的な本文が判定されず、allow になる。bash は最後の標準入力リダイレクトを使うので、後続の本文が実際に実行される。\n\nem-workflow/destructive-guard-herestring-subst-only\
-  \ の review round 2 で検出した（security 観点、評価者が SPEC 範囲外として demoted）。ベース 7ded2cfd 以前からある穴で、置換の有無とは無関係。\n\n\
-  ## 再現手順\n\n1. 次のコマンドを `em-workflow/hooks/destructive-guard.py` に PreToolUse の入力として渡す\n   - `bash <<<\
-  \ 'echo hi' <<< 'rm -rf /var/b'`\n   - `bash <<< $(:) <<< 'rm -rf /var/b'`\n2. どちらも allow が返る\n\n##\
-  \ 期待する挙動\n\n実際に有効になる最後の here-string の本文を検査し、`rm -rf /var/b` を deny する。\n\n## 完了の定義\n\n- [ ] 再現手順で現象が起きない\n\
-  - [ ] 再発を検出するテストがある\n- [ ] 直す前に `em-workflow/hooks/tests/destructive-guard-cases.json` に上の 2 入力の deny\
-  \ ケースを足している（`.claude/rules/hook-tests.md`）\n\n## 該当箇所\n\n`em-workflow/hooks/destructive-guard.py:918`\
-  \ 付近（`extract_shell_payload_anchored()` の here-string 分岐。最初の `<<<` で return する）\n\n## 実害・発生条件\n\nシェル呼び出しに\
-  \ `<<<` を 2 つ以上並べると、最後以外の本文で判定が終わり、最後の本文の破壊的コマンドが素通りする。\n"
+goal: "# destructive-guard: 1 つのシェル呼び出しに here-string（<<<）が複数あると最初の本文だけ判定し、後続の破壊的本文が素通りする\n\n種別: バグ\n\n## 現象\n\ndestructive-guard で、1 つのシェル呼び出しに here-string（`<<<`）が複数あると、最初の `<<<` の本文だけを判定して走査を終える。後続の here-string に書いた破壊的な本文が判定されず、allow になる。bash は最後の標準入力リダイレクトを使うので、後続の本文が実際に実行される。\n\nem-workflow/destructive-guard-herestring-subst-only の review round 2 で検出した（security 観点、評価者が SPEC 範囲外として demoted）。ベース 7ded2cfd 以前からある穴で、置換の有無とは無関係。\n\n## 再現手順\n\n1. 次のコマンドを `em-workflow/hooks/destructive-guard.py` に PreToolUse の入力として渡す\n   - `bash <<< 'echo hi' <<< 'rm -rf /var/b'`\n   - `bash <<< $(:) <<< 'rm -rf /var/b'`\n2. どちらも allow が返る\n\n## 期待する挙動\n\n実際に有効になる最後の here-string の本文を検査し、`rm -rf /var/b` を deny する。\n\n## 完了の定義\n\n- [ ] 再現手順で現象が起きない\n- [ ] 再発を検出するテストがある\n- [ ] 直す前に `em-workflow/hooks/tests/destructive-guard-cases.json` に上の 2 入力の deny ケースを足している（`.claude/rules/hook-tests.md`）\n\n## 該当箇所\n\n`em-workflow/hooks/destructive-guard.py:918` 付近（`extract_shell_payload_anchored()` の here-string 分岐。最初の `<<<` で return する）\n\n## 実害・発生条件\n\nシェル呼び出しに `<<<` を 2 つ以上並べると、最後以外の本文で判定が終わり、最後の本文の破壊的コマンドが素通りする。\n"
 parent_branch: em-workflow/destructive-guard-multi-herestring/integration
 tier: reduced
 tier_decision:
@@ -55,8 +45,7 @@ workflow:
   - DESIGN.md
   - design/
   status: skipped
-  skipped_reason: 'Bug fix in a PreToolUse hook''s static shell analysis; no user interface. Design-system
-    candidates: 0. The reduced tier also drops the design step.'
+  skipped_reason: 'Bug fix in a PreToolUse hook''s static shell analysis; no user interface. Design-system candidates: 0. The reduced tier also drops the design step.'
 - id: create-plan
   artifacts:
   - IMPLEMENTATION.md
@@ -65,11 +54,11 @@ workflow:
   status: completed
   completed_at_commit: 7c557c4cd83f58821bffc7ecd36790e6e64e5905
 - id: implement
-  status: completed
+  status: pending
   base_commit: 5b63e818f30a9d85c8324861abf1174b3974d9c2
   completed_at_commit: 5ece238f3357140eb831f83ea871e36d7e0e76f0
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
 - id: retrospect
@@ -104,6 +93,81 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/destructive-guard-multi-herestring/task0001
+  task0002:
+    title: Recognize descriptor prefixes and here-string operators from the raw command text
+    plan: tasks/task0002.md
+    files:
+    - tests/test_destructive_guard_multi_herestring.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - em-workflow/hooks/destructive-guard.py
+    - tests/test_destructive_guard_args_json.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_lexer_agreement.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 406a2cb1060fc650
+      - fe3035bd041d75f7
+      - 6207c04dea73f645
+      - 9add4d713d4e2aef
+      - d4eb906bfb53d3bf
+      - ef02f1041be1a1c1
+      - 3d1e82974e7868ce
+      - 6f717834eec99311
+      - 135c5e8712ece411
+      - 4dc7285600be0685
+      - c64f628bd7489c7f
+      - 897d37e1680e6619
+      - e996dd5642c92716
+      review_round: 1
+  task0003:
+    title: Count base-derived payloads before additional candidates
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - em-workflow/hooks/destructive-guard.py
+    - tests/test_destructive_guard_args_json.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_lexer_agreement.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 6b25b8e946c8eb07
+      - d3e9f4e87ca7ce64
+      - c96bd97f6e3d70bd
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -130,6 +194,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-2
@@ -139,6 +204,9 @@ requirements:
     - TS-12
     - TS-17
     - TS-18
+    - TS-21
+    - TS-22
+    - TS-26
   FR2:
     title: Only here-strings that feed stdin count for the additional candidate
     status: ok
@@ -146,6 +214,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-4
     - TS-5
@@ -154,20 +223,25 @@ requirements:
     - TS-11
     - TS-13
     - TS-14
+    - TS-23
+    - TS-24
+    - TS-25
+    - TS-27
   FR3:
-    title: Per-here-string handling applies to each candidate; the search continues past a substitution-only
-      first here-string
+    title: Per-here-string handling applies to each candidate; the search continues past a substitution-only first here-string
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-2
     - TS-10
     - TS-15
     - TS-16
     - TS-20
+    - TS-26
   FR4:
     title: Regression cases added before the fix
     status: ok
@@ -185,9 +259,13 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-19
     - TS-20
+    - TS-28
+    - TS-29
+    - TS-30
   NFR1:
     title: Existing deny/ask cases unchanged; run-destructive-guard.py passes in full
     status: ok
@@ -195,6 +273,8 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests:
     - TS-8
   NFR2:
@@ -204,6 +284,8 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests:
     - TS-12
     - TS-13
@@ -212,6 +294,15 @@ requirements:
     - TS-16
     - TS-17
     - TS-18
+    - TS-21
+    - TS-22
+    - TS-23
+    - TS-24
+    - TS-25
+    - TS-26
+    - TS-28
+    - TS-29
+    - TS-30
   NFR3:
     title: Static analysis only; no new runtime dependency
     status: ok
@@ -219,6 +310,8 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests: []
   NFR4:
     title: Plugin version not touched
@@ -227,9 +320,11 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests: []
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}
