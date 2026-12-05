@@ -17,7 +17,7 @@
 |----|----------|-----------------|-----------|
 | TS-1 | `tests/test_sca_pip_lockfile_audit.py`, LockfileScanCase harness: a poetry.lock with a valid pyproject.toml holding one name at 5 versions, and the same name at exactly 4 versions | 5 versions: 0 launches, `skipped` true, `pip_version_groups_exceeded` in `skip_reason`, no prepared file ever created and the temp directory empty (AC-1). 4 versions: 4 launches in group order, no `pip_version_groups_exceeded` (AC-2) | Unit |
 | TS-2 | `tests/test_sca_pip_manifest_prepared_audit.py`, ManifestScanCase harness: a requirements.txt spreading one name at 5 versions over `-r` includes, and the same file plus a line that is not a pin | 0 launches with `pip_version_groups_exceeded` in `skip_reason` (AC-3); `skip_reason` exactly `pip_manifest_entries_unpinnable+pip_version_groups_exceeded` and 0 launches (AC-4) | Unit |
-| TS-3 | `tests/test_sca_pip_lockfile_audit.py`: a lockfile over the cap with its declaration file missing, and one that passes the conversion and declaration checks with the TOML parser unavailable at call time | Only the existing reason appears (`pip_direct_manifest_not_found` / `pip_toml_parser_unavailable`), no launch (AC-5) | Unit |
+| TS-3 | `tests/test_sca_pip_lockfile_audit.py`: a poetry.lock holding one name at 5 versions, run through the real lockfile route in two cases: (a) its declaration file missing; (b) a valid pyproject.toml present and only tomllib made unavailable (the script's `tomllib` set to None, or the script loaded with tomllib unimportable), with no stubbing of `convert_pip_lockfile` or `pip_declaration_found` | (a) `skip_reason` exactly `pip_direct_manifest_not_found`; (b) `skip_reason` exactly `pip_lockfile_unconvertible`. In both, no `pip_version_groups_exceeded` and no launch (AC-5) | Unit |
 | TS-4 | Both pip test modules: the execution-step substitute records the number of files in the temp directory at each launch; an exception and a failure to create the 2nd group's file are injected | The count is always 1 and no file remains after the scan (AC-6); after each injected failure the exception propagates and no file remains, and the 1st group's file is gone before the 2nd creation is attempted (AC-7) | Unit |
 | TS-5 | `tests/test_sca_pip_lockfile_audit.py`: a cap-exceeded lockfile in a subdirectory with distinctive package names and versions and an excluded entry, scanned twice | Names, versions, the path and the group count are absent from `skip_reason` and summary (AC-8); the `pip_lockfile_entries_unpinnable` note is absent (AC-9); the two result JSON documents are byte-identical and nothing raises | Unit |
 | TS-6 | Both pip test modules: the existing assertions that pinned up-front creation are rewritten to pin per-group creation, then the whole suite runs | `python3 -m unittest discover -s tests` passes, with no new failure compared with the implement base commit (AC-10) | Integration |
@@ -34,7 +34,7 @@
 | AC-2 | Exactly 4 versions: 4 launches in group order, no token | TS-1 |
 | AC-3 | requirements.txt with `-r` includes at 5 versions: 0 launches, token | TS-2 |
 | AC-4 | Plus a non-pin line: `pip_manifest_entries_unpinnable+pip_version_groups_exceeded`, 0 launches | TS-2 |
-| AC-5 | Existing check failures report only their own reason, no launch | TS-3 |
+| AC-5 | Over-cap poetry.lock: missing declaration file reports only `pip_direct_manifest_not_found`; valid pyproject.toml with tomllib unavailable reports only `pip_lockfile_unconvertible`; no token and no launch in either | TS-3 |
 | AC-6 | Exactly 1 prepared file at each launch, none after the scan | TS-4 |
 | AC-7 | Exceptions and 2nd-creation failure leave no prepared file | TS-4 |
 | AC-8 | No name, version, path or group count in `skip_reason` / summary | TS-5 |
@@ -53,7 +53,7 @@
 | FR1 | task0001 | TS-1 |
 | FR2 | task0001 | TS-1, TS-5 |
 | FR3 | task0001 | TS-1, TS-2 |
-| FR4 | task0001 | TS-3 |
+| FR4 | task0001, task0002 | TS-3 |
 | FR5 | task0001 | TS-1, TS-4 |
 | FR6 | task0001 | TS-1, TS-6 |
 | FR7 | task0001 | TS-5 |
