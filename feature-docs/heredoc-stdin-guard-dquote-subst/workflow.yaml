@@ -1,0 +1,217 @@
+schema_version: 1
+feature: heredoc-stdin-guard-dquote-subst
+created: '2026-12-05'
+base_branch: main
+goal: |
+  # heredoc-stdin-guard が二重引用符内のコマンド置換の中の入力なしの cat / tee を検出しない
+
+  ## 現象 (必須)
+
+  <code>em-workflow/hooks/heredoc-stdin-guard.py</code> が、二重引用符の中のコマンド置換に入っている、入力なしの <code>cat</code> / <code>tee</code> を検出しない。そのため書き換え（先頭への <code>exec < /dev/null</code> の追加）が起きず、Bash ツールの閉じない標準入力を待ったまま固まる。
+
+  \| コマンド \| フックの出力 \|
+
+  \| --- \| --- \|
+
+  \| <code>echo $(cat)</code> \| 書き換える \|
+
+  \| <code>echo "$(cat)"</code> \| 何も出さない \|
+
+  \| <code>echo "$(cat > /tmp/x)"</code> \| 何も出さない \|
+
+  二重引用符の中の文字はすべて単語の一部として読み飛ばしていて、<code>$(...)</code> やバッククォートの中を解析していないのが原因。
+
+  ## 再現手順 (必須)
+
+  1. <code>{"tool_name":"Bash","tool_input":{"command":"echo \"$(cat)\""}}</code> をフックの標準入力に渡す
+  2. 標準出力が空であることを確認する
+  3. 同じコマンドを、標準入力を開いたままにして実行すると、<code>cat</code> が待ち続ける
+
+  ## 期待する挙動 (必須)
+
+  二重引用符の中のコマンド置換（<code>"$(...)"</code>・\`<code> "</code>...<code>" ）も、引用符の外と同じように中のコマンドを解析する。入力なしの </code>cat<code> / </code>tee\` があれば書き換える。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+  - [ ] <code>tests/test_heredoc_stdin_guard.py</code> の <code>BARE_READER_COMMANDS</code> に、二重引用符の中のコマンド置換のケースを足す
+  - [ ] <code>echo "$(cat /tmp/in.txt)"</code> のように入力があるものは書き換えないケースを <code>NOT_BARE_READER_COMMANDS</code> に足す
+
+  ## 該当箇所 (任意)
+
+  - <code>em-workflow/hooks/heredoc-stdin-guard.py:283</code>（<code>_analyze</code> の <code>if in_dquote:</code> 分岐）
+  - 仕様: <code>feature-docs/heredoc-stdin-guard/SPEC.md</code> の FR2
+
+  ## 実害・発生条件 (任意)
+
+  em-review の多観点レビュー（2026-10-04）で Codex が見つけた指摘。記録は <code>/tmp/em-review/em-claude-plugins-f192f205/reviews-20261004-1849/round1.yaml</code>（stable\_id <code>13c2b84edfda406c</code>）にある。固まるのは、エージェントが二重引用符の中のコマンド置換で、入力なしの <code>cat</code> / <code>tee</code> を書いたときだけ。
+parent_branch: em-workflow/heredoc-stdin-guard-dquote-subst/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.78
+      '2': 0.22
+      '3': 0.0
+  at: '2026-12-05T20:04:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 92ceb54771b990b17dafc64d23a616484c8b5032
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無く、変更はフックスクリプトの静的解析とテストに限られるため（create-spec.design-step を batch-decision-table で解決し、skip を選択）。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+requirements:
+  FR1:
+    title: 二重引用符の中の $(...) の解析
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-14
+    - TS-16
+  FR2:
+    title: 二重引用符の中のバッククォートの解析
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+  FR3:
+    title: 外側のコマンドの引数としての扱い
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-12
+  FR4:
+    title: 置換の中のリダイレクトは先頭のリダイレクトではない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  FR5:
+    title: コマンド置換でないものは今までどおり文字として読む
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-13
+  FR6:
+    title: 読み切れない構造は書き換えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-15
+  FR7:
+    title: 再発を検出するテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-16
+  NFR1:
+    title: 既存の判定を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 既存の制約の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-14
+  NFR3:
+    title: 判定変化の確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
