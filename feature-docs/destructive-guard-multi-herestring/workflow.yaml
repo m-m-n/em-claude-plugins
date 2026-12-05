@@ -61,7 +61,7 @@ workflow:
   status: completed
   completed_at_commit: b83048f3e199371d88b99c8e0fd0fa2464371f7e
 - id: verify
-  status: pending
+  status: in_progress
   result: fail
   round: 1
   passed_ids:
