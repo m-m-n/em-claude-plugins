@@ -1,13 +1,31 @@
 schema_version: 1
 feature: pip-audit-group-cap
 phase: create-plan
-status: dispatching
+status: awaiting_answers
 generation: 2
 base_revision: 800f68fb6e7236096b3dcd270d65a58a5eb7d986
 last_input_digest: sha256:a7cd9c4045c5aef4d0329238d9a8f393b4b0b7e5e6ef8c23bd8b290657e9d409
 active_request_id: create-plan-run-0002
-packets: {}
-answers: {}
+packets:
+  create-plan-run-0002-q0001:
+    status: answered
+    issued_at: '2026-12-06T03:35:41+09:00'
+    questions:
+    - question_id: create-plan.existing-files
+      status: answered
+answers:
+  create-plan.existing-files:
+    packet_id: create-plan-run-0002-q0001
+    answered_at: '2026-12-06T03:35:41+09:00'
+    source: batch-policy
+    answer_mode: single_select
+    selected_option_ids:
+    - merge
+    freeform: null
+    normalized_answer: 'Merge: carry merged task0001 verbatim; add task0002 that rewrites the TS-3 test
+      to run the real conversion with only tomllib unavailable and expect only pip_lockfile_unconvertible;
+      update VERIFICATION.md / THREAT-MODEL.md / IMPLEMENTATION.md only where the changed SPEC requires.'
+    resolution_note: 'batch-policies.yaml create-plan.existing-files: select merge'
 worker_runs:
 - request_id: create-plan-run-0001
   status: completed
@@ -31,7 +49,7 @@ worker_runs:
   - feature-docs/pip-audit-group-cap/VERIFICATION.md
   - feature-docs/pip-audit-group-cap/tasks/task0001.md
 - request_id: create-plan-run-0002
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:a7cd9c4045c5aef4d0329238d9a8f393b4b0b7e5e6ef8c23bd8b290657e9d409
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
