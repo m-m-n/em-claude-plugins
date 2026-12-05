@@ -1,0 +1,163 @@
+feature: destructive-guard-multi-herestring
+collected_at: '2026-12-06T00:22:05+09:00'
+session_ids:
+- 01a246cb-afbf-71c4-b1bd-dab33a1d91b4
+signals:
+  review_critical_high:
+  - stable_id: 9aca36a09ea561e0
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 名前付きFDのヒアストリングを標準入力向けと誤判定し、実際に標準入力へ入る本文が追加候補から外れる
+    resolution: fixed
+  - stable_id: 406a2cb1060fc650
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: シェル名より前に `{fd}` リダイレクトがあると、シェル呼び出しとして認識されず、標準入力の本文が検査されない
+    resolution: unresolved
+  - stable_id: 9add4d713d4e2aef
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: バックスラッシュでエスケープした数字や `{name}` を記述子と扱い、最後の標準入力本文を候補から外す
+    resolution: unresolved
+  - stable_id: 902eaed3e6a92ef1
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: FDの複製（`<&`）で標準入力に戻された本文を検査しない（SPEC A-3 で対象外、既存の挙動）
+    resolution: deferred
+  - stable_id: fe3035bd041d75f7
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: 先頭に名前付きのリダイレクトがあると Bash の入力を検査しない'
+    resolution: unresolved
+  - stable_id: bfde2d726a483dae
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: 位置引数の `-c` が標準入力の検査を打ち切る'
+    resolution: deferred
+  - stable_id: d4eb906bfb53d3bf
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: エスケープされた引数をファイル記述子と誤認する'
+    resolution: unresolved
+  - stable_id: 574690cf947e9b6a
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: ANSI-C 引用の本文を一つのコマンド名として検査する / コマンド置換の出力がスクリプトになる場合に確認なしで許可する
+    resolution: deferred
+  - stable_id: c9a64d4ee174d3a0
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: Zsh が連結する複数の標準入力から中間の本文が漏れる
+    resolution: deferred
+  - stable_id: ef02f1041be1a1c1
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 行継続を含む標準入力のヒアストリングを名前付きFDと誤認する
+    resolution: unresolved
+  - stable_id: 897d37e1680e6619
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 行継続の直後にある引用済みの本文を途中までしか走査しない
+    resolution: unresolved
+  - stable_id: 6207c04dea73f645
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 名前付きFDがコマンド名より先にあるとシェルを見落とす
+    resolution: unresolved
+  - stable_id: 6f717834eec99311
+    category: architecture
+    file: em-workflow/hooks/destructive-guard.py
+    title: 名前付き記述子の判定がトークンの末尾の復帰文字を失う
+    resolution: unresolved
+  - stable_id: 4ce2384cb6603077
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 配列要素形式の記述子 `{name[添字]}` を認識せず、Bash が実行する標準入力の本文を検査から外す
+    resolution: deferred
+  - stable_id: cea275dcb8944e18
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 記述子番号の範囲（2147483647）を超える数字列を記述子と扱い、最後の標準入力の本文を検査から外す
+    resolution: deferred
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: Final read (description_plus_code) put 0.91 on bucket 1 (rule addition
+      with test addition); evaluator selected reduced.
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.09
+        confidence: 0.91
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change
+            spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change
+            to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.91
+          '2': 0.09
+          '3': 0.0
+      observed_at: '2026-12-05T17:02:10+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.09
+        confidence: 0.91
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change
+            spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change
+            to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.91
+          '2': 0.09
+          '3': 0.0
+      observed_at: '2026-12-05T17:04:50+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/hooks/tests/destructive-guard-cases.json
+      changed_lines_approx: 30
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: extend_existing_one_to_one
+      added_test_cases_approx: 2
+      body_change_kind: new_logic
+      change_containment: single_function
+      caller_and_dependency_count: 6
+      changes_external_contract: false
+      changes_behavior: true
+      evidence: PreToolUse JSONでフックに渡した結果、`bash <<< 'echo hi' <<< 'rm -rf /var/b'`
+        は allow、`bash <<< $(:) <<< 'rm -rf /var/b'` も allow。対照の `bash <<< 'rm -rf
+        /var/b'` は deny（rm-recursive）。destructive-guard.py の4504〜4530行では先頭から走査し、最初の
+        `<<<` の処理中に戻る。直接の呼び出し元2件と内部関数への依存4件を確認した。既存の1770ケースには `<<<` を2つ含む入力がない。標準入力に対する最後の
+        `<<<` を同じ関数内で選び、既存形式で再現入力2件の deny を追加する想定で約30行。全件実行は一時ファイルを作成するため省略し、ファイルの変更・作成・削除は行っていない。
+follow_up_drafts: []
+lessons_candidates:
+- Pre-survey estimated ~30 changed lines in a single function; the run needed 3 tasks
+  (2 from review rework) because descriptor-prefix and escaped-token read paths surfaced
+  in review round 1.
+- 'Verify round 1 failed AC-6/SC-3: VERIFICATION.md annotated base verdicts (TS-25/TS-26)
+  as allow while the base hook gave ask/deny; fixed by docs-only re-plan. Base verdicts
+  in VERIFICATION.md should be measured, not assumed.'
+- Review round 2 high findings 4ce2384cb6603077 ({name[subscript]} descriptor) and
+  cea275dcb8944e18 (descriptor number above 2147483647) were deferred at the batch
+  rework cap.

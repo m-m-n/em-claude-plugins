@@ -112,7 +112,8 @@ workflow:
   - TM-3
   failed_items: []
 - id: retrospect
-  status: pending
+  status: completed
+  completed_at_commit: ced4069b99ad26803132ac29f68cd3b5c7fa204f
 tasks:
   task0001:
     title: Judge the last stdin here-string as an additional payload candidate
