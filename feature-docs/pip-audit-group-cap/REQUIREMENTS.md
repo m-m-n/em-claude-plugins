@@ -106,6 +106,7 @@ status: draft
 
 **ビジネスルール**:
 - 既存の検査のいずれかで失敗した場合、その理由だけを報告し、`pip_version_groups_exceeded` は報告しない。
+- tomllib が使えない場合、poetry.lock の変換自体に TOML が要るため変換の検査が先に失敗し、上限を超えた poetry.lock は `pip_lockfile_unconvertible` だけを報告する。
 
 #### FR5: グループごとの一時ファイル
 
@@ -218,7 +219,7 @@ status: draft
 - [ ] AC-2: 1 つの名前をちょうど 4 つの版で持つ poetry.lock で、pip-audit をグループ順に 4 回起動し、`skip_reason` に `pip_version_groups_exceeded` が現れない。
 - [ ] AC-3: 1 つの名前を 5 つの版で持つ requirements.txt（`-r` によるインクルードを使う）で、起動は 0 回、`skip_reason` に `pip_version_groups_exceeded` を含む。
 - [ ] AC-4: 1 つの名前を 5 つの版で持ち、pin でない行も持つ requirements.txt で、`skip_reason` は `pip_manifest_entries_unpinnable+pip_version_groups_exceeded`、起動は 0 回。
-- [ ] AC-5: 上限を超え、宣言ファイルが無い poetry.lock では `pip_direct_manifest_not_found` だけを報告し、`pip_version_groups_exceeded` は報告しない。tomllib が使えない場合は `pip_toml_parser_unavailable` だけを報告する。どちらも起動しない。
+- [ ] AC-5: 上限を超え、宣言ファイルが無い poetry.lock では `pip_direct_manifest_not_found` だけを報告し、`pip_version_groups_exceeded` は報告しない。上限を超え、有効な pyproject.toml があり、tomllib が使えない poetry.lock では `pip_lockfile_unconvertible` だけを報告し、`pip_version_groups_exceeded` は報告しない。どちらも起動しない。
 - [ ] AC-6: グループが 2 つ以上のスキャンで、各起動の時点で一時ディレクトリに準備ファイルがちょうど 1 つ存在し、スキャン後は 1 つも残らない。
 - [ ] AC-7: 起動処理が例外を出した場合、例外は送出され、一時ディレクトリに準備ファイルは残らない。2 つ目のグループのファイル作成に失敗した場合、1 つ目のグループのファイルは消えており、何も残らない。
 - [ ] AC-8: 上限超過の結果で、`skip_reason` と summary に lockfile や manifest 由来のパッケージ名・版・パス・グループ数が含まれない。
@@ -258,6 +259,7 @@ status: draft
 - [x] A5: 上限は lockfile 経路と manifest 経路の両方に適用し、共通の `_audit_prepared_groups` で検査する。manifest 経路の `pip_manifest_entries_unpinnable` の挙動は現状どおりとする。
 - [x] A6: lockfile 経路では、上限の検査は既存の変換・宣言ファイル・TOML パーサーの検査の後に行う。
 - [x] A7: デザインステップは行わない。
+- [x] A8: tomllib が使えない場合、上限を超えた poetry.lock は `pip_lockfile_unconvertible` だけを報告する（既存の変換の検査が先に失敗する）。このために `scan-dependencies.py` のコードは変えない。
 
 ### 14.2 未確認・保留事項
 なし
