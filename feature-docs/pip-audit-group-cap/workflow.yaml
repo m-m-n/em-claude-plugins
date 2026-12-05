@@ -93,7 +93,7 @@ workflow:
   artifacts:
   - REQUIREMENTS.md
   - SPEC.md
-  status: needs_update
+  status: in_progress
   completed_at_commit: 3463bd949aa8eb506f426965217bae6236c5be12
 - id: design
   artifacts:
