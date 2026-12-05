@@ -2130,5 +2130,21 @@
   ["ask", "c5388cc59c9f64e4 TS-13: 代表形が予約語 then の後ろにあっても単体と同じ判定。RP-4", "if true; then A+=1 rm -rf $HOME/x; fi", {"rule": "rm-unresolvable"}],
   ["ask", "c5388cc59c9f64e4 TS-13: 代表形がサブシェルの中にあっても単体と同じ判定。RP-5", "( A+=1 rm -rf $HOME/x )", {"rule": "rm-unresolvable"}],
   ["ask", "c5388cc59c9f64e4 TS-13: 代表形がコマンド置換の中にあっても単体と同じ判定。RP-6", "echo $( A+=1 rm -rf $HOME/x )", {"rule": "rm-unresolvable"}],
-  ["ask", "c5388cc59c9f64e4 TS-13: 代表形が bash -c の本文にあっても単体と同じ判定。RP-7", "bash -c 'A+=1 rm -rf $HOME/x'", {"rule": "rm-unresolvable"}]
+  ["ask", "c5388cc59c9f64e4 TS-13: 代表形が bash -c の本文にあっても単体と同じ判定。RP-7", "bash -c 'A+=1 rm -rf $HOME/x'", {"rule": "rm-unresolvable"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 tar の展開先 -C が自己設定: 完結した 1 行目の次行に引用の閉じていない行があっても 1 行目だけと同じ判定(代表形)", "tar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 tar の作成モードでアーカイブの出力先 -f が自己設定: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "tar -cf ~/.claude/settings.json --files-from /dev/null\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 tar の --remove-files で自己設定のファイルが消える: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "tar --remove-files -cf /tmp/b.tar ~/.claude/settings.json\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 unzip の -d が自己設定: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "unzip -o /tmp/a.zip -d ~/.claude/hooks\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 curl の -o が自己設定: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "curl -o ~/.claude/settings.json https://example.com/x\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 wget の -O が自己設定: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "wget -O ~/.claude/settings.json https://example.com/x\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 rsync の宛先が自己設定: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "rsync -a /tmp/x/ ~/.claude/hooks/\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-1 git clone の宛先が自己設定: 次行に引用の閉じていない行があっても 1 行目だけと同じ判定", "git clone https://example.com/r.git ~/.claude/hooks/r\necho \"oops", {"rule": "self-modification"}],
+  ["allow", "ca058028cb6f1541 TS-14: RP-1 対照: tar の展開先が自己設定の外なら、次行に引用の閉じていない行があっても allow", "tar -xf /tmp/a.tar -C /tmp/out\necho \"oops"],
+  ["ask", "ca058028cb6f1541 TS-14: RP-2a 後続の文(;): 代表形の次行に引用の閉じていない行", "true; tar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-2b 後続の文(&&): 代表形の次行に引用の閉じていない行", "true && tar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-3 次の行: 代表形の次行に引用の閉じていない行", "true\ntar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-4 if/then の本体: 代表形の次行に引用の閉じていない行", "if true; then tar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops; fi", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-5 サブシェル内: 代表形の次行に引用の閉じていない行", "( tar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops )", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: RP-7 bash -c のペイロード: 代表形の次行に引用の閉じていない行", "bash -c 'tar -xf /tmp/a.tar -C ~/.claude/hooks\necho \"oops'", {"rule": "self-modification"}],
+  ["ask", "ca058028cb6f1541 TS-14: 変種 別の完結した行の後の tar 行と、その 2 行下の引用の閉じていない行", "true\ntar -xf /tmp/a.tar -C ~/.claude/hooks\ntrue\necho \"oops", {"rule": "self-modification"}]
 ]
