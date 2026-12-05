@@ -1,11 +1,11 @@
 schema_version: 1
 feature: sca-pip-unselected-targets-skip
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: ee0660dee52890918dc4ca86907b1c7eb7943faf
 last_input_digest: sha256:3cfb62842f75d4709d3519c191b84ad7d2a924640869d79b9ddcb90f5accbda3
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -48,7 +48,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: sca-pip-unselected-targets-skip-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:3cfb62842f75d4709d3519c191b84ad7d2a924640869d79b9ddcb90f5accbda3
   base_workflow_blob: 0b4ded051ea4b6b7dff81432fd6d327096533f0f
 progress_fingerprint: null
