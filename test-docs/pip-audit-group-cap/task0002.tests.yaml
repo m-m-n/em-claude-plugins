@@ -1,0 +1,28 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18606 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record was written: python3 -m unittest discover -s tests -> see the result noted in the Step 7 report
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_an_unavailable_toml_parser_makes_an_over_cap_poetry_lock_report_the_unconvertible_reason_alone
+    red_confirmed: false
+    red_reason: "The behavior pre-existed: the merged script already reports pip_lockfile_unconvertible alone, because without the TOML parser the real conversion fails before the declaration check and the cap check, so the new test passed on its first run, before any change (the plan names this as expected for a test-only task). It was run alone before the old test was removed and passed on the exact-reason assertion (skip_reason equal to pip_lockfile_unconvertible, so pip_version_groups_exceeded is absent), the not-launched assertion and the scan helper's empty-temporary-directory assertion. No red state occurred for this change."
+  AC-2:
+    tests: []
+    red_confirmed: false
+    red_reason: "No executable check can fail for this criterion: it is a property of the new test's body (no function of the script is substituted or given a fixed return value; the only difference from the normal scan setup is a fresh copy of the script loaded while the TOML parser module cannot be imported), checked by reading the test. Searched tests/ by the path tests/test_sca_pip_lockfile_audit.py and by the name test_sca_pip_lockfile_audit: the only other module naming it is tests/test_bytecode_free_loads_scan_dependencies.py, which pins the script loader and path constant (AC-5), not the body of any test."
+  AC-3:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestVersionGroupCapPrecedence.test_an_over_cap_lockfile_that_passes_every_check_reports_the_cap_alone
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing test_an_over_cap_lockfile_that_passes_every_check_reports_the_cap_alone detects that the fixture built by foo_project(5) -- the fixture helper the new test also calls with 5 -- reports pip_version_groups_exceeded exactly when the TOML parser is available; no red state occurred for this change."
+  AC-4:
+    tests: []
+    red_confirmed: false
+    red_reason: "No executable check can fail for this criterion: it states that the previous TS-3 (b) test no longer exists and that no test expects pip_toml_parser_unavailable for an over-cap poetry.lock, which was checked by searching the module (no occurrence of pip_toml_parser_unavailable remains in tests/test_sca_pip_lockfile_audit.py). The TS-3 (a) test, test_a_missing_declaration_file_is_reported_alone_for_an_over_cap_lockfile, is unchanged and passes. The removed test's ID was replaced in the task0001 record, which the record-resolution check reads (tests.test_tests_yaml_id_resolution)."
+  AC-5:
+    tests:
+      - tests.test_bytecode_free_loads_scan_dependencies.TestScanDependenciesLoadersWriteNoBytecode.test_o4_ac4_every_loader_and_path_constant_exists_on_its_loaded_target
+      - tests.test_sca_pip_lockfile_audit.TestDependenciesAndModuleLoading.test_the_new_and_changed_test_modules_import_only_the_standard_library
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing test_o4_ac4_every_loader_and_path_constant_exists_on_its_loaded_target detects a renamed or removed script loader or script path constant in tests/test_sca_pip_lockfile_audit.py, and the existing test_the_new_and_changed_test_modules_import_only_the_standard_library detects a non-standard-library import in it; no red state occurred for this change. That scan-dependencies.py is unchanged is shown by git diff against the parent branch, which names no file under em-workflow/."
