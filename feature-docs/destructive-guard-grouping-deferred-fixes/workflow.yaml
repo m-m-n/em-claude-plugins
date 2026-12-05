@@ -308,7 +308,7 @@ tasks:
     notes: null
 review:
   status: pending
-  rounds_completed: 0
+  rounds_completed: 1
   plan:
     floor:
     - comprehensive
@@ -317,8 +317,13 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  residual_critical_high: 0
-  needs_rework: false
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 10
+  needs_rework: true
 requirements:
   FR1:
     title: 引数位置・エスケープ・引用された語で case 構文を開かない（1dae9f6060349c0c / 0dd489bfdec64271）

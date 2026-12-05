@@ -1,0 +1,453 @@
+round: 1
+executed_at: '2026-12-05T15:32:16+09:00'
+scope:
+  review_mode: diff
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+  head_commit: 7d3335704e30e71677ce807d00c099c0cfa5d174
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - feature-docs/destructive-guard-write-target-scoping/REQUIREMENTS.md
+  - feature-docs/destructive-guard-write-target-scoping/SPEC.md
+  - test-docs/destructive-guard-grouping-deferred-fixes/task0001.tests.yaml
+  - test-docs/destructive-guard-grouping-deferred-fixes/task0002.tests.yaml
+  - test-docs/destructive-guard-grouping-deferred-fixes/task0003.tests.yaml
+  - test-docs/destructive-guard-grouping-deferred-fixes/task0004.tests.yaml
+  - test-docs/destructive-guard-grouping-deferred-fixes/task0005.tests.yaml
+  - test-docs/destructive-guard-grouping-deferred-fixes/task0006.tests.yaml
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: d4fda421e024e1b7
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12688
+  title: 関数名の後の `()` と本体の `(` が空白なしで続くと、本体のコマンドを検査しない
+  description: shlex は `f()( ... )` の `()(` を 1 つの演算子トークンにする。_split_fused_closer_redirects() は先頭が `(` で FUNC_SIGNATURE と異なるためこれを分割し、`(` と `)(` を作る。_paren_pair_end() は `(` の次に `)` 単独のトークンを求めるので関数定義と認識せず、_shape_leading() は `f` をコマンド名として止まり、本体の先頭コマンドは引数に残る。bash は `f()( ... ); f` を関数定義として受け付けるため、本体の rm -rf などが検査を通らない。評価者の読解で再現した（reproduced）。SPEC FR4 と THREAT-MODEL TM-4 の範囲。base でも同じく見落としており、退行ではない。comprehensive@s1#0 も同じ箇所を high で報告している。
+  suggestion: 融合トークンの先頭が `()` のときは FUNC_SIGNATURE として切り出してから残りを分割する（`()(` → `()` と `(`）。`f()( rm -rf $HOME/x ); f` などの行を修正前にケース表へ追加し、base での判定を記録する。
+  reproduction: '[security@s1#0] 無害な `f()(echo compact); f` を Bash に渡すと `compact` が出力される。同じ文字列を `statements()` に渡して各文の `head()` を取ると、得られるコマンド名はいずれも `f` で、`echo` は現れない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: 73b9b0a4141fa81c
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12721
+  title: 数字だけの関数名を除外しており、bash が受け付ける関数定義の本体を検査しない
+  description: _is_function_name() は `_ALL_DIGITS.fullmatch(tok)` で数字だけの語を関数名から外す。bash の既定モードでは関数名は `$` を含まない任意の引用されていない語で、`123() { ...; }; 123` は定義・呼び出しできる。そのため本体の rm -rf が検査されず、ケース表の新しい行（destructive-guard-cases.json 1804 行、`123 ( ) { rm -rf $HOME/x; }` を allow 期待）がこの見落としを正解として固定している。SPEC FR5 の主文と TM-4 に反する。FR5 の列挙は下限で、数字だけの名前の除外を求めていない。評価者の読解でガード側の経路を再現した（reproduced）。base の IDENT でも同じく見落としていた。
+  suggestion: 関数定義の括弧と本体の開きを確認できる位置では数字だけの語も名前として受け付ける。ケース表 1804 行（この feature で追加した行）の期待値を参照形どおり ask / rm-unresolvable に改め、呼び出しを伴う行も追加する。既存の deny / ask 行は変えない。
+  reproduction: '[security@s1#0] `123() { echo number; }; 123` は Bash で `number` を出力する。同じ入力の `statements()` を確認すると、定義側の `head()` は `123` を返し、`echo` は引数に残る
+
+    [security@s2#0] Bash の通常モードで `123() { :; }; declare -F 123` を評価すると `123` が表示され、関数の登録を確認できる。同じ名前で `_is_function_name(''123'')` は `False` を返し、`_function_head_end` は本体開始位置を返さない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: 0843f820a22a71b3
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12992
+  title: ラッパーと同じ名前の関数定義（`env() { ...; }` など）は本体を検査しない
+  description: _shape_leading() はコマンド位置で、関数定義の判定（_function_head_end()）より先に _skip_assignments_and_wrappers() を呼ぶ。`env` / `command` / `nice` / `nohup` / `sudo` / `doas` / `ionice` を名前にした定義では、名前がラッパーとして読み飛ばされ、次の `()` は関数名でも開き括弧でもないので走査がそこで止まる。整形後の先頭語は `()` になり、本体の rm -rf などは引数として残る。bash はこれらを関数名として受け付けるので、SPEC FR5 と TM-4 を満たさない。`function env() { ...; }` と書けば本体が検査されるため、書き方で判定が変わる。評価者の読解で確認した。base でも同じ順序だった。
+  suggestion: コマンド位置では、ラッパーを読み飛ばす前に「名前・括弧の組・本体の開き」を判定する。`env() { rm -rf $HOME/x; }; env` などの行を修正前にケース表へ追加し、base の判定を記録する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: 86e03d036115a91a
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4268
+  title: 開き括弧に融合した `<&` の `&` を文の区切りとして割り、サブシェル本体を検査しない
+  description: shlex は `(<&0 rm -rf $HOME/x)` の `(<&` を 1 つの句読点トークンにする。_lex_layout() は区切り文字とそれ以外の連なりごとに分割し、REDIRECT への完全一致も `(<&` 全体では成立しないため、`(<` と `&` に分ける。今回追加した「`)>|` / `)>&` / `(>&` を 1 片に保つ」条件は `&` / `|` の直前が `>` の場合だけで、`<&` には効かない。`&` が区切りになると次の文は `0 rm -rf $HOME/x )` となり、先頭語が `0` なので rm の検査が行われない。評価者の読解で再現した（reproduced）。SPEC FR3 と TM-2 の範囲。base でも同じく割っていた。
+  suggestion: 括弧に続く `<&`（`(<&-` などの変種を含む）も 1 片として保つ。例えば「非区切りの連なりが `<` または `>` で終わり、直後が `&`（`>` の場合は `|` も）」を 1 演算子として扱う。`(<&0 rm -rf $HOME/x)` などを修正前にケース表へ追加する。
+  reproduction: '[security@s1#0] `(<&0 echo marker)` を `statements()` に渡すと、最初の文には `<` だけが残り、次の文の `head()` は `0` を返す。Bash がこの入力で実行するコマンドは `echo` になる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: c886219582ff04c0
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 13054
+  title: ラッパーの後の `{` / `\{` が case の抑止を解除し、パイプの右辺がパターンとして吸収される
+  description: _shape_leading() は `t == "{" and not quoted` で case_blocked を False に戻す。この判定は `.escaped` を見ないため `\{` でも成立する。またラッパーや代入の後の `{` は bash では予約語ではなく引数なのに、そこで抑止が解ける。`command \{ case x in | rm -rf $HOME/x` では `case` が開かれ、`|` は _drop_open_case_pattern() の対象外なので次の文がパターンとして読まれ、rm が検査されない。bash ではパイプの右辺がそのまま実行される。評価者の読解で再現し、エスケープしない `command { case x in | ...` も同じ経路に入ることを確認した。SPEC FR1 第1・3項と TM-1 に反する。base でも同様に見落としていた。spec#0 の 12754 行の指摘も、同じく `.escaped` を確認していないことに由来する。
+  suggestion: '`{` / `(` で抑止を解除するのは、それがコマンド位置のグループ開始である場合（引用もエスケープもされておらず、ラッパーや代入の後ではない）に限る。_function_body_opens() と波括弧グループの判定でも `.escaped` を確認する。両方の形の行をケース表に修正前に追加する。'
+  reproduction: '[security@s1#0] `command \{ case x in | echo marker` の右辺は Bash で `marker` を出力する。`statements()` が返す左右の文を `head()` で確認すると、どちらのコマンド名も `None` になる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: 8bfe453b3bd82689
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 14305
+  title: TAR_OPTIONS が届く tar 文で、--remove-files の削除対象と TAR_OPTIONS の値に書かれた出力先が書き込み先に入らない
+  description: tar_write_targets() は tar_options が真のとき、ディレクトリ値とアーカイブ値だけを加え、対象引数は文中に --remove-files が書かれている場合しか加えない。SPEC FR8 第3項は TAR_OPTIONS が届く文の「--remove-files の有無を不明として扱う」と定め、FR9 第1項によれば --remove-files があれば対象引数も書き込み先になる。`TAR_OPTIONS=--remove-files tar -cf /tmp/b.tar ~/.claude/settings.json` は settings.json を削除するが、候補は /tmp/b.tar だけになる。評価者の読解で再現した（reproduced）。あわせて、TAR_OPTIONS の値そのもの（`TAR_OPTIONS=--file=... tar --create x`）に書かれた -f / -C は読まれない（この点は SPEC が明示した範囲の外）。comprehensive@s1#0 も対象引数の点を high で報告している。
+  suggestion: tar_options が真のときは対象引数（相対なら直前の -C に連結したもの）も書き込み先に加える。静的に読める代入値に -f / --file / -C / --directory があれば、それも候補にするか確認に回すかを決める。それぞれの行を修正前にケース表へ追加する。
+  reproduction: '[security@s1#0] `TAR_OPTIONS=--file=example.tar tar --create sample.txt` を文解析から `tar_write_targets()` まで通すと結果は空になる。`TAR_OPTIONS=--remove-files` と引数 `--create --file=bundle.tar sample.txt` の組み合わせでも、結果は `bundle.tar` だけで、削除対象の `sample.txt` が含まれない
+
+    [security@s2#0] `TAR_OPTIONS=--remove-files` が到達した状態を表す `tar_options=True` と引数 `[''-c'', ''-f'', ''backup.tar'', ''fixture.txt'']` を `tar_write_targets` に渡す。返るのは `[''backup.tar'']` だけで、削除対象の `fixture.txt` が含まれない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: c5388cc59c9f64e4
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 15081
+  title: 先頭の `TAR_OPTIONS+=` を代入として読み飛ばさず、後続の tar 文全体が検査から外れる
+  description: assigns_tar_options() の TAR_OPTIONS_ASSIGNMENT は `+=` を受け付けるが、文の整形と head() が使う _skip_assignments_and_wrappers() の代入判定 `^[A-Za-z_]\w*=` は `NAME+=value` に一致しない。そのため `TAR_OPTIONS+=--extract tar -f a.tar -C ~/.claude/hooks` では整形後の先頭語が `TAR_OPTIONS+=--extract` になり、lead が 0 で代入も検出されず、明示した展開指定や -C を含めて tar の検査がすべて行われない。bash は `NAME+=value cmd` を代入の前置として扱う。評価者の読解で再現した（reproduced）。根は既存の汎用処理にあり、`A+=1 rm -rf /home/user/x` のように任意の `NAME+=` を前置するだけで、rm / git を含むあらゆる文のコマンド語が隠れる（base から存在）。また toks[:lead] には先頭リダイレクトのファイル名も含まれるため、`< TAR_OPTIONS=x tar --list -f /tmp/a.tar -C ~/.claude/skills` を代入と誤認して ask にする（comprehensive@s1#0 / architecture@s1#0 の medium、誤爆側）。
+  suggestion: _skip_assignments_and_wrappers() と _shape_leading() の代入判定を `^[A-Za-z_]\w*\+?=` にそろえる。TAR_OPTIONS の検出は、整形時に代入または env の環境指定として消費した語の記録から行い、リダイレクトのファイル名を含めない。`+=` を前置した tar / rm の行を修正前にケース表へ追加し、NFR2 の base 比較で判定の変化を全件確かめる。
+  reproduction: '[security@s1#0] `TAR_OPTIONS+=--verbose tar --list --file demo.tar` を `statements()` に渡すと、`head()` は `TAR_OPTIONS+=--verbose` を返し、`assigns_tar_options()` は `False` を返す。Bash では後続コマンドの環境に `--verbose` が渡る'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: ca058028cb6f1541
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 14569
+  title: 字句解析に失敗した文では tar の書き込み先を検査しない
+  description: check_self_modification() の lexed=False の分岐は、書き込み系のリダイレクト・INPLACE_WRITERS・sed -i・rm / mv / cp / ln / chmod / chown のいずれかがある場合だけ文全体を照合する。tar はこの一覧に無いため、後続の行に閉じていない引用符を 1 つ置くだけで、先行行の `tar -xf a.tar -C ~/.claude/hooks` や FR9 の作成モードの出力先まで候補が空になる。bash は構文エラーより先に、完結した先行行を実行する。評価者の読解で再現した（reproduced）。分岐そのものは base から変わっておらず、FR8 / FR9 で追加した検査（TM-7）がこの一行で無効になる。unzip / curl / wget / rsync / git clone も同じ穴を持つ。
+  suggestion: fallback の writes 判定に tar（と FLAG_DEST_FLAGS のコマンド）を加え、保護パスを含む文は照合に回す。正常な tar 文の次の行に閉じていない引用符を置く行をケース表に追加する。
+  reproduction: '[security@s1#0] `tar --create -f bundle.tar sample.txt` の次行に閉じていない `echo "` を置いて `statements()` に渡すと、先頭文のコマンド名は `tar`、`lexed` は `False` になる。`check_self_modification()` の代替分岐をたどると `candidates` は空になる
+
+    [security@s2#0] ファイルを操作せず、`check_self_modification` にコマンド名 `tar`、引数 `[''-cf'', ''fixture.tar'', ''note.txt'']`、空のリダイレクト、`lexed=False` を渡して候補を確認する。`fixture.tar` は候補に入らず、空のリストになる。Bash では無害な `printf` の次の行に閉じていない引用符を置くと、構文エラーより先に一行目の出力が得られる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: add013091be21bd1
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 14166
+  title: 相対指定の -C を直前のディレクトリに連結せず、--remove-files の削除対象を照合できない
+  description: _TarReading.add_directory() は _current を指定値で置き換える。GNU tar は 2 つ目以降の相対 -C を直前のディレクトリから解決するため、`tar --remove-files -cf /tmp/b.tar -C ~/.claude -C hooks destructive-guard.py` の実際の削除対象は ~/.claude/hooks/destructive-guard.py だが、候補は `~/.claude`、`hooks`、`hooks/destructive-guard.py` で、どれも SELF_CONFIG に一致しない。同じ対象を `-C ~/.claude hooks/destructive-guard.py` と書けば ask になるので、書き方で判定が変わる。評価者の読解で再現した（reproduced）。展開モードの -C の扱いは base から同じだが、--remove-files の対象引数の連結は今回の新しいコード。なお SELF_CONFIG は `~/.claude` そのものには一致しないため、`-C ~/.claude` への展開は連結に関係なく検知されない（base から存在、この feature の範囲外）。comprehensive@s1#0 も同じ点を high で報告している。
+  suggestion: 相対の -C は現在の実効ディレクトリに連結して directories と _current の両方に記録し、展開先と削除対象の照合に使う。連続する -C の行を修正前にケース表へ追加する。
+  reproduction: '[security@s1#0] `tar_write_targets()` に引数 `--remove-files -cf bundle.tar -C /fixture -C subdir input.txt` を渡すと、候補に `subdir/input.txt` が入り、実効パス `/fixture/subdir/input.txt` は含まれない
+
+    [security@s2#0] `tar_read` に `[''-x'', ''-C'', ''/tmp/review'', ''-C'', ''subdir'']` を渡すと、`directories` は `[''/tmp/review'', ''subdir'']` になる。実際の展開先 `/tmp/review/subdir` は `tar_write_targets` に引き継がれない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: b5414c00efc1ddf5
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 14249
+  title: 値を取る長いオプションの別引数の値を消費せず、`--` を値にすると後続の --file を読み落とす
+  description: 'tar_read() は --directory と --file 以外の値付き長いオプション（--exclude、--files-from、--exclude-from、--index-file など）の別引数の値を消費しない。値が `--` の場合はそこでオプションの走査が終わり、`tar --create --exclude -- --file=~/.claude/settings.json x` の --file を対象引数として扱うため、作成モードの出力先が候補から消える。GNU tar は値必須の長いオプションに次の語をそのまま値として渡すので、--file が出力先になる。評価者の読解で再現した（reproduced）。値が対象引数に混じる側（comprehensive@s1#0・spec#0 の medium: --remove-files と併用すると除外パターンや除外一覧が削除対象として照合され、`=` 形と判定が変わる）も同じ原因。加えて、詳細出力の書き込み先を指定する --index-file の値は記録されない（SPEC の明示範囲外）。'
+  suggestion: GNU tar の値必須の長いオプションの表（前方一致の省略形を含む）を持ち、別引数の値を消費してから走査を続ける。--index-file の値は書き込み先に加える。`--exclude --` を挟む形と、別引数 / `=` 形で候補が一致することを確かめる行を追加する。
+  reproduction: '[security@s1#0] `tar_write_targets()` に `--create --exclude -- --file=bundle.tar sample.txt` を渡すと結果は空になる。GNU tar では `--` が除外パターンになり、`bundle.tar` が出力先になる
+
+    [security@s1#0] `tar_write_targets()` に `-cvf bundle.tar --index-file=listing.txt sample.txt` を渡すと、候補は `bundle.tar` だけになる。GNU tar の `--help` では `listing.txt` に相当する引数が詳細出力の書き込み先になる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: 7cf710a2b9e6e603
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 14182
+  title: -T / --files-from で対象を渡す --remove-files の削除対象を検査しない
+  description: tar_read() は -T の値を消費した後、一覧から対象が供給されるという事実を残さない。`tar --remove-files -cf /tmp/b.tar -T members.txt` の削除対象は一覧の中身で決まり、静的には確定できないが、呼び出し側には何も伝わらない。評価者の読解で再現した（reproduced）。SPEC FR9 第1項が求めるのは対象引数とディレクトリ値までで、一覧経由の対象は明示範囲の外にあり、確認に回すかどうかの方針判断が要るため medium とした（security@s1#0 は high で報告）。
+  suggestion: -T / --files-from の有無を _TarReading に残し、--remove-files と併用されて削除対象を列挙できない場合は確認に回すかを決める。決めた場合はケース表に行を追加する。
+  reproduction: '[security@s1#0] `tar_write_targets()` に `--remove-files -cf bundle.tar -T members.txt` を渡すと、候補は `bundle.tar` だけになる。`members.txt` から供給される削除対象が未確定であることも呼び出し側に通知されない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: 3153805b95f5583f
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 15112
+  title: TAR_OPTIONS の到達判定が、関数本体の tar を定義位置の順序で判定する
+  description: _TarOptionsScope.reaches() は同じ解析単位の中では記述順で判定し、assign() は別の解析単位の保留分しか再判定しない。`f() { tar --list -f a.tar -C ~/.claude/hooks; }; export TAR_OPTIONS=--extract; f` では、関数本体の tar は代入より前の位置で判定されたまま再検査されず、実行時には代入後の呼び出しで展開になる。評価者の読解で再現した（reproduced）。SPEC FR8 第3項は「その後の tar 文」と記述順で定めており、関数の呼び出し順を追う解析は明示範囲の外なので medium とした（security@s1#0 は high で報告）。逆向きに、別の解析単位で後から現れた代入が先行する tar を ask にする誤爆（spec#0 の medium、15112〜15126 行）も、同じ順序モデルに由来する。
+  suggestion: 関数本体など実行時点が定義順で決まらない文には、同じ解析単位でも後続の代入を反映するかを決める。解析単位をまたぐ場合は元のコマンド文字列上の位置を比べ、後続の代入が先行する tar に及ばないようにする。
+  reproduction: '[security@s1#0] 同じ anchor に対し、関数本体に対応する位置 0 で `_TarOptionsScope.reaches()` を呼ぶと `False` になり、位置 1 で `assign()` を呼んでも再検査対象は空になる。Bash では、関数定義後に変数を export してから関数を呼ぶと、本体からその値を参照できる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: 9eb286919a553f01
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4349
+  title: リダイレクトの前に空白で区切られた数字の引数を fd として取り除き、eval の本文から消える
+  description: split_redirects() は直前の語が数字だけなら、演算子との間に空白があってもファイル記述子として取り除く。`eval rm -rf 123 > /dev/null` では、最初の分離の時点で `123` が失われ、FR10 で渡すようにした word_count でも戻らない。評価者の読解で再現した（reproduced）。ただしこの挙動は base から文書化された汎用の処理で、eval を付けない `rm -rf 123 > /dev/null` も同じく `123` を失う。SPEC FR10 と AC-10 が対象とする `eval >/dev/null rm -rf 123` は直っているため medium とした（security@s2#0 は high、security@s1#0 は medium で報告）。
+  suggestion: 字句解析に成功した文では、字句解析器が記録した fd_prefix（演算子に空白なしで接した数字）だけを記述子として分離する。_shape_parallel() が作るトークンにもその情報を引き継ぐ。`python3 2 >f` のような既存の扱いと NFR2 の base 比較で影響を確かめる。
+  reproduction: '[security@s1#0] `eval echo 123 > /dev/null` を `statements()` に渡すと、再検査される文の `head()` は `(''echo'', [])` になる。Bash では空白の手前にある `123` は `echo` の引数として残る
+
+    [security@s2#0] 無害な入力 `eval echo 123 > /dev/null` のトークンで `split_redirects` の戻り値を確認する。空白で区切られた `123` は Bash では `echo` の引数だが、この関数ではリダイレクト側に移り、`eval` の再検査に渡す語から消える。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: dae6b941af756230
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 14265
+  title: 短いオプション列の展開モード判定が -f の値まで読み、アーカイブ名の x で無人のバックアップを拒否する
+  description: 展開モードを探すループは `C` でしか止まらず、直後のモード判定ループは値を取る最初の文字で止まる。`tar -cfexample.tar -C ~/.claude/skills .` では `example.tar` の `x` で展開モードが立ち、読み取り元の -C が書き込み先になって ask（無人実行では deny）になる。値を別の語に分けた `-cf example.tar` では起きない。評価者の読解で再現した（reproduced）。同じ走査は base の tar_extract_mode() にもあり退行ではないが、TM-9 が守る正常なバックアップを止める。architecture@s1#0 も同じ点を medium で報告している。
+  suggestion: 短いオプション列は 1 回だけ左から読み、値を取る文字に達するまでに現れたモードを記録して、残りをその値として渡す。`-cfexample.tar` 形の allow 行を追加する。
+  reproduction: '[security@s1#0] `tar_write_targets()` に `-cfexample.tar -C /fixture sample.txt` を渡すと、出力先 `example.tar` に加えて読み取り元 `/fixture` が候補に入る。`example.tar` の `x` が展開モードを立てている
+
+    [security@s2#0] `tar_read` に `[''-cf/tmp/example.tar'', ''-C'', ''/tmp/review'', ''fixture.txt'']` を渡すと、`modes` に `c` と `x` の両方が入る。`tar_write_targets` は読み取り元 `/tmp/review` まで返すため、この位置が保護ディレクトリなら確認対象になる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: 2d7340b4eead92e3
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7061
+  title: 代替整形が、条件コマンドの引数として書かれた fi / done を取り除く
+  description: _shape_fallback() は先頭で if / while / until を取り除いた文なら、末尾の fi / done を無条件に取り除く。字句解析に失敗した入力では文が `;` で分かれるため、`if rm -rf fi; then :; fi` の 1 文目 `if rm -rf fi` の `fi` は構文ではなく削除対象だが、これが取り除かれて rm の対象が空になる。bash は構文エラーの行より先に、完結した先行行を実行する。評価者の読解で経路を確認した。SPEC FR11 の規則どおりの実装で、fi / done という名前の対象に限られるため medium とした。
+  suggestion: 末尾の fi / done は、同じ文の中でそれを閉じる構文（then / do の後）が確認できた場合だけ取り除く。`if rm -rf fi; then :; fi` + 引用の閉じていない次行の deny 行を追加する。
+  reproduction: '[security@s1#0] `if echo done; then :; fi` の次行に閉じていない `echo "` を置くと、Bash は構文エラーを報告する前に `done` を出力する。同じ入力の `statements()` では先頭の `echo` の引数が空になる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: 03010ffcb515e351
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1793
+  title: 未解決の $HOME を対象とする再帰削除の行が batch 付きの deny を期待しており、SPEC A2 / IMPLEMENTATION.md D4 に反する
+  description: 'SPEC A2 と IMPLEMENTATION.md D4 は、未解決の `$HOME/...` を対象とする rm の再帰削除について「batch を付けず ask / rule rm-unresolvable を期待する。deny と書かれた箇所はこの規則で読み替え、計画の逸脱としない」と定めている。新しい行のうち 36 行（task0003 の関数定義 1793〜1799 行など、task0006 の c632163a87554a4c の行）は `batch: true` で deny を期待しており、task0002 の同種の行（ask / rm-unresolvable、batch なし）とも食い違う。rule に rm-unresolvable を固定しているため検知力の低下は小さく、そのため high とした報告を medium に下げた。task0006.tests.yaml（15 行の方針、144 行の AC-3）はこの batch 判定を AC-3 の合格根拠にしており、task0005.tests.yaml 574〜579 行の SPEC 全件の照合も期待値が deny の項目を一律に batch で判定している（comprehensive@s2#0・architecture@s2#0 の high、architecture@s2#0 の medium と同じ原因）。'
+  suggestion: 該当する行から batch を外し、期待値を ask / rule rm-unresolvable にする。task0006 / task0003 / task0005 の記録の AC と照合方法を、通常実行での判定に合わせて書き直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: a7b3b9ade5a3ca20
+  severity: medium
+  category: comprehensive
+  file: test-docs/destructive-guard-grouping-deferred-fixes/task0005.tests.yaml
+  line: 517
+  title: base との比較結果の件数が、統合前の 42 行と統合後の 67 行で混在している
+  description: task0005.tests.yaml の base_vs_current は、method の記述では統合後のケース表で 67 行（task0005 の 42 行と task0003 の 25 行）が base で失敗したとしているのに、rows_whose_verdict_differs_between_base_and_current は 42 で、each_is_a_row_this_task_added_and_recorded_red_at_base は true になっている。構造化された項目だけを読むと、統合後に判定が変わった 25 行が落ちる（NFR2 / AC-16 の記録）。評価者が記録を読んで確認した。architecture@s2#0 も同じ点を medium で報告している。
+  suggestion: 統合後の比較は 67 行すべてを、追加元のタスクを区別して記録する。統合前の 42 行も残す場合は、比較の対象が分かる別の項目にする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: f83802a2a1a89776
+  severity: medium
+  category: spec
+  file: test-docs/destructive-guard-grouping-deferred-fixes/task0004.tests.yaml
+  line: 113
+  title: SPEC の代表 42 件の比較記録が統合後の状態を反映していない
+  description: task0004.tests.yaml の Cross-check（D5 step 2）は、42 件のうち判定が変わったのは 3 件だけとしている。統合後のフックでは他タスクの修正も入るため、FR1〜FR9 の代表形の多くも base から判定が変わるはずで、spec#0 は統合後に照合して 28 件（CLAUDE_BATCH の有無それぞれ）が変わったと報告している。記録には照合がタスク単独の時点か統合後かの区別が無い。評価者は件数を再集計しておらず、記録の時点の不明確さだけを確認した。
+  suggestion: 統合後の両版から 42 件の判定を取り直し、変わった入力と変更前後の判定を記録する。タスク単独の結果を残す場合は、その時点を明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+- stable_id: cff1a60741dd6971
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12359
+  title: FR10 の本文抽出が、語とリダイレクトを連結して渡したままになっている
+  description: SPEC FR10 は「語とリダイレクトを連結してから再分離せず、別々に渡す」と定めている。実装は連結したリストと語数（word_count）を渡し、抽出側で eval の分岐だけが語数で切り直す。-c とヒアストリングの分岐は従来どおり連結したリストを再分離するため、`bash >/dev/null -c 123` のように数字だけの本文は記述子として取り除かれる（architecture@s1#0 の medium）。AC-10 の 2 形は満たしている。評価者の読解で確認した。
+  suggestion: 整形済みの語列とリダイレクト列を別々に抽出関数へ渡し、eval・-c・ヒアストリングの各分岐で同じ境界を使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: outside the auto-fix candidate gate and the rework input'
+evaluation:
+  round_summary: 'round 1（diff、cross_validation=true）: dispatch した 7 run はすべて完了した。reviewer の出力に注入の試みは無かった。境界ファイル destructive-guard.py で、ask / deny が allow になる検査漏れを high 10 件確認した。いずれも SPEC の FR1 / FR3 / FR4 / FR5 / FR8 / FR9 と THREAT-MODEL の TM-1 / TM-2 / TM-4 / TM-7 の範囲にある。内訳は、関数定義 3 件（`f()(`、数字だけの名前、ラッパー名）、`(<&`、ラッパー後の `{`、tar 5 件（TAR_OPTIONS と --remove-files、`TAR_OPTIONS+=`、字句解析失敗時の分岐、連続 -C、長いオプションの値）。多くは base から存在する形だが、この feature が直す構文の変種にあたり、修正は局所的に済む。security の high のうち、SPEC の明示範囲外の 2 件と、base からある汎用の数字 fd 処理は medium に下げた。test-docs は、batch 付きの行が SPEC A2 / IMPLEMENTATION.md D4 に反している点と、base 比較の件数の不整合を medium とした。採らなかった medium は 2 件（引用された time と `command !`、`>&2` の数字を候補に入れる）。読み取り予算 10 件は使い切った。観点ごとの確認: comprehensive — corroborated。security — findings。architecture — corroborated。spec — corroborated。'
+  recommended_action: rework
+  action_rationale: 境界ファイルに FR / TM の範囲の high が 10 件ある（いずれも ask / deny が allow になる検査漏れ）。.claude/rules/hook-tests.md に従うと、どれも修正前のケース追加と NFR2 の base 比較が要る。件数と手順の量から、bounded auto-fix より rework が適する。test-docs の記録の不整合も同じ rework で直せる。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 12737
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1804
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 14307
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 14166
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 15081
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: test-docs/destructive-guard-grouping-deferred-fixes/task0006.tests.yaml
+  line: 144
+  run_id: comprehensive@s2#0
+  reason: duplicate of another finding
+- file: test-docs/destructive-guard-grouping-deferred-fixes/task0006.tests.yaml
+  line: 15
+  run_id: architecture@s2#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: not-run
+  note: 'batch: R4 not run; the 9 auto-fix candidates were routed to rework so cases are added before the fix (hook-tests rule). Resolution recorded in phase-state/batch-audit.yaml'
+residual_critical_high: 10
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-destructive-guard-grouping-deferred-fixes-20261205T063142Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
