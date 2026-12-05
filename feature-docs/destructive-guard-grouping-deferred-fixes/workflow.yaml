@@ -111,11 +111,11 @@ workflow:
   status: completed
   completed_at_commit: 0be2c39f27f8fb3fdd5a6af083089a034bc49d2e
 - id: implement
-  status: completed
+  status: pending
   completed_at_commit: 9b63b07689649fe2985dd71113e538b981f7cfee
   base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
   result: null
@@ -306,6 +306,146 @@ tasks:
     status: merged
     branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0006
     notes: null
+  task0007:
+    title: "Function heads and group openers at command position"
+    plan: tasks/task0007.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR1
+    - FR4
+    - FR5
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    provenance:
+      source: review
+      source_ids:
+      - "73b9b0a4141fa81c"
+      - "0843f820a22a71b3"
+      - "c886219582ff04c0"
+      review_round: 1
+  task0008:
+    title: "Fused punctuation runs after an opening parenthesis"
+    plan: tasks/task0008.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR3
+    - FR4
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    provenance:
+      source: review
+      source_ids:
+      - "86e03d036115a91a"
+      - "d4fda421e024e1b7"
+      review_round: 1
+  task0009:
+    title: "tar option values, chained directories, TAR_OPTIONS and append assignments"
+    plan: tasks/task0009.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_parent_ref.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR8
+    - FR9
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    provenance:
+      source: review
+      source_ids:
+      - "b5414c00efc1ddf5"
+      - "add013091be21bd1"
+      - "8bfe453b3bd82689"
+      - "c5388cc59c9f64e4"
+      review_round: 1
+  task0010:
+    title: "Lexing-failure write check for tar and flag-destination commands"
+    plan: tasks/task0010.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR8
+    - FR9
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    provenance:
+      source: review
+      source_ids:
+      - "ca058028cb6f1541"
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -332,8 +472,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0007
     tests:
     - TS-1
+    - TS-11
   FR2:
     title: 引用された esac は case を閉じない（c0f203e8f68badee）
     status: ok
@@ -350,8 +492,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0002
+    - task0008
     tests:
     - TS-3
+    - TS-12
   FR4:
     title: 関数定義を括弧の書き方によらず認識し、本体を検査する（76b8a0a7e655da11）
     status: ok
@@ -359,8 +503,12 @@ requirements:
     excluded_reason: null
     tasks:
     - task0003
+    - task0007
+    - task0008
     tests:
     - TS-4
+    - TS-11
+    - TS-12
   FR5:
     title: bash が受け付ける関数名（ハイフンを含む）で本体を検査する（2c2ff4b3757c4691）
     status: ok
@@ -368,8 +516,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0003
+    - task0007
     tests:
     - TS-4
+    - TS-11
   FR6:
     title: 並行するトークン列の語数が合わなくても本文の検査を続ける（ffa03e03e2976f59）
     status: ok
@@ -395,8 +545,12 @@ requirements:
     excluded_reason: null
     tasks:
     - task0005
+    - task0009
+    - task0010
     tests:
     - TS-7
+    - TS-13
+    - TS-14
   FR9:
     title: tar の `--remove-files` と、作成系モードの `-f` の出力先を書き込み先にする（c85ea01ded12085f）
     status: ok
@@ -404,8 +558,12 @@ requirements:
     excluded_reason: null
     tasks:
     - task0005
+    - task0009
+    - task0010
     tests:
     - TS-7
+    - TS-13
+    - TS-14
   FR10:
     title: eval 本文の再走査で数値の引数を fd と誤読しない（41774f12f61e3cdc、medium）
     status: ok
@@ -452,6 +610,10 @@ requirements:
     - task0004
     - task0005
     - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
     tests:
     - TS-1
     - TS-2
@@ -462,6 +624,10 @@ requirements:
     - TS-7
     - TS-8
     - TS-9
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-14
   NFR1:
     title: 既存ケースの維持
     status: ok
@@ -474,6 +640,10 @@ requirements:
     - task0004
     - task0005
     - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
     tests:
     - TS-10
   NFR2:
@@ -488,6 +658,10 @@ requirements:
     - task0004
     - task0005
     - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
     tests:
     - TS-10
   NFR3:
@@ -502,6 +676,10 @@ requirements:
     - task0004
     - task0005
     - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
     tests:
     - TS-10
   NFR4:
@@ -516,6 +694,10 @@ requirements:
     - task0004
     - task0005
     - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
     tests: []
   NFR5:
     title: リポジトリのテスト
@@ -529,10 +711,14 @@ requirements:
     - task0004
     - task0005
     - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
     tests:
     - TS-10
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}

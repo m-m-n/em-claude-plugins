@@ -212,6 +212,12 @@ These are the reproductions SPEC.md names, with the verdict SPEC.md expects and 
 - **Rationale**: documents of another feature change only through the planner's other-feature route.
 - **Affected tasks**: none.
 
+### D7: Rework tasks of review round 1
+
+- **Decision**: D1's table names the first-pass owners, task0001 to task0006, which are all merged. The rework tasks task0007 to task0010 each own the regions listed in their own plan, under "Regions owned by this task" or the equivalent ownership paragraph. A rework task never edits a region another rework task's plan claims; when a fix seems to need one, the task stops and reports a plan deviation.
+- **Departures**: where a rework task plan states a departure from this document (task0007: rewriting one feature-added case row in place; task0009: widening the leading skip to `NAME+=value`; task0009 and task0010: taking reference-form verdicts from the merged hook instead of the base hook, because the tar write targets of FR8 and FR9 did not exist at base), the plan governs for that task. Such a stated departure is not a plan deviation, and the task does not stop on it. Every other rule of this document applies to the rework tasks unchanged.
+- **Affected tasks**: task0007, task0008, task0009, task0010.
+
 ## Risk Assessment
 
 | Risk | Likelihood | Impact | Mitigation |

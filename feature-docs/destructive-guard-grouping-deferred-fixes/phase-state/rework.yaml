@@ -1,16 +1,16 @@
 schema_version: 1
 feature: destructive-guard-grouping-deferred-fixes
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: 69469a26d4f0c94a4adea4c0f1a068b8f6fa18ce
 last_input_digest: sha256:31d4ed19b084fb647a64da9235dfc9f0efc9a445a4f5debac558a844ce8807a4
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:31d4ed19b084fb647a64da9235dfc9f0efc9a445a4f5debac558a844ce8807a4
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
@@ -29,4 +29,30 @@ worker_runs:
     feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0005.md: sha256:bf5777b8284197bfd82ad7fdbef1e43f0c42f5691d6763263cba6bfccf3366f7
     feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0006.md: sha256:f45b770f2d19cc083bd4ee79a34071513e0974a57a7b090f0dbeb005898cb644
     feature-docs/destructive-guard-grouping-deferred-fixes/workflow.yaml: sha256:64b5f7128911a65df0300c51d9100fafe7cf3d72df65b199956cd1ec378b4205
-artifacts: []
+  self_write_set:
+  - feature-docs/destructive-guard-grouping-deferred-fixes/VERIFICATION.md
+  - feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0007.md
+  - feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0008.md
+  - feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0009.md
+  - feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0010.md
+artifacts:
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0007.md
+  sha256: sha256:da59080bb437aa6609ba17b7ee5e96f1a0485e687997e83d284b525232e1c540
+  produced_by: rework-run-0001
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0008.md
+  sha256: sha256:42baf1427e28bfa8f25ad5a3218a6c44d3beedaac4874d4620b1dfd4ff84259a
+  produced_by: rework-run-0001
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0009.md
+  sha256: sha256:125d1ca651d761c43c2ff46ad1fbccc6d7625ef0952606d4768964a25593f29c
+  produced_by: rework-run-0001
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/tasks/task0010.md
+  sha256: sha256:832121ae6e5b5320f5ebf974ae01a4a4f33a0053b85fe5ff96c6d8ef22968359
+  produced_by: rework-run-0001
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/VERIFICATION.md
+  sha256: sha256:3ab03d7bce0dbf018006a31e4460e825f4cc390b0afd395ffee2ba711193460b
+  produced_by: rework-run-0001
+patches:
+- patch_id: rework-r1-p0001
+  status: applied
+  base_input_digest: sha256:31d4ed19b084fb647a64da9235dfc9f0efc9a445a4f5debac558a844ce8807a4
+  base_workflow_blob: 08e37fe15eb541ee72b93e2afc5c64319f877a7e

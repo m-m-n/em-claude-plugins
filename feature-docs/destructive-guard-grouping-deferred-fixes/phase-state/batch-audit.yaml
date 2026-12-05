@@ -19,3 +19,12 @@ records:
     freeform: "Option B: do not run Phase R4 auto-fix in review round 1; route the 9 needs-judgment security high candidates (and the spec high) as residual critical/high to the batch rework, where cases are added before each fix and base/current verdicts are compared."
     normalized_answer: "skip R4 auto-fix; residual critical/high go to batch rework"
     resolution_note: "gate: review.auto-fix-judgment (batch default Apply as-is) conflicting with project rule .claude/rules/hook-tests.md (add cases before fixing a destructive-guard miss; compare base and current verdicts for logic changes); options: (A) Apply as-is via review-editor for 9 candidates with up to 3 re-review loops, (B) run no auto-fix and hand the residuals to the Completion gate's batch rework, (C) other; chosen: (B); not chosen: (A) review-editor edits one file without adding cases or running tests, and earlier review auto-fixes on this state machine regressed and were reverted, (C) none proposed; key points: rework_count is 0 so the rework path runs TDD with cases first; evaluator also recommended rework; codex_consulted: true; opus_escalation: false"
+  - question_id: develop.once-boundary-review-rework
+    packet_id: null
+    answered_at: "2026-12-05T15:48:59+09:00"
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "Option B: applying the review-sourced rework patch is not a --once phase boundary; continue into implement in the same launch and take the boundary at implement completed."
+    normalized_answer: "review rework patch is not a --once boundary; continue to implement"
+    resolution_note: "gate: unlisted non-packet decision (develop --once boundary table lists normal step completed, retrospect, verify-failure rework and automatic re-entry, not review-sourced rework); options: (A) end the turn after the review rework patch commit, (B) continue into implement in the same launch, (C) other; chosen: (B); not chosen: (A) only verify-sourced send-back is listed as a boundary and the review step is not completed by the residual-driven rework, (C) none proposed; codex_consulted: true; opus_escalation: false. Orchestrator follow-up: added IMPLEMENTATION.md D7 so the rework plans' own region ownership and stated departures govern task0007-task0010 (rework-planner warning: D1 and D4 named only first-pass tasks)."
