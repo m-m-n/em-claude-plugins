@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-multi-herestring
 phase: create-plan
-status: completed
+status: dispatching
 generation: 1
 base_revision: 3a2373ff75ee8b941dcfa951dc86e5d7ae9db80a
-last_input_digest: sha256:5cd887c776b8364720934d142ea300792ae5f29d873816015e07aadac46a683d
-active_request_id: null
+last_input_digest: sha256:01d287b4da10e141fa7cad26e8399e0db5f720b00220cf2cc83b3011ac7e06d6
+active_request_id: create-plan-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -28,6 +28,26 @@ worker_runs:
   - feature-docs/destructive-guard-multi-herestring/THREAT-MODEL.md
   - feature-docs/destructive-guard-multi-herestring/VERIFICATION.md
   - feature-docs/destructive-guard-multi-herestring/tasks/task0001.md
+- request_id: create-plan-run-0002
+  status: dispatched
+  input_digest: sha256:01d287b4da10e141fa7cad26e8399e0db5f720b00220cf2cc83b3011ac7e06d6
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/destructive-guard-multi-herestring/IMPLEMENTATION.md: sha256:f2e48b50a32073041950a683ae34bbcea3746e7c1e74c7ed6a8998b556752519
+    feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:1119d21eb30f3b61e2c3f628132b1d6a3d80fbab961a265421ea261a579642b0
+    feature-docs/destructive-guard-multi-herestring/THREAT-MODEL.md: sha256:df841e8aaf19f0beaeff5d3d926014cdd5aca5ae3fe8e47d2d2db5718637a07a
+    feature-docs/destructive-guard-multi-herestring/VERIFICATION.md: sha256:7f3aae3d21e3fe8bfa1caec6a6fb218e4291a328bf2ba18e0f84bbf31528747b
+    feature-docs/destructive-guard-multi-herestring/tasks/task0001.md: sha256:8ee67540852218e3349cde64a2d845f4277d1f13e2a20afa5db4844ba53796ca
+    feature-docs/destructive-guard-multi-herestring/tasks/task0002.md: sha256:e36e8ac1f4da1a44036fb952a8a4c8838f8d6d98601ba52d66e24f5e8da33eb8
+    feature-docs/destructive-guard-multi-herestring/tasks/task0003.md: sha256:884c1557f0b3092a1182d9f34576bf85146ddebe50d43fbd9a475f8c0fb61386
+    feature-docs/destructive-guard-multi-herestring/workflow.yaml: sha256:b11d3b44d98f4eeae5d376422636d7f9dd0fe5e886119710f0048702ffca2a58
 artifacts:
 - path: feature-docs/destructive-guard-multi-herestring/tasks/task0001.md
   sha256: sha256:8ee67540852218e3349cde64a2d845f4277d1f13e2a20afa5db4844ba53796ca
