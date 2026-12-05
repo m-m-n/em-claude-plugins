@@ -1,5 +1,5 @@
 feature: destructive-guard-rm-dashdash-operand
-collected_at: "2026-12-05T18:40:00+09:00"
+collected_at: "2026-12-05T18:34:00+09:00"
 session_ids: [01a2458d-86a4-722b-afbf-8f21cae6094b.jsonl]
 signals:
   review_critical_high: []
