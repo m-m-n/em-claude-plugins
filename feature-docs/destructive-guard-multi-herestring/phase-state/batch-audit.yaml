@@ -20,3 +20,13 @@ records:
   freeform: null
   normalized_answer: End the Phase R4 auto-fix loop after loop 1; defer the pre-existing out-of-SPEC-scope holes (positional -c, <& duplication, ANSI-C / substitution output, zsh MULTIOS) as separate tasks; send the in-scope residuals to the batch auto-rework so they are fixed test-first.
   resolution_note: 'gate: review.auto-fix-loop-continuation (unlisted, orchestrator-raised; Phase R4 would otherwise dispatch loop-2 Edit-only editors for 8 candidates); codex_consulted: true; opus_escalation: false; options: (a) continue loops 2-3 mechanically with Apply as-is editors, then rework; (b) stop auto-fix after loop 1, defer out-of-scope pre-existing items as separate tasks, rework the in-scope residuals; choice: b; not chosen: a. Key points: the loop-1 in-scope editor fix for the `{fd}`-before-shell-name finding broke the existing deny case TS-14 (2), so in-scope parser fixes should add cases first per .claude/rules/hook-tests.md; out-of-scope items should not widen this feature. Codex-noted risks: the stop is not a literal R4 no-progress (recorded as an exception); R5 auto-rework only passes high residuals so mediums must be named explicitly to the planner; 406a2cb1060fc650 is in aborted_stable_ids.'
+- question_id: rework.result-envelope-shape-deviation.run0003
+  packet_id: null
+  answered_at: '2026-12-05T20:52:00+09:00'
+  source: codex-consultation
+  answer_mode: option
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: Discard rework-run-0003's result and re-dispatch rework-planner under a new request_id with a correctly shaped envelope.
+  resolution_note: 'gate: rework.result-envelope-shape-deviation (unlisted, orchestrator-raised; the orchestrator nested top-level envelope keys inside rework_source, so validation of run-0003 failed on the as-dispatched envelope and passed only on a corrected envelope with a different input_digest); codex_consulted: true; opus_escalation: false; options: (a) discard and re-dispatch with a corrected envelope, (b) accept the result and record the deviation; choice: a; not chosen: b. Key points: with (a) digest matching and validation both hold against the input the worker actually received; with (b) the digest check and the validation would use different envelopes, a mismatch an audit note cannot remove. The re-dispatch also passes the round-1 medium findings routed to auto-rework (per the earlier review.auto-fix-loop-continuation.round1 decision that mediums be named to the planner).'
