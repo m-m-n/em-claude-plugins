@@ -104,7 +104,7 @@ workflow:
   base_commit: 1296b5e1499886471d1ee4ee1750e9f8178938bb
   completed_at_commit: 55bfbe91b716388cfd0b6cd7bc8692df046359b5
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -145,6 +145,14 @@ tasks:
     branch: em-workflow/destructive-guard-rm-dashdash-operand/task0001
 review:
   status: pending
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: Judge dash-leading operands after --
