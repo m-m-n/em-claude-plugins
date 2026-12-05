@@ -1,0 +1,53 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18575 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_marketplace_digest_ignores_an_unrelated_third_plugin_entry
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_missing
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_renamed
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_marketplace_digest_ignores_an_unrelated_third_plugin_entry
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_missing
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_renamed
+    red_confirmed: true
+    red_reason: "Against the unchanged file-order canonical form, the six new tests failed in both modules (18 failing subtests of 51 tests run): the digest of the mapping with third-plugin differed from the digest without it (AssertionError: '<digest>' != '<digest>' in appended, prepended and between), and the missing-entry and renamed-entry cases failed with AssertionError: AssertionError not raised. All pass after the canonical form selects em-review, em-workflow and plugin-dev by name in that fixed order."
+  AC-2:
+    tests:
+      - tests.test_batch_structured_result_output_version_bump.TestNoOtherFieldsChanged.test_marketplace_nonversion_content_unchanged
+      - tests.test_muse_consent_version_bump.TestNoOtherFieldsChanged.test_marketplace_nonversion_content_unchanged
+    red_confirmed: false
+    red_reason: "The pinned digest and the test pre-existed; the test passed against base_commit and passes after the change, so no red state occurred for this change. It is the guard against an unintended change of the canonical text and was run right after the canonical form changed; MARKETPLACE_NONVERSION_SHA256 is untouched in both modules (git diff shows no change to the value)."
+  AC-3:
+    tests:
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_marketplace_digest_ignores_an_unrelated_third_plugin_entry
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_marketplace_digest_ignores_an_unrelated_third_plugin_entry
+    red_confirmed: true
+    red_reason: "Failed in appended, prepended and between in both modules against the file-order canonical form: AssertionError: '<digest with third-plugin>' != '<digest without third-plugin>', because the extra entry entered the digest. The mapping is built in memory and nothing is written."
+  AC-4:
+    tests:
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_missing
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_renamed
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_missing
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_marketplace_canonicalization_fails_when_a_guarded_entry_is_renamed
+    red_confirmed: true
+    red_reason: "Failed for each of the three guarded names (missing and renamed) in both modules against the file-order canonical form: AssertionError: AssertionError not raised, because canonicalizing a mapping without a guarded entry succeeded."
+  AC-5:
+    tests:
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_digest_check_rejects_a_mutated_nonversion_field
+      - tests.test_batch_structured_result_output_version_bump.TestValidationDetectsRegressions.test_digest_check_ignores_only_the_version_field
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_digest_check_rejects_a_mutated_nonversion_field
+      - tests.test_muse_consent_version_bump.TestValidationDetectsRegressions.test_digest_check_ignores_only_the_version_field
+    red_confirmed: false
+    red_reason: "These tests pre-existed and were not edited; they passed against base_commit and pass after the change, so no red state occurred. _canonicalize_manifest and the manifest digests are untouched (git diff shows no change to them)."
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_tests_yaml_id_resolution.TestRecordResolution detects a renamed or removed test ID that a record cites in either module (for example test-docs/muse-spark-contributor-consent/task0004.tests.yaml); no red state occurred for this change. The unittest test-ID listing of both modules was compared with base_commit: only the six new methods were added, and no existing ID changed. The pinned values are unchanged by git diff. The rewritten order wording and other-entries wording have no executable check; they are checked by reading the docstrings."
+  AC-7:
+    tests:
+      - tests.test_batch_structured_result_output_version_bump.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_muse_consent_version_bump.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+    red_confirmed: false
+    red_reason: "Both tests pre-existed, passed against base_commit and pass after the change, so no red state occurred; the new code adds no import. The no-new-failure outcome is the full-suite run compared with the baseline in 4a (see final_failures); the unchanged-files and unchanged-versions outcomes are checked with git diff --stat, which lists only the two modules and this record."

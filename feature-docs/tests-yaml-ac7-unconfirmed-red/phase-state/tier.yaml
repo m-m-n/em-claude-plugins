@@ -1,0 +1,62 @@
+schema_version: 2
+feature: tests-yaml-ac7-unconfirmed-red
+tier: minimal
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 0.27
+    confidence: 0.74
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.74
+      '1': 0.26
+      '2': 0.0
+      '3': 0.0
+  observed_at: '2026-12-04T14:09:30+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 0.11
+    confidence: 0.89
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.89
+      '1': 0.11
+      '2': 0.0
+      '3': 0.0
+  observed_at: '2026-12-04T14:10:53+09:00'
+pre_survey_estimate:
+  files_expected:
+  - test-docs/tests-yaml-record-contract/task0001.tests.yaml
+  changed_lines_approx: 7
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: none
+  added_test_cases_approx: 0
+  body_change_kind: wording_or_rule_addition
+  change_containment: single_module
+  caller_and_dependency_count: 0
+  changes_external_contract: false
+  changes_behavior: false
+  evidence: '対象YAMLの79～93行では更新前の値0.2.8を読み取った結果から失敗を推測し、AC-7をred_confirmed: trueとしている。Step
+    4cに従い、tests: []のままfalseに変更し、実行した検査の失敗を観測していない旨を理由に記す。109～111行の未確認一覧にはAC-8だけがあり、AC-7も併記する。既存のYAML検査はテストIDを照合し、規則のテストはimplementer.mdの文言を確認する。変更する値を検証または処理するコードは確認できなかった'
+decided_at: '2026-12-04T14:11:30+09:00'

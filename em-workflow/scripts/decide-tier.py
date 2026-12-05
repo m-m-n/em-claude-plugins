@@ -61,7 +61,10 @@ Decision order (IMPLEMENTATION.md SC-1):
       present and no other key, each a finite real number in [0, 1], and
       the four-bucket sum within `probability_sum_tolerance` of 1 -- a
       failure gives full with the offending bucket or the computed sum in
-      the reason.
+      the reason. The difference from 1 is compared with the tolerance on
+      exact decimal values (each number taken at its shortest round-trip
+      decimal text, the digits it was written with), so a difference equal
+      to the tolerance passes and any larger difference fails.
   (4) `threshold_rows` are evaluated top-down; the first row whose declared
       members all match wins.
 
@@ -71,9 +74,12 @@ carries no numeric default for any of them (NFR1). A row declaring no
 threshold member at all is the only unconditional fallthrough. A row
 declaring at least one member always has its declared comparisons
 evaluated. A row declaring a member with no numeric floor in the rule
-table, or a missing/non-numeric `probability_sum_tolerance`, is a rule-table
-defect: the evaluator gives full immediately with a reason naming the
-missing member, rather than falling through to the next row.
+table, or a non-finite floor (NaN, +Infinity or -Infinity) on a row the
+evaluator reaches, is a rule-table defect. So is a
+`probability_sum_tolerance` that is missing, non-numeric, non-finite or
+negative (zero is valid). Every rule-table defect gives full immediately
+with a reason naming the member, rather than falling through to the next
+row. A row the evaluator never reaches is never inspected.
 
 `decided_by` vocabulary (IMPLEMENTATION.md SC-3): `threshold_rows:minimal`,
 `threshold_rows:reduced`, `threshold_rows:full` when a threshold row
@@ -94,6 +100,7 @@ already uses for check-plugin-invariants.py, rather than importing yaml
 themselves (NFR7).
 """
 
+import decimal
 import json
 import math
 import sys
@@ -169,6 +176,30 @@ def _numeric(value):
     return value
 
 
+def _is_non_finite(number):
+    """True when `number` (a real number, as `_numeric` returns it) is NaN
+    or +/-Infinity. An int is always finite; testing it with math.isfinite
+    would try to convert a huge one to float and raise."""
+    return isinstance(number, float) and not math.isfinite(number)
+
+
+# Exact decimal arithmetic for the four-bucket sum check: the widest
+# precision and exponent range the decimal module offers, so adding and
+# subtracting never rounds. Comparisons are exact in any context.
+_EXACT_DECIMAL = decimal.Context(
+    prec=decimal.MAX_PREC, Emax=decimal.MAX_EMAX, Emin=decimal.MIN_EMIN
+)
+
+
+def _exact_decimal(number):
+    """The exact decimal value of a finite real number as it was written:
+    a float is taken at its shortest round-trip decimal text (repr), an int
+    as itself. Binary floating point never enters the arithmetic."""
+    if isinstance(number, float):
+        return decimal.Decimal(repr(number))
+    return decimal.Decimal(number)
+
+
 def _validate_probabilities(final_score, tolerance):
     """Validate one final score's `probabilities` map (SC-1 step 3).
 
@@ -224,14 +255,25 @@ def _validate_probabilities(final_score, tolerance):
             "rule table is missing a numeric 'probability_sum_tolerance'",
         )
 
-    total = sum(values[bucket] for bucket in BUCKET_KEYS)
-    diff = abs(total - 1.0)
-    if diff > tolerance:
+    if _is_non_finite(tolerance) or tolerance < 0:
         return (
             False,
             None,
-            f"final_score.probabilities sum to {total}, which differs from 1 "
-            f"by more than the rule table's probability_sum_tolerance ({tolerance})",
+            "rule table 'probability_sum_tolerance' is non-finite or "
+            f"negative ({tolerance!r})",
+        )
+
+    total = decimal.Decimal(0)
+    for bucket in BUCKET_KEYS:
+        total = _EXACT_DECIMAL.add(total, _exact_decimal(values[bucket]))
+    diff = _EXACT_DECIMAL.abs(_EXACT_DECIMAL.subtract(total, 1))
+    if diff > _exact_decimal(tolerance):
+        return (
+            False,
+            None,
+            f"final_score.probabilities sum to {format(total, 'f')}, which "
+            "differs from 1 by more than the rule table's "
+            f"probability_sum_tolerance ({tolerance})",
         )
 
     return True, values, ""
@@ -245,9 +287,10 @@ def evaluate_row(row, values):
       ("match", reason)   -- the row's tier is the decision.
       ("no_match", None)  -- continue to the next row.
       ("defect", reason)  -- the row declares a member with no numeric
-                             floor in the rule table; the caller must stop
-                             and return SAFEST_TIER immediately, naming the
-                             member, rather than falling through.
+                             floor, or a non-finite floor, in the rule
+                             table; the caller must stop and return
+                             SAFEST_TIER immediately, naming the member,
+                             rather than falling through.
     """
     declared_keys = [key for key in row if key not in ROW_METADATA_KEYS]
     if not declared_keys:
@@ -269,6 +312,13 @@ def evaluate_row(row, values):
             return (
                 "defect",
                 f"threshold row {row_id!r} is missing a numeric value for "
+                f"{member_key!r}",
+            )
+        if _is_non_finite(floor):
+            row_id = row.get("id", "?")
+            return (
+                "defect",
+                f"threshold row {row_id!r} has a non-finite value for "
                 f"{member_key!r}",
             )
 

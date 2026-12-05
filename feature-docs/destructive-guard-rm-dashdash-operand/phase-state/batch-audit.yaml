@@ -1,0 +1,48 @@
+schema_version: 1
+feature: destructive-guard-rm-dashdash-operand
+records:
+- question_id: requirement.recursive-flag-after-dashdash
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-05T17:08:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - keep_flag_reading
+  normalized_answer: Keep the recursive-flag reading unchanged (short_flags/has over
+    all args). A non-recursive rm -- -rf shape changes from allow to deny.
+  resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation,
+    record_as_assumption); codex_consulted: true (entry codex, 1 turn); options: keep_flag_reading
+    / stop_flags_at_dashdash; Codex and the worker both chose keep_flag_reading. Key
+    points: stopping the flag scan at -- would turn rm -f -- -r /var/x from deny to
+    allow, which the definition of done forbids; the non-recursive rm -- -rf shape
+    becomes deny (over-detection on the safe side). Adopted. Opus escalation: not
+    run.'
+- question_id: requirement.companion-dash-exclusions
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-05T17:08:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - check_rm_only
+  normalized_answer: Change only the check_rm target filter. rm_protected_operand_numbers,
+    has_qualifying_rm_operand and write_targets keep their behaviour; their docstrings
+    state their set is a subset of check_rm's judged set.
+  resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+    true (entry codex, 1 turn); options: check_rm_only / align_all; Codex and the
+    worker both chose check_rm_only. Key points: a dash-leading word cannot name a
+    real protected self-config path; widening the protected set could let a self-modification
+    ask displace the rm deny in aggregation; the existing pin on rm_protected_operand_numbers
+    stays valid. Docstrings are corrected to say the sets are a subset of check_rm''s
+    judged set. Adopted. Opus escalation: not run.'
+- question_id: implement.wake-decline
+  packet_id: null
+  answered_at: '2026-12-05T18:05:00+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: declined
+  normalized_answer: 'Deviation not auto-added to task0001 files: test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml'
+  resolution_note: 'task_id: task0001; declined deviation path test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml;
+    missing evidence part: the identifier of an acceptance criterion or registered requirement that would otherwise be dropped
+    (the report names only the failing test tests.test_tests_yaml_id_resolution). The path passes the shape check and is not
+    under a workflow control path. Left to the containment check as an ordinary deviation.'
