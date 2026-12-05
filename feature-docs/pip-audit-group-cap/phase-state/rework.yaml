@@ -78,4 +78,4 @@ spec_change:
   origin_id: AC-5
   recorded_at_commit: f127cb2a949916266b715b1a0e9b20906b9bbb36
   consumed: true
-  replan_authorized: true
+  replan_authorized: false

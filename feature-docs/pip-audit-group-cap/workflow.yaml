@@ -107,8 +107,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
-  completed_at_commit: 567742c597a878c36111de953fc5d30b9b9c5d46
+  status: completed
+  completed_at_commit: 2cf74eefdb5308fd26fb627103f2cee67e95a3e1
 - id: implement
   status: pending
   completed_at_commit: eee4c4e53a98f50b9039f460cf83d8f2820ec926
@@ -150,16 +150,22 @@ workflow:
   failed_items:
   - id: AC-5
     category: spec
-    note: 'AC-5 requires an over-cap poetry.lock with tomllib unavailable to report only pip_toml_parser_unavailable. With only tomllib set to None, convert_pip_lockfile returns None for poetry.lock (the TOML parse fails), so the unit reports pip_lockfile_unconvertible instead (one reason, no launch, no cap token). The same order held at the implement base commit. Review finding f09afa46e69e73eb.'
+    note: AC-5 requires an over-cap poetry.lock with tomllib unavailable to report only pip_toml_parser_unavailable.
+      With only tomllib set to None, convert_pip_lockfile returns None for poetry.lock (the TOML parse
+      fails), so the unit reports pip_lockfile_unconvertible instead (one reason, no launch, no cap token).
+      The same order held at the implement base commit. Review finding f09afa46e69e73eb.
   - id: TS-3
     category: spec
-    note: 'The TS-3 test (test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile) passes only because it also stubs convert_pip_lockfile and pip_declaration_found; it does not exercise the real poetry.lock result that AC-5 names. Full suite python3 -m unittest discover -s tests: 18606 tests OK (skipped=1).'
+    note: 'The TS-3 test (test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile)
+      passes only because it also stubs convert_pip_lockfile and pip_declaration_found; it does not exercise
+      the real poetry.lock result that AC-5 names. Full suite python3 -m unittest discover -s tests: 18606
+      tests OK (skipped=1).'
   - id: SC-1
     category: spec
-    note: 'FR4 is verified by TS-3, which fails as recorded under TS-3.'
+    note: FR4 is verified by TS-3, which fails as recorded under TS-3.
   - id: SC-2
     category: spec
-    note: 'SC-2 requires TS-1 to TS-6 to pass; TS-3 fails as recorded under TS-3.'
+    note: SC-2 requires TS-1 to TS-6 to pass; TS-3 fails as recorded under TS-3.
 - id: retrospect
   status: pending
 tasks:
@@ -194,6 +200,18 @@ tasks:
     status: merged
     branch: em-workflow/pip-audit-group-cap/task0001
     notes: null
+  task0002:
+    title: Run the TS-3 TOML-parser case through the real lockfile route
+    plan: tasks/task0002.md
+    files:
+    - tests/test_sca_pip_lockfile_audit.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: low
+    requirements:
+    - FR4
+    status: pending
 review:
   status: completed
   rounds_completed: 1
@@ -214,8 +232,6 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  residual_critical_high: 0
-  needs_rework: false
 requirements:
   FR1:
     title: Fixed cap on group count
@@ -253,6 +269,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-3
   FR5:
