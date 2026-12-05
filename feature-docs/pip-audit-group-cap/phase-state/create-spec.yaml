@@ -4,9 +4,23 @@ phase: create-spec
 status: in_progress
 generation: 1
 base_revision: 84ff2d743e619755d61f9eea0acb5d0c9970534d
-last_input_digest: null
+last_input_digest: sha256:995c5e14f2a3d53c73f5d2e2870e8ed96732ab8ea22c0159ab04fe993ab9baee
 active_request_id: null
-packets: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-05T20:07:00+09:00'
+    questions:
+    - question_id: requirement.group-cap.value
+      status: answered
+    - question_id: requirement.group-cap.reason-token
+      status: answered
+    - question_id: requirement.group-cap.scope
+      status: answered
+    - question_id: requirement.group-cap.check-order
+      status: answered
+    - question_id: design-step.decision
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -16,7 +30,69 @@ answers:
     selected_option_ids:
     - derive_from_task_description
     normalized_answer: 'feature name derived from the task description: pip-audit-group-cap'
-worker_runs: []
+  requirement.group-cap.value:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T20:09:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - cap-4
+    normalized_answer: The fixed cap on version groups (pip-audit launches) per pip unit is 4; a unit
+      with more than 4 groups is skipped.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation, record_as_assumption);
+      codex_consulted: true (entry codex, 1 turn); worker recommended cap-8, Codex chose cap-4. Orchestrator
+      adopted cap-4: an existing test audits one name at 3 versions, so 4 keeps that behavior while bounding
+      the worst case at 4 x 300 s = 20 min per unit; ordinary lockfiles have 1 to a few groups, and an
+      over-cap unit fails closed (not completed) rather than passing silently. Opus escalation: not run.'
+  requirement.group-cap.reason-token:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T20:09:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - pip_version_groups_exceeded
+    normalized_answer: The skip-reason token is pip_version_groups_exceeded.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (entry codex,
+      1 turn); Codex and the worker both chose pip_version_groups_exceeded (route-neutral, matches pip_toml_parser_unavailable
+      naming). Adopted. Opus escalation: not run.'
+  requirement.group-cap.scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T20:09:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - both-routes
+    normalized_answer: The cap applies to both the lockfile route and the manifest route (requirements.txt
+      / pyproject.toml), implemented in the shared _audit_prepared_groups.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (entry codex,
+      1 turn); Codex and the worker both chose both-routes (both routes feed _group_pip_pins output into
+      _audit_prepared_groups; requirements.txt can also yield many groups). Adopted. Opus escalation:
+      not run.'
+  requirement.group-cap.check-order:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T20:09:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - after-existing-checks
+    normalized_answer: In the lockfile route the cap check runs after the existing conversion, declaration-file
+      and TOML-parser checks, so existing reason precedence is kept.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (entry codex,
+      1 turn); Codex and the worker both chose after-existing-checks (preserves the existing reason precedence
+      pinned by tests). Adopted. Opus escalation: not run.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T20:09:00+09:00'
+    source: batch_policy
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    normalized_answer: 'Skip the design step: CLI script internals only, no UI.'
+    resolution_note: 'gate: create-spec.design-step (policy select decide_autonomously). Codex not consulted.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:995c5e14f2a3d53c73f5d2e2870e8ed96732ab8ea22c0159ab04fe993ab9baee
 artifacts: []
 patches: []
 progress_fingerprint: null
