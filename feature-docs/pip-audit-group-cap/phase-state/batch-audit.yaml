@@ -11,11 +11,11 @@ records:
     normalized_answer: "decline auto-addition of test-docs/pip-audit-group-cap/task0001.tests.yaml to task0002 files"
     resolution_note: "task_id: task0002; declined deviation path: test-docs/pip-audit-group-cap/task0001.tests.yaml; missing evidence part: identifier — the named AC-3 is an AC of task0001's test record, not an AC of the reporting task's own plan (task0002) nor a requirement id; the path and the observable-failure parts (tests.test_tests_yaml_id_resolution would fail) were present"
   - question_id: verify.failed-item-classification
-  packet_id: null
-  answered_at: '2026-12-06T07:12:00+09:00'
-  source: codex
-  answer_mode: freeform
-  selected_option_ids: []
-  freeform: 'verify round 2: fail AC-6, SC-1, TM-3, SC-4 (option A: list the aggregate SC-1 too; lineage cap reached, no auto-rework)'
-  normalized_answer: verify round 2 failed_items = AC-6, SC-1, TM-3, SC-4; lineage cap reached
-  resolution_note: 'Codex consulted twice. (1) PASS+follow-up vs FAIL: Codex chose FAIL — FR5 requires at most one prepared file with no exception for a removal failure; prepared_requirements_files ignores unlink OSError (finding e94e2202fe5d8cf8). Not chosen: PASS with a follow-up task. (2) Whether to list the aggregate SC-1 (second appearance, lineage cap) or only direct items: Codex chose listing SC-1 — VERIFICATION.md defines SC-1 as its own criterion, round 1 recorded it the same way, and the cap counts IDs without comparing causes. Not chosen: omitting SC-1 so auto-rework runs. TM-3 and SC-4 listed; TS-4 and SC-2 stay passed (TS-4 does not inject a removal failure). Opus escalation not run.'
+    packet_id: null
+    answered_at: '2026-12-06T07:12:00+09:00'
+    source: codex
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 'verify round 2: fail AC-6, SC-1, TM-3, SC-4 (option A: list the aggregate SC-1 too; lineage cap reached, no auto-rework)'
+    normalized_answer: verify round 2 failed_items = AC-6, SC-1, TM-3, SC-4; lineage cap reached
+    resolution_note: 'Codex consulted twice. (1) PASS+follow-up vs FAIL: Codex chose FAIL — FR5 requires at most one prepared file with no exception for a removal failure; prepared_requirements_files ignores unlink OSError (finding e94e2202fe5d8cf8). Not chosen: PASS with a follow-up task. (2) Whether to list the aggregate SC-1 (second appearance, lineage cap) or only direct items: Codex chose listing SC-1 — VERIFICATION.md defines SC-1 as its own criterion, round 1 recorded it the same way, and the cap counts IDs without comparing causes. Not chosen: omitting SC-1 so auto-rework runs. TM-3 and SC-4 listed; TS-4 and SC-2 stay passed (TS-4 does not inject a removal failure). Opus escalation not run.'
