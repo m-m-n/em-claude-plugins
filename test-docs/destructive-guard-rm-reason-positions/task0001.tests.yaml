@@ -57,7 +57,7 @@ acceptance_tests:
       - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_second_double_dash_is_an_operand
       - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_numbering_through_the_substitution_route_uses_the_same_rule
       - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_lone_dash_before_any_double_dash_is_not_counted
-      - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_dash_leading_operand_after_double_dash_is_still_not_judged
+      - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_dash_leading_operand_after_double_dash_is_judged
       - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_options_before_double_dash_are_not_counted
     red_confirmed: true
     red_reason: >
