@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-multi-herestring
 phase: create-spec
-status: completed
-generation: 1
+status: dispatching
+generation: 2
 base_revision: 73a76ec76215ab6eac8754425c5d50705ea7aa23
-last_input_digest: sha256:68faac55be53888adab5ac223d7e46de8d46a557681ca1576a2cacf2e8bf26cb
-active_request_id: null
+last_input_digest: sha256:2f0a38888da6cb4d70d295abdd4c61771c1dd84dbc1c663e4fec6590a7b0b880
+active_request_id: create-spec-run-0004
 packets: {}
 answers:
   create-spec.requirement-clarification.herestring-selection:
@@ -14,16 +14,26 @@ answers:
     source: codex-consultation
     answer_mode: freeform
     selected_option_ids: []
-    freeform: 'Option (c): keep today''s candidate (the first here-string body) and
-      ADDITIONALLY judge the body of the last here-string that feeds stdin (no fd
-      prefix, or a touching fd 0; `3<<<` and `{fd}<<<` are not stdin). Search continues
-      past a first here-string whose target is substitution-only. `bash <<< ''rm -rf
-      /var/b'' <<< ''echo hi''` stays deny (no existing verdict is loosened). If the
-      extra candidate hits the scan budget, the existing scan-budget-exceeded ask
-      applies.'
-    normalized_answer: Judge the existing first here-string candidate plus the last
-      stdin here-string body as an additional candidate; replaces analyst assumptions
-      A-1/A-2 and TS-7 (TS-7 expects deny).
+    freeform: 'Option (c): keep today''s candidate (the first here-string body) and ADDITIONALLY judge
+      the body of the last here-string that feeds stdin (no fd prefix, or a touching fd 0; `3<<<` and
+      `{fd}<<<` are not stdin). Search continues past a first here-string whose target is substitution-only.
+      `bash <<< ''rm -rf /var/b'' <<< ''echo hi''` stays deny (no existing verdict is loosened). If the
+      extra candidate hits the scan budget, the existing scan-budget-exceeded ask applies.'
+    normalized_answer: Judge the existing first here-string candidate plus the last stdin here-string
+      body as an additional candidate; replaces analyst assumptions A-1/A-2 and TS-7 (TS-7 expects deny).
+  rework.spec-change.ac-6-ask-to-deny:
+    packet_id: rework-q0001
+    answered_at: '2026-12-05T23:23:42+09:00'
+    source: batch-classification-gate
+    answer_mode: single_select
+    selected_option_ids:
+    - change-spec
+    freeform: null
+    normalized_answer: Change SPEC.md AC-6 so it also accepts an ask-on-base to deny change for a case
+      listed in Test Scenarios, keeping that no deny or ask on base becomes allow; correct the base verdicts
+      of TS-25 (1)(2) (ask) and TS-26 (1)(2) (deny) in VERIFICATION.md when create-plan runs again.
+    resolution_note: 'Classification gate verdict spec_gap (classifier: codex, Claude convinced); see
+      classification[0] in this file.'
 worker_runs:
 - request_id: create-spec-run-0001
   status: completed
@@ -35,6 +45,18 @@ worker_runs:
   status: completed
   input_digest: sha256:68faac55be53888adab5ac223d7e46de8d46a557681ca1576a2cacf2e8bf26cb
   self_write_set: []
+- request_id: create-spec-run-0004
+  status: dispatched
+  input_digest: sha256:2f0a38888da6cb4d70d295abdd4c61771c1dd84dbc1c663e4fec6590a7b0b880
+  dispatch_digest_inputs:
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/destructive-guard.py: sha256:8ddb4202455b91630910e382b2f43e5cb95375ae3004053b87d761fefb13ccd6
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:e5947867a3db46c5cbee9b5b92a807a7c7cb813f19154cb4b574a6eaa40806f8
+    em-workflow/hooks/tests/run-destructive-guard.py: sha256:b0a03dbaf2c8f0b466be8c735cba283ff50492832599bdabac2bdc4c23a880a2
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
 artifacts:
 - path: feature-docs/destructive-guard-multi-herestring/SPEC.md
   sha256: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
@@ -44,7 +66,7 @@ progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
-    resolved_at_generation: 1
+    resolved_at_generation: 2
     paths:
     - em-workflow/hooks/destructive-guard.py
     - em-workflow/hooks/tests/destructive-guard-cases.json
