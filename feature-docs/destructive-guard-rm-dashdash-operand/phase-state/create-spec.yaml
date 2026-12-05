@@ -4,7 +4,7 @@ phase: create-spec
 status: in_progress
 generation: 1
 base_revision: 3687ea022cdef2c7af974732b4dd76332d7cf9bc
-last_input_digest: sha256:c836069535fb470ee9910890dbb65ce7e656de7cd1d2057343dd815a720cd7bd
+last_input_digest: sha256:12ebe09c4427ebd3f27850611368f2a4b906d140c8250be1abc3e08f6e1cb82b
 active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
@@ -75,9 +75,14 @@ worker_runs:
   status: completed
   input_digest: sha256:c836069535fb470ee9910890dbb65ce7e656de7cd1d2057343dd815a720cd7bd
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:12ebe09c4427ebd3f27850611368f2a4b906d140c8250be1abc3e08f6e1cb82b
-artifacts: []
+  self_write_set:
+  - feature-docs/destructive-guard-rm-dashdash-operand/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-rm-dashdash-operand/SPEC.md
+  sha256: sha256:b8c8185c45809f7c35111b769857975fdfa94f39fee19067846d5eeab261d674
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
