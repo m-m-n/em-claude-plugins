@@ -4347,9 +4347,16 @@ def _named_fd_target_starts(words, text):
         at = span[1]
         while text.startswith("\\\n", at):
             at += 2
-        if not text.startswith("<<<", at):
+        for k in range(3):
+            if k and text.startswith("\\\n", at):
+                while text.startswith("\\\n", at):
+                    at += 2
+            if not text.startswith("<", at):
+                at = -1
+                break
+            at += 1
+        if at < 0:
             continue
-        at += 3
         while at < size and (text[at] in " \t" or text.startswith("\\\n", at)):
             at += 2 if text[at] == "\\" else 1
         starts.add(at)
@@ -4651,7 +4658,18 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None, source_text=No
                         named_fd_starts = _named_fd_target_starts(
                             marked_words, source_text
                         )
-                    if _here_string_feeds_stdin(
+                    undecidable = not getattr(
+                        descriptor, "fd_prefix", False
+                    ) and (
+                        getattr(marked_redirects[i + 1], "span", None) is None
+                        or not isinstance(source_text, str)
+                    )
+                    if undecidable:
+                        # Cannot tell whether it feeds stdin: keep any
+                        # earlier stdin candidate rather than overwrite it.
+                        if stdin_at is None:
+                            stdin_at = i
+                    elif _here_string_feeds_stdin(
                         descriptor, marked_redirects[i + 1], named_fd_starts
                     ):
                         stdin_at = i
