@@ -34,3 +34,15 @@ records:
     ask displace the rm deny in aggregation; the existing pin on rm_protected_operand_numbers
     stays valid. Docstrings are corrected to say the sets are a subset of check_rm''s
     judged set. Adopted. Opus escalation: not run.'
+- question_id: implement.wake-decline
+  packet_id: null
+  answered_at: '2026-12-05T18:05:00+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: declined
+  normalized_answer: 'Deviation not auto-added to task0001 files: test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml'
+  resolution_note: 'task_id: task0001; declined deviation path test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml;
+    missing evidence part: the identifier of an acceptance criterion or registered requirement that would otherwise be dropped
+    (the report names only the failing test tests.test_tests_yaml_id_resolution). The path passes the shape check and is not
+    under a workflow control path. Left to the containment check as an ordinary deviation.'
