@@ -1,0 +1,350 @@
+schema_version: 1
+feature: pip-audit-group-cap
+created: '2026-12-05'
+base_branch: main
+goal: '# SCA 軸: 同名で多数のバージョンを持つ lockfile に対し pip-audit の起動回数と一時ファイル数に上限がない
+
+
+  ## 現象 (必須)
+
+
+  `em-workflow/scripts/scan-dependencies.py` の `_group_pip_pins` は、1 つの正規化名が持つ異なるバージョンの数 K だけグループを作る。`_scan_pip_lockfile`
+  はグループごとに pip-audit を順番に起動する。1 回の起動には timeout 300 秒があるが、合計時間の上限はない。`prepared_requirements_files` は K
+  個の一時ファイルを最初にまとめて作る。
+
+
+  lockfile は変更作者が書く信頼できない入力なので、同じ名前でバージョンだけ違う項目を大量に並べた lockfile で、無人実行のレビューを長時間止められる。
+
+
+  ## 再現手順 (必須)
+
+
+  1. `name = "a"` のまま version だけを変えた項目を多数並べた poetry.lock を用意する
+
+  2. その poetry.lock を `changed_files` として `scan-dependencies.py scan` を実行する
+
+  3. pip-audit が項目数と同じ回数だけ起動され、一時ファイルも同じ数だけ先に作られる
+
+
+  ## 期待する挙動 (必須)
+
+
+  グループ数に固定の上限があり、超えたら pip-audit を起動せず、機械可読で安定した skip reason で pip を not\_completed にする。一時ファイルはグループごとに作って消す。
+
+
+  ## 完了の定義 (必須)
+
+
+  - [ ] 再現手順で現象が起きない
+
+  - [ ] 再発を検出するテストがある
+
+
+  ## 該当箇所 (任意)
+
+
+  `em-workflow/scripts/scan-dependencies.py:1676`（`_group_pip_pins` / `_scan_pip_lockfile` / `prepared_requirements_files`）
+
+
+  ## 実害・発生条件 (任意)
+
+
+  通常の lockfile では K は 1〜数個なので、普段の性能には影響しない。悪意のある、または壊れた lockfile のときだけ起きる。
+
+
+  ---
+
+
+  出典: em-workflow sca-python-lockfile-audit レビュー round 1 の finding `aa6d3f2db05e9c3c`（severity: medium,
+  category: security）
+
+  '
+parent_branch: em-workflow/pip-audit-group-cap/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.94
+      '2': 0.06
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.57
+      '2': 0.43
+      '3': 0.0
+  at: '2026-12-05T20:04:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: e3faac59699bb2f6e9ab816021ca96120ff3c9b4
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'CLI script internals only (scan-dependencies.py). No user interface. Design-system
+    candidates: 0.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 2cf74eefdb5308fd26fb627103f2cee67e95a3e1
+- id: implement
+  status: completed
+  completed_at_commit: c1e73b3983715784bd1dfeaee0a98354b49cc1af
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+- id: review
+  status: completed
+  completed_at_commit: 50996a19621855cd7dd64f631d74e3ea9ad010ad
+- id: verify
+  status: failed
+  result: fail
+  round: 2
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - SC-2
+  - SC-3
+  - SC-5
+  - SC-6
+  - NFR1
+  - NFR2
+  - NFR3
+  - NFR4
+  - TM-1
+  - TM-2
+  - TM-4
+  failed_items:
+  - id: AC-6
+    category: spec
+    note: 'prepared_requirements_files ignores every OSError from os.unlink in its finally, and _audit_prepared_groups then enters the next group and calls mkstemp. When a removal fails, two prepared files exist at the next launch and one remains after the scan, while the unit completes with no reason. FR5 requires at most one prepared file at any time with no exception for a removal failure. TS-4 does not inject a removal failure, so it still passes. Review finding e94e2202fe5d8cf8.'
+  - id: SC-1
+    category: spec
+    note: 'FR5 is not fully implemented: the at-most-one prepared file rule breaks on a removal failure, as recorded under AC-6.'
+  - id: TM-3
+    category: security
+    note: 'TM-3 requires at most one prepared file at any time; a removal failure leaves the previous file while the next is created, as recorded under AC-6.'
+  - id: SC-4
+    category: security
+    note: 'SC-4 covers TM-1 to TM-4; TM-3 fails as recorded under TM-3.'
+- id: retrospect
+  status: completed
+  completed_at_commit: 1d435ef5dd7873c80fa3485a299ff7579112ba67
+tasks:
+  task0001:
+    title: Cap pip version groups and create prepared files per group
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/scan-dependencies.py
+    - tests/test_sca_pip_lockfile_audit.py
+    - tests/test_sca_pip_manifest_prepared_audit.py
+    - tests/test_sca_run_scan_plan_units.py
+    - tests/test_sca_scanner_project_config_isolation.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/pip-audit-group-cap/task0001
+    notes: null
+  task0002:
+    title: Run the TS-3 TOML-parser case through the real lockfile route
+    plan: tasks/task0002.md
+    files:
+    - tests/test_sca_pip_lockfile_audit.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: low
+    requirements:
+    - FR4
+    status: merged
+    branch: em-workflow/pip-audit-group-cap/task0002
+review:
+  status: completed
+  rounds_completed: 2
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+requirements:
+  FR1:
+    title: Fixed cap on group count
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: Reason when the cap is exceeded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+  FR3:
+    title: Where the cap applies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+  FR4:
+    title: Order of the cap check
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-3
+  FR5:
+    title: Per-group temporary files
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-4
+  FR6:
+    title: Behavior at or below the cap
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-6
+  FR7:
+    title: Lockfile excluded note
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+  NFR1:
+    title: Robustness and determinism
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+  NFR2:
+    title: No extra I/O
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  NFR3:
+    title: Performance
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  NFR4:
+    title: Security
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 2
+    failed_id_counts:
+      AC-5: 1
+      TS-3: 1
+      SC-1: 2
+      SC-2: 1
+      AC-6: 1
+      TM-3: 1
+      SC-4: 1
+  infra_resume:
+    rounds: 0
+    cap: 2
