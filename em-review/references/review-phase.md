@@ -235,6 +235,7 @@ how far the walk advances:
 | `budget_exhausted` | the harness's own budget is spent (LiteLLM's monthly virtual-key cap) | the next entry of a **different** harness |
 | `harness_unavailable` | the harness could not be reached at all (proxy down, profile broken, wrapper missing) | the next entry of a **different** harness |
 | `contributor_consent_missing` | muse_guard denied the contributor tier because the repository has no recorded consent | the next entry in the chain |
+| `cyber_policy_refused` | Codex refused the review under OpenAI's cyber_policy | the next entry in the chain |
 
 Budget and reachability are properties of the HARNESS, not the model: all
 `litellm` entries share one virtual key and one proxy, so retrying another
