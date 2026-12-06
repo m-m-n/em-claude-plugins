@@ -599,6 +599,11 @@ FIFTH_ROW_LINE = (
     "tier because the repository has no recorded consent | the next entry "
     "in the chain |"
 )
+# security-review-cyber-policy-refusal task0004 (FR5): the sixth and last row.
+SIXTH_ROW_LINE = (
+    "| `cyber_policy_refused` | Codex refused the review under OpenAI's "
+    "cyber_policy | the next entry in the chain |"
+)
 
 
 def _first_table_lines(section):
@@ -618,10 +623,16 @@ def _first_table_lines(section):
 
 
 def routing_table_ok(r2b):
+    # security-review-cyber-policy-refusal task0004 (FR5): six data rows, the
+    # five earlier rows byte-identical, then `cyber_policy_refused` last.
     table = _first_table_lines(r2b)
-    if len(table) != 2 + 5:
+    if len(table) != 2 + 6:
         return False
-    return table[2:] == ORIGINAL_ROW_LINES + [FOURTH_ROW_LINE, FIFTH_ROW_LINE]
+    return table[2:] == ORIGINAL_ROW_LINES + [
+        FOURTH_ROW_LINE,
+        FIFTH_ROW_LINE,
+        SIXTH_ROW_LINE,
+    ]
 
 
 LITELLM_ANCHOR = "classify_results"
@@ -667,8 +678,8 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
 
     def test_table_has_four_rows_and_the_three_old_rows_are_unchanged(self):
         # The name is kept so the records that list it keep resolving. The
-        # table now has five data rows: the four earlier rows byte-identical,
-        # then `contributor_consent_missing` as the last row.
+        # table now has six data rows: the five earlier rows byte-identical,
+        # then `cyber_policy_refused` as the last row.
         self.assertTrue(routing_table_ok(self.r2b))
 
     def test_litellm_exception_is_stated_with_the_recorded_harness(self):
@@ -699,7 +710,8 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
     def test_forged_four_row_table_without_the_fifth_row_is_rejected(self):
         forged = self.r2b.replace(FIFTH_ROW_LINE + "\n", "", 1)
         self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertEqual(len(_first_table_lines(forged)), 2 + 4)
+        # Four earlier rows plus the sixth row are left: five data rows.
+        self.assertEqual(len(_first_table_lines(forged)), 2 + 5)
         self.assertFalse(routing_table_ok(forged))
 
     def test_forged_fifth_row_advancing_to_a_different_harness_is_rejected(
@@ -800,10 +812,10 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
 
     def test_table_keeps_exactly_four_retryable_rows_by_count(self):
         # The name is kept so the records that list it keep resolving. The
-        # section holds five `| the next entry` occurrences: one per data row,
+        # section holds six `| the next entry` occurrences: one per data row,
         # none in the prose outside the table.
-        self.assertEqual(self.r2b.count("| the next entry"), 5)
-        self.assertEqual(len(_first_table_lines(self.r2b)) - 2, 5)
+        self.assertEqual(self.r2b.count("| the next entry"), 6)
+        self.assertEqual(len(_first_table_lines(self.r2b)) - 2, 6)
 
 
 # ---------------------------------------------------------------------------
@@ -1194,8 +1206,11 @@ def readme_hop_paragraph_ok(readme):
 # muse-guard-deny-recovery task0003 (FR8): the hop paragraph lists
 # `contributor_consent_missing` in the group that advances to the next entry
 # (the `rate_limited` group), not in the different-harness group.
+# Refreshed by task0004 of security-review-cyber-policy-refusal (FR6): the
+# group gained `cyber_policy_refused` as its last member.
 README_NEXT_ENTRY_GROUP = (
-    "`rate_limited` / `contributor_consent_missing` は次のエントリへ、"
+    "`rate_limited` / `contributor_consent_missing` / "
+    "`cyber_policy_refused` は次のエントリへ、"
 )
 
 
@@ -1257,11 +1272,16 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
     def test_forged_readme_with_the_consent_value_in_the_other_group_is_rejected(
         self,
     ):
+        # Rebuilt from the paragraph with `cyber_policy_refused` in the
+        # next-entry group (security-review-cyber-policy-refusal task0004):
+        # the consent value moves to the different-harness group and the
+        # new value stays last in the next-entry group.
         forged = self.readme.replace(
-            " / `contributor_consent_missing` は次のエントリへ、"
-            "`budget_exhausted` / `harness_unavailable` / "
+            " / `contributor_consent_missing` / `cyber_policy_refused` "
+            "は次のエントリへ、`budget_exhausted` / `harness_unavailable` / "
             "`review_data_too_large` は",
-            " は次のエントリへ、`budget_exhausted` / `harness_unavailable` / "
+            " / `cyber_policy_refused` は次のエントリへ、"
+            "`budget_exhausted` / `harness_unavailable` / "
             "`review_data_too_large` / `contributor_consent_missing` は",
             1,
         )

@@ -1,0 +1,45 @@
+task_id: task0004
+baseline_failures:             # python3 -m unittest discover -s tests before any edit: Ran 19257 tests, FAILED (failures=1, skipped=1)
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+final_failures:                # re-executed after implementation and the record: Ran 19282 tests, FAILED (failures=1, skipped=1); a subset of baseline_failures
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC1RoutingTable
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_has_four_rows_and_the_three_old_rows_are_unchanged
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_keeps_exactly_four_retryable_rows_by_count
+      - tests.test_review_phase_llm_led.TestAC2PhaseR2bChainWalk.test_exactly_three_retryable_skip_reasons_unchanged
+    red_confirmed: true
+    red_reason: "Before the table edit, TestAC1RoutingTable.test_table_has_six_data_rows_ending_with_l2 failed with AssertionError 7 != 8 (the table had five data rows), test_table_matcher_passes_on_the_real_text failed (False is not true), and the updated existing pins failed too: test_exactly_three_retryable_skip_reasons_unchanged with AssertionError 5 != 6 and test_table_has_four_rows_and_the_three_old_rows_are_unchanged with False is not true"
+  AC-2:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase
+    red_confirmed: true
+    red_reason: "Before the table edit, test_removing_the_l2_line_restores_the_base_commit_content failed with AssertionError False is not true (the L2 line occurred zero times, so the removal pin rejected the text) and test_the_pin_is_a_digest_of_a_non_trivial_base_text failed for the same reason"
+  AC-3:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC3ReadmeNextEntryGroup
+      - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_hop_paragraph_puts_the_consent_value_in_the_next_entry_group
+    red_confirmed: true
+    red_reason: "Before the README edit, TestAC3ReadmeNextEntryGroup.test_hop_paragraph_holds_the_next_entry_group failed with AssertionError False is not true (the pinned group text with `cyber_policy_refused` was absent), test_removing_the_insertion_restores_the_base_commit_content failed (the insertion occurred zero times), and the updated existing pin test_hop_paragraph_puts_the_consent_value_in_the_next_entry_group failed the same way"
+  AC-4:
+    tests:
+      - tests.test_review_phase_llm_led.TestAC2PhaseR2bChainWalk.test_exactly_three_retryable_skip_reasons_unchanged
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_four_row_table_without_the_fifth_row_is_rejected
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_keeps_exactly_four_retryable_rows_by_count
+      - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_forged_readme_with_the_consent_value_in_the_other_group_is_rejected
+      - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_hop_paragraph_puts_the_consent_value_in_the_next_entry_group
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+    red_confirmed: true
+    red_reason: "With the updated expectations and the documents still at the base commit, test_exactly_three_retryable_skip_reasons_unchanged failed with AssertionError 5 != 6, test_forged_four_row_table_without_the_fifth_row_is_rejected failed (the forgery left four data rows, expected five), test_table_keeps_exactly_four_retryable_rows_by_count failed, and test_forged_readme_with_the_consent_value_in_the_other_group_is_rejected failed on its mutation guard (the rebuilt text did not occur in the README). test_review_phase_md_unchanged with the recomputed digest was run against the base-commit review-phase.md and failed with AssertionError '262380fb...' != 'bb93d962...'. Every existing method name is unchanged, so the IDs above resolve in the record check"
+  AC-5:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts
+    red_confirmed: true
+    red_reason: "Before the edits, every negative proof in TestAC5MatchersRejectForgedTexts failed at its first step, where it must accept the real text (assertTrue(table_matches(real)) and assertTrue(readme_group_matches(real)) returned False: AssertionError False is not true). The forged-text rejection steps themselves are checked after the real text accepts, in the final green run"
+  AC-6:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC6OwnModuleStdlibOnly
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the module's own TestAC6OwnModuleStdlibOnly detects a non-standard-library import in the module, and no existing test references tests/test_cyber_policy_refused_routing_em_workflow.py or its basename at the base commit (searched by path and basename); no red state occurred for this change. The second half of the criterion, no new failure compared with the base commit, is checked by the full-suite run recorded in baseline_failures and final_failures"
