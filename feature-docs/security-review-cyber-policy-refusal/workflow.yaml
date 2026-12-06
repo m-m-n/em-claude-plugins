@@ -1,0 +1,197 @@
+schema_version: 1
+feature: security-review-cyber-policy-refusal
+created: '2026-12-06'
+base_branch: main
+goal: |
+  # セキュリティ観点の Codex レビューが cyber_policy で拒否されて muse-spark に回る（再現手順の実行抑止と拒否の skip 理由）
+
+  ## やりたいこと (必須)
+
+  セキュリティ観点の Codex レビューが OpenAI の cyber\_policy で拒否されにくくする。拒否されたときは、その理由が分かる skip 理由で記録する。
+
+  ## 背景・なぜ (必須)
+
+  - セキュリティ観点のチェーンは「<code>gpt-6.2-astra</code> → <code>muse-spark</code>」。Astra が skip すると、contributor ティアではなく plain の <code>muse-spark</code> に回る。
+  - 2026-11-05〜12-05 に cyber\_policy で拒否された Codex 会話は 19 件。ほとんどが em-claude-plugins のガード回避対策の feature（destructive-guard 系、args-json 系、mcp-bridge 系）。loop-develop の discard-sandbox-mount-identity でも 1 件ある。
+  - 拒否されると Codex は最終メッセージを出さず、次の行を出して終わる。
+    - <code>ERROR: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. ...</code>
+    - rollout の <code>task_complete</code> は <code>codex_error_info: "cyber_policy"</code>
+  - codex-reviewer はこれを見分けず、<code>skipped: codex returned non-JSON output</code> / <code>harness_unavailable</code> として返している（<code>em-workflow/agents/codex-reviewer.md:231</code>）。
+  - 例: 2026-11-20 01:08 JST、mcp-bridge-args-json-exec-guard のセキュリティレビュー（Codex 会話 <code>01a1f491-4d08-7141-a5e6-757d34de3e60</code>）。拒否される直前、Astra は <code>python3 -c</code> で destructive-guard に回避手口のコマンド（空の引数 12000 個など）を判定させていた。
+  - <code>review-security</code> スキルの <code>## reproduction</code> 節が、入力・経路・結果の再現手順を指摘ごとに求めている。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] em-workflow と em-review の <code>skills/review-security/SKILL.md</code> の <code>## reproduction</code> 節で、再現手順は入力・経路・結果を文章で示すものとし、回避手口の入力を組み立ててガードやコマンドに実際に通して確かめないことを明記する
+  - [ ] em-workflow と em-review の codex-reviewer が、<code>ERROR: </code> で始まる行に <code>flagged for possible cybersecurity risk</code> を含む出力を、cyber\_policy による拒否として専用の skip 理由で返す
+  - [ ] 新しい skip 理由を Phase R2b の retryable 理由の表に加え、チェーンの次のエントリへ進める（em-workflow と em-review の <code>references/review-phase.md</code>、<code>review-protocol.md</code>、README）
+  - [ ] 上記のテストを追加・更新する
+
+  ## スコープ外 (任意)
+
+  - OpenAI の Daybreak（cyber 判定を緩める）申請
+  - 拒否されたときの回り先を Claude レビュアーに変えること
+
+  ## 制約・前提 (任意)
+
+  - 拒否の判定は <code>ERROR: </code> で始まる行だけを見る。レビュー対象の内容が判定を偽造できないようにする（unsupported-model 判定と同じ扱い）。
+parent_branch: em-workflow/security-review-cyber-policy-refusal/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.69
+      '2': 0.31
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.35
+      '2': 0.64
+      '3': 0.01
+  at: '2026-12-06T11:27:40+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: eb0ccdebfb78f3f72f6f73432b5b24b61e470ad2
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI や見た目の成果物はない（requirements-analyst の推奨、batch policy decide_autonomously）。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: eb0ccdebfb78f3f72f6f73432b5b24b61e470ad2
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: review-security スキルの再現手順は文章で示す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: codex-reviewer が cyber_policy による拒否を検出する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Step 6 の規則の順序
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: review-protocol.md の Skip Semantics
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Phase R2b の表に行を足す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: README のホップの段落
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 'Security: 拒否の判定は ERROR: で始まる行だけで行う'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 'Compatibility: パース成功は通常の結果、exit 124 が最優先'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 'Consistency: 2 つのプラグインのコピーを揃える'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: 'Versioning: version は変えない'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: 'Testing: Python 標準ライブラリの unittest だけを使う'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

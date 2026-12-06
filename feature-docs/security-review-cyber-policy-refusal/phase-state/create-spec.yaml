@@ -1,7 +1,7 @@
 schema_version: 1
 feature: security-review-cyber-policy-refusal
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: 9e1badcbc0d6a64c98c16a59ce361366b78345c0
 last_input_digest: sha256:c698937080a24be83e03945beccef601698a93ac6db97c0a9ade24a4dbddc6d4
