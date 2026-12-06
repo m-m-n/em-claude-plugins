@@ -116,7 +116,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: failed
+    status: merged
     branch: em-workflow/security-review-cyber-policy-refusal/task0001
     notes: null
   task0002:
