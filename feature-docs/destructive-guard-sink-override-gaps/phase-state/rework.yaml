@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-sink-override-gaps
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: 5c2575d8673b4fbb8d9b079f02dbfef651790df0
 last_input_digest: sha256:9d2b7d1b6e0a522d97aa0204a8d1155f150f7f33ff0c4eb15e49dfddf51edf65
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -39,7 +39,11 @@ artifacts:
 - path: feature-docs/destructive-guard-sink-override-gaps/VERIFICATION.md
   sha256: sha256:783264bf730a93f83dbda1039c7ebab774ac3217fbaf8b240e0b2b2ee11dcf9e
   produced_by: rework-run-0001
-patches: []
+patches:
+- patch_id: destructive-guard-sink-override-gaps-rework-p0001
+  status: applied
+  base_input_digest: sha256:9d2b7d1b6e0a522d97aa0204a8d1155f150f7f33ff0c4eb15e49dfddf51edf65
+  base_workflow_blob: 7b61428cb706e57fc4703a42113bba2f48fcb227
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
