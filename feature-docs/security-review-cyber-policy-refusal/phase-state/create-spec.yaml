@@ -4,8 +4,8 @@ phase: create-spec
 status: in_progress
 generation: 1
 base_revision: 9e1badcbc0d6a64c98c16a59ce361366b78345c0
-last_input_digest: sha256:22be1cdd0b80a8fe8c04c472d6de1e7c93dd11ed891d0b48a86d3f56bf8ade85
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:c698937080a24be83e03945beccef601698a93ac6db97c0a9ade24a4dbddc6d4
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -19,8 +19,12 @@ answers:
     normalized_answer: 'feature name derived from task description: security-review-cyber-policy-refusal'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:22be1cdd0b80a8fe8c04c472d6de1e7c93dd11ed891d0b48a86d3f56bf8ade85
+  output_digest: sha256:7d555a1ba4ae92615588be90c90ab30667194edab5cc4886d2e1d5d574c8b068
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:c698937080a24be83e03945beccef601698a93ac6db97c0a9ade24a4dbddc6d4
   output_digest: null
 artifacts: []
 patches: []
