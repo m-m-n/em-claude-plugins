@@ -1,0 +1,65 @@
+schema_version: 2
+feature: destructive-guard-multi-herestring
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.09
+    confidence: 0.91
+    legend:
+      '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+      '1': '1: A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.'
+      '2': '2: New logic, a change reaching across several modules, or a change to
+        an external contract.'
+      '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.91
+      '2': 0.09
+      '3': 0.0
+  observed_at: '2026-12-05T17:02:10+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.09
+    confidence: 0.91
+    legend:
+      '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+      '1': '1: A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.'
+      '2': '2: New logic, a change reaching across several modules, or a change to
+        an external contract.'
+      '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.91
+      '2': 0.09
+      '3': 0.0
+  observed_at: '2026-12-05T17:04:50+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  changed_lines_approx: 30
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: extend_existing_one_to_one
+  added_test_cases_approx: 2
+  body_change_kind: new_logic
+  change_containment: single_function
+  caller_and_dependency_count: 6
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: PreToolUse JSONでフックに渡した結果、`bash <<< 'echo hi' <<< 'rm -rf /var/b'` は allow、`bash
+    <<< $(:) <<< 'rm -rf /var/b'` も allow。対照の `bash <<< 'rm -rf /var/b'` は deny（rm-recursive）。destructive-guard.py
+    の4504〜4530行では先頭から走査し、最初の `<<<` の処理中に戻る。直接の呼び出し元2件と内部関数への依存4件を確認した。既存の1770ケースには
+    `<<<` を2つ含む入力がない。標準入力に対する最後の `<<<` を同じ関数内で選び、既存形式で再現入力2件の deny を追加する想定で約30行。全件実行は一時ファイルを作成するため省略し、ファイルの変更・作成・削除は行っていない。
+decided_at: '2026-12-05T17:04:55+09:00'
