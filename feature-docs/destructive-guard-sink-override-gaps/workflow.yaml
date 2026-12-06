@@ -105,7 +105,8 @@ workflow:
   base_commit: 4a60fa79774cda47ab955e97da7dee1c43c2891e
   completed_at_commit: c974cb852b6527311e42a04c5e48f79edf935489
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 7b71f6550a19e28f99c357bccd6aa834a0a11a5e
 - id: verify
   status: pending
 - id: retrospect
@@ -164,16 +165,16 @@ tasks:
       - ea1dbaae443dca44
       review_round: 1
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   perspectives:
   - comprehensive
   - security
   - architecture
   - spec
   - performance
-  residual_critical_high: 2
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
