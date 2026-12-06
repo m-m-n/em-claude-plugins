@@ -1,0 +1,53 @@
+task_id: task0001
+baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 19257 tests, FAILED (failures=1, skipped=1)
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+final_failures:                # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 19279 tests, FAILED (failures=1, skipped=1)
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac1_section_states_reproduction_is_written_as_prose
+    red_confirmed: true
+    red_reason: "Failed for both plugins against the unchanged skills: AssertionError: AC-1 <plugin>: the `## reproduction` section lacks the prose statement 'Write the reproduction steps as prose that states the input, the path it takes to the vulnerable code, and the result.'"
+  AC-2:
+    tests:
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac2_section_states_bypass_inputs_are_not_built_and_run
+    red_confirmed: true
+    red_reason: "Failed for both plugins against the unchanged skills: AssertionError: AC-2 <plugin>: the `## reproduction` section lacks the prohibition statement 'Do not construct inputs that use a bypass technique and actually run them through a guard or a command to confirm the finding; the prose description is the reproduction.'"
+  AC-3:
+    tests:
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac3_base_commit_content_is_an_exact_prefix
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac3_new_paragraph_follows_the_existing_paragraphs
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac3_no_heading_follows_reproduction
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac3_existing_wording_is_kept
+    red_confirmed: true
+    red_reason: "The prefix test failed for both plugins against the unchanged skills (AssertionError: AC-3 <plugin>: nothing is appended to the base-commit content; the file was 3695 bytes for em-workflow and 2015 bytes for em-review, each equal to its base length), and the order test failed with AssertionError: missing statement. The no-heading and existing-wording tests passed before the change, because those properties already held at the base commit and the new paragraph must not break them."
+  AC-4:
+    tests:
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac4_sections_are_byte_identical_and_carry_the_paragraph
+    red_confirmed: true
+    red_reason: "Failed for both plugins against the unchanged skills: AssertionError: AC-4 <plugin>: the section carries no appended paragraph. The two sections were already identical at the base commit, so the parity comparison alone passes before the change; the test also requires the appended paragraph so that parity of the new text is what is compared."
+  AC-5:
+    tests:
+      - tests.test_review_security_prose_reproduction.TestMatchersRejectForgedText.test_prohibition_statement_removed_fails_ac2
+      - tests.test_review_security_prose_reproduction.TestMatchersRejectForgedText.test_prose_statement_removed_fails_ac1
+      - tests.test_review_security_prose_reproduction.TestMatchersRejectForgedText.test_sections_differing_by_one_character_fail_ac4
+      - tests.test_review_security_prose_reproduction.TestMatchersRejectForgedText.test_new_paragraph_moved_before_the_first_paragraph_fails_ac3
+    red_confirmed: true
+    red_reason: "Each of the four failed against the unchanged skills at its first step, the proof that the matcher accepts the real text: AssertionError: real <plugin>: the `## reproduction` section lacks the prohibition statement (and the prose statement, and nothing is appended to the base-commit content, and the section carries no appended paragraph, for the other three). They pass after the paragraph exists because each forgery is then rejected."
+  AC-6:
+    tests:
+      - tests.test_review_security_prose_reproduction.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_review_security_prose_reproduction.TestOwnModuleStdlibOnly.test_the_scan_accepts_standard_library_imports
+      - tests.test_review_security_prose_reproduction.TestOwnModuleStdlibOnly.test_the_scan_reports_a_third_party_import
+    red_confirmed: false
+    red_reason: "The criterion is a property of the new module itself, which imported only standard-library modules from its first run, so no red state occurred. The scan is shown able to fail by test_the_scan_reports_a_third_party_import, which feeds it a source importing yaml and numpy."
+  AC-7:
+    tests:
+      - tests.test_reproduction_reviewer_instructions.TestSkillReproductionSection.test_ac1_section_follows_category_as_last_section
+      - tests.test_reproduction_reviewer_instructions.TestSkillReproductionSection.test_ac1_section_instructs_steps_input_path_and_observable_result
+      - tests.test_reproduction_reviewer_instructions.TestSkillReproductionSection.test_ac2_section_states_null_only_when_neither_can_be_given
+      - tests.test_reproduction_reviewer_instructions.TestSkillReproductionSection.test_ac3_text_before_section_is_byte_identical_to_pre_change
+      - tests.test_reproduction_reviewer_instructions.TestSkillReproductionSection.test_ac3_section_text_is_identical_between_plugins
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_reproduction_reviewer_instructions detects the pinned reproduction wording and the digest of the text before `## reproduction`, and the full-suite comparison against the baseline detects any other new failure; no red state occurred for this change. The module was not edited."
