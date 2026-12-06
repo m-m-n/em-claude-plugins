@@ -65,7 +65,7 @@ spec 観点は SPEC.md が見つかったときだけ実行される（不在時
 | security / performance / spec / architecture | codex → litellm/muse-spark |
 | comprehensive | （なし。Claude 専用） |
 
-R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` は次のエントリへ、`budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 2 エントリなので、フォールバックは 1 観点につき 1 ホップで尽きる。
+R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` / `cyber_policy_refused` は次のエントリへ、`budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 2 エントリなので、フォールバックは 1 観点につき 1 ホップで尽きる。
 
 ## 信頼度スコアリング
 

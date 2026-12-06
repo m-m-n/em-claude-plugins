@@ -55,7 +55,22 @@ NEW_ROW = (
     "because the repository has no recorded consent | the next entry in the "
     "chain |"
 )
-EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *OLD_ROWS, NEW_ROW)
+# Refresh note (task0005, security-review-cyber-policy-refusal): the table now
+# ends with the `cyber_policy_refused` row (CYBER_ROW, literal L2) directly
+# after the `contributor_consent_missing` row. NEW_ROW keeps naming the
+# `contributor_consent_missing` row and stays pinned byte-identical; the table
+# has five data rows, and CYBER_ROW is the last of them.
+CYBER_ROW = (
+    "| `cyber_policy_refused` | Codex refused the review under OpenAI's "
+    "cyber_policy | the next entry in the chain |"
+)
+EXPECTED_TABLE_LINES = (
+    TABLE_HEADER,
+    TABLE_SEPARATOR,
+    *OLD_ROWS,
+    NEW_ROW,
+    CYBER_ROW,
+)
 
 # The four points of the note on the new row (AC-2), each as the phrases that
 # carry it. Matched case-sensitively on whitespace-normalized text.
@@ -113,7 +128,8 @@ def _table_line_indices(section):
 
 def table_matches(section):
     """AC-1: the section holds one contiguous table whose lines are exactly
-    the header, the separator, the three old rows and the new row."""
+    the header, the separator, the three old rows, the
+    `contributor_consent_missing` row and the `cyber_policy_refused` row."""
     lines, indices = _table_line_indices(section)
     if not indices:
         return False
@@ -157,17 +173,20 @@ class TestAC1RoutingTable(RealDocumentCase):
 
     def test_table_has_exactly_four_data_rows(self):
         _, indices = _table_line_indices(self.section)
-        # header + separator + four data rows
-        self.assertEqual(len(indices), 6)
+        # header + separator + five data rows (task0005 refresh: the
+        # `cyber_policy_refused` row follows the `contributor_consent_missing`
+        # row)
+        self.assertEqual(len(indices), 7)
 
     def test_old_rows_are_byte_identical_and_new_row_is_last(self):
         lines, indices = _table_line_indices(self.section)
         rows = [lines[i] for i in indices]
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), 7)
         self.assertEqual(rows[0], TABLE_HEADER)
         self.assertEqual(rows[1], TABLE_SEPARATOR)
         self.assertEqual(tuple(rows[2:5]), OLD_ROWS)
         self.assertEqual(rows[5], NEW_ROW)
+        self.assertEqual(rows[6], CYBER_ROW)
 
     def test_table_matcher_passes_on_real_text(self):
         self.assertTrue(table_matches(self.section))
@@ -175,7 +194,7 @@ class TestAC1RoutingTable(RealDocumentCase):
     def test_last_row_of_the_document_advances_to_the_next_entry_in_the_chain(self):
         lines, indices = _table_line_indices(self.section)
         cells = [c.strip() for c in lines[indices[-1]].strip().strip("|").split("|")]
-        self.assertEqual(cells[0], "`contributor_consent_missing`")
+        self.assertEqual(cells[0], "`cyber_policy_refused`")
         self.assertEqual(cells[2], "the next entry in the chain")
 
 
@@ -240,7 +259,7 @@ class TestAC4MatchersRejectForgedTexts(RealDocumentCase):
 
     def test_table_matcher_rejects_fifth_row(self):
         extra = "| `unknown_reason` | something else | the next entry in the chain |"
-        forged = _forge(self.section, NEW_ROW, NEW_ROW + "\n" + extra)
+        forged = _forge(self.section, CYBER_ROW, CYBER_ROW + "\n" + extra)
         self.assertFalse(table_matches(forged))
 
     def test_note_matcher_rejects_each_dropped_point_phrase(self):
