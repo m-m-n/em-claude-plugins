@@ -270,22 +270,33 @@ class TestOperandNumbering(unittest.TestCase):
     def test_dash_leading_operand_after_double_dash_is_counted(self):
         tier, rule, reason = decision("rm -rf -- -cache /tmp/scratch /var/valuable")
         self.assertEqual((tier, rule), ("deny", "rm-recursive"))
-        self.assertEqual(designations(reason), ["1番目のrmの3番目の対象"])
+        # destructive-guard-rm-dashdash-operand FR1: the dash-leading operand
+        # (1st) is judged as well as the 3rd; the 2nd is a safe path.
+        self.assertEqual(
+            designations(reason),
+            ["1番目のrmの1番目の対象", "1番目のrmの3番目の対象"],
+        )
 
     def test_second_double_dash_is_an_operand(self):
         tier, rule, reason = decision("rm -rf -- -- /var/x")
         self.assertEqual((tier, rule), ("deny", "rm-recursive"))
-        self.assertEqual(designations(reason), ["1番目のrmの2番目の対象"])
+        # destructive-guard-rm-dashdash-operand FR1: the second `--` (1st
+        # operand) is judged as well as /var/x (2nd).
+        self.assertEqual(
+            designations(reason),
+            ["1番目のrmの1番目の対象", "1番目のrmの2番目の対象"],
+        )
 
     def test_lone_dash_before_any_double_dash_is_not_counted(self):
         tier, rule, reason = decision("rm -rf - /var/x")
         self.assertEqual((tier, rule), ("deny", "rm-recursive"))
         self.assertEqual(designations(reason), ["1番目のrmの1番目の対象"])
 
-    def test_dash_leading_operand_after_double_dash_is_still_not_judged(self):
+    def test_dash_leading_operand_after_double_dash_is_judged(self):
         tier, rule, reason = decision("rm -rf -- -x")
-        self.assertEqual(tier, "allow", reason)
-        self.assertIsNone(rule)
+        # destructive-guard-rm-dashdash-operand FR1: it was allow before.
+        self.assertEqual((tier, rule), ("deny", "rm-recursive"), reason)
+        self.assertEqual(designations(reason), ["1番目のrmの1番目の対象"])
 
     def test_options_before_double_dash_are_not_counted(self):
         tier, rule, reason = decision("rm -r -f /var/x")
@@ -295,7 +306,12 @@ class TestOperandNumbering(unittest.TestCase):
     def test_numbering_through_the_substitution_route_uses_the_same_rule(self):
         tier, rule, reason = decision("$(printf rm) -rf -- -cache /var/x")
         self.assertEqual((tier, rule), ("deny", "rm-recursive"))
-        self.assertEqual(designations(reason), ["1番目のrmの2番目の対象"])
+        # destructive-guard-rm-dashdash-operand FR1: the dash-leading operand
+        # (1st) is judged as well as /var/x (2nd).
+        self.assertEqual(
+            designations(reason),
+            ["1番目のrmの1番目の対象", "1番目のrmの2番目の対象"],
+        )
 
 
 # --- AC-4: combined reason carries a template per plain rm-recursive target -
@@ -394,7 +410,10 @@ class TestCombinedReasonTemplates(unittest.TestCase):
         )
 
     def test_single_winner_text_is_exactly_the_single_target_text(self):
-        _, _, reason = decision("rm -rf -- -cache /tmp/scratch /var/valuable")
+        # destructive-guard-rm-dashdash-operand FR1: the old input has two
+        # winners now (its dash-leading operand is judged), so the single
+        # winner is kept with an input whose first two operands are safe.
+        _, _, reason = decision("rm -rf -- /tmp/a /tmp/scratch /var/valuable")
         self.assertEqual(
             reason,
             "[destructive-guard/rm-recursive] "
@@ -625,7 +644,8 @@ class TestVerdictsPinnedBeforeEditing(unittest.TestCase):
         ("rm -rf -- -cache /tmp/scratch /var/valuable", "deny", "rm-recursive"),
         ("rm -rf -- -- /var/x", "deny", "rm-recursive"),
         ("rm -rf - /var/x", "deny", "rm-recursive"),
-        ("rm -rf -- -x", "allow", None),
+        # destructive-guard-rm-dashdash-operand FR1: allow before, judged now.
+        ("rm -rf -- -x", "deny", "rm-recursive"),
         ("rm -rf /var/a /var/b", "deny", "rm-recursive"),
         ("rm -rf / /var/a", "deny", "rm-root"),
         ('rm -rf /var/a "$(pwd)/b"', "deny", "rm-recursive"),

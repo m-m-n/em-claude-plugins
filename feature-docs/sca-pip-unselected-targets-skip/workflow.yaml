@@ -1,0 +1,307 @@
+schema_version: 1
+feature: sca-pip-unselected-targets-skip
+created: '2026-12-05'
+base_branch: main
+goal: '# SCA 軸: pip lockfile を優先すると、同じ変更の他の pip 対象が記録なしで監査から外れる
+
+
+  ## 現象 (必須)
+
+
+  `em-workflow/scripts/scan-dependencies.py` の `manifest_file_for` は、pip について 1 スキャンにつき
+  1 対象を選び、lockfile を最優先にする。同じ変更に含まれる requirements.txt や、2 つ目以降の poetry.lock / Pipfile.lock
+  は監査されない。そのことは skip_reasons にも summary にも残らず、結果は `skipped: false` の「Scanned pip;
+  0 finding(s)」になる。
+
+
+  変更作者は、無害な poetry.lock を 1 つ触るだけで、同じ変更で requirements.txt に足した脆弱なピンを監査から外せる。
+
+
+  ## 再現手順 (必須)
+
+
+  1. 同じ変更で、poetry.lock を無害に書き換え、requirements.txt に脆弱なピンを足す
+
+  2. 両方を `changed_files` として `scan-dependencies.py scan` を実行する
+
+  3. poetry.lock だけが監査され、requirements.txt の脆弱なピンは記録なしで外れる
+
+
+  ## 期待する挙動 (必須)
+
+
+  選ばれなかった pip のマニフェスト / lockfile が `changed_files` に残る場合、機械可読で安定した skip reason を skip_reasons
+  に足し、結果が `skipped: true` になる。または、変更された pip 対象をすべて監査する。
+
+
+  ## 完了の定義 (必須)
+
+
+  - [ ] 再現手順で現象が起きない
+
+  - [ ] 再発を検出するテストがある
+
+
+  ## 該当箇所 (任意)
+
+
+  `em-workflow/scripts/scan-dependencies.py:736`（`manifest_file_for`）
+
+
+  ## 実害・発生条件 (任意)
+
+
+  1 つの変更で pip の対象ファイルを複数触ったとき。sca-python-lockfile-audit の SPEC FR1（1 対象・lockfile 優先）と
+  A8（複数 pip プロジェクトは範囲外）が定める動作で、変更前も選ばれなかったマニフェストは記録なしで外れていた。
+
+
+  ---
+
+
+  出典: em-workflow sca-python-lockfile-audit レビュー round 1 の security fallback レビュアーの指摘（severity:
+  medium）。evaluator が SPEC どおりの動作として findings から外し、後続タスク候補とした。
+
+  '
+parent_branch: em-workflow/sca-pip-unselected-targets-skip/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.84
+      '2': 0.16
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.7
+      '2': 0.3
+      '3': 0.0
+  at: '2026-12-05T19:04:58+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: project_native
+    paths:
+    - em-workflow/references/templates/design-tokens.yaml
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 9e0aa95fa0a32f2d422835031e110b200800ab75
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: Python CLI スクリプトのバグ修正とテスト追加だけで、UI も画面も視覚的な成果物もない。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: afd9e7766daddd7dec952c1351b8c5af04f6e109
+- id: implement
+  status: completed
+  completed_at_commit: 4ceb490afab50c532a0c28e74e62ed081a96064c
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+- id: review
+  status: completed
+  completed_at_commit: 14efaaeac81d7889048b7bf275ee468cb3ace976
+- id: verify
+  status: completed
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  failed_items: []
+  completed_at_commit: 61ac9abe98d2a22abe88f955ce43a0b0201dac5c
+- id: retrospect
+  status: completed
+  completed_at_commit: f8755a03e189d33b43e1e3f02e3d0ac8bfa05483
+tasks:
+  task0001:
+    title: Record unselected pip targets as pip_unselected_targets
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/scan-dependencies.py
+    - tests/test_sca_pip_unselected_targets.py
+    - tests/test_sca_per_project_scan_binding.py
+    - tests/test_sca_pip_lockfile_audit.py
+    - tests/test_sca_run_scan_plan_units.py
+    - tests/test_bytecode_free_loads_scan_dependencies.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    branch: em-workflow/sca-pip-unselected-targets-skip/task0001
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Detection of unselected pip targets
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+  FR2:
+    title: Fixed skip reason
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-4
+  FR3:
+    title: Coexistence with existing reasons
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-6
+  FR4:
+    title: npm / cargo / go are unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  FR5:
+    title: Update existing test expectations
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  FR6:
+    title: Regression test
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-8
+  NFR1:
+    title: 'Output content: fixed token without paths or package names'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR2:
+    title: Determinism
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR3:
+    title: 'Compatibility: build_scan_jobs reasons unchanged'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  NFR4:
+    title: 'Testing: standard library unittest only'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  NFR5:
+    title: 'Documentation: docstrings updated'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

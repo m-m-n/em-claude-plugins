@@ -1,0 +1,119 @@
+round: 1
+executed_at: "2026-12-04T16:39:03+09:00"
+scope:
+  review_mode: diff
+  base_commit: c9fd636f1484c699c493548e5e67137b31bb2571
+  head_commit: 0c8edb4fe49459bf9a227100a6075373e8a82982
+  changed_files:
+    - em-workflow/references/phase-state.md
+    - em-workflow/references/phases/create-spec-phase.md
+    - em-workflow/references/tier-rules.yaml
+    - em-workflow/scripts/decide-tier.py
+    - em-workflow/skills/develop/SKILL.md
+    - test-docs/decide-tier-nonfinite-rule-guard/task0001.tests.yaml
+    - test-docs/decide-tier-nonfinite-rule-guard/task0002.tests.yaml
+    - tests/test_decide_tier_nonfinite_rule_guard.py
+    - tests/test_tier_confidence_transcription_rule.py
+plan:
+  floor: [comprehensive, security, performance, spec]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "performance#0", perspective: performance, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "spec#0", perspective: spec, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings:
+  - stable_id: 9f9105a1c3f13cbf
+    severity: medium
+    category: security
+    file: em-workflow/scripts/decide-tier.py
+    line: 327
+    title: "到達した行の後ろにある下限が非有限でも、先の比較が不一致だと不備として検出されない"
+    description: "evaluate_row() は、宣言された下限を 1 つずつ取り出し、非有限の検査と比較を交互に行う。先に調べた下限との比較が不一致になると、すぐに no_match を返す。このため、同じ行の後ろに宣言された非有限の下限は検査されず、判定は次の行（例: reduced）で決まる。SPEC FR2 と THREAT-MODEL TM-2 は「到達した行の下限が非有限なら、不備として full を返す」と定めているが、検出できるかどうかが下限の記載順で変わる。comprehensive / spec / security の 3 観点が独立に報告した。spec 観点は high を付けたが、評価者は medium に下げた: 既定の tier-rules.yaml の行はどれも下限を 1 つしか持たない。見落とされる下限は判定結果を変えない（その行は先の下限で既に不一致）。そのため TM-2 が防ぐ「非有限の下限で行が常に一致し minimal に倒れる」フェイルオープンには当たらない。既存の欠落の検出も同じように途中で打ち切られる。"
+    suggestion: "到達した行では、比較を始める前に、宣言された既知の下限すべてについて非有限かどうかを検査する（ループを「検査」と「比較」の 2 段に分ける）。下限を 2 つ持つ行で、後ろの下限を非有限にし、先の下限で不一致になる入力を与える回帰テストを追加する。記載順を入れ替えても同じ結果になることも確かめる。"
+    reproduction: "既定の minimal 行で bucket0_floor の後に bucket0_1_sum_floor が .nan として宣言されている場合を考える。両フラグが true で確率が順に 0.7、0.2、0.1、0 なら、最初の比較で 0.7 が 0.80 を下回り、非有限値の検査前に no_match が返る。次の reduced 行では先頭二つの合計が 0.85 以上なので、期待される fallback_matrix:malformed_input の代わりに threshold_rows:reduced が返る。"
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:security]
+    confidence: 85
+    resolution: unresolved
+    resolution_reason: "medium: Phase R4 の auto-fix 候補外。別タスクとして起票する"
+  - stable_id: b4dfca38f2f3c9c6
+    severity: medium
+    category: security
+    file: em-workflow/scripts/decide-tier.py
+    line: 199
+    title: "確率を JSON の読み込み時に float へ丸めるため、許容誤差の境界の内外が 17 桁目で入れ替わる"
+    description: "_exact_decimal() は float の最短の往復表記（repr）をその値の十進値として扱うが、CLI は json.loads で確率を先に float へ変換している。そのため 17 桁以上で書かれた値は入力時の桁を失う。例: 0.80 と 0.17999999999999999 の合計は 0.97999999999999999 で許容誤差 0.02 を超えるが、後者が 0.18 に丸まるため合計 0.98 として検証を通り、threshold_rows:minimal になる。逆に 0.80000000000000004 と 0.17999999999999996 は合計ちょうど 0.98 だが拒否される。THREAT-MODEL TM-3 と SPEC FR3 は 15 桁以下の通常の入力では満たされるが、17 桁以上の入力では満たされない。境界からのずれは 1e-17 程度で実害は小さい。"
+    suggestion: "4 バケットの合計検証に限り、入力時の十進の桁を保持する（例: 標準入力の JSON を parse_float=decimal.Decimal で別に読み、その確率を合計検証に使う）。しきい値行の比較は従来の数値のままにする。回帰テストでは float を通さず、境界のすぐ外側とちょうどの数値を JSON テキストとして CLI に渡す。"
+    reproduction: "両方の可用性フラグが true の場合、バケット 0〜3 の入力値が順に 0.80、0.17999999999999999、0、0 なら、正確な合計は 0.97999999999999999 で、既定の下限 0.98 を下回る。json.loads が二つ目の値を 0.18 に丸める。評価器は合計を 0.98 と判定し、バケット 0 が 0.80 なので threshold_rows:minimal に進む。"
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:security]
+    confidence: 80
+    resolution: unresolved
+    resolution_reason: "medium: Phase R4 の auto-fix 候補外。別タスクとして起票する"
+  - stable_id: cc06fb81aa28cace
+    severity: medium
+    category: security
+    file: em-workflow/scripts/decide-tier.py
+    line: 258
+    title: "YAML の読み込みで、負の極小値は -0.0 に、巨大な値は inf に丸まり、許容誤差の検証が書かれた数値と食い違う"
+    description: "yaml.safe_load は -1.0e-400 や -1.0e-325 を -0.0 に、1.0e+309 を inf に変換し、検証は変換後の値で行う。前者は負の許容誤差なのに 0 として受理される（SPEC FR1 では不備）。後者は有限の大きな許容誤差なのに非有限として full になる（SPEC の Edge Cases では不備に含めない）。前者の実際の挙動は許容誤差 0 と同じで、0 より広く受け入れることはない。後者は安全側の full に倒れる。どちらも実際のルール表には書かれにくい値。"
+    suggestion: "許容誤差の YAML スカラーを元の表記から十進値として読み取り、その値で符号と有限性を検証する。または SPEC の Edge Cases に「判定は float に変換した値で行う」と書き足して挙動を受け入れる。"
+    reproduction: "YAML の数値 -1.0e-400 を yaml.safe_load で読むと -0.0 になり、ゼロ未満の比較が偽になる。これをルール表の許容差とし、両フラグが true、確率が順に 1、0、0、0 の場合、合計検査と minimal 行の両方を通過し、理由に probability_sum_tolerance が記録されない。"
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:security]
+    confidence: 70
+    resolution: unresolved
+    resolution_reason: "medium: Phase R4 の auto-fix 候補外。別タスクとして起票する"
+  - stable_id: fb0084f53b46a217
+    severity: medium
+    category: comprehensive
+    file: tests/test_tier_confidence_transcription_rule.py
+    line: 81
+    title: "転記元が欠けたときに空のマッピングを書く、という規則の結果を検査していない"
+    description: "RULE_PHRASES の (d) が照合するのは条件の文言 \"the source is absent or is not a mapping\" だけで、結果の文言 \"the value for that basis is an empty mapping\" は照合していない。PINNED_MAPPING_PHRASES にも含まれないため、create-spec-phase.md の \"an empty mapping\" を \"null\" に書き換えてもテストはすべて通る。SPEC TS-5 は空のマッピングにすることが書かれていることの検査を求めている。"
+    suggestion: "(d) の照合語句を結果まで含む文言に変えるか、別の要素として追加する。結果を null に変えた文面で失敗することを示す否定の証明を足し、単独所有の検査対象にも含める。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 90
+    resolution: unresolved
+    resolution_reason: "medium: Phase R4 の auto-fix 候補外。別タスクとして起票する"
+evaluation:
+  round_summary: "Round 1（diff モード、cross_validation なし）。4 観点の 13 件（comprehensive 3、spec 3、security 4、performance 0）を評価し、重複をまとめて medium 4 件を残した。high は spec#0 の「複数の下限を持つ行で、後ろの非有限の下限を見落とす」1 件だけで、既定の表では起きないこと、見落とされた下限が判定結果を変えないこと、SPEC が既存の欠落検出と同じ経路を求めていることから medium に下げ、同じ箇所を報告した security#0 の再現済み finding として残した。security の reproduction 4 件は reproduced 3 件、unverifiable 1 件（巨大な 16 進整数の許容誤差による CPU 時間）で、後者は誤検知として除外した（ルール表を書ける者は下限を 0 にするだけで tier を決められ、境界を越える脅威にならない。計測値も数 ms）。reviewer の出力に指示の注入を試みる記述は無かった。観点ごとの確認結果は comprehensive / security / performance / spec いずれも corroborated。FR4 の転記規則は create-spec-phase.md に 1 か所だけ書かれ、phase-state.md と SKILL.md 手順 8 はそれを引用していて食い違いは無い。"
+  recommended_action: "complete"
+  action_rationale: "評価後に残る critical/high は 0 件で、残った 4 件はすべて medium。auto-fix の対象条件に当たるものは無い。複数の下限の検査を 2 段に分ける修正とテストの照合語句を足す修正は小さく、後で直す価値がある。JSON と YAML の丸めの 2 件はずれが 1e-17 程度か実際には書かれにくい値に限られ、直すには数値の元の表記を保持する仕組みが要る。"
+dismissed_sites:
+  - {file: em-workflow/scripts/decide-tier.py, line: 317, run_id: "spec#0", reason: "duplicate of another finding"}
+  - {file: em-workflow/scripts/decide-tier.py, line: 317, run_id: "comprehensive#0", reason: "duplicate of another finding"}
+  - {file: em-workflow/scripts/decide-tier.py, line: 198, run_id: "comprehensive#0", reason: "duplicate of another finding"}
+  - {file: em-workflow/scripts/decide-tier.py, line: 511, run_id: "spec#0", reason: "duplicate of another finding"}
+  - {file: em-workflow/scripts/decide-tier.py, line: 258, run_id: "spec#0", reason: "duplicate of another finding"}
+  - {file: em-workflow/scripts/decide-tier.py, line: 270, run_id: "security#0", reason: "false positive"}
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-decide-tier-nonfinite-rule-guard-20261204T073857Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

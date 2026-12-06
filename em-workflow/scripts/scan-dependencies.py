@@ -2607,6 +2607,10 @@ PIP_DIRECT_MANIFEST_NOT_FOUND = "pip_direct_manifest_not_found"
 # FR6: the unit's direct names come from pyproject.toml and tomllib is
 # unavailable at call time.
 PIP_TOML_PARSER_UNAVAILABLE = "pip_toml_parser_unavailable"
+# A pip plan (one same-directory group) holds changed pip files besides the
+# target selected for audit: those files are not audited. A fixed token --
+# no path, package name, count or file content.
+PIP_UNSELECTED_TARGETS = "pip_unselected_targets"
 
 _PEP503_SEPARATORS_RE = re.compile(r"[-_.]+")
 
@@ -4076,6 +4080,28 @@ def _scan_bound_group(plan, project_root):
     return _group_audit(findings=findings, completed=True)
 
 
+def _pip_plan_has_unselected_targets(plan):
+    """True exactly when the pip `ScanPlan` holds a changed file that is not
+    the one selected for audit: at least one name in `plan.files` has a last
+    path segment different from the last path segment of `plan.target`. Such
+    a file is never audited -- `_scan_pip_group` records it as the fixed
+    reason `pip_unselected_targets`.
+
+    The judgment is by NAMES only. The last path segment is taken with
+    `os.path.basename`, as target selection (`manifest_file_for`) takes it,
+    so alternate spellings of one file (`a/requirements.txt`,
+    `./a//requirements.txt`) share a segment and are not counted. It never
+    selects a target again (the plan's own `target` is the one audited),
+    never reads, opens or resolves a path, and never raises for any string
+    name -- absolute, containing `..` or NUL, very long, or naming a file
+    absent from disk. Two cases follow from the rule without special
+    handling: a pyproject.toml beside a selected poetry.lock counts, and so
+    does a requirements.txt that is listed in the change but deleted from
+    disk. The same plan always gives the same answer."""
+    target_segment = os.path.basename(plan.target)
+    return any(os.path.basename(name) != target_segment for name in plan.files)
+
+
 def _scan_pip_group(plan, project_root):
     """One pip scan unit (FR10): the `ScanPlan`'s target is the raw file
     manifest_file_for selected over the group's raw files, lockfile first --
@@ -4085,7 +4111,15 @@ def _scan_pip_group(plan, project_root):
     target through the lockfile audit (`_scan_pip_lockfile`), any other target
     through the manifest audit (`_scan_pip_manifest`), which extracts the
     file's exact pins statically. The reviewed file itself is never handed to
-    pip-audit. Returns `_group_audit` plus `undetermined`,
+    pip-audit. Launches, findings, counts and the `completed` flag are those
+    of the target's audit alone.
+
+    A plan that holds changed pip files besides its target
+    (`_pip_plan_has_unselected_targets`, by names only) adds the fixed reason
+    `pip_unselected_targets` to the unit's reasons: those files are not
+    audited, so the unit cannot claim the whole change was covered. The
+    token is added whether or not the target's own audit completed, next to
+    any reason that audit gave. Returns `_group_audit` plus `undetermined`,
     `directness_undetermined` and `excluded` counts."""
     ecosystem = plan.ecosystem
     executable_path = plan.executable
@@ -4094,14 +4128,18 @@ def _scan_pip_group(plan, project_root):
         audit = _scan_pip_lockfile(ecosystem, manifest_file, project_root, executable_path)
     else:
         audit = _scan_pip_manifest(ecosystem, manifest_file, project_root, executable_path)
+    reasons = list(audit["reasons"])
+    if _pip_plan_has_unselected_targets(plan):
+        reasons.append(PIP_UNSELECTED_TARGETS)
     # task0008 AC-7: an advisory whose severity cannot be determined from
     # pip-audit's own output is never silently treated as below threshold.
     # It is deliberately NOT folded into the reasons -- they drive the whole
     # object's `skipped` boolean, which run_scan's contract defines as
-    # meaning ONLY "did every selected ecosystem complete"; a pip run DID
-    # complete, so this normalization-time ambiguity is surfaced as a
-    # counts-only summary note instead (no advisory-sourced text -- NFR4).
-    result = _group_audit(audit["reasons"], audit["findings"], audit["completed"])
+    # meaning ONLY "did every selected unit complete and did no pip plan
+    # leave a changed pip file unaudited"; a pip run DID complete, so this
+    # normalization-time ambiguity is surfaced as a counts-only summary note
+    # instead (no advisory-sourced text -- NFR4).
+    result = _group_audit(reasons, audit["findings"], audit["completed"])
     result["undetermined"] = audit["undetermined"]
     result["directness_undetermined"] = audit["directness_undetermined"]
     result["excluded"] = audit["excluded"]
@@ -4172,15 +4210,30 @@ def run_scan(project_root, changed_files, registry_path):
       lockfile is never handed to pip-audit, and no directory is audited.
     - `skipped` is `true` exactly when ANY unit did not complete (tool
       absent, validation failure, unbindable project, or an execution
-      outcome of `not_completed`), with `skip_reason` carrying every such
+      outcome of `not_completed`) or a pip plan holds an unselected target
+      (`pip_unselected_targets`), with `skip_reason` carrying every such
       reason de-duplicated, sorted and joined with "+" (FR7, FR8) -- fixed
       tokens only, never path text (NFR3). `findings` still carries
       everything the COMPLETED groups produced, in processing order -- a
       skip about one group never suppresses another's advisories (task plan
       Design, "Partial coverage is machine-readable, not prose").
       `skipped: false` with `skip_reason: null` therefore means, and only
-      means, that every selected unit completed. The summary names each
-      scanned ecosystem once.
+      means, that every selected unit completed and no pip plan had an
+      unselected target. The summary names each scanned ecosystem once.
+    - pip, when a plan (one same-directory group) holds changed pip files
+      besides the target selected for audit: those files are not audited,
+      and the plan's unit adds the fixed reason `pip_unselected_targets`
+      (`_scan_pip_group`, judged by `_pip_plan_has_unselected_targets`). The
+      judgment is by names only: a name whose last path segment differs from
+      the target's last path segment counts, so a pyproject.toml beside a
+      selected poetry.lock does, and so does a requirements.txt listed in
+      the change but absent from disk; alternate spellings of one file do
+      not. The token appears once per scan however many plans carry
+      unselected targets, and it sits beside the selected target's own
+      reasons (`pip_lockfile_unconvertible`, ...) rather than replacing
+      them. The selected target's launch and findings are unchanged. With
+      no pip plan -- `pip_tool_not_found` or a registry validation failure
+      gives none -- there is no judgment and the token never appears.
     - pip, when a group holds a poetry.lock / Pipfile.lock, audits that
       lockfile's own pins (`_scan_pip_lockfile`): its reasons travel the
       same path, and the findings carry the lockfile as `file`.

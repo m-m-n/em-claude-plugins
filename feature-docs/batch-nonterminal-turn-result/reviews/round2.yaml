@@ -1,0 +1,1921 @@
+round: 2
+executed_at: '2026-12-03T08:27:52+09:00'
+scope:
+  review_mode: diff
+  base_commit: 0b7df4a042fa33bce8c30ad481a5e532768fe3ba
+  head_commit: 3d53dd5327b654a025ed0353e237c486dd3b20c2
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/batch-nonterminal-turn-result/task0001.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0002.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0003.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0004.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0005.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0006.tests.yaml
+  - tests/test_assumptions_reversible_criterion.py
+  - tests/test_batch_once_relaunch_contract.py
+  - tests/test_batch_quiet_output_discipline.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_quiet_output_skill_wiring.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_nonterminal_result_batch_mode.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_nonterminal_result_implement_phase.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_prelaunch_inprogress_launch_order.py
+  - tests/test_redaction_url_credential.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_resume_steps_actor_labels.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_verify_cap_run_continuation.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  - architecture
+  - performance
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  perspective: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: performance@s1#loop1.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop1.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop1.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop2.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop2.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop2.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: performance@s1#loop2.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop2.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop2.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security@s1#loop2.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop2.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop2.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop3.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop3.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop3.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: performance@s1#loop3.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop3.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop3.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security@s1#loop3.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop3.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop3.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: a5e8906e1723b5fd
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1825
+  title: 再開後の分岐順の第4分岐が、別プロセスで実行中のタスクだけが残る状態を全件 merged として I.3 へ送る
+  description: Resume 段落の分岐順（1815-1826 行）は「the first matching branch applies」とする唯一の定義だが、第4分岐は条件ではなく「Otherwise
+    every task is `merged`」と断定している。reconcile 後も in-flight のまま残るタスク（I.2.b step 1 の照合で live と判定され、Residual
+    にも failed にもならないもの。直後の 1828-1831 行自身が「one whose implementer a separate process is judged to still
+    be running」として認めている状態）が残り、failed も pending も無いと、分岐1〜3に一致せず、第4分岐で同じターンのうちに I.3 へ進む指示になる。1828 行の停止規則とは矛盾し、その停止に使う停止理由も名指しされていない。I.3
+    冒頭の「When every task is `merged`」は二次的な歯止めにすぎず、分岐順は唯一の定義として書かれている。tests/test_resume_merged_routing.py
+    の ROUTING_BRANCH_ANCHORS（119-123 行）はこの第4分岐の文言をそのまま固定している（comprehensive@s3#0）。architecture@s1#0 も同じ箇所を
+    high で報告している。
+  suggestion: 第4分岐を「every task is `merged`」を条件とする分岐として書く。現在のプロセスに outstanding な Task() が無いまま in-flight
+    のタスクが残る場合を、分岐順の中で第4分岐より前の分岐として置き、使う既存の停止理由を名指しする。tests/test_resume_merged_routing.py のアンカーを更新し、in-flight
+    のタスクだけが残る状態を I.3 に送る文書を拒否するケースを加える。
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-fix loop 1
+- stable_id: 2b23bad47150c63f
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1790
+  title: 未記録の merged タスクの終了判定を、merged タスクを対象にしない手順に委ねており、新しいプロセスでは判定できない
+  description: Resume 段落（1786-1800 行）は、未記録の merged タスクを merged にして片付ける前に「I.2.b step 1's liveness determination」が元の実装者の終了を判定することを求め、判定できなければ
+    unresolved liveness として gate-rejected の終端に送る。しかし I.2.b step 1 の観測による判定（Agent index 照合、Orphan recovery、Same-session
+    extension）の候補は journal の最終イベントが `launched` のタスクに限られる（846-849 行）。`merged` のタスクの終了確認は、現在のプロセスの drain
+    と outstanding-call の管理に依存する（1053-1057 行）。840-845 行は、再開後にはその管理が残らないと明記している。このため新しいプロセスでの再開では、未記録の merged
+    タスクは常に「cannot judge it ended」になり、merged を確定する経路に届かない。gate-rejected の終端は implement を failed（failed_kind
+    decision）にするので（1446-1460 行）、Step A.6 で戻しても同じ判定に戻る（architecture@s1#0 の 1795 行の指摘）。さらに分岐順では第1分岐が先に一致するので、同時に
+    orphaned で failed になった launched タスクについて、FR5 が求める I.2.c への受け渡し（batch の1回の自動 retry）も行われない（spec#0 の 1787
+    行の指摘）。comprehensive@s1#0 も同じ箇所を high で報告している。
+  suggestion: '未記録の merged タスクについて、別プロセスで起動された実装者の終了を観測で確かめる手順を定める。例: launched 候補と同じ Agent index 照合と D7
+    の起動の束縛を使い、Orphan recovery の「記録されたセッションが現在のセッションと異なり、その transcript の最新時刻が現在のセッション開始より古い」を終了の証拠として認める。判定できないタスクが残る場合でも、確定した
+    orphaned / stale-launched のタスクを I.2.c に渡すかどうかを分岐順の中で決める。新しいプロセスから未記録の merged タスクが I.3 まで進むケースと、orphaned
+    のタスクと同時に残るケースをテストで固定する。'
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-fix loop 1
+- stable_id: e666c3868ee1cee5
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1785
+  title: コミットの無いタスクブランチでも、完了報告の無い再開経路で merged に確定する
+  description: 再開経路は、journal の最終イベントが `merged` で祖先確認が成功すれば、完了報告なしにタスクを `merged` にする（1783-1786 行）。タスクブランチは統合ブランチの先端から作られる（485-490
+    行）ので、コミットの無いブランチでも 1035 行の祖先確認は必ず成功し、1037 行の「journal の記録だけで merged にしない」が実質的に働かない。報告の変更範囲を確かめられないことは文書が明記しているが、ブランチにコミットがあるかは確かめられる。review
+    / verify が統合結果を評価するため中程度とした（architecture@s1#0 が 1782 行で high として報告した同じ問題を、重複として統合した）。再現手順は 485-490
+    行・1035 行・1783-1786 行の読み取りで成立を確認した（reproduced）。
+  suggestion: 再開経路で merged を確定する前に、タスクブランチが分岐元より先に進んでいること（少なくとも1コミットあること）を確かめる。満たさない場合は merged にせず、作業ツリーを残して既存の停止に送る。
+  sources:
+  - codex:security
+  confidence: 70
+  reproduction: 変更が必要な `task0001` について、実装者は終了済み、完了報告は欠落、タスクブランチは作成時のコミットのまま、ジャーナルの最終イベントだけが `merged` という入力を追う。485～490行の分岐元は統合履歴に含まれるため、1035行の祖先判定は成功する。1784～1788行はこの状態で
+    `merged` を設定し、作業ツリーの片付けに進む。
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b431f7b2220b4875
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 953
+  title: 別セッションで動作中の実装者を、transcript の時刻だけで orphaned と判定しうる
+  description: Resume reconcile は再開の入口で I.2.b step 1 をそのまま実行し、Orphan recovery に進む。recover-orphaned-task.py（今回は変更なし）の
+    862-869 行は、記録されたセッションの transcript の最新時刻が現在のセッション開始より古ければ終了の証明とし、最終イベントが launched なら orphaned を追記する（878-881
+    行）。元のセッションが実装者の長い処理を待っていて transcript に書いていない間に別のセッションから再開すると、この条件が成り立つ。batch ではその後 I.2.c の自動 retry
+    が同じ作業ツリーで2人目の実装者を起動しうる。判定規則（D3）は既存で今回の差分では変わっていないが、再開の入口で必ずこの経路を通るようになった。batch では SPEC の A4（プロセスの終了で実装者も終わる）により再起動時に元のプロセスは残らないので、主に対話モードで同じ
+    feature を並行して再開した場合の問題になる。再現手順はスクリプトの読み取りで成立を確認した（reproduced）。
+  suggestion: 別セッションの起動について、transcript の時刻以外の終了の証拠（harness が報告する終了）が無い限り failed を記録しない。少なくとも、対話モードで同じ
+    feature の並行再開を検出したら停止する。
+  sources:
+  - codex:security
+  confidence: 65
+  reproduction: '[security@s1#0] 静的に確認できる。`task0001` の最終イベントが `launched` で、索引には起動元セッションの有効な記録があるものの、再開側から実装者の稼働状態を解決できない場合を追う。`recover-orphaned-task.py`
+    の865行では、起動元の最終記録が10:00、再開が10:01なら `proven_gone` が真になる。元の実装者がまだ計算中でも、883行で `orphaned` の記録が依頼され、新しい再開経路の463～465行が再試行へ進める。
+
+    [security@s2#0] 索引行は対象の起動に対応し、停止用 ID は解決できず、元セッションの最終記録が 10:00、再開セッションの開始が 10:01 の場合をたどる。`recover-orphaned-task.py`
+    の `decide` は `newest_ts < current_start` を満たすと、実装者の終了を確認せず、最終イベントが `launched` なら `orphaned` の追記を要求する'
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 696624bd06f9b6bc
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 960
+  title: Orphan recovery の failed 追記が起動を照合しないため、並行する再開で新しい起動に古い failed が付きうる
+  description: Orphan recovery の経路は journal-append-failed.py に task id と reason だけを渡し、launch identity
+    を渡さない（recover-orphaned-task.py 876-881 行。コメントに「the legacy chain always uses reason `orphaned` and
+    no launch identity」とある）。helper はロックの中で最終イベントが launched かどうかだけを見る（957-961 行）。Same-session extension
+    は --launch-at を渡すが、この経路は渡さない。同じ feature を2つのプロセスが並行して再開し、一方が起動 A を failed にして retry の起動 B を記録した後で、もう一方が
+    A について得た証拠で追記すると、B の後に A 由来の failed が記録される。既存の挙動だが、再開の入口での reconcile の追加で通る機会が増えた。再現手順は読み取りで成立を確認した（reproduced）。
+  suggestion: Orphan recovery の経路でも、確認した起動の launch_at を helper に渡し、ロックの中で最新の launched と一致する場合だけ追記する。
+  sources:
+  - codex:security
+  confidence: 70
+  reproduction: '[security@s1#0] 同じ `task0001` の起動Aを二つの再開処理が読んだ場合を静的に追う。一方がAの失敗を記録し、起動Bを開始すると、最新イベントは再び
+    `launched` になる。`recover-orphaned-task.py` の874～883行ではもう一方もこの検査を通り、Aの `launch_at` を渡さず追記を依頼する。I.2.b
+    の958～961行が定めるロック内のイベント検査もBの `launched` で通るため、Bの直後にA由来の `failed` が記録される。
+
+    [security@s2#0] `task0001` の起動 A の復旧判定後、追記前に別の再開処理が A を失敗として記録し、起動 B の `launched` を記録する順序をたどる。`recover-orphaned-task.py`
+    の `decide` は追記関数に `launch_at` を渡さないため、B の `launched` がロック内の条件を満たし、A に対する `failed` が B の後に記録される'
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: eb5e0a609c8ebe5b
+  severity: high
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1680
+  title: 古い索引の先頭候補を、別の実装者の停止に使える
+  description: 再開時に呼ばれる復旧手順は、対象タスクの最新索引行から先頭の識別子を取り、停止ツールに渡す。索引は欠落や陳腐化を許し、1行に複数候補を持てる。D7 の起動照合は後段の孤児復旧で行われるため、最初の停止呼び出しで別の実装者を止めることを防げない（前回
+    ID eb5e0a609c8ebe5b）
+  suggestion: 停止ツールを呼ぶ前に、識別子が現在の起動、タスク、作業ツリーに一意に対応することを実行基盤で確認する。複数候補や古い索引は未確定として扱う
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: 復旧対象 A の最新索引行に複数の候補があり、先頭が稼働中の B を指す状態で A の停止経路をたどる。現行の選択規則では、A の起動との照合前に B の識別子が停止ツールに渡る
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: bed21b8dfe13dfd4
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 253
+  title: 全件 merged の再開経路が journal と照合せずに implement を完了させる
+  description: '253-258 行で追加された入口は、workflow.yaml で全タスクが `merged` なら I.2 を飛ばし、I.3（1835 行以降）が `completed`
+    と `completed_at_commit` を書く。journal の最終イベントも祖先確認も見ないので、workflow.yaml と journal が食い違う状態（例: journal
+    の最終イベントが failed）でも完了する。この状態は以前は I.0 の ABORT（protocol error）だった。再現手順は 253-258 行と 1835-1854 行の読み取りで成立を確認した（reproduced）。'
+  suggestion: I.2 を飛ばす前に、各タスクの journal の最終イベントが merged であることを確かめ、食い違う場合は完了を記録せずに ABORT か既存の停止に送る。
+  sources:
+  - codex:security
+  confidence: 65
+  reproduction: 登録タスクが `task0001` の一件で、`workflow.yaml` の `implement` は `in_progress`、タスクは `merged`、ジャーナルの最終イベントは
+    `failed` という入力を判定表に当てはめる。253～258行の条件は成立して I.2 を通らず、1835～1853行の I.3 が `status = completed` と `completed_at_commit`
+    を書く。
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 0512db9db3402605
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 255
+  title: 最後のタスクの merged 記録の直後に中断すると、全件 merged の再開経路でそのタスクの作業ツリーとブランチが片付かない
+  description: I.2.b は step 3 で merged をコミットした後、step 4 でタスクの作業ツリーとブランチを片付ける。その間に中断すると、253-258 行の再開経路は全件
+    merged を見て I.2 を飛ばし I.3 に進むので、最後のタスクの片付けは実行も報告もされない。architecture@s1#0 も同じ箇所を報告している。
+  suggestion: 全件 merged の再開経路でも、I.3 に進む前に、残っているタスクの作業ツリーとブランチに I.2.b step 4 の片付けと結果の報告を適用する。
+  sources:
+  - codex:comprehensive
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 137fdf889fd3569e
+  severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 463
+  title: ブランチだけが残ったタスクを、既存の作業ツリーを再利用する retry に渡している
+  description: I.2.b step 1 は作業ツリーが無くブランチだけが残ったタスクも not-live の判定に通し、orphaned などの failed にしうる（892-917 行）。Resume
+    reconcile はこれを I.2.c の自動 retry に渡すが、retry は Resume guard の「reuse the existing worktree as-is」（497-498
+    行）で既存の作業ツリーを前提とし、ブランチから作業ツリーを作り直す分岐が無い。Canonical worktree path の strict realpath（509-516 行）で解決できず、実装者を起動できない。spec#0
+    も FR5 の自動 retry ができない問題として同じ箇所を報告している。
+  suggestion: retry でブランチだけが残っている場合は、そのブランチから作業ツリーを作り直して（既存のコミットを保ったまま）実装者に渡す分岐を Resume guard に加える。
+  sources:
+  - codex:architecture
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: e39642318be77271
+  severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 474
+  title: launched のタスクだけが failed になった再開で、step 3 の書き込みに必要な RECONCILE_TIP と作業ツリーの同期が無い
+  description: Resume reconcile（473-476 行）は、I.2.c の失敗処理などが必要とする書き込みに I.2.b step 3 だけを引用する。step 3 は step
+    2 が取る `$RECONCILE_TIP` と、step 2 で同期した作業ツリーを前提にしている（1088-1120 行）。未記録の merged タスクについては Resume 段落が steps
+    2-3 を指定しているが、launched のタスクだけが failed になる再開では step 2 に届く記述が無い。architecture@s1#0 も同じ箇所を報告している。
+  suggestion: 再開時に step 3 の状態の書き込みが要るすべての経路で、I.2.b steps 2-3 を組として引用する。
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b6b40f985041e543
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 68
+  title: '`state` の定義が、非終端ターンの `phase_done` を「the run''s terminal outcome」に含めたままにしている'
+  description: '`## Field values` の `state` は「the run''s terminal outcome」で始まり、直後で `phase_done` が非終端ターンの終わりも表すと定めている。SPEC
+    の AC4 は phase_done の定義を FR1 と矛盾しない内容に更新することを求めている。走行が続いている非終端ターンの結果も「走行の終端の結果」と読め、「終端の結果は1走行につき1件」などの規則と衝突する。tests/test_nonterminal_result_contract.py
+    の `_STATE_DOMAIN_RE` もこの文言に依存している。前回のラウンドでも同じ箇所の指摘が未解決のまま残っている。'
+  suggestion: '`state` を構造化結果の分類として定義し直し、走行を終えずに `phase_done` を返す条件（非終端ターン）を明示する。文言に依存するテストのアンカーも合わせて更新する。'
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: dff9d5580657b35b
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 164
+  title: URL 内の認証情報の伏せ字が終端結果にも適用され、NFR1 の「終端結果の detail の規則を変えない」とずれている
+  description: task0006 の変更は、共通の伏せ字の例外で「path」をファイルシステムのパスに限り、URL のパス部分の認証情報も伏せるとした。この規則は終端結果の `detail`
+    にも適用されるので、NFR1（detail の規則を含め終端結果を変えない）と A3（既存の規則を非終端結果にも適用）の記述と食い違う。秘密を守る方向の変更なので戻すべきものではなく、仕様側の記録の問題。
+  suggestion: SPEC の NFR1 と A3 に、URL 内の認証情報の伏せ字を終端・非終端の両方の結果に適用することを明記し、仕様と SSOT を一致させる。
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 1b6765092259776d
+  severity: medium
+  category: performance
+  file: em-workflow/references/batch-mode.md
+  line: 124
+  title: 非終端ターンのたびに、出力直前の SSOT の Read が走る
+  description: '`## Structured result` の「Immediately before emitting it, Read `references/batch-terminal-line.md`」（124-126
+    行）は、今回の変更で非終端ターン（wait / launch / wake）の結果にも適用されるようになった。タスク数に比例する wake ターンごとに約 460 行の文書を読み直すので、長い batch
+    走行で主コンテキストに同じ内容が繰り返し積まれる。'
+  suggestion: 非終端ターンの結果について、同じセッションで既に Read していてコンテキストに残っている場合は読み直さない、コンテキストの圧縮後は読み直す、のように Read の条件を定める。
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: e1e8dd78dffed0d3
+  severity: medium
+  category: security
+  file: tests/test_redaction_url_credential.py
+  line: 76
+  title: ファイル名に含まれる認証情報は伏せ字の対象外のまま
+  description: 'batch-terminal-line.md の伏せ字の例外（164-171 行）は「never applies to a path」を保ち、path をファイルシステムのパスと定義した。このテストはその文言を必須にしている。ファイル名自体が秘密を含む監査項目（例:
+    セッション ID を名前に含むセッションファイル）は、非終端・終端の結果の detail にそのまま載る。パスの除外は今回の差分以前からの規則で、今回は URL を対象に加えただけ。再現手順の前半（detail
+    に ID が残る）は 164-171 行の読み取りで成立を確認した（reproduced）。'
+  suggestion: 通常のパスは残し、パスの中の秘密の部分だけを伏せる規則にするかを決める。変える場合は、通常のファイル名と秘密を含むファイル名の両方をテストで確かめる。
+  sources:
+  - codex:security
+  confidence: 55
+  reproduction: 監査項目を `stat /var/lib/php/sessions/sess_CANARY123` として契約をたどると、パスの除外規則により `detail` に `CANARY123`
+    が残る。また、契約文をメモリ上で「ファイルパス内の認証情報も伏せる」に変更すると、`_assert_kept_statements` が失敗することを確認した
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 56b1f48eafe4c0b5
+  severity: medium
+  category: spec
+  file: tests/test_nonterminal_result_contract.py
+  line: 995
+  title: 回帰テストが wake と launch の優先順位の逆転を検出しない
+  description: SPEC FR1（39行）は、I.2.b step 5 から I.2.a に再入して終了するターンを `wake` とし、FR6・FR7（44–45行）は各点の結果と文書規則を回帰テストで固定するよう求めている。テストは文書から抽出した判定順を並べ替えて比較する。最初に一致した規則を使う文書で
+    `launch` を `wake` より先に置くと、I.2.a で終わる補充ターンが `launch` になり得るが、検査は通る。
+  suggestion: 抽出した順序を `wake`、`launch`、`wait` と直接比較し、`wake` と `launch` を入れ替えた文書を拒否するテストを追加する。
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: c380d14618d737bf
+  severity: medium
+  category: architecture
+  file: tests/test_nonterminal_result_contract.py
+  line: 374
+  title: 契約表の `feature` と `branch` を無視してテスト結果を組み立てている
+  description: '`feature` と `branch` には契約表を読まず固定のサンプル値を代入する。メモリ上で `feature` の規則を `empty` に変えても、契約文の検査と結果の組み立てはどちらも元のまま通った。利用側は
+    `feature` を次回起動の引数に使うため、再開不能になる契約変更をこのテストは検出できない'
+  suggestion: サンプル値を代入する前に、`feature` 行が確定済みの機能名、`branch` 行が統合ブランチ名を要求していることを検証し、それぞれを `empty` に変更した例を拒否する
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 45de29cd408a63dc
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_implement_phase.py
+  line: 65
+  title: '`--batch` と出力指示の間の `.{0,200}?` が文の境界を越え、別の条件の出力指示も一致する'
+  description: NONTERMINAL_RESULT_TURN_RE（65-69 行）の `.{0,200}?` は文末を越えて一致するので、「In a `--batch` run, emit
+    no result. In interactive mode, this turn's final assistant message is the result ...」のように batch では出さない記述でも1件として一致する。同じ正規表現が
+    tests/test_prelaunch_inprogress_launch_order.py（156 行）と tests/test_prelaunch_failed_launch_state.py（207
+    行）にもある。architecture@s2#0 も同じ箇所を報告している。
+  suggestion: I.2.a と I.2.b の対象の段落を先に抽出し、`--batch` の条件と出力指示が同じ文の中で直接結び付いていることを照合する（文末をまたがない形にする）。3ファイルの正規表現を揃えて直す。
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 12a5831e5c70ca98
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_develop_skill.py
+  line: 371
+  title: 非終端の結果を「出さない」と述語を否定しても、develop スキルの配線テストが通る
+  description: comprehensive@s2#0 によると、371-379 行の判定は参照先と3種類のターン名を確かめるが、結果を出すという述語を確かめず、「が定める結果を出す」を「が定める結果を出さない」に変えても
+    41 件すべてが通る。architecture@s2#0 も、317-328 行の停止条件 5 の注記の判定について、「のみを出す」を「のみを出すことは禁止する」に変えても通ると報告している。評価者はこのファイルを読み取り予算の都合で読んでいない（他のテストファイルで同じ断片照合の形を確認した）。
+  suggestion: SKILL.md の該当箇所について、参照先が定める結果を最後のメッセージとして出す節全体を照合し、述語だけを否定した文書を拒否するケースを加える。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 72984a6df69d0fba
+  severity: medium
+  category: architecture
+  file: tests/test_resume_merged_routing.py
+  line: 146
+  title: unresolved liveness の条件を逆にしてもテストが通る
+  description: LIVENESS_EXIT_PHRASES（146-152 行）は「An unrecorded merged task has unresolved liveness when」で切れていて、その後の条件（still
+    running, or cannot judge it ended）を確かめない。条件を「has ended」に置き換えても通り、稼働中の実装者の作業ツリーを守る条件が消えても検出できない。comprehensive@s3#0
+    も同じ箇所を報告している。
+  suggestion: 「still running」と「cannot judge it ended」の両方が unresolved liveness の条件であることを検証し、片方を欠く文書と「ended」に置き換えた文書を拒否するケースを加える。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 8fd0453645f7b99f
+  severity: medium
+  category: comprehensive
+  file: tests/test_resume_launched_reconcile.py
+  line: 476
+  title: 再照合を「しない」とする指示も、再照合の要求として受理する
+  description: '`_requires_reconcile_before_selection_and_turn_end` は `ACTION_PHRASE in paragraph` の部分文字列の判定だけで（476-477
+    行）、直前に `do not` があっても一致する。FR7 が求める「FR5 の規則が欠けた文書を拒否する」の検査として、規則を否定した文書を通してしまう。'
+  suggestion: 発動条件の末尾から `run` までを連続した指示として照合し、`do not run` に変えた文書を拒否するケースを加える。
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 35930cd8300b8bca
+  severity: medium
+  category: comprehensive
+  file: tests/test_resume_launched_reconcile.py
+  line: 560
+  title: 未記録の merged タスクに祖先確認と状態更新を行う指示が消えても検出できない
+  description: '`_resume_paragraph_cites_reconcile`（553-566 行）は RESUME_MERGED_TARGET_RE などの断片の有無を個別に見るだけなので、用語の定義と
+    I.3 への遷移の文が残れば、対象ごとの祖先確認・steps 2-3 の状態更新・ターン終了前という期限の指示を削っても通る。architecture@s3#0 は、同じテストの偽造文書（383-388
+    行）が更新の対象を `merged` 以外の全タスクにしていて、実際の文書の `pending` / `in_progress` への限定と合っていないことも報告している。'
+  suggestion: 対象の状態（`pending` / `in_progress`）、I.2.b step 1 の祖先確認、steps 2-3 の状態更新、ターン終了前の期限を同じ処理指示の中で検証する。偽造文書を実際の文書の状態の分け方に合わせる。
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: dd521a3453068ea6
+  severity: medium
+  category: architecture
+  file: tests/test_resume_launched_reconcile.py
+  line: 463
+  title: I.0 が launched の残る再開を I.1 に渡す規則を検証していない
+  description: テストは I.2.a に入った後の Resume reconcile を検証するが、I.0 の「A mid-phase resume —」で始まる launched 用の段落（implement-phase.md
+    235-240 行）を検証しない。この段落が消えると、全タスクが launched の再開は I.0 の ABORT に落ち、reconcile に届かない。architecture@s3#0 は、この段落だけを除いた文書で2モジュールの115件が通ったと報告している。
+  suggestion: I.0 での再開の許可から I.1、I.2.a の reconcile に至る経路を1つの契約として検証し、I.0 の引き渡しの段落だけを除いた文書を拒否するケースを加える。
+  sources:
+  - codex:architecture
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 05af9a65f2bb9d9b
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/batch-terminal-line.md
+  line: 448
+  title: 非終端の `phase_done` を受けた再起動が、呼び出しの最後のメッセージに限られることが SSOT に書かれていない
+  description: 'comprehensive@s1#0 は、起動直後の `phase_done` を受けて同じ feature を再起動すると、新しいプロセスの develop Step A
+    の `git reset --hard` が元のプロセスの workflow.yaml の書き込みとコミットの間に入り、状態の更新を消しうると high で報告した。SPEC の A2（消費側が読むのは
+    claude-batch 呼び出しの最後のメッセージだけ）と A4（プロセスが終わると実装者も終わる）の下では、再起動の時点で元のプロセスは残らないので、この競合は起きない。ただし新しい節の「A
+    consumer reads this result as any other phase_done: it re-launches the same feature」（448-449 行）は再起動を呼び出しの最後のメッセージに限っておらず、途中の結果を読んで再起動する消費側では2つのプロセスが同じ統合作業ツリーを使う。前提が
+    SPEC の仮定にしか書かれていないため、中程度に下げて残した。'
+  suggestion: SSOT の新しい節に、消費側が再起動するのは呼び出しの最後のメッセージとして `phase_done` を受け取ったとき（呼び出しが終わったとき）だけで、途中の非終端の結果は最終結果として扱わないことを明記する。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: e640064957628932
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1838
+  title: 再開時の停止理由がバッチ結果の許容値に含まれない
+  description: '`implement.failed-task` は batch-mode.md 68行の再試行ポリシーの識別子で、構造化結果の `reason` には使えない。batch-terminal-line.md
+    388–389行に従う受信側はこの結果を拒否する。似た名前の `implement_task_failed` に置き換えても、この分岐ではタスクの二度目の失敗は発生していない。'
+  suggestion: 第4分岐には停止条件を記載し、外部向けの `reason` は batch-terminal-line.md の停止点対応表とフォールバック規則から決定する。現在の対応表なら
+    `unmapped_stop` が適用される。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 2b885b89077786e3
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1831
+  title: 失敗タスクや起動できない pending タスクが、通知を待てない場合の停止判定を遮る
+  description: 最初に一致した分岐を採るため、失敗タスクと別プロセスで稼働中のタスクが共存すると、第2分岐から I.2.c の完了通知待ちに入る。また、起動状態の記録前に中断したタスクは `pending`
+    かつジャーナル上は `launched` になり得る。I.2.a の365–367行では再起動できないが、第3分岐に一致する。どちらも現在のプロセスが通知を受け取れず、第4分岐に到達しない。
+  suggestion: 再開後に実際に起動できるタスクと、現在のプロセスが受け取れる完了通知を基準に分岐する。失敗後の待機と通常のタスク選択の両方にこの判定を適用する。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 01c1530c251e845e
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1824
+  title: 同じ再開処理が実装者の再起動とフェーズの終端を同時に指示する
+  description: 第1分岐は、生存を確認できないタスクがあればゲート拒否で停止する一方、同時に `orphaned` または `stale-launched` と判明した別タスクには停止前に自動再試行を実行する。I.2.c
+    の再試行は実装者を新規起動する操作で、ゲート拒否は `implement` を `failed` にして終了する操作なので、再試行中の実装者を残したままフェーズが終了する。
+  suggestion: ゲート拒否で終わる経路と、実装者を起動して完了を回収する経路を排他的にする。停止を優先する場合は、失敗を記録し、再試行は実行可能な再開まで保留する。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: abc437b86061f2c4
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1790
+  title: マージ済み実装者の終了判定が、参照先の生存確認手順と一致しない
+  description: I.2.a の454–458行は I.2.b 手順1を唯一の判定元としているが、手順1の923–929行では、別セッションの記録を調べる前に、最終イベントが `launched`
+    で、生存中の実装者が見つからないことを要求する。Resume は最終イベント `merged` に対象を広げ、別セッションの最終記録時刻を終了の根拠としている。手順1をそのまま使うと対象外になり、Resume
+    の時刻条件だけを使うと、生存確認を通さず作業ツリーの削除に進める。
+  suggestion: 終了を確認するための読み取り専用の判定について、対象イベント、稼働中の実装者が見つかった場合の優先順位、証拠不足時の扱いを一か所で定義する。ジャーナルへの `failed` 追記は
+    `launched` の回復手順に限定する。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: be2e82f598e2e754
+  severity: high
+  category: architecture
+  file: tests/test_resume_merged_routing.py
+  line: 115
+  title: Resume の分岐が5つに増えた後も、テストが旧4分岐を要求している
+  description: 更新後の Resume は、起動できるタスクも現在のプロセスの未完了 `Task()` もないのに実行中のタスクが残る場合、第4分岐で `implement.failed-task`
+    として停止する。全件 `merged` なら I.3 に進むのは第5分岐になった。テストは旧第4分岐の文言を要求するため現行文書を拒否し、新しい停止分岐の欠落も検出できない。
+  suggestion: 停止条件と停止理由を第4分岐、全件 `merged` を第5分岐として検証する。397行目の固定値 `4` と分岐を入れ替えるテストも更新し、第4分岐の削除や第5分岐との入れ替えを検出する。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: abc437b86061f2c4
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1794
+  title: 親セッションの最終記録時刻だけで、実行中の実装者を終了済みと判定できる
+  description: Agent index と D7 が確認するのは起動時の対応関係だよ。元の親セッションが完了通知を待っている間、その記録は更新されなくても、実装者は `merged` を記録した後の処理を続けられる。そこで別セッションが始まると、追加された時刻条件が成立し、実装者がまだ使っている
+    worktree が削除対象になる
+  suggestion: 状態更新と後片付けの両方を、その起動に対応する実装者の終了確認後に行う。親セッションの記録時刻しか取得できない場合は、生存状態を未確定として扱う
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 44510437c80d8dd6
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1827
+  title: 停止前に要求する自動再試行を I.2.c が開始できない
+  description: 同じ再開時に A が Residual、B が `orphaned` になると、分岐 1 は B の再試行を済ませてから停止するよう求める。一方、I.2.c は実行中の全タスクから通知を回収するまで再試行できない。A
+    は実行中扱いのままで、新しいプロセスには A の通知が届かないため、再試行にも停止にも進めない
+  suggestion: この組み合わせでは B の失敗を記録して停止し、再試行の権利を次の有効な起動に残すなど、通知を待たずに完了できる順序を一つだけ定める
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 3d45fd6d7971fe25
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1835
+  title: '`pending` があっても起動枠がない場合に、通知の届かない待機へ入る'
+  description: 分岐 3 は `pending` が一件でもあれば分岐 4 より先に成立する。別プロセスの実装者が並列上限の 6 枠を使い切っていると、I.2.a の選択数は 0 件になる。I.2.a
+    は書き込み対象が空でもターンを終了するため、現在のプロセスに未完了の `Task()` がないまま `launch` の結果を返す
+  suggestion: 分岐 3 は I.2.a の選択規則と空き枠を適用した後に、実際に起動できるタスクがある場合だけ選ぶ
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: e640064957628932
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1837
+  title: ゲート拒否後に残した再試行へ、次の通常起動から到達できない
+  description: この分岐は、孤立を確認したタスクの再試行を次回へ残す。しかし既存のゲート拒否は 1452–1466 行で `implement` を `failed`、`failed_kind`
+    を `decision` としてコミットする。通常の孤立失敗は develop Step A.6 のパス訂正対象ではないため、同じ feature を再起動しても Step B の停止条件 3 で止まる。別タスクの生存状態が後から確定しても、ここで約束した再照合や再試行には進めない
+  suggestion: 次回の通常起動で再照合する設計なら、再開可能な状態を保持するか、この停止を識別して再入できる入口を定める。ゲート拒否のコミット後から develop を起動し直すケースで確認する
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: b6dba3b33a632b8f
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/batch-terminal-line.md
+  line: 448
+  title: 正常な起動通知を受けた利用側が、実行中の feature を直ちに再起動する
+  description: この指示は `launch` の結果にも無条件で再起動を要求する。実装者が 1 件だけの通常の起動でも、元のプロセスは完了通知を待っているのに、新しいプロセスからはその呼び出しを回収できない。実装者が正常に動作中なら、新しい
+    Resume 分岐 4 はその実行を停止扱いにする
+  suggestion: 非終端の結果を受け取った後、どのプロセスが完了通知を回収するかを契約に含める。元のプロセスが通知を待っている間に、利用側が同じ feature の別プロセスを起動する経路をなくす
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached; loop 2 edit reverted: edit touched the non-terminal
+    result section whose digest is pinned by an existing test'
+- stable_id: d71d7c50ac6e62da
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1804
+  title: 生存状態が未確定のタスクを引き継ぐはずの次回起動が Resume に到達できない
+  description: 'ここで使う gate-rejected の停止処理は `implement: failed` と `failed_kind: decision` をコミットする。実装者がその後終了しても、一般のマージ済みタスクは
+    develop Step A.6 のパス訂正の対象にならず、次の起動は停止条件 3 で終了する。I.0 の再開条件は `implement: in_progress` なので、未記録のマージを改めて確認できない'
+  suggestion: 次回起動で生存状態を再判定できる状態を保存するか、この停止から Resume に戻る条件を develop の入口に定める
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 01c1530c251e845e
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1824
+  title: 再開時に再試行の起動とフェーズの停止を同時に要求している
+  description: 今回の修正は、生存を確認できないタスクと `orphaned` が確定したタスクが混在すると、停止前に後者を I.2.c の自動再試行へ送る。I.2.c の再試行は実装者を実際に起動するため、実行すると完了通知を待つ実装者を残したまま
+    `implement` を `failed` にする。また、前者が journal 上で `launched` のままなら、I.2.c が再試行より先に要求する完了待ちも終わらない
+  suggestion: この組み合わせでは確定した失敗を記録し、起動を伴う再試行は停止条件が解消した後の再開に引き継ぐ。停止する経路と、新しい `Task()` の完了通知を受ける経路を一意に定める
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 093834d80c011eb1
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/batch-terminal-line.md
+  line: 448
+  title: 非終端結果に従った再起動が、正常に実行中のタスクを停止扱いにする
+  description: '`launch` の結果も受信側に同じ feature の再起動を要求する。先の実装者がまだ動いていて、ほかに起動するタスクがない場合、新しいプロセスには完了通知を受ける
+    `Task()` がない。そのため Resume の分岐 4 に入り、実装者が一度も失敗していなくても `implement.failed-task` で停止する'
+  suggestion: 実装者の完了通知を受けるプロセスが生きている場合の継続方法を、出力契約と Resume の両方でそろえる。受信側が定められた手順に従えば正常実行を継続できることを確認する
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached; loop 2 edit reverted: same as b6dba3b33a632b8f'
+- stable_id: 94b85473666dfce6
+  severity: high
+  category: comprehensive
+  file: tests/test_resume_merged_routing.py
+  line: 124
+  title: 再開後の経路判定テストが旧来の4分岐を要求している
+  description: 修正後の Resume は、起動できるタスクも現在のプロセスの未完了呼び出しもないまま実行中のタスクが残る場合を第4分岐で停止し、全件 merged の場合だけ第5分岐で I.3
+    に進む。テストは全件 merged を旧文言の第4分岐として検索し、397行目でも分岐数を4に固定している。そのため、現行文書に対して4件の失敗と2件のエラーが発生する。
+  suggestion: 停止条件と `implement.failed-task` を第4分岐、全件 merged を第5分岐として検証し、分岐数の判定を期待する分岐一覧の長さに合わせる。第4・第5分岐を入れ替えた場合もテストで検出する。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: abc437b86061f2c4
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1790
+  title: 別タスクのコミットで、報告のないタスクをマージ済みにできる
+  description: 報告なしで `merged` を認める条件は、タスクブランチの先端が統合済みで、作成点より先にコミットが一つ以上あることになっている。そのコミットが当該タスクの変更を含むかは確認しない。並行タスクの統合に追随しただけのブランチでも両条件を満たし、当該タスクの作業がないまま実装フェーズを通過できる。
+  suggestion: 報告のない再開では、その起動に対応するマージ記録と、対象タスクに帰属する変更を照合する。別タスクの統合履歴しか確認できない場合は完了扱いを保留する。
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 作成点 C の後に B だけが変更を統合し、A のブランチ先端がその B のコミットに追随した履歴を考える。1086〜1088行目の既に統合済みの経路では A にも `merged`
+    が記録される。A の終了確認後、報告のない再開で1790〜1795行目を適用すると、A 自身の変更がゼロでも祖先判定とコミット数の条件が両方成立する。
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 01c1530c251e845e
+  severity: high
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1824
+  title: 生存を確認できないタスクが残っていても、停止前に別タスクを再起動する
+  description: 再開時の第1分岐は、実装者の生存が未確定でも、同時に復旧した別タスクの自動再試行を停止より先に行う。未確定のタスクの最終イベントが `merged` なら、通常の `launched`
+    の待ち合わせには含まれない。再起動した実装者は、フェーズが `failed` と記録された後も統合ブランチを更新できる
+  suggestion: 第1分岐では確認済みの失敗を記録して停止する。再試行の起動と回数の消費は、未確定の実装者が解消した後の再開に移す
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: バッチ再開時に、A はマージ記録済みだが終了未確認、B は孤児と確認済みで再試行が未使用という状態にする。第1分岐は B をバックグラウンドで起動してから、A を理由にフェーズを停止する
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: db359f2f39368547
+  severity: high
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1781
+  title: 作業開始時のコミットでも、完了報告なしにタスクをマージ済みと認定できる
+  description: タスクブランチは統合ブランチから作られるため、実装コミットが一つもなくても祖先判定は成功する。再開時だけ完了報告の欠落を許すと、誤った `merged` イベントをこの判定で裏付けたことになり、未実装のタスクを完了として次へ進める（前回
+    ID e666c3868ee1cee5）
+  suggestion: 通常の完了処理で受理した報告と対象のコミットを永続化し、再開時に照合する。完了の根拠を復元できないタスクは未確定として保持する
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 終了済みの実装者について、タスクブランチは分岐元のまま、最終イベントは `merged`、完了報告は欠落、workflow.yaml は `in_progress` という状態から再開する。祖先判定が成功し、通常なら報告欠落で
+    `failed` となるタスクが `merged` になる
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 006619b5b3ea1f5c
+  severity: high
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 253
+  title: workflow.yaml の全件 `merged` 表示だけで実装フェーズの検証を飛ばせる
+  description: この入口は、リポジトリ内の状態要約だけで Step I.2 全体を省略する。要約とジャーナルが食い違っていても、直前の再開判定に該当しなければ、失敗したタスクを残したまま Step
+    I.3 が実装完了を記録する（前回 ID bed21b8dfe13dfd4）
+  suggestion: 短絡経路に入る前に、各タスクについて検証済みマージを記録したコミットとジャーナルを照合する。最終イベントが欠落または矛盾している場合は完了処理を止める
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 'タスクが1件の状態で、workflow.yaml は `implement: in_progress` かつタスクは `merged`、ジャーナルの最終イベントは `failed`、タスクのコミットは未統合とする。再開すると
+    Step I.2 の失敗処理も祖先判定も通らず Step I.3 に進む'
+  resolution: fixed
+  resolution_reason: auto-fix loop 2
+- stable_id: 28bbead147f00b92
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 956
+  title: 親セッションの記録が古いだけで、実行中のタスクを失敗にできる
+  description: 別セッションの起動を回収する経路では、識別情報と記録先の検査を通ると、親セッションの最終記録が再開時刻より古いことを根拠に `failed` を追記する。子の実行中に親の記録が更新されない場合もこの条件を満たす。バッチ再試行が始まると、同じ作業ツリーを二つの実装担当が同時に変更し得る。
+  suggestion: 別セッションの起動にも、対象の起動に結び付いた明示的な終了通知を要求する。親の記録時刻しか確認できない場合は `failed` を追記しない。
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: 前セッションの子が実行中で、停止ツールでは対象を解決できず、親の最終記録が新セッション開始前にある状態を追う。929〜945行目から別セッションの回収に入り、子の終了通知がないまま960〜965行目で
+    `orphaned` の追記に到達する。
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 093834d80c011eb1
+  severity: high
+  category: architecture
+  file: em-workflow/references/batch-terminal-line.md
+  line: 448
+  title: 正常に動いている実装タスクが、再起動だけで停止扱いになる
+  description: 起動ターンの `phase_done` を受けた呼び出し側は、同じ機能を再起動する。一方、実装者の完了通知は元のプロセスの `Task()` に届く。実装者がまだ動いていて追加の起動対象がなければ、新プロセスは
+    implement-phase.md 1853–1859 行の分岐で停止結果を返す。タスクが順調に進んでいても、契約どおりに再起動しただけでバッチが終了する。
+  suggestion: フェーズ途中の結果では、完了通知を受け取れるプロセスが処理を継続する契約にする。別プロセスで再開する必要がある場合は、再起動前に通知の引き継ぎ手順を定める。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: c40fdafa80be4562
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全件マージ済みの記録が食い違うと、指定された照合処理が起動しない
+  description: I.0 は、全タスクが workflow.yaml 上で `merged` でもジャーナルに欠落や矛盾があれば I.2.a に照合を委ねる。ところが I.2.a の開始条件は、最終イベントが
+    `launched` のタスクか、マージが workflow.yaml に未反映のタスクがあることだけ。全件が `merged` で1件のイベントが欠落した場合はどちらにも該当せず、選択対象も完了通知もない。
+  suggestion: I.0 と I.2.a で同じ照合条件を使い、イベントが欠落または矛盾したタスクを明示的に照合対象にする。照合できない場合の停止先も決める。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 105070a4c60f3d8e
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1849
+  title: 失敗済みタスクがあっても、再開時に別のタスクを起動できる
+  description: '`failed` が 1 件、別プロセスで実行中のタスクが 1 件、起動可能な `pending` が 1 件あり、空き枠もある場合、分岐 2 は分岐 4 を指定する。しかし分岐
+    4 は選択件数がゼロの場合に限られ、先に分岐 3 が成立する。その結果、I.2.c の「失敗を検出したら新規起動を止める」という規則に反して `pending` を起動できる。`tests/test_resume_merged_routing.py`
+    の 119–134 行も、この食い違う条件をそのまま期待している'
+  suggestion: '`failed` がある入口では新規選択を止め、その中で既存タスクの完了通知を受け取れるかによって遷移先を決める。空き枠と `pending` があっても起動件数がゼロになる混在ケースを検証する'
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 06f11ca067cc26ec
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全タスクが merged で日誌に記録がない場合、移譲先の再開条件が成立しない
+  description: Step I.0 は日誌の最終イベントが欠けている場合に I.2.a の Resume reconcile へ進める。一方、I.2.a の開始条件は、最終イベントが `launched`
+    のタスクか、日誌だけが `merged` のタスクがあることに限られる。workflow.yaml 上で全件が `merged`、日誌で1件だけ記録がない場合はどちらも成立せず、通常の選択でも全件が除外される。I.0
+    が要求した照合を実行する経路がない。
+  suggestion: 全件 `merged` で日誌と食い違う場合の処理を I.0 と I.2.a で揃える。記録欠落時に停止するなら停止条件を明記し、照合するなら I.2.a の開始条件と照合後の分岐にこの状態を加える。
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: e584c3de1e133972
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 455
+  title: 別セッションで動いている実装者を孤立と判定して二重起動できる
+  description: 再開時に I.2.b step 1 をそのまま適用すると、エージェント候補が複数で生存を確認できない場合も孤立回復に進む。元の親セッションが通知待ちなら、実装者が動いていても親の最終記録は新セッションの開始より古い。この条件で
+    `orphaned` が追記されると、起動ガードは同じ作業ツリーでの再試行を許す。1802行目以降の終了確認は `merged` のタスクにしか適用されない。
+  suggestion: 別セッションの `launched` を `failed` に変更する前にも、その起動に結び付いた終了証拠を要求して。確認できない場合は作業ツリーを保持し、再試行を起動しないようにしてほしい。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 105070a4c60f3d8e
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1849
+  title: 失敗済みタスクがあっても、再開時に別のタスクを起動できる
+  description: 別プロセスで実行中のタスクがあると、分岐2は失敗処理を外れて分岐4を指定する。一方、空き枠と起動可能な pending タスクがあれば、先に分岐3が成立し、選択数ゼロを要求する分岐4は成立しない。記載順に評価すると、I.2.c
+    が失敗検出時に禁止している新規起動が行われる。
+  suggestion: 失敗済みタスクと通知を受け取れない実行中タスクが併存する場合は、空き枠や pending 件数にかかわらず、分岐2内で停止を確定させる。この3状態が併存する例を回帰テストに含める
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 0836091cde6b0cdc
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1845
+  title: 再照合で失敗が確定した最後の1件に適用できる分岐がない
+  description: 唯一の `launched` タスクが再照合で `orphaned` と確定すると、未起動タスクも処理中の呼び出しも残らない。I.2.a は `failed` を選択対象から除外するため、分岐2の起動条件を満たせず、分岐3～5にも該当しない。I.2.c
+    に入って初めて許可される再試行が、その入口条件になっている。
+  suggestion: 通知を待つ必要がない場合は、通常の起動候補が0件でも、確定した `failed` を I.2.c に渡して。再試行できるかどうかは I.2.c で判定してほしい。
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: c40fdafa80be4562
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全件マージ済みでジャーナルが欠けた場合、指定された再照合が起動しない
+  description: 全タスクが workflow.yaml 上で `merged` で、1件だけジャーナルが欠けている場合、I.0 は I.2 の Resume reconcile に処理を渡す。一方、455～458行目の起動条件は
+    `launched` または未記録の `merged` に限られ、どちらも成立しない。通常選択も `status == merged` を除外するため、照合されず、起動0件のままターンを終えられる。
+  suggestion: ジャーナルが欠落または矛盾する記録済みタスクを、再照合の起動条件と対象に含めて。矛盾を解消できない場合の停止先も指定し、この入力で空の launch 結果を返さないことをテストしてほしい。
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 06f11ca067cc26ec
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全タスクが merged でも、記録の不一致を処理する再開経路がない
+  description: 全タスクが workflow.yaml で `merged` のとき、journal の最終イベントが欠落または `failed` なら I.2.a の Resume reconcile
+    に移る。しかし453–458行の起動条件は `launched` または workflow.yaml に未反映の `merged` だけなので、対象が1件もない。選択も0件になり、矛盾を解消しないまま、通知の来ない起動ターンを通常の非終端結果で終えられる
+  suggestion: I.0 が検出した不一致を I.2.a の照合対象として引き渡し、最終イベントが欠落した場合と `failed` の場合の行き先をそれぞれ定める
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 7eb3bf3a2a1ed604
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1852
+  title: 再開後に起動した最後のタスクが返ると、受け取れない通知を待ってしまう
+  description: 失敗がなく、旧プロセスの A が実行中で B が未起動なら、分岐 3 は B を起動する。B が先に完了すると、現在のプロセスが待てる呼び出しはゼロになる。A はまだ実行中なので
+    I.2.b step 5 は I.2.a に戻るが、この戻り方は 464–465 行で Resume reconcile の対象外になっている。分岐 4 を評価する機会がなく、何も起動せず wake
+    ターンを終えてしまう
+  suggestion: I.2.b step 5 から戻る場合も、ターン終了直前に現在のプロセスが受け取れる完了通知の有無を確認し、他プロセスのタスクだけが残ったら既存の停止経路に進める
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: eb5e0a609c8ebe5b
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1682
+  title: エージェントの特定だけで実行中タスクを停止できてしまう
+  description: I.2.b の855–864行は、生存確認のために Agent index を読み、停止ツールの呼び出しは生存確認後の復旧処理に限定している。一方、その読み取り規則は現在の起動に結び付く候補が1件あれば、その識別子を停止ツールへ渡すよう指示する。正常に動いている別プロセスのタスクでも識別子は一意になり得るため、再開時の生存確認そのものがタスクを停止し得る
+  suggestion: 索引の読み取りは候補の識別子を返すところで終え、停止ツールの呼び出しは I.2.b の復旧条件が成立した箇所だけに置く
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 093834d80c011eb1
+  severity: medium
+  category: performance
+  file: em-workflow/references/batch-terminal-line.md
+  line: 448
+  title: 非終端の結果ごとに実装の再起動が発生する
+  description: 起動・待機・補充後の結果を受け取るたびに、利用側は同じ機能を再起動する。元の実装担当がまだ稼働中でも、新しいプロセスは Step I.1 で `.gitignore` 確認用のサブエージェントを起動し、Step
+    I.2.a でジャーナルと稼働状態を照合する。6件で枠が埋まっている場合、新しいプロセスは元の完了通知を受け取れず、追加の作業を起動できないまま停止する。
+  suggestion: 非終端の3種類の結果では、起動元のセッションで完了通知を待つ。別プロセスでの再起動は、起動元のセッションを継続できない場合に限る。
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: dddb0d5cc5be64a6
+  severity: high
+  category: performance
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: マージ履歴が1件欠けるだけで進捗のない再起動が続く
+  description: 最後のマージを記録した直後に中断し、再開時に `workflow.yaml` では全タスクが `merged` だがジャーナルに1件だけ記録がない場合、Step I.0 は
+    Step I.2.a に進む。`launched` も未記録のマージもないため Resume reconcile は発動せず、通常選択も `merged` を除外する。起動も状態更新もないまま `phase_done`
+    を返すので、呼び出し元は同じ状態から再起動し、Git の確認と Step I.1 のエージェント呼び出しを繰り返す。タスクが1件の機能でも発生し、この経路には再起動回数の上限がない。
+  suggestion: Step I.0 から照合に回す条件と、Step I.2.a が照合を始める条件をそろえる。履歴の欠落を解消できない場合は、対象タスクを示して終端停止し、起動も進捗もない回で
+    `phase_done` を返さない。
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 3da17bd5026508f8
+  severity: high
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1688
+  title: 停止対象が曖昧でも、実行中のタスクに `failed` を記録できる
+  description: 複数のエージェントIDがあると停止ツールの呼び出しは抑止されるが、927–965行の孤立タスク回復処理には進める。この処理は、別セッションの親側の記録が再開時刻より古ければ、バックグラウンドの実装者が終了した証拠がなくても
+    `failed` を追記する。これは feature-docs/batch-nonterminal-turn-result/THREAT-MODEL.md の TB-2 / TM-2 が想定する誤判定で、同じ作業ツリーへの二重起動を許す。
+  suggestion: 対象の起動が終了したことを実行基盤から確認できるまで、曖昧な照合結果は未解決のまま保持し、`failed` の追記と再試行を抑止する。
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 静的に確認できる。入力を、最終イベントが `launched`、起動時刻に対応する索引行に候補IDが2件、親セッションの最終記録は再開前、子の実装者は稼働中、と置く。1688–1690行で停止を見送っても、930–932行はその曖昧な結果を回復対象に含め、958–965行は
+    `failed/orphaned` の追記を許す。
+  resolution: fixed
+  resolution_reason: auto-fix loop 3 (re-reviewed; see loop 3 findings for residual)
+- stable_id: 24edc2ca8951d8c2
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 963
+  title: 復旧の判定後に始まった再試行へ、前回の failed が記録される
+  description: 別セッションの orphaned 経路は、確認した起動の識別値を追記処理に渡さない。排他ロック内で最終イベント名だけを確認するため、証拠を取得してから追記するまでに同じタスクが再起動すると、新しい起動を失敗扱いにする
+  suggestion: 別セッションの経路でも、確認した launched の識別値を --launch-at で渡し、排他ロック内で現在の起動と一致した場合だけ追記する
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: 二つの復旧処理が同じ起動 A を確認する順序を追う。一方が A に failed を記録して再試行 B が launched になった後、もう一方が A の証拠で追記処理に入る。最終イベント名は
+    launched なので検査を通り、B の後ろに A に由来する failed が付く
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: f3cda995a79d1b53
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1849
+  title: 失敗済みタスクがあっても分岐3から別のタスクを起動できる
+  description: 再開時に `failed` が1件、別プロセスで実行中のタスクが1件、起動可能な `pending` が1件あると、分岐2は通知を受け取れないため対象外になる。指定された分岐4も、選択件数がゼロという条件を満たさない。先に一致する分岐3が
+    `pending` を起動し、失敗を検出した時点で新規起動を止める I.2.c の契約に反する
+  suggestion: 失敗の有無を新規起動より先に判定し、失敗と通知を受け取れないタスクが共存する場合は、空き枠にかかわらず停止する経路を定める。この3種類のタスクが同時にある場合を回帰テストに含める
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: e5ec468a3b25bbac
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 259
+  title: journal の最終イベントが `launched` のとき、再開先が二つある
+  description: workflow.yaml の全タスクが `merged` で、1 件の journal 最終イベントが `launched` の場合、235–240 行は I.2.a での照合を要求する。一方、この分岐は同じ状態で照合せず、`implement`
+    を `failed` にして停止する。FR5 が照合を要求する入力で、実行結果が分岐の読み順に依存する。`tests/test_resume_merged_routing.py` の判定は、journal
+    の確認を丸ごと削除しても通った
+  suggestion: '`launched` があれば I.2.a の照合を先に適用し、全件 `merged` の短縮経路では journal の欠落や `failed` との不一致を別に扱う。各入力の遷移先をテストで固定する'
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 6152f9304e916591
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 再開時だけ journal を必須にすると、検証済みのマージが失敗に変わる
+  description: 'I.2.b step 1 は implementer の完了報告と Git の祖先確認でもマージを検証でき、step 3 はその結果を workflow.yaml にコミットする。1422–1427行では、マージ成功後に
+    journal の追記だけが失敗しうることも明記している。この経路で最後の wake コミット後に中断すると、通常なら I.3 に進めた状態が、再開した場合だけ `failed_kind: decision`
+    になる'
+  suggestion: コミット済みの wake の検証結果を再開時にも利用する。journal の欠落と、実行中を示す相反した証拠を区別し、通常実行と再開で同じマージ判定を使う
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: eb5e0a609c8ebe5b
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1684
+  title: 再起動時の停止対象に、以前の起動の識別子を選べる
+  description: 復元した選択規則は、タスクの最新の索引行から停止対象を選ぶ。索引の記録は失敗しても起動を妨げないため、再試行の行が欠ければ最新行は前回のものになる。workflow-schema.md
+    の554–561行は、古い索引では対象を特定できず Residual に進むと定めているが、I.2.b は現在の起動との対応を確認する前に、その識別子で停止ツールを呼べる
+  suggestion: 停止ツールを呼ぶ前に、選んだ索引行が照合対象の `launched` に対応することを確認する。対応を確認できない場合は既存の Residual に進め、同じ行に複数候補がある場合の選択規則はその確認後に適用する
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 968bb1b0c0082111
+  severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1837
+  title: 後続の起動に委ねた再試行が、develop の入口から到達できない
+  description: 'Residual と `orphaned` が同時にあると、この分岐は再試行を次回に残して gate-rejected の終端を取る。その終端は `implement: failed`
+    と `failed_kind: decision` をコミットする。パス訂正の対象がない通常の再起動では、develop の Step B が停止条件3を適用するため、残った `launched`
+    を I.2.a で読むところまで進まない'
+  suggestion: 後続の起動で再試行する契約なら、終端から照合へ戻るために必要な状態遷移と、その遷移を行う箇所を定める。人による復旧が必要なら、再開条件に必要な操作を明記する
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 42b804471e10c25e
+  severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 253
+  title: 最後の wake コミット直後に中断すると、作業ツリーの削除を飛ばして完了する
+  description: I.2.b は step 3 で `merged` をコミットし、step 4 で作業ツリーとブランチを片付ける。この間の中断でも workflow.yaml と journal
+    は全件 `merged` なので、再開時は I.2 全体を飛ばす。I.3 は完了状態を書くだけで、未実行の片付けも、削除できなかった場合の報告も行わない
+  suggestion: 全件マージ済みの再開経路でも、残っているタスクの作業ツリーとブランチに既存の step 4 の処理を適用してから I.3 に進む
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 6bf6084db26b3502
+  severity: medium
+  category: architecture
+  file: test-docs/batch-nonterminal-turn-result/task0005.tests.yaml
+  line: 22
+  title: 受け入れ条件のテスト一覧が存在しないメソッドを参照している
+  description: AC-2 の22行と AC-6 の114行は `test_ac2_resume_paragraph_states_the_four_branches_in_order` を指定している。現在のテストで定義されているのは
+    `test_ac2_resume_paragraph_states_the_five_branches_in_order` なので、一覧を使って対象テストを個別実行すると分岐順の検査に到達できない
+  suggestion: AC-2 と AC-6 のテスト識別子を現在のメソッド名にそろえ、両方の参照からテストを選択できることを確認する
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 5d46af5ad4b6404d
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全件マージ済みで最後のイベントが `launched` のとき、再開先が二つある
+  description: 'workflow.yaml では全件 `merged` でも、1件の最終イベントが `launched` なら、235–240行は I.2.a での照合を指示する。一方、ここでは同じ入力で照合を禁止し、`implement:
+    failed` を記録する終了処理に進む。どちらを適用するかで永続状態が変わる'
+  suggestion: 全件 `merged` の場合と `launched` が残る場合の優先順位を Step I.0 の一か所で定義し、この組み合わせの遷移先をテストする
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: b01408acd0a7e2bd
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 260
+  title: I.0 から呼ぶ終了処理が I.1 で初期化する作業パスに依存している
+  description: ジャーナル不一致時は I.0 から直接ゲート拒否の終了処理に入る。その処理は1452–1461行で `$WT_ROOT/integration` を使って失敗状態をコミットするが、`WT_ROOT`
+    の代入は未実行の I.1 の299行にある。新しいプロセスでは終了状態を所定の作業ツリーに記録できない
+  suggestion: I.0 でも利用できる検証済みの統合作業ツリーパスを終了処理に渡し、I.1 の実行を前提から外す
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 38062c09d4315a92
+  severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 253
+  title: 最後のマージ記録直後に中断すると、作業ツリーの後片付けを飛ばす
+  description: I.2.b は step 3 で `merged` をコミットし、step 4 で作業ツリーとブランチを片付ける。その間に中断すると、workflow.yaml と journal
+    はどちらも全件 `merged` なので、この短縮経路が成立する。I.3 はフェーズ完了を記録するだけなので、最後のタスクの作業ツリーとブランチを残したままレビューへ進む
+  suggestion: 短縮経路から I.3 に進む前に、残っているタスクの作業ツリーとブランチへ I.2.b step 4 の既存の後片付け手順を適用する。step 3 のコミット直後に中断した場合を再開テストに含める
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 52adba74da5ed034
+  severity: medium
+  category: architecture
+  file: tests/test_resume_merged_routing.py
+  line: 97
+  title: 全件マージ済みの再開テストが、今回追加したジャーナル照合を検証していない
+  description: 期待値には I.2 を飛ばして I.3 に進む文だけがあり、その前提となるジャーナル一致も、不一致時の終了先も含まれない。今回追加した照合と終了の文をメモリ上で削除しても、実際の判定関数はその手順を受理した
+  suggestion: 全件一致なら I.3、最終イベントが欠落または矛盾すれば規定の終了先、という両方を検証し、照合を削除した手順がテストに失敗するようにする
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: bbdc6cbf445fb814
+  severity: medium
+  category: architecture
+  file: tests/test_nonterminal_result_contract.py
+  line: 995
+  title: 出力種別のテストで `wake`、`launch`、`wait` と各条件の対応が失われる
+  description: 種別名はソートして比較し、条件文は節全体から個別に検索しているため、どの条件がどの種別を選ぶかを検証していない。実際に `wake` と `launch` の規則の順序を入れ替えても検査は通った。種別名だけを交換しても同じ検査を満たし、再開時に誤った種別の
+    `detail` を返す契約を受理できる
+  suggestion: 番号付きの各項目から種別と条件を組として読み、優先順を保ったまま比較する。`wake` と `launch` の条件を交換した例を拒否することも検証する
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: e5ec468a3b25bbac
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全件マージ済みで journal が `launched` の場合に入口が二つある
+  description: workflow.yaml の全タスクが `merged` で、1 件の journal 最終イベントが `launched` の場合、この段落はゲート拒否で停止させる。一方、235–240
+    行は同じ状態を明示的に I.2.a の照合へ渡す。「照合の起動条件には該当しない」という説明も 457–460 行の条件と食い違う。先の入口を適用すると、停止すべきタスクに実装者の復旧処理が走る
+  suggestion: 全件 `merged` の判定を `launched` による再開判定より優先すると明記する。全件 `merged` かつ journal が `launched` の場合に、照合へ入らず停止することを検査する。現行の再開分岐テストは不一致時の規則を段落ごと取り除いても全60件が通る
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 236a9d5177de81ff
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 479
+  title: 再開時に判明した失敗をコミットするための基準値が未取得になる
+  description: '`launched` のタスクだけを照合して `failed` と判定した場合、この経路が参照するのは I.2.b step 3 の書き込みだけになる。step 3 のコミットが要求する
+    `RECONCILE_TIP` と作業ツリーの最新化は step 2 が担当する。1785–1787 行で steps 2–3 を実行する指示は未反映の `merged` タスクに限られるため、この失敗経路では指定どおりに状態を保存できない'
+  suggestion: 再開時の照合で step 3 の書き込みが必要な全経路から、step 2 と step 3 を順に参照する
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 38062c09d4315a92
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 253
+  title: 最後のマージ記録直後に中断すると、作業ツリーの削除が抜ける
+  description: I.2.b は step 3 で `merged` をコミットした後、step 4 でタスクの作業ツリーとブランチを削除する。この間にプロセスが終了すると、workflow.yaml
+    と journal はどちらも全件 `merged` なので、再開時は I.2 全体を飛ばして I.3 に進む。I.3 はフェーズ完了を記録するだけなので、通常なら削除される最後のタスクの作業ツリーとブランチが残る
+  suggestion: 全件 `merged` の短絡経路でも、削除対象の作業ツリーやブランチが残っていれば、I.3 の前に既存の step 4 の削除手順と結果報告を適用する
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: b98fc583e8ba067c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 258
+  title: 全件 merged でジャーナルに launched が残ると、再開先が二つ成立する
+  description: この段落はジャーナル不一致時に照合を省いて停止するよう求める。一方、235–240行は最終イベントが launched のタスクが1件でもあれば I.1 経由で照合に進むよう求め、455–461行の照合開始条件も同じ状態に一致する。先に書かれた経路をたどると、タスク名を報告して直ちに停止するはずのケースで復旧処理に入る。
+  suggestion: I.0 の launched による再開条件から、workflow.yaml 上で全件 merged の場合を除外する。最終イベントが launched の不一致例では、I.2.a
+    の照合に入らず停止することをテストで確認する
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: cfb42a5c562bc1fa
+  severity: medium
+  category: comprehensive
+  file: tests/test_resume_merged_routing.py
+  line: 421
+  title: Step I.0 に旧版の失敗分岐が残ってもテストが通る
+  description: 引用元に分岐が再掲されていないことを、現行の分岐全文との一致で判定している。ループ3直前の分岐2を Step I.0 の引用直後に戻しても、再開関連の115テストはすべて通った。旧版では起動可能なタスクも通知待ちの呼び出しもない場合に
+    I.2.c へ進めず、現行の失敗処理と食い違う。
+  suggestion: Step I.0 にループ3直前の分岐2を残した入力を拒否するテストを追加し、引用元での失敗処理の再定義を分岐全文より短い条件で検出する。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 77ae28419128ffdb
+  severity: medium
+  category: comprehensive
+  file: tests/test_resume_merged_routing.py
+  line: 736
+  title: 停止時に別タスクの失敗を誤って merged と記録しても検出できない
+  description: 分岐1のテストは、生存状態を確定できないタスクについて停止する文だけを確認している。同じ再開時に `orphaned` または `stale-launched` と確定した別タスクを
+    `merged` と記録するよう手順を書き換えても、115テストはすべて通った。この指示では失敗したタスクが完了扱いになり、次回の再試行対象から外れる。
+  suggestion: 2種類のタスクが混在するケースで、失敗した側は `failed` と記録し、その場では再試行せず、生存状態が未確定の側は未記録のまま保持することを検証する。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 8d1e1fa307a6efe9
+  severity: medium
+  category: comprehensive
+  file: tests/test_resume_merged_routing.py
+  line: 718
+  title: 別セッションというだけで実装担当を終了扱いする回帰を検出できない
+  description: テストは終了の証拠が必要だという文を確認する一方、何がその証拠にならないかを確認していない。セッションの相違や親セッションの古い記録を終了の証拠として認めるよう判定を反転しても、115テストはすべて通った。この手順では、別プロセスで実装担当がまだ動いているタスクまで
+    `merged` に更新し、作業ツリーを削除できてしまう。
+  suggestion: セッションの相違や親セッションの古い記録だけでは終了を確定できず、その場合は状態更新と作業ツリーの削除を行わないことを検証する。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 6288dc60623e57d5
+  severity: medium
+  category: performance
+  file: em-workflow/references/batch-terminal-line.md
+  line: 438
+  title: 途中結果ごとに累積した監査項目を全文出力する
+  description: 途中結果にも監査項目の全文掲載を適用するため、承認済みコマンドや計画時の前提が変わらなくても、起動・補充・待機のたびに同じ項目を整形して出力する。すでに15 KiBの監査項目がある走行で途中結果が20回出ると、終端結果の前に監査項目だけで約300
+    KiBを生成する。
+  suggestion: 監査項目の全文掲載は終端結果で行い、途中結果の `detail` にはそのターンの状態を伝える定型文を使う。
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: ed237c08acfe1d5e
+  severity: medium
+  category: performance
+  file: em-workflow/references/batch-mode.md
+  line: 124
+  title: 途中結果を出すたびに同じ契約文書を読み直す
+  description: 出力直前の `Read` が途中結果にも適用される。現行の契約文書は27,300バイトで、起動・補充・待機が20ターンあると、同じ静的な文書だけで約530 KiBのツール出力がモデルに渡る。
+  suggestion: 同じプロセス内では契約文書を最初の出力時に一度読み込み、後続ターンでは読み込み済みの定義を使う。
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 065fab6b4d2c3c91
+  severity: medium
+  category: performance
+  file: em-workflow/references/implement-phase.md
+  line: 1785
+  title: 再開時の状態更新がマージ済みタスクの件数分に増える
+  description: 再開手順は、記録漏れのあるマージ済みタスクごとに I.2.b のステップ2〜3の状態更新を実行するよう指示している。この2ステップには統合ワークツリーの更新と `workflow.yaml`
+    のコミットが含まれる。通常の I.2.b は確認済みタスクを1回のコミットにまとめるため、再開時に6件をまとめて回収すると、同じ統合ワークツリーの更新とコミットが最大6回発生する。
+  suggestion: タスクごとにマージと終了の証拠を確認し、確認済みのタスクを集めてから、I.2.b のステップ2〜3を1回だけ実行する。
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: fd6d199c3073f64c
+  severity: medium
+  category: performance
+  file: em-workflow/references/implement-phase.md
+  line: 1849
+  title: 再開時に失敗処理を飛ばして最大5件の実装を起動する
+  description: 失敗タスクと、現在のプロセスが完了通知を受け取れない稼働中タスクが併存すると、分岐2は適用されない。空き枠と起動可能なタスクがあれば、先に一致する分岐3が起動を指示する。I.2.c
+    は失敗時に補充を止めるため、この経路では失敗処理に入る前に最大5件分のモデル呼び出しと作業ツリー作成が発生する。
+  suggestion: 失敗タスクと通知を受け取れない稼働中タスクが併存する場合は、空き枠にかかわらず、通常の起動判定より先に停止へ進める。
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 105070a4c60f3d8e
+  severity: medium
+  category: performance
+  file: em-workflow/references/implement-phase.md
+  line: 1849
+  title: 再開時に失敗済みタスクがあっても新規実装を起動する
+  description: 他プロセスの実装者1件が稼働中で、再試行を使い切った失敗タスク1件と未着手タスク5件がある場合、分岐2は通知を受け取れないことを理由に除外される。一方、空き枠が5件あるため、先に一致した分岐を採る規則では分岐3が成立し、起動件数ゼロを要求する分岐4には進まない。I.2.cが失敗時に新規起動を止めるケースで、最大5件の実装エージェントを余分に起動し、その実行時間とモデル利用料が発生する。
+  suggestion: 失敗タスクがあり、稼働中の実装者の完了通知を受け取れない場合は、空き枠にかかわらず分岐3より先に停止へ進める。この組み合わせで新規起動がゼロになることをテストで確認する。
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: c6442570acb2f856
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1686
+  title: TM-2：再開時に別のエージェントへ停止要求を送れる
+  description: 再開時の照合は、agents.jsonl にある対象タスクの最新行から、先頭の候補を停止ツールに渡す。候補が複数ある場合も、その識別子が今回の起動に属するかを停止前に確かめない。feature-docs/batch-nonterminal-turn-result/THREAT-MODEL.md
+    の TB-2 で TM-2 が求める起動との照合が、停止対象の選択に適用されていない
+  suggestion: 停止前に、対象タスクの今回の起動と停止先の識別子が一意に対応することを確認する。確認できない場合は停止要求を送らず、既存の Residual 処理に進む
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 停止対象の選択規則を静的に確認できる。復旧対象を task0001 とし、その最新の索引行に task0002 の識別子と task0001 の識別子がこの順で入っている場合、1686～1689行の規則が停止ツールに渡す引数は
+    task0002 の識別子になる
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: b98fc583e8ba067c
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 259
+  title: 全タスクが merged でも、矛盾する launched 記録が復旧処理への入口になる
+  description: 全件 merged の場合、この段落は記録の不一致を検出して停止する。一方、235–240 行は、最終記録が launched のタスクが一つでもあれば I.2.a の復旧処理に渡す。同じ入力が両方を満たし、先の規則に従うと、停止すべき不整合を根拠に実装者の停止や
+    failed の追記まで進める
+  suggestion: 全件 merged の整合性確認を launched の再開判定より先に行い、不一致ならその場で判定を終了する。両条件が同時に成立するケースをテストに含める
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: implement が in_progress、登録タスクが一つで workflow.yaml 上は merged、同じタスクの最終記録は launched として I.0
+    を読む。235 行の条件から I.2.a に進め、457–460 行の復旧条件も成立する。261 行が指定する停止経路に限定されていないことを確認できる
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 105070a4c60f3d8e
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1849
+  title: 別プロセスに実行中のタスクがあると、失敗時の新規起動禁止を通過できる
+  description: 分岐2は、別プロセスの完了通知を受け取れない場合に失敗処理を外し、分岐4を指定する。一方、分岐4は選択件数がゼロの場合に限られる。空き枠と未着手タスクがあると、先に条件を満たすのは起動を許す分岐3になる。これは1293〜1296行目の、失敗後は新規起動を止める規則と衝突する。
+  suggestion: 失敗タスクがあり、その再開プロセスで他のタスクの完了通知を受け取れない場合は、空き枠にかかわらず停止させる。通常選択に進む条件には、失敗タスクがないことを明記する。
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: A が `failed`、B が別プロセスで実行中、C が未着手の `pending` で、再開側に未完了の `Task()` がない状態を分岐順に当てはめる。B により分岐2が外れ、空き枠があるため
+    C の選択件数は1になる。分岐4の停止条件は成立せず、分岐3が C の起動を許す。
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 5c260229f51b2f68
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 959
+  title: 親セッションの記録が古いだけで、稼働中の実装者に failed が付く
+  description: 再開プロセスから実装者を確認できず、停止ツールも対象を見つけられない場合、別セッションの復旧経路は親の最終記録時刻を終了の証拠に使う。親が通知待ちの間も子は実行できるため、誤った
+    orphaned 記録によって、同じ作業ツリーでの自動再試行が許可される
+  suggestion: 別セッションでも、対象の起動が終了したことを示す証拠を failed 追記の条件にする。親の記録時刻しか確認できない場合は、ジャーナルを保持して停止する
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: 実装者が稼働中で、親セッションの最終記録が 10:00、新しいセッションの開始が 10:01、最終イベントが launched のケースを使う。新しいセッションから対象を確認できない経路を追うと、recover-orphaned-task.py
+    の newest_ts < current_start が真になり、子の終了を確認せず orphaned の追記に進む
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 37cf5a375ec5b032
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 956
+  title: TM-2：親セッションの記録が静かなだけで、実行中のタスクを失敗扱いできる
+  description: 別セッションからの再開では、索引から稼働中のエージェントを特定できず、元の親セッションの最終記録が再開時刻より古いと、復旧処理が orphaned を記録する。親が通知を待っている間も子は作業できるため、この時刻比較では子の終了を証明できない。feature-docs/batch-nonterminal-turn-result/THREAT-MODEL.md
+    の TB-2 が TM-2 として挙げる、同じ作業ツリーへの二重起動につながる
+  suggestion: 別セッションからの復旧でも、対象の起動に対応する終了通知を確認してから failed を記録する。終了を確認できない場合は作業ツリーを保持して再試行を見送る
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: 親セッション A の最終記録を 10:00、再開セッション B の開始を 10:01 とする。task0001 の最終イベントは launched で、索引にはその起動に対応する
+    A の情報があるが、B から子の稼働状態を解決できない。この入力は子が動作中でも929～966行の orphaned 条件を満たし、1285～1291行では同じ作業ツリーでのバッチ再試行に進む
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: ea0764b05cebd4f6
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 963
+  title: TM-2：古い起動についての復旧判定で、新しい起動に failed を記録できる
+  description: 別セッションの orphaned 経路は、追記時のロック内で最終イベントが launched かだけを調べる。終了を確認した起動と、ロック取得時点の起動が同一かは比較しない。feature-docs/batch-nonterminal-turn-result/THREAT-MODEL.md
+    の TB-2 で TM-2 が求める起動との照合が、判定から追記まで保たれない
+  suggestion: 同一セッションの復旧経路が使う --launch-at を orphaned 経路でも渡す。ロック内で起動が入れ替わっていた場合は追記しない
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: 同じタスクの履歴が、復旧判定時には launched(A)、追記時には launched(A) → failed(A) → launched(B) だった場合を確認する。A
+    の終了判定が正しくても、966行の条件は B の launched に一致するため、稼働中の B に failed が追記される
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 0a8085ffe1579ceb
+  severity: medium
+  category: security
+  file: em-workflow/references/batch-terminal-line.md
+  line: 160
+  title: ファイル名に含まれるセッションIDが外部へ送られる
+  description: ファイルシステム上のパスは一律で伏せ字の対象外になっている。セッションIDをファイル名に使うアプリケーションでは、監査項目にそのパスが載ると、非終端ターンの detail を通じて認証情報まで外部サービスに渡る。変更対象の
+    tests/test_redaction_url_credential.py の76行目も、この除外を必須にしている
+  suggestion: パスのうち認証情報に当たる部分だけを固定の伏せ字に置き換える。テストでは通常のパスが保たれることと、認証情報を含むパスではその値が出力されないことを確認する
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 架空のセッションID DEMO123 を使い、監査項目に /var/lib/app/sessions/sess_DEMO123 が載る場合を契約に沿って追う。438～445行で監査項目の全文が非終端結果に入り、164～166行でパスが置換対象から外れるため、外部に中継される
+    detail に DEMO123 が残る
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 5b4ef8d52a3d2d4b
+  severity: high
+  category: security
+  file: em-workflow/references/batch-terminal-line.md
+  line: 164
+  title: ファイル名に含まれる認証情報が外部へ送られる
+  description: ファイルシステムのパスは伏せ字の対象から一律に除外される。たとえば PHP のセッションファイル名にはセッション ID が含まれる。そのパスが監査項目に入ると、有効な ID
+    まで `detail` に残り、外部サービスへ渡る。tests/test_redaction_url_credential.py の76行目もこの例外を必須としている。
+  suggestion: 通常のパスは保持し、パスの一部が認証情報である場合は、その部分だけを固定の伏せ字にする。テストでも両方のケースを確認する。
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 監査項目に模擬パス `/var/lib/php/sessions/sess_TEST_SESSION_ID` が含まれる場合を規約に沿って追う。154〜166行目でパス全体が
+    `detail` に残り、438〜445行目で同じ規則が非終端ターンにも適用されるため、外部に渡す結果から `TEST_SESSION_ID` をそのまま読み取れる。
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: b83153fca8af0fe7
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1684
+  title: TM-2 停止対象と今回の起動を照合せず、別のエージェントを停止できる
+  description: feature-docs/batch-nonterminal-turn-result/THREAT-MODEL.md の TB-2／TM-2 が求める起動との照合が、停止ツールを呼ぶ経路では抜けている。再開処理はタスク
+    ID に対する `agents.jsonl` の最新行を選び、候補が複数あれば先頭を採用する。その行が以前の起動のものでも、先頭候補が別の作業を指していても、停止前に検出できない。947行目以降の起動照合は停止を試みた後の別経路にある。
+  suggestion: 停止前に、直近の `launched` イベントと実行環境の記録から、その起動に属する停止対象を一意に確認する。古い記録や複数候補しか得られない場合は停止せず、Residual
+    として扱う。
+  sources:
+  - codex:security
+  confidence: 75
+  reproduction: 静的な確認には、タスク A の最終イベントが `launched` で、A の索引行の先頭候補が別の稼働中タスク B を指す例を使える。875〜878行目から1684〜1691行目の選択規則をたどると、停止ツールに渡す引数は
+    B の識別子になる。
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: a566144a800869c7
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 962
+  title: 古い起動の失敗判定を、再試行後の起動に書き込める
+  description: 別セッションの回収手順が追記時に照合するのは、最終イベントが `launched` かどうかだけで、調査した起動の識別情報は渡さない。調査と追記の間に同じタスクが失敗して再起動すると、排他ロックを取得しても、新しい起動に古い
+    `orphaned` 判定を書き込める。
+  suggestion: 同一セッション向けの1037〜1040行目と同じく、調査対象の `--launch-at` を渡し、排他ロック内で起動の一致を確認する。
+  sources:
+  - codex:security
+  confidence: 60
+  reproduction: タスク A の起動 L1 について回収の証拠がそろった後、追記前に別の処理が `failed(L1)`、`launched(L2)` の順に記録する場合を追う。記載されたロック内の検査では
+    L2 も `launched` として通り、L1 の証拠による `failed` が L2 の直後に並ぶ。
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 61d6520c5da5617d
+  severity: high
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 253
+  title: 全件 merged の再開分岐が必須の reconcile を飛ばす
+  description: SPEC FR5・AC5（27、43行）は、再起動時に journal の最終イベントが `launched` のタスクが1件でもあれば、ターン終了前に I.2.b step
+    1 の reconcile を実行するよう求めている。Step I.0 は、workflow.yaml 上で全タスクが `merged` でも journal に `launched` が残る場合を不一致として終端に送り、reconcile
+    を実行しない。この条件は、同じ Step I.0 の235–240行と I.2.a の455–461行が定める reconcile の起動条件にも該当する。
+  suggestion: journal に `launched` がある場合は全件 `merged` の短絡処理より先に I.2.a の Resume reconcile に進める。全件 `merged`
+    と `launched` が重なる入力で、短絡処理を拒否する回帰テストを追加する。
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 22dc1569d558c7f1
+  severity: high
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 1845
+  title: 通知を受け取れない別タスクがあると、回復済みの失敗が I.2.c に届かない
+  description: SPEC FR5 と Error Flow（43、202–204行）は、reconcile で `orphaned` または `stale-launched` になったタスクを
+    I.2.c に送り、バッチでは `implement.failed-task` の自動再試行を1回行うよう求めている。分岐2は、現在のプロセスが通知を受け取れない別タスクがあると I.2.c を除外する。起動候補が0件なら分岐4で停止し、候補と空き枠があれば分岐3が通常起動を許す。どちらでも回復済みの失敗が所定の処理に届かない。
+  suggestion: 回復済みの失敗は I.2.c に渡し、現在のプロセスが受け取れない通知を待たないようにする。起動候補が0件の場合と、未起動タスクおよび空き枠がある場合の両方を回帰テストで固定する。
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 88ea34f680c598f3
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 68
+  title: 状態の定義が非終端ターンを走行の終端に含めている
+  description: SPEC FR2・AC4（21、40行）は、`phase_done` が `--once` の境界と非終端ターンの終わりを表すよう、`Field values` の定義を更新することを求めている。68行目は
+    `phase_done` を含む3値を一律に走行の終端結果と定義している。一方、393–397行は走行が終端状態に達していないことを非終端結果の出力条件にしているため、待機ターンの `phase_done`
+    は両方の定義に該当する。
+  suggestion: '`state` を構造化結果の状態として定義し、`phase_done` が表す2種類のターン終了を明記する。既存の3値と再起動時の引数の規則を維持する。'
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 47ff3e9fdc515c99
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 164
+  title: 共通の伏字規則が終端結果の detail を変える
+  description: SPEC NFR1（48行）は終端結果の `detail` の規則を維持するよう求め、仮定 A3（233行）はその既存規則を非終端結果にも適用するとしている。差分は従来の「パスには適用しない」という例外をファイルシステムのパスに限定し、URL
+    のパス成分にある資格情報を新たに置換対象とする。この変更は `Field values` の共通規則にあるため、終端結果に含まれる監査項目の記載内容も変わる。
+  suggestion: 共通の伏字規則を基準版に戻し、非終端結果から既存の規則を参照する。
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+- stable_id: 6bf6084db26b3502
+  severity: medium
+  category: spec
+  file: test-docs/batch-nonterminal-turn-result/task0005.tests.yaml
+  line: 22
+  title: 再開分岐の試験記録が存在しないテストを参照している
+  description: SPEC「Declared Change Set」（143–145行）はこのファイルをタスク別の試験記録とし、規則を implement-phase.md に委ねている。同文書の656–665行は受け入れ基準とテストの対応を記録するよう定めている。22行と114行の対応表は
+    `test_ac2_resume_paragraph_states_the_four_branches_in_order` を参照するが、現行の定義は tests/test_resume_merged_routing.py
+    の482行にある `test_ac2_resume_paragraph_states_the_five_branches_in_order` である。記録の名前を指定して分岐順の検査を再実行できない。
+  suggestion: 対応表の2箇所を現行のテスト名に更新し、過去の失敗記録と現在再実行できるテストの対応を明確にする。
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium
+evaluation:
+  round_summary: 'ラウンド2: 13 run すべて completed。reviewer が報告した high は8件（critical なし）で、2件を high のまま採用した。(1)
+    Resume 段落の分岐順の第4分岐が、in-flight のタスクだけが残る状態を I.3 に送る（comprehensive@s1#0、architecture@s1#0、comprehensive@s3#0
+    が独立に指摘）。(2) 未記録の merged タスクの終了判定が merged を対象にしない手順に委ねられ、新しいプロセスでは常に判定不能になり、FR5 の自動 retry も遮る（architecture@s1#0、comprehensive@s1#0、spec#0）。残りの
+    high は、4件を重複として統合し、performance@s1#0 の batch-terminal-line.md:69 は SPEC の A2 / A4 の下では成り立たないため false
+    positive とした。comprehensive@s1#0 の batch-terminal-line.md:448 は同じ理由で medium に下げた。security の再現手順は6件すべて
+    reproduced。security の 953 / 960 / 1680 行の3件は今回変更の無い既存の回復手順の性質で、再開の入口での reconcile の追加で通る機会が増えたもの。注入の試みは見られなかった。観点ごとのカバレッジ:
+    全観点 corroborated（読んだファイルの範囲で）。test-docs/batch-nonterminal-turn-result/ の6件と残りのテスト15件は評価者が読んでいないので
+    not verified — read budget exhausted。'
+  recommended_action: rework
+  action_rationale: high の2件はどちらも round 1 の rework（task0005）で入った Resume 段落の分岐と終了判定にあり、同じ領域の round 1 の指摘も
+    unresolved のまま残っている。(2) は、未記録の merged タスクの終了をどの証拠で確かめるかという設計の決定が要り、文言の機械的な修正では閉じない。(1) と、FR5 / FR7
+    に結び付く medium は同じ rework に含められる。security の 953 / 960 / 1680 行の既存の回復手順の性質を直すと変更の範囲が scripts に広がるので、別の課題に切り出すかを判断してほしい。
+dismissed_sites:
+- file: em-workflow/references/batch-terminal-line.md
+  line: 69
+  run_id: performance@s1#0
+  reason: false positive
+- file: em-workflow/references/implement-phase.md
+  line: 1824
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1788
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1795
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 1782
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+auto_fix:
+  loops_run: 3
+  applied_total: 27
+  termination: loop-cap
+  fix_commits:
+  - 1f4c7ad40db6fbf0694a72466f2e03e26d2fc866
+  - 9bedf368559d75e413168adf5316c21a5b0f6962
+  - 3d53dd5327b654a025ed0353e237c486dd3b20c2
+residual_critical_high: 15
+rework_required: false
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

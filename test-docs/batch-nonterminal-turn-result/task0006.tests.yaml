@@ -1,0 +1,90 @@
+task_id: task0006
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18382 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18430 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_redaction_url_credential.TestBulletExtraction
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_keeps_the_statements_it_held
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_a_path_means_a_file_system_path
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_a_url_is_not_a_path_in_this_sense
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_a_credential_in_any_part_of_a_url_is_a_secret_portion
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_exactly_that_portion_is_replaced_by_the_fixed_placeholder
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_adds_no_second_exception
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_states_the_example_of_a_webhook_url
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac1_the_bullet_names_one_exception_only_once
+      - tests.test_redaction_url_credential.TestRealBullet.test_the_added_sentences_are_all_present_once
+      - tests.test_redaction_url_credential.TestRealBullet.test_the_whole_clarification_is_accepted
+      - tests.test_redaction_url_credential.TestStatementRemovalRejected
+      - tests.test_redaction_url_credential.TestStatementMutationRejected
+      - tests.test_batch_stop_contract.TestFieldValuesBulletOrderAndDerivations.test_in_full_loading_rule_and_redaction_exception_stated
+      - tests.test_batch_stop_contract.TestInFullLoadingRuleMatcherNegativeProof
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit, against the unchanged bullet. Every
+      statement test of TestRealBullet failed with the sentence missing, for
+      example "'A URL is not a path in this sense.' not found in ["One named
+      exception, and only one: where an item's text carries a secret, ..."]"
+      and "'A credential carried in any part of a URL, its path component
+      included, is a secret portion under this exception, ...' not found".
+      test_the_added_sentences_are_all_present_once failed with "0 != 1" for
+      each of the six added sentences. TestStatementRemovalRejected and
+      TestStatementMutationRejected errored with "AssertionError: sentence not
+      present: 'A URL is not a path in this sense.'" because the real bullet
+      had none of the sentences to remove or mutate. The kept-statement
+      half of the criterion (TestRealBullet.test_ac1_keeps_the_statements_it_held,
+      TestBulletExtraction and the two existing tests of
+      tests.test_batch_stop_contract) was already green before the edit and
+      stays green: no red state occurred for that half.
+  AC-2:
+    tests:
+      - tests.test_redaction_url_credential.TestPreChangeBulletRejected
+      - tests.test_redaction_url_credential.TestUrlExemptionRejected
+      - tests.test_redaction_url_credential.TestRealBullet.test_ac2_does_not_exempt_urls
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit. TestPreChangeBulletRejected.test_the_forged_ssot_differs_from_the_real_one
+      failed on assertNotEqual (the forged SSOT equalled the real one)
+      because the real SSOT still carried the pre-change bullet; the
+      statement tests of TestRealBullet rejected that same bullet.
+      TestUrlExemptionRejected errored in every test with "AssertionError:
+      sentence not present: 'A URL is not a path in this sense.'" because its
+      forgeries are built from the real bullet's added sentences. The
+      rejection tests of TestPreChangeBulletRejected other than the
+      difference guard passed before the edit, since the real bullet was the
+      pre-change bullet; they stay green as the negative proof after the
+      edit.
+  AC-3:
+    tests:
+      - tests.test_redaction_url_credential.TestUnchangedSections
+      - tests.test_nonterminal_result_contract.TestPreservedText
+      - tests.test_batch_stop_contract
+      - tests.test_nonterminal_result_contract
+    red_confirmed: false
+    red_reason: >-
+      The byte-identity of the sections and the existing pins pre-existed:
+      TestUnchangedSections and the existing modules passed before the SSOT
+      edit (only test_editing_the_exception_bullet_leaves_the_pinned_sections_alone
+      failed before it, on its difference guard, which is not the criterion).
+      No red state occurred for this change. The one-character sensitivity of
+      the pinned digests is shown by
+      TestUnchangedSections.test_the_digest_is_sensitive_to_a_one_character_change
+      and test_a_one_character_change_in_a_pinned_section_is_rejected, both
+      green. A dedicated new module is out of scope, but the existing
+      tests.test_nonterminal_result_contract.TestPreservedText detects a
+      change to the four sections it pins; no red state occurred for this
+      change.
+  AC-4:
+    tests:
+      - tests.test_batch_stop_contract
+      - tests.test_nonterminal_result_contract
+    red_confirmed: false
+    red_reason: >-
+      The outcome is the regression floor of the whole suite, python3 -m
+      unittest discover -s tests, compared with the baseline of the same
+      command taken before any edit (empty). A dedicated new module is out of
+      scope, but the existing tests.test_batch_stop_contract and
+      tests.test_nonterminal_result_contract read
+      em-workflow/references/batch-terminal-line.md and detect a change to
+      the pinned wording of the edited bullet; no red state occurred for this
+      change.

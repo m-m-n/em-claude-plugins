@@ -40,6 +40,17 @@ Covers task0003 Acceptance Criteria
   tests/test_implement_routeback_gate.py. The other modules named in the
   task plan are satisfied by running them unmodified, not by this module.
 
+Retargeted by batch-nonterminal-turn-result/task0003 (see
+feature-docs/batch-nonterminal-turn-result/tasks/task0003.md): the marker
+line is retired (IMPLEMENTATION.md D7), so Region L's `--batch` turn-ending
+sentence is now the citation of the result `references/batch-terminal-line.md`
+defines under `## Result on a non-terminal turn` (IMPLEMENTATION.md SC2).
+`NONTERMINAL_RESULT_SENTENCE_RE` replaces the marker-only matcher and keeps
+the exactly-once count in Region L (AC-3's test keeps its identifier, which
+earlier features' records name). The verbatim pre-change sample below still
+carries the marker-line sentence, so it is a negative proof the retargeted
+matcher rejects (AC-5, `NEW_WORDING_MATCHERS`).
+
 This module reads only `em-workflow/references/implement-phase.md`. It does
 not import from, and is not imported by, any other test module.
 
@@ -210,10 +221,15 @@ EXIT4_BULLET_PHRASES = (
 # --- Region L constraints kept from earlier tasks. ---
 
 LAUNCH_STATE_COMMIT_TERM = "launch-state commit"
-MARKER_ONLY_SENTENCE_RE = re.compile(
+NONTERMINAL_RESULT_SENTENCE_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
-    r"message is the marker line `references/batch-mode\.md` defines "
-    r"and nothing else"
+    r"message is the result `references/batch-terminal-line\.md` defines "
+    r"under `## Result on a non-terminal turn` and nothing else"
+)
+# The retired sentence, kept to prove the retargeted matcher rejects it.
+PRE_CHANGE_MARKER_LINE_SENTENCE = (
+    "this turn's final assistant message is the marker line "
+    "`references/batch-mode.md` defines and nothing else"
 )
 
 # --- Anchors present in both the pre-change sample and the live Region L
@@ -614,6 +630,12 @@ def _retry_rederives_both_parts(t):
     )
 
 
+def _nonterminal_result_cited_once(text):
+    """AC-3 / task0003 (batch-nonterminal-turn-result): the `--batch`
+    turn-ending sentence cites the non-terminal result exactly once."""
+    return len(NONTERMINAL_RESULT_SENTENCE_RE.findall(text)) == 1
+
+
 NEW_WORDING_MATCHERS = {
     "AC-1 both parts of the write set named": _both_parts_named,
     "AC-1 failed part definition": _failed_part_definition,
@@ -634,6 +656,7 @@ NEW_WORDING_MATCHERS = {
     ),
     "AC-4 merged last event left to I.2.b": _merged_left_to_i2b,
     "AC-4 retry re-derives both parts": _retry_rederives_both_parts,
+    "AC-3 non-terminal result cited exactly once": _nonterminal_result_cited_once,
 }
 
 
@@ -751,7 +774,14 @@ class TestAC3CommitNamesBothPartsAndEmptySet(unittest.TestCase):
         self.assertLess(empty_idx, end_idx)
 
     def test_batch_marker_only_sentence_occurs_exactly_once(self):
-        self.assertEqual(len(MARKER_ONLY_SENTENCE_RE.findall(self.region)), 1)
+        # The identifier predates batch-nonterminal-turn-result; the
+        # sentence counted is the non-terminal result citation.
+        self.assertEqual(
+            len(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.region)), 1
+        )
+
+    def test_region_l_no_longer_names_the_marker_line(self):
+        self.assertNotIn("marker line", self.region)
 
     def test_region_l_keeps_the_launch_state_commit_term(self):
         self.assertIn(LAUNCH_STATE_COMMIT_TERM, self.region)
@@ -845,6 +875,24 @@ class TestAC5NewWordingMatchersFailOnPreChangeSample(unittest.TestCase):
             with self.subTest(anchor=anchor):
                 self.assertIn(anchor, self.sample)
                 self.assertIn(anchor, self.live)
+
+    def test_retargeted_citation_matcher_rejects_the_marker_line_sample(self):
+        # Negative proof for the retargeted turn-ending matcher: the
+        # pre-change sample ends with the marker-line sentence, which the
+        # citation regex does not match.
+        self.assertEqual(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.sample), [])
+        # Non-vacuity guards: the sample really carries the old sentence,
+        # and the same regex matches the live Region L once.
+        self.assertIn(PRE_CHANGE_MARKER_LINE_SENTENCE, self.sample)
+        self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.live)), 1)
+
+    def test_citation_matcher_accepts_a_well_formed_forged_sentence(self):
+        forged = (
+            "In a `--batch` run, this turn's final assistant message is the "
+            "result `references/batch-terminal-line.md` defines under "
+            "`## Result on a non-terminal turn` and nothing else."
+        )
+        self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(forged)), 1)
 
     def test_sample_still_has_the_old_single_part_wording(self):
         # The sample is what the new wording replaces: a write set of the
