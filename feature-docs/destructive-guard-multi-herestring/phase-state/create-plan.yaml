@@ -1,0 +1,91 @@
+schema_version: 1
+feature: destructive-guard-multi-herestring
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 3a2373ff75ee8b941dcfa951dc86e5d7ae9db80a
+last_input_digest: sha256:01d287b4da10e141fa7cad26e8399e0db5f720b00220cf2cc83b3011ac7e06d6
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:5cd887c776b8364720934d142ea300792ae5f29d873816015e07aadac46a683d
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:2e0a400082aad814ea7907dd7f0bf2343722387619e29791965390b88d8f8f31
+    feature-docs/destructive-guard-multi-herestring/workflow.yaml: sha256:600a07df9391c311270513b99121da63a7fd16f6841d43552c3d669b8829988f
+  output_digest: sha256:1b0433f4a56956cf5dad02bc56c19ed0428024ed99d543ee5416d364b5407314
+  self_write_set:
+  - feature-docs/destructive-guard-multi-herestring/THREAT-MODEL.md
+  - feature-docs/destructive-guard-multi-herestring/VERIFICATION.md
+  - feature-docs/destructive-guard-multi-herestring/tasks/task0001.md
+- request_id: create-plan-run-0002
+  status: completed
+  input_digest: sha256:01d287b4da10e141fa7cad26e8399e0db5f720b00220cf2cc83b3011ac7e06d6
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/destructive-guard-multi-herestring/IMPLEMENTATION.md: sha256:f2e48b50a32073041950a683ae34bbcea3746e7c1e74c7ed6a8998b556752519
+    feature-docs/destructive-guard-multi-herestring/SPEC.md: sha256:1119d21eb30f3b61e2c3f628132b1d6a3d80fbab961a265421ea261a579642b0
+    feature-docs/destructive-guard-multi-herestring/THREAT-MODEL.md: sha256:df841e8aaf19f0beaeff5d3d926014cdd5aca5ae3fe8e47d2d2db5718637a07a
+    feature-docs/destructive-guard-multi-herestring/VERIFICATION.md: sha256:7f3aae3d21e3fe8bfa1caec6a6fb218e4291a328bf2ba18e0f84bbf31528747b
+    feature-docs/destructive-guard-multi-herestring/tasks/task0001.md: sha256:8ee67540852218e3349cde64a2d845f4277d1f13e2a20afa5db4844ba53796ca
+    feature-docs/destructive-guard-multi-herestring/tasks/task0002.md: sha256:e36e8ac1f4da1a44036fb952a8a4c8838f8d6d98601ba52d66e24f5e8da33eb8
+    feature-docs/destructive-guard-multi-herestring/tasks/task0003.md: sha256:884c1557f0b3092a1182d9f34576bf85146ddebe50d43fbd9a475f8c0fb61386
+    feature-docs/destructive-guard-multi-herestring/workflow.yaml: sha256:b11d3b44d98f4eeae5d376422636d7f9dd0fe5e886119710f0048702ffca2a58
+  output_digest: sha256:51f6c5877ec7361da2dfb14783e60d74f3f830b7107ffdc198f32801794cf800
+  self_write_set:
+  - feature-docs/destructive-guard-multi-herestring/IMPLEMENTATION.md
+  - feature-docs/destructive-guard-multi-herestring/VERIFICATION.md
+  - feature-docs/destructive-guard-multi-herestring/tasks/task0001.md
+  - feature-docs/destructive-guard-multi-herestring/tasks/task0002.md
+  - feature-docs/destructive-guard-multi-herestring/tasks/task0003.md
+artifacts:
+- path: feature-docs/destructive-guard-multi-herestring/tasks/task0001.md
+  sha256: sha256:26e8fb0539de214e1410a941c3476e61079f659869e6f7d75cfade832c96634f
+  produced_by: create-plan-run-0002
+- path: feature-docs/destructive-guard-multi-herestring/VERIFICATION.md
+  sha256: sha256:3707ab2e5cc3af9a31c1f3707435339c39ea00db16bda0467b0415e5708f49e7
+  produced_by: create-plan-run-0002
+- path: feature-docs/destructive-guard-multi-herestring/THREAT-MODEL.md
+  sha256: sha256:df841e8aaf19f0beaeff5d3d926014cdd5aca5ae3fe8e47d2d2db5718637a07a
+  produced_by: create-plan-run-0001
+- path: feature-docs/destructive-guard-multi-herestring/IMPLEMENTATION.md
+  sha256: sha256:516501e0ce13bac9ba4b8f14cbbb718aa3493553b4abed71f06e7ffad917d538
+  produced_by: create-plan-run-0002
+- path: feature-docs/destructive-guard-multi-herestring/tasks/task0002.md
+  sha256: sha256:b8285770056aa5a7d7b4411066f00bd8c540c9ac9c8a6c57ee5f7dff02333415
+  produced_by: create-plan-run-0002
+- path: feature-docs/destructive-guard-multi-herestring/tasks/task0003.md
+  sha256: sha256:835f4c40369e72c575bc4848299a9b157b741bff01519750d1748db11a0995d0
+  produced_by: create-plan-run-0002
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: create-plan-p0001
+  status: applied
+  base_input_digest: sha256:5cd887c776b8364720934d142ea300792ae5f29d873816015e07aadac46a683d
+  base_workflow_blob: f11c97e0bd7551c9415ebfd1dd46fccf85c1d0a5
+- patch_id: create-plan-p0002
+  status: applied
+  base_input_digest: sha256:01d287b4da10e141fa7cad26e8399e0db5f720b00220cf2cc83b3011ac7e06d6
+  base_workflow_blob: d350f462c19c4e07e30fde5861890f2300d6e557
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

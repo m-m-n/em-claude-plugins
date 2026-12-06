@@ -1,0 +1,141 @@
+round: 3
+executed_at: '2026-12-06T00:02:51+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5b63e818f30a9d85c8324861abf1174b3974d9c2
+  head_commit: b83048f3e199371d88b99c8e0fd0fa2464371f7e
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/destructive-guard-multi-herestring/task0001.tests.yaml
+  - test-docs/destructive-guard-multi-herestring/task0002.tests.yaml
+  - test-docs/destructive-guard-multi-herestring/task0003.tests.yaml
+  - tests/test_destructive_guard_lexer_agreement.py
+  - tests/test_destructive_guard_multi_herestring.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 28a71beaccba810c
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4243
+  title: 引用された記号列 `';>'` を `_lex_layout()` が分割し、残った `>` がコマンド名になってシェル呼び出しを認識しない（基準版からある穴）
+  description: '`_lex_layout()` の融合トークン分割（4243-4261 行）は、句読文字だけのトークンを `t.is_operator` を見ずに、区切り文字の連と非区切り文字の連に分ける。そのため引用された一語 `'';>''` も `;` と `>` に分かれ、各片は `Tok(p, False)` になる。`split_redirects()` は先頭の `<<<` の対象として `;` だけを取り、`>` は演算子ではない語として words に残る。`<<< '';>'' bash <<< ''echo marker''` の words は `[''>'', ''bash'']` になる。`head()` がコマンド名を `>` とするので、`extract_shell_payload_anchored()` は第1候補も追加候補も返さない。一方 Bash はコマンド名 `bash` を実行し、最後のヒアストリングの本文を標準入力から読む。再現手順どおりになることを、コードの読解だけで確かめた（何も実行していない）。ただし同じ分割処理は基準版（5b63e818 の 4198 行）にもあり、この入力は基準版でも候補なしになる。同じ根で `> '';>'' bash -c ''BODY''` の `-c` 本文も抽出されない。この差分が持ち込んだ穴ではない。FR1-FR5 の対象（ヒアストリング候補の選び方）の外にある既存の字句解析の穴なので、high から medium に下げて記録する。穴自体は fail-open なので、別タスクで扱うべき。'
+  suggestion: 別タスクで、`_lex_layout()` の分割条件に `t.is_operator` を加え、引用された記号列を一語のまま保持する。字句解析は全経路で共有されるので、hook-tests.md に従い先に deny ケースを足す（`<<< ';>' bash <<< 'rm -rf /var/b'` と `> ';>' bash -c 'rm -rf /var/b'`）。そのうえで、基準版との判定比較を全件確かめる。
+  reproduction: 無害な入力 `<<< ';>' bash <<< 'echo marker'` を `lex_segments()` から `split_redirects()` に渡し、返るコマンド語を確認する。Bash でのコマンド名は `bash` だが、この経路では語の列が `['>', 'bash']` になり、`extract_shell_payload_anchored()` は `echo marker` を追加候補として返さない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+- stable_id: ceabc388df73386f
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12473
+  title: 追加候補を保留している間に本文中の置換が外側の位置で走査され、拒否理由の rm の番号が逆転する
+  description: statements() は追加候補を `parked_extras` に保留し、pending が空になってから積む。外側のチャンクで見つかった置換の本文（ヒアストリングの語の中の `$(...)`）は先に pending に積まれているので、保留中の追加候補より先に取り出される。`_register_marker_positions()` の docstring によると、置換の位置は後から走査される payload チャンクの登録で精密化される前提になっている。保留中はその登録がまだ無いので、置換の本文は外側の語の位置に固定され、後から走査される追加本文の `rm` より後ろに並ぶ。その結果、`render_rm_decisions()` が付ける番号が逆転する。`bash <<< ':' <<< 'echo $(rm -f first); rm -rf /var/example'` では、後者が「1番目の rm」と表示される。判定（deny）は変わらず、理由の文言だけがずれる。基準版の単一ヒアストリングでは payload が LIFO で先に走査されるので起きない。FR5 の保留によって入った退行。
+  suggestion: 保留した追加本文に入る置換は、その本文が走査されて位置が登録されるまで取り出さない（または保留した時点で位置を登録する）。置換の中とその後に rm を 1 つずつ置き、後者の拒否理由に「2番目」と出ることを、ケースか単体テストで固定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+- stable_id: 784bab0e88855b68
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1819
+  title: 予算境界のケースが、再走査で見つかる基本由来の payload を追加候補より先に通すことを検証していない
+  description: TS-28 から TS-30 で、追加候補と最後の枠を取り合う `-c` はすべて最上位の文にある。statements() の FR5 の契約では、基本由来の payload の本文を再走査して見つかる payload にも、追加候補より先に枠を与える。現行実装は pending が空になってから保留を解くので、契約どおりに動く。ただし、最上位の文を読み終えた時点で保留を解く実装でも、この3件は通ってしまう。architecture#0 も同じ箇所（1819-1821 行）を独立に報告しており、重複として統合した。
+  suggestion: 無害な `-c` を 22 件置き、続けて追加候補を持つ文と、`bash -c "bash -c 'rm -rf /var/b'"` の形の入れ子を置く。残り 1 枠を入れ子の本文が使って deny になることを、判定と理由 ID（`rule`）で固定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+evaluation:
+  round_summary: 'round 3（diff、cross_validation=true）。round 2 からコードは変わっていない（head 11173fca と同じ）。変わったのは SPEC.md の AC-6 / A-9 と VERIFICATION.md の基準版の記載だけ。報告 6 件を medium 3・low 2 にまとめた（comprehensive#0 と architecture#0 の予算境界のテスト不足 1819 行は、同じ箇所なので統合）。security の再現手順（4243 行）はコードを読むだけで追い、reproduced だった。ただし同じ分割処理は基準版（4198 行）にもあり、FR1-FR5 の外にある既存の字句解析の穴なので high から medium に下げた。comprehensive の 12473 行（rm の番号の逆転）は FR5 の保留による退行で、判定は変わらない。4756 行（bash /dev/null）と字句解析の一致テスト（1392 行）は low とした。spec は SPEC AC-6 / A-9 と VERIFICATION の手順 4 が task0002 の比較記録と一致することを確かめた。reviewer の出力に注入の試みは見当たらない。観点ごとの確認結果: security — corroborated / comprehensive — corroborated / architecture — corroborated / spec — corroborated。'
+  recommended_action: complete
+  action_rationale: critical / high は残っていない。唯一の high は基準版からある字句解析の穴なので medium に下げた。medium 3 件はどれも auto-fix の対象ではない。round 2 からコードは変わっていないので、完了ゲートを通したうえで、(1) _lex_layout() の引用された記号列の分割、(2) 保留中の追加本文での rm の番号、(3) 入れ子の基本由来 payload の予算の優先ケース、を後続タスクに分けるのがよい。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: no-progress
+  termination_note: 'no auto-fix candidates: residual findings are medium only'
+  aborted_stable_ids: []
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-destructive-guard-multi-herestring-20261205T150218Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+dropped_by_severity_gate:
+- file: tests/test_destructive_guard_lexer_agreement.py
+  line: 1392
+  severity: low
+  run_id: architecture#0
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4756
+  severity: low
+  run_id: comprehensive#0
