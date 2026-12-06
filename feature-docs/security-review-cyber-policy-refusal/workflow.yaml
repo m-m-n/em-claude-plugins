@@ -92,11 +92,33 @@ workflow:
   status: completed
   completed_at_commit: 570fd6a38ffaae11f3d4aa8278e58cf918bf2b3a
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
-  failed_items: []
+  status: failed
+  result: fail
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - TM-1
+  - TM-2
+  failed_items:
+  - id: SC-6
+    category: comprehensive
+    note: 'python3 -m unittest discover -s tests が 19402 件中 1 件失敗（tests/test_nonterminal_result_contract.py test_every_pinned_region_is_unchanged: em-workflow/references/batch-terminal-line.md の bullet:step 領域のダイジェストが固定値と不一致）。この feature はどちらのファイルも変更しておらず、implement base commit のツリーでも同じ 1 件が失敗する既存の失敗。feature 固有のテスト 474 件と check-plugin-invariants.py は成功。'
 - id: retrospect
   status: pending
 tasks:
@@ -373,8 +395,9 @@ requirements:
 batch:
   review_rework_count: 0
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      SC-6: 1
   infra_resume:
     rounds: 0
     cap: 2
