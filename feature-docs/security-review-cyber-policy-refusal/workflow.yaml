@@ -188,7 +188,7 @@ tasks:
     - FR7
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/security-review-cyber-policy-refusal/task0004
     notes: null
   task0005:
