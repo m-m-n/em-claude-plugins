@@ -105,7 +105,7 @@ workflow:
   base_commit: 4a60fa79774cda47ab955e97da7dee1c43c2891e
   completed_at_commit: 35b8c391a9a641b68eabf4903d5796f194dd5c72
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -138,6 +138,16 @@ tasks:
 review:
   status: pending
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary:
+    - perspective: performance
+      reason: NFR3 が線形計算量と 10 秒の timeout を要求しており、追加した走査処理の計算量を確かめるため
+    cross_validation: true
 requirements:
   FR1:
     title: 宣言 builtin や builtin 前置で書いた PATH 代入も差し替え構文に数える（0fb4a67c477e8034）
