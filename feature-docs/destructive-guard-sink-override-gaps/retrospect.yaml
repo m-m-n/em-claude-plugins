@@ -1,0 +1,63 @@
+feature: destructive-guard-sink-override-gaps
+collected_at: "2026-12-06T12:00:00+09:00"
+session_ids:
+  - 01a24949-2354-734d-813f-0be069ddad55
+signals:
+  review_critical_high:
+    - stable_id: 46f5c10f10cf6d84
+      category: security
+      file: em-workflow/hooks/destructive-guard.py
+      title: 文テーブルで先に宛先不明になった本文には、別チャンクの上書き構文とシンク語による再走査（TM-3）が掛からない
+      resolution: unresolved
+    - stable_id: ea1dbaae443dca44
+      category: security
+      file: em-workflow/hooks/destructive-guard.py
+      title: コマンド語の位置を丸ごと占めるコマンド置換が FR4 の判定から漏れ、`$(...) cat <<EOF` がデータのままになる
+      resolution: unresolved
+    - stable_id: b3277937ca61683d
+      category: comprehensive
+      file: em-workflow/hooks/destructive-guard.py
+      title: パイプ後段や外側の文を FR4 が格下げした本文には C5 の印が付かず、FR3 の再走査が効かない
+      resolution: deferred
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives:
+    - perspective: performance
+      reason: NFR3 が線形計算量と 10 秒の timeout を要求しており、追加した走査処理の計算量を確かめるため
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終読みが score 1.79（バケット 2 が 0.75）で、新しい判定ロジックを要する変更と判定した"
+    bases:
+      - basis: description_only
+        score:
+          type: score
+          score: 1.97
+          confidence: 0.81
+          probabilities: {'0': 0.0, '1': 0.11, '2': 0.81, '3': 0.08}
+        observed_at: "2026-12-05T20:17:27+09:00"
+      - basis: description_plus_code
+        score:
+          type: score
+          score: 1.79
+          confidence: 0.75
+          probabilities: {'0': 0.0, '1': 0.23, '2': 0.75, '3': 0.02}
+        observed_at: "2026-12-05T20:17:27+09:00"
+    pre_survey_estimate:
+      files_expected:
+        - em-workflow/hooks/destructive-guard.py
+        - em-workflow/hooks/tests/destructive-guard-cases.json
+        - feature-docs/destructive-guard-heredoc-sink-gaps/SPEC.md
+      changed_lines_approx: 85
+      new_functions_needed: 1
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      work_still_required: true
+      body_change_kind: new_logic
+      change_containment: single_module
+follow_up_drafts: []
+lessons_candidates:
+  - "round 1 の high 2 件は、hook-tests.md が修正前の回帰ケース追加を求めるため単一ファイルの review-editor では直せず rework に回った。ケース追加を伴う修正は最初から rework 行きになる"
+  - "round 2 の high（b3277937ca61683d）は rework cap 到達で deferred のまま残った"
