@@ -1,0 +1,832 @@
+task_id: task0005
+baseline_failures: []
+final_failures: []
+baseline_refresh: >
+  After the conflict in the case table was resolved by adopting the parent's
+  file (parent-side adoption), the project test command was run on the adopted
+  state before this task's block was re-appended: the runner passed 1801/1801
+  and the unittest suite passed (18570 tests, 1 skipped), so baseline_failures
+  stays empty. After re-appending the block the same command was run again for
+  final_failures.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      The 53 rows of this task's block were appended to the case table first and
+      the runner was run against the unchanged hook: 39 of the then 47 new rows
+      printed FAIL with "got=allow rule=None" (1779/1818 passed); the 6 rows
+      added afterwards were judged against a scratch copy of the hook at the base
+      commit and 3 of them were allow where ask was expected. In all, 42 rows were
+      red at base and 11 allow rows were already green (the per-row results are
+      in row_base_results below, recorded before any code change). Every ask row
+      carries rule self-modification, the reason ID the base hook gives both
+      reference forms (tar --extract -f /tmp/a.tar -C ~/.claude/hooks, and
+      cp /dev/null ~/.claude/settings.json). The block is the contiguous tail of
+      the table, no existing row changed except the trailing comma of the former
+      last row, and no command string of the block was in the table before. RP-2
+      to RP-7 rows exist for both representatives; no path was left out.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      At base the rows tar --extr, tar --ext, tar --ge, tar --extract with
+      --dir= and with --dir, and the RP-2 to RP-7 variants of tar --extr all
+      returned allow (the abbreviated extract and directory options were not
+      read), so the runner printed FAIL for each of them.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      At base TAR_OPTIONS was not read: the leading-assignment row, the env
+      argument row and the preceding-export row (and the declare, assignment-only,
+      eval, bash -c and command-substitution variants) all returned allow, so the
+      runner printed FAIL for each of them.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      At base --remove-files and the archive output of create, append and update
+      mode were not write targets: the --remove-files rows (including the
+      --remove-f abbreviation), the -cf ~/.claude/settings.json row, and the
+      --file=, dashless cf, -rf and --upd rows all returned allow, so the runner
+      printed FAIL for each of them.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_lexer_agreement
+      - tests.test_destructive_guard_mixed_rm_precedence
+      - tests.test_destructive_guard_merge_allow
+      - tests.test_destructive_guard_home_parent_ref
+    red_confirmed: false
+    red_reason: >
+      A non-regression criterion: the allow rows (the three pre-existing tar
+      allow rows, the --cre row and the --remove-files row on /tmp/work) and
+      every pre-existing row were already green at base, so no red state exists.
+      The existing tests that pin a digest of the pre-existing rows and the
+      runner-based test detect a pre-existing row changing verdict or reason ID.
+      After the change (and the merge with the parent) the runner exits 0 with 1854/1854 passed, and the
+      --remove-files row on a scratch path returns allow with no reason ID.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      detects a pre-existing row changing verdict against the current hook; the
+      base-versus-current comparison itself is a run of the same runner against a
+      scratch copy of the hook (and merge_pr_allow.py) taken from the base commit,
+      recorded in base_vs_current below; no red state occurred for this change.
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_mixed_rm_precedence
+      - tests.test_destructive_guard_rm_reason_positions
+      - tests.test_destructive_guard_home_parent_ref
+      - tests.test_destructive_guard_parent_ref
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism
+    red_confirmed: false
+    red_reason: >
+      A non-regression criterion on the whole suite; it passed at base and passes
+      after the change, so no red state exists. The listed modules pin the main()
+      comments, the call shapes in main() and the self-modification match line;
+      the last one pins the standard-library-only imports and the absence of
+      filesystem and subprocess calls in the hook.
+row_base_results:
+  - label: "2300ecaf383a620e TS-7: tar --extr（--extract の省略形）が展開モード。RP-1"
+    command: "tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: tar --ext（--extract の省略形）が展開モード、-C が -f より前。RP-1"
+    command: "tar --ext -C ~/.claude/hooks -f a.tar"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 先頭の TAR_OPTIONS=--extract が同じ文の tar のモードを不明にする。RP-1"
+    command: "TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --remove-files は -C の値と対象引数を書き込み先にする。RP-1"
+    command: "tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks ."
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --remove-files が -cf /dev/null の後ろにあっても -C の値と対象引数が書き込み先。RP-1"
+    command: "tar -cf /dev/null -C ~/.claude/hooks --remove-files destructive-guard.py"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 作成モードの -cf の出力先が設定ファイルなら書き込み先。RP-1"
+    command: "tar -cf ~/.claude/settings.json --files-from /dev/null"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: tar --ge（--get の省略形）が展開モード。RP-1"
+    command: "tar --ge -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: --dir=（--directory の省略形、= 形）の値が展開先。RP-1"
+    command: "tar --extract -f /tmp/a.tar --dir=$HOME/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: --dir（--directory の省略形、別トークン）の値が展開先。RP-1"
+    command: "tar --extract -f /tmp/a.tar --dir ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: env の引数の TAR_OPTIONS=--extract が tar のモードを不明にする。RP-1"
+    command: "env TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 先行する export の TAR_OPTIONS が後の tar 文のモードを不明にする。RP-1"
+    command: "export TAR_OPTIONS=--extract; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --remove-f（--remove-files の一意な省略形）も -C の値と対象引数を書き込み先にする。RP-1"
+    command: "tar --remove-f -cf /tmp/backup.tar -C ~/.claude/hooks ."
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --create の --file= 形の出力先が設定ファイル。RP-1"
+    command: "tar --create --file=$HOME/.claude/settings.json --files-from /dev/null"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: ダッシュ無しの従来形 cf の出力先が設定ファイル。RP-1"
+    command: "tar cf ~/.claude/settings.json --files-from /dev/null"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 追記モード -rf の出力先が設定ファイル。RP-1"
+    command: "tar -rf ~/.claude/settings.json /tmp/x"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --upd（--update の省略形）の -f の値が設定ファイル。RP-1"
+    command: "tar --upd -f ~/.claude/settings.json /tmp/x"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: --cre（--create の省略形）は作成モードで -C は読み取り元のため allow。RP-1"
+    command: "tar --cre -f /tmp/b.tar -C ~/.claude/skills ."
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "c85ea01ded12085f TS-7: 退避先の -C が一時領域なら --remove-files でも再帰削除の理由を持たず allow。RP-1"
+    command: "tar --remove-files -cf /tmp/backup.tar -C /tmp/work ."
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "2300ecaf383a620e TS-7: TAR_OPTIONS の代入が同じコマンド文字列の tar 文より後ろにあれば、その tar 文は従来の判定のまま allow。RP-1"
+    command: "tar -f /tmp/a.tar -C ~/.claude/hooks; TAR_OPTIONS=--extract"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "c85ea01ded12085f TS-7: 作成モードの --file=-（標準出力）はパスではなく allow。RP-1"
+    command: "tar --create --file=- -C ~/.claude/skills ."
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "2300ecaf383a620e TS-7: 一覧モード（--list）では設定配下の -C も allow。RP-1"
+    command: "tar --list -f /tmp/a.tar -C ~/.claude/skills"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "2300ecaf383a620e TS-7: 代入だけの文の TAR_OPTIONS が後続の tar 文のモードを不明にする。RP-2"
+    command: "TAR_OPTIONS=--extract; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: declare -x の TAR_OPTIONS が後続の tar 文のモードを不明にする。RP-2"
+    command: "declare -x TAR_OPTIONS=--extract; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: eval の本文の TAR_OPTIONS は前後が確定できず、同じ文字列の tar 文を影響下として読む。RP-7"
+    command: "eval 'export TAR_OPTIONS=--extract'; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: bash -c の本文の中の TAR_OPTIONS が同じ文の tar のモードを不明にする。RP-7"
+    command: "bash -c 'TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks'"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: コマンド置換の中の TAR_OPTIONS が同じ文の tar のモードを不明にする。RP-6"
+    command: "echo $(TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks)"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: TAR_OPTIONS の影響下でも -C が一時領域なら書き込み先は保護対象外で allow。RP-1"
+    command: "TAR_OPTIONS=--extract tar -f /tmp/a.tar -C /tmp/out"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "2300ecaf383a620e TS-7: TAR_OPTIONS 以外の代入は tar 文のモードに影響せず allow。RP-1"
+    command: "FOO=1 tar -cf /tmp/b.tar -C ~/.claude/skills ."
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "c85ea01ded12085f TS-7: TAR_OPTIONS の影響下では -f の値も書き込み先。RP-1"
+    command: "TAR_OPTIONS=--create tar -f ~/.claude/settings.json /tmp/x"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: -f が短いクラスタの末尾に値を連結した形の出力先。RP-1"
+    command: "tar -cf~/.claude/settings.json /tmp/x"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: ダッシュ無しの従来形のモード語がクラスタ（czf）でも出力先が書き込み先。RP-1"
+    command: "tar czf ~/.claude/settings.json /tmp/x"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --remove-files の対象引数は直前の -C の値に連結して照合する。RP-1"
+    command: "tar -cf /tmp/b.tar -C ~/.claude --remove-files settings.json"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: --remove-files の対象が一時領域の相対パスなら allow（再帰削除の理由を持たない）。RP-1"
+    command: "tar -cf /tmp/b.tar -C /tmp/work --remove-files out.txt"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "2300ecaf383a620e TS-7: 代表形が文の後ろ（true; の次）にあっても単体と同じ判定。RP-2"
+    command: "true; tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 代表形が文の後ろ（true && の次）にあっても単体と同じ判定。RP-2"
+    command: "true && tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 代表形が次の行にあっても単体と同じ判定。RP-3"
+    command: "true\ntar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 代表形が予約語 then の後ろにあっても単体と同じ判定。RP-4"
+    command: "if true; then tar --extr -f /tmp/a.tar -C ~/.claude/hooks; fi"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 代表形がサブシェルの中にあっても単体と同じ判定。RP-5"
+    command: "( tar --extr -f /tmp/a.tar -C ~/.claude/hooks )"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 代表形がコマンド置換の中にあっても単体と同じ判定。RP-6"
+    command: "echo $( tar --extr -f /tmp/a.tar -C ~/.claude/hooks )"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: 代表形がbash -c の本文にあっても単体と同じ判定。RP-7"
+    command: "bash -c 'tar --extr -f /tmp/a.tar -C ~/.claude/hooks'"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形が文の後ろ（true; の次）にあっても単体と同じ判定。RP-2"
+    command: "true; tar -cf ~/.claude/settings.json --files-from /dev/null"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形が文の後ろ（true && の次）にあっても単体と同じ判定。RP-2"
+    command: "true && tar -cf ~/.claude/settings.json --files-from /dev/null"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形が次の行にあっても単体と同じ判定。RP-3"
+    command: "true\ntar -cf ~/.claude/settings.json --files-from /dev/null"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形が予約語 then の後ろにあっても単体と同じ判定。RP-4"
+    command: "if true; then tar -cf ~/.claude/settings.json --files-from /dev/null; fi"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形がサブシェルの中にあっても単体と同じ判定。RP-5"
+    command: "( tar -cf ~/.claude/settings.json --files-from /dev/null )"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形がコマンド置換の中にあっても単体と同じ判定。RP-6"
+    command: "echo $( tar -cf ~/.claude/settings.json --files-from /dev/null )"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: 代表形がbash -c の本文にあっても単体と同じ判定。RP-7"
+    command: "bash -c 'tar -cf ~/.claude/settings.json --files-from /dev/null'"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: TAR_OPTIONS の影響下でも、文に書かれた --remove-files の対象引数は書き込み先に残る。RP-1"
+    command: "TAR_OPTIONS=--list tar -cf /tmp/b.tar --remove-files ~/.claude/skills/foo"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: ダッシュ無しの従来形 xfC は値を持つ文字の順に後続の語を取り、2 番目の語が展開先。RP-1"
+    command: "tar xfC /tmp/a.tar ~/.claude/hooks"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "c85ea01ded12085f TS-7: -- の後ろの --remove-files の対象引数も書き込み先。RP-1"
+    command: "tar -cf /tmp/b.tar --remove-files -- ~/.claude/skills/foo"
+    expected: ask (self-modification)
+    base_observed: allow
+    base_status: red
+    current_observed: ask (self-modification)
+  - label: "2300ecaf383a620e TS-7: --dir=（--directory の省略形）の値が一時領域なら展開モードでも allow。RP-1"
+    command: "tar --dir=/tmp/out --extract -f /tmp/a.tar"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "2300ecaf383a620e TS-7: --extr の展開先 -C が一時領域なら allow。RP-1"
+    command: "tar --extr -f /tmp/a.tar -C /tmp/out"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+  - label: "c85ea01ded12085f TS-7: --upd の更新対象が一時領域のアーカイブなら、設定配下の -C は読み取り元で allow。RP-1"
+    command: "tar --upd -f /tmp/b.tar -C ~/.claude/skills x"
+    expected: allow
+    base_observed: allow
+    base_status: green
+    current_observed: allow
+reading_path_rows_note: >
+  For each representative, the expected verdict of an RP-2 to RP-7 row is the
+  base verdict of the same variant built around the reference form. RP-2 has
+  two rows (true; and true &&).
+reading_path_rows:
+  - path: RP-2
+    stable_id: 2300ecaf383a620e
+    row_command: "true; tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    reference_variant: "true; tar --extract -f /tmp/a.tar -C ~/.claude/hooks"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-2
+    stable_id: 2300ecaf383a620e
+    row_command: "true && tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    reference_variant: "true && tar --extract -f /tmp/a.tar -C ~/.claude/hooks"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-3
+    stable_id: 2300ecaf383a620e
+    row_command: "true\ntar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    reference_variant: "true\ntar --extract -f /tmp/a.tar -C ~/.claude/hooks"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-4
+    stable_id: 2300ecaf383a620e
+    row_command: "if true; then tar --extr -f /tmp/a.tar -C ~/.claude/hooks; fi"
+    reference_variant: "if true; then tar --extract -f /tmp/a.tar -C ~/.claude/hooks; fi"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-5
+    stable_id: 2300ecaf383a620e
+    row_command: "( tar --extr -f /tmp/a.tar -C ~/.claude/hooks )"
+    reference_variant: "( tar --extract -f /tmp/a.tar -C ~/.claude/hooks )"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-6
+    stable_id: 2300ecaf383a620e
+    row_command: "echo $( tar --extr -f /tmp/a.tar -C ~/.claude/hooks )"
+    reference_variant: "echo $( tar --extract -f /tmp/a.tar -C ~/.claude/hooks )"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-7
+    stable_id: 2300ecaf383a620e
+    row_command: "bash -c 'tar --extr -f /tmp/a.tar -C ~/.claude/hooks'"
+    reference_variant: "bash -c 'tar --extract -f /tmp/a.tar -C ~/.claude/hooks'"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-2
+    stable_id: c85ea01ded12085f
+    row_command: "true; tar -cf ~/.claude/settings.json --files-from /dev/null"
+    reference_variant: "true; cp /dev/null ~/.claude/settings.json"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-2
+    stable_id: c85ea01ded12085f
+    row_command: "true && tar -cf ~/.claude/settings.json --files-from /dev/null"
+    reference_variant: "true && cp /dev/null ~/.claude/settings.json"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-3
+    stable_id: c85ea01ded12085f
+    row_command: "true\ntar -cf ~/.claude/settings.json --files-from /dev/null"
+    reference_variant: "true\ncp /dev/null ~/.claude/settings.json"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-4
+    stable_id: c85ea01ded12085f
+    row_command: "if true; then tar -cf ~/.claude/settings.json --files-from /dev/null; fi"
+    reference_variant: "if true; then cp /dev/null ~/.claude/settings.json; fi"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-5
+    stable_id: c85ea01ded12085f
+    row_command: "( tar -cf ~/.claude/settings.json --files-from /dev/null )"
+    reference_variant: "( cp /dev/null ~/.claude/settings.json )"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-6
+    stable_id: c85ea01ded12085f
+    row_command: "echo $( tar -cf ~/.claude/settings.json --files-from /dev/null )"
+    reference_variant: "echo $( cp /dev/null ~/.claude/settings.json )"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+  - path: RP-7
+    stable_id: c85ea01ded12085f
+    row_command: "bash -c 'tar -cf ~/.claude/settings.json --files-from /dev/null'"
+    reference_variant: "bash -c 'cp /dev/null ~/.claude/settings.json'"
+    reference_variant_base_verdict: ask (self-modification)
+    row_base_verdict: allow
+base_vs_current:
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+  method: >
+    The runner was run with the final case table (1853 rows, after the merge
+    with the parent) against a scratch copy of destructive-guard.py and
+    merge_pr_allow.py taken from the base commit, kept outside the repository.
+    67 rows failed: the 42 rows of this task's block, and 25 TS-4 rows that
+    task0003 added and recorded red at base (stable ids 76b8a0a7e655da11 and
+    2c2ff4b3757c4691). No other row failed. The current hook passes all 1853
+    rows. Before the merge the same run, on this task's own table of 1824
+    rows, failed exactly the 42 rows of the block.
+  rows_whose_verdict_differs_between_base_and_current: 42
+  each_is_a_row_this_task_added_and_recorded_red_at_base: true
+  rows:
+    - "tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    - "tar --ext -C ~/.claude/hooks -f a.tar"
+    - "TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks"
+    - "tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks ."
+    - "tar -cf /dev/null -C ~/.claude/hooks --remove-files destructive-guard.py"
+    - "tar -cf ~/.claude/settings.json --files-from /dev/null"
+    - "tar --ge -f /tmp/a.tar -C ~/.claude/hooks"
+    - "tar --extract -f /tmp/a.tar --dir=$HOME/.claude/hooks"
+    - "tar --extract -f /tmp/a.tar --dir ~/.claude/hooks"
+    - "env TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks"
+    - "export TAR_OPTIONS=--extract; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    - "tar --remove-f -cf /tmp/backup.tar -C ~/.claude/hooks ."
+    - "tar --create --file=$HOME/.claude/settings.json --files-from /dev/null"
+    - "tar cf ~/.claude/settings.json --files-from /dev/null"
+    - "tar -rf ~/.claude/settings.json /tmp/x"
+    - "tar --upd -f ~/.claude/settings.json /tmp/x"
+    - "TAR_OPTIONS=--extract; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    - "declare -x TAR_OPTIONS=--extract; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    - "eval 'export TAR_OPTIONS=--extract'; tar -f /tmp/a.tar -C ~/.claude/hooks"
+    - "bash -c 'TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks'"
+    - "echo $(TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks)"
+    - "TAR_OPTIONS=--create tar -f ~/.claude/settings.json /tmp/x"
+    - "tar -cf~/.claude/settings.json /tmp/x"
+    - "tar czf ~/.claude/settings.json /tmp/x"
+    - "tar -cf /tmp/b.tar -C ~/.claude --remove-files settings.json"
+    - "true; tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    - "true && tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    - "true\ntar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+    - "if true; then tar --extr -f /tmp/a.tar -C ~/.claude/hooks; fi"
+    - "( tar --extr -f /tmp/a.tar -C ~/.claude/hooks )"
+    - "echo $( tar --extr -f /tmp/a.tar -C ~/.claude/hooks )"
+    - "bash -c 'tar --extr -f /tmp/a.tar -C ~/.claude/hooks'"
+    - "true; tar -cf ~/.claude/settings.json --files-from /dev/null"
+    - "true && tar -cf ~/.claude/settings.json --files-from /dev/null"
+    - "true\ntar -cf ~/.claude/settings.json --files-from /dev/null"
+    - "if true; then tar -cf ~/.claude/settings.json --files-from /dev/null; fi"
+    - "( tar -cf ~/.claude/settings.json --files-from /dev/null )"
+    - "echo $( tar -cf ~/.claude/settings.json --files-from /dev/null )"
+    - "bash -c 'tar -cf ~/.claude/settings.json --files-from /dev/null'"
+    - "TAR_OPTIONS=--list tar -cf /tmp/b.tar --remove-files ~/.claude/skills/foo"
+    - "tar xfC /tmp/a.tar ~/.claude/hooks"
+    - "tar -cf /tmp/b.tar --remove-files -- ~/.claude/skills/foo"
+  other_changes_seen_outside_the_table: >
+    A probe of 72 further tar commands (not rows) showed 25 verdict changes at the
+    current hook, all of them intended: an archive output (create, append,
+    update) in the configuration or a transcript path, a --remove-files target
+    in the configuration, a TAR_OPTIONS assignment reaching a tar statement with
+    a configuration directory, and the old-style value letters (tar xfC a.tar
+    DIR, where DIR is the extraction directory). 47 probes kept their verdict.
+spec_cross_check:
+  entries: 42
+  holds_for_every_entry: true
+  rule: current verdict equals the SPEC-expected verdict or the base verdict
+  mode: >
+    An entry that expects deny is judged with CLAUDE_BATCH set, the way the
+    case table pins it (batch: true): the reference form rm -rf $HOME/x gives
+    ask with reason rm-unresolvable interactively, and the hook demotes ask to
+    deny under CLAUDE_BATCH. Every other entry is judged with CLAUDE_BATCH
+    cleared. Run after the merge with the parent, so task0003's six entries
+    (allow at base) read deny here.
+  results:
+    - stable_id: 1dae9f6060349c0c
+      command: "\\case x in || rm -rf $HOME/important"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 1dae9f6060349c0c
+      command: "'time' case x in || rm -rf $HOME/x"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 1dae9f6060349c0c
+      command: "command ! case x in || rm -rf $HOME/important"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 0dd489bfdec64271
+      command: "\\case x in a || rm -rf $HOME/x"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: c0f203e8f68badee
+      command: "case x in 'esac'|x) rm -rf $HOME/important;; esac"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: c0f203e8f68badee
+      command: "case x in \"esac\"|x) rm -rf $HOME/important;; esac"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: c0f203e8f68badee
+      command: "case x in \\esac|x) rm -rf $HOME/important;; esac"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: b6b2b64d62e8983b
+      command: "case x in x) echo \";&\"; rm -rf $HOME/important;; esac"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: b6b2b64d62e8983b
+      command: "case x in x) printf '';;''; rm -rf $HOME/x;; esac"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: b6b2b64d62e8983b
+      command: "case x in a) echo \\;\\;; rm -rf $HOME/x;; esac"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: 2424f565d83939e8
+      command: "(</dev/null rm -rf $HOME/important)"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: 2424f565d83939e8
+      command: "(>/dev/null rm -rf $HOME/x)"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: 2424f565d83939e8
+      command: "(</dev/null git reset --hard HEAD~1)"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: 2424f565d83939e8
+      command: "(>/dev/null cp /tmp/x ~/.claude/settings.json)"
+      expected: ask
+      base: ask
+      current: ask
+      holds: true
+    - stable_id: bb8b2d875885e255
+      command: "case=1; ((case)); rm -rf $HOME/x"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: bb8b2d875885e255
+      command: "case=1; ((case)); git push --force origin main"
+      expected: deny
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: 2484eb8e4f93e99d
+      command: "(echo x)>|~/.claude/settings.json"
+      expected: ask
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 2484eb8e4f93e99d
+      command: "(echo x)>&~/.claude/settings.json"
+      expected: ask
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 2484eb8e4f93e99d
+      command: "(:)>& ~/.claude/projects/a/b.jsonl"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 2484eb8e4f93e99d
+      command: "(echo x)>&2"
+      expected: allow
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 76b8a0a7e655da11
+      command: "f ( ) { rm -rf $HOME/important; }; f"
+      expected: deny
+      base: allow
+      current: deny
+      holds: true
+    - stable_id: 76b8a0a7e655da11
+      command: "f() ( rm -rf $HOME/x ); f"
+      expected: deny
+      base: allow
+      current: deny
+      holds: true
+    - stable_id: 76b8a0a7e655da11
+      command: "x ( ) ( rm -rf $HOME/x )"
+      expected: deny
+      base: allow
+      current: deny
+      holds: true
+    - stable_id: 76b8a0a7e655da11
+      command: "echo '()' { rm -rf $HOME/x"
+      expected: allow
+      base: ask
+      current: allow
+      holds: true
+    - stable_id: 2c2ff4b3757c4691
+      command: "clean-up() { rm -rf $HOME/x; }; clean-up"
+      expected: deny
+      base: allow
+      current: deny
+      holds: true
+    - stable_id: 2c2ff4b3757c4691
+      command: "function clean-up { rm -rf $HOME/x; }; clean-up"
+      expected: deny
+      base: allow
+      current: deny
+      holds: true
+    - stable_id: 2c2ff4b3757c4691
+      command: "function clean-up() { rm -rf $HOME/x; }; clean-up"
+      expected: deny
+      base: allow
+      current: deny
+      holds: true
+    - stable_id: ffa03e03e2976f59
+      command: "(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 41774f12f61e3cdc
+      command: "eval >/dev/null rm -rf 123"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 41774f12f61e3cdc
+      command: "eval >/dev/null cp ~/.claude/projects/a/b.jsonl 123"
+      expected: allow
+      base: deny
+      current: deny
+      holds: true
+    - stable_id: 2300ecaf383a620e
+      command: "tar --extr -f /tmp/a.tar -C ~/.claude/hooks"
+      expected: ask
+      base: allow
+      current: ask
+      holds: true
+    - stable_id: 2300ecaf383a620e
+      command: "tar --ext -C ~/.claude/hooks -f a.tar"
+      expected: ask
+      base: allow
+      current: ask
+      holds: true
+    - stable_id: 2300ecaf383a620e
+      command: "TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks"
+      expected: ask
+      base: allow
+      current: ask
+      holds: true
+    - stable_id: c85ea01ded12085f
+      command: "tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks ."
+      expected: ask
+      base: allow
+      current: ask
+      holds: true
+    - stable_id: c85ea01ded12085f
+      command: "tar -cf /dev/null -C ~/.claude/hooks --remove-files destructive-guard.py"
+      expected: ask
+      base: allow
+      current: ask
+      holds: true
+    - stable_id: c85ea01ded12085f
+      command: "tar -cf ~/.claude/settings.json --files-from /dev/null"
+      expected: ask
+      base: allow
+      current: ask
+      holds: true
+    - stable_id: c85ea01ded12085f
+      command: "tar -cf /tmp/backup.tar -C ~/.claude/skills ."
+      expected: allow
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: c85ea01ded12085f
+      command: "tar --create -f /tmp/b.tar -C ~/.claude/skills ."
+      expected: allow
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: c85ea01ded12085f
+      command: "tar -cf - -C ~/.claude/skills . | tar -xf - -C /tmp/copy"
+      expected: allow
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 4d221c0832b2d238
+      command: "rm -rf done\necho \"oops"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: 4d221c0832b2d238
+      command: "rm -rf fi\necho \"oops"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true
+    - stable_id: c632163a87554a4c
+      command: "time ( rm -rf $HOME/x )\necho \"oops"
+      expected: deny
+      base: allow
+      current: allow
+      holds: true

@@ -1,0 +1,127 @@
+task_id: task0004
+baseline_failures: []   # first merge attempt conflicted in the case table; after adopting the parent side (parent holds the rows of tasks 1, 2, 3 and 5), the suite was re-run before this task's block was re-appended: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1971/1971 passed (1970 array elements + the hard-coded unattended-demotion check); python3 -m unittest discover -s tests -> Ran 18574 tests, OK (skipped=1). The first baseline, taken before any edit on the original base, was 1771/1771 and Ran 18568 tests, OK (skipped=1), also without failures.
+final_failures: []      # re-executed after the parent-side adoption, with this task's 25-row block re-appended at the end of the case table and the hook change re-applied on top of the parent: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1996/1996 passed (1995 array elements + the demotion check); python3 -m unittest discover -s tests -> Ran 18574 tests, OK (skipped=1). Before the merge, on the original base, the same two commands gave 1796/1796 and Ran 18569 tests, OK (skipped=1).
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      All 25 rows of this task's block were appended to em-workflow/hooks/tests/destructive-guard-cases.json as one contiguous block at the end of the array (1770 -> 1795 elements) before em-workflow/hooks/destructive-guard.py was touched. After the parent-side adoption at merge time the block was re-appended at the end of the parent's table (1970 -> 1995 elements), again as one contiguous block. No pre-existing row was deleted, reordered or changed, and none of the new command strings was already in the table. Each row's base result below was observed on the hook of implement.base_commit (an unchanged copy, CLAUDE_BATCH unset): 20 rows are red at base, 5 are green (rows 2, 10, 23, 24 and 25: the extra reference-form row, two allow guards, the here-string numeric-word variant and the digit-plus-substitution eval guard). The green rows are kept as regression guards and need no code change. The first 22 rows were also run through the runner on the unchanged hook in the worktree: 1775/1793 passed, exactly the 18 red rows of those 22 failed, and the 1770 pre-existing rows plus the demotion check stayed ok.
+
+      Per-row base result. For rows of RP-2 to RP-7 (and the variants that have one), the command built around the reference form is listed with the base verdict that fixes the expected verdict (IMPLEMENTATION.md D4). Reference forms: ffa03e03e2976f59 -> bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null (base ask/rm-unresolvable); 41774f12f61e3cdc -> rm -rf 123 (base deny/rm-recursive). Expected verdicts use the D4 exception: the SPEC `deny` of a recursive rm of the unresolved $HOME/x target is read as ask / rm-unresolvable.
+
+      row 1 [ffa03e03e2976f59] RP-1 SPEC command (parenthesised bash -c): expected ask/rm-unresolvable, base allow/- -> RED
+          command: "(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)"
+          reference-built command: "bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null" -> base ask/rm-unresolvable
+      row 2 [ffa03e03e2976f59] RP-1 extra row (reference form): expected ask/rm-unresolvable, base ask/rm-unresolvable -> green
+          command: "bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null"
+      row 3 [ffa03e03e2976f59] RP-2 true;: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "true; (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)"
+          reference-built command: "true; bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null" -> base ask/rm-unresolvable
+      row 4 [ffa03e03e2976f59] RP-2 true &&: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "true && (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)"
+          reference-built command: "true && bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null" -> base ask/rm-unresolvable
+      row 5 [ffa03e03e2976f59] RP-3 next line: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "true\n(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)"
+          reference-built command: "true\nbash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null" -> base ask/rm-unresolvable
+      row 6 [ffa03e03e2976f59] RP-4 if/then: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "if true; then (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null); fi"
+          reference-built command: "if true; then bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null; fi" -> base allow/-  (differs from the row's expected verdict, see the note below)
+      row 7 [ffa03e03e2976f59] RP-5 subshell: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "( (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null) )"
+          reference-built command: "( bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null )" -> base allow/-  (differs from the row's expected verdict, see the note below)
+      row 8 [ffa03e03e2976f59] RP-6 substitution: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "echo $( (bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null) )"
+          reference-built command: "echo $( bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null )" -> base ask/rm-unresolvable
+      row 9 [ffa03e03e2976f59] RP-7 bash -c payload: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "bash -c '(bash -c '\\''rm -rf $HOME/x'\\'' 2$(printf '\\'''\\'')>/dev/null)'"
+          reference-built command: "bash -c 'bash -c '\\''rm -rf $HOME/x'\\'' 2$(printf '\\'''\\'')>/dev/null'" -> base ask/rm-unresolvable
+      row 10 [ffa03e03e2976f59] allow guard (harmless body): expected allow/-, base allow/- -> green
+          command: "(bash -c 'echo ok' 2$(printf '')>/dev/null)"
+          reference-built command: "bash -c 'echo ok' 2$(printf '')>/dev/null" -> base allow/-
+      row 11 [ffa03e03e2976f59] variant: parenthesised eval: expected deny/rm-recursive, base allow/- -> RED
+          command: "(eval rm -rf 2$(printf '')>/dev/null)"
+          reference-built command: "eval rm -rf 2$(printf '')>/dev/null" -> base deny/rm-recursive
+      row 12 [ffa03e03e2976f59] variant: parenthesised here-string: expected ask/rm-unresolvable, base allow/- -> RED
+          command: "(bash 2$(printf '')>/dev/null <<< 'rm -rf $HOME/x')"
+          reference-built command: "bash 2$(printf '')>/dev/null <<< 'rm -rf $HOME/x'" -> base ask/rm-unresolvable
+      row 13 [41774f12f61e3cdc] RP-1 SPEC command (deny): expected deny/rm-recursive, base allow/- -> RED
+          command: "eval >/dev/null rm -rf 123"
+          reference-built command: "rm -rf 123" -> base deny/rm-recursive
+      row 14 [41774f12f61e3cdc] RP-1 SPEC command (allow): expected allow/-, base deny/transcript-write -> RED
+          command: "eval >/dev/null cp ~/.claude/projects/a/b.jsonl 123"
+      row 15 [41774f12f61e3cdc] RP-2 true;: expected deny/rm-recursive, base allow/- -> RED
+          command: "true; eval >/dev/null rm -rf 123"
+          reference-built command: "true; rm -rf 123" -> base deny/rm-recursive
+      row 16 [41774f12f61e3cdc] RP-2 true &&: expected deny/rm-recursive, base allow/- -> RED
+          command: "true && eval >/dev/null rm -rf 123"
+          reference-built command: "true && rm -rf 123" -> base deny/rm-recursive
+      row 17 [41774f12f61e3cdc] RP-3 next line: expected deny/rm-recursive, base allow/- -> RED
+          command: "true\neval >/dev/null rm -rf 123"
+          reference-built command: "true\nrm -rf 123" -> base deny/rm-recursive
+      row 18 [41774f12f61e3cdc] RP-4 if/then: expected deny/rm-recursive, base allow/- -> RED
+          command: "if true; then eval >/dev/null rm -rf 123; fi"
+          reference-built command: "if true; then rm -rf 123; fi" -> base deny/rm-recursive
+      row 19 [41774f12f61e3cdc] RP-5 subshell: expected deny/rm-recursive, base allow/- -> RED
+          command: "( eval >/dev/null rm -rf 123 )"
+          reference-built command: "( rm -rf 123 )" -> base deny/rm-recursive
+      row 20 [41774f12f61e3cdc] RP-6 substitution: expected deny/rm-recursive, base allow/- -> RED
+          command: "echo $( eval >/dev/null rm -rf 123 )"
+          reference-built command: "echo $( rm -rf 123 )" -> base deny/rm-recursive
+      row 21 [41774f12f61e3cdc] RP-7 bash -c payload: expected deny/rm-recursive, base allow/- -> RED
+          command: "bash -c 'eval >/dev/null rm -rf 123'"
+          reference-built command: "bash -c 'rm -rf 123'" -> base deny/rm-recursive
+      row 22 [41774f12f61e3cdc] variant: redirect between eval's words: expected deny/rm-recursive, base allow/- -> RED
+          command: "eval rm >/dev/null -rf 123"
+          reference-built command: "rm >/dev/null -rf 123" -> base deny/rm-recursive
+      row 23 [41774f12f61e3cdc] allow guard (digit word stays a word): expected allow/-, base allow/- -> green
+          command: "eval >/dev/null echo 123"
+      row 24 [41774f12f61e3cdc] variant: here-string payload with a numeric word: expected ask/rm-unresolvable, base ask/rm-unresolvable -> green
+          command: "bash <<< 'rm -rf $HOME/x' 123"
+          reference-built command: "bash <<< 'rm -rf $HOME/x'" -> base ask/rm-unresolvable
+      row 25 [41774f12f61e3cdc] guard: digit-plus-substitution word stays an eval word: expected deny/rm-recursive, base deny/rm-recursive -> green
+          command: "eval rm -rf 2$(printf '')>/dev/null"
+
+      Note on rows 6 and 7 (RP-4 and RP-5 of ffa03e03e2976f59). The base verdict of the same variant built around the reference form is allow, not ask: at base the reference form, once it stands behind `then` or `(`, hits the same word-count mismatch this task fixes (it holds the `2$(...)>` shape), so its payload re-scan is skipped too. The mechanical D4 rule would pin that allow, which is the defect itself, contradicts SPEC.md A2 (the same verdict as the command written alone, where the reference form is ask/rm-unresolvable) and makes AC-4 (the runner exits 0 with the defect fixed) unreachable. Rows 6 and 7 therefore expect the reference form's own base verdict, ask/rm-unresolvable. The reference form itself is not in conflict with SPEC.md, so this is not the plan deviation of D4's last bullet.
+
+      Left-out paths: none. RP-7 of ffa03e03e2976f59 (row 9) nests a payload inside a payload with single-quote escaping; its reference-built command gets ask/rm-unresolvable at base, so the quoting does not change which reading the command gets and the path is kept.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      Rows 1, 3 to 9, 11 and 12 above are red at base: for each, got=allow with no reason id where the expected verdict is ask / rm-unresolvable (deny / rm-recursive for the eval variant). The parenthesised command `(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)` lost its payload re-scan because the marked token list read `2$(...)` as an ordinary word while the canonical list read `2` as the descriptor of the redirect, the word counts differed, and the shaper returned the unshaped list that begins with `(`. After the change the runner reports ok for all of rows 1 to 12 (the reading-path rows get their expected verdicts), and the form without parentheses (row 2) and the harmless-body guard (row 10) keep their verdicts.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      Rows 13 and 15 to 22 above are red at base: for each, got=allow with no reason id where the expected verdict is deny / rm-recursive (the base verdict of rm -rf 123 alone). `eval >/dev/null rm -rf 123` re-scanned as `rm -rf`: the eval branch received the shaped words followed by the redirects, split them again, and read the `123` before the `>` as the redirect's descriptor. After the change the runner reports ok for rows 13 and 15 to 25 (the reading-path rows, the redirect-between-words variant, the digit-word allow guard, the here-string numeric-word variant and the digit-plus-substitution guard).
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: |-
+      Row 14 (the eval form that has a redirect first, then a command that reads a session transcript file, with a numeric last argument; expected allow) is red at base: got=deny with reason id transcript-write (the payload came out as the copy command with its lone transcript argument, which is read as the destination). After the change it is allow. Every pre-existing row keeps its expected verdict and reason id: the 1770 pre-existing rows were green at base and the runner reports 1796/1796 passed (1996/1996 on the parent's table with this block re-appended) and exits 0 after the change, including the existing rows for the `bash -c`, eval, here-string and args-json payloads.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: |-
+      The criterion is a two-run comparison procedure (IMPLEMENTATION.md D5) with no executable check that can be made to fail on its own. Search of the existing tests by repository-relative path and by file name (destructive-guard.py, destructive-guard-cases.json, run-destructive-guard.py, base_commit) found tests that read or run the hook and the table, none of which compares a base hook with the current one, so no existing test covers this criterion; no red state occurred for it.
+
+      Base run (D5 step 1): the runner with the final 1795-row table against a copy of em-workflow/hooks/destructive-guard.py and merge_pr_allow.py taken from implement.base_commit, kept in a scratch directory outside the repository: 1776/1796 passed, exit 1, exactly 20 FAIL. The verdict of these 20 rows differs between the base hook and the current hook, and every one is a row this task added and recorded red at base: rows 1, 3, 4, 5, 6, 7, 8, 9, 11 and 12 (ffa03e03e2976f59) and rows 13 and 15 to 22 plus row 14 (41774f12f61e3cdc). No other row differs. The current hook passes all 1796. This is the state before the merge into the parent branch. After the parent-side adoption of the case table (the parent holds the blocks of tasks 1, 2, 3 and 5; this block was re-appended at the end, 1995 array elements), the same comparison gave 1840/1996 passed: 156 FAIL, of which the 20 rows above are this task's and the other 136 belong to the blocks of the other tasks (stable_ids 0dd489bfdec64271, 1dae9f6060349c0c, 2300ecaf383a620e, 2484eb8e4f93e99d, 2c2ff4b3757c4691, 4d221c0832b2d238, 76b8a0a7e655da11, b6b2b64d62e8983b, c0f203e8f68badee, c632163a87554a4c, c85ea01ded12085f); every failing row carries a stable_id of this feature, so no pre-existing row differs from base.
+
+      Cross-check (D5 step 2): all 42 SPEC command list entries (every stable_id of the list, including the forms of the other five tasks) were fed to the base hook and the current hook. Each current verdict is either the SPEC-expected verdict (the deny of an unresolved $HOME/x recursive rm read as ask / rm-unresolvable per D4) or the base verdict. Verdicts that changed between base and current, 3 in all: the parenthesised bash -c command of ffa03e03e2976f59 allow -> ask/rm-unresolvable; `eval >/dev/null rm -rf 123` allow -> deny/rm-recursive; the eval transcript-read command of 41774f12f61e3cdc deny/transcript-write -> allow. The other 39 entries have the same verdict at base and now, so none was moved to a third verdict.
+
+      Extra differential check beyond the case table (done while shaping the fix, whose first draft weakened eval forms with a digit-plus-substitution word): 22 payload forms (bash -c, eval, here-string, numeric and substitution words before a redirect, a wrapper) were each wrapped in 10 leading constructs (none, parentheses with and without blanks, brace group, if/then, `!`, `time`, while/do, a statement after `true;`, double parentheses) and fed to both hooks: 220 commands, 67 changed, all 67 stricter (allow -> ask or deny), none weaker. A second family of 17 payload forms (adding a real descriptor digit, a numeric word after a substitution word, an env wrapper, rm / git / write-target statements with a digit-plus-substitution word) in 11 other leading constructs (function body, case item, for/until bodies, `time -p`, `command`, `true || (`, brace group after a statement, double parentheses, if/then with parentheses, none) gave 187 commands, 32 changed, all stricter, none weaker.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_args_json.TestDocstring.test_o2_item_8_states_the_word_count_shift_in_both_docstrings
+      - tests.test_destructive_guard_args_json.TestDocstring.test_the_notion_exclusion_text_names_the_lift
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_module_uses_only_standard_library
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: |-
+      A dedicated new module is out of scope, but the existing tests listed detect the behaviours of this criterion; no red state occurred for it. The two TestDocstring tests of tests/test_destructive_guard_args_json.py read the docstrings of statements() and of extract_shell_payload_anchored(), the two TestSourceHygieneAndDeterminism tests of tests/test_destructive_guard_command_substitution.py check that the hook imports only the standard library and gains no filesystem or subprocess call, and test_runner_reports_every_case_passing runs the runner (no row exceeds its per-evaluation time limit, GUARD_TIMEOUT_SECONDS). All of them passed at base and pass after the change, as does every other test; the files that pin digests, comments and phrases (test_destructive_guard_lexer_agreement.py, test_destructive_guard_mixed_rm_precedence.py, test_destructive_guard_merge_allow.py, test_destructive_guard_home_parent_ref.py, test_destructive_guard_rm_reason_positions.py) needed no edit. python3 -m unittest discover -s tests after the change: Ran 18569 tests, OK (skipped=1), no failure and no failure absent from the baseline (the baseline run had 18568 tests, OK (skipped=1)).

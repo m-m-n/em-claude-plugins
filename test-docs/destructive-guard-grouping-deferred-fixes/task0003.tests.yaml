@@ -1,0 +1,164 @@
+task_id: task0003
+baseline_failures: []          # run before any file was touched: run-destructive-guard.py 1771/1771 passed;
+                                # python3 -m unittest discover -s tests: Ran 18568 tests, OK (skipped=1)
+final_failures: []             # same two commands re-run after implementation and after this record was written:
+                                # run-destructive-guard.py 1801/1801 passed (1771 pre-task + 30 rows added this task);
+                                # python3 -m unittest discover -s tests: OK (Ran 18569 tests, skipped=1; baseline Ran 18568, skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      The 30 rows of this task's block were appended to the case table first, and
+      `python3 em-workflow/hooks/tests/run-destructive-guard.py` was run against the
+      unchanged hook before any code change: 1776/1801 passed, exit 1, with exactly 25
+      FAIL lines (24 "want deny, got=allow rule=None" lines, and the
+      `echo '()' { rm -rf $HOME/x` row "want allow, got=ask rule=rm-unresolvable").
+      The 5 rows that already passed at base are kept and recorded as green. Every row's
+      base result is listed in notes (BASE RESULT TABLE). The block follows the Case table
+      contract: appended as one contiguous block at the end, labels
+      "<stable_id> TS-4: ...", commands use $HOME only, no row carries cwd, allow rows carry
+      no fourth element, ask/deny rows carry rule (see notes for the batch deviation). Every
+      path RP-2 to RP-7 is present for both representatives (RP-2 twice, `true; ` and
+      `true && `), so no path was left out.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      At base `f ( ) { rm -rf $HOME/important; }; f`, `f() ( rm -rf $HOME/x ); f`,
+      `x ( ) ( rm -rf $HOME/x )` and `f( ) { rm -rf $HOME/x; }; f` all came back
+      "got=allow rule=None" where the reference form is deny/rm-unresolvable (FAIL lines of
+      the red run), and the RP-2 to RP-7 rows of the `f ( ) { ... }` representative failed
+      the same way. `f () { rm -rf $HOME/x; }; f` (the other extra spelling) already passed
+      at base (the lexer's `()` token was read by the old head branch), so it is green at
+      base, kept and recorded as green; no code change was needed for that one row.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      At base `clean-up() { rm -rf $HOME/x; }; clean-up`,
+      `function clean-up { rm -rf $HOME/x; }; clean-up` and
+      `function clean-up() { rm -rf $HOME/x; }; clean-up` all failed with
+      "got=allow rule=None" (the old IDENT test never accepted a hyphen), as did the RP-2
+      to RP-7 rows of the `clean-up() { ... }` representative, the `apt-get` shadow row and
+      the two `function clean-up ( ... )` subshell-body rows.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_a_scan_structure_follows_the_lexer
+    red_confirmed: true
+    red_reason: >-
+      `echo '()' { rm -rf $HOME/x` failed at base with "want allow, got=ask
+      rule=rm-unresolvable": the old head branch compared the token text `()` and so read a
+      quoted word as a function head. The four non-name rows (`'f' ( ) { ... }`,
+      `$f ( ) { ... }`, `123 ( ) { ... }`, `a=1 ( ) { ... }`) were green at base and stay at
+      their base verdict (allow, allow, allow, deny/rm-unresolvable); they pin that the new
+      name predicate does not over-read them. Every pre-existing row keeps its expected
+      verdict and reason ID: the runner passes 1801/1801 with exit 0, and the
+      lexer-agreement stage check passes over every row including the new ones.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_every_pre_task_command_preserved_with_only_named_changes detects a changed
+      expectation on any pre-existing case-table row; no red state occurred for this change.
+      The base-versus-current comparison itself (D5) is not selectable by the project's test
+      command: it runs the runner with its final table against the base hook copy (a scratch
+      directory outside the repository, beside the base merge_pr_allow.py) and feeds every
+      SPEC command to both hooks. Results are in notes (D5 BASE VERSUS CURRENT). Searched
+      tests/ and em-workflow/hooks/tests/ by path and by filename (destructive-guard.py)
+      before concluding no test runs the hook copy at base_commit.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_module_uses_only_standard_library
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_hook_and_test_import_only_the_standard_library
+    red_confirmed: false
+    red_reason: >-
+      No red state occurred: the unittest suite, the runner time limit and the
+      standard-library-only imports held before and after the change. The existing tests
+      above detect them (the runner counts a row that runs past its per-evaluation limit as
+      a FAIL; the two import tests parse the hook's imports). `python3 -m unittest discover
+      -s tests` was OK at baseline (18568 tests) and after (see final_failures), so no new
+      failure against base_commit.
+notes: |-
+  Deviation (batch): the rows built on `rm -rf $HOME/...` carry the fourth element
+  {"batch": true, "rule": "rm-unresolvable"} although the task plan names no row for batch.
+  The reference form `rm -rf $HOME/x` is ask/rm-unresolvable at base in the runner's default
+  mode (CLAUDE_BATCH cleared) and deny/rm-unresolvable only with CLAUDE_BATCH set (the hook
+  demotes ask to deny). SPEC.md and the plan expect deny for these commands, so the rows set
+  batch to make the runner judge deny with the reason ID the reference form gives. Without
+  batch the same rows would expect ask. Allow rows carry no fourth element.
+
+  Deviation (design): `_defines_function()` and `_overrides_command_name()` keep their
+  fail-closed reading (any non-operator word before a head pair counts, no body asked) and
+  gained only a docstring paragraph. Base and current gave identical verdicts for 19 extra
+  heredoc override probes over the new spellings (hyphenated names, `NAME ( )`, `NAME( )`,
+  `function NAME ( ... )`, `x ( ) ( ... )`), and narrowing them to the name predicate would
+  stop noticing `$f ()`, `'f' ()`, `123 ()`, which bash accepts as definitions (`bash -n`).
+
+  Known limit kept by plan (AC-4): `bash -n` accepts `'f' ( ) { ... }`, `$f ( ) { ... }` and
+  `123 ( ) { ... }` as function definitions, but the plan pins them at their base verdict
+  (allow), so their body is not read.
+
+  The lexer pass needed no edit: its function-head regex already reads `()` and `( )`, a
+  quoted `'()'` is no head there, and the agreement tests pass over every new row. The
+  hook's other new code is _is_function_name(), _paren_pair_end(), _function_body_opens()
+  and _function_head_end(), used by the function-definition branches of _shape_leading().
+  IDENT and FUNC_SIGNATURE keep their values (strip_grouping_prefix() still reads them).
+
+  BASE RESULT TABLE (recorded by running the runner against the unchanged hook, before any
+  code change; columns: row number, stable_id prefix, reading path, expected, base result
+  and red/green, current result, reference form and its base result, command). Deny rows
+  run with CLAUDE_BATCH set (row option batch), so a base ask shows as deny.
+      01 76b8a0a7 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/important]=deny(rm-unresolvable) | f ( ) { rm -rf $HOME/important; }; f
+      02 76b8a0a7 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | f() ( rm -rf $HOME/x ); f
+      03 76b8a0a7 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | x ( ) ( rm -rf $HOME/x )
+      04 76b8a0a7 RP-1 | want allow(-) | base ask(rm-unresolvable) => RED | cur allow(-) | own base verdict | echo '()' { rm -rf $HOME/x
+      05 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | clean-up() { rm -rf $HOME/x; }; clean-up
+      06 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | function clean-up { rm -rf $HOME/x; }; clean-up
+      07 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | function clean-up() { rm -rf $HOME/x; }; clean-up
+      08 76b8a0a7 RP-1 | want deny(rm-unresolvable) | base deny(rm-unresolvable) => green | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | f () { rm -rf $HOME/x; }; f
+      09 76b8a0a7 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | f( ) { rm -rf $HOME/x; }; f
+      10 2c2ff4b3 RP-1 | want allow(-) | base allow(-) => green | cur allow(-) | own base verdict | 'f' ( ) { rm -rf $HOME/x; }
+      11 2c2ff4b3 RP-1 | want allow(-) | base allow(-) => green | cur allow(-) | own base verdict | $f ( ) { rm -rf $HOME/x; }
+      12 2c2ff4b3 RP-1 | want allow(-) | base allow(-) => green | cur allow(-) | own base verdict | 123 ( ) { rm -rf $HOME/x; }
+      13 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base deny(rm-unresolvable) => green | cur deny(rm-unresolvable) | own base verdict | a=1 ( ) { rm -rf $HOME/x; }
+      14 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | apt-get() { rm -rf $HOME/x; }; apt-get update
+      15 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | function clean-up ( rm -rf $HOME/x ); clean-up
+      16 2c2ff4b3 RP-1 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[rm -rf $HOME/x]=deny(rm-unresolvable) | function clean-up ( ) ( rm -rf $HOME/x ); clean-up
+      17 76b8a0a7 RP-2 true; | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[true; rm -rf $HOME/important]=deny(rm-unresolvable) | true; f ( ) { rm -rf $HOME/important; }; f
+      18 76b8a0a7 RP-2 true && | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[true && rm -rf $HOME/important]=deny(rm-unresolvable) | true && f ( ) { rm -rf $HOME/important; }; f
+      19 76b8a0a7 RP-3 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[true\nrm -rf $HOME/important]=deny(rm-unresolvable) | true\nf ( ) { rm -rf $HOME/important; }; f
+      20 76b8a0a7 RP-4 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[if true; then rm -rf $HOME/important; fi]=deny(rm-unresolvable) | if true; then f ( ) { rm -rf $HOME/important; }; f; fi
+      21 76b8a0a7 RP-5 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[( rm -rf $HOME/important )]=deny(rm-unresolvable) | ( f ( ) { rm -rf $HOME/important; }; f )
+      22 76b8a0a7 RP-6 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[echo $(rm -rf $HOME/important)]=deny(rm-unresolvable) | echo $(f ( ) { rm -rf $HOME/important; }; f)
+      23 76b8a0a7 RP-7 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[bash -c 'rm -rf $HOME/important']=deny(rm-unresolvable) | bash -c 'f ( ) { rm -rf $HOME/important; }; f'
+      24 2c2ff4b3 RP-2 true; | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[true; rm -rf $HOME/x]=deny(rm-unresolvable) | true; clean-up() { rm -rf $HOME/x; }; clean-up
+      25 2c2ff4b3 RP-2 true && | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[true && rm -rf $HOME/x]=deny(rm-unresolvable) | true && clean-up() { rm -rf $HOME/x; }; clean-up
+      26 2c2ff4b3 RP-3 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[true\nrm -rf $HOME/x]=deny(rm-unresolvable) | true\nclean-up() { rm -rf $HOME/x; }; clean-up
+      27 2c2ff4b3 RP-4 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[if true; then rm -rf $HOME/x; fi]=deny(rm-unresolvable) | if true; then clean-up() { rm -rf $HOME/x; }; clean-up; fi
+      28 2c2ff4b3 RP-5 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[( rm -rf $HOME/x )]=deny(rm-unresolvable) | ( clean-up() { rm -rf $HOME/x; }; clean-up )
+      29 2c2ff4b3 RP-6 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[echo $(rm -rf $HOME/x)]=deny(rm-unresolvable) | echo $(clean-up() { rm -rf $HOME/x; }; clean-up)
+      30 2c2ff4b3 RP-7 | want deny(rm-unresolvable) | base allow(-) => RED | cur deny(rm-unresolvable) | ref[bash -c 'rm -rf $HOME/x']=deny(rm-unresolvable) | bash -c 'clean-up() { rm -rf $HOME/x; }; clean-up'
+
+  D5 BASE VERSUS CURRENT. (1) Base run: the runner with the final 1801-row table against the
+  base hook copy (hook as of implement.base_commit) gave 1776/1801 passed, exit 1; its 25
+  FAIL lines are identical, line for line, to the 25 FAIL lines of the red run above, i.e.
+  exactly the rows numbered RED in the table, all rows this task added and recorded red at
+  base. No other row differs, so no pre-existing row changed verdict. (2) SPEC-wide
+  cross-check: all 42 SPEC command list entries were fed to the base and the current hook,
+  in the runner's default mode and with CLAUDE_BATCH set. 7 moved: the 7 SPEC commands of
+  76b8a0a7e655da11 and 2c2ff4b3757c4691 (base allow -> current deny with CLAUDE_BATCH, ask in
+  the default mode, which is the verdict of their reference form; and
+  `echo '()' { rm -rf $HOME/x` moved from ask/deny to allow, the SPEC verdict). The other 35
+  entries (task0001, 0002, 0004, 0005, 0006 commands) gave the same verdict at base and now;
+  none moved to a third verdict.
+
+  Final run: after the record was written, `python3 em-workflow/hooks/tests/run-destructive-guard.py`
+  passed 1801/1801 and `python3 -m unittest discover -s tests` gave OK (Ran 18569 tests, skipped=1; baseline Ran 18568, skipped=1).

@@ -1,0 +1,764 @@
+schema_version: 1
+feature: destructive-guard-grouping-deferred-fixes
+created: '2026-12-04'
+base_branch: main
+goal: |
+  # destructive-guard: グルーピング対応のレビュー deferred high 10 件（case 状態・関数定義・融合リダイレクト・tar モード判定）
+
+
+  ## 現象 (必須)
+
+  feature `destructive-guard-grouping-spec-drift`（PR https://github.com/m-m-n/em-claude-plugins/pull/62 ）のレビュー round 2 で high と判定された 10 件が、batch モードの rework 上限（`batch.review_rework_count == 1`）到達により `deferred` のまま未修正で残っている。多くは destructive-guard の判定迂回（allow になる）で、一部は base からの後退。
+
+  ### high（deferred）
+
+  - `1dae9f6060349c0c` 引数位置の `case` がパターン状態を開き、`||` 以降の rm を読み飛ばす。`\case x in || rm -rf $HOME/important`、`'time' case x in || rm -rf $HOME/x`、`command ! case x in || rm -rf $HOME/important` が base の deny から allow
+  - `0dd489bfdec64271` エスケープされた case を予約語として扱ってしまう。`\case x in a || rm -rf $HOME/x` が deny から allow（1dae9f6060349c0c と同じ原因）
+  - `c0f203e8f68badee` パターンの最初の選択肢にある引用された esac で case の状態を終える。`case x in 'esac'|x) rm -rf $HOME/important;; esac` が allow
+  - `2424f565d83939e8` 開き括弧とリダイレクトが空白なしで続くとサブシェル内を検査しない。`(</dev/null rm -rf $HOME/important)`、`(>/dev/null cp /tmp/x ~/.claude/settings.json)` が allow
+  - `76b8a0a7e655da11` 関数定義の認識が単一の `()` トークンとの文字列一致に頼る。`f ( ) { rm -rf $HOME/important; }; f`、`f() ( rm -rf $HOME/x ); f` が allow、`echo '()' { rm -rf $HOME/x` が誤爆 deny
+  - `2c2ff4b3757c4691` ハイフンを含む関数名で本文を検査しない。`clean-up() { rm -rf $HOME/x; }; clean-up` が allow
+  - `ffa03e03e2976f59` 並行するトークン列の語数が合わないと本文の再走査が素通りになる。`(bash -c 'rm -rf $HOME/x' 2$(printf '')>/dev/null)` が allow
+  - `2484eb8e4f93e99d` 閉じ括弧に `>|` / `>&` が続くとリダイレクト先が書き込み先から漏れる。`(echo x)>|~/.claude/settings.json`、`(:)>& ~/.claude/projects/a/b.jsonl` が allow
+  - `2300ecaf383a620e` tar の展開モード判定が長いオプションの省略形と `TAR_OPTIONS` を見逃す。`tar --extr -f /tmp/a.tar -C ~/.claude/hooks`、`TAR_OPTIONS=--extract tar -f /tmp/a.tar -C ~/.claude/hooks` が base の ask から allow
+  - `c85ea01ded12085f` tar の `--remove-files` と `-f` の出力先が作成モードで書き込み先として検査されない。`tar --remove-files -cf /tmp/backup.tar -C ~/.claude/hooks .` が base の ask から allow
+
+  ### medium（未解決）
+
+  - `41774f12f61e3cdc` eval 本文の再走査で数値の引数が fd と誤読される（`eval >/dev/null rm -rf 123` が deny から allow）
+  - `4d221c0832b2d238` 字句解析失敗時の代替整形で、引数位置の fi / done を取り除く
+  - `c632163a87554a4c` 代替整形で、ラッパーの後ろの囲み構文を取り除かない
+  - `8b3d2874bd08ba47` 前 feature（destructive-guard-write-target-scoping）の SPEC.md / REQUIREMENTS.md で cp / ln の区分 (c) / (d) が FR2 と図・用語集とで食い違う
+
+  ## 再現手順 (必須)
+
+  1. PR #62 のブランチ `em-workflow/destructive-guard-grouping-spec-drift/integration`（またはマージ後の main）に切り替える
+  2. 上記の各コマンドを `em-workflow/hooks/destructive-guard.py` に食わせ、記載の判定（allow など）が返ることを確認する
+
+  ## 期待する挙動 (必須)
+
+  - 上記の各コマンドが、同じコマンドを単体・通常の形で書いたときと同じ判定を受ける
+  - base で ask / deny だったものが allow に後退しない
+  - 引用・エスケープされた予約語やデータとしての括弧で誤爆しない
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある（`em-workflow/hooks/tests/destructive-guard-cases.json` に各 stable\_id の再現コマンドのケースを追加）
+  - [ ] `python3 em-workflow/hooks/tests/run-destructive-guard.py` が緑
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/hooks/destructive-guard.py`（`_TrackingLexer`、case 状態の管理、`_split_fused_closer_redirects()`、関数定義の認識、`_shape_parallel()`、`tar_extract_mode()`、`_shape_fallback()`）
+  - レビュー記録: `feature-docs/destructive-guard-grouping-spec-drift/reviews/round2.yaml`
+
+  ## 実害・発生条件 (任意)
+
+  `ALLOW_NON_DESTRUCTIVE=True` の構成では、allow になった形はそのまま無条件で通るため、rm 再帰削除・git 系・self-modification・transcript-write の判定を迂回できる。review の自動修正は round 1・round 2 とも shell 構文解析の状態機械に退行を持ち込んで revert になったため、ケースを先に足す test-first の実装タスクとして扱うのがよい。
+parent_branch: em-workflow/destructive-guard-grouping-deferred-fixes/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.15
+      '2': 0.84
+      '3': 0.01
+    description_plus_code:
+      '0': 0.0
+      '1': 0.29
+      '2': 0.69
+      '3': 0.02
+  at: '2026-12-04T19:03:00+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    hooks:
+      language: python
+      build_command: ''
+      test_command: python3 em-workflow/hooks/tests/run-destructive-guard.py
+      format_command: ''
+      e2e_test_command: ''
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 2ba4fd76ebbdc27add73d4ee29b053a47f9becaf
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI を持たない変更（Python のフックとテストケース、Markdown 文書）で、画面設計の対象が無い。design system 候補は 0 件
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 0be2c39f27f8fb3fdd5a6af083089a034bc49d2e
+- id: implement
+  status: completed
+  completed_at_commit: 29e842409e34f671e0b15ae650885e817c61799d
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+- id: review
+  status: completed
+  completed_at_commit: c9cd19fac380f0348e185b325b196467ad9bb970
+- id: verify
+  status: completed
+  completed_at_commit: 0aadee205a1cb84840eeceba37d76dac48c76e0d
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  - AC-12
+  - AC-13
+  - AC-14
+  - AC-15
+  - AC-16
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: f393d0b28f757aaaf8682770627f089ffb8fb752
+tasks:
+  task0001:
+    title: Case construct and keyword reading
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0001
+    notes: "batch auto-retry consumed (implement.failed-task)"
+  task0002:
+    title: Fused parenthesis and redirect tokens
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR3
+    - FR7
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0002
+    notes: null
+  task0003:
+    title: Function definition reading
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR4
+    - FR5
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0003
+    notes: null
+  task0004:
+    title: Payload re-scan alignment
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR6
+    - FR10
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0004
+    notes: "batch auto-retry consumed (implement.failed-task)"
+  task0005:
+    title: tar mode and write targets
+    plan: tasks/task0005.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_parent_ref.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR8
+    - FR9
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0005
+    notes: null
+  task0006:
+    title: Lexing-failure fallback shaping
+    plan: tasks/task0006.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR11
+    - FR12
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0006
+    notes: null
+  task0007:
+    title: "Function heads and group openers at command position"
+    plan: tasks/task0007.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR1
+    - FR4
+    - FR5
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0007
+    provenance:
+      source: review
+      source_ids:
+      - "73b9b0a4141fa81c"
+      - "0843f820a22a71b3"
+      - "c886219582ff04c0"
+      review_round: 1
+  task0008:
+    title: "Fused punctuation runs after an opening parenthesis"
+    plan: tasks/task0008.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_args_json.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR3
+    - FR4
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0008
+    provenance:
+      source: review
+      source_ids:
+      - "86e03d036115a91a"
+      - "d4fda421e024e1b7"
+      review_round: 1
+  task0009:
+    title: "tar option values, chained directories, TAR_OPTIONS and append assignments"
+    plan: tasks/task0009.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_parent_ref.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR8
+    - FR9
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0009
+    provenance:
+      source: review
+      source_ids:
+      - "b5414c00efc1ddf5"
+      - "add013091be21bd1"
+      - "8bfe453b3bd82689"
+      - "c5388cc59c9f64e4"
+      review_round: 1
+  task0010:
+    title: "Lexing-failure write check for tar and flag-destination commands"
+    plan: tasks/task0010.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_lexer_agreement.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_merge_allow.py
+    - tests/test_destructive_guard_home_parent_ref.py
+    - tests/test_destructive_guard_command_substitution.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - auth
+    complexity: high
+    requirements:
+    - FR8
+    - FR9
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/destructive-guard-grouping-deferred-fixes/task0010
+    provenance:
+      source: review
+      source_ids:
+      - "ca058028cb6f1541"
+      review_round: 1
+review:
+  status: completed
+  rounds_completed: 2
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 8
+  needs_rework: false
+requirements:
+  FR1:
+    title: 引数位置・エスケープ・引用された語で case 構文を開かない（1dae9f6060349c0c / 0dd489bfdec64271）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0007
+    tests:
+    - TS-1
+    - TS-11
+  FR2:
+    title: 引用された esac は case を閉じない（c0f203e8f68badee）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+  FR3:
+    title: 開き括弧に空白なしで続くリダイレクトがあってもサブシェル内を検査する（2424f565d83939e8）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0008
+    tests:
+    - TS-3
+    - TS-12
+  FR4:
+    title: 関数定義を括弧の書き方によらず認識し、本体を検査する（76b8a0a7e655da11）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0007
+    - task0008
+    tests:
+    - TS-4
+    - TS-11
+    - TS-12
+  FR5:
+    title: bash が受け付ける関数名（ハイフンを含む）で本体を検査する（2c2ff4b3757c4691）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0007
+    tests:
+    - TS-4
+    - TS-11
+  FR6:
+    title: 並行するトークン列の語数が合わなくても本文の検査を続ける（ffa03e03e2976f59）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-5
+  FR7:
+    title: 閉じ括弧に続く `>|` / `>&` のリダイレクト先を書き込み先にする（2484eb8e4f93e99d）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+  FR8:
+    title: tar の展開モード判定で長いオプションの省略形と TAR_OPTIONS を扱う（2300ecaf383a620e）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0005
+    - task0009
+    - task0010
+    tests:
+    - TS-7
+    - TS-13
+    - TS-14
+  FR9:
+    title: tar の `--remove-files` と、作成系モードの `-f` の出力先を書き込み先にする（c85ea01ded12085f）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0005
+    - task0009
+    - task0010
+    tests:
+    - TS-7
+    - TS-13
+    - TS-14
+  FR10:
+    title: eval 本文の再走査で数値の引数を fd と誤読しない（41774f12f61e3cdc、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-8
+  FR11:
+    title: 代替整形で、引数位置の fi / done を取り除かない（4d221c0832b2d238、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0006
+    tests:
+    - TS-8
+  FR12:
+    title: 代替整形で、ラッパーの後ろの囲み構文も取り除く（c632163a87554a4c、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0006
+    tests:
+    - TS-8
+  FR13:
+    title: 前 feature の文書で cp / ln の区分をそろえる（8b3d2874bd08ba47、medium）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR14:
+    title: 各 stable_id の再現コマンドをケース表で固定する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-14
+  NFR1:
+    title: 既存ケースの維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests:
+    - TS-10
+  NFR2:
+    title: 判定ロジック変更時の確認（.claude/rules/hook-tests.md）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests:
+    - TS-10
+  NFR3:
+    title: 処理時間
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests:
+    - TS-10
+  NFR4:
+    title: 依存とバージョン
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests: []
+  NFR5:
+    title: リポジトリのテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests:
+    - TS-10
+batch:
+  review_rework_count: 1
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

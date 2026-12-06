@@ -1,0 +1,59 @@
+schema_version: 1
+feature: destructive-guard-grouping-deferred-fixes
+phase: create-spec
+status: completed
+generation: 1
+base_revision: e103b8229fc2d023de8069e0631c406e8ad84f13
+last_input_digest: sha256:3fd22db36346566b45b2a6a5d4d6dcfdbaad99ac0654dbd5455b2fb8e34eb24b
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-04T19:03:20+09:00'
+    source: batch-decision-table
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: destructive-guard-grouping-deferred-fixes'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:480f51bb2e45b8342896f82677cc8c129d6011464ecb47412709541304ea0ae0
+  output_digest: sha256:2f1e7cc366343cc2a43edb5a3415621d4cc22b1e177eaaa1ae09c3535999e8ee
+  dispatch_digest_inputs:
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/destructive-guard.py: sha256:ac50712d138dd34de7c564fc2b2e0dfbb9ec86446aa6b129444083a2f4fbb529
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:d3cf431db4b308c9254791737f6ebaf7373aa3eab0cdab84aa14a04a975c6502
+    em-workflow/hooks/tests/run-destructive-guard.py: sha256:b0a03dbaf2c8f0b466be8c735cba283ff50492832599bdabac2bdc4c23a880a2
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    feature-docs/destructive-guard-grouping-spec-drift/reviews/round2.yaml: sha256:c5ea5f1cd36389ad966e4010611379cf2ce3a6415e319b3448e321e121dba05c
+    feature-docs/destructive-guard-write-target-scoping/REQUIREMENTS.md: sha256:1daa2b56d6e043dd501bfb1c45bd0a3228f74d326302789aeede3a0653573afb
+    feature-docs/destructive-guard-write-target-scoping/SPEC.md: sha256:0ae5f43aaf976a7eff14cacdd1a9032e790b666c850ec80290cd919bb4ca51f4
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:3fd22db36346566b45b2a6a5d4d6dcfdbaad99ac0654dbd5455b2fb8e34eb24b
+  output_digest: sha256:56a9a088a019499b531ad440f5a84e1b07bd07b396c2996a17651c9c8f8f0d70
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/destructive-guard-grouping-deferred-fixes/REQUIREMENTS.md
+  - feature-docs/destructive-guard-grouping-deferred-fixes/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/REQUIREMENTS.md
+  sha256: sha256:e02a5c8b80b6f432e782436c34384b7faaae342eb6eeaf2425c350e0e62ac2ca
+  produced_by: create-spec-run-0002
+- path: feature-docs/destructive-guard-grouping-deferred-fixes/SPEC.md
+  sha256: sha256:82a766a5b5cdee64e64c921d8bd94247d1f9b27bc40aad27b4393ce4e48cf97d
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
