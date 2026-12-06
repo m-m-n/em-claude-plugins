@@ -1,0 +1,60 @@
+task_id: task0006
+baseline_failures:
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_the_pin_covers_the_regions_the_plan_names
+    red_confirmed: true
+    red_reason: >-
+      Before the edit, test_every_pinned_region_is_unchanged failed with
+      "AssertionError: 'sha256:011317...' != 'sha256:4b1cca...' : bullet:step
+      changed". test_the_pin_covers_the_regions_the_plan_names already passed
+      at that point (it only compares the pinned keys), so the red for this
+      criterion is the first test.
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_the_pin_covers_the_regions_the_plan_names
+    red_confirmed: true
+    red_reason: >-
+      The value half was observed red: test_every_pinned_region_is_unchanged
+      failed with "bullet:step changed" before the edit, and the module's own
+      extraction showed that only the step bullet differed (the other
+      section, reason-bullet and coverage-rows digests already matched). The
+      key half (the pinned keys are the same as at base_commit) is checked by
+      test_the_pin_covers_the_regions_the_plan_names, which passed before and
+      after; no red state occurred for it.
+  AC-3:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check can fail first: the criterion asks that
+      em-workflow/references/batch-terminal-line.md stays unchanged, and the
+      task never edits it. Existing tests that read that document (for
+      example test_nonterminal_result_contract and
+      test_verify_rework_cap_step_value) pin its wording, but none of them
+      compares the whole file with base_commit. Verified by an empty
+      git diff of that path against base_commit.
+  AC-4:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check exists for "the diff touches no line other than the
+      changed digest value and its refresh note". Searched the tests
+      directory for tests/test_nonterminal_result_contract.py and its
+      basename: the only hits (test_assumptions_reversible_criterion,
+      test_redaction_url_credential) mention the module in an import-scan
+      exception list and a forged import string, not its diff. Verified by
+      reading git diff against base_commit (one digest value replaced, one
+      comment line added).
+  AC-5:
+    tests:
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+    red_confirmed: true
+    red_reason: >-
+      The baseline run of python3 -m unittest discover -s tests ended with
+      FAILED (failures=1, skipped=1); the one failure was
+      test_every_pinned_region_is_unchanged ("bullet:step changed").
