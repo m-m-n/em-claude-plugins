@@ -82,7 +82,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: f0d97dc02001750043dd4f7c17bf09f1f47cb0a4
 - id: implement
   status: pending
   base_commit: eb0ccdebfb78f3f72f6f73432b5b24b61e470ad2
@@ -96,7 +97,121 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Prose-only reproduction steps in both review-security skills
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/skills/review-security/SKILL.md
+    - em-review/skills/review-security/SKILL.md
+    - tests/test_review_security_prose_reproduction.py
+    - tests/test_reproduction_reviewer_instructions.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: low
+    requirements:
+    - FR1
+    - FR7
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    branch: em-workflow/security-review-cyber-policy-refusal/task0001
+    notes: null
+  task0002:
+    title: cyber_policy refusal rule in both codex-reviewer Step 6 sections
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/agents/codex-reviewer.md
+    - em-review/agents/codex-reviewer.md
+    - tests/test_codex_reviewer_cyber_policy_rule.py
+    - tests/test_codex_reviewer_skip_handling.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_reproduction_reviewer_instructions.py
+    skills: []
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - FR3
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    branch: em-workflow/security-review-cyber-policy-refusal/task0002
+    notes: null
+  task0003:
+    title: cyber_policy_refused in both Skip Semantics sections
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/review-protocol.md
+    - em-review/references/review-protocol.md
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    - tests/test_codex_reviewer_skip_handling.py
+    - tests/test_reviewer_roles_protocol.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR4
+    - FR7
+    - NFR1
+    - NFR4
+    - NFR5
+    status: pending
+    branch: em-workflow/security-review-cyber-policy-refusal/task0003
+    notes: null
+  task0004:
+    title: Route cyber_policy_refused in em-workflow Phase R2b and README
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/review-phase.md
+    - em-workflow/README.md
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_review_phase_llm_led.py
+    - tests/test_review_phase_shard_dispatch.py
+    - tests/test_tier_record_schema_v2.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR5
+    - FR6
+    - FR7
+    - NFR4
+    - NFR5
+    status: pending
+    branch: em-workflow/security-review-cyber-policy-refusal/task0004
+    notes: null
+  task0005:
+    title: Route cyber_policy_refused in em-review Phase R2b and README
+    plan: tasks/task0005.md
+    files:
+    - em-review/references/review-phase.md
+    - em-review/README.md
+    - tests/test_cyber_policy_refused_routing_em_review.py
+    - tests/test_em_review_r2b_contributor_consent.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR5
+    - FR6
+    - FR7
+    - NFR4
+    - NFR5
+    status: pending
+    branch: em-workflow/security-review-cyber-policy-refusal/task0005
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -108,85 +223,138 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-9
   FR2:
     title: codex-reviewer が cyber_policy による拒否を検出する
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-7
   FR3:
     title: Step 6 の規則の順序
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+    - TS-7
+    - TS-12
   FR4:
     title: review-protocol.md の Skip Semantics
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-8
   FR5:
     title: Phase R2b の表に行を足す
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    - task0005
+    tests:
+    - TS-8
   FR6:
     title: README のホップの段落
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    - task0005
+    tests:
+    - TS-8
   FR7:
     title: テスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
   NFR1:
     title: 'Security: 拒否の判定は ERROR: で始まる行だけで行う'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-2
+    - TS-7
   NFR2:
     title: 'Compatibility: パース成功は通常の結果、exit 124 が最優先'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-4
+    - TS-5
   NFR3:
     title: 'Consistency: 2 つのプラグインのコピーを揃える'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-9
+    - TS-12
   NFR4:
     title: 'Versioning: version は変えない'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-11
   NFR5:
     title: 'Testing: Python 標準ライブラリの unittest だけを使う'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-10
 batch:
   review_rework_count: 0
   verify_rework:

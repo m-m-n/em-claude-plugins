@@ -1,7 +1,7 @@
 schema_version: 1
 feature: security-review-cyber-policy-refusal
 phase: create-plan
-status: in_progress
+status: completed
 generation: 1
 base_revision: a00e7da2d96beddd8f8a0a3f36d25098dd0ea819
 last_input_digest: sha256:c4c5cb2874aa16d1ec8b7de6a735dd7accf2fc0abcf6277b5d6705d3933353b7
@@ -63,7 +63,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: security-review-cyber-policy-refusal-p0001
-  status: pending
+  status: applied
   base_input_digest: sha256:c4c5cb2874aa16d1ec8b7de6a735dd7accf2fc0abcf6277b5d6705d3933353b7
   base_workflow_blob: 1ec3d290a0cb586c22473d8ca2085b34b29ff88a
 progress_fingerprint: null
