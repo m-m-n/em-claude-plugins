@@ -1,7 +1,7 @@
 schema_version: 1
 feature: security-review-cyber-policy-refusal
 phase: rework
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 2b201ad513be290831884e6372ed08b749cc11a3
 last_input_digest: sha256:a89442de352ae7be4cdff97aa8e894aaaef36612f5ab997ff6866f350d43385c
@@ -10,9 +10,9 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:a89442de352ae7be4cdff97aa8e894aaaef36612f5ab997ff6866f350d43385c
-  output_digest: null
+  output_digest: sha256:8a05d05b9052fd288e913626617422452f554d8843af2f62a5935ee2ea9dc63c
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -29,8 +29,21 @@ worker_runs:
     feature-docs/security-review-cyber-policy-refusal/tasks/task0004.md: sha256:658a48052ca82ded142a7644cc9b2994b83f8b6d3834e2de55b27cb6325e73f5
     feature-docs/security-review-cyber-policy-refusal/tasks/task0005.md: sha256:568813a159cb2b02bab97a3e0e7755ba5c056943acfef9f9b2046f42e62b105c
     feature-docs/security-review-cyber-policy-refusal/workflow.yaml: sha256:73db5dd54f065ad60dd98a9ed49fe250bbbe54be8466cb4ef74d338e33396a7c
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/security-review-cyber-policy-refusal/VERIFICATION.md
+  - feature-docs/security-review-cyber-policy-refusal/tasks/task0006.md
+artifacts:
+- path: feature-docs/security-review-cyber-policy-refusal/tasks/task0006.md
+  sha256: sha256:8c82cb20725a289f0f97e3cf1f8fef04cdcb6389652ef001ae2a6fa4a8d1cc12
+  produced_by: rework-run-0001
+- path: feature-docs/security-review-cyber-policy-refusal/VERIFICATION.md
+  sha256: sha256:75d1e50d2bf633592404f07c2281bc7a7f2d9fdb4df2c7b84b1191441f3187d3
+  produced_by: rework-run-0001
+patches:
+- patch_id: security-review-cyber-policy-refusal-rework-p0001
+  status: validated
+  base_input_digest: sha256:a89442de352ae7be4cdff97aa8e894aaaef36612f5ab997ff6866f350d43385c
+  base_workflow_blob: d2fc7e40c3806fe8234ae77bbbfe7eeb02331918
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}

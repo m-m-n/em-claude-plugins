@@ -27,6 +27,7 @@
 | TS-10 | (planner-added, NFR5) The imports of each new test module of this feature | Standard-library modules only | Unit |
 | TS-11 | (planner-added, NFR4) The feature's changed-file list against the implement base commit | Contains no `plugin.json` and no `.claude-plugin/marketplace.json` | Verify check |
 | TS-12 | (planner-added, FR3 and NFR3) The two Step 6 sections compared after whitespace normalization, and a forged copy differing in one plugin | The real copies are equal; the forged divergence is rejected | Unit |
+| TS-13 | (rework, verify SC-6) The pinned region digests of `tests/test_nonterminal_result_contract.py` checked against the current `em-workflow/references/batch-terminal-line.md`, then the full suite `python3 -m unittest discover -s tests` | Every pinned region matches its digest; the suite exits 0 with no failure | Unit |
 
 ## Code Quality Verification
 - Format: none configured (workflow.yaml `format_command` is empty)
@@ -37,11 +38,11 @@
 | ID | Criterion | How to Verify |
 |----|-----------|---------------|
 | SC-1 | All functional requirements are implemented and tested | Functional Requirements Coverage below; TS-1 to TS-9 pass |
-| SC-2 | All test scenarios pass | TS-1 to TS-12 |
+| SC-2 | All test scenarios pass | TS-1 to TS-13 |
 | SC-3 | Security requirements are satisfied | TM-1 and TM-2 items below; TS-2 and TS-7 |
 | SC-4 | Documentation is complete | The ten in-scope documents carry the changes of FR1 to FR6 (TS-7, TS-8, TS-9) |
 | SC-5 | Code review is completed | Review phase round record |
-| SC-6 | `python3 -m unittest discover -s tests` passes (AC-7) | Test Verification command above |
+| SC-6 | `python3 -m unittest discover -s tests` passes (AC-7) | Test Verification command above; TS-13 |
 
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
@@ -52,7 +53,7 @@
 | FR4 | task0003 | TS-8 |
 | FR5 | task0004, task0005 | TS-8 |
 | FR6 | task0004, task0005 | TS-8 |
-| FR7 | task0001, task0002, task0003, task0004, task0005 | TS-7, TS-8, TS-9, TS-10 |
+| FR7 | task0001, task0002, task0003, task0004, task0005, task0006 | TS-7, TS-8, TS-9, TS-10, TS-13 |
 | NFR1 | task0002, task0003 | TS-2, TS-7 |
 | NFR2 | task0002 | TS-4, TS-5 |
 | NFR3 | task0001, task0002 | TS-9, TS-12 |
@@ -70,7 +71,7 @@
 ## Verification Summary
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
-| Test scenarios | 12 | 12 | 0 | 0 |
+| Test scenarios | 13 | 13 | 0 | 0 |
 | Code quality | 1 | 1 | 0 | 0 |
 | Success criteria | 6 | 5 | 0 | 1 |
 | Security (TM-n) | 2 | 2 | 0 | 0 |
