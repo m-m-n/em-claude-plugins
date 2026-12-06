@@ -1,6 +1,6 @@
 task_id: task0002
 baseline_failures: []          # step 4a, untouched worktree: python3 -m unittest discover -s tests -> Ran 18569 tests in 650.441s, OK (skipped=1)
-final_failures: []             # re-executed on the implementation tree: python3 -m unittest discover -s tests -> Ran 18569 tests in 662.042s, OK (skipped=1); python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1860/1860 passed, no TIMEOUT line; the run with this record included is stated in the task report
+final_failures: []             # re-executed on the final tree, record included: python3 -m unittest discover -s tests -> Ran 18570 tests in 661.609s, OK (skipped=1); python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1860/1860 passed, no TIMEOUT line (the same suite without this record: Ran 18569 tests in 662.042s, OK (skipped=1))
 acceptance_tests:
   AC-1:
     tests:
@@ -71,6 +71,8 @@ acceptance_tests:
       full suite against the baseline (python3 -m unittest discover -s
       tests), the changed-file list (git diff --name-only), the absence of a
       new import or file-system access, and the linear steps of TM-5 (a
-      command of 100, 200 and 400 marked heredoc bodies took 0.07 to 0.14 s
-      on the start hook and on the changed hook alike, with the construct
-      and the sink word at the start, at the end and nowhere).
+      command of 400, 800 and 1600 marked heredoc bodies took 0.14 s, 0.2 s
+      and 0.35 s on the start hook and on the changed hook alike, with the
+      construct and the sink word at the start, at the end and nowhere).
+      Timed directly, the ~60KB case takes 0.15 s on the start hook and
+      0.14 s on the changed hook (best of 3).
