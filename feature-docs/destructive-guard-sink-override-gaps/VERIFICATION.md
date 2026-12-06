@@ -21,11 +21,14 @@
 | TS-4 | The eight AC-4 deny forms are deny cases; the `export EDITOR=vim` form and the editor setting with a Python body are cases with the base verdict (FR2, FR6) | The deny forms deny; the other two keep the base verdict | Unit (hook case) |
 | TS-5 | `python3 em-workflow/hooks/tests/run-destructive-guard.py` runs every case, and every command of the case table is judged by the base and the current hook (FR7, NFR5) | Every case passes; every verdict change is checked | Integration |
 | TS-6 | The existing ~60KB input case is judged (NFR3) | A verdict within the runner's 10-second limit | Performance |
+| TS-7 | The AC-2 forms with a skipped-word command substitution in the eval payload (`TAG=$(date) cat`), with the construct before and after the heredoc chunk, are deny cases; the forms with no sink word or no construct are allow cases (FR3, FR6; review round 1, 46f5c10f10cf6d84) | The deny forms deny; the allow forms allow | Unit (hook case) |
+| TS-8 | A data command word preceded by a command substitution (`$(printf 'bash -s') cat`) is a deny case; the forms with no sink in the chunk are allow cases, and the Python form keeps the base verdict (FR4, FR6; review round 1, ea1dbaae443dca44) | The deny forms deny; the allow forms allow; the Python form keeps the base verdict | Unit (hook case) |
 
 The integration run covers more than the SPEC forms above. Each scenario's
 full case list, with the reading paths of FR6 (prefix assignment, standalone
 statement, declaration-builtin argument, `builtin` prefix, another chunk,
 `&&` / `;` successor), is in `tasks/task0001.md`, Test Notes.
+The case lists of TS-7 and TS-8 are in `tasks/task0002.md`, Test Notes.
 
 ## Code Quality Verification
 - Format: none (`format_command` is empty)
@@ -48,22 +51,22 @@ statement, declaration-builtin argument, `builtin` prefix, another chunk,
 |-------------|-------|--------------|
 | FR1 | task0001 | TS-1 |
 | FR2 | task0001 | TS-4 |
-| FR3 | task0001 | TS-2 |
-| FR4 | task0001 | TS-3 |
+| FR3 | task0001, task0002 | TS-2, TS-7 |
+| FR4 | task0001, task0002 | TS-3, TS-8 |
 | FR5 | (none) | Manual: SPEC.md Resolved Findings |
-| FR6 | task0001 | TS-1, TS-2, TS-3, TS-4; the new deny cases fail on the base_commit copy |
-| FR7 | task0001 | TS-5 |
+| FR6 | task0001, task0002 | TS-1, TS-2, TS-3, TS-4, TS-7, TS-8; the new deny cases fail on the base_commit copy |
+| FR7 | task0001, task0002 | TS-5 |
 | FR8 | (none) | Manual: SPEC.md Accepted residual risk |
-| NFR1 | task0001 | Code review: no file-system access, no evaluation added |
-| NFR2 | task0001 | Code review: no import outside the standard library |
-| NFR3 | task0001 | TS-6 |
-| NFR4 | task0001 | Changed-files check (Manual Testing) |
-| NFR5 | task0001 | TS-5 |
+| NFR1 | task0001, task0002 | Code review: no file-system access, no evaluation added |
+| NFR2 | task0001, task0002 | Code review: no import outside the standard library |
+| NFR3 | task0001, task0002 | TS-6 |
+| NFR4 | task0001, task0002 | Changed-files check (Manual Testing) |
+| NFR5 | task0001, task0002 | TS-5 |
 
 ## E2E Testing
 - Command: `python3 em-workflow/hooks/tests/run-destructive-guard.py` (`project.components.main.e2e_test_command`)
 - [ ] Every case of the case table passes against the current hook, none by timeout
-- [ ] Run against the base_commit copy of `em-workflow/hooks/` (in a temporary directory outside the repository, with the hook's sibling modules), the runner fails exactly the new cases that `tasks/task0001.md` marks as changing from base, and no existing case
+- [ ] Run against the base_commit copy of `em-workflow/hooks/` (in a temporary directory outside the repository, with the hook's sibling modules), the runner fails exactly the new cases that `tasks/task0001.md` marks [C] and `tasks/task0002.md` marks [C] or [C*] as changing from base, and no existing case
 
 ## Manual Testing (E2E Not Possible)
 - [ ] SPEC.md Resolved Findings states that 7e700e9f9906edc7 is resolved by the unified lexer, with its grounds (FR5)
@@ -80,13 +83,15 @@ statement, declaration-builtin argument, `builtin` prefix, another chunk,
 - TM-3: A body made undetermined by a substitution construct, or parked before one, is re-scanned once a sink word appears in any chunk, whatever the processing order — checked by the TS-2 deny cases (both orders, parked bodies) and the TS-2 allow pins in the runner
 - TM-4: A skipped word holding a command substitution makes a non-sink data command word undetermined — checked by the TS-3 deny cases, and by the TS-3 allow pins and the Python base-verdict case in the runner
 - TM-5: The added steps are linear and each parked body is queued at most once — checked by the runner reporting no timeout (TS-6) and by code review of the added loops
+- TM-3 (review round 1, 46f5c10f10cf6d84): A body that the FR4 skipped-word substitution test downgrades from data is re-scanned by the substitution-construct re-scan as a data body is, in either chunk order — checked by the TS-7 deny cases and the TS-7 allow pins in the runner
+- TM-4 (review round 1, ea1dbaae443dca44): A command substitution passed over before a non-sink data command word makes that command word undetermined — checked by the TS-8 deny cases, and by the TS-8 allow pins and the Python base-verdict case in the runner
 
 ## Verification Summary
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
-| Test scenarios (TS-1 to TS-6) | 6 | 6 | 0 | 0 |
+| Test scenarios (TS-1 to TS-8) | 8 | 8 | 0 | 0 |
 | Repository tests | 1 | 1 | 0 | 0 |
 | E2E (runner, current and base copy) | 2 | 0 | 2 | 0 |
 | Manual checks | 6 | 0 | 0 | 6 |
-| Performance / security (NFR3, TM-1 to TM-5) | 6 | 6 | 0 | 0 |
-| Total | 21 | 13 | 2 | 6 |
+| Performance / security (NFR3, TM-1 to TM-5, review round 1 TM-3 and TM-4) | 8 | 8 | 0 | 0 |
+| Total | 25 | 17 | 2 | 6 |

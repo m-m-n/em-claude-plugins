@@ -45,6 +45,7 @@ the statement table never reads traversal state.
 | C2 Command-substitution word test | Whether one token holds a command substitution (`$(...)`, backticks) | Pre: one token after `_strip_unresolved_marks()`. Post: true exactly when the token carries `.substitution_only` or `.unresolved`, or still holds a substitution marker character. A word whose only dynamic part is a variable expansion (`$VAR`) gives false (SPEC A4; FR8 (b)). Reads the token only. One definition, used by both callers | task0001 (editor-setting value test of FR2, skipped-word test of FR4) |
 | C3 Substitution-construct state | What one hook invocation has seen that can make a data command run a shell | Two flags in `statements()`, each raised at most once per invocation and never lowered, whichever chunk raises it. (1) Command-name override flag (existing): raised by the override reading, widened by FR1. Effects unchanged: a heredoc judged data becomes undetermined, the parked data bodies are released, Python literal masking is skipped for bodies judged afterwards, and masking stops. (2) Editor-setting flag (new, FR2): raised by the editor-setting reading. Effects: only the two data-judgment effects (data becomes undetermined, parked data bodies are released). It never skips or stops Python literal masking, and `_args_json_shadow_scan()` never sees it. "A substitution construct has been seen" means either flag is up | task0001 |
 | C4 Command-wide sink flag | Whether a sink word appears anywhere in the command outside heredoc bodies, for re-scanning bodies made undetermined by a substitution construct | Raised once SHELL_SINK matches the contribution text of any chunk the invocation processes, as written or with every `'`, `"` and backslash removed (the same two forms the per-chunk fallback matches). Contribution text: the chunk after heredoc stripping, minus the text of each argument word from which one of its statements queues a shell payload chunk through the shell-payload extraction (an `eval` argument, a `-c` script, a here-string to a shell). That payload contributes as its own chunk, after its own heredoc stripping. Computed for every chunk, with or without heredocs, until the flag is up. The per-chunk fallback itself is unchanged | task0001 |
+| C5 Skipped-word downgrade mark | Which heredoc bodies the statement table downgraded from data to undetermined through the FR4 skipped-word substitution test, so that the traversal applies the C3 data effects and the C4 re-scan to them (review round 1, 46f5c10f10cf6d84) | Pre: the statement table's destination decision for one heredoc. Post: a body is marked exactly when its command word is a non-sink data word and the FR4 test (C2 over the skipped words, including a command substitution passed over before the command word) is what made it undetermined. A body downgraded only by the existing FR6 sink test, or undetermined because the host cannot be settled, is not marked. Produced in stage 2, read in stage 3 (`statements()`); the statement table still reads no traversal state, and the pinned shape of `_build_statement_table()` is kept. In `statements()` a marked body is handled as a data body by C3 and C4, except that a marked body the per-chunk fallback of its own chunk already queued is neither parked nor queued again | task0002 |
 
 ## Conventions
 
@@ -111,6 +112,15 @@ Affected: task0001.
 SPEC.md already holds the Resolved Findings entry for 7e700e9f9906edc7 and
 the Accepted residual risk (a) to (c). They are verified by reading SPEC.md
 (VERIFICATION.md, manual section). No task edits a feature document.
+
+### D5: Review round 1 rework is one task, task0002
+Findings 46f5c10f10cf6d84 and ea1dbaae443dca44 both concern bodies that the
+FR4 skipped-word substitution test downgrades: the second widens which words
+that test sees, and the first makes the bodies it downgrades reach the C3 /
+C4 re-scan through the C5 mark. Without the first, the second would drop
+substitution-headed payload bodies out of the construct re-scan. Both change
+the same statement-table and traversal code in one file, so they are one
+task. Affected: task0002.
 
 ## Risk Assessment
 

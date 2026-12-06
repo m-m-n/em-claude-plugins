@@ -10,7 +10,7 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:9d2b7d1b6e0a522d97aa0204a8d1155f150f7f33ff0c4eb15e49dfddf51edf65
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
@@ -24,7 +24,21 @@ worker_runs:
     feature-docs/destructive-guard-sink-override-gaps/VERIFICATION.md: sha256:368766981cd003605e1fa0d66ae48757bfe0ef46aaebd23e03612213801eb657
     feature-docs/destructive-guard-sink-override-gaps/tasks/task0001.md: sha256:42e8c9c95151aaef60d38f0f58c21f40b34cc006453f93ba6eac8c04dbd8c54c
     feature-docs/destructive-guard-sink-override-gaps/workflow.yaml: sha256:a3fcae44f36f04cf6af3ae00a83cd0e4ec32469b1d9ad2800f5a03b99a02d72d
-artifacts: []
+  output_digest: sha256:873df52137136d1aa7ef0893910f9e29dc2279a176f90bfb43a2af6771128a86
+  self_write_set:
+  - feature-docs/destructive-guard-sink-override-gaps/IMPLEMENTATION.md
+  - feature-docs/destructive-guard-sink-override-gaps/VERIFICATION.md
+  - feature-docs/destructive-guard-sink-override-gaps/tasks/task0002.md
+artifacts:
+- path: feature-docs/destructive-guard-sink-override-gaps/tasks/task0002.md
+  sha256: sha256:3be41e6f1564b61b7f9c7d5fd9346522740ffc7a95d35fd8dbbcf3c8202aaf5e
+  produced_by: rework-run-0001
+- path: feature-docs/destructive-guard-sink-override-gaps/IMPLEMENTATION.md
+  sha256: sha256:fb40f5cd5a956a5bb6f82ef261cf555a7eb9430d50cd88465444da6c9ca0885e
+  produced_by: rework-run-0001
+- path: feature-docs/destructive-guard-sink-override-gaps/VERIFICATION.md
+  sha256: sha256:783264bf730a93f83dbda1039c7ebab774ac3217fbaf8b240e0b2b2ee11dcf9e
+  produced_by: rework-run-0001
 patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
