@@ -9,10 +9,7 @@ records:
   selected_option_ids: []
   freeform: 'A3 を変更: editor 設定は data 判定の判定不能化だけに使い、Python リテラルのマスク停止条件には加えない'
   normalized_answer: 'A3 を変更: editor 設定は data 判定の判定不能化だけに使い、Python リテラルのマスク停止条件には加えない'
-  resolution_note: 'orchestrator が analyst の仮定 A1-A7 を Codex に相談（1 ターン）。A3 は change
-    判定: git config core.editor bash は別文の python3 の実行先を変えず、FR7 フラグに加えると独立した Python
-    本文の文字列例が allow から deny になることを Codex がメモリ上の比較で確認。比較的よいと判断して採用。却下した選択肢: FR7 と同じ流れに乗せて
-    Python マスクも止める（analyst 原案）。codex_consulted: true; opus_escalation: false'
+  resolution_note: 'orchestrator が analyst の仮定 A1-A7 を Codex に相談（1 ターン）。A3 は change 判定: git config core.editor bash は別文の python3 の実行先を変えず、FR7 フラグに加えると独立した Python 本文の文字列例が allow から deny になることを Codex がメモリ上の比較で確認。比較的よいと判断して採用。却下した選択肢: FR7 と同じ流れに乗せて Python マスクも止める（analyst 原案）。codex_consulted: true; opus_escalation: false'
 - question_id: create-spec.assumption-review.a6
   packet_id: null
   answered_at: '2026-12-05T20:30:01+09:00'
@@ -21,9 +18,7 @@ records:
   selected_option_ids: []
   freeform: 'A6 を変更: 関数の外の local PATH=... は数えない（関数の中は既存の関数定義検出で判定不能）'
   normalized_answer: 'A6 を変更: 関数の外の local PATH=... は数えない（関数の中は既存の関数定義検出で判定不能）'
-  resolution_note: 'Codex は bash が関数外の local を代入前に拒否することを確認し、関数外まで数えると別チャンクのシェル名でデータ本文を誤検知する余地が増えると指摘。比較的よいと判断して採用。却下した選択肢:
-    fail-closed で local も常に数える（analyst 原案）。codex_consulted: true; opus_escalation:
-    false'
+  resolution_note: 'Codex は bash が関数外の local を代入前に拒否することを確認し、関数外まで数えると別チャンクのシェル名でデータ本文を誤検知する余地が増えると指摘。比較的よいと判断して採用。却下した選択肢: fail-closed で local も常に数える（analyst 原案）。codex_consulted: true; opus_escalation: false'
 - question_id: create-spec.assumption-review.a5
   packet_id: null
   answered_at: '2026-12-05T20:30:01+09:00'
@@ -32,5 +27,13 @@ records:
   selected_option_ids: []
   freeform: A5 は維持し、FR3 に eval の引用引数内の本文を展開先チャンクで除いてから照合する旨を追記
   normalized_answer: A5 は維持し、FR3 に eval の引用引数内の本文を展開先チャンクで除いてから照合する旨を追記
-  resolution_note: 'Codex は A1/A2/A4/A5/A7 を keep と判定。A5 について eval の引用された引数内にある本文は親チャンクの本文除去では残るため、展開先チャンクで本文を除いてからコマンド全体の照合に使うよう補足し、採用。missing_requirements
-    は空。codex_consulted: true; opus_escalation: false'
+  resolution_note: 'Codex は A1/A2/A4/A5/A7 を keep と判定。A5 について eval の引用された引数内にある本文は親チャンクの本文除去では残るため、展開先チャンクで本文を除いてからコマンド全体の照合に使うよう補足し、採用。missing_requirements は空。codex_consulted: true; opus_escalation: false'
+- question_id: review.auto-fix-applicability
+  packet_id: null
+  answered_at: '2026-12-06T10:20:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: round 1 の high 2 件（46f5c10f10cf6d84 / ea1dbaae443dca44）は R4 の自動適用を見送り、rework に回す
+  normalized_answer: round 1 の high 2 件は R4 の自動適用を見送り、rework に回す
+  resolution_note: 'R4 の batch 既定（needs-judgment は Apply as-is）と .claude/rules/hook-tests.md（修正前に destructive-guard-cases.json にケースを足す）の両立ができない点を Codex に相談。単一ファイルしか編集できない review-editor では回帰ケースを先に足せないため、自動適用を見送り rework（implementer が TDD でケースを先に足す）に回す案 C を Codex が推奨し、比較的よいと判断して採用。却下した選択肢: A) review-editor で Apply as-is し回帰ケースなしで修正する、B) 修正後に別手段でケースを足す（プロトコル外）。codex_consulted: true; opus_escalation: false'

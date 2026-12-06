@@ -105,7 +105,7 @@ workflow:
   base_commit: 4a60fa79774cda47ab955e97da7dee1c43c2891e
   completed_at_commit: 35b8c391a9a641b68eabf4903d5796f194dd5c72
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
 - id: retrospect
@@ -137,7 +137,15 @@ tasks:
     branch: em-workflow/destructive-guard-sink-override-gaps/task0001
 review:
   status: pending
-  rounds_completed: 0
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  - performance
+  residual_critical_high: 2
+  needs_rework: true
   plan:
     floor:
     - comprehensive
