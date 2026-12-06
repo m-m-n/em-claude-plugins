@@ -155,7 +155,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/destructive-guard-sink-override-gaps/task0002
     provenance:
       source: review
       source_ids:
