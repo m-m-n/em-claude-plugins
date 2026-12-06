@@ -379,20 +379,27 @@ TEMP_FILE_HEADING = "## Temp-file discipline (only if writing a file to disk)"
 # verbatim (the rule that forced `source` / `category` onto every finding was
 # removed). Both `step4rest` and both `tail` digests were recomputed. The
 # `head`, `step3` and `step4pre` digests are unchanged.
+#
+# Refreshed again by feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md
+# (FR2/FR3): both `tail` digests were recomputed because Step 6, which sits in
+# that range, gained the cyber_policy refusal rule between the parse rule and
+# the rate-limit rule, and its non-JSON rule now applies only when none of the
+# refusal, rate-limit and unsupported-model rules matched. The `head`,
+# `step3`, `step4pre` and `step4rest` digests are unchanged.
 UNCHANGED_RANGE_SHA256 = {
     "em-workflow": {
         "head": "54028155df297a7642404d52600cb3a3d65c63399a3ab45dcdc29538974a59a5",
         "step3": "c873b8184432641ebd4a9ccc2127376f5e1d74abe3c00b30cdf88c3954537813",
         "step4pre": "75339de2a62cd48e20a419e3487973c533ec9968a0a025cd1aceafd9192c3e00",
         "step4rest": "e25245b2a79deda537e29a7d09282477ff0b015029d054691b510594343ad992",
-        "tail": "0b997576368b44d069524fa3c16e279ca41b046a2159ad2808e938fbc1c76bb4",
+        "tail": "9705c4c5f9deaac22c7f0c89fe36ce52e0a17c49a32721045e0966a007ba71c5",
     },
     "em-review": {
         "head": "d4e7a6f7f19c104d6243d15414e4197eb1d9f18a8cc9cf133447cb8cd741e191",
         "step3": "2d929f478b3b6cd316f42c347d7da7c2dbbebc72d9038f1dd684aa213898c366",
         "step4pre": "75339de2a62cd48e20a419e3487973c533ec9968a0a025cd1aceafd9192c3e00",
         "step4rest": "8953cf49a9de3b9c59704342e804b55c7ad796323da2af74e3b1ee90fd3b852b",
-        "tail": "731c5863956d23adc26721bceeac654389e3e84fd10794f99193c2b517a5718b",
+        "tail": "2eb9d5d8bee3c4306541fd53b4faff55323b051fb2145b073fa6fdc3750c6c5f",
     },
 }
 

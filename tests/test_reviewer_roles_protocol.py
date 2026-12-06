@@ -722,11 +722,17 @@ CODEX_REVIEWER_FROZEN_FRONTMATTER_LINES = [
 # `"source": "codex"` at the top level only, and Step 6 returns Codex's JSON
 # verbatim (the rule that forced `source` / `category` onto every finding was
 # removed). Nothing else in Steps 0-6 changed.
+#
+# Refreshed again by feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md
+# (FR2/FR3): Step 6 gained the cyber_policy refusal rule between the parse
+# rule and the rate-limit rule, and its non-JSON rule now applies only when
+# none of the refusal, rate-limit and unsupported-model rules matched. Nothing
+# else in Steps 0-6 changed.
 CODEX_REVIEWER_STEPS_START = (
     "## Step 0: Read the protocol (strict fail-closed resolution)"
 )
 CODEX_REVIEWER_STEPS_SHA256 = (
-    "89cb508c9e7aa7877704a6e4a282c6d167f5373055e408cee7a61fc93b20b27e"
+    "3ab43bbab640a6161f8956b6f463ebeaa370a89270ae192c1248a3a57d5caa74"
 )
 
 PRIMARY_ROLE_PHRASE = "main review"
