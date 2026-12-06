@@ -12998,22 +12998,26 @@ def _split_fused_closer_redirects(toks):
     """
     out = []
     for t in toks:
+        # A function's `()` fused to what follows it (`f()(`, `f()(<&0`): the
+        # `()` comes out whole, and the remainder is read as a token of its
+        # own, so a body opener stays an opener (a run of `(` only stays one
+        # token, as `((` does) and a redirect after it comes apart from it.
+        # A run of fused `()` pairs is peeled one pair per pass of this loop,
+        # not by recursion, so its length is not bounded by the interpreter's
+        # recursion limit.
+        while (
+            getattr(t, "is_operator", False)
+            and len(t) > len(FUNC_SIGNATURE)
+            and t.startswith(FUNC_SIGNATURE)
+        ):
+            out.append(Tok(FUNC_SIGNATURE, True))
+            t = Tok(t[len(FUNC_SIGNATURE):], True)
         if not (
             getattr(t, "is_operator", False)
             and len(t) > 1
             and (t[0] == ")" or (t[0] == "(" and t != FUNC_SIGNATURE and t.lstrip("(")))
         ):
             out.append(t)
-            continue
-        if t.startswith(FUNC_SIGNATURE):
-            # A function's `()` fused to what follows it (`f()(`, `f()(<&0`):
-            # the `()` comes out whole, and the remainder is read as a token
-            # of its own, so a body opener stays an opener (a run of `(` only
-            # stays one token, as `((` does) and a redirect after it comes
-            # apart from it.
-            out.append(Tok(FUNC_SIGNATURE, True))
-            rest_tok = Tok(t[len(FUNC_SIGNATURE):], True)
-            out.extend(_split_fused_closer_redirects([rest_tok]))
             continue
         rest = t
         while rest and rest[0] == ")":
@@ -15999,7 +16003,8 @@ def _judge_under(payload, extglob):
     (destructive-guard-unified-lexer D4, NFR3). Such an overrun in the
     statement loop is weighed by main() itself, against the rm decisions and
     the held asks (scanned_statements()); the handler here answers what
-    escapes main() from outside that loop."""
+    escapes main() from outside that loop. Any other exception that escapes
+    main() gets the `ask` `internal-error`."""
     global _capture_decisions, _lex_extglob
     _capture_decisions = True
     _lex_extglob = extglob
@@ -16009,6 +16014,16 @@ def _judge_under(payload, extglob):
             main(payload)
         except LexBudgetExceeded as exc:
             ask_lex_unsettled(exc)
+        except Exception as exc:
+            # An error the judgment did not expect (RecursionError included)
+            # gets an `ask`, never the exit status of a crash, which the
+            # harness reads as no decision and lets the command run.
+            decide(
+                "ask",
+                "internal-error",
+                f"判定中に想定外のエラー（{type(exc).__name__}）が起きたため、"
+                f"コマンドの安全性を確定できない。",
+            )
     except _Decided as decided:
         return decided.output
     except SystemExit:
