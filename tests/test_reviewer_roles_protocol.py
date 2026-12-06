@@ -253,10 +253,13 @@ INPUT_FIELD_NAMES = [
 ]
 
 # All skip_reason string values documented in review-protocol.md today.
+# Refreshed by feature-docs/security-review-cyber-policy-refusal/tasks/task0003.md
+# (FR4): the list gained `cyber_policy_refused`.
 SKIP_REASON_STRINGS = [
     "protocol_unresolved",
     "no_spec",
     "harness_unavailable",
+    "cyber_policy_refused",
     "rate_limited",
     "budget_exhausted",
     "skill_unresolved",
@@ -269,35 +272,41 @@ SKIP_REASON_STRINGS = [
 # Refreshed by feature-docs/large-diff-review-coverage/tasks/task0001.md (FR10):
 # em-workflow's retryable set gained `review_data_too_large`. Refreshed again
 # by feature-docs/muse-guard-deny-recovery/tasks/task0002.md (FR1, FR9): it
-# gained `contributor_consent_missing`, so it holds five values.
+# gained `contributor_consent_missing`, so it holds five values. Refreshed again
+# by feature-docs/security-review-cyber-policy-refusal/tasks/task0003.md (FR4):
+# it gained `cyber_policy_refused`, so it holds six values and both statements
+# below say six.
 RETRYABLE_SKIP_REASONS = [
     "rate_limited",
     "budget_exhausted",
     "harness_unavailable",
+    "cyber_policy_refused",
     "contributor_consent_missing",
     "review_data_too_large",
 ]
 
-RETRYABLE_STATEMENT = "These five `skip_reason` values are the **retryable** set"
+RETRYABLE_STATEMENT = "These six `skip_reason` values are the **retryable** set"
 NON_RETRYABLE_STATEMENT = (
-    "`scratchpad_unavailable`, like every value outside the five above, "
+    "`scratchpad_unavailable`, like every value outside the six above, "
     "is NOT retryable"
 )
 
 
 def assert_retryable_statements(text, label):
-    """AC-2 (refreshed): the doc states that the five retryable values are
+    """AC-2 (refreshed): the doc states that the six retryable values are
     the retryable set, names each of them, and marks `scratchpad_unavailable`
-    non-retryable against the same five."""
+    non-retryable against the same six."""
+    # Refreshed by security-review-cyber-policy-refusal task0003 (FR4): the
+    # statements and the messages below are about six values, not five.
     normalized = _normalize_whitespace(text)
     for reason in RETRYABLE_SKIP_REASONS:
         if f'"{reason}"' not in text:
             raise AssertionError(f"{label}: retryable value {reason!r} is missing")
     if RETRYABLE_STATEMENT not in normalized:
-        raise AssertionError(f"{label}: the five-value retryable-set statement is missing")
+        raise AssertionError(f"{label}: the six-value retryable-set statement is missing")
     if NON_RETRYABLE_STATEMENT not in normalized:
         raise AssertionError(
-            f"{label}: the non-retryable statement against the five-value set "
+            f"{label}: the non-retryable statement against the six-value set "
             "is missing"
         )
 
@@ -416,15 +425,17 @@ class TestFrozenSkipReasonStrings(unittest.TestCase):
         for reason in RETRYABLE_SKIP_REASONS:
             with self.subTest(reason=reason):
                 self.assertIn(f'"{reason}"', self.text)
+        # Refreshed by security-review-cyber-policy-refusal task0003 (FR4):
+        # six values since `cyber_policy_refused` joined the set.
         self.assertEqual(
-            5,
+            6,
             len(RETRYABLE_SKIP_REASONS),
-            "AC-2: exactly five reasons are retryable",
+            "AC-2: exactly six reasons are retryable",
         )
         self.assertIn(
             RETRYABLE_STATEMENT,
             _normalize_whitespace(self.text),
-            "AC-2: the doc must state that these five values are the "
+            "AC-2: the doc must state that these six values are the "
             "retryable set",
         )
 
@@ -722,11 +733,17 @@ CODEX_REVIEWER_FROZEN_FRONTMATTER_LINES = [
 # `"source": "codex"` at the top level only, and Step 6 returns Codex's JSON
 # verbatim (the rule that forced `source` / `category` onto every finding was
 # removed). Nothing else in Steps 0-6 changed.
+#
+# Refreshed again by feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md
+# (FR2/FR3): Step 6 gained the cyber_policy refusal rule between the parse
+# rule and the rate-limit rule, and its non-JSON rule now applies only when
+# none of the refusal, rate-limit and unsupported-model rules matched. Nothing
+# else in Steps 0-6 changed.
 CODEX_REVIEWER_STEPS_START = (
     "## Step 0: Read the protocol (strict fail-closed resolution)"
 )
 CODEX_REVIEWER_STEPS_SHA256 = (
-    "89cb508c9e7aa7877704a6e4a282c6d167f5373055e408cee7a61fc93b20b27e"
+    "3ab43bbab640a6161f8956b6f463ebeaa370a89270ae192c1248a3a57d5caa74"
 )
 
 PRIMARY_ROLE_PHRASE = "main review"
@@ -841,22 +858,32 @@ class TestValidationDetectsRegressions(unittest.TestCase):
         _assert_section_hash(text, "## Start", "## End", expected, "fake-section")
 
     def test_retryable_statements_reject_the_old_four_value_text(self):
+        # Name kept for records that cite it; the old texts it rejects are
+        # the five-value wording since security-review-cyber-policy-refusal
+        # task0003 (FR4).
         real = _read(PROTOCOL_PATH)
         # Real text first: the proof must not pass for an unrelated reason.
         assert_retryable_statements(real, "real protocol")
+        # Refreshed by security-review-cyber-policy-refusal task0003 (FR4):
+        # the forged old-count texts are the five-value wording (the count
+        # word and non-retryable count before `cyber_policy_refused` joined).
         old_count = real.replace(
-            "These five `skip_reason` values", "These four `skip_reason` values"
+            "These six `skip_reason` values", "These five `skip_reason` values"
         )
         old_non_retryable = real.replace(
-            "outside the five above", "outside the four above"
+            "outside the six above", "outside the five above"
         )
         without_value = real.replace(
             '"contributor_consent_missing"', '"other_consent_reason"'
+        )
+        without_cyber_value = real.replace(
+            '"cyber_policy_refused"', '"other_policy_reason"'
         )
         for name, forged in (
             ("old count word", old_count),
             ("old non-retryable count word", old_non_retryable),
             ("missing contributor_consent_missing", without_value),
+            ("missing cyber_policy_refused", without_cyber_value),
         ):
             with self.subTest(forged=name):
                 self.assertNotEqual(real, forged)

@@ -1,0 +1,35 @@
+feature: security-review-cyber-policy-refusal
+collected_at: "2026-12-06T15:20:00+09:00"
+session_ids: [01a249fa-7d54-7282-bcc6-778d0e335b84.jsonl]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures:
+    - id: SC-6
+      category: comprehensive
+      note: 'python3 -m unittest discover -s tests が 19402 件中 1 件失敗（tests/test_nonterminal_result_contract.py test_every_pinned_region_is_unchanged: em-workflow/references/batch-terminal-line.md の bullet:step 領域のダイジェストが固定値と不一致）。この feature はどちらのファイルも変更しておらず、implement base commit のツリーでも同じ 1 件が失敗する既存の失敗。feature 固有のテスト 474 件と check-plugin-invariants.py は成功。'
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終スコア 1.65（バケット 2 の確率 0.64）が閾値表で full に該当した"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.31, confidence: 0.69, probabilities: {'0': 0.0, '1': 0.69, '2': 0.31, '3': 0.0}}
+        observed_at: "2026-12-06T11:27:40+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 1.65, confidence: 0.64, probabilities: {'0': 0.0, '1': 0.35, '2': 0.64, '3': 0.01}}
+        observed_at: "2026-12-06T11:27:40+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 160
+      files_expected_count: 16
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      changes_external_contract: true
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+  - "verify round 1 の SC-6 は feature と無関係な既存の失敗（batch-terminal-line.md の固定ダイジェスト不一致）で、rework 1 ラウンドを消費した"
+  - "review round 1 で security / spec の Codex 実行がタイムアウトし muse-spark に回った。その代替実行の model が muse-spark-contributor と記録されており、ホップ後の contributor 扱いの規定との整合を要確認"
+  - "em-review/README.md の contributor_consent_missing 欠落（既存）が別タスク候補として残った"

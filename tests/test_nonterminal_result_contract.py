@@ -188,7 +188,8 @@ PINNED_SECTION_DIGESTS = {
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
 }
 PINNED_BULLET_DIGESTS = {
-    "step": "sha256:4b1cca3095235b4be2389b1165e9b10b4b842f983287e64bedb0dbb2f4588a44",
+    # Refresh note: recomputed from the current document because a later feature edited the `step` bullet on purpose.
+    "step": "sha256:011317319132b149d435ea6717003e399aae926053ff244eb541ce85294dab89",
     "reason": "sha256:4ed1882b40aa02556d572229fba61336d2cbbad2db3cb66a2e4f11413d4b039d",
 }
 PINNED_COVERAGE_ROWS_DIGEST = (

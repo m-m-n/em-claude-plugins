@@ -1,0 +1,115 @@
+task_id: task0003
+# baseline_failures: `python3 -m unittest discover -s tests` from the repository root, run before any
+# file was touched: 19257 tests, FAILED (failures=1, skipped=1). The one failure pins a region of a
+# document this task does not touch ("bullet:step changed").
+baseline_failures:
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+# final_failures: the same command re-executed after implementation and after this record was
+# written: 19282 tests (19257 + 25 new), FAILED (failures=1, skipped=1). The one failure is the
+# baseline failure above; nothing else fails.
+final_failures:
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestCyberPolicyRefusedBullet.test_ac1_one_bullet_with_literal_condition_and_role_split
+    red_confirmed: true
+    red_reason: >-
+      Watched it fail against the unedited protocols (both plugins):
+      "expected exactly one em-workflow bullet naming 'cyber_policy_refused',
+      found 0" and the same for em-review. It passes once each Skip Semantics
+      has the one bullet carrying L1 byte-exact on its own continuation line,
+      the C2 condition and the C3 role split.
+  AC-2:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestCyberPolicyRefusedBullet.test_ac2_bullet_directly_after_the_harness_unavailable_bullet
+      - tests.test_cyber_policy_refused_skip_semantics.TestCyberPolicyRefusedBullet.test_ac2_bullet_text_is_identical_in_both_protocols
+    red_confirmed: true
+    red_reason: >-
+      Watched both fail against the unedited protocols with "expected exactly
+      one ... bullet naming 'cyber_policy_refused', found 0". They pass once
+      the bullet follows the harness_unavailable bullet and reads the same in
+      both plugins.
+  AC-3:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestRetryableSetAndCountWords.test_ac3_em_workflow_six_values_and_statements
+      - tests.test_codex_reviewer_skip_handling.TestEmWorkflowProtocolSkipSemantics.test_ac4_four_retryable_values_with_scratchpad_non_retryable
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_every_skip_reason_string_present_verbatim
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_exactly_four_retryable_reasons_named
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_non_retryable_skip_reasons_statement_present
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_retryable_statements_match_the_real_protocol
+    red_confirmed: true
+    red_reason: >-
+      Watched the new test fail with "em-workflow: the retryable-set statement
+      says 'five' values, expected 'six'", the updated existing pins fail with
+      "retryable value 'cyber_policy_refused' is missing" and "These six
+      `skip_reason` values are the **retryable** set not found". They pass
+      once the em-workflow protocol has the bullet and says six in both count
+      places. The existing test names are kept (other records cite them);
+      their expectations now say six.
+  AC-4:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestRetryableSetAndCountWords.test_ac4_em_review_five_values_and_statements
+      - tests.test_codex_reviewer_skip_handling.TestEmReviewProtocolSkipSemantics.test_ac5_three_retryable_values_with_review_data_too_large_non_retryable
+    red_confirmed: true
+    red_reason: >-
+      Watched both fail against the unedited em-review protocol: "em-review:
+      the retryable-set statement says 'four' values, expected 'five'". They
+      pass once the em-review protocol has the bullet and says five in both
+      count places. The existing test name is kept; its expectation now says
+      five.
+  AC-5:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+    red_confirmed: true
+    red_reason: >-
+      Watched it fail against the unedited protocols: "expected exactly one
+      em-workflow bullet naming 'cyber_policy_refused', found 0" (and the same
+      for em-review), because there was no bullet to remove. It passes once
+      removing the bullet and restoring the two count words gives each
+      base-commit file's sha256.
+  AC-6:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_bullet_removed_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_bullet_duplicated_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_altered_literal_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_literal_off_its_own_line_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_bullet_moved_before_harness_unavailable_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_bullet_moved_after_retryable_statement_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_role_split_removed_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_role_split_statement_reversed_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_condition_statement_changed_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_shard_and_dispatch_cap_wording_in_the_bullet_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_count_word_left_at_its_old_value_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_non_retryable_statement_count_left_at_its_old_value_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_a_value_changed_in_the_retryable_group_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_plugins_count_word_matcher_rejects_the_other_plugins_text
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_base_digest_matcher_rejects_an_edit_outside_the_new_bullet
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_differing_bullet_text_between_plugins_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_three_value_em_workflow_retryable_set_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_four_value_em_review_retryable_set_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_contributor_consent_bullet_forgeries_are_rejected
+      - tests.test_reviewer_roles_protocol.TestValidationDetectsRegressions.test_retryable_statements_reject_the_old_four_value_text
+    red_confirmed: true
+    red_reason: >-
+      Watched every one of them fail against the unedited protocols. Each
+      negative proof accepts the real text first, so it failed there with
+      "expected exactly one ... bullet naming 'cyber_policy_refused', found 0"
+      (new module) or with "the retryable-set statement says 'five' values,
+      expected 'six'" / "retryable value 'cyber_policy_refused' is missing"
+      (updated existing pins, whose forged old-count texts now carry the
+      five-value wording for em-workflow and the four-value wording for
+      em-review). All pass once the protocols carry the bullet and the new
+      count words.
+  AC-7:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestOwnModuleStdlibOnly.test_ac7_only_standard_library_imports
+      - tests.test_cyber_policy_refused_skip_semantics.TestOwnModuleStdlibOnly.test_ac7_matcher_finds_a_third_party_import
+    red_confirmed: false
+    red_reason: >-
+      The module imported only standard-library modules from the moment it was
+      created, so the import check was green at its first run; no red state
+      occurred for this criterion. The check is guarded by a negative proof
+      (a forged source importing `yaml` and `requests` is reported). The
+      "no new failure compared with base_commit" half is the full-suite
+      comparison recorded in baseline_failures and final_failures above.

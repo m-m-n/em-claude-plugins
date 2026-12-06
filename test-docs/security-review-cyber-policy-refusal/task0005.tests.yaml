@@ -1,0 +1,56 @@
+task_id: task0005
+baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 19257 tests, FAILED (failures=1, skipped=1)
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+final_failures:                # re-executed after implementation and after this record: python3 -m unittest discover -s tests (one failure, the inherited one above)
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC1RoutingTable.test_table_has_exactly_five_data_rows
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC1RoutingTable.test_last_row_is_literal_l2
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC1RoutingTable.test_last_row_advances_to_the_next_entry_in_the_chain
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC1RoutingTable.test_table_matcher_passes_on_real_text
+    red_confirmed: true
+    red_reason: "Against the base-commit review-phase.md the four tests failed: test_table_has_exactly_five_data_rows with AssertionError: 6 != 7, test_last_row_is_literal_l2 and test_last_row_advances_to_the_next_entry_in_the_chain because the last row was the contributor_consent_missing row, test_table_matcher_passes_on_real_text with AssertionError: False is not true. The byte-identity of the header, separator and four existing rows is held by test_header_separator_and_old_rows_are_byte_identical in the same class and by the AC-2 digest; that one test passed before the row existed (the existing rows were already there) and is not claimed as a red."
+  AC-2:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC2ReviewPhaseBaseEquality.test_document_without_the_l2_line_equals_the_base_commit_bytes
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC2ReviewPhaseBaseEquality.test_l2_line_occurs_exactly_once
+    red_confirmed: true
+    red_reason: "Against the base-commit review-phase.md, test_l2_line_occurs_exactly_once failed with AssertionError: 0 != 1 and test_document_without_the_l2_line_equals_the_base_commit_bytes failed with AssertionError: False is not true (the L2 line was absent)."
+  AC-3:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC3ReadmeParagraph.test_paragraph_contains_the_next_entry_group
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC3ReadmeParagraph.test_paragraph_matcher_passes_on_real_text
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC3ReadmeParagraph.test_value_occurs_once_in_the_paragraph
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC3ReadmeParagraph.test_readme_without_the_insertion_equals_the_base_commit_bytes
+    red_confirmed: true
+    red_reason: "Against the base-commit README.md, test_paragraph_contains_the_next_entry_group failed (the group text '`rate_limited` / `cyber_policy_refused` は次のエントリへ、' was not found in the paragraph), test_value_occurs_once_in_the_paragraph failed with AssertionError: 0 != 1, test_paragraph_matcher_passes_on_real_text and test_readme_without_the_insertion_equals_the_base_commit_bytes failed with AssertionError: False is not true. test_value_does_not_occur_from_budget_exhausted_on in the same class passed before the change (the value was absent everywhere) and is not claimed as a red; the matcher test above holds the combined condition."
+  AC-4:
+    tests:
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_table_has_exactly_four_data_rows
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_old_rows_are_byte_identical_and_new_row_is_last
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_table_matcher_passes_on_real_text
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_last_row_of_the_document_advances_to_the_next_entry_in_the_chain
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_fifth_row
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_note_matcher_rejects_note_placed_before_the_table
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_matchers_pass_on_real_text
+    red_confirmed: true
+    red_reason: "With the updated expectations run against the base-commit review-phase.md, seven tests of the existing module failed: test_table_has_exactly_four_data_rows and test_old_rows_are_byte_identical_and_new_row_is_last with AssertionError: 6 != 7, test_last_row_of_the_document_advances_to_the_next_entry_in_the_chain with AssertionError: '`contributor_consent_missing`' != '`cyber_policy_refused`', test_table_matcher_rejects_fifth_row with AssertionError: forge anchor not found (the L2 row), and test_table_matcher_passes_on_real_text, test_matchers_pass_on_real_text and test_note_matcher_rejects_note_placed_before_the_table with AssertionError: False is not true. The refresh note sits next to the CYBER_ROW and EXPECTED_TABLE_LINES constants; the module docstring and every test method name are unchanged."
+  AC-5:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_table_matcher_rejects_table_without_l2
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_table_matcher_rejects_l2_advancing_to_a_different_harness
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_table_matcher_rejects_l2_moved_above_an_existing_row
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_table_matcher_rejects_an_altered_existing_row
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_paragraph_matcher_rejects_paragraph_without_the_new_value
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_paragraph_matcher_rejects_value_moved_into_the_different_harness_group
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC5MatchersRejectForgedTexts.test_matchers_pass_on_real_text
+    red_confirmed: true
+    red_reason: "Against the base documents, test_table_matcher_rejects_table_without_l2, test_table_matcher_rejects_l2_advancing_to_a_different_harness, test_table_matcher_rejects_l2_moved_above_an_existing_row, test_paragraph_matcher_rejects_paragraph_without_the_new_value and test_paragraph_matcher_rejects_value_moved_into_the_different_harness_group failed with AssertionError: forge anchor not found (the forged text cannot be built without the L2 row or the new README value), and test_matchers_pass_on_real_text failed with AssertionError: False is not true. test_table_matcher_rejects_an_altered_existing_row passed against the base documents, because a table without L2 is already rejected by the matcher; it only becomes a non-vacuous proof together with test_matchers_pass_on_real_text, which failed before and passes after."
+  AC-6:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC6StandardLibraryOnly.test_module_imports_only_standard_library_modules
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC6StandardLibraryOnly.test_import_scan_sees_the_imports_of_this_module
+    red_confirmed: false
+    red_reason: "The criterion constrains the new test module itself (standard-library imports) and the suite comparison against the baseline; both held from the moment the module was written, so no executable check of it was observed failing. test_import_scan_sees_the_imports_of_this_module is the non-vacuity proof of the import scan. The no-new-failure comparison is the full-suite run recorded in baseline_failures and final_failures."

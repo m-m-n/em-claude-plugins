@@ -197,6 +197,19 @@ this Bash tool call with a timeout of 600000 milliseconds.
   completed (the reviewed content — including any finding Codex wrote about
   HTTP 429 / rate-limiting code — flows through this same parse and cannot
   by itself trigger a skip).
+- Only when the parse fails: check for a cyber_policy refusal. Look only at
+  lines that begin with `ERROR: ` (Codex's own error lines; a line with
+  leading whitespace before it does not begin with it); every other line is
+  ignored, because Codex also echoes command output and the reviewed
+  content, so text from the reviewed code must not decide this. Such a line
+  is the signal when it contains `flagged for possible cybersecurity risk`,
+  case-insensitively. Matched → return
+  `{"findings": [], "summary": "skipped: codex refused by cyber_policy", "skipped": true, "skip_reason": "cyber_policy_refused", "source": "codex"}`.
+  The reviewer does not rephrase the request and retry, and does not choose
+  another model or chain entry: the orchestrator selects the next entry. A
+  reviewed file that holds such a line can still forge the signal when Codex
+  prints it and then fails; the cost is only that the chain walks to its next
+  entry.
 - Only when the parse fails: check the raw Codex output (stdout+stderr
   combined, per `run_codex_exec.sh`) for a rate-limit signal,
   case-insensitively — phrases like `usage limit`, `rate limit`, or
@@ -226,7 +239,7 @@ this Bash tool call with a timeout of 600000 milliseconds.
   chain walks to its next entry. Matched → return
   `{"findings": [], "summary": "skipped: codex model unsupported", "skipped": true, "skip_reason": "harness_unavailable", "source": "codex"}`.
   Never retry with another model or without `-m`.
-- Only when the parse fails and neither the rate-limit rule nor the
-  unsupported-model rule above matched → return
+- Only when the parse fails and none of the refusal, rate-limit and
+  unsupported-model rules above matched → return
   `{"findings": [], "summary": "skipped: codex returned non-JSON output", "skipped": true, "skip_reason": "harness_unavailable", "source": "codex"}`.
 - Output ONLY the JSON object.

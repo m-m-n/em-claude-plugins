@@ -305,9 +305,12 @@ class TestAC2PhaseR2bChainWalk(unittest.TestCase):
         # large-diff-review-coverage task0004 (FR10): the table gained a
         # fourth row, `review_data_too_large`; the three original rows stay
         # byte-identical. muse-guard-deny-recovery task0003 (FR3): the table
-        # gained a fifth and last row, `contributor_consent_missing`; the four
-        # earlier rows stay byte-identical. The test keeps its name so the
-        # records that list it keep resolving.
+        # gained a fifth row, `contributor_consent_missing`; the four
+        # earlier rows stay byte-identical. task0004 of
+        # security-review-cyber-policy-refusal (FR5): the table gained a sixth
+        # and last row, `cyber_policy_refused`; the five-row literal below
+        # stays a substring of the table and the count below becomes six. The
+        # test keeps its name so the records that list it keep resolving.
         table = (
             "| `skip_reason` | What it means | Advance to |\n"
             "|---|---|---|\n"
@@ -326,9 +329,9 @@ class TestAC2PhaseR2bChainWalk(unittest.TestCase):
             "| the next entry in the chain |"
         )
         self.assertIn(table, self.r2b)
-        # Exactly five retryable reasons -- no sixth was added, and the note
+        # Exactly six retryable reasons -- no seventh was added, and the note
         # prose outside the table adds no `| the next entry` occurrence.
-        self.assertEqual(self.r2b.count("| the next entry"), 5)
+        self.assertEqual(self.r2b.count("| the next entry"), 6)
 
     def test_two_fallback_cap_unchanged(self):
         self.assertIn(

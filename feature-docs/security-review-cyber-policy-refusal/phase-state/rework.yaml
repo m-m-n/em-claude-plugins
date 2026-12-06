@@ -1,0 +1,50 @@
+schema_version: 1
+feature: security-review-cyber-policy-refusal
+phase: rework
+status: completed
+generation: 1
+base_revision: 2b201ad513be290831884e6372ed08b749cc11a3
+last_input_digest: sha256:a89442de352ae7be4cdff97aa8e894aaaef36612f5ab997ff6866f350d43385c
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: completed
+  input_digest: sha256:a89442de352ae7be4cdff97aa8e894aaaef36612f5ab997ff6866f350d43385c
+  output_digest: sha256:8a05d05b9052fd288e913626617422452f554d8843af2f62a5935ee2ea9dc63c
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/security-review-cyber-policy-refusal/IMPLEMENTATION.md: sha256:080387dd07b078d2f5f278fe62f3691a4054be6f720ede0f761e93e528265f1e
+    feature-docs/security-review-cyber-policy-refusal/SPEC.md: sha256:9f0669fd45d4984f002dd31aa74e41198ec3cd0d2deb4a2556ef2ebcc3bbcdb4
+    feature-docs/security-review-cyber-policy-refusal/VERIFICATION.md: sha256:876eb79b7e0b20000f0cdfdddb9c7c6c785d6fb1998799fce5179d14a20f8b33
+    feature-docs/security-review-cyber-policy-refusal/tasks/task0001.md: sha256:9875a0690a1ddeea0069af73163bdd4fbd0eb18b6ff754342772d18ff28c9f57
+    feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md: sha256:d65c9982097edeb1a32e889bd3561f1bdaad6268249f6c942bd4103951a75362
+    feature-docs/security-review-cyber-policy-refusal/tasks/task0003.md: sha256:8ec9386c41b4adfcb1e29a872efd77299dbd8d86e4ab4b787e3b9879cfb6d286
+    feature-docs/security-review-cyber-policy-refusal/tasks/task0004.md: sha256:658a48052ca82ded142a7644cc9b2994b83f8b6d3834e2de55b27cb6325e73f5
+    feature-docs/security-review-cyber-policy-refusal/tasks/task0005.md: sha256:568813a159cb2b02bab97a3e0e7755ba5c056943acfef9f9b2046f42e62b105c
+    feature-docs/security-review-cyber-policy-refusal/workflow.yaml: sha256:73db5dd54f065ad60dd98a9ed49fe250bbbe54be8466cb4ef74d338e33396a7c
+  self_write_set:
+  - feature-docs/security-review-cyber-policy-refusal/VERIFICATION.md
+  - feature-docs/security-review-cyber-policy-refusal/tasks/task0006.md
+artifacts:
+- path: feature-docs/security-review-cyber-policy-refusal/tasks/task0006.md
+  sha256: sha256:8c82cb20725a289f0f97e3cf1f8fef04cdcb6389652ef001ae2a6fa4a8d1cc12
+  produced_by: rework-run-0001
+- path: feature-docs/security-review-cyber-policy-refusal/VERIFICATION.md
+  sha256: sha256:75d1e50d2bf633592404f07c2281bc7a7f2d9fdb4df2c7b84b1191441f3187d3
+  produced_by: rework-run-0001
+patches:
+- patch_id: security-review-cyber-policy-refusal-rework-p0001
+  status: applied
+  base_input_digest: sha256:a89442de352ae7be4cdff97aa8e894aaaef36612f5ab997ff6866f350d43385c
+  base_workflow_blob: d2fc7e40c3806fe8234ae77bbbfe7eeb02331918
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

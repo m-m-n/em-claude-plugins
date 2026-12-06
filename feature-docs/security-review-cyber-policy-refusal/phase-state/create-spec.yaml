@@ -1,0 +1,43 @@
+schema_version: 1
+feature: security-review-cyber-policy-refusal
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 9e1badcbc0d6a64c98c16a59ce361366b78345c0
+last_input_digest: sha256:c698937080a24be83e03945beccef601698a93ac6db97c0a9ade24a4dbddc6d4
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-06T11:28:37+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from task description: security-review-cyber-policy-refusal'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:22be1cdd0b80a8fe8c04c472d6de1e7c93dd11ed891d0b48a86d3f56bf8ade85
+  output_digest: sha256:7d555a1ba4ae92615588be90c90ab30667194edab5cc4886d2e1d5d574c8b068
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:c698937080a24be83e03945beccef601698a93ac6db97c0a9ade24a4dbddc6d4
+  output_digest: null
+  self_write_set:
+  - feature-docs/security-review-cyber-policy-refusal/REQUIREMENTS.md
+  - feature-docs/security-review-cyber-policy-refusal/SPEC.md
+artifacts:
+- path: feature-docs/security-review-cyber-policy-refusal/REQUIREMENTS.md
+  sha256: sha256:39864ca63950344cd10df44ecae7af7543a3497b163c94efb0a61b30a967b0c1
+  produced_by: create-spec-run-0002
+- path: feature-docs/security-review-cyber-policy-refusal/SPEC.md
+  sha256: sha256:9f0669fd45d4984f002dd31aa74e41198ec3cd0d2deb4a2556ef2ebcc3bbcdb4
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
