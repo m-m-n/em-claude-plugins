@@ -220,8 +220,8 @@ def assert_exit_124_precedes_parse(text, label):
 
 def assert_non_json_rule(text, label):
     """AC-2: the non-JSON rule returns exactly the non-JSON skip object, only
-    after a failed parse that matched neither the rate-limit nor the
-    unsupported-model rule; the old object appears nowhere."""
+    after a failed parse that matched none of the refusal, rate-limit and
+    unsupported-model rules; the old object appears nowhere."""
     normalized = _normalize(text)
     if OLD_NON_JSON_OBJECT in normalized:
         raise AssertionError(f"{label}: the old non-JSON object is still present")
@@ -243,7 +243,12 @@ def assert_non_json_rule(text, label):
     bullet = next(
         b for b in _top_level_bullets(_step6_section(text)) if NON_JSON_OBJECT in b
     )
-    for phrase in ("parse fails", "neither"):
+    # Refreshed by feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md
+    # (FR3): the non-JSON bullet now applies only when the parse fails and
+    # none of the refusal, rate-limit and unsupported-model rules matched, so
+    # the condition word is "none of" in place of "neither". The other checks
+    # of this matcher are unchanged.
+    for phrase in ("parse fails", "none of"):
         if phrase not in bullet:
             raise AssertionError(
                 f"{label}: the non-JSON rule does not state {phrase!r}"

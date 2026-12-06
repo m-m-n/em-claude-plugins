@@ -1,0 +1,123 @@
+task_id: task0002
+baseline_failures:
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+final_failures:
+  - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestRefusalRuleContent.test_ac1_refusal_rule_detects_error_lines_and_returns_l1
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_skip_reason_in_l1_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_summary_in_l1_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_skipped_value_in_l1_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_reading_the_whole_output_instead_of_error_lines_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_second_refusal_bullet_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Before Step 6 carried the rule, test_ac1_refusal_rule_detects_error_lines_and_returns_l1
+      failed for each plugin with "AC-1 <plugin>: expected exactly one Step 6
+      bullet naming `cyber_policy_refused`, found 0". The forged-text tests
+      failed at their first step, the acceptance of the real text, with the
+      same message.
+  AC-2:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestRefusalRuleContent.test_ac2_refusal_rule_states_role_split_and_no_exit_code_condition
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_removed_no_rephrase_and_no_model_statement_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_exit_code_condition_in_the_refusal_rule_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Before Step 6 carried the rule, test_ac2_refusal_rule_states_role_split_and_no_exit_code_condition
+      failed for each plugin with "AC-2 <plugin>: expected exactly one Step 6
+      bullet naming `cyber_policy_refused`, found 0". The two forged-text
+      tests failed at the acceptance of the real text with the same message.
+  AC-3:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestStep6Order.test_ac3_rules_run_in_the_required_order
+      - tests.test_codex_reviewer_cyber_policy_rule.TestStep6Order.test_ac3_unreworded_rules_keep_their_base_commit_text
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_refusal_rule_after_the_rate_limit_rule_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_non_json_rule_that_ignores_the_refusal_rule_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestStep6NonJsonRule.test_ac2_non_json_returns_skip_object_and_old_object_is_gone
+      - tests.test_codex_reviewer_skip_handling.TestStep6RateLimitAndModelRules.test_ac3_rules_keep_objects_and_follow_exit_124_and_parse
+    red_confirmed: true
+    red_reason: >-
+      Before Step 6 carried the rule, test_ac3_rules_run_in_the_required_order
+      failed for each plugin with "AC-3 <plugin> refusal rule: expected
+      exactly one occurrence in Step 6, found 0", and the two forged-text
+      tests failed at the acceptance of the real text. The check on the
+      reworded non-JSON condition sits after that order check, so its own
+      failure was not observed before the edit; the base-commit copy of
+      test_ac2_non_json_returns_skip_object_and_old_object_is_gone, run
+      in-process against the edited documents, failed with "the non-JSON rule
+      does not state 'neither'", and the refreshed matcher now asserts "none
+      of". test_ac3_unreworded_rules_keep_their_base_commit_text asserts
+      non-change and was green before the edit.
+  AC-4:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestPluginParityAndPinnedText.test_ac4_step6_is_identical_in_both_plugins
+      - tests.test_codex_reviewer_cyber_policy_rule.TestPluginParityAndPinnedText.test_ac4_text_before_step6_is_byte_identical_to_base_commit
+      - tests.test_codex_reviewer_skip_handling.TestStep6RateLimitAndModelRules.test_step6_text_is_identical_in_both_agents
+    red_confirmed: false
+    red_reason: >-
+      The criterion states a preserved property: the two Step 6 sections were
+      already identical at the base commit and the text before the Step 6
+      heading is not touched by this task, so the new checks were green
+      before the edit. A dedicated new module is out of scope, but the
+      existing tests.test_codex_reviewer_skip_handling
+      test_step6_text_is_identical_in_both_agents detects a divergence between
+      the two Step 6 sections; no red state occurred for this change.
+  AC-5:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts1_failed_parse_with_refusal_line_is_cyber_policy_refused
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts2_phrase_on_a_line_without_the_prefix_is_not_a_refusal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts2_leading_whitespace_before_the_prefix_is_not_a_refusal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts3_phrase_in_mixed_case_is_a_refusal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts4_successful_parse_containing_the_phrase_is_normal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts5_exit_code_124_with_refusal_line_is_the_timeout_skip
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts6_refusal_line_with_rate_limit_text_is_cyber_policy_refused
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_runs_without_a_refusal_keep_their_other_classification
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_evaluator_reads_prefix_phrase_and_case_rule_from_the_bullet
+    red_confirmed: true
+    red_reason: >-
+      Before Step 6 carried the rule, every one of these tests failed because
+      the evaluator reads its rule order and refusal parameters from the real
+      Step 6, for example "AC-5 em-workflow refusal rule: expected exactly
+      one occurrence in Step 6, found 0" and "AC-5 em-workflow: expected
+      exactly one Step 6 bullet naming `cyber_policy_refused`, found 0".
+  AC-6:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_refusal_rule_after_the_rate_limit_rule_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_skip_reason_in_l1_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_summary_in_l1_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_skipped_value_in_l1_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_reading_the_whole_output_instead_of_error_lines_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_removed_no_rephrase_and_no_model_statement_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_one_word_difference_between_the_plugins_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_refusal_rule_after_the_rate_limit_rule_flips_ts6
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_whole_output_reading_flips_ts2
+    red_confirmed: true
+    red_reason: >-
+      Before Step 6 carried the rule, the matcher proofs and the evaluator
+      proofs failed at their first step, the acceptance of the real text
+      ("expected exactly one Step 6 bullet naming `cyber_policy_refused`,
+      found 0"). The proof test_one_word_difference_between_the_plugins_is_rejected
+      checks the parity matcher, whose property pre-existed, and was green
+      before the edit.
+  AC-7:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestCodexReviewerAgentPrimaryRoleStatement.test_steps_including_scratchpad_discipline_section_verbatim
+      - tests.test_reproduction_reviewer_instructions.TestCodexReviewerBriefs.test_ac5_unchanged_ranges_are_byte_identical
+      - tests.test_codex_reviewer_skip_handling.TestStep6NonJsonRule.test_ac2_non_json_returns_skip_object_and_old_object_is_gone
+      - tests.test_codex_reviewer_cyber_policy_rule.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+    red_confirmed: true
+    red_reason: >-
+      After the Step 6 edit and before the pins were refreshed, the base-commit
+      copies of the three existing modules, run in-process against the edited
+      documents, failed. test_steps_including_scratchpad_discipline_section_verbatim
+      reported "section byte content changed (expected sha256 89cb508c...,
+      got 3ab43bba...)"; test_ac5_unchanged_ranges_are_byte_identical reported
+      "[tail]: byte content changed" for both plugins; the non-JSON matcher
+      reported "does not state 'neither'". The stdlib-only check inspects the
+      module that contains it, which imported only the standard library from
+      its first run, so that one check was never observed failing. The
+      no-new-failure outcome of python3 -m unittest discover -s tests is
+      compared against baseline_failures above.
