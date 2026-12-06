@@ -85,14 +85,14 @@ workflow:
   status: completed
   completed_at_commit: f0d97dc02001750043dd4f7c17bf09f1f47cb0a4
 - id: implement
-  status: completed
+  status: pending
   base_commit: eb0ccdebfb78f3f72f6f73432b5b24b61e470ad2
   completed_at_commit: 7fff8be30b5f74cacabaa80c5df7f7a58b3044c1
 - id: review
   status: completed
   completed_at_commit: 570fd6a38ffaae11f3d4aa8278e58cf918bf2b3a
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 1
   passed_ids:
@@ -236,6 +236,25 @@ tasks:
     status: merged
     branch: em-workflow/security-review-cyber-policy-refusal/task0005
     notes: null
+  task0006:
+    title: Refresh the stale step-bullet pin of the batch result contract test
+    plan: tasks/task0006.md
+    files:
+    - tests/test_nonterminal_result_contract.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: low
+    requirements:
+    - FR7
+    status: pending
+    branch: null
+    notes: null
+    provenance:
+      source: verify
+      source_ids:
+      - SC-6
+      review_round: null
 review:
   status: completed
   rounds_completed: 1
@@ -329,11 +348,13 @@ requirements:
     - task0003
     - task0004
     - task0005
+    - task0006
     tests:
     - TS-7
     - TS-8
     - TS-9
     - TS-10
+    - TS-13
   NFR1:
     title: 'Security: 拒否の判定は ERROR: で始まる行だけで行う'
     status: ok
