@@ -505,8 +505,11 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # `perspective_runs` example and comment gained the `effort` record field.
 # Refreshed by retrospect-direct-apply: the `lessons` input field was removed
 # from Phase R2 and Phase R3a when feature-docs/LESSONS.md was retired.
+# Refreshed by task0004 of security-review-cyber-policy-refusal (FR5): Phase
+# R2b's retryable-reasons table gained the sixth and last row,
+# `cyber_policy_refused`.
 REVIEW_PHASE_SHA256 = (
-    "262380fbf4c0df47b4eb18e5c4ebd9839dce49117923691b1ae84b9329b87846"
+    "bb93d96280f576f5120898a2d99c717ea60e7f098e69a6f2416cd9ee446982c3"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

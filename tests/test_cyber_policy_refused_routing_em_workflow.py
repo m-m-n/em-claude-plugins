@@ -1,0 +1,423 @@
+"""Tests for task0004 (security-review-cyber-policy-refusal): em-workflow's
+Phase R2b routes a `cyber_policy_refused` skip to the next chain entry, and
+the em-workflow README lists the value in the group that advances to the next
+entry.
+
+Covers the task0004 Acceptance Criteria
+(feature-docs/security-review-cyber-policy-refusal/tasks/task0004.md):
+
+- AC-1 (FR5): the Phase R2b retryable-reasons table of
+  em-workflow/references/review-phase.md has six data rows. The first five
+  are the pre-existing rows, byte-identical; the sixth and last is literal L2
+  (`cyber_policy_refused`, advancing to `the next entry in the chain`). The
+  header and the separator are the pre-existing lines. Table lines are
+  compared exactly, one by one.
+- AC-2 (FR5): review-phase.md with the L2 line removed equals its base-commit
+  content byte for byte (a sha256 pin computed from the file at the base
+  commit of this task).
+- AC-3 (FR6): the README hop paragraph holds the group
+  "`rate_limited` / `contributor_consent_missing` / `cyber_policy_refused`
+  は次のエントリへ、", `cyber_policy_refused` is absent from the part of the
+  paragraph from "`budget_exhausted`" on, and the README with the inserted
+  " / `cyber_policy_refused`" removed equals its base-commit content byte for
+  byte (a sha256 pin computed from the file at the base commit).
+- AC-5 (TS-8): each matcher passes on the real files and rejects each forged
+  text built below (the table without L2, L2 advancing to the next entry of a
+  different harness, L2 moved above an existing row, an existing row altered,
+  the README paragraph without the new value, the README paragraph with the
+  new value moved into the different-harness group).
+- AC-6 (TS-10): this module imports the standard library only.
+
+The Phase R2b section is sliced from its heading to the next phase heading;
+the table is the first run of lines starting with a pipe after the header
+line. The base-commit digests are recorded below; they are the sha256 of the
+two files at the base commit of task0004.
+"""
+
+import ast
+import hashlib
+import sys
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PLUGIN_ROOT = REPO_ROOT / "em-workflow"
+REVIEW_PHASE_PATH = PLUGIN_ROOT / "references" / "review-phase.md"
+README_PATH = PLUGIN_ROOT / "README.md"
+
+R2B_HEADING = "## Phase R2b: Cross-model fallback (chain walk)"
+PHASE_HEADING_PREFIX = "## Phase "
+
+# The routing table, line by line, exactly as the document carries it at the
+# base commit, followed by literal L2 (IMPLEMENTATION.md, Shared literals).
+TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
+TABLE_SEPARATOR = "|---|---|---|"
+EXISTING_ROWS = (
+    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
+    "| the next entry in the chain |",
+    "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
+    "monthly virtual-key cap) | the next entry of a **different** harness |",
+    "| `harness_unavailable` | the harness could not be reached at all (proxy "
+    "down, profile broken, wrapper missing) | the next entry of a "
+    "**different** harness |",
+    "| `review_data_too_large` | the assembled prompt exceeds the model's "
+    "context | the next entry of a **different** harness |",
+    "| `contributor_consent_missing` | muse_guard denied the contributor "
+    "tier because the repository has no recorded consent | the next entry "
+    "in the chain |",
+)
+L2 = (
+    "| `cyber_policy_refused` | Codex refused the review under OpenAI's "
+    "cyber_policy | the next entry in the chain |"
+)
+EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
+
+# sha256 of the two files at the base commit of task0004.
+REVIEW_PHASE_BASE_SHA256 = (
+    "262380fbf4c0df47b4eb18e5c4ebd9839dce49117923691b1ae84b9329b87846"
+)
+README_BASE_SHA256 = (
+    "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
+)
+
+README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"
+README_VALUE = "`cyber_policy_refused`"
+README_INSERTION = " / `cyber_policy_refused`"
+README_NEXT_ENTRY_GROUP = (
+    "`rate_limited` / `contributor_consent_missing` / "
+    "`cyber_policy_refused` は次のエントリへ、"
+)
+README_OTHER_GROUP_START = "`budget_exhausted`"
+
+
+def _read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def _sha256(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _r2b_section(text):
+    """The Phase R2b section: its heading to the next phase heading (or the
+    end of the text)."""
+    start = text.find(R2B_HEADING)
+    if start == -1:
+        return ""
+    body_start = start + len(R2B_HEADING)
+    following = text.find("\n" + PHASE_HEADING_PREFIX, body_start)
+    return text[start:] if following == -1 else text[start : following + 1]
+
+
+def _table_lines(section):
+    """The first run of lines starting with a pipe after the header line,
+    the header line included."""
+    lines = section.splitlines()
+    start = next(
+        (i for i, line in enumerate(lines) if line.startswith(TABLE_HEADER)),
+        None,
+    )
+    if start is None:
+        return []
+    table = []
+    for line in lines[start:]:
+        if not line.startswith("|"):
+            break
+        table.append(line)
+    return table
+
+
+def _paragraph(text, anchor):
+    """The line of `text` that contains `anchor` (the README keeps a
+    paragraph on one line); an empty string when none does."""
+    for line in text.splitlines():
+        if anchor in line:
+            return line
+    return ""
+
+
+def table_matches(text):
+    """AC-1: the table lines are exactly the header, the separator, the five
+    existing rows and L2 as the last row."""
+    return tuple(_table_lines(_r2b_section(text))) == EXPECTED_TABLE_LINES
+
+
+def review_phase_without_l2_is_base(text):
+    """AC-2: L2 occurs on exactly one line, and removing that line gives the
+    base-commit file byte for byte."""
+    if text.count(L2 + "\n") != 1 or text.count(L2) != 1:
+        return False
+    return _sha256(text.replace(L2 + "\n", "", 1)) == REVIEW_PHASE_BASE_SHA256
+
+
+def readme_group_matches(readme):
+    """AC-3: the hop paragraph holds the next-entry group with the new value
+    last, and the new value is absent from the part from `budget_exhausted`
+    on."""
+    paragraph = _paragraph(readme, README_HOP_ANCHOR)
+    if not paragraph or README_NEXT_ENTRY_GROUP not in paragraph:
+        return False
+    if README_OTHER_GROUP_START not in paragraph:
+        return False
+    other_group = paragraph[paragraph.index(README_OTHER_GROUP_START) :]
+    return README_VALUE not in other_group
+
+
+def readme_without_insertion_is_base(readme):
+    """AC-3: the insertion occurs once, and removing it gives the base-commit
+    file byte for byte."""
+    if readme.count(README_INSERTION) != 1:
+        return False
+    return _sha256(readme.replace(README_INSERTION, "", 1)) == README_BASE_SHA256
+
+
+def _forge(text, old, new):
+    """Replace `old` with `new` once; the replacement must hit, so a forged
+    text is never accidentally identical to the real one."""
+    assert old in text, f"{old!r} not in the text"
+    forged = text.replace(old, new, 1)
+    assert forged != text, "mutation did not apply"
+    return forged
+
+
+class _Real:
+    review_phase = None
+    readme = None
+
+    @classmethod
+    def load(cls):
+        if cls.review_phase is None:
+            cls.review_phase = _read(REVIEW_PHASE_PATH)
+            cls.readme = _read(README_PATH)
+
+
+class TestAC1RoutingTable(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _Real.load()
+        cls.text = _Real.review_phase
+
+    def test_table_has_six_data_rows_ending_with_l2(self):
+        # AC-1
+        lines = _table_lines(_r2b_section(self.text))
+        self.assertEqual(len(lines), 2 + 6)
+        self.assertEqual(lines[-1], L2)
+
+    def test_header_separator_and_five_existing_rows_are_unchanged(self):
+        # AC-1
+        lines = _table_lines(_r2b_section(self.text))
+        self.assertEqual(
+            tuple(lines[:-1]), (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS)
+        )
+
+    def test_table_matcher_passes_on_the_real_text(self):
+        # AC-1
+        self.assertTrue(table_matches(self.text))
+
+    def test_l2_occurs_once_in_the_document_and_no_note_names_the_value(self):
+        # AC-1, AC-2: no note paragraph is added; L2 is the only mention.
+        self.assertEqual(self.text.count(L2), 1)
+        self.assertEqual(self.text.count("cyber_policy_refused"), 1)
+
+
+class TestAC2ReviewPhaseWithoutL2IsBase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _Real.load()
+        cls.text = _Real.review_phase
+
+    def test_removing_the_l2_line_restores_the_base_commit_content(self):
+        # AC-2
+        self.assertTrue(review_phase_without_l2_is_base(self.text))
+
+    def test_the_pin_is_a_digest_of_a_non_trivial_base_text(self):
+        # AC-2: non-vacuity -- the reconstructed text is the whole document.
+        restored = self.text.replace(L2 + "\n", "", 1)
+        self.assertGreater(len(restored), 500)
+        self.assertEqual(len(restored), len(self.text) - len(L2) - 1)
+
+
+class TestAC3ReadmeNextEntryGroup(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _Real.load()
+        cls.readme = _Real.readme
+
+    def test_hop_paragraph_holds_the_next_entry_group(self):
+        # AC-3
+        self.assertTrue(readme_group_matches(self.readme))
+
+    def test_the_new_value_is_not_in_the_different_harness_group(self):
+        # AC-3
+        paragraph = _paragraph(self.readme, README_HOP_ANCHOR)
+        other_group = paragraph[paragraph.index(README_OTHER_GROUP_START) :]
+        self.assertNotIn("cyber_policy_refused", other_group)
+
+    def test_removing_the_insertion_restores_the_base_commit_content(self):
+        # AC-3
+        self.assertTrue(readme_without_insertion_is_base(self.readme))
+
+    def test_the_value_occurs_only_in_the_hop_paragraph(self):
+        # AC-3
+        self.assertEqual(self.readme.count("cyber_policy_refused"), 1)
+        self.assertIn(
+            "cyber_policy_refused", _paragraph(self.readme, README_HOP_ANCHOR)
+        )
+
+
+class TestAC5MatchersRejectForgedTexts(unittest.TestCase):
+    """Every negative proof first accepts the real text, then rejects the
+    forgery."""
+
+    @classmethod
+    def setUpClass(cls):
+        _Real.load()
+        cls.text = _Real.review_phase
+        cls.readme = _Real.readme
+
+    # -- the table (AC-1, AC-2) -------------------------------------------
+
+    def test_forged_table_without_l2_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        self.assertTrue(review_phase_without_l2_is_base(self.text))
+        forged = _forge(self.text, L2 + "\n", "")
+        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 5)
+        self.assertFalse(table_matches(forged))
+        # The base text itself carries no L2 line, so the removal pin rejects
+        # it: it needs the line to be present exactly once.
+        self.assertFalse(review_phase_without_l2_is_base(forged))
+
+    def test_forged_l2_advancing_to_a_different_harness_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        forged = _forge(
+            self.text,
+            L2,
+            L2.replace(
+                "the next entry in the chain",
+                "the next entry of a **different** harness",
+            ),
+        )
+        self.assertFalse(table_matches(forged))
+        self.assertFalse(review_phase_without_l2_is_base(forged))
+
+    def test_forged_l2_moved_above_the_row_before_it_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        consent_row = EXISTING_ROWS[-1]
+        forged = _forge(
+            self.text,
+            consent_row + "\n" + L2,
+            L2 + "\n" + consent_row,
+        )
+        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 6)
+        self.assertFalse(table_matches(forged))
+
+    def test_forged_l2_moved_to_the_first_data_row_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        removed = _forge(self.text, L2 + "\n", "")
+        forged = _forge(removed, EXISTING_ROWS[0], L2 + "\n" + EXISTING_ROWS[0])
+        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 6)
+        self.assertFalse(table_matches(forged))
+
+    def test_forged_changed_existing_row_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        for row in EXISTING_ROWS:
+            with self.subTest(row=row):
+                forged = _forge(
+                    self.text,
+                    row,
+                    row.replace("| the next entry", "| the next entries", 1),
+                )
+                self.assertFalse(table_matches(forged))
+
+    def test_forged_changed_header_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        forged = _forge(
+            self.text, TABLE_HEADER, "| `skip_reason` | Meaning | Advance to |"
+        )
+        self.assertFalse(table_matches(forged))
+
+    def test_forged_l2_with_a_changed_meaning_is_rejected(self):
+        self.assertTrue(table_matches(self.text))
+        forged = _forge(
+            self.text,
+            "Codex refused the review under OpenAI's cyber_policy",
+            "Codex refused the review",
+        )
+        self.assertFalse(table_matches(forged))
+        self.assertFalse(review_phase_without_l2_is_base(forged))
+
+    def test_forged_extra_edit_outside_the_table_is_rejected_by_the_pin(self):
+        self.assertTrue(review_phase_without_l2_is_base(self.text))
+        forged = self.text + "\nA note paragraph for the new value.\n"
+        self.assertTrue(table_matches(forged))
+        self.assertFalse(review_phase_without_l2_is_base(forged))
+
+    # -- the README (AC-3) ------------------------------------------------
+
+    def test_forged_readme_without_the_new_value_is_rejected(self):
+        self.assertTrue(readme_group_matches(self.readme))
+        self.assertTrue(readme_without_insertion_is_base(self.readme))
+        forged = _forge(self.readme, README_INSERTION, "")
+        self.assertFalse(readme_group_matches(forged))
+        self.assertFalse(readme_without_insertion_is_base(forged))
+
+    def test_forged_readme_with_the_value_in_the_other_group_is_rejected(self):
+        self.assertTrue(readme_group_matches(self.readme))
+        forged = _forge(
+            self.readme,
+            " / `cyber_policy_refused` は次のエントリへ、"
+            "`budget_exhausted` / `harness_unavailable` / "
+            "`review_data_too_large` は",
+            " は次のエントリへ、`budget_exhausted` / `harness_unavailable` / "
+            "`review_data_too_large` / `cyber_policy_refused` は",
+        )
+        self.assertFalse(readme_group_matches(forged))
+
+    def test_forged_readme_with_the_value_in_both_groups_is_rejected(self):
+        self.assertTrue(readme_group_matches(self.readme))
+        forged = _forge(
+            self.readme,
+            "`review_data_too_large` は**別ハーネス**",
+            "`review_data_too_large` / `cyber_policy_refused` は**別ハーネス**",
+        )
+        self.assertFalse(readme_group_matches(forged))
+
+    def test_forged_readme_with_the_value_ahead_of_the_consent_value(self):
+        # The new value is the last member of the group, not the first.
+        self.assertTrue(readme_group_matches(self.readme))
+        forged = _forge(
+            self.readme,
+            "`rate_limited` / `contributor_consent_missing` / "
+            "`cyber_policy_refused` は次のエントリへ、",
+            "`rate_limited` / `cyber_policy_refused` / "
+            "`contributor_consent_missing` は次のエントリへ、",
+        )
+        self.assertFalse(readme_group_matches(forged))
+
+    def test_forged_readme_with_an_extra_edit_is_rejected_by_the_pin(self):
+        self.assertTrue(readme_without_insertion_is_base(self.readme))
+        forged = _forge(
+            self.readme,
+            "ホップ数はシャードごとに数える",
+            "ホップ数はシャードごとに数えない",
+        )
+        self.assertTrue(readme_group_matches(forged))
+        self.assertFalse(readme_without_insertion_is_base(forged))
+
+
+class TestAC6OwnModuleStdlibOnly(unittest.TestCase):
+    def test_only_standard_library_imports(self):
+        # AC-6
+        tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+        modules = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules.update(a.name.split(".")[0] for a in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                modules.add((node.module or "").split(".")[0])
+        non_stdlib = sorted(m for m in modules if m not in sys.stdlib_module_names)
+        self.assertEqual(non_stdlib, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
