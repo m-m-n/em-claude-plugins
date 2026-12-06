@@ -235,6 +235,14 @@ Every skip object sets `skip_reason` to a short machine-stable
   parseable JSON; litellm: proxy down, `-p litellm`
   profile broken, `model` absent or unknown):
   `{"findings": [], "summary": "skipped: codex-cli unavailable", "skipped": true, "skip_reason": "harness_unavailable", "source": "codex"}`
+- **codex reviewer** when Codex refused the request under OpenAI's
+  cyber_policy, so its output did not parse and a line that begins with
+  `ERROR: ` contains `flagged for possible cybersecurity risk`, matched
+  case-insensitively:
+  `{"findings": [], "summary": "skipped: codex refused by cyber_policy", "skipped": true, "skip_reason": "cyber_policy_refused", "source": "codex"}`
+  The reviewer returns this object and ends. It does not rephrase and retry
+  the request and does not choose another model or chain entry; the
+  orchestrator selects the next entry.
 - **Any cross-model reviewer** when the upstream reports a rate limit
   (Codex's own limit, or a Vertex 429 surfaced through LiteLLM):
   `{"findings": [], "summary": "skipped: codex rate limited", "skipped": true, "skip_reason": "rate_limited", "source": "codex"}`
@@ -250,7 +258,7 @@ Every skip object sets `skip_reason` to a short machine-stable
   virtual-key cap — surfaces as 400/401 `ExceededBudget`):
   `{"findings": [], "summary": "skipped: litellm budget exhausted", "skipped": true, "skip_reason": "budget_exhausted", "source": "litellm"}`
 
-  These four `skip_reason` values are the **retryable** set: the review
+  These five `skip_reason` values are the **retryable** set: the review
   phase's Phase R2b walks the perspective's fallback chain on exactly these
   strings, and on nothing else. Emit them verbatim.
 - **Any reviewer** with unresolved protocol/schema/skill (Step 0):
@@ -263,7 +271,7 @@ Every skip object sets `skip_reason` to a short machine-stable
   `skip_reason: "review_data_too_large"` — sending a truncated diff would
   read as a clean review.
 
-  These last two are NOT retryable, like every value outside the four above:
+  These last two are NOT retryable, like every value outside the five above:
   the next entry in the chain would hit the same local failure or be handed
   the same oversized data.
 
