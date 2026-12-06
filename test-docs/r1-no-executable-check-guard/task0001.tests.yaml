@@ -1,0 +1,98 @@
+task_id: task0001
+baseline_failures: []          # python3 -m unittest discover -s tests, run before any file was
+                                # touched: "Ran 18568 tests in 644.024s / OK (skipped=1)" -- no
+                                # failures inherited.
+final_failures: []             # same command, run again after the module edit and this record were
+                                # written: "Ran 18574 tests in 643.026s / OK (skipped=1)" (+6 tests
+                                # relative to the baseline run: the 5 new methods in the R1 module
+                                # plus one more test the suite derives from the added record). This
+                                # task changed a test module the suite reads, so the re-run could not
+                                # be skipped.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_required_phrases_present
+    red_confirmed: false
+    red_reason: >
+      Both sentence-specific phrases ("has no executable check", "state why no executable red
+      exists in `red_reason`") already exist in em-workflow/agents/implementer.md Step 4c, so
+      extending the shared phrase list makes this method pass immediately; it was green with the
+      seven-phrase list and stayed green with nine, and no red state occurred for this change.
+      Its protective value is what the AC-2 / AC-4 deletion tests demonstrate.
+  AC-2:
+    tests:
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_removing_the_no_executable_check_sentence_is_caught
+    red_confirmed: true
+    red_reason: >
+      With the shared list still holding only the seven pre-change phrases, `python3 -m unittest
+      tests.test_implementer_tests_yaml_record_contract` failed this test at
+      `self.assertTrue(_absent_r1_phrases(mutated))` with "AssertionError: [] is not true" (no
+      phrase is reported absent after the sentence is removed). After adding "has no executable
+      check" and "state why no executable red exists in `red_reason`" to the list, it passed.
+  AC-3:
+    tests:
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_removing_the_no_executable_check_sentence_is_caught
+    red_confirmed: true
+    red_reason: >
+      Same observation as AC-2: red against the seven-phrase list ("AssertionError: [] is not
+      true" from `_absent_r1_phrases(mutated)`), green once the two sentence-specific phrases were
+      added to R1_REQUIRED_PHRASES. The seven-phrase variant was never committed.
+  AC-4:
+    tests:
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_unconfirmed_reds_report_phrase_alone_does_not_satisfy_r1
+    red_confirmed: true
+    red_reason: >
+      Same run as AC-2: with the seven-phrase list this test failed with "AssertionError: [] is
+      not true" at `self.assertTrue(_absent_r1_phrases(mutated))` (the "list the criterion in the
+      Step 7 report's `unconfirmed_reds`" phrase was present, but no phrase was reported absent).
+      It passed after the two sentence-specific phrases were added.
+  AC-5:
+    tests:
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_removing_the_whole_no_executable_check_paragraph_is_caught
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_span_removal_fails_loudly_on_an_absent_opening_anchor
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_span_removal_fails_loudly_on_an_absent_closing_anchor
+    red_confirmed: true
+    red_reason: >
+      Red observed for the loud-failure half: with `_remove_span` temporarily returning the text
+      unchanged on a missing opening anchor, test_span_removal_fails_loudly_on_an_absent_opening_anchor
+      failed with "AssertionError: AssertionError not raised"; restoring the raise made it pass.
+      The paragraph-removal test (test_removing_the_whole_no_executable_check_paragraph_is_caught)
+      was already green under the seven-phrase list, because removing the whole paragraph also
+      removes three of the seven phrases (SPEC TS-3); no red was observed for that assertion, and
+      the closing-anchor loud-failure test was written together with the raising helper and not
+      separately observed red.
+  AC-6:
+    tests:
+      - tests.test_implementer_tests_yaml_record_contract.TestSectionsFound.test_step_4c_section_found_and_nonempty
+      - tests.test_implementer_tests_yaml_record_contract.TestSectionsFound.test_step_6_section_found_and_nonempty
+      - tests.test_implementer_tests_yaml_record_contract.TestSectionsFound.test_extraction_fails_loudly_on_a_missing_heading
+      - tests.test_implementer_tests_yaml_record_contract.TestR1NoExecutableRedRecording.test_required_phrases_present
+      - tests.test_implementer_tests_yaml_record_contract.TestR2RedConfirmedTrueMeaning.test_required_phrases_present
+      - tests.test_implementer_tests_yaml_record_contract.TestR3UnconfirmedRedsIsTheReportDestination.test_unconfirmed_reds_named_as_destination
+      - tests.test_implementer_tests_yaml_record_contract.TestR3UnconfirmedRedsIsTheReportDestination.test_pre_change_notes_routing_phrase_is_gone
+      - tests.test_implementer_tests_yaml_record_contract.TestR3UnconfirmedRedsIsTheReportDestination.test_negative_proof_would_have_caught_the_pre_change_phrase
+      - tests.test_implementer_tests_yaml_record_contract.TestR3UnconfirmedRedsIsTheReportDestination.test_new_legitimate_notes_mentions_remain
+      - tests.test_implementer_tests_yaml_record_contract.TestR4FinalFailuresRecordingDiscipline.test_required_phrases_present
+      - tests.test_implementer_tests_yaml_record_contract.TestR4FinalFailuresRecordingDiscipline.test_tests_yaml_schema_keys_unchanged
+      - tests.test_implementer_tests_yaml_record_contract.TestR5MandatoryRerunAfterParentSideAdoption.test_required_phrases_present
+      - tests.test_implementer_tests_yaml_record_contract.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_implementer_tests_yaml_record_contract.TestFileExists.test_implementer_md_exists
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing 14 methods of
+      tests.test_implementer_tests_yaml_record_contract (all kept under their base class and method
+      names) detect removal of any of them or a non-stdlib import; no red state occurred for this
+      change, because the criterion is that behavior which held at base_commit still holds. The
+      full-suite comparison against the baseline is the other half of the check.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      No executable check can be made to fail for "implementer.md is not modified": the existing
+      document-contract modules that read em-workflow/agents/implementer.md (found by searching
+      tests/ for both "em-workflow/agents/implementer.md" and "implementer.md", e.g.
+      test_implementer_tests_yaml_record_contract, test_implementer_untrusted_data_rule,
+      test_tests_yaml_id_rules_docs) assert specific phrases, none asserts that the file is
+      byte-identical to base_commit. The outcome is verified by the branch diff
+      (`git diff <base_commit> -- em-workflow/agents/implementer.md` is empty); no red state
+      occurred.

@@ -1,0 +1,341 @@
+feature: batch-nonterminal-turn-result
+collected_at: '2026-12-03T08:51:13+09:00'
+session_ids:
+- 01a2392a-6404-77ff-ab51-6d20e1574a42
+signals:
+  review_critical_high:
+  - stable_id: 6bfee3b995eb2ba0
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 起動済みのタスクだけが残ると、再開時の照合に到達できない
+    resolution: fixed
+  - stable_id: 5e12e9c2256480c5
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 最後のタスクが再起動前にマージされると、完了を反映する通知が来ない
+    resolution: fixed
+  - stable_id: 504998ec981af04b
+    category: performance
+    file: em-workflow/references/batch-terminal-line.md
+    title: 実装の起動直後に再起動を要求し、実行中の作業をやり直す
+    resolution: declined
+  - stable_id: 6288dc60623e57d5
+    category: security
+    file: em-workflow/references/batch-terminal-line.md
+    title: パスに含まれる認証情報が非終端ターンの結果から外部へ送られる
+    resolution: unresolved
+  - stable_id: 105eac6ac547d8da
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 再開直後に照合する条件が、マージ済みタスクだけのケースで矛盾する
+    resolution: unresolved
+  - stable_id: 4459f6ae39cbd3b1
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 失敗状態を保持したタスクを、起動ガードが拒否する再試行へ渡す
+    resolution: unresolved
+  - stable_id: 8b250f5a27791d47
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 実装者が稼働中でも実装フェーズを完了できる
+    resolution: unresolved
+  - stable_id: db359f2f39368547
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 実装者が動作中でも最後のタスクを完了にできる
+    resolution: unresolved
+  - stable_id: 0766944160061b06
+    category: comprehensive
+    file: tests/test_resume_launched_reconcile.py
+    title: マージ直後の再開でも次の通知を待つ文言をテストが要求する
+    resolution: unresolved
+  - stable_id: a5e8906e1723b5fd
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 再開後の分岐順の第4分岐が、別プロセスで実行中のタスクだけが残る状態を全件 merged として I.3 へ送る
+    resolution: fixed
+  - stable_id: 2b23bad47150c63f
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 未記録の merged タスクの終了判定を、merged タスクを対象にしない手順に委ねており、新しいプロセスでは判定できない
+    resolution: fixed
+  - stable_id: eb5e0a609c8ebe5b
+    category: security
+    file: em-workflow/references/implement-phase.md
+    title: 古い索引の先頭候補を、別の実装者の停止に使える
+    resolution: fixed
+  - stable_id: e640064957628932
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 再開時の停止理由がバッチ結果の許容値に含まれない
+    resolution: fixed
+  - stable_id: 2b885b89077786e3
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 失敗タスクや起動できない pending タスクが、通知を待てない場合の停止判定を遮る
+    resolution: fixed
+  - stable_id: 01c1530c251e845e
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 同じ再開処理が実装者の再起動とフェーズの終端を同時に指示する
+    resolution: fixed
+  - stable_id: abc437b86061f2c4
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: マージ済み実装者の終了判定が、参照先の生存確認手順と一致しない
+    resolution: fixed
+  - stable_id: be2e82f598e2e754
+    category: architecture
+    file: tests/test_resume_merged_routing.py
+    title: Resume の分岐が5つに増えた後も、テストが旧4分岐を要求している
+    resolution: fixed
+  - stable_id: abc437b86061f2c4
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 親セッションの最終記録時刻だけで、実行中の実装者を終了済みと判定できる
+    resolution: fixed
+  - stable_id: 44510437c80d8dd6
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 停止前に要求する自動再試行を I.2.c が開始できない
+    resolution: fixed
+  - stable_id: 3d45fd6d7971fe25
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: '`pending` があっても起動枠がない場合に、通知の届かない待機へ入る'
+    resolution: fixed
+  - stable_id: e640064957628932
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: ゲート拒否後に残した再試行へ、次の通常起動から到達できない
+    resolution: deferred
+  - stable_id: b6dba3b33a632b8f
+    category: comprehensive
+    file: em-workflow/references/batch-terminal-line.md
+    title: 正常な起動通知を受けた利用側が、実行中の feature を直ちに再起動する
+    resolution: deferred
+  - stable_id: d71d7c50ac6e62da
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 生存状態が未確定のタスクを引き継ぐはずの次回起動が Resume に到達できない
+    resolution: fixed
+  - stable_id: 01c1530c251e845e
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 再開時に再試行の起動とフェーズの停止を同時に要求している
+    resolution: fixed
+  - stable_id: 093834d80c011eb1
+    category: comprehensive
+    file: em-workflow/references/batch-terminal-line.md
+    title: 非終端結果に従った再起動が、正常に実行中のタスクを停止扱いにする
+    resolution: deferred
+  - stable_id: 94b85473666dfce6
+    category: comprehensive
+    file: tests/test_resume_merged_routing.py
+    title: 再開後の経路判定テストが旧来の4分岐を要求している
+    resolution: fixed
+  - stable_id: 01c1530c251e845e
+    category: security
+    file: em-workflow/references/implement-phase.md
+    title: 生存を確認できないタスクが残っていても、停止前に別タスクを再起動する
+    resolution: fixed
+  - stable_id: db359f2f39368547
+    category: security
+    file: em-workflow/references/implement-phase.md
+    title: 作業開始時のコミットでも、完了報告なしにタスクをマージ済みと認定できる
+    resolution: fixed
+  - stable_id: 006619b5b3ea1f5c
+    category: security
+    file: em-workflow/references/implement-phase.md
+    title: workflow.yaml の全件 `merged` 表示だけで実装フェーズの検証を飛ばせる
+    resolution: fixed
+  - stable_id: 093834d80c011eb1
+    category: architecture
+    file: em-workflow/references/batch-terminal-line.md
+    title: 正常に動いている実装タスクが、再起動だけで停止扱いになる
+    resolution: fixed
+  - stable_id: c40fdafa80be4562
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 全件マージ済みの記録が食い違うと、指定された照合処理が起動しない
+    resolution: fixed
+  - stable_id: 105070a4c60f3d8e
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 失敗済みタスクがあっても、再開時に別のタスクを起動できる
+    resolution: deferred
+  - stable_id: 06f11ca067cc26ec
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 全タスクが merged で日誌に記録がない場合、移譲先の再開条件が成立しない
+    resolution: fixed
+  - stable_id: e584c3de1e133972
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 別セッションで動いている実装者を孤立と判定して二重起動できる
+    resolution: fixed
+  - stable_id: 105070a4c60f3d8e
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 失敗済みタスクがあっても、再開時に別のタスクを起動できる
+    resolution: deferred
+  - stable_id: 0836091cde6b0cdc
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 再照合で失敗が確定した最後の1件に適用できる分岐がない
+    resolution: fixed
+  - stable_id: c40fdafa80be4562
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 全件マージ済みでジャーナルが欠けた場合、指定された再照合が起動しない
+    resolution: fixed
+  - stable_id: 06f11ca067cc26ec
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 全タスクが merged でも、記録の不一致を処理する再開経路がない
+    resolution: fixed
+  - stable_id: 7eb3bf3a2a1ed604
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 再開後に起動した最後のタスクが返ると、受け取れない通知を待ってしまう
+    resolution: deferred
+  - stable_id: eb5e0a609c8ebe5b
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: エージェントの特定だけで実行中タスクを停止できてしまう
+    resolution: fixed
+  - stable_id: dddb0d5cc5be64a6
+    category: performance
+    file: em-workflow/references/implement-phase.md
+    title: マージ履歴が1件欠けるだけで進捗のない再起動が続く
+    resolution: fixed
+  - stable_id: 3da17bd5026508f8
+    category: security
+    file: em-workflow/references/implement-phase.md
+    title: 停止対象が曖昧でも、実行中のタスクに `failed` を記録できる
+    resolution: fixed
+  - stable_id: f3cda995a79d1b53
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 失敗済みタスクがあっても分岐3から別のタスクを起動できる
+    resolution: deferred
+  - stable_id: e5ec468a3b25bbac
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: journal の最終イベントが `launched` のとき、再開先が二つある
+    resolution: deferred
+  - stable_id: 6152f9304e916591
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 再開時だけ journal を必須にすると、検証済みのマージが失敗に変わる
+    resolution: deferred
+  - stable_id: eb5e0a609c8ebe5b
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 再起動時の停止対象に、以前の起動の識別子を選べる
+    resolution: deferred
+  - stable_id: 5d46af5ad4b6404d
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 全件マージ済みで最後のイベントが `launched` のとき、再開先が二つある
+    resolution: deferred
+  - stable_id: b01408acd0a7e2bd
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: I.0 から呼ぶ終了処理が I.1 で初期化する作業パスに依存している
+    resolution: deferred
+  - stable_id: 5b4ef8d52a3d2d4b
+    category: security
+    file: em-workflow/references/batch-terminal-line.md
+    title: ファイル名に含まれる認証情報が外部へ送られる
+    resolution: deferred
+  - stable_id: 61d6520c5da5617d
+    category: spec
+    file: em-workflow/references/implement-phase.md
+    title: 全件 merged の再開分岐が必須の reconcile を飛ばす
+    resolution: deferred
+  - stable_id: 22dc1569d558c7f1
+    category: spec
+    file: em-workflow/references/implement-phase.md
+    title: 通知を受け取れない別タスクがあると、回復済みの失敗が I.2.c に届かない
+    resolution: deferred
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings:
+  - stable_id: 504998ec981af04b
+    category: performance
+    resolution_reason: contradicts SPEC A2 (the consumer reads only the last assistant message of a claude-batch call) and
+      A4 (the session continues while implementers run); Codex consultation chose decline
+  tier_decision:
+    tier: full
+    rationale: 最終読み（description_plus_code）の score 2.01 (confidence 0.97) により full を採用
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.99
+        confidence: 0.96
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a
+            small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.02
+          '2': 0.96
+          '3': 0.02
+      observed_at: '2026-12-03T00:59:05+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.01
+        confidence: 0.97
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a
+            small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.01
+          '2': 0.97
+          '3': 0.02
+      observed_at: '2026-12-03T01:00:57+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/batch-mode.md
+      - em-workflow/references/batch-terminal-line.md
+      - em-workflow/references/implement-phase.md
+      - em-workflow/skills/develop/SKILL.md
+      - tests/test_batch_quiet_output_discipline.py
+      - tests/test_batch_quiet_output_phase_wiring.py
+      - tests/test_batch_quiet_output_skill_wiring.py
+      - tests/test_batch_stop_contract.py
+      - tests/test_batch_stop_contract_skill_wiring.py
+      - tests/test_structured_result_conformance.py
+      changed_lines_approx: 70
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules:
+      - claude-batch
+      - loop-develop
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 3
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 4
+      changes_external_contract: true
+      changes_behavior: true
+      evidence: 現行の終端契約は8キーと3状態（completed、stopped、phase_done）を定める。launch・wake・停止条件5は進捗行だけを出す。進捗行はYAMLで1キーとして読め、branchを欠く。FR19もこの形式を対象外としており、既存テストは文書と終端結果例を検査するが、非終端ターンでの実行打ち切りは検査していない。変更候補と行数は出力側の規則を改める場合のローカル概算で、追加テストは3種のターンを各1件とした。関係先4件はdevelop、implement、claude-batch、loop-develop。指定先にloop-developはなく、外部実装と実行時の再現は未確認。
+follow_up_drafts: []
+lessons_candidates:
+- review round 2 で implement-phase.md の再開経路に high が多数残り、batch rework cap により deferred になった。再開経路の分岐設計は計画段階で状態表として固めると収束しやすい可能性がある
+- implement で task0006 が merged イベント前に failed（implementer stopped without a merged event）と記録され、その後 merged になった

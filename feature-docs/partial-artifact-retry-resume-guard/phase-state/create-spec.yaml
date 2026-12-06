@@ -1,0 +1,86 @@
+schema_version: 1
+feature: partial-artifact-retry-resume-guard
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 858540517845c44ace893be46de47ca1fe03c832
+last_input_digest: sha256:813a514b9a402506df0f07f379c9a5f962ab979436d6a26285837e55783cba47
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-04T17:28:48+09:00'
+    questions:
+    - question_id: requirement.partial-artifact-retry-procedure
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-04T17:23:23+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: partial-artifact-retry-resume-guard'
+    resolution_note: 'integration branch start point: origin/main (4340d48a1) instead
+      of the stale local HEAD (208 commits behind). codex_consulted: true; Codex chose
+      origin/main (PR target is current remote main; local main and its staged unrelated
+      changes left untouched). Opus escalation: not run.'
+  requirement.partial-artifact-retry-procedure:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T17:28:48+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - clean_reattempt_all
+    normalized_answer: 'Every partial-missing case (branch only, worktree only, both
+      missing) of a failed task chosen for retry goes to the existing Clean re-attempt:
+      the set-aside paragraph moves aside whichever remnant exists (nothing when both
+      are missing), then the worktree and branch are recreated from the current integration
+      branch with git worktree add -b and a fresh implementer is launched. The condition
+      is placed in the Resume guard introduction (not as a third top-level bullet)
+      and applies to interactive retry, the batch automatic retry and the retry after
+      an infra auto-resume. Both-present retry keeps reusing the same worktree.'
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation,
+      record_as_assumption); codex_consulted: true (1 turn). Codex and the worker
+      both chose clean_reattempt_all: covers all three partial states with existing
+      set-aside / set-aside-failure handling and the Retry of a set-aside failure
+      precedent, no new git command or failure record. recreate_from_branch rejected:
+      needs a new creation path and its failure/terminal handling (YAGNI), and git
+      worktree add on the kept branch is refused when an interrupted set-aside left
+      the branch checked out in a retired worktree. Adopted. Opus escalation: not
+      run.'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T17:28:48+09:00'
+    source: batch_policy
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    normalized_answer: 'design step skipped: the change is plugin reference docs (Markdown)
+      and doc-contract tests only, no UI; tier reduced also removes the design step.'
+    resolution_note: 'gate: create-spec.design-step (policy select decide_autonomously
+      -> skip). Codex not consulted.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:67c4a4d8548fd458a18d531d0c5fe0f9c637d4b3c04d464e2b7c9bdd89618e9f
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:cdbe7a8628abf66ffa00c64b66d424068e34037b0c989a1b228ff6fb5349030a
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:813a514b9a402506df0f07f379c9a5f962ab979436d6a26285837e55783cba47
+  self_write_set:
+  - feature-docs/partial-artifact-retry-resume-guard/SPEC.md
+artifacts:
+- path: feature-docs/partial-artifact-retry-resume-guard/SPEC.md
+  sha256: sha256:f9ecd7742db604c91f0700622e4deb6f36c5c3030cff207e4bfb4b22e6a378ae
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

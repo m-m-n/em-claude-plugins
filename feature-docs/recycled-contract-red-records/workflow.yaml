@@ -1,0 +1,251 @@
+schema_version: 1
+feature: recycled-contract-red-records
+created: '2026-12-04'
+base_branch: main
+goal: |
+  # em-workflow: recycled-task-id-contract の test-docs に未観測 red の true 記録と tests: 記載漏れが残っている
+
+  種別: バグ
+
+  ## 現象
+  feature `recycled-task-id-contract` の test-docs に、`em-workflow/agents/implementer.md` の tests.yaml スキーマ（観測していない red に true を書かない、AC を裏付けるテストを `tests:` に載せる）から外れた記録がまだ残っている。
+
+  - `test-docs/recycled-task-id-contract/task0003.tests.yaml` の AC-6 / AC-7 / AC-8 が、検査系の criterion に対して「確かめる前は未確認だった（red in the sense of unverified）」という理由で `red_confirmed: true` を付けている（`task0003.tests.yaml:78` 付近）
+  - `test-docs/recycled-task-id-contract/task0001.tests.yaml` の AC-6 の `red_reason` が `TestParseClassificationTableFailureModes` / `TestNonVacuityGuards` に触れているが、`tests:` にはそれらが載っていない（`task0001.tests.yaml:86` 付近）
+
+  ## 再現手順
+  1. `task0003.tests.yaml` の AC-6 / AC-7 / AC-8 を開き、`red_confirmed: true` と「unverified」の理由を確認する
+  2. `task0001.tests.yaml` の AC-6 の `red_reason` と `tests:` を見比べる
+
+  ## 期待する挙動
+  観測していない red は `red_confirmed: false` と理由で記録され、AC を裏付けるテストが `tests:` に載っている。
+
+  ## 完了の定義
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所
+  `test-docs/recycled-task-id-contract/task0003.tests.yaml`、`test-docs/recycled-task-id-contract/task0001.tests.yaml`
+
+  ## 実害・発生条件
+  別 feature `recycled-test-docs-drift` の create-spec で、完了の定義の外にある同種のずれとして見つかり、範囲外とした。後続フェーズがこの記録を根拠に判断すると誤るおそれがある。
+
+  ## 実行時の追加指示
+  - 不明点は Codex に相談し、比較的よい選択肢を採用する。
+parent_branch: em-workflow/recycled-contract-red-records/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+  - basis: description_only
+    probabilities:
+      '0': 0.15
+      '1': 0.82
+      '2': 0.03
+      '3': 0.0
+    confidence: 0.82
+    observed_at: '2026-12-04T01:02:27+09:00'
+  - basis: description_plus_code
+    probabilities:
+      '0': 0.01
+      '1': 0.9
+      '2': 0.07
+      '3': 0.02
+    confidence: 0.88
+    observed_at: '2026-12-04T01:02:27+09:00'
+  at: '2026-12-04T01:02:27+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 601957aa4a1c5a2a0fe2f25c663956b4c7e43441
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI を持たない記録ファイル（YAML）の訂正と unittest モジュールの追加だけのため。reduced tier でも design step は削減対象
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 506be09aece487689fc522b156782e4d6748d984
+- id: implement
+  status: completed
+  base_commit: 9434c0d73107b13d3f8af46f931dc79130c0904e
+  completed_at_commit: 906ba68313db49aba5bfabd6d09bee8f1d02d7b2
+- id: review
+  status: completed
+  completed_at_commit: 96110781ebbcd26137d27c14cc0d9e4b691f79ab
+- id: verify
+  status: completed
+  completed_at_commit: 6c63ab49c34c55b8726f3531162f67c5cc9e4bbd
+  result: pass
+  round: 1
+  passed_ids: [TS-1, TS-2, TS-3, TS-4, TS-5, TS-6, TS-7, TS-8, TS-9, TS-10, AC-1, AC-2, AC-3, AC-4, AC-5, SC]
+  failed_items: []
+  summary: 'python3 -m unittest discover -s tests ran 18612 tests OK (skipped=1) at 6c63ab49c; new module 43 tests OK; TestRecordResolution for both records OK; change set limited to the two records, the new module and feature docs; no home-directory paths or Notion URLs; manual wording items TS-10 and record well-formedness checked'
+- id: retrospect
+  status: completed
+  completed_at_commit: 4582aa6d9de6382c8cfb8c42fb2eb3912f5b95b2
+tasks:
+  task0001:
+    title: Correct the two recycled-task-id-contract test records and pin them with a regression test
+    plan: tasks/task0001.md
+    files:
+    - test-docs/recycled-task-id-contract/task0001.tests.yaml
+    - test-docs/recycled-task-id-contract/task0003.tests.yaml
+    - tests/test_recycled_contract_red_records.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/recycled-contract-red-records/task0001
+    notes: null
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
+requirements:
+  FR1:
+    title: 'task0003 の目視・検査系エントリを red_confirmed: false にする'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-10
+  FR2:
+    title: task0001 AC-6 に FailureModes / NonVacuityGuards のテストを載せる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-10
+  FR3:
+    title: task0001 notes を AC-6 の記載と整合させる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+    - TS-10
+  FR4:
+    title: 2 記録を固定する再発検出テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-5
+  NFR1:
+    title: テストコードの形（標準ライブラリのみ・命名・discover）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-6
+  NFR2:
+    title: 記録の表記と TestRecordResolution での ID 解決
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+  NFR3:
+    title: em-workflow/・test_hook_classification_pin.py・task0002.tests.yaml を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR4:
+    title: FR1-FR3 以外のエントリを変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  NFR5:
+    title: ホームディレクトリの絶対パスと Notion URL を書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

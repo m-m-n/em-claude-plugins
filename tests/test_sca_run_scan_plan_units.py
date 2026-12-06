@@ -420,7 +420,9 @@ class TestRunScanLaunchesThePlansBuildScanJobsReturns(RunScanCase):
         self.assertEqual(record["argv"][:2], [str(self.bin_dir / "pip-audit"), "-r"])
         self.assertEqual(record["argv"][3:], PIP_FORM_ARGS)
         self.assertEqual([f["file"] for f in result["findings"]], ["requirements.txt"])
-        self.assertIsNone(result["skip_reason"])
+        # The plan's files hold pyproject.toml besides the requirements.txt
+        # target: an unselected target, judged by names without re-selecting.
+        self.assertEqual(result["skip_reason"], "pip_unselected_targets")
 
     def test_the_binding_check_runs_against_the_basename_of_the_plans_target(self):
         self.go_project("svc")

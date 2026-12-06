@@ -72,6 +72,13 @@ Matching: English anchors in `batch-terminal-line.md` are compared after
 collapsing whitespace runs; anchors in `SKILL.md`'s Japanese prose are
 compared with all whitespace removed (the file hard-wraps Japanese without
 a space at the break).
+
+batch-nonterminal-turn-result/task0001 addendum: that task renames the
+`## No result on a wait turn` heading to `## Result on a non-terminal turn`
+at the same position, so `CONTRACT_HEADINGS` names the new heading. The
+heading matcher `_headings` keeps its proofs, and
+`TestAC1AC2NegativeProofs.test_pre_change_heading_set_is_rejected` shows
+that a heading set carrying the old heading is not accepted.
 """
 
 import ast
@@ -112,7 +119,9 @@ CONTRACT_HEADINGS = (
     "Stop reason codes",
     "Stop point coverage",
     "Consumer constraints",
-    "No result on a wait turn",
+    # batch-nonterminal-turn-result/task0001: replaces "No result on a wait
+    # turn" at the same position.
+    "Result on a non-terminal turn",
     "Responsibility boundary",
 )
 
@@ -819,6 +828,25 @@ class TestAC1AC2NegativeProofs(unittest.TestCase):
             ("Purpose", "Field values", "Stop reason codes", "Extra"),
         )
         self.assertNotEqual(_headings(forged), _headings(text))
+
+    def test_pre_change_heading_set_is_rejected(self):
+        # batch-nonterminal-turn-result/task0001: a document that still
+        # carries the pre-change heading does not match the heading set.
+        old = "No result on a wait turn"
+        new = "Result on a non-terminal turn"
+        self.assertIn(new, CONTRACT_HEADINGS)
+        self.assertNotIn(old, CONTRACT_HEADINGS)
+        pre_change = tuple(old if h == new else h for h in CONTRACT_HEADINGS)
+        # Non-vacuity: the forged set differs from the real one in that one
+        # heading only.
+        self.assertEqual(len(pre_change), len(CONTRACT_HEADINGS))
+        self.assertEqual(
+            [i for i, (a, b) in enumerate(zip(pre_change, CONTRACT_HEADINGS)) if a != b],
+            [CONTRACT_HEADINGS.index(new)],
+        )
+        forged = "".join(f"## {heading}\n\nx\n\n" for heading in pre_change)
+        self.assertEqual(_headings(forged), pre_change)
+        self.assertNotEqual(_headings(forged), CONTRACT_HEADINGS)
 
     def test_missing_field_values_section_yields_no_bullet(self):
         self.assertIsNone(_resume_conditions_bullet("# x\n\n## Purpose\n\nx\n"))

@@ -605,6 +605,11 @@ retrospect phase (`skills/develop/SKILL.md`, retrospect フェーズ) reads its
 file is retained for the whole run rather than becoming moot at
 transcription the way `backfill.yaml` does.
 
+How `bases` is transcribed into `tier_decision.confidence`, including a
+basis whose score lacks buckets, is owned by the Tier-decision record
+mapping table in `references/phases/create-spec-phase.md`. It is cited
+here, not restated.
+
 ## tier upgrade completion record
 
 `feature-docs/{feature}/phase-state/tier-upgrade.yaml` holds the completion

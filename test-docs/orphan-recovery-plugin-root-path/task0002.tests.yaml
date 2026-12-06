@@ -31,8 +31,8 @@ acceptance_tests:
     red_reason: "Baseline run (HEAD copy of each module): AssertionError \"'e19b9efb...12fc' != '91990cec...e363'\" in both modules -- the stale pinned digest against the digest of the current marketplace.json. Green after pinning e19b9efbf3a9d089661a145070011ee539ccccaedb5aaa4697ee9d18fa7812fc, computed with each module's own _sha256(_canonicalize_marketplace(...)) (identical in both). One-time check: the same canonicalization with the plugin-dev entry removed gives 91990cece50d28af2864b67d70eb1171e6bbb5ded548e6ca200ecfb5f8a3e363, the previous value, in both modules."
   AC-4:
     tests:
-      - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_plugins_list_length_unchanged
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_plugins_list_length_unchanged
+      - tests.test_goal_vs_spec_divergence_version_bump.TestMarketplaceEntryVersion.test_guarded_entries_found_by_name
+      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_guarded_entries_found_by_name
     red_confirmed: true
     red_reason: "Baseline run (HEAD copy of each module): AssertionError '3 != 2' from assertEqual(len(plugins), EXPECTED_PLUGINS_COUNT). Green after setting EXPECTED_PLUGINS_COUNT = 3; the check is still assertEqual."
   AC-5:

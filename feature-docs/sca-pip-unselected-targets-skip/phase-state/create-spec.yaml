@@ -1,0 +1,104 @@
+schema_version: 1
+feature: sca-pip-unselected-targets-skip
+phase: create-spec
+status: completed
+generation: 1
+base_revision: b22464709101817f81e059c3052cfce5afc39925
+last_input_digest: sha256:e33c426bc39d8446a3438edb13ce25b13394be4bddb08349e65aff912188226c
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-05T19:11:05+09:00'
+    questions:
+    - question_id: requirement.approach
+      status: answered
+    - question_id: requirement.declaration-file
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  requirement.approach:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T19:11:05+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - record_skip_reason
+    freeform: null
+    normalized_answer: '選ばれなかった pip 対象が残るグループには固定の skip reason を足して skipped: true
+      にする。1 グループ 1 対象の選び方は変えない。'
+    resolution_note: 'gate: create-spec.requirement-clarification (batch policy codex_consultation,
+      record_as_assumption); chosen: record_skip_reason; not chosen: audit_all_targets;
+      key points: 現行仕様（lockfile 優先で 1 対象）と起動回数テストを維持したまま、監査範囲の不足を skipped: true で明示できる。選ばれた
+      lockfile が変換不能のときは両方の理由が出るため既存テストの期待値更新が要る; Codex consulted: yes (codex entry,
+      1 turn); Opus escalation: not run'
+  requirement.declaration-file:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T19:11:05+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - count_declaration
+    freeform: null
+    normalized_answer: 選ばれた poetry.lock と同じディレクトリの pyproject.toml も、変更に含まれていれば選ばれなかった対象として数える。
+    resolution_note: 'gate: create-spec.requirement-clarification (batch policy codex_consultation,
+      record_as_assumption); chosen: count_declaration; not chosen: exempt_declaration;
+      key points: poetry.lock の監査は lockfile のピンだけを使い、pyproject.toml は妥当性確認と直接依存名の判定にしか読まないため、pyproject.toml
+      だけのピンは漏れうる。数えれば漏れを未完了として報告できる。代償として整合した poetry 更新も skipped になる; Codex consulted:
+      yes (codex entry, 1 turn); Opus escalation: not run'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T19:11:05+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 推奨どおり design ステップを skip する。
+    resolution_note: 'gate: create-spec.design-step; batch policy decide_autonomously'
+  create-spec.design-system:
+    packet_id: null
+    answered_at: '2026-12-05T19:18:29+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - top_candidate_or_none
+    freeform: null
+    normalized_answer: 'project_native: em-workflow/references/templates/design-tokens.yaml'
+    resolution_note: 'gate: create-spec.design-system; batch policy top_candidate_or_none;
+      1 candidate (Token definition files) -> project_native'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:df8fd63647bd57465523223b979a29659737a0483a6c921b72ee16d47e48d237
+  output_digest: sha256:10b0f83f01798269bc7d3c687f376f79248f115b00f78c99bf51eb8c3141fbca
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:38291e0d75837a58487d87e3bc76b15fa8afbaacb11cd11116ab65c0cce42c42
+  output_digest: sha256:1dbc59fc3af63dddb2e7388819bd0033076df45cc329508d53be0eea44247070
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:e33c426bc39d8446a3438edb13ce25b13394be4bddb08349e65aff912188226c
+  output_digest: sha256:d349502bbfa7279cce50c4b521342c4658e015c004310514c4cb9b465c4d0942
+  self_write_set:
+  - feature-docs/sca-pip-unselected-targets-skip/REQUIREMENTS.md
+  - feature-docs/sca-pip-unselected-targets-skip/SPEC.md
+artifacts:
+- path: feature-docs/sca-pip-unselected-targets-skip/REQUIREMENTS.md
+  sha256: sha256:6e87f80c68ddb694d852b24f4c406747863cdfe2c8959b870771cf63e1a2e9c5
+  produced_by: create-spec-run-0003
+- path: feature-docs/sca-pip-unselected-targets-skip/SPEC.md
+  sha256: sha256:f39051f5156ebc898c57ae9a1953b993c7f807f33c5747c033fb77e820e96f92
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: sha256:fb195b8a138386213d81bedefb5a03826f5fc90cb3da1c5c6331785f2b9729b8
+stale_redispatch_count: 0
+resolved_input_cache:
+  design_system_candidates:
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/references/templates/design-tokens.yaml
+    truncated: false
+last_error: null

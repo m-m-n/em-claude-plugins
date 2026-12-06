@@ -1,0 +1,55 @@
+schema_version: 1
+feature: partial-artifact-retry-resume-guard
+phase: create-plan
+status: completed
+generation: 1
+base_revision: c9e5e5ca4c734c3fd4bb873cf285067f071453c0
+last_input_digest: sha256:8dac1c01f2e5bd689bb7ac4dc7bf0b2cf37feb6c9e3445ad4ae7b5835fe18b03
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:8dac1c01f2e5bd689bb7ac4dc7bf0b2cf37feb6c9e3445ad4ae7b5835fe18b03
+  output_digest: sha256:5901ef71fcc5f4b2e5ef6347e92010037298ac429b8b0f0d59ecac2c22c729f4
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/partial-artifact-retry-resume-guard/SPEC.md: sha256:f9ecd7742db604c91f0700622e4deb6f36c5c3030cff207e4bfb4b22e6a378ae
+    feature-docs/partial-artifact-retry-resume-guard/workflow.yaml: sha256:c087eeb97854ccbb0a18c01f8771d950256413a20c5d6b5892dd5b225c6edb04
+  self_write_set:
+  - feature-docs/partial-artifact-retry-resume-guard/IMPLEMENTATION.md
+  - feature-docs/partial-artifact-retry-resume-guard/THREAT-MODEL.md
+  - feature-docs/partial-artifact-retry-resume-guard/VERIFICATION.md
+  - feature-docs/partial-artifact-retry-resume-guard/tasks/task0001.md
+artifacts:
+- path: feature-docs/partial-artifact-retry-resume-guard/IMPLEMENTATION.md
+  sha256: sha256:2b4bf462544da54a963673f43b79f519cf791b1ac09a737fb8d4aeac2029c8ce
+  produced_by: create-plan-run-0001
+- path: feature-docs/partial-artifact-retry-resume-guard/THREAT-MODEL.md
+  sha256: sha256:8e5c1942ccc1a9c19499bb919bfa026d1b0f47657d7d8e983242396bed29168b
+  produced_by: create-plan-run-0001
+- path: feature-docs/partial-artifact-retry-resume-guard/VERIFICATION.md
+  sha256: sha256:876b38b9517d5b846cfcc661a59bee36866fb4aa85058fd0447bf1684a60e953
+  produced_by: create-plan-run-0001
+- path: feature-docs/partial-artifact-retry-resume-guard/tasks/task0001.md
+  sha256: sha256:096f62eb339916f4072694c9f5fec3d31a43380ab1b5c8987995c677cc9baa86
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: create-plan-run-0001-p0001
+  status: applied
+  base_input_digest: sha256:8dac1c01f2e5bd689bb7ac4dc7bf0b2cf37feb6c9e3445ad4ae7b5835fe18b03
+  base_workflow_blob: 0bb17dc8cc3ace6ae0ce0e763ccaf40870290302
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

@@ -5,8 +5,8 @@ of the batch structured result's format: its key set and key order, its
 quoting and escaping rules, the `state` / `step` / `reason` / `detail` /
 `feature` / `branch` / `pr_url` / `resume_conditions` value domains and
 derivations, the closed stop reason-code set, the mapping from every
-terminating stop point to a reason code, and the consumer constraints a
-result must satisfy.
+terminating stop point to a reason code, the result a non-terminal turn
+ends with, and the consumer constraints a result must satisfy.
 
 ## Purpose
 
@@ -66,13 +66,14 @@ character, including non-BMP characters, is emitted unchanged.
 ## Field values
 
 - `state` — the run's terminal outcome: `completed`, `stopped`, or
-  `phase_done`. `phase_done` marks a `--once`-flagged launch that ended
-  its turn at a single phase boundary, with `reason` `none` and a
-  non-empty `detail`, using the same eight-key structured result as every
-  other terminal outcome. A consumer that sees `state` as `phase_done`
-  re-launches the same feature to continue it: it passes the result's
-  `feature` value as the path argument and does not pass the task
-  description again.
+  `phase_done`. `phase_done` marks one of two turn ends: a
+  `--once`-flagged launch that ended its turn at a single phase boundary,
+  or the end of a non-terminal turn (`## Result on a non-terminal turn`).
+  Either way it carries `reason` `none` and a non-empty `detail`, using
+  the same eight-key structured result as every other outcome. A consumer
+  that sees `state` as `phase_done` re-launches the same feature to
+  continue it: it passes the result's `feature` value as the path argument
+  and does not pass the task description again.
 - `step` — a closed value domain: one of the seven `workflow.yaml` step
   ids (`create-spec`, `design`, `create-plan`, `implement`, `review`,
   `verify`, `retrospect`), or the single sentinel `no-step`. The general
@@ -166,7 +167,14 @@ character, including non-BMP characters, is emitted unchanged.
   secret, exactly that portion is replaced by a fixed placeholder. This is
   the confidentiality rule of `## Responsibility boundary` taking
   precedence over the in-full rule above; it is a redaction, never a count
-  or a pointer substitution, and it never applies to a path.
+  or a pointer substitution, and it never applies to a path. A path, here
+  and in `## Responsibility boundary`'s "beyond paths", means a file-system
+  path. A URL is not a path in this sense. A credential carried in any part
+  of a URL, its path component included, is a secret portion under this
+  exception, whether it sits in the path, the query or the user
+  information. Exactly that portion is replaced by the fixed placeholder. A
+  webhook URL whose path segments are the credential is one example. This
+  adds no second exception: the case falls under the one exception above.
 
 ## Stop reason codes
 
@@ -320,12 +328,13 @@ unknown `schema_version` abort; and the remaining untabled aborts of
 `references/question-resolution.md` and `references/batch-policies.yaml`.
 
 Scope: the fallback applies only to a stop that ends a batch run with
-`state` `stopped`. It never applies to: a wait turn — develop's stop
-condition 5, or implement's launch and wake turns (see `## No result on
-a wait turn`); normal completion; a `--once` phase boundary
-(`phase_done`); the infra auto-resume, which is not a stop; or the 64
-KiB size-collision outcome, which emits no result and, per `## Consumer
-constraints`, adds no reason code and no coverage row.
+`state` `stopped`. It never applies to: a `phase_done` that is not a
+stop — the end of a non-terminal turn (develop's stop condition 5, or
+implement's launch and wake turns; see `## Result on a non-terminal
+turn`) and a `--once` phase boundary; normal completion; the infra
+auto-resume, which is not a stop; or the 64 KiB size-collision outcome,
+which emits no result and, per `## Consumer constraints`, adds no reason
+code and no coverage row.
 
 Catch-all result: when `reason` is `unmapped_stop`, `detail` names the
 stop site — the owning document, and the step or section where the stop
@@ -389,17 +398,68 @@ about how (or whether) the external consumer enforces them.
 - A `state`, `step` or `reason` value outside its documented domain is
   rejected.
 
-## No result on a wait turn
+## Result on a non-terminal turn
 
-A turn that has not reached any of the contract's terminal states emits
-no result. Develop's stop condition 5 (waiting for an implementer
-notification) is one instance: that wait is in-flight, not a stop, and
-the run resumes when the notification arrives — a result at that point
-would be misread as a stop by a consumer parsing the output. Implement's
-launch turn and wake turn (`references/implement-phase.md`) are further
-instances: both end the turn mid-run, without the batch run itself having
-reached a terminal state. What such a turn emits instead is owned by
-`references/batch-mode.md`, not by this document.
+A non-terminal turn is a batch turn that ends while the run has not reached
+any terminal state of this contract. The final assistant message of such a
+turn is exactly the eight-key result of `## Result format`, escaped per
+`## Escaping`, and nothing else. As with every other result, it is emitted
+only in a batch-mode run.
+
+A non-terminal turn end takes exactly one of three points, the first rule
+below that applies:
+
+1. `wake` — a wake turn whose Step I.2.b step 5 re-enters Step I.2.a and ends
+   the turn (`references/implement-phase.md`).
+2. `launch` — any other turn that ends at Step I.2.a's turn end, including
+   an entry from Step I.1 such as the resume entry
+   (`references/implement-phase.md`).
+3. `wait` — any other turn end of develop's stop condition 5 (waiting for an
+   implementer notification), in either of its forms; for example, the drain
+   after a `failed`.
+
+The wake turn whose Step I.2.b step 5 proceeds to Step I.3 does not end the
+turn. It takes no point and is outside this section.
+
+The result carries these values:
+
+| Key | Value |
+|---|---|
+| `state` | `phase_done` |
+| `step` | `implement`: the step executed in that turn, per the general rule of `## Field values`, the same for all three points |
+| `reason` | `none` |
+| `detail` | non-empty, beginning with the lead of the turn's point from the table below |
+| `feature` | the confirmed feature slug |
+| `branch` | the integration branch name |
+| `pr_url` | empty |
+| `resume_conditions` | empty |
+
+Each point has one fixed lead. The lead names the point and states that the
+run is in the middle of the phase:
+
+| Point | Lead |
+|---|---|
+| `wait` | `implement phase wait turn: the run is in the middle of the phase` |
+| `launch` | `implement phase launch turn: the run is in the middle of the phase` |
+| `wake` | `implement phase wake turn: the run is in the middle of the phase` |
+
+A lead is plain text that `detail`'s normalization leaves unchanged.
+
+The rules of `## Field values` and `## Consumer constraints` for `detail` and
+for the size of a result apply to this result as written, and this section
+adds none: `detail`'s normalization, the item delimiter between the items it
+carries, the in-full carriage of every audit item, and the 64 KiB bound with
+its fail-closed outcome.
+
+The single secret-portion redaction exception of `## Field values` and the
+rule of `## Responsibility boundary` cover this result unchanged. This
+section adds no carriage rule.
+
+A consumer reads this result as any other `phase_done`: it re-launches the
+same feature to continue it (`## Field values`, the `state` bullet).
+`## Purpose`'s absence signal is unchanged: a crash or a truncated turn still
+produces no result, and a consumer that sees no result at the end of a run
+still reads that absence as an abnormal outcome.
 
 ## Responsibility boundary
 

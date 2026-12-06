@@ -109,11 +109,16 @@ flag's job, per-invocation).
 ## Structured result
 
 A batch turn's final assistant message carries the structured result
-`references/batch-terminal-line.md` defines whenever the turn
-reaches one of the terminal states that document defines. Normal
-completion, every terminating stop, and a turn that ends at
-a `--once` phase boundary are occasions on which that condition
-holds, not additional limits on it.
+`references/batch-terminal-line.md` defines in two cases. In the
+first, the turn reaches one of the terminal states that document
+defines. In the second, the turn ends as a non-terminal turn (stop
+condition 5's wait turn, the implement phase's launch turn, or its
+wake turn), and its final assistant message is the result
+`references/batch-terminal-line.md` defines under
+`## Result on a non-terminal turn`. Normal completion, every
+terminating stop, a turn that ends at
+a `--once` phase boundary, and each non-terminal turn are occasions
+on which the matching condition holds, not additional limits on it.
 `references/batch-terminal-line.md` is the sole owner of the
 result's format and is referenced here rather than restated.
 Immediately before emitting it, Read
@@ -182,28 +187,16 @@ auto-rework caps, the counters and workflow.yaml status transitions all
 follow the same path as before.
 
 **Non-terminal turns.** A turn that ends without the run reaching any
-terminal state `references/batch-terminal-line.md` defines emits ONLY the
-marker line below, and nothing else. The turns in scope: stop condition
-5's wait turn, the implement phase's launch turn, and its wake turn.
+terminal state `references/batch-terminal-line.md` defines emits, as its
+final assistant message, ONLY the result that document defines under
+`## Result on a non-terminal turn`, and nothing else. The turns in scope:
+stop condition 5's wait turn (both forms), the implement phase's launch
+turn, and its wake turn. That document owns the result's format and
+values, and they are not restated here. The suppression of such a turn's
+narration is unchanged.
 
-**The marker line.** Prefix literal `EM_WORKFLOW_PROGRESS:` followed by
-one ASCII space, then exactly two `key=value` fields in fixed order:
-`phase`, then `point`. No space appears around `=`; a single ASCII space
-separates the two fields; the line is always exactly one physical line
-and the message consists of this line and nothing else.
-
-- `phase` — the `workflow.yaml` step id in effect for that turn (domain
-  owned by `references/workflow-schema.md`).
-- `point` — one of the closed set `wait`, `launch`, `wake`.
-
-A non-terminal turn's whole message is one line beginning with the prefix
-literal `EM_WORKFLOW_PROGRESS:`; a terminal turn's whole message is
-instead the structured result `references/batch-terminal-line.md`
-defines. The two message shapes are disjoint, so a consumer that applies
-that document's parse to a non-terminal turn's output does not obtain a
-result. A turn that reaches no terminal state therefore produces no
-result, and a consumer that sees no result at the end of a RUN reads that
-absence as an abnormal outcome.
+A consumer that sees no result at the end of a run reads that absence as
+an abnormal outcome.
 
 **Exceptions.**
 

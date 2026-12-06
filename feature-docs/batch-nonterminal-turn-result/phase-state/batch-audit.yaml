@@ -1,0 +1,21 @@
+schema_version: 1
+feature: batch-nonterminal-turn-result
+records:
+  - question_id: review.needs-judgment-decline
+    packet_id: null
+    answered_at: "2026-12-03T06:28:09+09:00"
+    source: codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "decline finding 504998ec981af04b (batch-terminal-line.md:441, performance high: a non-terminal phase_done makes the consumer restart and lose in-flight implementers)"
+    normalized_answer: "decline"
+    resolution_note: "gate: review R4 needs-judgment finding; codex_consulted: true; options: (a) auto-apply, (b) decline; choice: b. Key points: SPEC A2 says the consumer reads only the last assistant message of a claude-batch call, so a mid-run phase_done never triggers a restart; A4 says the session continues while implementers run and a truncated process's implementers end with it; FR2 keeps restart behaviour only for a final phase_done and FR5 reconciles after a real restart. The finding assumes the consumer kills the process on a mid-run result, which contradicts A2/A4."
+  - question_id: review.auto-fix-loop3
+    packet_id: null
+    answered_at: "2026-12-03T06:28:09+09:00"
+    source: codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "run auto-fix loop 3 as the protocol requires; residual high findings go to batch auto-rework"
+    normalized_answer: "run loop 3, then rework"
+    resolution_note: "gate: review R4 loop 3 vs early stop; codex_consulted: true; options: (a) run loop 3 with per-finding prose edits, (b) skip loop 3 and hand residual highs to rework-planner; codex choice: b (the five new highs from the loop 1-2 fixes are coupled across resume conditions, reconcile, cleanup and completion, and are better designed as one planned task with regression tests for mixed pending/failed resumes, a still-running implementer, and an interruption between the last merged commit and I.3). Codex also noted that R4 may end early as no-progress only when there is no progress and no resolvable candidate left. Loop 2 made progress and candidates remained, so the protocol's loop termination rule required loop 3. Loop 3 ran as one coherent edit; termination was loop-cap, and the residual highs were handed to auto-rework as option (b) intended."

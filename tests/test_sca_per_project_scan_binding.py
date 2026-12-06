@@ -1080,7 +1080,10 @@ class TestPipGroupsKeepTheirExistingBehavior(BindingCase):
         self.assertNotIn("req/requirements.txt", req_call["argv"])
         self.assertEqual(req_call["argv"][2:], ["--no-deps", "--disable-pip", "--format", "json"])
         self.assertFalse(os.path.exists(req_call["argv"][1]), "the prepared file was left behind")
-        self.assertFalse(result["skipped"], result)
+        # The lock group holds pyproject.toml beside the selected poetry.lock:
+        # an unselected target, recorded as the fixed reason.
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], "pip_unselected_targets")
         self.assertEqual(
             sorted(f["file"] for f in result["findings"]),
             ["lock/poetry.lock", "req/requirements.txt"],

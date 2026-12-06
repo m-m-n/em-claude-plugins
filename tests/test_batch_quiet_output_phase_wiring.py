@@ -54,8 +54,11 @@ Matcher -> negative-proof inventory (each NEW matcher carries a negative
 proof over a forged sample plus a non-vacuity guard; pure regression pins
 over retained pre-change wording are exempt):
 
-- `_marker_only_turn_matches` (marker-only-turn matcher): negative proof is
-  `test_rejects_sample_missing_and_nothing_else`; non-vacuity guard is
+- `_nonterminal_result_turn_matches` (non-terminal-result-turn matcher,
+  retargeted by batch-nonterminal-turn-result/task0003): negative proof is
+  `test_rejects_sample_missing_and_nothing_else`,
+  `test_rejects_sample_missing_the_heading_citation` and
+  `test_rejects_the_pre_change_marker_line_sentence`; non-vacuity guard is
   `test_accepts_well_formed_forged_sample`.
 - `_pointer_by_reference` (pointer-site matcher): negative proof is
   `test_rejects_sample_without_the_pointer`; non-vacuity guard is
@@ -79,6 +82,22 @@ still forbidden per SC6) and `ELEVEN_REASON_CODES` is renamed
 `context_budget_reached`. No assertion against the four documents'
 CONTENT changes (they remain task0003's, out of scope here); only the
 constants' names, comments and the twelfth reason-code addition change.
+
+Retargeted by batch-nonterminal-turn-result/task0003 (see
+feature-docs/batch-nonterminal-turn-result/tasks/task0003.md): the marker
+line is retired (IMPLEMENTATION.md D7). `implement-phase.md`'s launch-turn
+(I.2.a) and wake-turn (I.2.b) turn-ending sentences now state that in a
+`--batch` run the final assistant message is the result
+`references/batch-terminal-line.md` defines under
+`## Result on a non-terminal turn` and nothing else (IMPLEMENTATION.md SC2),
+so AC-1's matcher is retargeted to that citation sentence and keeps its
+exactly-once-per-region count. The pre-change marker-line sentence is now a
+negative proof the matcher rejects. The forbidden-literal pins below
+(`FORBIDDEN_LITERALS`, the whole-region absence checks) are unchanged: the
+new wording restates no literal the SSOT owns. The AC-1 test methods keep
+their identifiers, because earlier features' test records name them; the
+sentence they assert changed, not their purpose (the turn-ending sentence of
+each batch turn).
 """
 
 import re
@@ -173,17 +192,18 @@ def _normalize_ws(text):
 # Matchers
 # ---------------------------------------------------------------------------
 
-_MARKER_ONLY_TURN_RE = re.compile(
+_NONTERMINAL_RESULT_TURN_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
-    r"message is the marker line `references/batch-mode\.md` defines "
-    r"and nothing else"
+    r"message is the result `references/batch-terminal-line\.md` defines "
+    r"under `## Result on a non-terminal turn` and nothing else"
 )
 
 
-def _marker_only_turn_matches(text):
+def _nonterminal_result_turn_matches(text):
     """AC-1 matcher: every turn-ending clause stating that in `--batch` the
-    turn's final assistant message is the marker line and nothing else."""
-    return _MARKER_ONLY_TURN_RE.findall(_normalize_ws(text))
+    turn's final assistant message is the result the structured-result SSOT
+    defines under `## Result on a non-terminal turn` and nothing else."""
+    return _NONTERMINAL_RESULT_TURN_RE.findall(_normalize_ws(text))
 
 
 def _pointer_by_reference(text, anchor_phrase, window=500):
@@ -249,21 +269,52 @@ def _decline_channel_stated(text):
 # ---------------------------------------------------------------------------
 
 
-class TestMarkerOnlyTurnMatcher(unittest.TestCase):
+# The pre-change turn-ending sentence (the marker line), verbatim from the
+# base revision of implement-phase.md's I.2.a "End the turn" paragraph.
+PRE_CHANGE_MARKER_LINE_SENTENCE = (
+    "In a `--batch`\n"
+    "run, this turn's final assistant message is the marker line\n"
+    "`references/batch-mode.md` defines and nothing else."
+)
+
+
+class TestNonterminalResultTurnMatcher(unittest.TestCase):
     def test_rejects_sample_missing_and_nothing_else(self):
         forged = (
             "In a `--batch` run, this turn's final assistant message is "
-            "the marker line `references/batch-mode.md` defines."
+            "the result `references/batch-terminal-line.md` defines under "
+            "`## Result on a non-terminal turn`."
         )
-        self.assertEqual(_marker_only_turn_matches(forged), [])
+        self.assertEqual(_nonterminal_result_turn_matches(forged), [])
+
+    def test_rejects_sample_missing_the_heading_citation(self):
+        forged = (
+            "In a `--batch` run, this turn's final assistant message is "
+            "the result `references/batch-terminal-line.md` defines and "
+            "nothing else."
+        )
+        self.assertEqual(_nonterminal_result_turn_matches(forged), [])
+
+    def test_rejects_the_pre_change_marker_line_sentence(self):
+        self.assertEqual(
+            _nonterminal_result_turn_matches(PRE_CHANGE_MARKER_LINE_SENTENCE), []
+        )
+        # Non-vacuity: the sample is the old sentence, which the old shape
+        # of the matcher accepted (marker line, `batch-mode.md`, and
+        # nothing else).
+        self.assertRegex(
+            _normalize_ws(PRE_CHANGE_MARKER_LINE_SENTENCE),
+            r"this turn's final assistant message is the marker line "
+            r"`references/batch-mode\.md` defines and nothing else",
+        )
 
     def test_accepts_well_formed_forged_sample(self):
         forged = (
             "In a `--batch` run, this wake turn's final assistant message "
-            "is the marker line `references/batch-mode.md` defines and "
-            "nothing else."
+            "is the result `references/batch-terminal-line.md` defines "
+            "under `## Result on a non-terminal turn` and nothing else."
         )
-        self.assertEqual(len(_marker_only_turn_matches(forged)), 1)
+        self.assertEqual(len(_nonterminal_result_turn_matches(forged)), 1)
 
 
 class TestPointerByReferenceMatcher(unittest.TestCase):
@@ -333,6 +384,10 @@ class TestDeclineChannelMatcher(unittest.TestCase):
 
 
 class TestAC1MarkerOnlyTurns(unittest.TestCase):
+    """The class and method identifiers predate batch-nonterminal-turn-result
+    (earlier features' records name them); the sentence they assert is the
+    retargeted non-terminal-result citation."""
+
     @classmethod
     def setUpClass(cls):
         cls.text = _read(IMPLEMENT_PATH)
@@ -340,11 +395,11 @@ class TestAC1MarkerOnlyTurns(unittest.TestCase):
         cls.i2b = _slice(cls.text, "### I.2.b: Wake phase", "### I.2.c: Failed handling")
 
     def test_launch_turn_states_marker_only_message(self):
-        matches = _marker_only_turn_matches(self.i2a)
+        matches = _nonterminal_result_turn_matches(self.i2a)
         self.assertEqual(len(matches), 1, self.i2a)
 
     def test_wake_turn_states_marker_only_message(self):
-        matches = _marker_only_turn_matches(self.i2b)
+        matches = _nonterminal_result_turn_matches(self.i2b)
         self.assertEqual(len(matches), 1, self.i2b)
 
     def test_launch_clause_does_not_restate_marker_prefix_or_fields(self):

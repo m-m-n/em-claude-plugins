@@ -13518,8 +13518,9 @@ def rm_target_designation(invocation_ordinal, target_number, substitution_only=F
       own operand list (check_rm()): before the first `--`, a word starting
       with `-` is an option and is not counted; the first `--` itself is not
       counted; after it every word is counted, `-`-leading words and further
-      `--` included. A dash-leading operand after `--` is numbered but never
-      judged. A word that is operator syntax is never counted.
+      `--` included, and a dash-leading operand after `--` is judged like
+      any other operand (check_rm()). A word that is operator syntax is
+      never counted.
 
     Two different targets never receive the same designation: a target is
     identified by (invocation, operand position), and each invocation has its
@@ -13703,11 +13704,12 @@ def check_rm(args, anchor):
     _number_rm_operands(): before the first `--` a word starting with `-` is
     an option and is not counted, the first `--` is not counted, and after it
     every word is counted, `-`-leading words and further `--` included. The
-    set of targets JUDGED is unchanged by the numbering — a target is judged
-    when it does not start with `-` and is not operator syntax — so a
-    dash-leading operand after `--` is numbered and never judged. The
-    `rm-root` decision keeps naming its RAW token verbatim (SPEC.md a2,
-    fixed RM_ROOT_SHAPE vocabulary only, never free text).
+    set of targets JUDGED is the set of counted operands — every operand
+    _number_rm_operands() counts, operator syntax never being counted — so
+    a dash-leading operand after `--` is judged like any other target; a
+    dash-leading word before the first `--` is an option, neither counted
+    nor judged. The `rm-root` decision keeps naming its RAW token verbatim
+    (SPEC.md a2, fixed RM_ROOT_SHAPE vocabulary only, never free text).
 
     Per target, in this order (IMPLEMENTATION.md "Recursive-delete check"),
     unchanged from before D6 except that each step now APPENDS instead of
@@ -13776,14 +13778,11 @@ def check_rm(args, anchor):
     # apart; a quoted `")"` is a real word and never carries it, and
     # _number_rm_operands() never counts it. Evaluating every target now that
     # D6 no longer exits on the first decision would otherwise let this
-    # artifact outvote a real target under it. A target is a counted operand
-    # that does not start with `-`: a dash-leading operand after `--` is
-    # numbered (it still takes an operand position) but never judged.
-    targets = [
-        (number, a)
-        for number, a in _number_rm_operands(args)
-        if not a.startswith("-")
-    ]
+    # artifact outvote a real target under it. A target is every counted
+    # operand, so a dash-leading operand after `--` is judged like any other
+    # target; a dash-leading word before the first `--` is an option and is
+    # not counted.
+    targets = _number_rm_operands(args)
 
     if not targets:
         return []
@@ -14775,9 +14774,11 @@ def rm_protected_operand_numbers(args):
     alone, with no filesystem access. check_self_modification() itself is
     unchanged and still matches a write target on its raw or normalized form,
     so its `ask` for such an operand stands; this function only decides which
-    operands stay out of the recursive-delete check. The operands are the ones
-    check_rm() judges -- a counted operand that does not start with `-` --
-    whatever the statement's LEXED flag; a redirect target is not among them.
+    operands stay out of the recursive-delete check. The operands are the
+    counted operands that do not start with `-`, whatever the statement's
+    LEXED flag; a redirect target is not among them. That operand set is a
+    subset of the set check_rm() judges: check_rm() also judges a
+    dash-leading operand after `--`, which is never a protected operand.
     The set is empty when no operand matches. The numbers are the operand
     numbers that check_rm() puts on its records for the same ARGS, so a record
     belongs to a protected operand exactly when its number is in the set. The
@@ -14799,10 +14800,13 @@ def has_qualifying_rm_operand(args, records, protected):
     """Whether the rm invocation whose operand basis is ARGS has a qualifying
     operand (rm-home-parent-ref-recursive-deny): a deletion target -- a
     counted operand, as _number_rm_operands() numbers them, that does not
-    start with `-`, the same set rm_protected_operand_numbers() judges -- that
-    meets all three conditions. (a) Its raw form matches SELF_CONFIG. (b) Its
-    number is not in PROTECTED, the set rm_protected_operand_numbers() returns
-    for ARGS: once `..` is folded it is no longer a protected self-config path.
+    start with `-`, the same operand set rm_protected_operand_numbers() reads
+    and a subset of the set check_rm() judges (check_rm() also judges a
+    dash-leading operand after `--`, which is never a qualifying operand) --
+    that meets all three conditions. (a) Its raw form matches SELF_CONFIG.
+    (b) Its number is not in PROTECTED, the set rm_protected_operand_numbers()
+    returns for ARGS: once `..` is folded it is no longer a protected
+    self-config path.
     (c) RECORDS, the rm records of the same invocation as check_rm() or
     route_substitution_headed_statement() returned them, before the protected
     operands were filtered out, hold a record with the reason id

@@ -1,7 +1,7 @@
 """Probe checks for the bytecode-free in-process loads of scan-dependencies.py
 (scripts-test-bytecode-suppression task0001; FR1, FR3, NFR1, NFR2, NFR3).
 
-Twenty-one test modules in `tests/` load `em-workflow/scripts/scan-dependencies.py`
+Twenty-two test modules in `tests/` load `em-workflow/scripts/scan-dependencies.py`
 into the test process by file path. Each of their loaders must turn bytecode
 writing off for the whole execution of the loaded module's body and put the
 caller's `sys.dont_write_bytecode` back on every exit, a raising body included
@@ -20,7 +20,7 @@ values False and True (IMPLEMENTATION.md C3):
   flag equals the starting value.
 - O4 (AC-4): the probe's own directory holds no `__pycache__` afterwards, the
   recursive listing of `em-workflow/scripts/` equals the one taken before the
-  targets were loaded, the site table has exactly 21 rows, and a missing
+  targets were loaded, the site table has exactly 22 rows, and a missing
   loader or path constant is reported.
 
 The target test modules are loaded lazily, once per test class, by file path
@@ -70,9 +70,10 @@ SITES = (
     ("test_sca_scan_invocation.py", "_load_module", "SCRIPT_PATH"),
     ("test_sca_finding_title_roundtrip.py", "_load_script", "SCRIPT_PATH"),
     ("test_sca_scan_normalization.py", "_load_module", "SCRIPT_PATH"),
+    ("test_sca_pip_unselected_targets.py", "_load_script", "SCRIPT_PATH"),
 )
 
-EXPECTED_SITE_COUNT = 21
+EXPECTED_SITE_COUNT = 22
 
 PROBE_RECORDS_FLAG = "import sys\nFLAG_SEEN_BY_BODY = sys.dont_write_bytecode\n"
 PROBE_RAISES = (
@@ -126,7 +127,7 @@ def missing_attributes(sites, targets):
 
 
 class TestScanDependenciesLoadersWriteNoBytecode(unittest.TestCase):
-    """AC-1 to AC-4: each of the 21 loaders turns bytecode writing on only for
+    """AC-1 to AC-4: each of the 22 loaders turns bytecode writing on only for
     the load and puts the caller's value back, and the load leaves no bytecode
     next to the probe."""
 
