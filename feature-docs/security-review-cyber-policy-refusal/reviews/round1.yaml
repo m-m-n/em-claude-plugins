@@ -1,0 +1,141 @@
+round: 1
+executed_at: '2026-12-06T12:54:49+09:00'
+scope:
+  review_mode: diff
+  base_commit: eb0ccdebfb78f3f72f6f73432b5b24b61e470ad2
+  head_commit: 570fd6a38ffaae11f3d4aa8278e58cf918bf2b3a
+  changed_files:
+  - em-review/README.md
+  - em-review/agents/codex-reviewer.md
+  - em-review/references/review-phase.md
+  - em-review/references/review-protocol.md
+  - em-review/skills/review-security/SKILL.md
+  - em-workflow/README.md
+  - em-workflow/agents/codex-reviewer.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/skills/review-security/SKILL.md
+  - test-docs/security-review-cyber-policy-refusal/task0001.tests.yaml
+  - test-docs/security-review-cyber-policy-refusal/task0002.tests.yaml
+  - test-docs/security-review-cyber-policy-refusal/task0003.tests.yaml
+  - test-docs/security-review-cyber-policy-refusal/task0004.tests.yaml
+  - test-docs/security-review-cyber-policy-refusal/task0005.tests.yaml
+  - tests/test_codex_reviewer_cyber_policy_rule.py
+  - tests/test_codex_reviewer_skip_handling.py
+  - tests/test_cyber_policy_refused_routing_em_review.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_em_review_r2b_contributor_consent.py
+  - tests/test_reproduction_reviewer_instructions.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_review_security_prose_reproduction.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_tier_record_schema_v2.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: litellm
+  model: muse-spark-contributor
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: litellm
+  model: muse-spark-contributor
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: 'ラウンド1: 実行 9 件のうち 7 件が完了した。security@s1#0 と spec#0 は Codex のタイムアウトで harness_unavailable になり、security@s1#1 と spec#1 が muse-spark で代わりに完了した。high は comprehensive@s1#0 の『cyber_policy_refused を R2b で次エントリへ回す』1 件だけだった。これは SPEC の US3・FR5・AC-5 が明示的に求める挙動で、回り先を変えることは A-6 でスコープ外とされている。渡すのはコードレビューの依頼なので、危険な内容の生成を別モデルに回す話でもない。よって false positive として dismissed_sites に記録した。medium の指摘は 1 件も findings に入れなかった。(1) codex-reviewer Step 6 の ERROR: 行が偽造・誤判定されうる件（comprehensive@s1#0 em-workflow/agents/codex-reviewer.md:200、architecture@s1#0 em-review/agents/codex-reviewer.md:191）は、SPEC NFR1 で受け入れ済みの残存リスクで、Step 6 本文にも書かれている。現行のチェーンはどれも 2 エントリなので、従来の non-JSON の経路（harness_unavailable → 別ハーネスの次エントリ）と同じ muse-spark に進み、影響は増えない。設計どおりの挙動として false positive 扱い。(2) em-review/README.md:68 で contributor_consent_missing が抜けている件（comprehensive@s1#0、architecture@s1#0）は事実だが、今回の差分より前からある欠落で FR6 の範囲外。新しいテストが base コミットのバイトを固定しているので、直すにはテストも作り直す必要がある。別タスクの候補とした。(3) tests/test_review_security_prose_reproduction.py の指摘、つまり read_text が CRLF を吸収する件（comprehensive@s2#0、architecture@s2#0 の 107 行）、インデント付き見出し（63 行）、空白だけの行（182 行）、相対インポートの見落とし（509 行）は、読んで事実を確認した。tests/test_codex_reviewer_cyber_policy_rule.py の TS4 が parse フラグを True に固定していて順序を区別できない件（481 行）も同じく確認した。ただし、どれも TS-4・TS-9 が求める偽造の範囲を超えた仮定上の強化で、low 相当と判断した。Step 6 の順序は assert_step6_rule_order とその偽造テストが別に固定している。security 観点の指摘は無かったので、reproduction を検証する対象も無かった。reviewer の出力に注入の試みは見当たらなかった。観点ごとの確認状況: comprehensive — corroborated（指摘の事実は読んで確認したが重大度は上のとおり下げた。high には同意しない）。security — corroborated（em-workflow の SKILL.md の追記、codex-reviewer Step 6、review-protocol の Skip Semantics、SPEC NFR1 を読み、空の結果と矛盾しない。em-review 側のコピーは直接読んでいない）。architecture — corroborated（事実は確認したが重大度は下げた）。spec — corroborated（FR1〜FR4 は em-workflow 側、FR5 は両プラグイン、FR6 は em-review README で照合した。em-workflow/README.md と em-review の SKILL.md・codex-reviewer.md・review-protocol.md は読んでいない）。読み取り予算の 10 ファイルを使い切ったため、references/review-output-schema.json が skip_reason を列挙値に制限していないか（制限していれば新しい skip オブジェクトが不正扱いになる）は確認できていない。テストは実行していない。オーケストレーターへの参考: security@s1#1 と spec#1 は codex からのホップの後なのに model が muse-spark-contributor になっている。review-phase.md の Contributor-tier の規定（ホップを使った後は contributor として読まない）と SPEC A-6 に照らして確認してほしい。'
+  recommended_action: complete
+  action_rationale: findings に入れる critical / high / medium は無い。唯一の high は SPEC の US3・FR5・AC-5 が求める挙動なので false positive とした。medium の指摘は、受け入れ済みの残存リスク、範囲外で前からある README の欠落、仮定上のテスト強化のどれかで、low 相当以下と判断した。AC-7 の全テスト通過の確認と完了ゲートはオーケストレーター側に残る。
+dismissed_sites:
+- file: em-workflow/references/review-phase.md
+  line: 386
+  run_id: comprehensive@s1#0
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-security-review-cyber-policy-refusal-20261206T035418Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

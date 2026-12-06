@@ -89,7 +89,8 @@ workflow:
   base_commit: eb0ccdebfb78f3f72f6f73432b5b24b61e470ad2
   completed_at_commit: 7fff8be30b5f74cacabaa80c5df7f7a58b3044c1
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 570fd6a38ffaae11f3d4aa8278e58cf918bf2b3a
 - id: verify
   status: pending
   result: null
@@ -214,8 +215,13 @@ tasks:
     branch: em-workflow/security-review-cyber-policy-refusal/task0005
     notes: null
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
   plan:
     floor:
     - comprehensive
