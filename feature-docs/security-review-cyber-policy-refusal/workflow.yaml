@@ -247,7 +247,7 @@ tasks:
     complexity: low
     requirements:
     - FR7
-    status: in_progress
+    status: merged
     branch: em-workflow/security-review-cyber-policy-refusal/task0006
     notes: null
     provenance:
