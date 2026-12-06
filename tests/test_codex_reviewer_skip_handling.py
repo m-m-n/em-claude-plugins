@@ -96,8 +96,14 @@ RETRYABLE_STATEMENT_RE = re.compile(
 )
 SKIP_REASON_RE = re.compile(r'skip_reason"?:\s*"([a-z_]+)"')
 
+# Refreshed by feature-docs/security-review-cyber-policy-refusal/tasks/task0003.md
+# (FR4): both protocols gained the retryable `skip_reason`
+# `cyber_policy_refused`, so em-workflow's retryable set holds six values and
+# em-review's holds five. The new bullet itself is pinned by
+# tests/test_cyber_policy_refused_skip_semantics.py.
 EM_WORKFLOW_RETRYABLE = {
     "harness_unavailable",
+    "cyber_policy_refused",
     "rate_limited",
     "budget_exhausted",
     "contributor_consent_missing",
@@ -105,6 +111,7 @@ EM_WORKFLOW_RETRYABLE = {
 }
 EM_REVIEW_RETRYABLE = {
     "harness_unavailable",
+    "cyber_policy_refused",
     "rate_limited",
     "budget_exhausted",
     "contributor_consent_missing",
@@ -345,14 +352,17 @@ def assert_em_workflow_retryable_set(text, label):
     """AC-4: five retryable values including `review_data_too_large` and
     `contributor_consent_missing`; `scratchpad_unavailable` stays
     non-retryable."""
+    # Refreshed by security-review-cyber-policy-refusal task0003 (FR4): the
+    # set holds six values (`cyber_policy_refused` joined), so the statement
+    # says "six" and the non-retryable statement is measured against "six".
     bullets, end = _assert_retryable_set(
-        text, label, EM_WORKFLOW_RETRYABLE, "five"
+        text, label, EM_WORKFLOW_RETRYABLE, "six"
     )
     after = " ".join(bullets[end + 1 :])
-    if "`scratchpad_unavailable`, like every value outside the five above, is NOT retryable" not in after:
+    if "`scratchpad_unavailable`, like every value outside the six above, is NOT retryable" not in after:
         raise AssertionError(
             f"{label}: `scratchpad_unavailable` is not stated non-retryable "
-            "against the five-value set"
+            "against the six-value set"
         )
     if "review_data_too_large" in after:
         raise AssertionError(
@@ -365,9 +375,12 @@ def assert_em_review_retryable_set(text, label):
     """AC-5: exactly four retryable values (including
     `contributor_consent_missing`); `scratchpad_unavailable` and
     `review_data_too_large` stay non-retryable."""
-    bullets, end = _assert_retryable_set(text, label, EM_REVIEW_RETRYABLE, "four")
+    # Refreshed by security-review-cyber-policy-refusal task0003 (FR4): the
+    # set holds five values (`cyber_policy_refused` joined), so the statement
+    # says "five" and the non-retryable statement is measured against "five".
+    bullets, end = _assert_retryable_set(text, label, EM_REVIEW_RETRYABLE, "five")
     after = " ".join(bullets[end + 1 :])
-    if "These last two are NOT retryable, like every value outside the four above" not in after:
+    if "These last two are NOT retryable, like every value outside the five above" not in after:
         raise AssertionError(
             f"{label}: the non-retryable statement for the last two values is missing"
         )
@@ -728,25 +741,27 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                 )
 
     def test_three_value_em_workflow_retryable_set_is_rejected(self):
-        # Name kept for records that cite it. The em-workflow set is five
-        # values; the em-review text is a real four-value text.
+        # Name kept for records that cite it. The em-workflow set is six
+        # values (security-review-cyber-policy-refusal task0003); the
+        # em-review text is a real five-value text. The forged count word and
+        # non-retryable count therefore move from six to five.
         real = self.protocols["em-workflow"]
         _assert_rejects(
             assert_em_workflow_retryable_set,
             real,
             self.protocols["em-review"],
-            "forged four-value set (em-review text)",
+            "forged five-value set (em-review text)",
         )
         forged_count = _replace_flexible(
             real,
+            "These six `skip_reason` values",
             "These five `skip_reason` values",
-            "These four `skip_reason` values",
         )
         _assert_rejects(
             assert_em_workflow_retryable_set, real, forged_count, "forged count word"
         )
         forged_non_retryable = _replace_flexible(
-            real, "outside the five above", "outside the four above"
+            real, "outside the six above", "outside the five above"
         )
         _assert_rejects(
             assert_em_workflow_retryable_set,
@@ -773,25 +788,27 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
         )
 
     def test_four_value_em_review_retryable_set_is_rejected(self):
-        # Name kept for records that cite it. The em-review set is four
-        # values; the em-workflow text is a real five-value text.
+        # Name kept for records that cite it. The em-review set is five
+        # values (security-review-cyber-policy-refusal task0003); the
+        # em-workflow text is a real six-value text. The forged count word and
+        # non-retryable count therefore move from five to four.
         real = self.protocols["em-review"]
         _assert_rejects(
             assert_em_review_retryable_set,
             real,
             self.protocols["em-workflow"],
-            "forged five-value set (em-workflow text)",
+            "forged six-value set (em-workflow text)",
         )
         forged_count = _replace_flexible(
             real,
+            "These five `skip_reason` values",
             "These four `skip_reason` values",
-            "These three `skip_reason` values",
         )
         _assert_rejects(
             assert_em_review_retryable_set, real, forged_count, "forged count word"
         )
         forged_non_retryable = _replace_flexible(
-            real, "outside the four above", "outside the three above"
+            real, "outside the five above", "outside the four above"
         )
         _assert_rejects(
             assert_em_review_retryable_set,
