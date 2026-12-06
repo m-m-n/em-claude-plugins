@@ -1,0 +1,66 @@
+schema_version: 2
+feature: sca-pip-unselected-targets-skip
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.17
+    confidence: 0.84
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.84
+      '2': 0.16
+      '3': 0.0
+  observed_at: '2026-12-05T19:04:58+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.3
+    confidence: 0.7
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.7
+      '2': 0.3
+      '3': 0.0
+  observed_at: '2026-12-05T19:04:58+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/scan-dependencies.py
+  - tests/test_sca_pip_lockfile_audit.py
+  - tests/test_sca_scan_job_grouping.py
+  - tests/test_sca_per_project_scan_binding.py
+  changed_lines_approx: 30
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: true
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 1
+  body_change_kind: new_logic
+  change_containment: single_function
+  caller_and_dependency_count: 8
+  changes_external_contract: true
+  changes_behavior: true
+  evidence: em-workflow/scripts/scan-dependencies.py:1381 はディレクトリごとに1件だけ選び、同ファイルの981行目でロックファイルを優先する。選外の理由を追加する処理はなく、計画時に理由を追加すれば4291行目の既存処理が
+    skipped と skip_reason に反映する。tests/test_sca_pip_lockfile_audit.py:374 と383行目は選ばれたファイルだけが監査されることを確認する。tests/test_sca_scan_job_grouping.py:471
+    と tests/test_sca_per_project_scan_binding.py:1083 は理由なしの結果を期待する。概算は計画時に固定の理由を追加する場合で、本体の直接の呼び出し元1件と直接依存7件を数えた
+decided_at: '2026-12-05T19:04:58+09:00'
