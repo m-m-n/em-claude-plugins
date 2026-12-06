@@ -4761,14 +4761,17 @@ class _StmtInfo:
         "word", "pipeline_sink", "pipeline_undetermined", "has_process_sub",
         "is_assignment_only", "parse_failed", "python_program",
         "plain_assignment", "downstream_safe", "substitution_argument_of_word",
+        "skipped_downgrade",
     )
 
     def __init__(
         self, word=None, pipeline_sink=False, pipeline_undetermined=False,
         has_process_sub=False, is_assignment_only=False, parse_failed=False,
         python_program=False, plain_assignment=False, downstream_safe=False,
-        substitution_argument_of_word=False,
+        substitution_argument_of_word=False, skipped_downgrade=None,
     ):
+        # SKIPPED_DOWNGRADE: _Stmt.skipped_downgrade of the statement (C5).
+        self.skipped_downgrade = skipped_downgrade
         # SUBSTITUTION_ARGUMENT_OF_WORD: a substitution sits in an argument
         # word of this statement (not a redirect target or an assignment
         # value), and every SHELL_SINK match among its tokens is inside its
@@ -5637,10 +5640,18 @@ class _Stmt:
     purposes, _mark_substitutions()'s callers) reads about ONE lex_segments()
     statement, computed once and shared by every heredoc in the chunk."""
 
+    # SKIPPED_DOWNGRADE (C5, destructive-guard-sink-override-gaps): the
+    # command word this statement had before the FR4 skipped-word substitution
+    # test downgraded it (WORD is None then), or None when that test did not
+    # downgrade it. A word the existing FR6 sink test downgraded is not
+    # recorded. Whether the word is a data command, and so whether the
+    # downgrade is what made a heredoc's destination undetermined, is read by
+    # _heredoc_destinations().
     __slots__ = (
         "toks", "lexed", "sep", "shaped_words", "redirects", "word",
         "has_process_sub", "is_assignment_only", "opens_group",
         "closes_group", "is_compound_keyword", "python_program",
+        "skipped_downgrade",
     )
 
     def __init__(self, **kw):
@@ -5793,32 +5804,56 @@ def _holds_command_substitution(word):
     )
 
 
-def _skipped_words_make_undetermined(
-    words_only, lead, shaped_words, word, args, substitution=False
-):
-    """FR6: whether the words skipped before this statement's command WORD
-    make its destination undetermined -- an `env` -S/--split-string option
-    in any spelling, or a sink in any skipped word. WORDS_ONLY[:LEAD] is
-    what statement shaping passed over; SHAPED_WORDS may still start with
-    assignments/wrappers that head() skips; and for `git`, ARGS' leading
-    global options and their values count as skipped too.
+def _skipped_word_findings(words_only, lead, shaped_words, word, args):
+    """(SINK, SUBSTITUTION) for the words skipped before this statement's
+    command WORD. WORDS_ONLY[:LEAD] is what statement shaping passed over;
+    SHAPED_WORDS may still start with assignments/wrappers (and command
+    substitutions) that head() skips; and for `git`, ARGS' leading global
+    options and their values count as skipped too.
 
-    SUBSTITUTION (destructive-guard-sink-override-gaps FR4) adds a third
-    reason: a skipped word that holds a command substitution (C2), whose
-    output no static reading can name. Only the statement table's downgrade
-    of a non-sink command word asks for it; the Python-program decision
-    leaves it off."""
+    SINK (FR6): an `env` -S/--split-string option in any spelling, or a sink
+    in any collected skipped word -- an assignment, a wrapper word with its
+    options and option values, a git global option and its value.
+
+    SUBSTITUTION (destructive-guard-sink-override-gaps FR4): a skipped word
+    that holds a command substitution (C2), whose output no static reading
+    can name. Besides the collected words it reads every word statement
+    shaping passed over (WORDS_ONLY[:LEAD]) and every word head() passes over
+    before the command word (SHAPED_WORDS up to _skip_to_command_word()'s
+    stop index): a `.substitution_only` word in front of the command word
+    (`$(printf 'bash -s') cat`) is passed over there, and the collection
+    above steps over it without keeping it."""
     skipped = _SkippedWords()
     _collect_skipped_words(words_only, lead, skipped)
     skip_index, _, _ = _skip_to_command_word(shaped_words)
     _collect_skipped_words(shaped_words, skip_index, skipped)
     if word == "git":
         skipped.words.extend(args[: _git_global_options_end(args)])
-    return (
-        skipped.env_split
-        or any(_skipped_word_has_sink(w) for w in skipped.words)
-        or (substitution and any(_holds_command_substitution(w) for w in skipped.words))
+    sink = skipped.env_split or any(_skipped_word_has_sink(w) for w in skipped.words)
+    substitution = (
+        any(_holds_command_substitution(w) for w in skipped.words)
+        or any(_holds_command_substitution(w) for w in words_only[:lead])
+        or any(_holds_command_substitution(w) for w in shaped_words[:skip_index])
     )
+    return sink, substitution
+
+
+def _skipped_words_make_undetermined(
+    words_only, lead, shaped_words, word, args, substitution=False
+):
+    """FR6: whether the words skipped before this statement's command WORD
+    make its destination undetermined -- an `env` -S/--split-string option
+    in any spelling, or a sink in any skipped word
+    (_skipped_word_findings()).
+
+    SUBSTITUTION (destructive-guard-sink-override-gaps FR4) adds a third
+    reason: a skipped word that holds a command substitution (C2), whose
+    output no static reading can name. Only the statement table's downgrade
+    of a non-sink command word asks for it (it reads the two findings
+    itself, to tell the two reasons apart); the Python-program decision
+    leaves it off."""
+    sink, held = _skipped_word_findings(words_only, lead, shaped_words, word, args)
+    return sink or (substitution and held)
 
 
 def _statements_in_tail(marked, starts, count):
@@ -5884,17 +5919,27 @@ def _build_statement_table(chunk, marked_chunk):
                 word = None
             # FR6: a sink among the skipped words (or an `env` split-string)
             # makes a would-be data word undetermined, and so does a command
-            # substitution among them (destructive-guard-sink-override-gaps
-            # FR4: its output may name a shell). A word that is itself a sink
-            # stays a sink -- only a non-sink command word is downgraded here.
-            if (
-                word is not None
-                and not SINK_WORD_RE.match(word)
-                and _skipped_words_make_undetermined(
-                    words_only, lead, shaped_words, word, args, substitution=True
+            # substitution among them, one passed over in front of the command
+            # word included (destructive-guard-sink-override-gaps FR4: its
+            # output may name a shell). A word that is itself a sink stays a
+            # sink -- only a non-sink command word is downgraded here.
+            #
+            # C5: a downgrade that only the substitution test made keeps the
+            # word it replaced in SKIPPED_DOWNGRADE, so that the destination
+            # decision can mark the heredoc bodies it made undetermined and
+            # statements() can re-scan them like data bodies. A downgrade the
+            # sink test made carries no mark: its sink word stands in the
+            # statement's own chunk, which the per-chunk fallback matches.
+            skipped_downgrade = None
+            if word is not None and not SINK_WORD_RE.match(word):
+                skipped_sink, skipped_substitution = _skipped_word_findings(
+                    words_only, lead, shaped_words, word, args
                 )
-            ):
-                word = None
+                if skipped_sink:
+                    word = None
+                elif skipped_substitution:
+                    skipped_downgrade = word
+                    word = None
             raw_index = _skip_assignments_and_wrappers(stripped)
             is_compound_keyword = (
                 raw_index < len(stripped)
@@ -5923,6 +5968,7 @@ def _build_statement_table(chunk, marked_chunk):
                 closes_group=_leading_group_closer(stripped, case_stack_before),
                 is_compound_keyword=is_compound_keyword,
                 python_program=python_program,
+                skipped_downgrade=skipped_downgrade,
             ))
         else:
             fallback_words, redirects = split_redirects(stripped, lexed)
@@ -6145,6 +6191,7 @@ def _stmt_destination_info(table, idx, group_closer_of, open_groups_at, memo):
         downstream_safe=(
             open_groups_at[idx] is None and _downstream_stages_safe(table, idx)
         ),
+        skipped_downgrade=stmt.skipped_downgrade,
     )
 
 
@@ -6210,7 +6257,7 @@ def _downstream_stages_safe(table, idx):
 # --- Component 4: destination decision --------------------------------------
 
 
-def _decide_destination(chain):
+def _decide_destination(chain, restore_host=False):
     """The task plan's Component 4 decision, given CHAIN[0] (the host
     statement, its own pipeline/group levels already folded in) and
     CHAIN[1:] (its enclosing statements, innermost first, each with its
@@ -6219,7 +6266,13 @@ def _decide_destination(chain):
 
     A sink at ANY level wins outright, even when another level in the same
     chain is unlexable or undeterminable (checked first, in its own pass,
-    before any parse-failure/undetermined check runs)."""
+    before any parse-failure/undetermined check runs).
+
+    RESTORE_HOST (C5, destructive-guard-sink-override-gaps) reads the host's
+    command word as it was before the FR4 skipped-word substitution test
+    downgraded it (_StmtInfo.skipped_downgrade), to ask whether that
+    downgrade alone made the destination undetermined. Only
+    _heredoc_destinations() asks, and only for a host that carries a mark."""
     for level in chain:
         if level.parse_failed:
             continue
@@ -6233,7 +6286,8 @@ def _decide_destination(chain):
             return "undetermined"
 
     host = chain[0]
-    if host.word is None or host.word not in DATA_COMMANDS:
+    host_word = host.skipped_downgrade if restore_host else host.word
+    if host_word is None or host_word not in DATA_COMMANDS:
         return "undetermined"
     for level in chain[1:]:
         if level.is_assignment_only:
@@ -6495,7 +6549,10 @@ def _is_quoted_data_heredoc_in_substitution(chunk, record, containing, parent_of
         return False
 
 
-def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitution=None):
+def _heredoc_destinations(
+    chunk, records, chunk_scan, quoted_data_in_substitution=None,
+    skipped_downgraded=None,
+):
     """{index into RECORDS: 'sink'/'python'/'data'/'undetermined'} for every
     heredoc strip_heredocs() found in CHUNK ('python' is a 'sink' whose body
     is the program a Python interpreter runs and goes nowhere else,
@@ -6508,7 +6565,16 @@ def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitutio
 
     QUOTED_DATA_IN_SUBSTITUTION, when given, is a set that receives the index
     of every heredoc judged 'undetermined' that is the shape of
-    _is_quoted_data_heredoc_in_substitution()."""
+    _is_quoted_data_heredoc_in_substitution().
+
+    SKIPPED_DOWNGRADED (C5, destructive-guard-sink-override-gaps), when given,
+    is a set that receives the index of every heredoc judged 'undetermined'
+    whose host statement's command word the FR4 skipped-word substitution
+    test downgraded, and that the downgrade alone made undetermined: the
+    destination would be 'data' with the host's word restored. A heredoc the
+    existing FR6 sink test downgraded, or one undetermined for any other
+    reason (a parse failure, an unmatched opener, a process substitution, a
+    pipeline stage, an enclosing statement), is not in it."""
     if not records:
         return {}
 
@@ -6540,6 +6606,13 @@ def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitutio
         if destination == "sink" and _is_python_program_chain(chain):
             destination = "python"
         destinations[index] = destination
+        if (
+            skipped_downgraded is not None
+            and destination == "undetermined"
+            and chain[0].skipped_downgrade is not None
+            and _decide_destination(chain, restore_host=True) == "data"
+        ):
+            skipped_downgraded.add(index)
         if (
             quoted_data_in_substitution is not None
             and destination == "undetermined"
@@ -12004,7 +12077,10 @@ def statements(command, unsettled=None, early_stop=None):
     # command outside heredoc bodies (COMMAND_SINK_SEEN, C4): such a body
     # waits in AWAITING_SINK_BODIES until both conditions hold, whichever
     # chunk is processed first. A body is parked once and queued once: a
-    # released list is emptied.
+    # released list is emptied. A body the FR4 skipped-word substitution test
+    # made undetermined (C5) is handled the same way as a data body, with the
+    # one difference that a body its own chunk's fallback matched is queued by
+    # that fallback and not parked.
     override_seen = False
     editor_seen = False
     command_sink_seen = False
@@ -12111,8 +12187,13 @@ def statements(command, unsettled=None, early_stop=None):
             # destination, not on whether a sink word appears ANYWHERE in
             # the chunk -- see _heredoc_destinations().
             quoted_data_in_substitution = set()
+            # C5: the bodies the FR4 skipped-word substitution test made
+            # undetermined; judged below like data bodies for the C3 / C4
+            # re-scan.
+            skipped_downgraded = set()
             destinations = _heredoc_destinations(
-                chunk, heredocs, chunk_scan, quoted_data_in_substitution
+                chunk, heredocs, chunk_scan, quoted_data_in_substitution,
+                skipped_downgraded,
             )
             # task0003 Change 2 (SC2): the fallback for an undeterminable
             # heredoc matches when SHELL_SINK finds a sink word in the
@@ -12190,6 +12271,27 @@ def statements(command, unsettled=None, early_stop=None):
                 if destination == "data":
                     if override_seen or editor_seen:
                         destination = "undetermined"
+                        construct_undetermined = True
+                    else:
+                        defer_data = True
+                elif (
+                    destination == "undetermined"
+                    and index in skipped_downgraded
+                    and not chunk_sink_fallback
+                ):
+                    # C5: a body the FR4 skipped-word substitution test made
+                    # undetermined, whose own chunk the per-chunk fallback did
+                    # not match, is handled as a data body is. With a
+                    # construct seen it is queued below when the command-wide
+                    # sink flag is up and parked in AWAITING_SINK_BODIES
+                    # otherwise; with none seen it is parked in
+                    # DEFERRED_DATA_BODIES, noted as not matched by its chunk
+                    # (CHUNK_SINK_FALLBACK is False here), so that its release
+                    # queues it only once the flag is up. One whose chunk the
+                    # fallback did match is queued by that fallback below, as
+                    # before, and is not parked: it is neither parked nor
+                    # queued a second time.
+                    if override_seen or editor_seen:
                         construct_undetermined = True
                     else:
                         defer_data = True
