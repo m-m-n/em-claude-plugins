@@ -34,6 +34,12 @@ Every check takes a document text as its input, so the same check runs on the
 shipped document and on a forged copy. A forged copy is made by a replacement
 that fails when it changes nothing. Phrases are compared on
 whitespace-normalized text.
+
+A forged copy of a whole document keeps its line breaks: only the matched
+phrase is replaced, so the headings and the fenced blocks stay as they are and
+the copy is rejected for the text that was changed in it. The forged-contract,
+forged-agent and old-step-5-sentence tests assert the whole list of problems
+the matcher returns, not that the list is non-empty.
 """
 
 import ast
@@ -72,15 +78,67 @@ def _forge(text, old, new):
     return forged
 
 
+def _level2_span(text, name):
+    """The (start, end) offsets of the level-2 section whose heading starts
+    with `## name`, heading line included, up to the next level-2 heading.
+    None when absent."""
+    match = re.search(r"(?m)^## " + re.escape(name) + r"\b.*$", text)
+    if not match:
+        return None
+    following = re.search(r"(?m)^## ", text[match.end():])
+    end = match.end() + following.start() if following else len(text)
+    return match.start(), end
+
+
 def _level2_section(text, name):
     """The level-2 section whose heading starts with `## name`, heading line
     included, up to the next level-2 heading. Empty string when absent."""
-    match = re.search(r"(?m)^## " + re.escape(name) + r"\b.*$", text)
-    if not match:
-        return ""
-    following = re.search(r"(?m)^## ", text[match.end():])
-    end = match.end() + following.start() if following else len(text)
-    return text[match.start():end]
+    span = _level2_span(text, name)
+    return "" if span is None else text[span[0]:span[1]]
+
+
+def _phrase_span(text, phrase, start=0, end=None):
+    """The (start, end) offsets of the first match of `phrase` in
+    text[start:end]. Any run of whitespace in the text, a line break
+    included, matches a space of the phrase, so a phrase that the document
+    wraps over several lines is found. Fails when the phrase is absent."""
+    pattern = r"\s+".join(re.escape(word) for word in phrase.split())
+    assert pattern, "cannot forge: the phrase is empty"
+    match = re.compile(pattern).search(text, start, len(text) if end is None else end)
+    assert match, f"cannot forge: {phrase!r} is not in the text"
+    return match.span()
+
+
+def _forge_in_section(text, section, old, new):
+    """A copy of a whole document with `old` replaced by `new` inside the
+    level-2 section `section`. Only the matched text is replaced; every other
+    character stays, line breaks included, so the headings and the fenced
+    blocks of the document stay as they are. Fails when the section or the
+    phrase is absent or when the replacement changes nothing."""
+    span = _level2_span(text, section)
+    assert span is not None, f"cannot forge: no `## {section}` section"
+    start, end = _phrase_span(text, old, *span)
+    assert _norm(text[start:end]) != _norm(new), "the replacement changed nothing"
+    return text[:start] + new + text[end:]
+
+
+def _move_before(text, section, first, last, anchor):
+    """A copy of a whole document in which the rule, from the start of
+    `first` to the end of the sentence that ends with `last`, is removed from
+    its place and put directly before `anchor`, both inside `section`. The
+    rest of the document stays as it is. Fails when a phrase is absent or when
+    the rule does not end with a period."""
+    span = _level2_span(text, section)
+    assert span is not None, f"cannot forge: no `## {section}` section"
+    start, _ = _phrase_span(text, first, *span)
+    _, last_end = _phrase_span(text, last, start, span[1])
+    assert text[last_end:last_end + 1] == ".", "the rule does not end with a period"
+    rule = text[start:last_end + 1]
+    without = text[:start] + text[last_end + 1:]
+    anchor_start, _ = _phrase_span(without, anchor, span[0], span[1] - len(rule))
+    forged = without[:anchor_start] + rule + " " + without[anchor_start:]
+    assert _norm(forged) != _norm(text), "the move changed nothing"
+    return forged
 
 
 # ---------------------------------------------------------------------------
@@ -758,8 +816,16 @@ class TestAC3FindingsSideAndStep5(ReviewPhaseCase):
         self.assertEqual(formula_block(self.r3b), FORMULA_BLOCK)
 
     def test_forged_copy_with_the_old_step_5_sentence_is_rejected(self):
-        forged = _forge(_norm(self.r3b), NEW_STEP5_SENTENCE, OLD_STEP5_SENTENCE)
-        self.assertTrue(step5_problems(forged))
+        forged = _forge_in_section(
+            self.r3b, "Phase R3b", NEW_STEP5_SENTENCE, OLD_STEP5_SENTENCE
+        )
+        self.assertEqual(
+            step5_problems(forged),
+            [
+                "the step 5 sentence still names the whole floor",
+                "the step 5 sentence does not name the findings side only",
+            ],
+        )
 
     def test_forged_copy_with_a_changed_formula_is_rejected(self):
         forged = _forge(self.r3b, "|a.line - b.line| <= 5", "|a.line - b.line| <= 3")
@@ -773,54 +839,68 @@ class TestAC4ContractRecordingRule(unittest.TestCase):
     def setUpClass(cls):
         cls.text = _read(CONTRACT_PATH)
 
+    def forge(self, old, new):
+        return _forge_in_section(self.text, "Output Object", old, new)
+
     def test_shipped_contract_states_the_per_run_record(self):
         self.assertEqual(contract_rule_problems(self.text), [])
 
     def test_forged_contract_without_the_per_run_statement_is_rejected(self):
-        forged = _forge(
-            _norm(self.text), "A dismissal is recorded per reporting run", "A dismissal is recorded"
+        phrase = CONTRACT_RULE_PHRASES[0]
+        forged = self.forge(phrase, "A dismissal is recorded")
+        self.assertEqual(
+            contract_rule_problems(forged),
+            [f"the Output Object section lacks {phrase!r}"],
         )
-        self.assertTrue(contract_rule_problems(forged))
 
     def test_forged_contract_without_the_run_id_is_rejected(self):
-        forged = _forge(
-            _norm(self.text),
-            "the entry carries the `run_id` of the run that reported the site",
-            "the entry carries a `run_id`",
+        phrase = CONTRACT_RULE_PHRASES[1]
+        forged = self.forge(phrase, "the entry carries a `run_id`")
+        self.assertEqual(
+            contract_rule_problems(forged),
+            [f"the Output Object section lacks {phrase!r}"],
         )
-        self.assertTrue(contract_rule_problems(forged))
 
     def test_forged_contract_without_the_exact_copy_of_file_and_line_is_rejected(self):
-        forged = _forge(
-            _norm(self.text),
-            "the `file` and `line` exactly as that run reported them",
-            "a `file` and `line`",
+        phrase = CONTRACT_RULE_PHRASES[2]
+        forged = self.forge(phrase, "a `file` and `line`")
+        self.assertEqual(
+            contract_rule_problems(forged),
+            [f"the Output Object section lacks {phrase!r}"],
         )
-        self.assertTrue(contract_rule_problems(forged))
 
     def test_forged_contract_without_the_null_line_rule_is_rejected(self):
-        forged = _forge(_norm(self.text), "a null `line` stays null", "a null `line` is dropped")
-        self.assertTrue(contract_rule_problems(forged))
+        phrase = CONTRACT_RULE_PHRASES[3]
+        forged = self.forge(phrase, "a null `line` is dropped")
+        self.assertEqual(
+            contract_rule_problems(forged),
+            [f"the Output Object section lacks {phrase!r}"],
+        )
 
     def test_forged_contract_without_one_entry_per_run_is_rejected(self):
-        forged = _forge(
-            _norm(self.text),
-            "gets one entry per run",
-            "gets one entry",
+        phrase = CONTRACT_RULE_PHRASES[4]
+        forged = self.forge(
+            phrase,
+            "A site that two runs reported and the evaluator dismisses gets one "
+            "entry",
         )
-        self.assertTrue(contract_rule_problems(forged))
+        self.assertEqual(
+            contract_rule_problems(forged),
+            [f"the Output Object section lacks {phrase!r}"],
+        )
 
     def test_forged_contract_with_the_rule_before_the_false_positive_sentence(self):
-        norm = _norm(self.text)
-        start = norm.index(CONTRACT_RULE_PHRASES[0])
-        end = norm.index(CONTRACT_RULE_PHRASES[-1]) + len(CONTRACT_RULE_PHRASES[-1])
-        self.assertEqual(norm[end], ".")
-        rule = norm[start:end + 1]
-        without = _forge(norm, rule, "")
-        forged = _forge(
-            without, FALSE_POSITIVE_SENTENCE, rule + " " + FALSE_POSITIVE_SENTENCE
+        forged = _move_before(
+            self.text,
+            "Output Object",
+            CONTRACT_RULE_PHRASES[0],
+            CONTRACT_RULE_PHRASES[-1],
+            FALSE_POSITIVE_SENTENCE,
         )
-        self.assertTrue(contract_rule_problems(forged))
+        self.assertEqual(
+            contract_rule_problems(forged),
+            ["the per-run rule comes before the false positive sentence"],
+        )
 
 
 class TestAC5AgentRecordingRule(unittest.TestCase):
@@ -830,38 +910,185 @@ class TestAC5AgentRecordingRule(unittest.TestCase):
     def setUpClass(cls):
         cls.text = _read(AGENT_PATH)
 
+    def forge(self, old, new):
+        return _forge_in_section(self.text, "Step 2", old, new)
+
     def test_shipped_agent_states_the_same_recording_rule(self):
         self.assertEqual(agent_rule_problems(self.text), [])
 
     def test_forged_agent_without_the_per_run_statement_is_rejected(self):
-        forged = _forge(
-            _norm(self.text), "A dismissal is recorded per reporting run", "A dismissal is recorded"
-        )
-        self.assertTrue(agent_rule_problems(forged))
+        phrase = AGENT_RULE_PHRASES[0]
+        forged = self.forge(phrase, "A dismissal is recorded")
+        self.assertEqual(agent_rule_problems(forged), [f"Step 2 lacks {phrase!r}"])
 
     def test_forged_agent_without_the_run_id_is_rejected(self):
-        forged = _forge(
-            _norm(self.text),
-            "the entry carries that run's `run_id`",
-            "the entry carries a `run_id`",
-        )
-        self.assertTrue(agent_rule_problems(forged))
+        phrase = AGENT_RULE_PHRASES[1]
+        forged = self.forge(phrase, "the entry carries a `run_id`")
+        self.assertEqual(agent_rule_problems(forged), [f"Step 2 lacks {phrase!r}"])
 
     def test_forged_agent_without_the_file_and_line_of_the_run_is_rejected(self):
-        forged = _forge(
-            _norm(self.text),
-            "the `file` and `line` that run reported",
-            "a `file` and `line`",
-        )
-        self.assertTrue(agent_rule_problems(forged))
+        phrase = AGENT_RULE_PHRASES[2]
+        forged = self.forge(phrase, "a `file` and `line`")
+        self.assertEqual(agent_rule_problems(forged), [f"Step 2 lacks {phrase!r}"])
 
     def test_forged_agent_without_one_entry_per_run_is_rejected(self):
-        forged = _forge(
-            _norm(self.text),
-            "a site two runs reported gets one entry per run",
-            "a site two runs reported gets one entry",
+        phrase = AGENT_RULE_PHRASES[3]
+        forged = self.forge(phrase, "a site two runs reported gets one entry")
+        self.assertEqual(agent_rule_problems(forged), [f"Step 2 lacks {phrase!r}"])
+
+
+def _structure(text):
+    """The heading lines and the fence lines of a document, in order."""
+    return [
+        line
+        for line in text.splitlines()
+        if line.startswith("## ") or line.lstrip().startswith("```")
+    ]
+
+
+class TestForgedCopyKeepsTheLineStructure(unittest.TestCase):
+    """The forging step of the whole-document tests (AC-1 to AC-4 of task0002):
+    only the matched phrase changes, so headings and fences stay."""
+
+    DOCUMENT = (
+        "# Title\n"
+        "\n"
+        "intro with alpha beta gamma\n"
+        "\n"
+        "## Section\n"
+        "\n"
+        "text that wraps alpha beta\n"
+        "gamma and goes on\n"
+        "\n"
+        "```\n"
+        "fenced block\n"
+        "```\n"
+        "\n"
+        "## Other\n"
+        "\n"
+        "closing alpha beta gamma\n"
+    )
+
+    MOVE_DOCUMENT = (
+        "## Output\n"
+        "\n"
+        "Anchor sentence that wraps over\n"
+        "two lines. Tail of the paragraph.\n"
+        "\n"
+        "Rule one starts here; rule\n"
+        "two ends here.\n"
+        "\n"
+        "## Next\n"
+    )
+
+    def test_a_phrase_wrapped_over_two_lines_is_replaced_inside_its_section(self):
+        forged = _forge_in_section(self.DOCUMENT, "Section", "alpha beta gamma", "ALPHA")
+        self.assertEqual(
+            forged,
+            self.DOCUMENT.replace("alpha beta\ngamma", "ALPHA", 1),
         )
-        self.assertTrue(agent_rule_problems(forged))
+
+    def test_the_headings_and_the_fences_of_the_document_stay(self):
+        forged = _forge_in_section(self.DOCUMENT, "Section", "alpha beta gamma", "ALPHA")
+        self.assertEqual(_structure(forged), _structure(self.DOCUMENT))
+        self.assertTrue(_structure(forged))
+
+    def test_an_occurrence_outside_the_section_is_left_alone(self):
+        forged = _forge_in_section(self.DOCUMENT, "Section", "alpha beta gamma", "ALPHA")
+        self.assertIn("intro with alpha beta gamma\n", forged)
+        self.assertIn("closing alpha beta gamma\n", forged)
+
+    def test_it_fails_when_the_phrase_is_only_outside_the_section(self):
+        with self.assertRaises(AssertionError):
+            _forge_in_section(self.DOCUMENT, "Section", "closing alpha", "ALPHA")
+
+    def test_it_fails_when_the_phrase_is_absent(self):
+        with self.assertRaises(AssertionError):
+            _forge_in_section(self.DOCUMENT, "Section", "delta epsilon", "ALPHA")
+
+    def test_it_fails_when_the_section_is_absent(self):
+        with self.assertRaises(AssertionError):
+            _forge_in_section(self.DOCUMENT, "Missing", "alpha beta gamma", "ALPHA")
+
+    def test_it_fails_when_the_replacement_changes_nothing(self):
+        with self.assertRaises(AssertionError):
+            _forge_in_section(
+                self.DOCUMENT, "Section", "alpha beta gamma", "alpha beta gamma"
+            )
+
+    def test_it_fails_when_the_replacement_differs_in_whitespace_only(self):
+        with self.assertRaises(AssertionError):
+            _forge_in_section(
+                self.DOCUMENT, "Section", "alpha beta gamma", "alpha  beta\ngamma"
+            )
+
+    def test_every_forged_contract_keeps_its_headings_and_fences(self):
+        text = _read(CONTRACT_PATH)
+        for phrase in CONTRACT_RULE_PHRASES:
+            with self.subTest(phrase=phrase):
+                forged = _forge_in_section(text, "Output Object", phrase, "changed")
+                self.assertEqual(_structure(forged), _structure(text))
+        self.assertTrue(_structure(text))
+
+    def test_every_forged_agent_keeps_its_headings_and_fences(self):
+        text = _read(AGENT_PATH)
+        for phrase in AGENT_RULE_PHRASES:
+            with self.subTest(phrase=phrase):
+                forged = _forge_in_section(text, "Step 2", phrase, "changed")
+                self.assertEqual(_structure(forged), _structure(text))
+        self.assertTrue(_structure(text))
+
+    def test_the_forged_step_5_section_keeps_its_headings_and_fences(self):
+        text = r3b_text(_read(REVIEW_PHASE_PATH))
+        forged = _forge_in_section(
+            text, "Phase R3b", NEW_STEP5_SENTENCE, OLD_STEP5_SENTENCE
+        )
+        self.assertEqual(_structure(forged), _structure(text))
+        self.assertGreater(len(_structure(text)), 1)
+        self.assertEqual(formula_block(forged), FORMULA_BLOCK)
+
+    def test_the_contract_with_the_rule_moved_keeps_its_headings_and_fences(self):
+        text = _read(CONTRACT_PATH)
+        moved = _move_before(
+            text,
+            "Output Object",
+            CONTRACT_RULE_PHRASES[0],
+            CONTRACT_RULE_PHRASES[-1],
+            FALSE_POSITIVE_SENTENCE,
+        )
+        self.assertEqual(_structure(moved), _structure(text))
+        self.assertTrue(_structure(text))
+
+    def test_moving_a_rule_changes_only_its_place(self):
+        moved = _move_before(
+            self.MOVE_DOCUMENT,
+            "Output",
+            "Rule one starts here",
+            "two ends here",
+            "Anchor sentence that wraps over two lines.",
+        )
+        self.assertEqual(
+            moved,
+            "## Output\n"
+            "\n"
+            "Rule one starts here; rule\n"
+            "two ends here. Anchor sentence that wraps over\n"
+            "two lines. Tail of the paragraph.\n"
+            "\n"
+            "\n"
+            "\n"
+            "## Next\n",
+        )
+
+    def test_moving_fails_when_the_anchor_is_absent(self):
+        with self.assertRaises(AssertionError):
+            _move_before(
+                self.MOVE_DOCUMENT,
+                "Output",
+                "Rule one starts here",
+                "two ends here",
+                "No such sentence.",
+            )
 
 
 class TestAC7StandardLibraryOnly(unittest.TestCase):
