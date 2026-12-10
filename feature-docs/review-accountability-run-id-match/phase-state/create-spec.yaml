@@ -3,9 +3,9 @@ feature: review-accountability-run-id-match
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 9ee063857f97aaf7c9d48a2e948705294f865ab3
-last_input_digest: sha256:ffff7f3fd9673179f98d740ecd4a901bcb7df6e5141ac6656597c8c9161c1bfb
-active_request_id: create-spec-run-0001
+base_revision: 259448552f6afe0eb95f2a612f195e352710f7a9
+last_input_digest: sha256:655fe83623b37016eec72ce81a84226ea515338f02a6e04767dac860a6cdbfa2
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.requirement-clarification.dismissal-matching:
@@ -62,7 +62,7 @@ answers:
       second run. Codex-noted risk: Phase R6 can show the same line twice.'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:ffff7f3fd9673179f98d740ecd4a901bcb7df6e5141ac6656597c8c9161c1bfb
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -80,6 +80,14 @@ worker_runs:
     tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
     tests/test_review_phase_llm_led.py: sha256:fb80608c2bc3884f3c300215deafae3c61d6db339632ef96f440d2c8445e9ce3
     tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
+  output_digest: sha256:fd5f0f9d5a06c67230b42993789aa39ebab33f822b38077ca605fe4fdcbd205f
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:655fe83623b37016eec72ce81a84226ea515338f02a6e04767dac860a6cdbfa2
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
