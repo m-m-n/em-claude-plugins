@@ -1,0 +1,32 @@
+schema_version: 1
+feature: review-accountability-run-id-match
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 2434185fc234e979b81e673f24c171d71b505271
+last_input_digest: sha256:b81c359dadf94367514d0b0750ef7493f717dd3ecb5d2cdf2ead8cd02ee13510
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:b81c359dadf94367514d0b0750ef7493f717dd3ecb5d2cdf2ead8cd02ee13510
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/review-accountability-run-id-match/SPEC.md: sha256:cf6a546eb79b751e29ef189885dfc11449b0f1feae3081c498157e02b6e509d7
+    feature-docs/review-accountability-run-id-match/VERIFICATION.md: sha256:72a97a302ec6732435cb571ca6ff78b97edba745b65cac98618a5688075b5b34
+    feature-docs/review-accountability-run-id-match/tasks/task0001.md: sha256:4b2211f12fed5ba0f7045678c773e5719c451f297ce9a99c72ea94d30645f57b
+    feature-docs/review-accountability-run-id-match/workflow.yaml: sha256:8cdfc9496c9f770bae17683d1c47c16b9b8ae3c6e62ba9d03ef0e75371ac9125
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
