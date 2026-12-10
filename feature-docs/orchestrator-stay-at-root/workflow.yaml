@@ -142,7 +142,8 @@ workflow:
   - TM-2
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: e3b334cc5adc54ebee02492d323378b8dcea2e8c
 tasks:
   task0001:
     title: Launch guard hint with the return precedence
