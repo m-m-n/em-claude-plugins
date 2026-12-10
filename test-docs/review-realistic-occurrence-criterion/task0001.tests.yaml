@@ -3,7 +3,8 @@ task_id: task0001
 # document or test was changed: 19473 tests, OK (skipped=1). Nothing failed.
 baseline_failures: []
 # final_failures: the same command re-executed after implementation and after this record was
-# written (see the task report for the counts). Nothing fails, so it is a subset of the baseline.
+# written: 19514 tests (19473 + 41 new), OK (skipped=1). Nothing fails, so it is a subset of the
+# baseline.
 final_failures: []
 acceptance_tests:
   AC-1:
