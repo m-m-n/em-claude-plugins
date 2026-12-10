@@ -1,0 +1,75 @@
+feature: review-r6-dismissed-site-listing
+collected_at: '2026-12-11T01:30:47+09:00'
+session_ids:
+- 01a260ca-179b-702a-a660-4575b7857593.jsonl
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: description_plus_code の最終スコア 0.88（バケット 1 の確率 0.77）が閾値表で reduced に該当した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 0.87
+        confidence: 0.78
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.18
+          '1': 0.78
+          '2': 0.04
+          '3': 0.0
+      observed_at: '2026-12-10T23:58:02+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 0.88
+        confidence: 0.77
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.18
+          '1': 0.77
+          '2': 0.05
+          '3': 0.0
+      observed_at: '2026-12-11T00:01:30+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/review-phase.md
+      - tests/test_occurrence_condition_review_phase.py
+      - tests/test_tier_record_schema_v2.py
+      - tests/test_cyber_policy_refused_routing_em_workflow.py
+      changed_lines_approx: 20
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - tests/test_tier_record_schema_v2.py
+      - tests/test_cyber_policy_refused_routing_em_workflow.py
+      work_still_required: true
+      work_still_required_evidence: 現行の作業ツリーでは、評価契約と評価役の手順が `no realistic occurrence` の却下を medium も含めて記録すると定めている。R5 が保存するのは `file`、`line`、`run_id`、`reason` の4項目。R6 は対話報告で critical/high だけを表示するよう求めているため、medium と high が混在すると、保存済みの項目だけでは選べない（em-workflow/references/review-evaluation-contract.md:98、em-workflow/references/review-evaluation-contract.md:119、em-workflow/agents/review-evaluator.md:53、em-workflow/references/review-phase.md:1169、em-workflow/references/review-phase.md:1226、em-workflow/references/review-phase.md:1493）。見積もりは、R6 で保存済みの全項目を `file`、`line`、`reason` の1行ずつ表示する案に基づく。critical/high に限定する案には、`run_id` と箇所で元のレビュー出力を照合し、severity を得る規則が要る（em-workflow/references/review-phase.md:556、em-workflow/references/review-protocol.md:202、em-workflow/references/review-phase.md:1493）。表示規則への入口は単独レビューと develop の2件で、入力は R5 の記録1件。R3b の照合には `same_site`、R5 の完了判定には `residual_critical_high` が使われる（em-workflow/skills/review/SKILL.md:21、em-workflow/skills/develop/SKILL.md:872、em-workflow/references/review-phase.md:666、em-workflow/references/review-phase.md:1353、em-workflow/references/review-phase.md:1493）。現状の R6 全体、文書全体、R2b の指定行を除いた文書全体の SHA-256 は、いずれも固定値と一致した。3つの固定値を更新し、既存の R6 の検査と改変例を、全件表示を要求して旧来の critical/high 限定を検出する検査に直せる（tests/test_occurrence_condition_review_phase.py:67、tests/test_occurrence_condition_review_phase.py:964、tests/test_occurrence_condition_review_phase.py:1032、tests/test_tier_record_schema_v2.py:517、tests/test_tier_record_schema_v2.py:530、tests/test_cyber_policy_refused_routing_em_workflow.py:84、tests/test_cyber_policy_refused_routing_em_workflow.py:153）。ほかの R6 の検査は未確認範囲、処理未完了、バッチ時の本文抑制を確認している。却下記録の検査は項目の形、理由、全重要度での記録、R3b の照合、後続ラウンドへの引き継ぎを確認している（tests/test_review_coverage_disclosure.py:696、tests/test_sca_triage_receipt_partial_failure.py:587、tests/test_batch_quiet_output_phase_wiring.py:545、tests/test_review_phase_llm_led.py:630、tests/test_review_phase_llm_led.py:735、tests/test_occurrence_condition_review_phase.py:488、tests/test_occurrence_condition_review_phase.py:960、tests/test_occurrence_condition_evaluation.py:374、tests/test_occurrence_condition_evaluation.py:483、tests/test_review_evaluation_contract.py:573、tests/test_reproduction_evaluation_contract.py:165、tests/test_reproduction_review_phase_workflow.py:555、tests/test_reproduction_review_phase_workflow.py:587）
+      test_change_kind: extend_existing_one_to_one
+      added_test_cases_approx: 0
+      body_change_kind: wording_or_rule_addition
+      change_containment: single_module
+      caller_and_dependency_count: 3
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- retrospect の起動で、Step A の既存 feature の再開が定める git reset --hard を destructive-guard が拒否した。作業ツリーがクリーンで HEAD が integration ブランチの先端と一致することを確かめ、refresh 無しで続けた
+- retrospect の起動で、オーケストレーターが phase-state を読むときに統合 worktree へ cd した。develop スキルが禁じている操作で、以降は絶対パスと git -C で作業した。implementer の起動が無いフェーズなので支障は無かった
+- review の SCA triage の起票処理が、タスク一覧を取得できず（listing_exit_nonzero）レポート出力に切り替わった。起票する対象は 0 件だった

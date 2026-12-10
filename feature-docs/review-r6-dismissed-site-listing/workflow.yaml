@@ -119,7 +119,8 @@ workflow:
   - TS-6
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 70c91c33087a89f2acf7a313581ffdd719a1d40d
 tasks:
   task0001:
     title: Phase R6 renders every dismissed site
