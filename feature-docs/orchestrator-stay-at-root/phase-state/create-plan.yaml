@@ -1,11 +1,11 @@
 schema_version: 1
 feature: orchestrator-stay-at-root
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: bd810d16be1107fac0115dcbf9626f3417420d73
+base_revision: f312c2d85ae80e133922f1c5735956b4aefcdbca
 last_input_digest: sha256:ffae9c6832218a9135917d79a3409dee17212894fb1574d43d8ba7d696b8f1b1
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -51,7 +51,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: orchestrator-stay-at-root-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:ffae9c6832218a9135917d79a3409dee17212894fb1574d43d8ba7d696b8f1b1
   base_workflow_blob: b31a17c03599fc20760a2b0088f59575f3859f11
 progress_fingerprint: null
