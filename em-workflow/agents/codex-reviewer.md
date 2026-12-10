@@ -67,6 +67,8 @@ Assemble `$PROMPT` with the four blocks from the `codex-prompting` skill:
   When the perspective brief includes the skill's reproduction
   instructions (Step 2), those instructions are part of this `<task>`
   block.
+  Include the `## Severity` section of the protocol resolved in Step 0 in
+  the `<task>` block, verbatim.
 - `<structured_output_contract>` — output MUST match the JSON schema passed
   via `--output-schema`; every finding `"category": "<perspective>"`;
   top-level `"source": "codex"`; empty findings object when nothing found.

@@ -30,7 +30,8 @@ What to review and how to get the data. Contains:
 - The perspective brief (What to flag / What NOT to flag — injected from the
   perspective skill).
 - Severity floor: report `critical` / `high` / `medium` only; no style,
-  naming, or nice-to-have items.
+  naming, or nice-to-have items. The floor is given by including the
+  protocol's `## Severity` section verbatim.
 - Data-fetch instructions: the EXACT pre-quoted diff command to run verbatim
   (never re-assemble paths), the fallback (`git diff` when `git diff HEAD`
   has no HEAD), or the file list to read in whole-codebase mode.

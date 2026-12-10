@@ -739,11 +739,16 @@ CODEX_REVIEWER_FROZEN_FRONTMATTER_LINES = [
 # rule and the rate-limit rule, and its non-JSON rule now applies only when
 # none of the refusal, rate-limit and unsupported-model rules matched. Nothing
 # else in Steps 0-6 changed.
+#
+# Refreshed again by feature-docs/review-realistic-occurrence-criterion/tasks/task0002.md
+# (FR5): Step 4's `<task>` bullet gained, after its present text, the
+# instruction to include the `## Severity` section of the protocol resolved in
+# Step 0 verbatim in the `<task>` block. Nothing else in Steps 0-6 changed.
 CODEX_REVIEWER_STEPS_START = (
     "## Step 0: Read the protocol (strict fail-closed resolution)"
 )
 CODEX_REVIEWER_STEPS_SHA256 = (
-    "3ab43bbab640a6161f8956b6f463ebeaa370a89270ae192c1248a3a57d5caa74"
+    "a920038f1f003583bd863949cc483cc9362192b4bcac8cdf2d6ec432bfb763d1"
 )
 
 PRIMARY_ROLE_PHRASE = "main review"

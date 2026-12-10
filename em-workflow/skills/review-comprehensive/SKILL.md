@@ -23,7 +23,8 @@ detection.
   boundaries.
 - **Edge cases & boundary values**: empty collections, zero/negative inputs,
   Unicode, very large inputs, expired sessions, retried requests, partial
-  reads.
+  reads. Report such a case only when it meets the occurrence condition of
+  the protocol's `## Severity` section, or is exempt under it.
 - **Test/code mismatch**: tests asserting outdated behavior; new code paths
   with no coverage at all.
 - **Migration / rollout safety**: backwards-incompatible change without a

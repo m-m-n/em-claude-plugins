@@ -106,10 +106,16 @@ RULE_ANCHORS = {
 # of each file to the Step 6 heading. `UNCHANGED_RULE_SHA256` is the sha256 of
 # each unchanged Step 6 bullet, whitespace-normalized; the two plugins carry
 # the same Step 6 bullets, so one table serves both.
+#
+# Refreshed by feature-docs/review-realistic-occurrence-criterion/tasks/task0002.md
+# (FR5): the em-workflow pin was recomputed because Step 4's `<task>` bullet,
+# which sits before the Step 6 heading, gained the instruction to include the
+# `## Severity` section of the protocol verbatim in the `<task>` block. The
+# em-review pin and every Step 6 digest are unchanged.
 PRE_STEP6_PINS = {
     "em-workflow": (
-        9161,
-        "604d0d6d0fa8c2e48777959d6a1537d3424b3b2605fc3c8ca758c6af5d57148c",
+        9267,
+        "595636e20ea57941894294ca58f80ff900dea2f6e4f38afdc3fabd893afd09d4",
     ),
     "em-review": (
         8542,
