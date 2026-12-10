@@ -1,9 +1,9 @@
 schema_version: 1
 feature: review-r6-dismissed-site-listing
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: 02666dbf507f47228d6aea6c0465f91ffb169209
+base_revision: c35a7332877556b883dbaa0fd5248db179d8428f
 last_input_digest: sha256:7284e89274fcda39b82a1fc9d98d360f762958f2bcf2c1e31ca09dee9ee6863e
 active_request_id: null
 packets: {}
@@ -42,7 +42,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: review-r6-dismissed-site-listing-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:7284e89274fcda39b82a1fc9d98d360f762958f2bcf2c1e31ca09dee9ee6863e
   base_workflow_blob: a1164cedb4791af6e1d9de58d3c35477efd9772e
 progress_fingerprint: null
