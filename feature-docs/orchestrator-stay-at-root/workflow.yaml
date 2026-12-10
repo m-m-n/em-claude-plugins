@@ -137,8 +137,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR5
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/orchestrator-stay-at-root/task0001
     notes: null
   task0002:
     title: Stay-at-root rules in the orchestrator's documents
@@ -169,8 +169,8 @@ tasks:
     - NFR1
     - NFR4
     - NFR5
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/orchestrator-stay-at-root/task0002
     notes: null
 review:
   status: pending
