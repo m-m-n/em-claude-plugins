@@ -1,0 +1,118 @@
+schema_version: 1
+feature: review-accountability-run-id-match
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 9ee063857f97aaf7c9d48a2e948705294f865ab3
+last_input_digest: sha256:ffff7f3fd9673179f98d740ecd4a901bcb7df6e5141ac6656597c8c9161c1bfb
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.requirement-clarification.dismissal-matching:
+    packet_id: null
+    answered_at: '2026-12-11T00:02:42+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - b
+    freeform: null
+    normalized_answer: A dismissed_sites entry accounts for a critical/high site only when its run_id is the id
+      of the run that reported the site and its file and line are exactly the ones that run reported (two null lines
+      are equal; the composite file of a vulnerability site is used as is). same_site is no longer used on the dismissed_sites
+      side of the floor; the same_site formula itself does not change.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true; opus_escalation: false; options: (a) run_id equal + same_site, (b) run_id equal + exact
+      file and line, (c) (a) with one entry discharging at most one site; choice: b; not chosen: a, c. Key points:
+      with (a) a run that reports a high at line 40 and a medium at line 43 still hides the high behind the medium''s
+      dismissal; (c) can mix the two up as well; with (b) an entry whose line the evaluator shifted only causes
+      a lift, which is the safe side. Known limit: two findings of the same run at the same file and line are not
+      told apart.'
+  create-spec.requirement-clarification.findings-side:
+    packet_id: null
+    answered_at: '2026-12-11T00:02:42+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: The findings side of the floor stays as it is (same_site). It is out of scope of this feature
+      and is filed as a separate task.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true; opus_escalation: false; options: (a) leave the findings side unchanged, (b) tighten
+      it here too; choice: a; not chosen: b. Key points: Codex preferred (b), because a nearby medium in findings
+      hides a forgotten high in the same way and it would need sources plus severity and a demoted record for every
+      lowered finding; the orchestrator chose (a), because the task''s expected behavior and named places cover
+      dismissal records only and (b) adds a new recording duty for lowered findings. The remaining hole is filed
+      as a follow-up task.'
+  create-spec.requirement-clarification.evaluator-side-text:
+    packet_id: null
+    answered_at: '2026-12-11T00:02:42+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - b
+    freeform: null
+    normalized_answer: review-evaluation-contract.md's dismissed_sites entry definition and review-evaluator.md
+      Step 2 state that a dismissal is recorded per reporting run, with that run's run_id and the file and line
+      that run reported; a site two runs reported and the evaluator dismisses gets one entry per run.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true; opus_escalation: false; options: (a) change review-phase.md only, (b) change the evaluator-side
+      text too; choice: b; not chosen: a. Key points: exact matching needs the evaluator to copy the reported run_id,
+      file and line; without the text, a legitimate dismissal of a site two runs reported would be lifted for the
+      second run. Codex-noted risk: Phase R6 can show the same line twice.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:ffff7f3fd9673179f98d740ecd4a901bcb7df6e5141ac6656597c8c9161c1bfb
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/review-evaluator.md: sha256:b1c4d0cf810e0fe4c0cf8e61741c65bb8c710a26a8452bf19e933881e3cb82dd
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/review-evaluation-contract.md: sha256:82a69835708d6b9441f57c31367ea505e6e167dec05048813e8d8ed638ddc2e5
+    em-workflow/references/review-phase.md: sha256:ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5
+    em-workflow/references/review-protocol.md: sha256:9d820e1390de06f68ec059cb80cae317806e72aeb6889a8147e39453c62fce16
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_occurrence_condition_evaluation.py: sha256:b9a61941b8951732dbf6ee231b34458f653774510c57985c167a9b0738b5a7d7
+    tests/test_occurrence_condition_review_phase.py: sha256:41ee80f49f23ab674c0f10e66b631a7017925a01ad8c158fa9c5e2f5e44e97c9
+    tests/test_reproduction_evaluation_contract.py: sha256:917647bf8ef9d9a5e05fead05dce3856d92623c6e0fb7d25b33f40135f984bcf
+    tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+    tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+    tests/test_review_phase_llm_led.py: sha256:fb80608c2bc3884f3c300215deafae3c61d6db339632ef96f440d2c8445e9ce3
+    tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:934c15834085b41dd9337be6712a2c873bcbe117e7605d781cc533d37bc8a78f
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/agents/review-evaluator.md
+    - em-workflow/references/review-protocol.md
+    - tests/test_review_phase_llm_led.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_occurrence_condition_evaluation.py
+    - tests/test_review_evaluation_contract.py
+    - tests/test_reproduction_evaluation_contract.py
+    - tests/test_reproduction_unverified_not_declined.py
+    - tests/test_threat_model_review_phase.py
+    - .claude/rules/core-plugin-version-bump.md
+    digests:
+      em-workflow/references/review-phase.md: sha256:ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5
+      em-workflow/references/review-evaluation-contract.md: sha256:82a69835708d6b9441f57c31367ea505e6e167dec05048813e8d8ed638ddc2e5
+      em-workflow/agents/review-evaluator.md: sha256:b1c4d0cf810e0fe4c0cf8e61741c65bb8c710a26a8452bf19e933881e3cb82dd
+      em-workflow/references/review-protocol.md: sha256:9d820e1390de06f68ec059cb80cae317806e72aeb6889a8147e39453c62fce16
+      tests/test_review_phase_llm_led.py: sha256:fb80608c2bc3884f3c300215deafae3c61d6db339632ef96f440d2c8445e9ce3
+      tests/test_occurrence_condition_review_phase.py: sha256:41ee80f49f23ab674c0f10e66b631a7017925a01ad8c158fa9c5e2f5e44e97c9
+      tests/test_occurrence_condition_evaluation.py: sha256:b9a61941b8951732dbf6ee231b34458f653774510c57985c167a9b0738b5a7d7
+      tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+      tests/test_reproduction_evaluation_contract.py: sha256:917647bf8ef9d9a5e05fead05dce3856d92623c6e0fb7d25b33f40135f984bcf
+      tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+      tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
+      .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    truncated: false
+last_error: null
