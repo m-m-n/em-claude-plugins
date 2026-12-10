@@ -110,7 +110,8 @@ workflow:
   base_commit: 7f3d2c3efc6e7c2ad5401cf2b648a9e328110446
   completed_at_commit: db35a42d957ab99a8b99f8ac9843e613ff743d92
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 7afd7e8ba4a803638f6db8b2131fb202367b783d
 - id: verify
   status: pending
   result: null
@@ -174,13 +175,16 @@ tasks:
     branch: em-workflow/orchestrator-stay-at-root/task0002
     notes: null
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor: [comprehensive, security, spec]
     discretionary: []
     cross_validation: false
-  perspectives: {}
+  perspectives:
+    comprehensive: completed
+    security: completed
+    spec: completed
   residual_critical_high: 0
   needs_rework: false
 requirements:
