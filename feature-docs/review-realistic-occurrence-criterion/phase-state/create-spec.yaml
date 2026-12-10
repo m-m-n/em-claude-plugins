@@ -152,14 +152,23 @@ worker_runs:
     tests/test_reviewer_roles_protocol.py: sha256:fc8ac66a92a27a58700788ae7c1e6aa382d92f07ae8e73cf5556bad4f58f9236
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:da81b69ffc9bbe6f68ef084ed2642e3e42898fc465cb09247a4daacedd937b32
-  output_digest: null
+  output_digest: sha256:fa98f94993f1784418943a8c30b65124aeeb52f4e54c8b8dbd8caf18267462fd
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/review-realistic-occurrence-criterion/REQUIREMENTS.md
+  - feature-docs/review-realistic-occurrence-criterion/SPEC.md
+artifacts:
+- path: feature-docs/review-realistic-occurrence-criterion/REQUIREMENTS.md
+  sha256: sha256:f5d897bb27713dabb597cc21c4c72a356c2f1f1083f17829703e6afaf86efb9d
+  produced_by: create-spec-run-0003
+- path: feature-docs/review-realistic-occurrence-criterion/SPEC.md
+  sha256: sha256:2804dcab97315c2e425b5473cff1204cfbcd85f45f36e6b190a887db25b488db
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
