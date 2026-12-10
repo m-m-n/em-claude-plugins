@@ -122,7 +122,8 @@ tasks:
     - FR6
     - FR14
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-realistic-occurrence-criterion/task0001
     notes: null
   task0002:
     title: Deliver the Severity section to the reviewers
@@ -145,7 +146,8 @@ tasks:
     - FR14
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-realistic-occurrence-criterion/task0002
     notes: null
   task0003:
     title: Add the evaluator's dismissal reason and judgment rules
@@ -170,7 +172,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-realistic-occurrence-criterion/task0003
     notes: null
   task0004:
     title: Align Phase R5 of the review phase document
@@ -193,7 +196,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-realistic-occurrence-criterion/task0004
     notes: null
 review:
   status: pending
