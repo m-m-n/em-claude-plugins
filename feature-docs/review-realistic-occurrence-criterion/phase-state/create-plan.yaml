@@ -1,16 +1,16 @@
 schema_version: 1
 feature: review-realistic-occurrence-criterion
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: ff7d60ac830e69236197d94a77c5124c3f11a7cb
+base_revision: ed3884e6e4ee48b60ddf41377ccb187095452a05
 last_input_digest: sha256:d8edf70c0f7db7746dc21de2ed7b60b2691cc653670bbc9f4e2ddfffa702e579
 active_request_id: create-plan-run-0001
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:d8edf70c0f7db7746dc21de2ed7b60b2691cc653670bbc9f4e2ddfffa702e579
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
@@ -24,10 +24,44 @@ worker_runs:
     feature-docs/review-realistic-occurrence-criterion/REQUIREMENTS.md: sha256:f5d897bb27713dabb597cc21c4c72a356c2f1f1083f17829703e6afaf86efb9d
     feature-docs/review-realistic-occurrence-criterion/SPEC.md: sha256:2804dcab97315c2e425b5473cff1204cfbcd85f45f36e6b190a887db25b488db
     feature-docs/review-realistic-occurrence-criterion/workflow.yaml: sha256:04a00af6afa0127748af106dcc3c5eec05e11f6ffd4852af918b830bcf98950b
-artifacts: []
+  output_digest: sha256:2ea22585b699e3b8b10fc9d1472e0cabd28b10bfd710b51de083931330a8afd0
+  self_write_set:
+  - feature-docs/review-realistic-occurrence-criterion/IMPLEMENTATION.md
+  - feature-docs/review-realistic-occurrence-criterion/THREAT-MODEL.md
+  - feature-docs/review-realistic-occurrence-criterion/VERIFICATION.md
+  - feature-docs/review-realistic-occurrence-criterion/tasks/task0001.md
+  - feature-docs/review-realistic-occurrence-criterion/tasks/task0002.md
+  - feature-docs/review-realistic-occurrence-criterion/tasks/task0003.md
+  - feature-docs/review-realistic-occurrence-criterion/tasks/task0004.md
+artifacts:
+- path: feature-docs/review-realistic-occurrence-criterion/IMPLEMENTATION.md
+  sha256: sha256:99d0cd730d6835c71f46475999b3f101e53a269fa870d921a4beba9c296e6c6f
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-realistic-occurrence-criterion/THREAT-MODEL.md
+  sha256: sha256:5406e477b23244e384052af734f53ebd5de7d535a20a7fca2d80ab4bf5e6e206
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-realistic-occurrence-criterion/VERIFICATION.md
+  sha256: sha256:3c87a86fe74e1e937c2b265be395735babf2f0a76726f659bb538bb761d470e1
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-realistic-occurrence-criterion/tasks/task0001.md
+  sha256: sha256:4ab9f97f669e5cc42efef125671b69824af65e9e364bc57399cd78a6ebdacc5f
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-realistic-occurrence-criterion/tasks/task0002.md
+  sha256: sha256:17dd115ffbfed57530931a77d4965c1be9527a1498e9cfe37aa9c5b5174930fc
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-realistic-occurrence-criterion/tasks/task0003.md
+  sha256: sha256:650bdff549681d8efcfb1f8540e562a952d439058df22d1b682768d69b8ba112
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-realistic-occurrence-criterion/tasks/task0004.md
+  sha256: sha256:e594fd8e4dcefd33de6a324ac22b587826db9071be01c8e8e3ba27b189f2b8be
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: review-realistic-occurrence-criterion-p0001
+  status: validated
+  base_input_digest: sha256:d8edf70c0f7db7746dc21de2ed7b60b2691cc653670bbc9f4e2ddfffa702e579
+  base_workflow_blob: 9118f235265d822349b4e1bd40f49b28f9f9cbca
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
