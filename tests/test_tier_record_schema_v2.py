@@ -514,8 +514,10 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # in its prose, the statement that the reason is not read back into
 # `round_context`, and the statement that the three paths bypassing the
 # evaluator leave the occurrence condition to the reviewers.
+# Refreshed by review-r6-dismissed-site-listing (FR3): Phase R6 now renders
+# every entry of `dismissed_sites`, without filtering by severity.
 REVIEW_PHASE_SHA256 = (
-    "ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5"
+    "b482e5d2f587c168377419ca74bdad6764b999c6079ac38d3519ca71a18e1814"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

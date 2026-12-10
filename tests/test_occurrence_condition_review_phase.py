@@ -61,11 +61,15 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # sha256 of the text before the `## Phase R5` heading, the heading's own
 # line excluded, at the base commit of this feature, and of Phase R6 (from its
 # heading to the end of the document) and of the completion gate paragraph.
+# Refreshed by review-r6-dismissed-site-listing (FR3): the Phase R6 digest
+# below is no longer a base-commit digest. Phase R6 now renders every entry of
+# `dismissed_sites`, without filtering by severity, so the digest is that of the
+# edited Phase R6. The other two digests are still the base-commit digests.
 BASE_PREFIX_SHA256 = (
     "12cd65bfc96a49b548290eda5dc3479cddf33c52a78975779cd50680f0ad6e7d"
 )
 BASE_R6_SHA256 = (
-    "ccd833b1b031c31b67d61a99e9bd2a5b611db10d5d75c37ca418231a35e3e28b"
+    "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
 )
 BASE_COMPLETION_GATE_SHA256 = (
     "7831b69d543db0c6e233ea59bc021067585f785f75c87d4f1d46026f15ac586c"
@@ -99,6 +103,25 @@ BASE_EXAMPLE_KEYS = (
     "filed", "appended", "duplicates_suppressed", "report_path",
     "failed_package", "failure_reason", "malformed_findings",
     "listing_dropped_count", "unattempted_packages",
+)
+
+# review-r6-dismissed-site-listing FR1/FR2: the Phase R6 sentence that names
+# `dismissed_sites`, and the phrases it must keep.
+R6_DISMISSED_SITES_SENTENCE = (
+    "Every entry of the round record's `dismissed_sites` is rendered, without "
+    "filtering by severity, as one line (file, line, reason) in its own "
+    "subsection — an interactive-mode-only surfacing of Phase R5's "
+    "`dismissed_sites` disclosure, not a new gate."
+)
+R6_DISMISSED_SITES_PHRASES = (
+    "Every entry of the round record's `dismissed_sites`",
+    "without filtering by severity",
+    "one line (file, line, reason)",
+    "interactive-mode-only",
+    "not a new gate",
+)
+R6_DISMISSED_SITES_OLD_OPENING = (
+    "Each critical/high entry of the round record's `dismissed_sites`"
 )
 
 # IMPLEMENTATION.md C5: phrases that belong to the definition only.
@@ -146,6 +169,15 @@ def _forge_ws(text, old, new):
     assert hits == 1, f"{old!r} not in the text"
     assert forged != text, "mutation did not apply"
     return forged
+
+
+def _forge_in_r6(text, old, new):
+    """Like `_forge_ws`, but only the text from the Phase R6 heading to the end
+    is searched, so a phrase that also occurs earlier in the document is
+    replaced inside Phase R6. The replacement must hit."""
+    match = re.search(r"(?m)^" + re.escape(R6_HEADING_LINE), text)
+    assert match is not None, "Phase R6 heading not in the text"
+    return text[: match.start()] + _forge_ws(text[match.start() :], old, new)
 
 
 # -- section cutting --------------------------------------------------------
@@ -465,6 +497,26 @@ def no_new_question_gate_or_batch_branch(text):
         and text.count("batch-only") == BASE_BATCH_ONLY_COUNT
         and text.count("Batch mode") == BASE_BATCH_MODE_COUNT
     )
+
+
+def r6_dismissed_sites_sentence(text):
+    """The sentences of Phase R6 that name `dismissed_sites`. Only these are
+    judged: the sentence before them in the same paragraph legitimately uses
+    the word "severity" for the summary table."""
+    return _sentences_with(r6_section(text), "dismissed_sites")
+
+
+def r6_lists_every_dismissed_site(text):
+    """review-r6-dismissed-site-listing FR2: exactly one sentence of Phase R6
+    names `dismissed_sites`, it holds the five phrases and names none of
+    `critical`, `high` and `medium` (case-insensitive)."""
+    sentences = r6_dismissed_sites_sentence(text)
+    if len(sentences) != 1:
+        return False
+    sentence = sentences[0]
+    if not all(phrase in sentence for phrase in R6_DISMISSED_SITES_PHRASES):
+        return False
+    return re.search(r"(?i)\b(?:critical|high|medium)\b", sentence) is None
 
 
 class _Real:
@@ -962,7 +1014,8 @@ class TestAC5NothingElseChanges(unittest.TestCase):
         self.assertTrue(example_keys_are_base(self.text))
 
     def test_phase_r6_equals_the_base(self):
-        # AC-5: Phase R6 keeps rendering critical and high dismissals only.
+        # AC-5: Phase R6 renders every `dismissed_sites` entry; the pin guards
+        # its text.
         self.assertTrue(r6_is_base(self.text))
 
     def test_completion_gate_paragraph_equals_the_base(self):
@@ -1031,7 +1084,7 @@ class TestAC5ForgedDocumentsAreRejected(unittest.TestCase):
 
     def test_forged_phase_r6_with_a_sentence_added(self):
         self.assertTrue(r6_is_base(self.text))
-        forged = self.text + "\nA medium dismissal is rendered too.\n"
+        forged = self.text + "\nOne more sentence.\n"
         self.assertFalse(r6_is_base(forged))
 
     def test_forged_completion_gate_with_a_changed_condition(self):
@@ -1090,6 +1143,110 @@ class TestAC5ForgedDocumentsAreRejected(unittest.TestCase):
             + R6_HEADING_LINE,
         )
         self.assertFalse(no_new_question_gate_or_batch_branch(forged))
+
+
+# -- review-r6-dismissed-site-listing FR1 / FR2 -------------------------------
+#
+# These classes belong to the feature review-r6-dismissed-site-listing, not to
+# the task0004 criteria above: "AC-1" and "AC-2" here mean that feature's
+# AC-1 (FR1) and AC-2 (FR2).
+
+
+class TestReviewR6DismissedSiteListingFR1Sentence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _Real.load()
+
+    def test_phase_r6_has_exactly_one_sentence_naming_dismissed_sites(self):
+        # review-r6-dismissed-site-listing AC-1 (FR1)
+        self.assertEqual(len(r6_dismissed_sites_sentence(self.text)), 1)
+
+    def test_the_sentence_equals_the_specified_sentence(self):
+        # review-r6-dismissed-site-listing AC-1 (FR1)
+        self.assertEqual(
+            r6_dismissed_sites_sentence(self.text),
+            [R6_DISMISSED_SITES_SENTENCE],
+        )
+
+
+class TestReviewR6DismissedSiteListingFR2Check(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _Real.load()
+
+    def test_the_real_document_lists_every_dismissed_site(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2)
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+
+    def test_forged_document_with_the_critical_high_opening_is_rejected(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2)
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+        forged = _forge_in_r6(
+            self.text,
+            "Every entry of the round record's `dismissed_sites`",
+            R6_DISMISSED_SITES_OLD_OPENING,
+        )
+        self.assertFalse(r6_lists_every_dismissed_site(forged))
+
+    def test_forged_document_that_names_a_severity_is_rejected(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2): the word check works
+        # on its own, the five phrases all still present.
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+        for word in ("critical", "High", "MEDIUM"):
+            with self.subTest(word=word):
+                forged = _forge_in_r6(
+                    self.text,
+                    "disclosure, not a new gate.",
+                    "disclosure, not a new gate for " + word + " sites.",
+                )
+                self.assertTrue(
+                    all(
+                        phrase in _norm(r6_section(forged))
+                        for phrase in R6_DISMISSED_SITES_PHRASES
+                    )
+                )
+                self.assertFalse(r6_lists_every_dismissed_site(forged))
+
+    def test_forged_document_without_one_of_the_five_phrases_is_rejected(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2)
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+        for phrase in R6_DISMISSED_SITES_PHRASES:
+            with self.subTest(phrase=phrase):
+                forged = _forge_in_r6(self.text, phrase, "another wording")
+                self.assertFalse(r6_lists_every_dismissed_site(forged))
+
+    def test_forged_document_with_a_second_sentence_naming_dismissed_sites(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2): more than one sentence
+        # naming `dismissed_sites` is rejected.
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+        forged = _forge_in_r6(
+            self.text,
+            "disclosure, not a new gate.",
+            "disclosure, not a new gate. The `dismissed_sites` list is "
+            "rendered once.",
+        )
+        self.assertEqual(len(r6_dismissed_sites_sentence(forged)), 2)
+        self.assertFalse(r6_lists_every_dismissed_site(forged))
+
+    def test_forged_document_without_any_sentence_naming_dismissed_sites(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2): none is rejected.
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+        forged = self.text.replace("dismissed_sites", "dismissed_entries")
+        self.assertNotEqual(forged, self.text)
+        self.assertEqual(r6_dismissed_sites_sentence(forged), [])
+        self.assertFalse(r6_lists_every_dismissed_site(forged))
+
+    def test_a_severity_word_in_the_preceding_sentence_is_not_judged(self):
+        # review-r6-dismissed-site-listing AC-2 (FR2): only the sentence that
+        # names `dismissed_sites` is judged, never the whole paragraph.
+        self.assertTrue(r6_lists_every_dismissed_site(self.text))
+        forged = _forge_in_r6(
+            self.text,
+            "summary table (severity",
+            "summary table (critical/high severity",
+        )
+        self.assertIn("critical/high severity", _norm(r6_section(forged)))
+        self.assertTrue(r6_lists_every_dismissed_site(forged))
 
 
 # -- AC-6 -------------------------------------------------------------------
