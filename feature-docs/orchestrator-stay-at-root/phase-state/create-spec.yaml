@@ -3,9 +3,9 @@ feature: orchestrator-stay-at-root
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 6845a27f4c90613f8dc4fc6cf984633fe8be346d
+base_revision: 46c9c4bab470d1eb7f4cdeaf8a643ad93647d6fb
 last_input_digest: sha256:b8684477b6808a0ab150159bdff56f7c07f24b8ea79200a35ad888884fd95c5b
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -85,14 +85,23 @@ worker_runs:
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:b8684477b6808a0ab150159bdff56f7c07f24b8ea79200a35ad888884fd95c5b
-  output_digest: null
+  output_digest: sha256:e04e9dfd8840095d7690faf3e9e1e41c9c51fa1988fbdcc37b4327aed7093fb3
   dispatch_digest_inputs:
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
-artifacts: []
+  self_write_set:
+  - feature-docs/orchestrator-stay-at-root/REQUIREMENTS.md
+  - feature-docs/orchestrator-stay-at-root/SPEC.md
+artifacts:
+- path: feature-docs/orchestrator-stay-at-root/REQUIREMENTS.md
+  sha256: sha256:ac70c9b0a5a9f36ccfc20b8fbdf568111a3156eb2aca55277d2da716cb4dfd99
+  produced_by: create-spec-run-0003
+- path: feature-docs/orchestrator-stay-at-root/SPEC.md
+  sha256: sha256:fcbeaa89c7f25e8c513056cfcf6829668246e36de566e54bb7f5309ddd3ef453
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
