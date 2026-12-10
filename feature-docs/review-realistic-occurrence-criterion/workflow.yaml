@@ -144,7 +144,8 @@ workflow:
   - TM-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: abb29662c7d974be283944b7d071161a2b76f0db
 tasks:
   task0001:
     title: Define the occurrence condition and exemptions in the protocol
