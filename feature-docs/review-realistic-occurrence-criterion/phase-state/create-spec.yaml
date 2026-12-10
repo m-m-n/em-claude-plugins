@@ -3,9 +3,9 @@ feature: review-realistic-occurrence-criterion
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 9a11eedfb1bc5f67d3ee3c7d3e610a5c60dad805
-last_input_digest: sha256:67e7244883246b478ae3be63e82accafdfc305f4e08cc7c76b333ce0ca32f4be
-active_request_id: create-spec-run-0001
+base_revision: f95802f4be68ed1f05dba23cd29b1ad50e23177f
+last_input_digest: sha256:885cbc965102b44b871bfbbe73f7990d8cc12f80780066c2d872a05c000f030f
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -18,10 +18,102 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from task description: review-realistic-occurrence-criterion'
+  requirement.design-positions:
+    question_id: requirement.design-positions
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:49:12+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: A1〜A8 の立場をそのまま採用する（発生条件は severity を問わず適用し high の定義は変えない、除外は観点と結果の内容の両方で判断、Codex には Severity
+      節をそのまま渡す、新しい理由の却下は medium も記録、round_context に引き継がない、評価役を通らない経路に判定を足さない、em-review は対象外、理由の値は no realistic
+      occurrence）。評価役を通らない経路では基準の適用をレビュアーに委ねることを要件の範囲として明記する。
+    normalized_answer: A1〜A8 の立場をそのまま採用する（発生条件は severity を問わず適用し high の定義は変えない、除外は観点と結果の内容の両方で判断、Codex
+      には Severity 節をそのまま渡す、新しい理由の却下は medium も記録、round_context に引き継がない、評価役を通らない経路に判定を足さない、em-review は対象外、理由の値は
+      no realistic occurrence）。評価役を通らない経路では基準の適用をレビュアーに委ねることを要件の範囲として明記する。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談 1 ターン（harness: codex）。8 問とも
+      analyst の案と同じ選択だった。選ばなかった案: medium だけへの適用、high から medium への引き下げ、基準の書き写し、critical/high だけの記録、round_context
+      への引き継ぎ、オーケストレーターの追加判定、em-review への同時適用。Opus escalation: 実行なし'
+  requirement.occurrence-criterion-wording:
+    question_id: requirement.occurrence-criterion-wording
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:49:12+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: FR1、FR2、FR8、FR9 の境界を「普通の使い方で起きること」という 1 つの発生条件に揃える。複数の特殊な条件が重ならないと起きない指摘は、この発生条件を満たさないものとして同じ節に書く。FR2
+      と FR9 で別の境界を使わない。
+    normalized_answer: FR1、FR2、FR8、FR9 の境界を「普通の使い方で起きること」という 1 つの発生条件に揃える。複数の特殊な条件が重ならないと起きない指摘は、この発生条件を満たさないものとして同じ節に書く。FR2
+      と FR9 で別の境界を使わない。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談で FR2 と FR9 の境界の不一致が挙がり採用した。Opus
+      escalation: 実行なし'
+  requirement.exemption-severity:
+    question_id: requirement.exemption-severity
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:49:12+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 除外（FR3）は発生条件による不報告と却下を防ぐためだけに使い、severity を決める根拠にしない。critical / high を付けるにはそれぞれの従来の定義を満たす必要がある。除外に当たる指摘には
+      medium の発生条件を適用しないので、起きにくいものも medium として残せる。
+    normalized_answer: 除外（FR3）は発生条件による不報告と却下を防ぐためだけに使い、severity を決める根拠にしない。critical / high を付けるにはそれぞれの従来の定義を満たす必要がある。除外に当たる指摘には
+      medium の発生条件を適用しないので、起きにくいものも medium として残せる。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談で除外と severity の判定の区別が挙がり採用した。Opus
+      escalation: 実行なし'
+  requirement.existing-test-fixtures:
+    question_id: requirement.existing-test-fixtures
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:49:12+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: FR14 の既存テストの更新には、期待値に加えて、理由の一覧が not reproduced で終わることを前提にした偽文書の作り方（tests/test_reproduction_evaluation_contract.py）も含める。検知力を下げる更新はしない。
+    normalized_answer: FR14 の既存テストの更新には、期待値に加えて、理由の一覧が not reproduced で終わることを前提にした偽文書の作り方（tests/test_reproduction_evaluation_contract.py）も含める。検知力を下げる更新はしない。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談で挙がり採用した。Opus escalation: 実行なし'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:67e7244883246b478ae3be63e82accafdfc305f4e08cc7c76b333ce0ca32f4be
+  output_digest: sha256:09ab2c23ac9c7c54169fe3a5a51b89c317053cf6824f7c097bef183f70dc0c39
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-review/references/review-protocol.md: sha256:b50cd52a9d197220783f0b3c631895677845b7ff015d88e78a22583f03e8f9e0
+    em-workflow/README.md: sha256:38759b9ed9da1bb5109439111fe01e89ce234fd52f7de4d6fe415dd7619608cb
+    em-workflow/agents/codex-reviewer.md: sha256:5150a8716b6bb15e21405e0ffdcde9123cd25fe7e6b5039bc9471cc091c62dba
+    em-workflow/agents/review-evaluator.md: sha256:68461133a5d9546103e2668af2ca1007e40fa02123e2420dc943a17b13e4741a
+    em-workflow/agents/reviewer.md: sha256:49a3db46037446a339b3e7917e9f00b3ca9abbde489aefd83fc1a85613b2bc86
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/opus-escalation-contract.md: sha256:84fbbe99eff06c4e49b22831d4c069e4d7031298b799364c60b1091aed1e50fb
+    em-workflow/references/review-evaluation-contract.md: sha256:74cdbe1fb85292186b27e12941f9a3a1ac610e664f6514b699d232fa914d2f2e
+    em-workflow/references/review-output-schema.json: sha256:050d037e247fdfe1927fdd4757a0081735e36daa616259cdf344c32d8b54c747
+    em-workflow/references/review-phase.md: sha256:bb93d96280f576f5120898a2d99c717ea60e7f098e69a6f2416cd9ee446982c3
+    em-workflow/references/review-protocol.md: sha256:45af7dc54cc13201921c4703a8216e2fa77dce6a91f1a7b8eb9f7e0bd14503ee
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/reviewers.yaml: sha256:4c2563c9b5471ae2d8a7a30bdef06a37d9438b79a5be2bfdaab707587919c2a9
+    em-workflow/skills/codex-prompting/SKILL.md: sha256:0c93169f5ac5cca568f5aab4e10108df019cec7f042d47fd82a5f57fc79b3218
+    em-workflow/skills/review-architecture/SKILL.md: sha256:273673f360ebf80b6977437d0d4018b147d7181c4eb3cdf63bfa1e23fb47e5c0
+    em-workflow/skills/review-comprehensive/SKILL.md: sha256:ef93f421cc7cf63d2b6d1227bcf870c0edd826e74de3fb6035181005696fb222
+    em-workflow/skills/review-license/SKILL.md: sha256:95cf87ac6a7a6477342f525b269db9130fb5e79f086b346151323b2cda29f45e
+    em-workflow/skills/review-performance/SKILL.md: sha256:eb903ead54d77f3554a6d11d8fee400b360498745854abba5bd94c1b6361d10b
+    em-workflow/skills/review-security/SKILL.md: sha256:b870d81927e318cab6cfc7d48dbdda2101c595b6d94844918f9ab7790c30129c
+    em-workflow/skills/review-spec/SKILL.md: sha256:f584781c68d0f5c4132f66d82a7a2d83fccfc10ecd7088d4e0728c5581fbd247
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_codex_reviewer_cyber_policy_rule.py: sha256:380682d016e11124f35a9fc9d66b75abe3e972b328e4c27470cd5c7a7c80cb15
+    tests/test_codex_reviewer_interactive_guidance.py: sha256:144693221dac52b2cebc8bf5c7aada328fd1ec5dc57e7a77b10a2e6285a7927b
+    tests/test_codex_reviewer_skip_handling.py: sha256:1bc1280d80bedb711ee2759c6e9109168cc2ee49a0da98cda697d5a0174bdc2e
+    tests/test_cyber_policy_refused_skip_semantics.py: sha256:5aa221d8ee477e91cf7d534b6e2b2a95d9515ac80db98ce6f32ab16a19056b83
+    tests/test_reproduction_evaluation_contract.py: sha256:ac293d82f4ca9e58c6b7864eb65555fefb7c8ccaf13e4ebc58b3221909fb5772
+    tests/test_reproduction_output_contract.py: sha256:df49cbe263313a6752d83e5babfc8ab27d69a3ca749080e2027cd3936842fdfa
+    tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+    tests/test_reproduction_reviewer_instructions.py: sha256:61381e10048baab1582846f5f4c17c769b32ef26f1c036dd426f60c13f5c196b
+    tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+    tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+    tests/test_review_phase_llm_led.py: sha256:fb80608c2bc3884f3c300215deafae3c61d6db339632ef96f440d2c8445e9ce3
+    tests/test_reviewer_roles_protocol.py: sha256:fc8ac66a92a27a58700788ae7c1e6aa382d92f07ae8e73cf5556bad4f58f9236
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:885cbc965102b44b871bfbbe73f7990d8cc12f80780066c2d872a05c000f030f
   output_digest: null
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
