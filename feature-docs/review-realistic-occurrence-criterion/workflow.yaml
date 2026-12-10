@@ -86,7 +86,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: f5a01c7d5455048d217a95a244a22343afc9a19e
 - id: implement
   status: pending
   base_commit: 19fdc3ab6258a48dc2d32de3e5e8f29d91aa3c8c
@@ -100,7 +101,100 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Define the occurrence condition and exemptions in the protocol
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/review-protocol.md
+    - tests/test_occurrence_condition_protocol.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR6
+    - FR14
+    - NFR4
+    status: pending
+    notes: null
+  task0002:
+    title: Deliver the Severity section to the reviewers
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/agents/codex-reviewer.md
+    - em-workflow/skills/codex-prompting/SKILL.md
+    - em-workflow/skills/review-comprehensive/SKILL.md
+    - tests/test_occurrence_condition_reviewer_delivery.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_codex_reviewer_cyber_policy_rule.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR4
+    - FR5
+    - FR7
+    - FR14
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
+  task0003:
+    title: Add the evaluator's dismissal reason and judgment rules
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/agents/review-evaluator.md
+    - tests/test_occurrence_condition_evaluation.py
+    - tests/test_reproduction_evaluation_contract.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR4
+    - FR8
+    - FR9
+    - FR10
+    - FR11
+    - FR14
+    - NFR1
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0004:
+    title: Align Phase R5 of the review phase document
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/review-phase.md
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR4
+    - FR10
+    - FR12
+    - FR13
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR4
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -114,134 +208,185 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
   FR2:
     title: 全観点に共通の「報告しない」決まり
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
   FR3:
     title: 基準で落とさない指摘（除外）
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
   FR4:
     title: 定義の置き場所は 1 か所
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-6
   FR5:
     title: Codex のレビュアーに同じ文を渡す
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-4
   FR6:
     title: Claude のレビュアーに同じ文を渡す
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
   FR7:
     title: 包括観点の端のケースの指示を基準に揃える
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-6
   FR8:
     title: 新しい却下理由
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-7
   FR9:
     title: 評価役の判定の決まり
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-8
   FR10:
     title: medium の却下も記録する
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-9
   FR11:
     title: 評価役のエージェント定義を揃える
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-7
+    - TS-9
   FR12:
     title: review-phase.md を揃える
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    tests:
+    - TS-9
   FR13:
     title: 次のラウンドへは引き継がない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    tests:
+    - TS-10
   FR14:
     title: 決まりを確かめるテスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-11
   NFR1:
     title: 出力の形を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-11
   NFR2:
     title: 新しい質問とゲートを足さない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    tests:
+    - TS-11
   NFR3:
     title: 読み取り予算を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-11
   NFR4:
     title: テストは標準ライブラリだけ
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-11
   NFR5:
     title: 既存の security の決まりを保つ
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-11
 batch:
   review_rework_count: 0
   verify_rework:

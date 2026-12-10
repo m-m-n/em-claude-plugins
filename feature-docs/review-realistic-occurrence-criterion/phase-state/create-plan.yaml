@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-realistic-occurrence-criterion
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: ed3884e6e4ee48b60ddf41377ccb187095452a05
+base_revision: f5a01c7d5455048d217a95a244a22343afc9a19e
 last_input_digest: sha256:d8edf70c0f7db7746dc21de2ed7b60b2691cc653670bbc9f4e2ddfffa702e579
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -59,7 +59,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: review-realistic-occurrence-criterion-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:d8edf70c0f7db7746dc21de2ed7b60b2691cc653670bbc9f4e2ddfffa702e579
   base_workflow_blob: 9118f235265d822349b4e1bd40f49b28f9f9cbca
 progress_fingerprint: null
