@@ -1,0 +1,92 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19748 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 19797 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_shipped_paragraph_states_every_dismissal_condition
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_the_reader_returns_run_file_and_line_for_the_shipped_paragraph
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_without_the_run_condition_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_without_the_file_condition_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_without_the_line_condition_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_without_equal_null_lines_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_without_null_different_from_a_number_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_without_the_composite_file_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_forged_copy_that_adds_same_site_to_the_dismissal_side_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_the_copy_with_the_old_sentence_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_the_copy_with_run_equality_plus_same_site_is_rejected
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_shipped_paragraph_states_every_dismissal_condition failed with AssertionError: Lists differ, first extra element 'the dismissal side lacks the run condition' (seven problems: run, file and line conditions, the two null rules, the composite file, and a stated same_site). test_the_reader_returns_run_file_and_line_for_the_shipped_paragraph failed with the reader returning {'same_site'} instead of {'run', 'file', 'line'}. The forged-copy tests failed there too, with AssertionError 'cannot forge: ... is not in the text' for each condition phrase, and 'the replacement changed nothing' for the old-sentence copy."
+  AC-2:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_every_row_gives_its_expected_result_with_the_shipped_conditions
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_the_table_covers_every_scenario_of_the_plan
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_the_old_sentence_reads_as_same_site_alone
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_with_the_old_sentence_the_ts1_and_ts2_sites_are_accounted_for
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_with_run_equality_plus_same_site_the_ts2_site_is_accounted_for
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_the_reader_raises_on_an_empty_paragraph
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_the_reader_raises_on_a_paragraph_with_no_dismissal_condition
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_the_reader_raises_on_a_paragraph_that_does_not_name_the_side
+      - tests.test_review_accountability_run_id_match.TestAC2DecisionTable.test_the_predicate_refuses_an_empty_condition_set
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_every_row_gives_its_expected_result_with_the_shipped_conditions failed in three rows: TS-1 and TS-2 with AssertionError: Lists differ, [] != [('A', 'src/x', 40)] (the line 40 site came out accounted for, because the conditions read from the old sentence were {'same_site'}), and TS-4 first with [] != [('B', 'src/x', 40)]. test_the_old_sentence_reads_as_same_site_alone failed with AssertionError: the replacement changed nothing (the unchanged text already holds the old sentence)."
+  AC-3:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_shipped_paragraph_keeps_the_findings_side_the_scope_and_the_lift
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_shipped_paragraph_keeps_the_wording_limits
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_step_5_sentence_names_only_the_findings_side
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_old_step_5_sentence_is_absent
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_formula_block_equals_its_literal
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_without_same_site_on_the_findings_side_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_that_widens_the_scope_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_without_a_lift_value_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_without_the_all_dismissed_case_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_old_paragraph_does_not_state_the_findings_side_alone
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_with_the_old_step_5_sentence_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_with_a_changed_formula_is_rejected
+      - tests.test_review_phase_llm_led.TestTask0006AC3AccountabilityFloor.test_floor_checked_by_same_site_against_findings_and_dismissed_sites
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_step_5_sentence_names_only_the_findings_side failed with AssertionError: Lists differ, first extra element 'the step 5 sentence still names the whole floor', and test_shipped_paragraph_keeps_the_findings_side_the_scope_and_the_lift failed with 'the findings side lacks On the `findings` side only, the site is `same_site`'. test_the_old_step_5_sentence_is_absent failed because the old sentence is present. The updated test_floor_checked_by_same_site_against_findings_and_dismissed_sites failed on the unchanged text with AssertionError: the new findings-side sentence is not found in the Phase R3b text."
+  AC-4:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_shipped_contract_states_the_per_run_record
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_per_run_statement_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_run_id_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_exact_copy_of_file_and_line_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_null_line_rule_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_one_entry_per_run_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_with_the_rule_before_the_false_positive_sentence
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-evaluation-contract.md, test_shipped_contract_states_the_per_run_record failed with AssertionError: Lists differ, first extra element 'the Output Object section lacks A dismissal is recorded per reporting run' (five missing phrases). The forged-copy tests failed with AssertionError 'cannot forge: ... is not in the text', and the placement test errored with ValueError: substring not found."
+  AC-5:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_shipped_agent_states_the_same_recording_rule
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_the_per_run_statement_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_the_run_id_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_the_file_and_line_of_the_run_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_one_entry_per_run_is_rejected
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-evaluator.md, test_shipped_agent_states_the_same_recording_rule failed with AssertionError: Lists differ, first extra element 'Step 2 lacks A dismissal is recorded per reporting run' (four missing phrases). The forged-copy tests failed with AssertionError 'cannot forge: ... is not in the text'."
+  AC-6:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_no_new_question_gate_id_or_batch_only_branch
+      - tests.test_occurrence_condition_review_phase.TestAC2BypassPathsAreLeftToTheReviewers.test_accountability_floor_covers_critical_and_high_only
+      - tests.test_occurrence_condition_evaluation.TestAC1ReasonLists.test_shipped_contract_list_is_exact
+      - tests.test_occurrence_condition_evaluation.TestAC1AgentReasonList.test_shipped_agent_list_is_exact
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_output_object_fields_equal_the_base_ones
+      - tests.test_review_phase_llm_led.TestTask0006AC3AccountabilityFloor.test_lifted_site_carries_the_pinned_values
+      - tests.test_review_phase_llm_led.TestTask0006AC3AccountabilityFloor.test_all_dismissed_case_lifts_nothing_and_keeps_the_evaluation
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests listed here detect the record example keys, the gate_id / AskUserQuestion / question / batch-only / Batch mode counts, the critical/high-only floor, the output field lists, the reason list, the lifted values and the all-dismissed case; no red state occurred for this change. They passed before the change and pass after it with their expected values unchanged."
+  AC-7:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_this_module_imports_the_standard_library_only
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_third_party_import
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_from_import_of_a_third_party_module
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_relative_import
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+    red_confirmed: false
+    red_reason: "The criterion is that the full suite has no new failure compared with the baseline, and that the new module imports the standard library only; the suite was green at the baseline (Ran 19748 tests, OK) and the new module imported only the standard library from its first run, so no check of the criterion failed before the change. The three refreshed digest checks listed here were observed to fail with their new digests against a copy of the unchanged documents (AssertionError: False is not true for the Phase R5 prefix and the L2 pins, and 'ac182934...' != 'c3b427d8...' for the whole-file pin), which shows the refresh is not vacuous. The check that the change set holds only the Scope files is made by reading the branch diff, not by a test."

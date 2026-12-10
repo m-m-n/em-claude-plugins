@@ -126,6 +126,11 @@ meet the occurrence condition of the protocol's `## Severity` section, and is
 not exempt under it. A finding that does not hold as a fact is still a false
 positive.
 
+A dismissal is recorded per reporting run: the entry carries the `run_id` of
+the run that reported the site, and the `file` and `line` exactly as that run
+reported them; a null `line` stays null. A site that two runs reported and the
+evaluator dismisses gets one entry per run.
+
 ## Ownership Boundary
 
 The following finding fields are orchestrator-owned: whatever the evaluator

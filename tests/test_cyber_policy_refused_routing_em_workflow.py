@@ -81,8 +81,13 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # the evaluator leave the occurrence condition to the reviewers. The
 # construction (the document without the L2 line) is unchanged; the README
 # digest is unchanged.
+# Refreshed by task0001 of review-accountability-run-id-match (FR1, FR3):
+# Phase R3b's accountability floor paragraph stated the dismissal-side match
+# (the reporting run's `run_id`, the exact `file` and `line`) and the step 5
+# sentence named the `findings` side of the floor as the user of `same_site`.
+# The construction (the document without the L2 line) is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "595c144101de7b16d4b1525aa2019d9cd0d759502b89684faa8256a691a5e028"
+    "faceb3f62bd8e75fff033ce4869e53a4a16b4e18e75bbf0d6dbe2438b873e67e"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"

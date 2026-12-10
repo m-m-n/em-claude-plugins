@@ -629,9 +629,9 @@ in this order:
 
    `stable_id` excludes category (same physical bug = same identity across
    reviewers). `same_site` is the ONE authoritative same-site predicate for
-   dedupe, conflict grouping AND the accountability floor below;
-   `coupling_id` is only a pre-filter shortlist, never the decider. Any
-   evaluator-supplied `stable_id` is discarded.
+   dedupe, conflict grouping AND the `findings` side of the accountability
+   floor below; `coupling_id` is only a pre-filter shortlist, never the
+   decider. Any evaluator-supplied `stable_id` is discarded.
 6. `sources` rebuilt by mapping the evaluator-supplied `sources` ids onto
    the run identities the orchestrator itself assigned in Phase R2 / R2b;
    unknown ids are dropped, and a finding left with none is attributed to
@@ -665,10 +665,15 @@ above never applies to it.
 
 **Evaluator accountability floor** (IMPLEMENTATION.md D8, mechanical, no
 judgment call — replaces the old whole-evaluation coverage gate): for every
-critical/high site a reviewer run reported this round, that site must
-appear — by `same_site`, the same predicate step 5 defines, never a
-bucketed site reduction — in either the evaluation's `findings` or
-its `dismissed_sites` (`references/review-evaluation-contract.md`). A site
+critical/high site a reviewer run reported this round, that site must be
+accounted for by the evaluation (`references/review-evaluation-contract.md`)
+on one of two sides. On the `findings` side only, the site is `same_site` — the
+predicate step 5 defines, never a bucketed site reduction — with an entry of
+the evaluation's `findings`. On the `dismissed_sites` side, an entry's `run_id`
+is the id of the run that reported the site, its `file` is exactly the `file`
+that run reported, and its `line` is exactly the `line` that run reported: two
+null lines are equal, a null line and a number are not equal, and the
+composite `file` of a `vulnerability` site is compared as is. A site
 matched by neither is lifted into `findings` on its own: the reviewer run's
 own text, that run's orchestrator-assigned source identity, the dispatching
 perspective as `category`, and confidence `60` — nothing else about the
