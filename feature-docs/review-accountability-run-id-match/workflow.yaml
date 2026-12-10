@@ -88,11 +88,48 @@ workflow:
   status: completed
   completed_at_commit: 4d1d9f7d9e520cf68dee31e1d8a7dbf7b734ef62
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
-  failed_items: []
+  status: failed
+  result: fail
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-10
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-9
+  - AC-10
+  failed_items:
+  - id: TS-9
+    category: spec
+    note: 'The shipped contract and agent pass their matchers, but the forged copies fail for an unrelated reason.
+      Every forged-copy test of TestAC4ContractRecordingRule (6) and TestAC5AgentRecordingRule (4) in tests/test_review_accountability_run_id_match.py
+      passes the whole document through _norm before the matcher, which joins the headings into one line. A copy that
+      is only normalized, with no rule text changed, already returns ''no Output Object section'' (contract) and ''no
+      Step 2 section'' (agent), so assertTrue holds whatever text was removed. The loss of the per-run rule is therefore
+      not checked by the suite. test_forged_copy_with_the_old_step_5_sentence_is_rejected has the same defect (a normalized
+      copy alone returns ''the fenced formula block differs from its literal''). The matchers themselves are sound
+      for the contract: with line breaks kept, removing each rule phrase returns the error that names that phrase.'
+  - id: AC-7
+    category: spec
+    note: 'The contract text meets the criterion, but its verification method (contract matcher with forged copies,
+      TS-9) does not detect a missing recording rule: the forged copies fail on the missing Output Object heading.
+      Same cause as TS-9.'
+  - id: AC-8
+    category: spec
+    note: 'The evaluator agent text meets the criterion, but its verification method (agent matcher with a forged
+      copy, TS-9) does not detect a missing recording rule: the forged copies fail on the missing Step 2 heading.
+      Same cause as TS-9.'
 - id: retrospect
   status: pending
 tasks:
@@ -258,8 +295,11 @@ requirements:
 batch:
   review_rework_count: 0
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      TS-9: 1
+      AC-7: 1
+      AC-8: 1
   infra_resume:
     rounds: 0
     cap: 2
