@@ -124,8 +124,8 @@ tasks:
     - FR4
     - NFR1
     - NFR2
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-r6-dismissed-site-listing/task0001
     notes: null
 review:
   status: pending
