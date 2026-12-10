@@ -1,9 +1,9 @@
 schema_version: 1
 feature: orchestrator-stay-at-root
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 46c9c4bab470d1eb7f4cdeaf8a643ad93647d6fb
+base_revision: ce92015614df12ec0ef33a28f7cbe0cf295b1e1d
 last_input_digest: sha256:b8684477b6808a0ab150159bdff56f7c07f24b8ea79200a35ad888884fd95c5b
 active_request_id: null
 packets:
