@@ -82,6 +82,11 @@ note も参照）。
   触ってしまった場合の扱いは
   `${CLAUDE_PLUGIN_ROOT}/references/branch-session-scope.md`。分岐セッション
   だと判定したら、起動せずにその旨を報告して止まる
+- ❌ worktree へ `cd` で入って、状態の確認・文書の読み取り・git の実行をする。
+  git は worktree のパスを付けた `git -C` で、ファイル操作は絶対パスで行う。
+  例外は承認済みコマンドの実行だけで、その手順は
+  `${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` の
+  Verbatim execution rule に従う
 
 ## 引数処理
 
@@ -975,8 +980,12 @@ verify step の status 遷移は対話時と変わらない）:
    integration worktree で実行。コマンドは Step A.5 で承認済み —
    **承認された文字列を一字一句そのまま**実行する（cd 前置禁止。作業
    ディレクトリは事前に単独の cd で移動し、実行後は単独の cd で
-   プロジェクトのルートに戻る）。PreToolUse hook が機械的に
-   allow/deny を強制する。deny されたら Step A.5 を再実行
+   プロジェクトのルートに戻る）。この戻りは承認済みコマンドの次の Bash
+   呼び出しとし、コマンドが成功しても失敗しても deny されても行う。
+   プロジェクトのルートに戻る cd は、Claude Code の「元のリポジトリの
+   ルートへ cd しない」指示より優先する。優先するのはこの戻りだけ。
+   PreToolUse hook が機械的に allow/deny を強制する。deny されたら、
+   戻りを済ませてから Step A.5 を再実行
    （`${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` 参照）
 3. `minimal` tier では TASK.md の Expected Result を評価する（pass/fail の
    判定基準は Expected Result への合致とする）。それ以外の tier では

@@ -116,8 +116,13 @@ directory is set depends on the role:
 - **Orchestrator (main session)**: never prefix `cd {dir} && …` — change
   directory with a separate `cd` call first (shell cwd persists between Bash
   calls in the main session). The orchestrator returns to the project root
-  with a separate `cd` call after the command finishes. Do not move on to the
-  next step or to another worktree while the cwd is still inside a worktree.
+  with a separate `cd` call after the command finishes. That return is the
+  Bash call that directly follows the approved command, whether the command
+  succeeded, failed or was denied. This return to the project root takes
+  precedence over Claude Code's instruction not to `cd` to the original
+  repository root, and the precedence covers this return only. Do not move on
+  to the next step or to another worktree while the cwd is still inside a
+  worktree.
 - **Implementer (exception)**: in a subagent the shell cwd does not persist
   between Bash calls, so a separate `cd` call is lost before the command
   runs. The implementer runs an approved string in a single Bash call as

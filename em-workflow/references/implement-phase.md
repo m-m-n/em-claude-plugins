@@ -704,7 +704,9 @@ Launch from the project root. An implementer inherits the orchestrator's
 cwd, and the cross-repo write guard judges its writes against that cwd's
 git toplevel. If an earlier `cd` left the cwd inside a worktree, return
 with a separate `cd {project_root}` call first; the launch guard denies the
-launch otherwise.
+launch otherwise. This return to the project root takes precedence over
+Claude Code's instruction not to `cd` to the original repository root, and
+the precedence covers this return only.
 
 Prompt payload per task:
 

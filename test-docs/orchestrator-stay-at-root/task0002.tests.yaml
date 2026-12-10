@@ -1,0 +1,113 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_live_item_states_every_part
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_item_is_one_item_of_the_list
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_copy_without_the_item_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_copy_without_the_ban_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_copy_without_git_c_and_absolute_paths_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_copy_without_only_the_exception_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_copy_without_absolute_paths_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc1CdItem.test_ac1_copy_that_names_no_exception_target_fails
+    red_confirmed: true
+    red_reason: >-
+      Ran `python3 -m unittest tests.test_orchestrator_stay_at_root_docs`
+      before editing SKILL.md: all eight TestAc1CdItem tests failed with
+      `AssertionError: unexpectedly None : the place was not found in the
+      document`, because the item under `### してはならないこと` did not
+      exist yet.
+  AC-2:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc2LaunchParagraph.test_ac2_live_paragraph_states_every_part
+      - tests.test_orchestrator_stay_at_root_docs.TestAc2LaunchParagraph.test_ac2_copy_without_the_precedence_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc2LaunchParagraph.test_ac2_copy_without_the_separate_call_return_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc2LaunchParagraph.test_ac2_copy_without_the_launch_position_fails
+    red_confirmed: true
+    red_reason: >-
+      Before editing implement-phase.md,
+      test_ac2_live_paragraph_states_every_part failed with
+      `AssertionError: Lists differ: ['precedence', 'precedence-scope'] !=
+      []`, and test_ac2_copy_without_the_precedence_fails failed with
+      `AssertionError: forging removed nothing`, because the paragraph held
+      no precedence statement.
+  AC-3:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc3OrchestratorItem.test_ac3_live_item_states_every_element
+      - tests.test_orchestrator_stay_at_root_docs.TestAc3OrchestratorItem.test_ac3_copy_without_next_call_and_any_outcome_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc3OrchestratorItem.test_ac3_copy_without_the_precedence_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc3OrchestratorItem.test_ac3_copy_without_the_separate_call_fails
+    red_confirmed: true
+    red_reason: >-
+      Before editing command-execution-protocol.md,
+      test_ac3_live_item_states_every_element failed with
+      `AssertionError: Lists differ: ['next-call', 'any-outcome',
+      'precedence', 'precedence-scope'] != []`, and the forged-copy tests
+      for next call, any outcome and precedence failed with
+      `AssertionError: forging removed nothing`.
+  AC-4:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc4VerifyStep.test_ac4_live_step_states_every_element
+      - tests.test_orchestrator_stay_at_root_docs.TestAc4VerifyStep.test_ac4_copy_without_next_call_and_any_outcome_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc4VerifyStep.test_ac4_copy_without_the_precedence_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc4VerifyStep.test_ac4_copy_without_the_separate_call_fails
+      - tests.test_orchestrator_stay_at_root_docs.TestAc4VerifyStep.test_ac4_copy_whose_gate_comes_before_the_return_fails
+    red_confirmed: true
+    red_reason: >-
+      Before editing SKILL.md, test_ac4_live_step_states_every_element
+      failed with `AssertionError: Lists differ: ['next-call',
+      'any-outcome', 'precedence', 'precedence-scope', 'denied-order'] !=
+      []`, and the forged-copy tests for next call, any outcome and
+      precedence failed with `AssertionError: forging removed nothing`.
+  AC-5:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_requires_the_approved_string_unchanged
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_bans_the_cd_prefix_for_the_orchestrator
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_describes_the_return_as_a_separate_call
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_keeps_the_stop_while_inside_a_worktree
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_requires_the_approved_string_unchanged
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_bans_the_cd_prefix
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_describes_the_return_as_a_separate_call
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_new_text_never_claims_one_cd_in_the_whole_command
+      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_keeps_the_separate_cd_rule
+      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_returns_to_project_root
+      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_does_not_prefix_cd_and_ampersands
+    red_confirmed: false
+    red_reason: >-
+      The criterion says existing requirements stay in place, so the
+      behavior pre-existed: the new TestAc5ApprovedStringStaysUnchanged
+      tests and the existing tests.test_cd_prefix_exception_docs tests all
+      passed before the edits; no red state occurred for this change. The
+      remainder of the criterion, that em-workflow/hooks/bash_guard.py and
+      tests/test_cd_prefix_exception_docs.py have no diff against the base
+      commit, was checked with `git diff` and has no test that can fail
+      first.
+  AC-6:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_launch_paragraph_statement_names_both
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_orchestrator_item_statement_names_both
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_verify_step_statement_names_both
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_forged_claim_without_the_return_fails_in_the_launch_paragraph
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_forged_claim_without_the_return_fails_in_the_orchestrator_item
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_forged_claim_without_the_return_fails_in_the_verify_step
+      - tests.test_orchestrator_stay_at_root_docs.TestAc6PrecedenceNamesTheReturn.test_ac6_forged_claim_without_claude_codes_instruction_fails
+    red_confirmed: true
+    red_reason: >-
+      Before editing the three documents, the three
+      `test_ac6_*_statement_names_both` tests failed with
+      `AssertionError: False is not true`, and the four forged-claim tests
+      failed with `AssertionError: forging removed nothing`, because none of
+      the three places held a precedence statement.
+  AC-7:
+    tests:
+      - tests.test_orchestrator_stay_at_root_docs.TestAc7StandardLibraryOnly.test_ac7_imports_are_standard_library
+    red_confirmed: false
+    red_reason: >-
+      The new module was written with standard-library imports only, so the
+      import test passed on its first run; no red state occurred for it. The
+      other parts of the criterion (the nine listed existing test modules
+      have no diff, and the full suite shows no new failure against the
+      baseline) are observations from `git diff` and the full-suite run,
+      not tests that can fail first.
