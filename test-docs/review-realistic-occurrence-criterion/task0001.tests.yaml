@@ -1,0 +1,119 @@
+task_id: task0001
+# baseline_failures: `python3 -m unittest discover -s tests` from the repository root, run before any
+# document or test was changed: 19473 tests, OK (skipped=1). Nothing failed.
+baseline_failures: []
+# final_failures: the same command re-executed after implementation and after this record was
+# written (see the task report for the counts). Nothing fails, so it is a subset of the baseline.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_medium_states_the_occurrence_condition_and_critical_high_equal_base
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_medium_without_the_condition_is_rejected
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_medium_that_does_not_name_the_occurrence_condition_is_rejected
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_medium_that_lost_its_current_meaning_is_rejected
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_changed_critical_item_is_rejected
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_changed_high_item_is_rejected
+      - tests.test_occurrence_condition_protocol.TestLevelsAndOccurrenceCondition.test_ac1_the_level_items_must_all_exist
+    red_confirmed: true
+    red_reason: >-
+      Watched the module fail against the unedited protocol:
+      test_ac1_medium_states_the_occurrence_condition_and_critical_high_equal_base
+      reported "the `medium` item does not state 'happens in ordinary use'". The
+      forged-document tests failed in the same run because each first requires the
+      matcher to accept the real text. All pass once the `medium` item carries the
+      occurrence condition.
+  AC-2:
+    tests:
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_section_states_the_rule_not_to_report
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_each_statement_of_the_rule_is_checked
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_rule_limited_to_one_perspective_is_rejected
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_rule_limited_to_one_severity_is_rejected
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_rule_that_keeps_the_finding_at_a_lower_severity_is_rejected
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_missing_lead_is_rejected
+      - tests.test_occurrence_condition_protocol.TestRuleNotToReport.test_ac2_statements_moved_outside_their_paragraph_are_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac2_section_states_the_rule_not_to_report fail against the unedited
+      protocol with "the section must contain '**Rule not to report.**' exactly once,
+      found 0"; the forged-document tests failed with "forgery anchor '**Rule not to
+      report.**' not found". They pass once the section carries the rule, its scope,
+      the several-special-conditions case, the ban on lowering the severity and the
+      no-triggering-condition case.
+  AC-3:
+    tests:
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_section_states_the_exemptions
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_each_statement_of_the_exemptions_is_checked
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_each_result_of_exemption_b_has_its_own_forged_document
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_exemption_decided_by_category_is_rejected
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_undecidable_finding_that_is_not_treated_as_exempt_is_rejected
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_exemption_limited_to_one_perspective_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac3_section_states_the_exemptions fail against the unedited protocol
+      with "the section must contain '**Rule not to report.**' exactly once, found 0"
+      (the paragraphs are read together), and the forged-document tests with "forgery
+      anchor '**Exemptions.**' not found". They pass once the section states exemption
+      (a), the four results of (b), the judgment by content and the undecidable case.
+  AC-4:
+    tests:
+      - tests.test_occurrence_condition_protocol.TestExemptionAndSeverity.test_ac4_section_states_that_the_exemption_is_not_a_basis_for_the_severity
+      - tests.test_occurrence_condition_protocol.TestExemptionAndSeverity.test_ac4_each_statement_is_checked
+      - tests.test_occurrence_condition_protocol.TestExemptionAndSeverity.test_ac4_exemption_as_a_basis_for_the_severity_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac4_section_states_that_the_exemption_is_not_a_basis_for_the_severity
+      fail against the unedited protocol with "the section must contain '**Rule not to
+      report.**' exactly once, found 0", and the forged-document tests with "forgery
+      anchor '**Exemption and severity.**' not found". They pass once the section says
+      the exemption is never a basis for the severity, that `critical` and `high` need
+      their own definitions and that an unlikely exempt finding can stay `medium`.
+  AC-5:
+    tests:
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_section_shape_is_as_planned
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_each_c5_phrase_is_checked
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_a_subheading_is_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_changed_existing_exclusions_are_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_removed_existing_exclusions_are_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_naming_another_document_is_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_naming_another_section_is_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_a_changed_extent_is_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_a_section_cut_short_by_a_new_level_2_heading_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac5_section_shape_is_as_planned fail against the unedited protocol
+      with "the section lacks the C5 phrase 'happens in ordinary use'"; each C5 phrase
+      has its own failing subtest. The text of the protocol outside the section is
+      pinned by the existing whole-document and per-section digests (see AC-7), which
+      this task does not duplicate. They pass once the section carries every C5
+      phrase, no subheading and the unchanged exclusions paragraph.
+  AC-6:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_protocol_following_steps_intact
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_frontmatter_fields_unchanged
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_description_states_fallback_only_dispatch_condition
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_body_states_fallback_only_dispatch_condition
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement
+      detects any change to the frontmatter, the fallback statements and the Step 0-3
+      text of em-workflow/agents/reviewer.md (sha256 pin); no red state occurred for
+      this change, because the file is not edited. The search of tests/ by path and by
+      basename found no other test reading the real file (the hits in
+      tests/test_check_plugin_invariants.py use a synthetic fixture).
+  AC-7:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_base_digest_matcher_rejects_an_edit_outside_the_new_bullet
+    red_confirmed: true
+    red_reason: >-
+      Both pins were refreshed to the new digests first and run against the unedited
+      protocol. test_frozen_sections_hash_unchanged failed with "AC-2 (Severity):
+      section byte content changed (expected sha256 903c32bf..., got 70cec02e...)".
+      The two skip-semantics tests failed with "em-workflow: removing the bullet and
+      restoring the count words gives sha256 f2a97e10..., the base commit has
+      572f2e6b...". They pass once the Severity section is edited. The stdlib-only
+      check of the new module (tests.test_occurrence_condition_protocol.TestOwnModuleStdlibOnly)
+      passed from the start and is not listed here, because no red was observed for it.

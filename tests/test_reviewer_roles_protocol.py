@@ -333,10 +333,15 @@ FROZEN_SECTIONS = [
         "37b1cba2d815315bb68494b933381d9d102486f0e7ead73111643533961330d7",
     ),
     (
+        # Refreshed by feature-docs/review-realistic-occurrence-criterion/tasks/task0001.md
+        # (FR1, FR2, FR3): the Severity section gained the occurrence
+        # condition in the `medium` item, the rule not to report and the
+        # exemptions. The `critical` and `high` items and the paragraph of
+        # existing exclusions stay word for word.
         "Severity",
         "## Severity",
         "## Output Schema",
-        "70cec02e098416fb3a2b800b017e141eb17f24f121bec5abd45cde6969e6ecf4",
+        "903c32bf4363008a3f64d906da714cbc36b5a387e99f682c407374b9b0b7db66",
     ),
     (
         # Refreshed by feature-docs/security-review-repro-steps/tasks/task0001.md:
