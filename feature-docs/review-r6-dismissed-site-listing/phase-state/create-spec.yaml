@@ -1,7 +1,7 @@
 schema_version: 1
 feature: review-r6-dismissed-site-listing
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 94ccae441740ccc43da20a9e59a4ec415759fce5
 last_input_digest: sha256:51406d76b1740492c8a6aff254b8a70a5ee72f6918f0c1c5ab16473feee39128

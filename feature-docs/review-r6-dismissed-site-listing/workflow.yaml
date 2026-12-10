@@ -1,0 +1,163 @@
+schema_version: 1
+feature: review-r6-dismissed-site-listing
+created: '2026-12-11'
+base_branch: main
+goal: |
+  em-workflow review: 却下記録に severity が無く、Phase R6 が critical / high の却下だけを選べない
+
+  ## 現象 (必須)
+
+  Phase R6 は、ラウンド記録の <code>dismissed_sites</code> のうち critical / high の項目を 1 行ずつ表示すると定めている。一方、Phase R5 が保存する項目は <code>file</code> / <code>line</code> / <code>run_id</code> / <code>reason</code> だけで、severity が無い。medium の却下が混ざると、記録だけではどの項目を表示するか決められない。
+
+  ## 再現手順 (必須)
+
+  1. 対話モードのレビューで、レビュアーが medium と high の指摘を 1 件ずつ報告する。
+  2. 評価役が両方を <code>no realistic occurrence</code> で却下し、2 件とも <code>dismissed_sites</code> に記録される。
+  3. R6 で critical / high の却下だけを表示しようとしても、記録から選べない。
+
+  ## 期待する挙動 (必須)
+
+  R6 が表示する却下項目を、決まりのとおりに選べる。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所 (任意)
+
+  - <code>em-workflow/references/review-phase.md</code> の Phase R5（<code>dismissed_sites</code>）と Phase R6（却下項目の表示）
+
+  ## 実害・発生条件 (任意)
+
+  影響は対話モードの報告の表示だけで、完了の判定には及ばない。
+
+  レビューの案は 2 つ。
+
+  - 保存済みの <code>dismissed_sites</code> の全項目を（file, line, reason）で表示する、と R6 の文を改める。
+  - critical / high だけの表示を保ち、<code>run_id</code> と箇所から元のレビュー出力の severity を引く、と明記する。
+
+  <code>dismissed_sites</code> の項目に severity を足す案は、feature <code>review-realistic-occurrence-criterion</code> の NFR1（出力の形を変えない）に反するので採らなかった。
+
+  元の指摘: <code>8bc148262dd94d8c</code>（<code>feature-docs/review-realistic-occurrence-criterion/reviews/round1.yaml</code>）。PR 211 のマージ後に着手する。
+parent_branch: em-workflow/review-r6-dismissed-site-listing/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.18
+      '1': 0.78
+      '2': 0.04
+      '3': 0.0
+    description_plus_code:
+      '0': 0.18
+      '1': 0.77
+      '2': 0.05
+      '3': 0.0
+  at: '2026-12-11T00:01:30+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 5868bb9ae60a8800b0454f4db5445a22ae93d2bd
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'UI を持たない変更（手順文書の 1 文とテストのみ）、design-system 候補 0 件（create-spec.design-step: decide_autonomously
+    -> skipped）。tier reduced でも design step は削減対象'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - THREAT-MODEL.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Phase R6 renders every dismissed site
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Regression check for the Phase R6 dismissed-site sentence
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Refresh the three SHA-256 pins with unchanged constructions
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Align the stale comment and the forged document with the new rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Change scope
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Existing checks are kept
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
