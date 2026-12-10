@@ -514,8 +514,12 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # in its prose, the statement that the reason is not read back into
 # `round_context`, and the statement that the three paths bypassing the
 # evaluator leave the occurrence condition to the reviewers.
+# Refreshed by task0001 of review-accountability-run-id-match (FR1, FR3): Phase
+# R3b's accountability floor paragraph stated the dismissal-side match (the
+# reporting run's `run_id`, the exact `file` and `line`) and the step 5
+# sentence named the `findings` side of the floor as the user of `same_site`.
 REVIEW_PHASE_SHA256 = (
-    "ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5"
+    "c3b427d8864627d68ae5e39e28df3b18d90c28d73dedbe4aa7ddc74a155e1905"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

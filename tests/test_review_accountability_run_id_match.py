@@ -1,0 +1,886 @@
+"""Tests for task0001 (review-accountability-run-id-match): the dismissal side
+of the evaluator accountability floor matches the reporting run and the exact
+site, and the evaluation contract and the evaluator agent state the matching
+recording rule (one dismissal entry per reporting run).
+
+Covers the Acceptance Criteria of
+feature-docs/review-accountability-run-id-match/tasks/task0001.md over
+`em-workflow/references/review-phase.md` (Phase R3b),
+`em-workflow/references/review-evaluation-contract.md` (`## Output Object`)
+and `em-workflow/agents/review-evaluator.md` (Step 2):
+
+- AC-1: the floor paragraph states every condition of the dismissal side (the
+  reporting run's `run_id`, the exact `file`, the exact `line` with two null
+  lines equal and null different from a number, the composite `file` compared
+  as is) and gives `same_site` as a condition of the `findings` side only. The
+  matcher accepts the shipped paragraph and rejects each forged copy that loses
+  one condition, the copy with the old sentence and the copy with run equality
+  plus `same_site`.
+- AC-2: a reader takes from the floor paragraph the conditions it states for
+  the dismissal side; a predicate built from them runs the decision table
+  (TS-1 to TS-7). With the old floor sentence the TS-1 and TS-2 sites come out
+  as accounted for; with the forged run equality plus `same_site` sentence the
+  TS-2 site does. The reader raises an error on a paragraph that states no
+  dismissal-side condition.
+- AC-3: the `findings` side, the critical/high scope, the lift values and the
+  all-dismissed case are still stated; the step 5 sentence names only the
+  `findings` side of the floor as a user of `same_site`; the fenced formula
+  block equals the literal of its text before the change.
+- AC-4: the contract's `## Output Object` section states the per-run record.
+- AC-5: Step 2 of the evaluator agent states the same recording rule.
+- AC-7: this module imports only the standard library.
+
+Every check takes a document text as its input, so the same check runs on the
+shipped document and on a forged copy. A forged copy is made by a replacement
+that fails when it changes nothing. Phrases are compared on
+whitespace-normalized text.
+"""
+
+import ast
+import re
+import sys
+import textwrap
+import unittest
+from collections import namedtuple
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+REVIEW_PHASE_PATH = REPO_ROOT / "em-workflow" / "references" / "review-phase.md"
+CONTRACT_PATH = (
+    REPO_ROOT / "em-workflow" / "references" / "review-evaluation-contract.md"
+)
+AGENT_PATH = REPO_ROOT / "em-workflow" / "agents" / "review-evaluator.md"
+THIS_FILE = Path(__file__).resolve()
+
+
+def _read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def _norm(text):
+    """Whitespace-normalized text: any run of whitespace is one space."""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _forge(text, old, new):
+    """Replace the first occurrence of `old` with `new`. Fails when `old` is
+    absent or the replacement changes nothing, so a forged copy is never
+    accidentally identical to the real text."""
+    assert old in text, f"cannot forge: {old!r} is not in the text"
+    forged = text.replace(old, new, 1)
+    assert forged != text, "the replacement changed nothing"
+    return forged
+
+
+def _level2_section(text, name):
+    """The level-2 section whose heading starts with `## name`, heading line
+    included, up to the next level-2 heading. Empty string when absent."""
+    match = re.search(r"(?m)^## " + re.escape(name) + r"\b.*$", text)
+    if not match:
+        return ""
+    following = re.search(r"(?m)^## ", text[match.end():])
+    end = match.end() + following.start() if following else len(text)
+    return text[match.start():end]
+
+
+# ---------------------------------------------------------------------------
+# Literals of the text before the change
+# ---------------------------------------------------------------------------
+
+# The decision part of the floor paragraph before the change: one sentence that
+# applies `same_site` to both `findings` and `dismissed_sites`.
+OLD_FLOOR_SENTENCE = (
+    "that site must appear — by `same_site`, the same predicate step 5 defines, "
+    "never a bucketed site reduction — in either the evaluation's `findings` or "
+    "its `dismissed_sites` (`references/review-evaluation-contract.md`)."
+)
+
+# A forged dismissal-side sentence that keeps `same_site` and adds run
+# equality only.
+FORGED_RUN_PLUS_SAME_SITE_SENTENCE = (
+    "that site must be accounted for on one of two sides. On the `findings` "
+    "side only, the site is `same_site` with an entry of the evaluation's "
+    "`findings`. On the `dismissed_sites` side, an entry's `run_id` is the id "
+    "of the run that reported the site and the site is `same_site` with the "
+    "entry's site."
+)
+
+# The step 5 sentence before the change (the clause up to the semicolon).
+OLD_STEP5_SENTENCE = (
+    "`same_site` is the ONE authoritative same-site predicate for dedupe, "
+    "conflict grouping AND the accountability floor below;"
+)
+
+# The fenced formula block of step 5, as it is in the text before the change.
+FORMULA_BLOCK = textwrap.dedent(
+    """\
+   ```
+   title_normalized = sha256(lowercase → strip non-printables → [^a-z0-9]→space
+                             → collapse spaces → trim)[:16]
+   line_bucket  = line // 5          (null → "null")
+   stable_id    = sha256(file + "|" + title_normalized + "|" + line_bucket)[:16]
+   coupling_id  = sha256(file + "|" + line_bucket)[:16]
+   same_site(a,b) := a.file == b.file AND (both lines null
+                     OR (both non-null AND |a.line - b.line| <= 5))
+   ```"""
+)
+
+# ---------------------------------------------------------------------------
+# Phase R3b: the floor paragraph
+# ---------------------------------------------------------------------------
+
+FLOOR_LEAD = "**Evaluator accountability floor**"
+LIFT_SENTENCE_LEAD = "A site matched by neither"
+SCOPE_PHRASE = "for every critical/high site a reviewer run reported this round, "
+
+RUN_PHRASE = "`run_id` is the id of the run that reported the site"
+FILE_PHRASE = "`file` is exactly the `file` that run reported"
+LINE_PHRASE = "`line` is exactly the `line` that run reported"
+NULL_EQUAL_PHRASE = "two null lines are equal"
+NULL_DIFFERENT_PHRASE = "a null line and a number are not equal"
+COMPOSITE_PHRASE = "the composite `file` of a `vulnerability` site is compared as is"
+
+# The three conditions the reader can recognize besides `same_site`.
+CONDITION_PHRASES = (
+    ("run", RUN_PHRASE),
+    ("file", FILE_PHRASE),
+    ("line", LINE_PHRASE),
+)
+
+FINDINGS_SIDE_PHRASES = (
+    "On the `findings` side only, the site is `same_site`",
+    "the predicate step 5 defines",
+    "never a bucketed site reduction",
+    "with an entry of the evaluation's `findings`",
+)
+
+LIFT_PHRASES = (
+    "is lifted into `findings` on its own",
+    "the reviewer run's own text",
+    "that run's orchestrator-assigned source identity",
+    "the dispatching perspective as `category`",
+    "and confidence `60` — nothing else about the evaluation is discarded",
+    "no relabelling occurs",
+    "the same per-finding gates as every other finding",
+    "A round where every reviewer critical/high site is legitimately "
+    "dismissed lifts nothing and the evaluation is kept as-is",
+)
+
+
+def r3b_text(document):
+    return _level2_section(document, "Phase R3b")
+
+
+def floor_paragraph(document):
+    """The paragraph (to the next blank line) that starts at the floor lead."""
+    start = document.find(FLOOR_LEAD)
+    if start == -1:
+        return ""
+    end = document.find("\n\n", start)
+    return document[start:] if end == -1 else document[start:end]
+
+
+def _decision_sentences(paragraph):
+    """The sentences of the paragraph before the sentence that lifts a site
+    matched by neither side."""
+    decision, _, _ = _norm(paragraph).partition(LIFT_SENTENCE_LEAD)
+    return [s for s in re.split(r"(?<=\.)\s+", decision.strip()) if s]
+
+
+def dismissal_conditions(paragraph):
+    """The conditions the floor paragraph states for the dismissal side, as a
+    set of `run`, `file`, `line` and `same_site`.
+
+    Precondition: the paragraph is not empty. Postcondition: at least one
+    condition is returned; when none is recognized the reader raises
+    ValueError instead of returning a default."""
+    if not paragraph.strip():
+        raise ValueError("the floor paragraph is empty")
+    conditions = set()
+    for sentence in _decision_sentences(paragraph):
+        if "`dismissed_sites`" not in sentence:
+            continue
+        if "`same_site`" in sentence:
+            conditions.add("same_site")
+        for name, phrase in CONDITION_PHRASES:
+            if phrase in sentence:
+                conditions.add(name)
+    if not conditions:
+        raise ValueError("no condition is stated for the dismissal side")
+    return conditions
+
+
+def floor_dismissal_problems(paragraph):
+    """AC-1: every condition of the dismissal side is stated and `same_site`
+    is not one of them."""
+    if not paragraph.strip():
+        return ["the floor paragraph is empty"]
+    try:
+        conditions = dismissal_conditions(paragraph)
+    except ValueError as error:
+        return [str(error)]
+    problems = []
+    for name in ("run", "file", "line"):
+        if name not in conditions:
+            problems.append(f"the dismissal side lacks the {name} condition")
+    if "same_site" in conditions:
+        problems.append("the dismissal side states `same_site`")
+    dismissal_text = " ".join(
+        s for s in _decision_sentences(paragraph) if "`dismissed_sites`" in s
+    )
+    for phrase in (NULL_EQUAL_PHRASE, NULL_DIFFERENT_PHRASE, COMPOSITE_PHRASE):
+        if phrase not in dismissal_text:
+            problems.append(f"the dismissal side lacks {phrase!r}")
+    return problems
+
+
+def floor_findings_side_problems(paragraph):
+    """AC-3: the `findings` side keeps `same_site` (and only it), the scope and
+    the lift values are stated, a fully dismissed round lifts nothing."""
+    norm = _norm(paragraph)
+    if not norm:
+        return ["the floor paragraph is empty"]
+    problems = []
+    sentences = _decision_sentences(paragraph)
+    findings_sentences = [s for s in sentences if "`same_site`" in s]
+    if len(findings_sentences) != 1:
+        problems.append(
+            f"`same_site` is stated in {len(findings_sentences)} sentences "
+            "before the lift sentence, expected 1"
+        )
+    else:
+        for phrase in FINDINGS_SIDE_PHRASES:
+            if phrase not in findings_sentences[0]:
+                problems.append(f"the findings side lacks {phrase!r}")
+        if "`dismissed_sites`" in findings_sentences[0]:
+            problems.append("the `same_site` sentence names `dismissed_sites`")
+    if _norm(SCOPE_PHRASE).rstrip(",") not in norm:
+        problems.append("the critical/high scope phrase is missing")
+    for phrase in LIFT_PHRASES:
+        if phrase not in norm:
+            problems.append(f"the floor lacks {phrase!r}")
+    return problems
+
+
+def floor_wording_problems(paragraph):
+    """The wording limits that existing checks set on the paragraph."""
+    problems = []
+    if "`same_site`" not in paragraph[:400]:
+        problems.append("`same_site` is not within the first 400 characters")
+    lowered = paragraph.lower()
+    for word in ("medium", "occurrence"):
+        if word in lowered:
+            problems.append(f"the paragraph contains {word!r}")
+    return problems
+
+
+def with_decision_part(paragraph, decision):
+    """The paragraph with its decision part (after the scope phrase, before
+    the lift sentence) replaced by `decision`, as whitespace-normalized text."""
+    head, separator, tail = _norm(paragraph).partition(LIFT_SENTENCE_LEAD)
+    assert separator, "the lift sentence is not in the paragraph"
+    assert SCOPE_PHRASE in head, "the scope phrase is not in the paragraph"
+    cut = head.index(SCOPE_PHRASE) + len(SCOPE_PHRASE)
+    forged = head[:cut] + decision + " " + separator + tail
+    assert forged != _norm(paragraph), "the replacement changed nothing"
+    return forged
+
+
+# ---------------------------------------------------------------------------
+# Phase R3b: the step 5 sentence and the formula block
+# ---------------------------------------------------------------------------
+
+NEW_STEP5_SENTENCE = (
+    "`same_site` is the ONE authoritative same-site predicate for dedupe, "
+    "conflict grouping AND the `findings` side of the accountability floor "
+    "below;"
+)
+
+
+def formula_block(text):
+    """The fenced block that holds the `same_site` formula, dedented, with its
+    fences."""
+    marker = text.find("same_site(a,b) :=")
+    if marker == -1:
+        return ""
+    start = text.rfind("```", 0, marker)
+    end = text.find("```", marker)
+    if start == -1 or end == -1:
+        return ""
+    line_start = text.rfind("\n", 0, start) + 1
+    return textwrap.dedent(text[line_start:end + 3])
+
+
+def step5_problems(r3b):
+    problems = []
+    norm = _norm(r3b)
+    if not r3b:
+        return ["no Phase R3b section"]
+    block = formula_block(r3b)
+    if block != FORMULA_BLOCK:
+        problems.append("the fenced formula block differs from its literal")
+    if OLD_STEP5_SENTENCE in norm:
+        problems.append("the step 5 sentence still names the whole floor")
+    marker = r3b.find("same_site(a,b) :=")
+    after = _norm(r3b[r3b.find("```", marker) + 3:][:700]) if marker != -1 else ""
+    if NEW_STEP5_SENTENCE not in after:
+        problems.append("the step 5 sentence does not name the findings side only")
+    for phrase in (
+        "`coupling_id` is only a pre-filter shortlist, never the decider.",
+        "Any evaluator-supplied `stable_id` is discarded.",
+    ):
+        if phrase not in after:
+            problems.append(f"the step 5 text lacks {phrase!r}")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# The contract and the agent
+# ---------------------------------------------------------------------------
+
+FALSE_POSITIVE_SENTENCE = (
+    "A finding that does not hold as a fact is still a false positive."
+)
+
+CONTRACT_RULE_PHRASES = (
+    "A dismissal is recorded per reporting run",
+    "the entry carries the `run_id` of the run that reported the site",
+    "the `file` and `line` exactly as that run reported them",
+    "a null `line` stays null",
+    "A site that two runs reported and the evaluator dismisses gets one entry "
+    "per run",
+)
+
+AGENT_RULE_PHRASES = (
+    "A dismissal is recorded per reporting run",
+    "the entry carries that run's `run_id`",
+    "the `file` and `line` that run reported",
+    "a site two runs reported gets one entry per run",
+)
+
+
+def contract_rule_problems(contract):
+    section = _level2_section(contract, "Output Object")
+    if not section:
+        return ["no Output Object section"]
+    norm = _norm(section)
+    problems = [
+        f"the Output Object section lacks {phrase!r}"
+        for phrase in CONTRACT_RULE_PHRASES
+        if phrase not in norm
+    ]
+    anchor = norm.find(FALSE_POSITIVE_SENTENCE)
+    rule = norm.find(CONTRACT_RULE_PHRASES[0])
+    if anchor == -1:
+        problems.append("the false positive sentence is missing")
+    elif rule != -1 and rule < anchor:
+        problems.append("the per-run rule comes before the false positive sentence")
+    return problems
+
+
+def agent_rule_problems(agent):
+    section = _level2_section(agent, "Step 2")
+    if not section:
+        return ["no Step 2 section"]
+    norm = _norm(section)
+    return [
+        f"Step 2 lacks {phrase!r}"
+        for phrase in AGENT_RULE_PHRASES
+        if phrase not in norm
+    ]
+
+
+# ---------------------------------------------------------------------------
+# The floor as a predicate, and the decision table
+# ---------------------------------------------------------------------------
+
+Site = namedtuple("Site", "run severity file line")
+Entry = namedtuple("Entry", "file line")
+Dismissal = namedtuple("Dismissal", "run file line reason")
+
+CRITICAL_HIGH = ("critical", "high")
+
+
+def same_site(a_file, a_line, b_file, b_line):
+    """The predicate of step 5, as the formula block states it."""
+    if a_file != b_file:
+        return False
+    if a_line is None and b_line is None:
+        return True
+    if a_line is None or b_line is None:
+        return False
+    return abs(a_line - b_line) <= 5
+
+
+def dismissal_accounts_for(conditions, site, dismissal):
+    """A dismissal entry accounts for a site only when it meets every
+    condition the reader returned."""
+    assert conditions, "no condition: the entry would account for every site"
+    checks = {
+        "run": lambda: dismissal.run == site.run,
+        "file": lambda: dismissal.file == site.file,
+        "line": lambda: dismissal.line == site.line,
+        "same_site": lambda: same_site(
+            site.file, site.line, dismissal.file, dismissal.line
+        ),
+    }
+    return all(checks[name]() for name in conditions)
+
+
+def sites_to_lift(conditions, reported, findings, dismissed):
+    """The critical/high sites a floor with these dismissal-side conditions
+    lifts. The `findings` side always uses `same_site`."""
+    lifted = []
+    for site in reported:
+        if site.severity not in CRITICAL_HIGH:
+            continue
+        if any(
+            same_site(site.file, site.line, f.file, f.line) for f in findings
+        ):
+            continue
+        if any(dismissal_accounts_for(conditions, site, d) for d in dismissed):
+            continue
+        lifted.append((site.run, site.file, site.line))
+    return lifted
+
+
+SRC = "src/x"
+MANIFEST = "package.json"
+ADVISORY_1 = MANIFEST + "#left-pad@GHSA-aaaa-0001"
+ADVISORY_2 = MANIFEST + "#left-pad@GHSA-aaaa-0002"
+NRO = "no realistic occurrence"
+FP = "false positive"
+
+# (scenario, reported sites, findings, dismissed_sites, expected lifted)
+DECISION_TABLE = (
+    (
+        "TS-1",
+        [Site("A", "high", SRC, 40), Site("B", "medium", SRC, 43)],
+        [],
+        [Dismissal("B", SRC, 43, NRO)],
+        [("A", SRC, 40)],
+    ),
+    (
+        "TS-2",
+        [Site("A", "high", SRC, 40), Site("A", "medium", SRC, 43)],
+        [],
+        [Dismissal("A", SRC, 43, NRO)],
+        [("A", SRC, 40)],
+    ),
+    (
+        "TS-3",
+        [Site("A", "high", SRC, 40)],
+        [],
+        [Dismissal("A", SRC, 40, FP)],
+        [],
+    ),
+    (
+        "TS-4, first",
+        [Site("A", "high", SRC, 40), Site("B", "high", SRC, 40)],
+        [],
+        [Dismissal("A", SRC, 40, FP)],
+        [("B", SRC, 40)],
+    ),
+    (
+        "TS-4, second",
+        [Site("A", "high", SRC, 40), Site("B", "high", SRC, 40)],
+        [],
+        [Dismissal("A", SRC, 40, FP), Dismissal("B", SRC, 40, FP)],
+        [],
+    ),
+    (
+        "TS-5, first",
+        [Site("A", "high", SRC, None)],
+        [],
+        [Dismissal("A", SRC, None, FP)],
+        [],
+    ),
+    (
+        "TS-5, second, a number reported and null recorded",
+        [Site("A", "high", SRC, 40)],
+        [],
+        [Dismissal("A", SRC, None, FP)],
+        [("A", SRC, 40)],
+    ),
+    (
+        "TS-5, second, null reported and a number recorded",
+        [Site("A", "high", SRC, None)],
+        [],
+        [Dismissal("A", SRC, 40, FP)],
+        [("A", SRC, None)],
+    ),
+    (
+        "TS-6",
+        [Site("V", "high", ADVISORY_1, None), Site("V", "high", ADVISORY_2, None)],
+        [],
+        [Dismissal("V", ADVISORY_1, None, FP)],
+        [("V", ADVISORY_2, None)],
+    ),
+    (
+        "TS-7",
+        [Site("A", "high", SRC, 40)],
+        [Entry(SRC, 43)],
+        [],
+        [],
+    ),
+)
+
+
+def _row(scenario):
+    for row in DECISION_TABLE:
+        if row[0] == scenario:
+            return row
+    raise KeyError(scenario)
+
+
+def run_row(conditions, row):
+    _, reported, findings, dismissed, _ = row
+    return sites_to_lift(conditions, reported, findings, dismissed)
+
+
+# ---------------------------------------------------------------------------
+# Imports (AC-7)
+# ---------------------------------------------------------------------------
+
+
+def non_stdlib_imports(source):
+    """The top-level module names the source imports that are not in the
+    standard library. Relative imports count as non-standard."""
+    found = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                found.add("." * node.level + (node.module or ""))
+            else:
+                found.add((node.module or "").split(".")[0])
+    return sorted(found - set(sys.stdlib_module_names))
+
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+
+
+class ReviewPhaseCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.document = _read(REVIEW_PHASE_PATH)
+        cls.r3b = r3b_text(cls.document)
+        cls.floor = floor_paragraph(cls.r3b)
+
+
+class TestAC1FloorDismissalSide(ReviewPhaseCase):
+    """AC-1 (TS-8)."""
+
+    def test_the_floor_paragraph_is_cut_out_and_non_empty(self):
+        self.assertTrue(self.r3b)
+        self.assertGreater(len(self.floor), 600)
+        self.assertTrue(self.floor.startswith(FLOOR_LEAD))
+
+    def test_shipped_paragraph_states_every_dismissal_condition(self):
+        self.assertEqual(floor_dismissal_problems(self.floor), [])
+
+    def test_the_reader_returns_run_file_and_line_for_the_shipped_paragraph(self):
+        self.assertEqual(dismissal_conditions(self.floor), {"run", "file", "line"})
+
+    def test_forged_copy_without_the_run_condition_is_rejected(self):
+        forged = _forge(_norm(self.floor), RUN_PHRASE, "`run_id` is present")
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_forged_copy_without_the_file_condition_is_rejected(self):
+        forged = _forge(_norm(self.floor), FILE_PHRASE, "`file` is present")
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_forged_copy_without_the_line_condition_is_rejected(self):
+        forged = _forge(_norm(self.floor), LINE_PHRASE, "`line` is present")
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_forged_copy_without_equal_null_lines_is_rejected(self):
+        forged = _forge(_norm(self.floor), NULL_EQUAL_PHRASE, "null lines are skipped")
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_forged_copy_without_null_different_from_a_number_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor), NULL_DIFFERENT_PHRASE, "a null line matches a number"
+        )
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_forged_copy_without_the_composite_file_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor),
+            COMPOSITE_PHRASE,
+            "the composite `file` of a `vulnerability` site is reduced to its "
+            "manifest path",
+        )
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_forged_copy_that_adds_same_site_to_the_dismissal_side_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor),
+            COMPOSITE_PHRASE,
+            COMPOSITE_PHRASE + ", and the site is `same_site` with the entry",
+        )
+        self.assertIn("same_site", dismissal_conditions(forged))
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_the_copy_with_the_old_sentence_is_rejected(self):
+        forged = with_decision_part(self.floor, OLD_FLOOR_SENTENCE)
+        self.assertTrue(floor_dismissal_problems(forged))
+
+    def test_the_copy_with_run_equality_plus_same_site_is_rejected(self):
+        forged = with_decision_part(self.floor, FORGED_RUN_PLUS_SAME_SITE_SENTENCE)
+        self.assertTrue(floor_dismissal_problems(forged))
+
+
+class TestAC2DecisionTable(ReviewPhaseCase):
+    """AC-2 (TS-1 to TS-8)."""
+
+    def test_every_row_gives_its_expected_result_with_the_shipped_conditions(self):
+        conditions = dismissal_conditions(self.floor)
+        for row in DECISION_TABLE:
+            with self.subTest(scenario=row[0]):
+                self.assertEqual(run_row(conditions, row), row[4])
+
+    def test_the_table_covers_every_scenario_of_the_plan(self):
+        scenarios = [row[0] for row in DECISION_TABLE]
+        for expected in (
+            "TS-1", "TS-2", "TS-3", "TS-4, first", "TS-4, second", "TS-5, first",
+            "TS-6", "TS-7",
+        ):
+            self.assertIn(expected, scenarios)
+        self.assertEqual(
+            sum(1 for s in scenarios if s.startswith("TS-5, second")), 2
+        )
+
+    def test_the_old_sentence_reads_as_same_site_alone(self):
+        forged = with_decision_part(self.floor, OLD_FLOOR_SENTENCE)
+        self.assertEqual(dismissal_conditions(forged), {"same_site"})
+
+    def test_with_the_old_sentence_the_ts1_and_ts2_sites_are_accounted_for(self):
+        conditions = dismissal_conditions(
+            with_decision_part(self.floor, OLD_FLOOR_SENTENCE)
+        )
+        for scenario in ("TS-1", "TS-2"):
+            with self.subTest(scenario=scenario):
+                row = _row(scenario)
+                self.assertEqual(run_row(conditions, row), [])
+                self.assertNotEqual(run_row(conditions, row), row[4])
+
+    def test_with_run_equality_plus_same_site_the_ts2_site_is_accounted_for(self):
+        conditions = dismissal_conditions(
+            with_decision_part(self.floor, FORGED_RUN_PLUS_SAME_SITE_SENTENCE)
+        )
+        self.assertEqual(conditions, {"run", "same_site"})
+        row = _row("TS-2")
+        self.assertEqual(run_row(conditions, row), [])
+        self.assertNotEqual(run_row(conditions, row), row[4])
+
+    def test_the_reader_raises_on_an_empty_paragraph(self):
+        with self.assertRaises(ValueError):
+            dismissal_conditions("")
+        with self.assertRaises(ValueError):
+            dismissal_conditions("   \n  ")
+
+    def test_the_reader_raises_on_a_paragraph_with_no_dismissal_condition(self):
+        forged = with_decision_part(
+            self.floor,
+            "that site must be accounted for. On the `dismissed_sites` side, "
+            "an entry is recorded.",
+        )
+        with self.assertRaises(ValueError):
+            dismissal_conditions(forged)
+
+    def test_the_reader_raises_on_a_paragraph_that_does_not_name_the_side(self):
+        forged = with_decision_part(self.floor, "that site must be accounted for.")
+        with self.assertRaises(ValueError):
+            dismissal_conditions(forged)
+
+    def test_the_predicate_refuses_an_empty_condition_set(self):
+        row = _row("TS-3")
+        with self.assertRaises(AssertionError):
+            run_row(set(), row)
+
+
+class TestAC3FindingsSideAndStep5(ReviewPhaseCase):
+    """AC-3 (TS-7, TS-10)."""
+
+    def test_shipped_paragraph_keeps_the_findings_side_the_scope_and_the_lift(self):
+        self.assertEqual(floor_findings_side_problems(self.floor), [])
+
+    def test_shipped_paragraph_keeps_the_wording_limits(self):
+        self.assertEqual(floor_wording_problems(self.floor), [])
+
+    def test_forged_copy_without_same_site_on_the_findings_side_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor),
+            "On the `findings` side only, the site is `same_site`",
+            "On the `findings` side only, the site is the same site",
+        )
+        self.assertTrue(floor_findings_side_problems(forged))
+
+    def test_forged_copy_that_widens_the_scope_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor),
+            "for every critical/high site",
+            "for every site",
+        )
+        self.assertTrue(floor_findings_side_problems(forged))
+
+    def test_forged_copy_without_a_lift_value_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor),
+            "and confidence `60` — nothing else about the evaluation is discarded",
+            "and a confidence",
+        )
+        self.assertTrue(floor_findings_side_problems(forged))
+
+    def test_forged_copy_without_the_all_dismissed_case_is_rejected(self):
+        forged = _forge(
+            _norm(self.floor),
+            "dismissed lifts nothing and the evaluation is kept as-is",
+            "dismissed lifts every site",
+        )
+        self.assertTrue(floor_findings_side_problems(forged))
+
+    def test_the_old_paragraph_does_not_state_the_findings_side_alone(self):
+        forged = with_decision_part(self.floor, OLD_FLOOR_SENTENCE)
+        self.assertTrue(floor_findings_side_problems(forged))
+
+    def test_the_step_5_sentence_names_only_the_findings_side(self):
+        self.assertEqual(step5_problems(self.r3b), [])
+
+    def test_the_old_step_5_sentence_is_absent(self):
+        self.assertNotIn(OLD_STEP5_SENTENCE, _norm(self.r3b))
+
+    def test_the_formula_block_equals_its_literal(self):
+        self.assertEqual(formula_block(self.r3b), FORMULA_BLOCK)
+
+    def test_forged_copy_with_the_old_step_5_sentence_is_rejected(self):
+        forged = _forge(_norm(self.r3b), NEW_STEP5_SENTENCE, OLD_STEP5_SENTENCE)
+        self.assertTrue(step5_problems(forged))
+
+    def test_forged_copy_with_a_changed_formula_is_rejected(self):
+        forged = _forge(self.r3b, "|a.line - b.line| <= 5", "|a.line - b.line| <= 3")
+        self.assertTrue(step5_problems(forged))
+
+
+class TestAC4ContractRecordingRule(unittest.TestCase):
+    """AC-4 (TS-9)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(CONTRACT_PATH)
+
+    def test_shipped_contract_states_the_per_run_record(self):
+        self.assertEqual(contract_rule_problems(self.text), [])
+
+    def test_forged_contract_without_the_per_run_statement_is_rejected(self):
+        forged = _forge(
+            _norm(self.text), "A dismissal is recorded per reporting run", "A dismissal is recorded"
+        )
+        self.assertTrue(contract_rule_problems(forged))
+
+    def test_forged_contract_without_the_run_id_is_rejected(self):
+        forged = _forge(
+            _norm(self.text),
+            "the entry carries the `run_id` of the run that reported the site",
+            "the entry carries a `run_id`",
+        )
+        self.assertTrue(contract_rule_problems(forged))
+
+    def test_forged_contract_without_the_exact_copy_of_file_and_line_is_rejected(self):
+        forged = _forge(
+            _norm(self.text),
+            "the `file` and `line` exactly as that run reported them",
+            "a `file` and `line`",
+        )
+        self.assertTrue(contract_rule_problems(forged))
+
+    def test_forged_contract_without_the_null_line_rule_is_rejected(self):
+        forged = _forge(_norm(self.text), "a null `line` stays null", "a null `line` is dropped")
+        self.assertTrue(contract_rule_problems(forged))
+
+    def test_forged_contract_without_one_entry_per_run_is_rejected(self):
+        forged = _forge(
+            _norm(self.text),
+            "gets one entry per run",
+            "gets one entry",
+        )
+        self.assertTrue(contract_rule_problems(forged))
+
+    def test_forged_contract_with_the_rule_before_the_false_positive_sentence(self):
+        norm = _norm(self.text)
+        start = norm.index(CONTRACT_RULE_PHRASES[0])
+        end = norm.index(CONTRACT_RULE_PHRASES[-1]) + len(CONTRACT_RULE_PHRASES[-1])
+        self.assertEqual(norm[end], ".")
+        rule = norm[start:end + 1]
+        without = _forge(norm, rule, "")
+        forged = _forge(
+            without, FALSE_POSITIVE_SENTENCE, rule + " " + FALSE_POSITIVE_SENTENCE
+        )
+        self.assertTrue(contract_rule_problems(forged))
+
+
+class TestAC5AgentRecordingRule(unittest.TestCase):
+    """AC-5 (TS-9)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(AGENT_PATH)
+
+    def test_shipped_agent_states_the_same_recording_rule(self):
+        self.assertEqual(agent_rule_problems(self.text), [])
+
+    def test_forged_agent_without_the_per_run_statement_is_rejected(self):
+        forged = _forge(
+            _norm(self.text), "A dismissal is recorded per reporting run", "A dismissal is recorded"
+        )
+        self.assertTrue(agent_rule_problems(forged))
+
+    def test_forged_agent_without_the_run_id_is_rejected(self):
+        forged = _forge(
+            _norm(self.text),
+            "the entry carries that run's `run_id`",
+            "the entry carries a `run_id`",
+        )
+        self.assertTrue(agent_rule_problems(forged))
+
+    def test_forged_agent_without_the_file_and_line_of_the_run_is_rejected(self):
+        forged = _forge(
+            _norm(self.text),
+            "the `file` and `line` that run reported",
+            "a `file` and `line`",
+        )
+        self.assertTrue(agent_rule_problems(forged))
+
+    def test_forged_agent_without_one_entry_per_run_is_rejected(self):
+        forged = _forge(
+            _norm(self.text),
+            "a site two runs reported gets one entry per run",
+            "a site two runs reported gets one entry",
+        )
+        self.assertTrue(agent_rule_problems(forged))
+
+
+class TestAC7StandardLibraryOnly(unittest.TestCase):
+    """AC-7 (NFR4)."""
+
+    def test_this_module_imports_the_standard_library_only(self):
+        self.assertEqual(non_stdlib_imports(_read(THIS_FILE)), [])
+
+    def test_the_check_rejects_a_third_party_import(self):
+        self.assertEqual(non_stdlib_imports("import re\nimport yaml\n"), ["yaml"])
+
+    def test_the_check_rejects_a_from_import_of_a_third_party_module(self):
+        self.assertEqual(
+            non_stdlib_imports("from pytest import fixture\n"), ["pytest"]
+        )
+
+    def test_the_check_rejects_a_relative_import(self):
+        self.assertEqual(non_stdlib_imports("from . import helper\n"), ["."])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -61,8 +61,15 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # sha256 of the text before the `## Phase R5` heading, the heading's own
 # line excluded, at the base commit of this feature, and of Phase R6 (from its
 # heading to the end of the document) and of the completion gate paragraph.
+# Refreshed by task0001 of review-accountability-run-id-match (FR1, FR3): the
+# prefix digest below is taken after Phase R3b's accountability floor paragraph
+# stated the dismissal-side match (the reporting run's `run_id`, the exact
+# `file` and `line`) and the step 5 sentence named the `findings` side of the
+# floor as the user of `same_site`. The construction (the text before the
+# `## Phase R5` heading) is unchanged; the Phase R6 and completion gate digests
+# are unchanged.
 BASE_PREFIX_SHA256 = (
-    "12cd65bfc96a49b548290eda5dc3479cddf33c52a78975779cd50680f0ad6e7d"
+    "5d343d32b6d1ed856c5139c2f74696edca6c1dd6fe405f99330cec51a8bb7ef5"
 )
 BASE_R6_SHA256 = (
     "ccd833b1b031c31b67d61a99e9bd2a5b611db10d5d75c37ca418231a35e3e28b"

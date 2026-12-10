@@ -65,9 +65,11 @@ Also covers task0006 (rework round 1) Acceptance Criteria
   surviving coverage-gate discard of the whole evaluation, and a
   Task-succeeded-but-floor-lifted-sites run is recorded `status: completed`
   plus `degraded: true`, never `status: failed`.
-- AC-3: the per-site accountability floor -- `same_site` against neither
-  `findings` nor `dismissed_sites` lifts a site individually with the
-  pinned values; no `(file, line_bucket)` site reduction survives.
+- AC-3: the per-site accountability floor -- a site that is neither
+  `same_site` with an entry of `findings` nor matched by an entry of
+  `dismissed_sites` (the reporting run's `run_id`, the exact `file` and
+  `line`) is lifted individually with the pinned values; no
+  `(file, line_bucket)` site reduction survives.
 - AC-5: `source_run_ids` has zero occurrences in review-phase.md and in
   `agents/review-evaluator.md`; `sources` is the field name in both, and
   both still state the orchestrator-overwrite / `claude:evaluator`
@@ -735,12 +737,16 @@ class TestTask0006AC3AccountabilityFloor(unittest.TestCase):
     def test_floor_checked_by_same_site_against_findings_and_dismissed_sites(self):
         norm = _norm(self.r3b)
         self.assertIn(
-            "that site must appear — by `same_site`, the same predicate "
-            "step 5 defines",
+            "On the `findings` side only, the site is `same_site` — the "
+            "predicate step 5 defines, never a bucketed site reduction — "
+            "with an entry of the evaluation's `findings`",
             norm,
         )
         self.assertIn(
-            "in either the evaluation's `findings` or its `dismissed_sites`",
+            "On the `dismissed_sites` side, an entry's `run_id` is the id of "
+            "the run that reported the site, its `file` is exactly the "
+            "`file` that run reported, and its `line` is exactly the `line` "
+            "that run reported",
             norm,
         )
 
