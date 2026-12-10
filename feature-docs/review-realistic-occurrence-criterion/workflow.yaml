@@ -122,7 +122,7 @@ tasks:
     - FR6
     - FR14
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/review-realistic-occurrence-criterion/task0001
     notes: null
   task0002:
