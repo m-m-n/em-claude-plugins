@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 94ccae441740ccc43da20a9e59a4ec415759fce5
-last_input_digest: sha256:e6b0e75215e4512ac30b0f36cd5a8c52144699a4767ffe07a18205b5899142e1
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:51406d76b1740492c8a6aff254b8a70a5ee72f6918f0c1c5ab16473feee39128
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -58,9 +58,31 @@ answers:
       の記録の形、評価契約、評価役、em-review、過去の feature-docs は変えない。
     resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談でほかに直す運用文書は見つからなかった。Opus escalation:
       実行なし'
+  create-spec.design-step:
+    question_id: create-spec.design-step
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:07:55+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 分析役の推奨（skipped）を採用する
+    resolution_note: 'gate: create-spec.design-step; batch-policies option_id decide_autonomously'
+  create-spec.design-system:
+    question_id: create-spec.design-system
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:07:55+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - top_candidate_or_none
+    freeform: null
+    normalized_answer: '候補 0 件のため kind: none'
+    resolution_note: 'gate: create-spec.design-system; batch-policies option_id top_candidate_or_none'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:e6b0e75215e4512ac30b0f36cd5a8c52144699a4767ffe07a18205b5899142e1
   output_digest: null
   dispatch_digest_inputs:
@@ -78,6 +100,14 @@ worker_runs:
     tests/test_review_coverage_disclosure.py: sha256:b4ee1c8ecab5231109b9158e452a4fcd2af03a979751b398bac07def6be81c86
     tests/test_sca_triage_receipt_partial_failure.py: sha256:8863a6512f15de3b3f16fcce5d76bbee123b5c2a38a38be1228c3c8d947259e0
     tests/test_tier_record_schema_v2.py: sha256:e01c7682ad8595c613e0f058bd65e4b9f005e55d8c1c58c8004403e1bb9dbcbd
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:51406d76b1740492c8a6aff254b8a70a5ee72f6918f0c1c5ab16473feee39128
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
