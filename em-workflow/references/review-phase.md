@@ -1495,10 +1495,10 @@ adds no Step B branch and no stop-condition-3 exception.
 Rendering rules: skip-aware perspective sections, summary
 table (severity × counts × confidence × auto-fixed × residual),
 confidence-scored integrated findings, per-loop auto-fix stats, and 推奨事項.
-Each critical/high entry of the round record's `dismissed_sites` is
-rendered as one line (file, line, reason) in its own subsection — an
-interactive-mode-only surfacing of Phase R5's `dismissed_sites`
-disclosure, not a new gate.
+Every entry of the round record's `dismissed_sites` is rendered, without
+filtering by severity, as one line (file, line, reason) in its own
+subsection — an interactive-mode-only surfacing of Phase R5's
+`dismissed_sites` disclosure, not a new gate.
 When the round record's `triage_filing.unattempted_packages` is non-empty,
 the report also shows "triage filing incomplete" together with that package
 list (Phase R4's "Triage filing" states the policy). This is disclosure

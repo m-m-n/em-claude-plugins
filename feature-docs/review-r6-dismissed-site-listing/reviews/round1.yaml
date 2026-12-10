@@ -1,0 +1,72 @@
+round: 1
+executed_at: '2026-12-11T01:00:49+09:00'
+scope:
+  review_mode: diff
+  base_commit: a379f7784a80be35656a7e8e35172911f43408ce
+  head_commit: 81572e65f23ce29495b393a371d90974374bfb7b
+  changed_files:
+  - em-workflow/references/review-phase.md
+  - test-docs/review-r6-dismissed-site-listing/task0001.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_tier_record_schema_v2.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: 'Round 1: all three reviewer runs (comprehensive#0, security#0, spec#0) completed with empty findings sets. There were no critical/high sites to account for, no reproductions to verify, and no injection attempts in the reviewer outputs or the diff. The evaluator read the diff of all 5 changed files plus SPEC.md. Coverage per perspective: comprehensive = corroborated; security = corroborated; spec = corroborated. comprehensive: the only hunk in em-workflow/references/review-phase.md is the Phase R6 `dismissed_sites` sentence. It now matches the Phase R5 record shape (file / line / run_id / reason, no severity), and a grep of tests, em-workflow, em-review and README.md found no remaining statement of the old critical/high-only rendering rule. Read statically, the new test helpers cut out exactly one Phase R6 sentence, and the forged documents are built by replacements that must hit. security: the change is one documentation sentence, three digest constants and stdlib-only tests. It adds no execution path, gate or permission change, and the rendered entries are still the ones that passed the Phase R5 file check and length cap. spec: the FR1 sentence matches the specified text. The evaluator recomputed the three FR3 digests and they equal the new pins: Phase R6 section ee129c51..., whole file b482e5d2..., document without the L2 line 2a180727.... The digest helper functions do not appear in the diff. The FR4 stale comment and forged sentence are gone, no existing test method was removed or renamed, and the changed files stay within NFR1. Not verified: the evaluator did not run the test suite (read-only constraint), so AC-6 rests on the task''s own record (Ran 19758 tests, OK, skipped=1). That record shows 10 more tests than the baseline of 19748, while the diff adds 9 test methods. The extra one was not explained by static reading. It indicates no failure and is not raised as a finding, but the verify phase''s full run should confirm the suite result.'
+  recommended_action: complete
+  action_rationale: No reviewer reported a finding, and the evaluator's own inspection of every changed file surfaced none. FR1 to FR4 and the NFR1 change scope hold by direct reading, and the three digest pins were recomputed and match. The one item not confirmed here is the full test-suite run (AC-6), which belongs to the verify phase and does not justify another review round.
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-r6-dismissed-site-listing-20261210T160031Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

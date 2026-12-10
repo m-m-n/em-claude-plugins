@@ -86,8 +86,14 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # (the reporting run's `run_id`, the exact `file` and `line`) and the step 5
 # sentence named the `findings` side of the floor as the user of `same_site`.
 # The construction (the document without the L2 line) is unchanged.
+# Refreshed by review-r6-dismissed-site-listing (FR3): the review-phase digest
+# below is the digest of the document without the L2 line, taken after Phase R6
+# came to render every entry of `dismissed_sites`, without filtering by
+# severity. The construction is unchanged; the README digest is unchanged.
+# Recomputed at the merge of the two features above: the digest covers both
+# edits.
 REVIEW_PHASE_BASE_SHA256 = (
-    "faceb3f62bd8e75fff033ce4869e53a4a16b4e18e75bbf0d6dbe2438b873e67e"
+    "88c91dafda0b2ace64aac9efd79184dc0422f2b6e4c3dafe757d72f82f78a2cb"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
