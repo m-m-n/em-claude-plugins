@@ -144,7 +144,7 @@ workflow:
   - TM-4
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Define the occurrence condition and exemptions in the protocol
