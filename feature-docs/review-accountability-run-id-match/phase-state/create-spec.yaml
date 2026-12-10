@@ -1,7 +1,7 @@
 schema_version: 1
 feature: review-accountability-run-id-match
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 259448552f6afe0eb95f2a612f195e352710f7a9
 last_input_digest: sha256:655fe83623b37016eec72ce81a84226ea515338f02a6e04767dac860a6cdbfa2

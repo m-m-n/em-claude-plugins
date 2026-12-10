@@ -1,0 +1,186 @@
+schema_version: 1
+feature: review-accountability-run-id-match
+created: '2026-12-11'
+base_branch: main
+goal: |
+  # em-workflow review: 近くに別の指摘の却下記録があると、評価役が漏らした critical / high を説明責任の下限が検出しない
+
+  種別: バグ
+
+  ## 現象
+  評価役が critical / high の指摘の記録を漏らし、同じファイルの 5 行以内に別の指摘の却下記録があると、R3b の説明責任の下限が漏れを検出しない。漏れた指摘は `findings` に復元されず、`residual_critical_high` にも入らないので、レビューが完了してしまう。漏れたのが security の指摘のときも同じになる。
+  照合はファイルと行の近さだけを見ていて、`run_id` と却下理由を見ていない。実際に起きた事例は無く、規則文をたどって確認した。
+
+  ## 再現手順
+  1. 同じファイルの 40 行目に security の実行が high の認可漏れを、43 行目に別の実行が medium の性能問題を報告する。
+  2. 評価結果に、後者の `run_id` と `no realistic occurrence` の却下記録だけが残り、前者の記録が漏れる。
+  3. R3b の規則をたどると、行の差が 3 なので前者も処理済みと扱われる。
+
+  ## 期待する挙動
+  記録の無い critical / high の指摘は、近くに別の指摘の却下記録があっても `findings` に復元される。
+
+  ## 完了の定義
+  - 再現手順で現象が起きない
+  - 再発を検出するテストがある
+
+  ## 該当箇所
+  `em-workflow/references/review-phase.md` の Phase R3b（説明責任の下限）と Phase R5（`dismissed_sites`）
+
+  ## 実害・発生条件
+  評価役の記録漏れと、近接する別の却下記録の両方が要る。照合の決まりは以前からのもので、feature `review-realistic-occurrence-criterion` で medium の却下も記録するようになり、起きる範囲が広がる。
+  レビューの案: `dismissed_sites` の項目は、その `run_id` の実行が報告した critical / high の箇所にだけ一致させる。
+  元の指摘: `c931f2f3a6d02307`（`feature-docs/review-realistic-occurrence-criterion/reviews/round1.yaml`）
+parent_branch: em-workflow/review-accountability-run-id-match/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.94
+      '2': 0.06
+      '3': 0.0
+    description_plus_code:
+      '0': 0.01
+      '1': 0.95
+      '2': 0.04
+      '3': 0.0
+  at: '2026-12-10T23:59:33+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: d45c2b9b5bb4e089c16332500a8524f7f5e6bbcc
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'The change is to rule text in three Markdown documents and to tests; it has no user interface. Design-system candidates: 0. The reduced tier also drops the design step.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Dismissal side of the accountability floor matches the reporting run and the exact site
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: The findings side and the lift procedure stay as they are
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Scope statement of `same_site` agrees with the new rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Evaluation contract defines a dismissal per reporting run
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Evaluator agent states the same recording rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Regression test
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Existing tests that pin the old text are updated
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No new field
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: No new gate
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Change scope
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Test dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
