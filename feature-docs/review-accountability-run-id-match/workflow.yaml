@@ -180,8 +180,8 @@ tasks:
     - FR5
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-accountability-run-id-match/task0002
     notes: null
     provenance:
       source: verify
