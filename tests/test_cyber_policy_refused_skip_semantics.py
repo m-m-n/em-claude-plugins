@@ -121,8 +121,14 @@ NON_RETRYABLE_STATEMENTS = {
 
 # sha256 of each review-protocol.md at this task's base commit (0feb2f87e),
 # i.e. `git show 0feb2f87e:<plugin>/references/review-protocol.md | sha256sum`.
+# Refreshed by feature-docs/review-realistic-occurrence-criterion/tasks/task0001.md
+# (FR1, FR2, FR3): the em-workflow value is now the digest of the protocol as it
+# stands after the Severity section gained the occurrence condition, the rule
+# not to report and the exemptions, with the new bullet removed and the count
+# words restored. Only the em-workflow value changed; the em-review protocol is
+# untouched.
 BASE_SHA256 = {
-    "em-workflow": "f2a97e108afeae36c0e555ce67a12866d7b67c5e0dac9dc66c5174ed5e84764c",
+    "em-workflow": "572f2e6b4327d9edd8bf0609b2aa9aee244f9283a0f5a9f65c1b38633a299cf9",
     "em-review": "a1ea92ff86e9d35a9e43a763bb13308088eb238185337e4387a30317e43e60c6",
 }
 

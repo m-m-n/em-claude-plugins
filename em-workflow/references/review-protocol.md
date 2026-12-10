@@ -155,11 +155,42 @@ Use only three levels:
 - `critical` — exploitable vulnerability, data loss, certain production
   outage, or hard spec breakage.
 - `high` — concrete bug or regression likely to bite under realistic usage.
-- `medium` — meaningful issue worth fixing but not urgent.
+- `medium` — meaningful issue worth fixing but not urgent, that happens in
+  ordinary use (the **occurrence condition**).
 
 Do **NOT** report: style, naming, comments, formatting, "nice to have"
 cleanups, speculative concerns without a concrete failure mode, anything
 below `medium`.
+
+**Rule not to report.** A finding that does not meet the occurrence
+condition is not reported. This applies to every perspective and every
+severity, except to exempt findings. A finding that needs several special
+conditions to coincide does not meet the occurrence condition. Such a
+finding is not kept by lowering its severity; it is reported at no severity.
+A problem that is the present state of the code with no triggering
+condition meets the occurrence condition, for example a missing SPEC
+requirement, a license conflict, or a layer violation.
+
+**Exemptions.** The occurrence condition is not applied to an exempt
+finding. A finding is exempt when it is:
+
+- (a) a finding of the `security` or `vulnerability` perspective; or
+- (b) a finding of any perspective whose result is one of these:
+    - acting outside the granted permissions;
+    - a secret leaks;
+    - being exploited from outside;
+    - an irreversible operation (data loss, a mistaken push, something sent
+      to the wrong outside party, and the like).
+
+Exemption (b) is judged by the content of the result, not by the finding's
+`category`. When it cannot be decided whether a finding is exempt, it is
+treated as exempt.
+
+**Exemption and severity.** An exemption only prevents non-reporting and
+dismissal on the ground of the occurrence condition; it is never a basis for
+the severity. `critical` and `high` still need their own definitions above.
+The `medium` occurrence condition is not applied to an exempt finding, so an
+unlikely exempt finding can stay `medium`.
 
 ## Output Schema
 
