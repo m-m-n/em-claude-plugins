@@ -50,15 +50,15 @@
 |-------------|-------|--------------|
 | FR1 | task0001 | TS-1, TS-2, TS-3, TS-4, TS-5, TS-6, TS-8 |
 | FR2 | task0001 | TS-7, TS-10 |
-| FR3 | task0001 | TS-10 |
-| FR4 | task0001 | TS-9 |
-| FR5 | task0001 | TS-9 |
+| FR3 | task0001, task0002 | TS-10 |
+| FR4 | task0001, task0002 | TS-9 |
+| FR5 | task0001, task0002 | TS-9 |
 | FR6 | task0001 | TS-1, TS-2, TS-8 |
 | FR7 | task0001 | TS-10 |
 | NFR1 | task0001 | TS-10 |
 | NFR2 | task0001 | TS-10 |
-| NFR3 | task0001 | TS-10 and the branch diff |
-| NFR4 | task0001 | TS-10 |
+| NFR3 | task0001, task0002 | TS-10 and the branch diff |
+| NFR4 | task0001, task0002 | TS-10 |
 
 ## Performance / Security Verification (if applicable)
 - TM-1: a `dismissed_sites` entry accounts for a critical/high site only with
