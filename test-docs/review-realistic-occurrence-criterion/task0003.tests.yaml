@@ -1,0 +1,106 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19473 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC1ReasonLists.test_shipped_contract_list_is_exact
+      - tests.test_occurrence_condition_evaluation.TestAC1ReasonLists.test_every_forged_contract_list_fails
+      - tests.test_occurrence_condition_evaluation.TestAC1ReasonLists.test_the_list_stays_one_sentence
+      - tests.test_occurrence_condition_evaluation.TestAC1AgentReasonList.test_shipped_agent_list_is_exact
+      - tests.test_occurrence_condition_evaluation.TestAC1AgentReasonList.test_every_forged_agent_list_fails
+      - tests.test_occurrence_condition_evaluation.TestAC1AgentReasonList.test_not_reproduced_appears_in_step_two_only_inside_the_list
+      - tests.test_reproduction_evaluation_contract.TestAC1OutputObject.test_shipped_contract_has_no_output_object_problems
+      - tests.test_reproduction_evaluation_contract.TestAC1OutputObject.test_forged_contract_without_not_reproduced_reason_fails
+      - tests.test_reproduction_evaluation_contract.TestAC1OutputObject.test_forged_contract_with_not_reproduced_before_existing_reasons_fails
+      - tests.test_reproduction_evaluation_contract.TestAC6EvaluatorAgent.test_shipped_agent_has_no_problems
+      - tests.test_reproduction_evaluation_contract.TestAC6EvaluatorAgent.test_forged_agent_without_not_reproduced_reason_fails
+    red_confirmed: true
+    red_reason: "The expected lists of the existing module were changed first and failed against the unchanged documents: TestAC1OutputObject.test_shipped_contract_has_no_output_object_problems reported \"dismissed_sites reasons are ['false positive', 'demoted', 'already resolved per round_context', 'duplicate of another finding', 'not reproduced']\" and \"`no realistic occurrence` is not written as an exact literal\"; TestAC6EvaluatorAgent.test_shipped_agent_has_no_problems reported \"Step 2 does not list `not reproduced` and `no realistic occurrence` after the four reasons\"; the rebuilt forged list test raised AssertionError (cannot forge: the old ending of the list is not in the document). In the new module, test_shipped_contract_list_is_exact and test_shipped_agent_list_is_exact failed on the same five-value list (\"contract reasons are [...'not reproduced']\", \"agent Step 2 reasons are [...'not reproduced']\")."
+  AC-2:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_shipped_contract_states_the_meaning
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_forged_contract_without_the_meaning_fails
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_forged_contract_without_the_fact_condition_fails
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_forged_contract_without_the_occurrence_condition_fails
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_forged_contract_without_the_exemption_clause_fails
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_forged_contract_without_the_false_positive_statement_fails
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_forged_contract_that_reuses_dismissal_for_a_non_fact_fails
+    red_confirmed: true
+    red_reason: "Against the unchanged contract test_shipped_contract_states_the_meaning failed with \"the meaning of the new reason does not follow the list\" and \"no statement that a finding that is not a fact is a false positive\"; the forged-contract tests failed with AssertionError (cannot forge: the meaning sentence is not in the document)."
+  AC-3:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_shipped_section_states_rules_1_2_3_and_5
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_missing_section_is_a_problem
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_contract_with_the_section_in_the_wrong_place_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_1_without_the_protocol_read_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_1_with_a_boundary_of_its_own_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_1_counting_the_read_in_the_budget_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_2_keeping_the_finding_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_2_limited_to_some_severities_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_2_allowing_a_lowered_severity_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_3_adding_own_findings_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_3_without_own_findings_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_5_raising_the_severity_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_forged_rule_5_without_the_medium_statement_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3OccurrenceConditionSection.test_a_rule_stated_elsewhere_in_the_contract_does_not_satisfy_the_check
+      - tests.test_occurrence_condition_evaluation.TestAC3ReadOnlyConstraint.test_shipped_constraint_keeps_the_budget_and_leaves_the_read_out
+      - tests.test_occurrence_condition_evaluation.TestAC3ReadOnlyConstraint.test_forged_constraint_without_the_exclusion_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3ReadOnlyConstraint.test_forged_constraint_without_the_protocol_read_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3ReadOnlyConstraint.test_forged_constraint_without_the_budget_fails
+      - tests.test_occurrence_condition_evaluation.TestAC3ReadOnlyConstraint.test_the_exclusion_comes_after_the_wording_pinned_by_existing_tests
+    red_confirmed: true
+    red_reason: "Against the unchanged contract test_shipped_section_states_rules_1_2_3_and_5 failed with \"no single `## Occurrence Condition` heading\" and test_shipped_constraint_keeps_the_budget_and_leaves_the_read_out failed with \"last sentence of the Read-Only Constraint lacks 'is not counted in the 10 files'\"; the forged-contract tests failed with AssertionError (cannot forge: the needle is not in the document)."
+  AC-4:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC4ExemptOrUndecided.test_shipped_section_forbids_dismissing_exempt_or_undecided_findings
+      - tests.test_occurrence_condition_evaluation.TestAC4ExemptOrUndecided.test_forged_section_permitting_it_for_an_undecided_finding_fails
+      - tests.test_occurrence_condition_evaluation.TestAC4ExemptOrUndecided.test_forged_section_without_the_undecided_clause_fails
+      - tests.test_occurrence_condition_evaluation.TestAC4ExemptOrUndecided.test_forged_section_permitting_it_for_an_exempt_finding_fails
+      - tests.test_occurrence_condition_evaluation.TestAC4ExemptOrUndecided.test_forged_section_that_dismisses_the_finding_fails
+      - tests.test_occurrence_condition_evaluation.TestAC4ExemptOrUndecided.test_a_statement_elsewhere_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Against the unchanged contract test_shipped_section_forbids_dismissing_exempt_or_undecided_findings failed with \"no Occurrence Condition section\"; the forged-contract tests failed with AssertionError (cannot forge: the needle is not in the document)."
+  AC-5:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_shipped_contract_records_at_every_severity
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_forged_root_field_limited_to_critical_and_high_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_forged_root_field_without_the_new_reason_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_forged_root_field_adding_a_duty_for_other_reasons_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_forged_section_limited_to_critical_and_high_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_forged_section_without_the_no_new_duty_statement_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_forged_section_without_the_exact_reason_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5AgentRecording.test_shipped_agent_records_at_every_severity
+      - tests.test_occurrence_condition_evaluation.TestAC5AgentRecording.test_forged_agent_limited_to_critical_and_high_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5AgentRecording.test_forged_agent_adding_a_duty_for_other_reasons_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5AgentRecording.test_forged_agent_without_the_contract_section_fails
+      - tests.test_occurrence_condition_evaluation.TestAC5AgentRecording.test_forged_agent_without_the_protocol_section_fails
+    red_confirmed: true
+    red_reason: "Against the unchanged documents test_shipped_contract_records_at_every_severity failed with \"dismissed_sites root field lacks 'at every severity (`medium` included)'\" and \"no record rule in the Occurrence Condition section (rule 6)\"; test_shipped_agent_records_at_every_severity failed with \"agent Step 2 lacks 'dismiss as `no realistic occurrence` is recorded in `dismissed_sites` at every severity, `medium` included'\"; the forged-document tests failed with AssertionError (cannot forge: the needle is not in the document)."
+  AC-6:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC6References.test_shipped_contract_refers_to_the_section_and_copies_nothing
+      - tests.test_occurrence_condition_evaluation.TestAC6References.test_forged_contract_without_the_reference_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6References.test_forged_contract_copying_a_phrase_of_the_criterion_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6References.test_a_phrase_split_over_two_lines_is_still_found
+      - tests.test_occurrence_condition_evaluation.TestAC6References.test_a_phrase_in_other_case_is_still_found
+      - tests.test_occurrence_condition_evaluation.TestAC6AgentReferences.test_shipped_agent_refers_to_the_section_and_copies_nothing
+      - tests.test_occurrence_condition_evaluation.TestAC6AgentReferences.test_forged_agent_without_the_reference_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6AgentReferences.test_forged_agent_copying_a_phrase_of_the_criterion_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6AgentReferences.test_forged_agent_restating_an_output_field_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_reproduction_verification_equals_the_base_text
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_reproduction_verification_still_says_four_existing_reasons
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_forged_reproduction_verification_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_a_trailing_addition_inside_the_section_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_output_object_fields_equal_the_base_ones
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_forged_root_field_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_forged_finding_field_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_forged_dismissed_entry_field_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_dismissed_entry_without_reason_fails
+    red_confirmed: true
+    red_reason: "The reference checks failed against the unchanged documents: the contract check reported \"the Occurrence Condition section does not name the protocol's `## Severity` section\" and the agent check reported \"Step 2 does not name the protocol's `## Severity` section\". The digest and field-equality tests (test_reproduction_verification_equals_the_base_text, test_output_object_fields_equal_the_base_ones) are guards over text that this task must leave unchanged, so they were green against the unchanged documents and no red state occurred for them; their detection is shown by the forged-document tests, which fail the same checks."
+  AC-7:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC7OwnModuleStdlibOnly.test_only_standard_library_imports
+    red_confirmed: false
+    red_reason: "The new module was written with standard-library imports only, so the import test passed on its first run and no red state occurred for it. The remaining parts of the criterion (no check, test class or forged case removed from the existing module, no exact comparison made partial, no new failure in python3 -m unittest discover -s tests against the baseline) have no check that can be made to fail before the work; they are shown by the diff of tests/test_reproduction_evaluation_contract.py (every edit keeps or extends a check) and by the full-suite run recorded above."

@@ -96,8 +96,12 @@ Root fields:
   / `rework` / `complete`. A value outside this set is treated as absent.
 - `action_rationale` — short prose justification for `recommended_action`.
 - `dismissed_sites` — array of dismissed-site objects (below): the
-  accountability record for every reviewer-reported critical/high site the
-  evaluator deliberately did not carry into `findings`.
+  accountability record for two sets of reviewer-reported sites. One is every
+  critical/high site the evaluator deliberately did not carry into
+  `findings`. The other is every finding, at every severity (`medium`
+  included), the evaluator dismissed as `not reproduced` or
+  `no realistic occurrence`. The other reasons keep the critical/high duty and
+  add none at `medium`.
 
 Each entry of `findings` carries: `stable_id`, `severity`, `category`,
 `file`, `line`, `title`, `description`, `suggestion`, `sources`,
@@ -116,7 +120,11 @@ Each entry of `dismissed_sites` carries: `file`, `line` (the site, same
 shape as a finding's own `file`/`line`), `run_id` (the reviewer run that
 reported it), and `reason` — one of false positive / demoted / already
 resolved per `round_context` / duplicate of another finding /
-`not reproduced`.
+`not reproduced` / `no realistic occurrence`.
+`no realistic occurrence` means that the finding holds as a fact, does not
+meet the occurrence condition of the protocol's `## Severity` section, and is
+not exempt under it. A finding that does not hold as a fact is still a false
+positive.
 
 ## Ownership Boundary
 
@@ -280,6 +288,35 @@ section by its heading for the orchestrator paths that bypass the evaluator.
    above. The budget is not raised: when it runs out before a trace
    finishes, the outcome is `unverifiable`, never more reads.
 
+## Occurrence Condition
+
+This section states how the evaluator applies the occurrence condition of the
+protocol's `## Severity` section and what it records. The condition and its
+exemptions are defined in that section only; the terms "occurrence condition"
+and "exempt" are used here as that section defines them.
+
+1. **Source.** The evaluator reads the `## Severity` section of
+   `review-protocol.md` in the same references directory as this document, and
+   applies the same occurrence condition as the reviewers, with no boundary of
+   its own. This read is outside the 10-file budget of the Read-Only
+   Constraint below.
+2. **Findings that fail the condition.** A finding that does not meet the
+   occurrence condition and is not exempt is not kept in `findings`, whatever
+   severity the reviewer gave it, and is not kept by lowering it to `medium`.
+3. **Findings the evaluator originates.** The same holds for a finding the
+   evaluator originates: one that does not meet the occurrence condition and
+   is not exempt is not added to `findings`.
+4. **Exempt or undecided.** A finding that is exempt, or that cannot be
+   decided to be exempt or not, is never dismissed with
+   `no realistic occurrence`.
+5. **No raised severity.** An exemption never raises a severity. The severity
+   follows the protocol's definitions, and an unlikely exempt finding can stay
+   `medium`.
+6. **Record.** A reviewer-reported finding dismissed with
+   `no realistic occurrence` is recorded in `dismissed_sites` with `reason`
+   exactly `no realistic occurrence`, at every severity, `medium` included. No
+   recording duty is added for the other reasons.
+
 ## Read-Only Constraint (NFR5)
 
 The evaluator never writes: no `git commit`, branch switches, formatter
@@ -290,7 +327,9 @@ also the budget for the Independent Inspection Duty above; the bound stays
 fixed and is not raised by that duty. Reproduction verification (see
 Reproduction Verification above) is read-only in the same way and draws from
 this same fixed budget, shared with the Independent Inspection Duty; it does
-not raise the bound either.
+not raise the bound either. The evaluator's read of the protocol's
+`## Severity` section (see Occurrence Condition above) is not counted in the
+10 files.
 
 ## Degradation
 
