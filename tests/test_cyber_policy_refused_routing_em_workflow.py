@@ -81,8 +81,12 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # the evaluator leave the occurrence condition to the reviewers. The
 # construction (the document without the L2 line) is unchanged; the README
 # digest is unchanged.
+# Refreshed by review-r6-dismissed-site-listing (FR3): the review-phase digest
+# below is the digest of the document without the L2 line, taken after Phase R6
+# came to render every entry of `dismissed_sites`, without filtering by
+# severity. The construction is unchanged; the README digest is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "595c144101de7b16d4b1525aa2019d9cd0d759502b89684faa8256a691a5e028"
+    "2a180727ad52be83900d47fd470b45a8c3b16fca3dd34eb9142cf27fcf45b86a"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
