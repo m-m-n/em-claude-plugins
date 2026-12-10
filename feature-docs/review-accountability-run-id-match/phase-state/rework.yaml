@@ -1,7 +1,7 @@
 schema_version: 1
 feature: review-accountability-run-id-match
 phase: rework
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 2434185fc234e979b81e673f24c171d71b505271
 last_input_digest: sha256:b81c359dadf94367514d0b0750ef7493f717dd3ecb5d2cdf2ead8cd02ee13510
@@ -36,7 +36,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: review-accountability-run-id-match-rework-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:b81c359dadf94367514d0b0750ef7493f717dd3ecb5d2cdf2ead8cd02ee13510
   base_workflow_blob: 54148f478ff38b2ef6834a08ea55178607f79851
 progress_fingerprint: null

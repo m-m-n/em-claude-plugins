@@ -81,14 +81,14 @@ workflow:
   status: completed
   completed_at_commit: 6914610f8b49b1fffb442bd1364bbb6529f9cd95
 - id: implement
-  status: completed
+  status: pending
   base_commit: c09b9b9394c85bc6dd0cdd1e8b0493247db501b2
   completed_at_commit: a2e09808b3b58a94eb9b8dd670e786e698fd17df
 - id: review
   status: completed
   completed_at_commit: 4d1d9f7d9e520cf68dee31e1d8a7dbf7b734ef62
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 1
   passed_ids:
@@ -165,6 +165,31 @@ tasks:
     status: merged
     branch: em-workflow/review-accountability-run-id-match/task0001
     notes: null
+  task0002:
+    title: Forged copies of the recording rule fail for the removed text
+    plan: tasks/task0002.md
+    files:
+    - tests/test_review_accountability_run_id_match.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: low
+    requirements:
+    - FR3
+    - FR4
+    - FR5
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+    provenance:
+      source: verify
+      source_ids:
+      - TS-9
+      - AC-7
+      - AC-8
+      review_round: null
 review:
   status: completed
   rounds_completed: 1
@@ -216,6 +241,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-10
   FR4:
@@ -225,6 +251,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-9
   FR5:
@@ -234,6 +261,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-9
   FR6:
@@ -281,6 +309,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-10
   NFR4:
@@ -290,6 +319,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-10
 batch:
