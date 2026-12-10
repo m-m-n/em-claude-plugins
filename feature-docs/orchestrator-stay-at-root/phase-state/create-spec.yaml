@@ -3,9 +3,9 @@ feature: orchestrator-stay-at-root
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 9ec4bf7d5d3e5d8a044b9224708e5f4cedfcfdf9
+base_revision: 6a9da18315841d45e40e417bcd7ae8f8cc3fc499
 last_input_digest: sha256:6e9be712158fd7625447ff2a7d2eb10a7c252a1bbcf1df7374ddcf90845f72a3
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -64,9 +64,9 @@ worker_runs:
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:6e9be712158fd7625447ff2a7d2eb10a7c252a1bbcf1df7374ddcf90845f72a3
-  output_digest: null
+  output_digest: sha256:6b59cb5c2bba3edb01614a414f157bdfa6f5045f8e0040c8e373fa1caba65f91
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
@@ -83,6 +83,7 @@ worker_runs:
     tests/test_queue_launch_guard.py: sha256:fe198902e809a08995b7e01d7166430c734deb02a3bdaf40482e40bf88350d11
     tests/test_merge_unverified_exit_doc_contract.py: sha256:f3454f65c75f7bc3414adf4ca1b24b2effb3d4f3e9aabff8f84261c9a9b6bfea
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
