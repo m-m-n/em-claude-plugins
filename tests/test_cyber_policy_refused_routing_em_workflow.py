@@ -73,8 +73,16 @@ L2 = (
 EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 
 # sha256 of the two files at the base commit of task0004.
+# Refreshed by task0004 of review-realistic-occurrence-criterion
+# (FR4, FR10, FR12, FR13): the review-phase digest below is the digest of the
+# document without the L2 line, taken after Phase R5 gained the
+# `no realistic occurrence` dismissal reason, the statement that it is not read
+# back into `round_context`, and the statement that the three paths bypassing
+# the evaluator leave the occurrence condition to the reviewers. The
+# construction (the document without the L2 line) is unchanged; the README
+# digest is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "262380fbf4c0df47b4eb18e5c4ebd9839dce49117923691b1ae84b9329b87846"
+    "595c144101de7b16d4b1525aa2019d9cd0d759502b89684faa8256a691a5e028"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
