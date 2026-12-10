@@ -3,16 +3,17 @@ feature: review-realistic-occurrence-criterion
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 07bad833f919271b6f939fa9bde5aafebf6d0fb0
-last_input_digest: sha256:be7fd875ec716477df10a5792b674b7b17125e1a813a23f8ddc994a8c83e1514
+base_revision: 9a11eedfb1bc5f67d3ee3c7d3e610a5c60dad805
+last_input_digest: sha256:67e7244883246b478ae3be63e82accafdfc305f4e08cc7c76b333ce0ca32f4be
 active_request_id: create-spec-run-0001
 packets: {}
 answers:
   create-spec.feature-identity:
-    packet_id: null
-    answered_at: '2026-12-10T19:42:55+09:00'
-    source: batch_policy
-    answer_mode: select
+    question_id: create-spec.feature-identity
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:43:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
     selected_option_ids:
     - derive_from_task_description
     freeform: null
@@ -20,7 +21,7 @@ answers:
 worker_runs:
 - request_id: create-spec-run-0001
   status: dispatched
-  input_digest: sha256:be7fd875ec716477df10a5792b674b7b17125e1a813a23f8ddc994a8c83e1514
+  input_digest: sha256:67e7244883246b478ae3be63e82accafdfc305f4e08cc7c76b333ce0ca32f4be
   output_digest: null
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
