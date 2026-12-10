@@ -96,10 +96,52 @@ workflow:
   status: completed
   completed_at_commit: 2507c90b60a31c7e74eaa47cd1ee52dd85779371
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
+  status: completed
+  completed_at_commit: 89668e660e3788e48e77e718a13c0e85ee6541ef
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - FR1
+  - FR2
+  - FR3
+  - FR4
+  - FR5
+  - FR6
+  - FR7
+  - FR8
+  - FR9
+  - FR10
+  - FR11
+  - FR12
+  - FR13
+  - FR14
+  - NFR1
+  - NFR2
+  - NFR3
+  - NFR4
+  - NFR5
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
   failed_items: []
 - id: retrospect
   status: pending
