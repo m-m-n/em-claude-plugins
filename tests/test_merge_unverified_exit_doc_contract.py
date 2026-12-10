@@ -994,9 +994,12 @@ def _unmodified_claims_in(search_text):
 # commit that changes the hook also sets this value to the new content's
 # sha256 in the same commit (launch-guard-common-dir-fallback task0001 set it
 # after adding the common-dir last-element rule, the root-contains-worktree
-# rule and the toplevel-containment rule to the segment-free path).
+# rule and the toplevel-containment rule to the segment-free path;
+# orchestrator-stay-at-root task0001 set it after adding the precedence
+# sentence of the return rule to the additionalContext of the
+# working-directory denial).
 EXPECTED_LAUNCH_GUARD_SHA256 = (
-    "b1b4871fc9afe6031d7ae9cf0c7e990374c2b5614d06fd009a0aa2b459809904"
+    "77a94ca300db4d687498f38659247dcdfe1ffa54201f8ad1996e35ccbf34a6ca"
 )
 # Content pin of the current `em-workflow/scripts/merge-task.sh`. Any commit
 # that changes the script also sets this value to the new content's sha256
@@ -1028,7 +1031,7 @@ class TestNeverModifiedFilesAreByteIdentical(unittest.TestCase):
 
     def test_launch_guard_pin_comment_names_the_task_that_set_the_current_value(self):
         comment = _phrase_search_text(_launch_guard_pin_comment())
-        self.assertIn("launch-guard-common-dir-fallback task0001", comment)
+        self.assertIn("orchestrator-stay-at-root task0001", comment)
 
     def test_launch_guard_pin_comment_does_not_claim_the_hook_is_unmodified(self):
         comment = _phrase_search_text(_launch_guard_pin_comment())
