@@ -169,7 +169,7 @@ tasks:
     - NFR1
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/orchestrator-stay-at-root/task0002
     notes: null
 review:
