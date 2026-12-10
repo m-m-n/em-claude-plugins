@@ -1,0 +1,43 @@
+task_id: task0004
+baseline_failures: []          # python3 -m unittest discover -s tests before any edit: Ran 19473 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and the record: Ran 19545 tests, OK (skipped=1); a subset of baseline_failures
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC1RecordsTheReasonAtEverySeverity
+      - tests.test_occurrence_condition_review_phase.TestAC1ForgedDocumentsAreRejected
+    red_confirmed: true
+    red_reason: "Before the Phase R5 edit, test_dismissed_sites_comment_covers_both_reasons_at_any_severity, test_reason_comment_names_the_new_reason_after_not_reproduced and test_prose_records_the_reason_at_every_severity_medium_included failed with AssertionError False is not true (the comments and the prose did not name `no realistic occurrence`), test_new_text_follows_the_not_reproduced_sentence failed the same way, and every forged-document case of TestAC1ForgedDocumentsAreRejected failed at its first step (the real text was not accepted, or the mutation target was absent from the text)"
+  AC-2:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC2BypassPathsAreLeftToTheReviewers
+      - tests.test_occurrence_condition_review_phase.TestAC2ForgedDocumentsAreRejected
+    red_confirmed: true
+    red_reason: "Before the Phase R5 edit, test_r5_leaves_the_three_paths_to_the_reviewers failed with AssertionError False is not true (Phase R5 had no sentence on the paths that bypass the evaluator), and the forged cases that edit that sentence (test_forged_r5_where_the_orchestrator_judges_the_condition, test_forged_r5_where_the_orchestrator_adds_a_judgment, test_forged_r5_without_one_of_the_three_paths, test_forged_r5_that_leaves_the_condition_to_the_orchestrator) failed at their first step. The two parts of the criterion that hold at base, no wording before the `## Phase R5` heading and an accountability floor at critical and high only, passed before the edit because they state what must not change; the forged cases of those two parts are rejected by the matchers once the real text is accepted"
+  AC-3:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC3NewReasonIsNotReadBack
+      - tests.test_occurrence_condition_review_phase.TestAC3ForgedDocumentsAreRejected
+    red_confirmed: true
+    red_reason: "Before the Phase R5 edit, test_r5_says_the_new_reason_is_not_read_back failed with AssertionError False is not true (Phase R5 did not state that the new reason is not read back into `round_context`), and test_forged_r5_that_reads_the_new_reason_back, test_forged_r5_without_the_statement and test_forged_r5_that_names_neither_reader failed at their first step. The read-back rules of Phase R0 step 8 and of the round-context suppression already read `not reproduced` only, so their tests and the forged cases that add the new reason there passed before the edit"
+  AC-4:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC4NamesTheSectionsAndCopiesNoPhrase
+      - tests.test_occurrence_condition_review_phase.TestAC4ForgedDocumentsAreRejected
+    red_confirmed: true
+    red_reason: "Before the Phase R5 edit, test_r5_names_the_protocol_and_the_contract_sections failed with AssertionError False is not true (no sentence named the `## Severity` section with review-protocol.md or the `## Occurrence Condition` section with review-evaluation-contract.md), and the forged cases test_forged_r5_without_the_severity_section_reference, test_forged_r5_without_the_contract_section_reference, test_forged_r5_that_names_the_protocol_section_without_its_file and test_forged_r5_that_names_the_contract_section_without_its_file failed at their first step. The no-C5-phrase check passed before the edit because the base document holds none of the nine phrases, and its forged cases (one phrase added each) are rejected"
+  AC-5:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges
+      - tests.test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected
+    red_confirmed: false
+    red_reason: "The criterion pins text that this task must leave as it was (the text before the `## Phase R5` heading, the keys of the record example, Phase R6, the completion gate paragraph, and the counts of gate_id, AskUserQuestion, question and batch-only), so every pin passed against the base document before any edit and no red state occurred for this change; the pins are shown to detect a change by the forged cases of TestAC5ForgedDocumentsAreRejected, each of which first accepts the real text and then rejects the forgery"
+  AC-6:
+    tests:
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts.test_forged_table_without_l2_is_rejected
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts.test_forged_extra_edit_outside_the_table_is_rejected_by_the_pin
+      - tests.test_occurrence_condition_review_phase.TestAC6OwnModuleStdlibOnly
+    red_confirmed: true
+    red_reason: "With the two refreshed digests in place and review-phase.md put back to its base-commit content, test_review_phase_md_unchanged failed with AssertionError 'bb93d962...' != 'ac182934...', test_removing_the_l2_line_restores_the_base_commit_content failed with AssertionError False is not true, and test_forged_table_without_l2_is_rejected and test_forged_extra_edit_outside_the_table_is_rejected_by_the_pin failed with AssertionError False is not true; the edited document was then restored and the same tests pass. The stdlib-only check of the new module passed from its first run because the module imports the standard library only, and the refresh comments, the kept test classes and the no-new-failure comparison with the base commit are checked by reading the diff and by the full-suite run recorded in baseline_failures and final_failures"

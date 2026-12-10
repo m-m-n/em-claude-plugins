@@ -1166,7 +1166,9 @@ evaluation:                   # evaluator's round_summary/recommended_action/act
   round_summary: "..."        # gated through R3b step 4's 4096-byte cap before persist
   recommended_action: "..."
   action_rationale: "..."
-dismissed_sites:             # evaluator's dismissed critical/high sites, gated (not verbatim): each entry's file
+dismissed_sites:             # evaluator's dismissed critical/high sites, and its dismissals as
+                              # `not reproduced` or `no realistic occurrence` at any severity
+                              # (`medium` included); gated (not verbatim): each entry's file
                               # passes R3b step 1 (absolute-path/`..`/NUL rejection + existence check under
                               # project_root) and step 4's length cap (reason included); entries failing the
                               # gate are dropped from the persisted list and from the accountability floor's
@@ -1175,7 +1177,7 @@ dismissed_sites:             # evaluator's dismissed critical/high sites, gated 
   - file: src/bar.go
     line: 88
     run_id: {run_id}
-    reason: "..."             # the evaluator's reasons, or `not reproduced`
+    reason: "..."             # the evaluator's reasons, `not reproduced`, or `no realistic occurrence`
 dismissed_sites_dropped:     # entries removed from dismissed_sites by the gate above; present and empty when none
   - run_id: {run_id}
     reason: "failed R3b step 1 file check"
@@ -1243,7 +1245,18 @@ the dedupe merge left them. A round record whose finding entries lack these
 keys is read with an empty list and false, and produces the same
 `round_context` as before. The `dismissed_sites` entries may carry the
 `reason` `not reproduced` (a confirmed non-reproduction by the evaluator);
-Phase R0 step 8 reads those back into `round_context` in later rounds. A
+Phase R0 step 8 reads those back into `round_context` in later rounds. An
+entry may also carry the `reason` `no realistic occurrence`; it is recorded for
+every severity, `medium` included, and the judgment is the evaluator's, under
+the `## Occurrence Condition` section of
+`references/review-evaluation-contract.md` and the `## Severity` section of
+`references/review-protocol.md`. The reason `no realistic occurrence` is not
+read back into `round_context`; Phase R0 step 8 and the round-context
+suppression of Phase R3b keep reading `not reproduced` only. On the three paths
+that bypass the evaluator — the re-review of Phase R4, the degradation after an
+evaluator failure, and a site lifted by the accountability floor — the
+occurrence condition is applied by the reviewers that received the `## Severity`
+section, and the orchestrator adds no judgment of its own. A
 finding `declined` by the orchestrator's reproduction verification is recorded
 as an ordinary finding with `resolution: declined` and its
 `resolution_reason`. A finding left `unverifiable` by that verification

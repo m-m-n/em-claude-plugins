@@ -508,8 +508,14 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # Refreshed by task0004 of security-review-cyber-policy-refusal (FR5): Phase
 # R2b's retryable-reasons table gained the sixth and last row,
 # `cyber_policy_refused`.
+# Refreshed by task0004 of review-realistic-occurrence-criterion
+# (FR4, FR10, FR12, FR13): Phase R5 gained the `no realistic occurrence`
+# dismissal reason in the `dismissed_sites` comments of the record example and
+# in its prose, the statement that the reason is not read back into
+# `round_context`, and the statement that the three paths bypassing the
+# evaluator leave the occurrence condition to the reviewers.
 REVIEW_PHASE_SHA256 = (
-    "bb93d96280f576f5120898a2d99c717ea60e7f098e69a6f2416cd9ee446982c3"
+    "ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"
