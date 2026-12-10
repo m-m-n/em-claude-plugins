@@ -1,0 +1,208 @@
+round: 1
+executed_at: '2026-12-10T21:45:14+09:00'
+scope:
+  review_mode: diff
+  base_commit: 19fdc3ab6258a48dc2d32de3e5e8f29d91aa3c8c
+  head_commit: 2507c90b60a31c7e74eaa47cd1ee52dd85779371
+  changed_files:
+  - em-workflow/agents/codex-reviewer.md
+  - em-workflow/agents/review-evaluator.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/skills/codex-prompting/SKILL.md
+  - em-workflow/skills/review-comprehensive/SKILL.md
+  - test-docs/review-realistic-occurrence-criterion/task0001.tests.yaml
+  - test-docs/review-realistic-occurrence-criterion/task0002.tests.yaml
+  - test-docs/review-realistic-occurrence-criterion/task0003.tests.yaml
+  - test-docs/review-realistic-occurrence-criterion/task0004.tests.yaml
+  - tests/test_codex_reviewer_cyber_policy_rule.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_occurrence_condition_evaluation.py
+  - tests/test_occurrence_condition_protocol.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_occurrence_condition_reviewer_delivery.py
+  - tests/test_reproduction_evaluation_contract.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_tier_record_schema_v2.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: c931f2f3a6d02307
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 1169
+  title: medium の却下記録が、近接する別の critical/high 指摘の取りこぼしを R3b の照合から隠す
+  description: 'R3b の説明責任の下限（666-672 行）は、レビュアーが報告した critical/high の箇所が評価結果の `findings` か `dismissed_sites` に `same_site`（同じファイルで行番号の差が 5 以内）で現れるかだけを調べ、`run_id` も却下理由も照合しない。今回の変更で、`no realistic occurrence` の却下は medium も `dismissed_sites` に入る（1169-1171 行、1249-1250 行）。そのため、別の観点の medium の却下記録が 5 行以内にあると、評価役が記録し忘れた security の high も処理済みと扱われ、`findings` に復元されず、`residual_critical_high` にも入らない。報告された手順は規則文をたどって成立を確認した。
+
+
+    severity を medium とした理由は次のとおり。(1) 評価役が critical/high の記録を漏らすことと、その 5 行以内に別の指摘の却下記録があることの両方が必要になる。(2) 下限の照合規則は base と同じで、以前から `findings` に残った近接の medium でも同じ隠れ方をする。今回新しく増えるのは、これまで記録なしに落とされていた medium の分だけになる。
+
+
+    SPEC の FR12 は、説明責任の下限を「現在の決まりのまま変えない」と定めている。照合規則を直す場合は、この要件との関係を先に決める必要がある。同じ箇所は comprehensive@s1#0 と architecture@s1#0 も high で報告している。'
+  suggestion: FR12 の範囲で扱えると確認できた場合に限り、R3b の照合集合について、`dismissed_sites` の項目はその `run_id` の実行が報告した critical/high の箇所にだけ一致する、と定める。下限の対象が critical/high だけであることと、`dismissed_sites` の項目の形（NFR1）は変えない。近接する medium の却下と未記録の high が並ぶ例のテストを加える。FR12 に反すると判断した場合は、この変更では直さず別の課題として扱う。
+  reproduction: 同じファイルの40行目に security の実行が high の認可漏れを、43行目に別の実行が medium の性能問題を報告した場合を考える。評価結果には後者の `run_id` と `no realistic occurrence` の却下記録だけが残り、前者が漏れた状態で R3b の規則をたどる。行番号の差が3なので `same_site` が一致し、認可漏れは `findings` に復元されず、未解決の critical/high 件数にも入らない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator; changing the accountability floor touches FR12'
+- stable_id: 8bc148262dd94d8c
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-phase.md
+  line: 1249
+  title: R6 がラウンド記録の却下項目から表示対象の critical/high を選べない
+  description: R5 は `no realistic occurrence` の却下を medium も含めて `dismissed_sites` に保存するようになった。保存する項目は `file` / `line` / `run_id` / `reason` だけで、元の severity は残らない。一方、R6（1493-1494 行）は、ラウンド記録の `dismissed_sites` のうち critical/high の項目を 1 行ずつ表示すると定めたままになっている。medium の却下が混ざるラウンドでは、記録だけを見てもどの項目が表示対象か決められない。変更前も security の `not reproduced` で同じ混在は起こり得たが、今回の変更で通常のラウンドでも起きるようになった。影響は報告の表示に限られ、完了判定には及ばない。同じ問題は comprehensive@s1#0 も 1177 行で medium として報告している。
+  suggestion: '`dismissed_sites` の項目に severity を足す案は NFR1 に反するので採らない。R6 の文を、保存済みの `dismissed_sites` の全項目を（file, line, reason）の 1 行ずつで表示する、と改めて R5 の記録対象に揃える。critical/high だけの表示を保つ場合は、`run_id` と箇所から元のレビュー出力の severity を引いて選ぶ、と明記する。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator'
+- stable_id: d56221f15b8a2534
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 303
+  title: 発生条件を満たさない指摘を `no realistic occurrence` で却下する指示が規則 2 に無い
+  description: 規則 2 は、発生条件を満たさず除外にも当たらない指摘を `findings` に残さないと定めるが、どの理由で却下するかを書いていない。規則 6 の記録義務は、評価役が `no realistic occurrence` を理由に選んだ場合にだけ働く。`medium` には他の理由での記録義務が無いため、評価役が規則 2 で `medium` を落とし、理由を付けずに記録もしない読み方が残る。AC-3 は、この条件で落とした指摘を `medium` も含めて `no realistic occurrence` として記録する決まりを求めている。Output Object の理由の定義（124-127 行）から意図は読み取れるので、欠けているのは規則 2 と規則 6 をつなぐ 1 文になる。
+  suggestion: '`## Occurrence Condition` の規則 2 に、レビュアーが報告した指摘をこの規則で外すときは、severity を問わず `no realistic occurrence` を理由に却下し、規則 6 のとおり記録する、という 1 文を加える。既存の文は変えない。`tests/test_occurrence_condition_evaluation.py` の規則 2 の検査に、この文と、それを欠いた偽文書のケースを足す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 65
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator'
+evaluation:
+  round_summary: '7 本のレビュー出力を評価した。critical/high で残す指摘は無く、medium を 3 件残した。
+
+
+    【統合と severity】comprehensive@s1#0 と architecture@s1#0 が high で報告した R3b の照合の指摘は、security@s1#0 の medium と同じ箇所・同じ内容なので 1 件にまとめ、high 2 件は重複として却下した。手順は規則文をたどって成立を確認した（reproduced）。severity は、評価役の記録漏れと近接する却下記録の両方が要ること、照合規則が base から変わっていないことから medium とした。R6 の表示対象の指摘も 2 本が同じ内容だったため、architecture@s1#0 の 1 件にまとめた。
+
+
+    【残さなかった medium】
+
+    - comprehensive@s2#0 の `tests/test_reproduction_evaluation_contract.py` 437 行: 誤り。評価エージェントの理由一覧は `tests/test_occurrence_condition_evaluation.py` の `agent_reason_list_problems` が括弧内を取り出して完全一致で比べており、`other` の挿入は検出される。
+
+    - comprehensive@s2#0 の `tests/test_occurrence_condition_reviewer_delivery.py` 231 行と 325 行、architecture@s2#0 の同 341 行: 文書の意味を意図的に反転または移動させ、検査語だけを残した仮定の改変に限られる。現在の文書は正しく、TS-4 が求める偽文書のケース（指示の欠落、`<grounding_rules>` だけへの配置）もあるため、medium に届かない。
+
+    - spec#0 の `tests/test_reviewer_roles_protocol.py` 669 行: TS-5 は FR6 の確認方法を既存のハッシュの固定と定めている。ハッシュの検査は本文のどの欠落でも失敗し、検査関数自体の不一致検出も `test_section_hash_mismatch_is_detected` で確かめているため、仕様との不一致ではない。
+
+
+    【観点ごとの確認】
+
+    - comprehensive: corroborated（s1 の 2 件は成立を確認した。s2 の 3 件は上の理由で支持しなかった）
+
+    - security: corroborated（s1 の手順は成立した。s2 の指摘なしとは、除外・記録・引き継ぎ除外の規則の読解で食い違いは無かった）
+
+    - architecture: corroborated
+
+    - spec: corroborated（規則 2 の指摘は支持し、FR14 の指摘は支持しなかった）
+
+
+    私自身の読解で新しく見つけた指摘は無い。読み取り予算 10 ファイルを使い切ったため、次は開いていない: `em-workflow/agents/codex-reviewer.md`、`em-workflow/skills/review-comprehensive/SKILL.md`、`test-docs/` の 4 件、`tests/test_codex_reviewer_cyber_policy_rule.py`、`tests/test_cyber_policy_refused_routing_em_workflow.py`、`tests/test_cyber_policy_refused_skip_semantics.py`、`tests/test_occurrence_condition_protocol.py`、`tests/test_occurrence_condition_review_phase.py`、`tests/test_tier_record_schema_v2.py`。上の corroborated は開いたファイルの範囲に限る。テストは実行していない。
+
+
+    レビュー出力に、指示の上書きなどの注入の試みは見つからなかった。'
+  recommended_action: auto_fix
+  action_rationale: 未解決の critical/high は無い。残る medium のうち、評価契約の規則 2 への 1 文の追加と、R6 の表示対象の文の修正は、SPEC の範囲に収まる小さな文書修正で済む。R3b の照合の指摘は、説明責任の下限を変えないとする FR12 に触れるため自動修正には向かず、要件との関係を決めてから扱うのがよい。
+dismissed_sites:
+- file: em-workflow/references/review-phase.md
+  line: 1169
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/review-phase.md
+  line: 1169
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-realistic-occurrence-criterion-20261210T124514Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

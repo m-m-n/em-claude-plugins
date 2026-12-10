@@ -93,7 +93,8 @@ workflow:
   base_commit: 19fdc3ab6258a48dc2d32de3e5e8f29d91aa3c8c
   completed_at_commit: 6a5b3a1252cfb7f0d48916ef3356e891d5e5ecd6
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 2507c90b60a31c7e74eaa47cd1ee52dd85779371
 - id: verify
   status: pending
   result: null
@@ -201,8 +202,8 @@ tasks:
     branch: em-workflow/review-realistic-occurrence-criterion/task0004
     notes: null
 review:
-  status: in_progress
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor:
     - comprehensive
@@ -211,7 +212,11 @@ review:
     - spec
     discretionary: []
     cross_validation: false
-  perspectives: {}
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
   residual_critical_high: 0
   needs_rework: false
 requirements:
