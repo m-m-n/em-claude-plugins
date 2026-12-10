@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-accountability-run-id-match
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: a4465aa43b50a396254899b312200c3e3e170dcf
+base_revision: 6914610f8b49b1fffb442bd1364bbb6529f9cd95
 last_input_digest: sha256:7fc6f516add2322d2c7b6a90569e18c6ef7ad9897dd40ceac2b8ef2d8987f032
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -42,7 +42,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: review-accountability-run-id-match-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:7fc6f516add2322d2c7b6a90569e18c6ef7ad9897dd40ceac2b8ef2d8987f032
   base_workflow_blob: f0891746eec1ad5e4e069982da5718e0c82b3150
 progress_fingerprint: null
