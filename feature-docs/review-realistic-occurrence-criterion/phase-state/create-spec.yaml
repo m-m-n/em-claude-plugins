@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-realistic-occurrence-criterion
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 4574b9f9fc86474e6ae8b908e9b53f80df134f54
 last_input_digest: sha256:da81b69ffc9bbe6f68ef084ed2642e3e42898fc465cb09247a4daacedd937b32
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -70,6 +70,28 @@ answers:
     freeform: FR14 の既存テストの更新には、期待値に加えて、理由の一覧が not reproduced で終わることを前提にした偽文書の作り方（tests/test_reproduction_evaluation_contract.py）も含める。検知力を下げる更新はしない。
     normalized_answer: FR14 の既存テストの更新には、期待値に加えて、理由の一覧が not reproduced で終わることを前提にした偽文書の作り方（tests/test_reproduction_evaluation_contract.py）も含める。検知力を下げる更新はしない。
     resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談で挙がり採用した。Opus escalation: 実行なし'
+  create-spec.design-step:
+    question_id: create-spec.design-step
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:54:11+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 'design step: skipped'
+    resolution_note: requirements-analyst の推奨を採用した
+  create-spec.design-system:
+    question_id: create-spec.design-system
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-10T19:54:11+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - top_candidate_or_none
+    freeform: null
+    normalized_answer: 'kind: none'
+    resolution_note: 候補 0 件
 worker_runs:
 - request_id: create-spec-run-0001
   status: completed

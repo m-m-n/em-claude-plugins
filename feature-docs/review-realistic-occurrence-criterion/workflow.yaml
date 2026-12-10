@@ -1,0 +1,252 @@
+schema_version: 1
+feature: review-realistic-occurrence-criterion
+created: '2026-12-10'
+base_branch: main
+goal: |
+  em-workflow: レビューの medium の定義と評価役の却下理由に、現実に起きるかどうかの基準を加える
+
+  ## やりたいこと (必須)
+
+  em-workflow のレビューで、普通の使い方では起きない指摘を medium として残さないようにする。medium の定義と、評価役の却下理由に、現実に起きるかどうかの基準を加える。
+
+  ## 背景・なぜ (必須)
+
+  レビューの指摘に、特殊な条件が重ならないと起きないものが多く残り、それが別タスクとして起票され続けている。
+
+  - <code>em-workflow/references/review-protocol.md:157-158</code> では、high に「likely to bite under realistic usage」の条件があるが、medium は「meaningful issue worth fixing but not urgent」だけで、起きやすさの条件が無い。
+  - <code>em-workflow/skills/review-comprehensive/SKILL.md:24</code> は端のケースを探すよう指示していて、起きやすさに触れていない。複数の条件が重なる仮定の指摘を禁じているのは <code>em-workflow/skills/review-security/SKILL.md:44</code> だけ。
+  - <code>em-workflow/references/review-evaluation-contract.md</code> の <code>dismissed_sites</code> の <code>reason</code> は false positive / demoted / already resolved / duplicate / <code>not reproduced</code> で、「事実だが現実的な発生条件が無い」に当たるものが無い。
+
+  実際の例（loop-develop の feature <code>breakdown-foundation-cleanup-gaps</code>、review round 2）: 評価役は <code>bbb8b47ecb7bb8c6</code> について「特殊な構成、その中を指す TMPDIR、別の作業ツリーからの実行が重なる必要があり、影響は cleanup で消える一時ファイルに留まる」と書いたうえで、medium として残した。この feature 自体も、前の feature のレビューで残った medium 4 件から起票されたもので、そこからさらに 3 件が起票された。
+
+  loop-develop の main にあるレビュー記録 341 ラウンド分の指摘は、medium 794 件、high 156 件、critical 1 件（ラウンドをまたぐ重複を含む）。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] <code>review-protocol.md</code> の medium の定義に、普通の使い方で起きることが条件として入っている
+  - [ ] 特殊な条件が重ならないと起きない指摘は報告しないことが、セキュリティ以外の観点にも適用される
+  - [ ] 評価役が、事実として成立していても現実的な発生条件が無い指摘を <code>findings</code> に残さず、却下できる。却下理由としてそのことを記録できる
+  - [ ] セキュリティの指摘（権限の外に出る、秘密が漏れる、外から悪用される）と、取り返しのつかない操作（データ消失、誤った push、外部への誤送信など）の指摘は、上の基準では落とさない
+  - [ ] Claude のレビュアーと Codex のレビュアーの両方に、同じ基準が渡る
+  - [ ] 変更した決まりを確かめるテストがあり、既存のテストがすべて通る
+
+  ## スコープ外 (任意)
+
+  - <code>~/.claude/skills/notion-batch-develop/SKILL.md</code> の「残件の起票」の決まりの変更（このリポジトリの外にある）
+  - verify フェーズの合否の決め方の変更
+  - 起票済みのタスクや、過去のレビュー記録の見直し
+
+  ## 制約・前提 (任意)
+
+  - 却下理由の値は、評価役の出力を処理する <code>em-workflow/references/review-phase.md</code> と <code>em-workflow/agents/review-evaluator.md</code> にも現れる。値を加えるときは食い違わないように揃える。
+parent_branch: em-workflow/review-realistic-occurrence-criterion/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.59
+      '2': 0.41
+      '3': 0.0
+  at: '2026-12-10T19:42:20+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 62c3fc7f8411de01143f91d8817e22369a61bd6a
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 変更は Markdown の決まりとテストだけで、画面や見た目の成果物が無い
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: 19fdc3ab6258a48dc2d32de3e5e8f29d91aa3c8c
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  plan: null
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: medium の定義に発生条件を加える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 全観点に共通の「報告しない」決まり
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 基準で落とさない指摘（除外）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: 定義の置き場所は 1 か所
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Codex のレビュアーに同じ文を渡す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Claude のレビュアーに同じ文を渡す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: 包括観点の端のケースの指示を基準に揃える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: 新しい却下理由
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: 評価役の判定の決まり
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: medium の却下も記録する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: 評価役のエージェント定義を揃える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR12:
+    title: review-phase.md を揃える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR13:
+    title: 次のラウンドへは引き継がない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR14:
+    title: 決まりを確かめるテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 出力の形を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 新しい質問とゲートを足さない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 読み取り予算を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: テストは標準ライブラリだけ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: 既存の security の決まりを保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
