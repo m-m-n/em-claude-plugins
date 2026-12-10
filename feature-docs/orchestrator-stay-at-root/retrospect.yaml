@@ -1,0 +1,77 @@
+feature: orchestrator-stay-at-root
+collected_at: '2026-12-10T22:52:47+09:00'
+session_ids:
+- 01a26039-7757-7172-8dde-4fdc833a02fb.jsonl
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終スコア 1.19（バケット 1 の確率 0.81）が閾値表で full に該当した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.19
+        confidence: 0.81
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.81
+          '2': 0.19
+          '3': 0.0
+      observed_at: '2026-12-10T21:35:41+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.19
+        confidence: 0.81
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.81
+          '2': 0.19
+          '3': 0.0
+      observed_at: '2026-12-10T21:39:10+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/skills/develop/SKILL.md
+      - em-workflow/references/implement-phase.md
+      - em-workflow/references/command-execution-protocol.md
+      - em-workflow/hooks/queue_launch_guard.py
+      - tests/test_cd_prefix_exception_docs.py
+      - tests/test_queue_launch_guard.py
+      - tests/test_merge_unverified_exit_doc_contract.py
+      changed_lines_approx: 90
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - em-workflow/references/command-execution-protocol.md
+      - em-workflow/hooks/queue_launch_guard.py
+      work_still_required: true
+      work_still_required_evidence: implement-phase.md:703–707 はルートからの起動と、worktree に入っていた場合の復帰を定めている。起動前の状態確認・文書読み取り・Git 操作を git -C と絶対パスで行う規定はない。command-execution-protocol.md:109–120 と develop/SKILL.md:974–985 は承認文字列の完全一致と単独の cd による往復を定めている。コマンドが失敗または拒否された場合も、結果処理や再承認に先立ってルートへ復帰する手順が必要。queue_launch_guard.py:372–410 は単独の cd による復帰を案内し、拒否時は起動記録を書き込まない。既存テストは単独の cd の文言と、統合 worktree での拒否・ルートでの許可を個別に検査している。起動前の cd 禁止と、承認済みコマンドの実行後にルートへ復帰して起動できる経路を検査するケースは見つからなかった。起動ガードの案内を修正する場合は、既存テストが固定する SHA-256 も更新する必要がある。
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 4
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 7
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- verify と retrospect の起動で、オーケストレーターが最初の状態確認で統合 worktree へ cd し、Claude Code から「元のリポジトリのルートへ cd しない」という指示を受けた。どちらの起動もルートへ戻らず、worktree の中で作業を続けた。implementer の起動が無いフェーズなので支障は無かった。読み込まれていたのは変更前の規定
+- review round 1 の medium 指摘 5 件が deferred のまま残っている（security 2 件、spec 3 件）。spec の 3 件は、規定や案内文の一部が消えてもテストが通るという指摘

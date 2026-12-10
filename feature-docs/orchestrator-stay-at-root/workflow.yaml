@@ -1,0 +1,320 @@
+schema_version: 1
+feature: orchestrator-stay-at-root
+created: '2026-12-10'
+base_branch: main
+goal: |
+  # em-workflow: develop のオーケストレーターが統合 worktree へ cd すると、ルートへ戻れず implementer を起動できない
+
+  種別: バグ
+
+  ## 現象
+
+  develop のオーケストレーターが統合 worktree の中へ `cd` すると、implementer を起動できずに停止することがある。
+
+  - Claude Code は、作業ディレクトリが worktree に移ると次の指示を出す: `This is a git worktree — an isolated copy of the repository. Run all commands from this directory. Do NOT cd to the original repository root.`
+  - 一方 em-workflow は、implementer の起動前に単独の `cd {project_root}` でルートへ戻るよう求めている。`queue_launch_guard.py` はルート以外からの起動を拒否する
+  - 2 つの指示が食い違い、オーケストレーターが Claude Code の指示を優先すると、ルートへ戻らないまま `unmapped_stop` で止まる
+
+  起動ガードの拒否メッセージ（抜粋）: `em-workflow queue guard: 作業ディレクトリ（…/integration/feature-docs/triage-predecessor-omit-condition）がプロジェクトのルート（…/loop-develop）じゃないから、タスク task0001 を起動しないよ。`
+
+  ## 再現手順
+
+  1. create-plan まで完了した feature に対して、プロジェクトのルートで `/em-workflow:develop --batch --once --pr <feature>` を起動する
+  2. オーケストレーターが状態確認のために `cd <統合 worktree> && …` を実行する
+  3. 作業ディレクトリが worktree に移り、Claude Code から上の指示が出る
+  4. implementer の起動で、ルートへ戻らずに停止する
+
+  毎回は起きない。発生の割合は「実害・発生条件」に書いた。
+
+  ## 期待する挙動
+
+  develop のオーケストレーターは、状態確認・文書の読み取り・git 操作のために worktree の中へ `cd` しない。`git -C <worktree>` と絶対パスで操作し、作業ディレクトリをプロジェクトのルートに保ったまま implementer を起動する。
+
+  承認済みコマンドの実行は、今の規定では worktree への単独の `cd` を必要とする。ここでもルートへ戻れずに止まることが無いようにする。
+
+  ## 完了の定義
+
+  - develop の規定が、implementer を起動するまでオーケストレーターに worktree の中へ `cd` しないよう求めている
+  - 承認済みコマンドを worktree で実行した後も、implementer を起動できる手順になっている
+  - 承認済みコマンドを一字一句そのまま実行する規定と、起動ガードの拒否条件を弱めていない
+  - 再発を検出するテストがある
+
+  ## 該当箇所
+
+  - `em-workflow/references/implement-phase.md:703` — ルートからの起動と、`cd {project_root}` で戻る規定
+  - `em-workflow/hooks/queue_launch_guard.py` の `deny_cwd_outside_project_root` — 拒否と、ルートへ `cd` する案内
+  - `em-workflow/references/command-execution-protocol.md:116` — オーケストレーターが単独の `cd` で移動し、戻る規定
+  - `em-workflow/skills/develop/SKILL.md:976` — verify で単独の `cd` を使う規定
+
+  ## 実害・発生条件
+
+  loop-develop の feature `triage-predecessor-omit-condition` が、同じ原因で 2 回続けて停止した。task0001 は未着手のまま。
+
+  - 2026-12-10 20:11 JST（起動ガードに拒否されて停止）
+  - 2026-12-10 21:09 JST（起動を試みずに停止）
+
+  em-claude-plugins の feature `review-realistic-occurrence-criterion` も、停止コメントによると同じ原因で 2026-12-10 20:07 JST に停止した。
+
+  loop-develop に残っているセッションログのうち、implement で同じ指示を受けたのは 46 件。44 件はルートへ戻って起動でき、起動できなかったのは上の 2 件。停止した 2 件の Claude Code は 2.1.341 で、同じバージョンで起動できた例もある。
+parent_branch: em-workflow/orchestrator-stay-at-root/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.81
+      '2': 0.19
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.81
+      '2': 0.19
+      '3': 0.0
+  at: '2026-12-10T21:39:20+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: a0f537f07b450081ab0c3e522e13c782125267d9
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 変更対象は規定の文書・hook の案内文・テストで、画面や視覚的なデザインを含まない。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: f312c2d85ae80e133922f1c5735956b4aefcdbca
+- id: implement
+  status: completed
+  base_commit: 7f3d2c3efc6e7c2ad5401cf2b648a9e328110446
+  completed_at_commit: db35a42d957ab99a8b99f8ac9843e613ff743d92
+- id: review
+  status: completed
+  completed_at_commit: 7afd7e8ba4a803638f6db8b2131fb202367b783d
+- id: verify
+  status: completed
+  completed_at_commit: 11b1366edc9f8145dee121f2f7b07277533e3ae1
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - AC7
+  - AC8
+  - AC9
+  - AC10
+  - TM-1
+  - TM-2
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: e3b334cc5adc54ebee02492d323378b8dcea2e8c
+tasks:
+  task0001:
+    title: Launch guard hint with the return precedence
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/queue_launch_guard.py
+    - tests/test_queue_launch_guard.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_queue_launch_guard_linked_layout.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR4
+    - FR5
+    - NFR2
+    - NFR3
+    - NFR5
+    status: merged
+    branch: em-workflow/orchestrator-stay-at-root/task0001
+    notes: null
+  task0002:
+    title: Stay-at-root rules in the orchestrator's documents
+    plan: tasks/task0002.md
+    files:
+    - tests/test_orchestrator_stay_at_root_docs.py
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/command-execution-protocol.md
+    - tests/test_cd_prefix_exception_docs.py
+    - tests/test_nonterminal_result_develop_skill.py
+    - tests/test_spec_change_verify_pending.py
+    - tests/test_orchestrator_doc_edits_record_docs.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_routeback_record_carve_out.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR5
+    - NFR1
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/orchestrator-stay-at-root/task0002
+    notes: null
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor: [comprehensive, security, spec]
+    discretionary: []
+    cross_validation: false
+  perspectives:
+    comprehensive: completed
+    security: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: worktree へ cd しない規定
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-1
+  FR2:
+    title: implementer の起動位置
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+  FR3:
+    title: 承認済みコマンド実行後のルートへの復帰
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-3
+    - TS-4
+  FR4:
+    title: 起動ガードの案内文
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+  FR5:
+    title: 再発を検出するテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+  NFR1:
+    title: 一字一句そのままの実行を保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-7
+  NFR2:
+    title: 起動ガードの拒否条件と journal の動作を保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-6
+  NFR3:
+    title: 起動ガードの内容固定値の更新
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  NFR4:
+    title: ターンを終える条件の項目を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-9
+  NFR5:
+    title: テストの依存
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-10
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

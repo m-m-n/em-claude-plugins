@@ -1,0 +1,60 @@
+schema_version: 1
+feature: orchestrator-stay-at-root
+phase: create-plan
+status: completed
+generation: 1
+base_revision: f312c2d85ae80e133922f1c5735956b4aefcdbca
+last_input_digest: sha256:ffae9c6832218a9135917d79a3409dee17212894fb1574d43d8ba7d696b8f1b1
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:ffae9c6832218a9135917d79a3409dee17212894fb1574d43d8ba7d696b8f1b1
+  output_digest: sha256:94a4539fe55931d0b87b9fdce6d500da5d143a14cfa0a137fc305e991223d8cb
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/orchestrator-stay-at-root/REQUIREMENTS.md: sha256:ac70c9b0a5a9f36ccfc20b8fbdf568111a3156eb2aca55277d2da716cb4dfd99
+    feature-docs/orchestrator-stay-at-root/SPEC.md: sha256:fcbeaa89c7f25e8c513056cfcf6829668246e36de566e54bb7f5309ddd3ef453
+    feature-docs/orchestrator-stay-at-root/workflow.yaml: sha256:8c9f730ea5ae8a4d12da96ed3899f4bf3487295f3297c2bee71f0834d06d12a3
+  self_write_set:
+  - feature-docs/orchestrator-stay-at-root/IMPLEMENTATION.md
+  - feature-docs/orchestrator-stay-at-root/THREAT-MODEL.md
+  - feature-docs/orchestrator-stay-at-root/VERIFICATION.md
+  - feature-docs/orchestrator-stay-at-root/tasks/task0001.md
+  - feature-docs/orchestrator-stay-at-root/tasks/task0002.md
+artifacts:
+- path: feature-docs/orchestrator-stay-at-root/IMPLEMENTATION.md
+  sha256: sha256:79378ed7c54e907ceea11d03f57a5ce9e987c8347118ce0cd4db5060215b6c57
+  produced_by: create-plan-run-0001
+- path: feature-docs/orchestrator-stay-at-root/VERIFICATION.md
+  sha256: sha256:c04a87e41e655bd53bdd49feae6b5c0a91e4698a09320951ee24fc496c4d5770
+  produced_by: create-plan-run-0001
+- path: feature-docs/orchestrator-stay-at-root/THREAT-MODEL.md
+  sha256: sha256:a6d25ee256b12db86c08e186bee0500a630ea773e6e7c21176d982967d26f54d
+  produced_by: create-plan-run-0001
+- path: feature-docs/orchestrator-stay-at-root/tasks/task0001.md
+  sha256: sha256:c49e407f86a1ef3c25856c591479f1b9f0d9c13db7c2175d3be72685e126a903
+  produced_by: create-plan-run-0001
+- path: feature-docs/orchestrator-stay-at-root/tasks/task0002.md
+  sha256: sha256:58e98d35d97b82c9ec55689c076aa719d249f9a7f83bdfcd6cbc30ca01542afa
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: orchestrator-stay-at-root-p0001
+  status: applied
+  base_input_digest: sha256:ffae9c6832218a9135917d79a3409dee17212894fb1574d43d8ba7d696b8f1b1
+  base_workflow_blob: b31a17c03599fc20760a2b0088f59575f3859f11
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
