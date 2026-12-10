@@ -1,18 +1,18 @@
 schema_version: 1
 feature: review-r6-dismissed-site-listing
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: 2e48dd9a6020364f5a50852d07a0b7048fa9b5c3
+base_revision: 02666dbf507f47228d6aea6c0465f91ffb169209
 last_input_digest: sha256:7284e89274fcda39b82a1fc9d98d360f762958f2bcf2c1e31ca09dee9ee6863e
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:7284e89274fcda39b82a1fc9d98d360f762958f2bcf2c1e31ca09dee9ee6863e
-  output_digest: null
+  output_digest: sha256:b26c56af4720f4b919738d8bc9a846ef113da1c88da9fe72098bc3ddb6080643
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -24,10 +24,27 @@ worker_runs:
     em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
     feature-docs/review-r6-dismissed-site-listing/SPEC.md: sha256:07f647613109f304234cd971a3e89fa83cdd611cdb23599e2823d648676f44c4
     feature-docs/review-r6-dismissed-site-listing/workflow.yaml: sha256:a33c6ea1a5b35ed14ebce339c11d23276d11e1d3297c5e6df64e531960cd1faf
-artifacts: []
+  self_write_set:
+  - feature-docs/review-r6-dismissed-site-listing/THREAT-MODEL.md
+  - feature-docs/review-r6-dismissed-site-listing/VERIFICATION.md
+  - feature-docs/review-r6-dismissed-site-listing/tasks/task0001.md
+artifacts:
+- path: feature-docs/review-r6-dismissed-site-listing/VERIFICATION.md
+  sha256: sha256:fe168f90284c44296e9a4c4320bcce50b300ed87ee7842b5d6ecd9fc9201d15e
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-r6-dismissed-site-listing/THREAT-MODEL.md
+  sha256: sha256:258012d166cf4394bf537579fc3fb56918f747ce2e9581ffe195cdcbd86a24df
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-r6-dismissed-site-listing/tasks/task0001.md
+  sha256: sha256:a03534b54ab0f3a0ebfe2002aae1c138ec2ce42e89d343c114a8a8182f426ce0
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: review-r6-dismissed-site-listing-p0001
+  status: validated
+  base_input_digest: sha256:7284e89274fcda39b82a1fc9d98d360f762958f2bcf2c1e31ca09dee9ee6863e
+  base_workflow_blob: a1164cedb4791af6e1d9de58d3c35477efd9772e
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
