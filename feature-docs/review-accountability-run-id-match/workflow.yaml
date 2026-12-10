@@ -88,9 +88,9 @@ workflow:
   status: completed
   completed_at_commit: 4d1d9f7d9e520cf68dee31e1d8a7dbf7b734ef62
 - id: verify
-  status: pending
-  result: fail
-  round: 1
+  status: completed
+  result: pass
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
@@ -100,6 +100,7 @@ workflow:
   - TS-6
   - TS-7
   - TS-8
+  - TS-9
   - TS-10
   - AC-1
   - AC-2
@@ -107,29 +108,12 @@ workflow:
   - AC-4
   - AC-5
   - AC-6
+  - AC-7
+  - AC-8
   - AC-9
   - AC-10
-  failed_items:
-  - id: TS-9
-    category: spec
-    note: 'The shipped contract and agent pass their matchers, but the forged copies fail for an unrelated reason.
-      Every forged-copy test of TestAC4ContractRecordingRule (6) and TestAC5AgentRecordingRule (4) in tests/test_review_accountability_run_id_match.py
-      passes the whole document through _norm before the matcher, which joins the headings into one line. A copy that
-      is only normalized, with no rule text changed, already returns ''no Output Object section'' (contract) and ''no
-      Step 2 section'' (agent), so assertTrue holds whatever text was removed. The loss of the per-run rule is therefore
-      not checked by the suite. test_forged_copy_with_the_old_step_5_sentence_is_rejected has the same defect (a normalized
-      copy alone returns ''the fenced formula block differs from its literal''). The matchers themselves are sound
-      for the contract: with line breaks kept, removing each rule phrase returns the error that names that phrase.'
-  - id: AC-7
-    category: spec
-    note: 'The contract text meets the criterion, but its verification method (contract matcher with forged copies,
-      TS-9) does not detect a missing recording rule: the forged copies fail on the missing Output Object heading.
-      Same cause as TS-9.'
-  - id: AC-8
-    category: spec
-    note: 'The evaluator agent text meets the criterion, but its verification method (agent matcher with a forged
-      copy, TS-9) does not detect a missing recording rule: the forged copies fail on the missing Step 2 heading.
-      Same cause as TS-9.'
+  failed_items: []
+  completed_at_commit: 1bba8cad0d53e4766d3f9b8eab19f17863838964
 - id: retrospect
   status: pending
 tasks:
