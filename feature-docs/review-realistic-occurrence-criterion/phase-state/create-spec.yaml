@@ -3,9 +3,9 @@ feature: review-realistic-occurrence-criterion
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: f95802f4be68ed1f05dba23cd29b1ad50e23177f
-last_input_digest: sha256:885cbc965102b44b871bfbbe73f7990d8cc12f80780066c2d872a05c000f030f
-active_request_id: create-spec-run-0002
+base_revision: 4574b9f9fc86474e6ae8b908e9b53f80df134f54
+last_input_digest: sha256:da81b69ffc9bbe6f68ef084ed2642e3e42898fc465cb09247a4daacedd937b32
+active_request_id: create-spec-run-0003
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -112,9 +112,9 @@ worker_runs:
     tests/test_reviewer_roles_protocol.py: sha256:fc8ac66a92a27a58700788ae7c1e6aa382d92f07ae8e73cf5556bad4f58f9236
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:885cbc965102b44b871bfbbe73f7990d8cc12f80780066c2d872a05c000f030f
-  output_digest: null
+  output_digest: sha256:fabfd1f5fe323528f79781089f877392e4923484019db1bae1c6ae06dfe36ebf
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-review/references/review-protocol.md: sha256:b50cd52a9d197220783f0b3c631895677845b7ff015d88e78a22583f03e8f9e0
@@ -150,6 +150,15 @@ worker_runs:
     tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
     tests/test_review_phase_llm_led.py: sha256:fb80608c2bc3884f3c300215deafae3c61d6db339632ef96f440d2c8445e9ce3
     tests/test_reviewer_roles_protocol.py: sha256:fc8ac66a92a27a58700788ae7c1e6aa382d92f07ae8e73cf5556bad4f58f9236
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:da81b69ffc9bbe6f68ef084ed2642e3e42898fc465cb09247a4daacedd937b32
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
