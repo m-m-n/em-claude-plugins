@@ -1,0 +1,127 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20180 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> see the run noted in the task report
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_persists_the_mark_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_reads_the_mark_from_the_evaluator_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_with_a_blank_line_before_the_statements_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_with_the_statements_before_the_old_text_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_the_old_text_is_rejected_for_every_statement
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_the_shipped_paragraph_states_the_mark
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_floor_paragraph_is_one_paragraph_that_ends_before_the_next
+    red_confirmed: true
+    red_reason: "Run against the base-commit documents (the new module, no document edit yet), test_the_shipped_paragraph_states_the_mark failed with AssertionError: Lists differ (the matcher returned the seven problems 'the floor paragraph lacks the statement that ...' where [] was expected). Every subtest of test_a_forged_copy_that_loses_one_statement_is_rejected, and the forged-copy tests for the evaluator-read mark and the persisted mark, failed with AssertionError: cannot forge (the statement is not in the base floor paragraph). test_the_old_text_is_rejected_for_every_statement passed on the base text, because the base text is the old text."
+  AC-2:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_loses_one_join_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_loses_the_held_sites_of_a_merge_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_marks_only_on_the_representative_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_moves_a_conflict_to_needs_judgment_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_the_old_text_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_the_shipped_text_states_every_join
+    red_confirmed: true
+    red_reason: "Run against the base-commit documents, test_the_shipped_text_states_every_join failed with AssertionError: Lists differ (six problems, 'the text lacks the statement that the dedupe merge marks the result as a whole' and the five that follow, where [] was expected). The forged-copy tests failed with AssertionError: cannot forge, because the dropped sentences are not in the base text. test_the_old_text_is_rejected passed on the base text."
+  AC-3:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_auto_selects_a_marked_finding_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_does_not_always_skip_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_loses_the_conflict_sentence_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_names_the_mark_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_joined_with_and_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_with_the_evaluator_half_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_with_the_mark_half_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_forged_copy_that_loses_one_gate_statement_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_that_keeps_the_evaluator_condition_in_the_list_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_that_lists_the_floor_lift_again_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_without_any_approval_condition_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_old_exception_is_not_among_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_old_text_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_shipped_passage_and_paragraph_are_accepted
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_shipped_passage_lists_no_floor_lift_among_evaluator_only_findings
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_shipped_text_states_that_both_halves_are_skipped_in_batch_mode
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_gate_passage_runs_from_its_lead_to_the_classification
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_batch_paragraph_starts_at_its_lead_and_ends_at_a_blank_line
+    red_confirmed: true
+    red_reason: "Run against the base-commit documents, test_the_shipped_passage_and_paragraph_are_accepted failed with AssertionError: Lists differ (nine problems, among them 'the candidate conditions are not the five conditions of the gate', 'the passage lists an accountability-floor lift among the findings whose only source is the evaluator' and 'the approval condition lacks the floor-lifted mark half'). test_the_shipped_text_states_that_both_halves_are_skipped_in_batch_mode and test_the_shipped_passage_lists_no_floor_lift_among_evaluator_only_findings failed with AssertionError; the forged approval-condition and batch-paragraph tests failed with AssertionError: cannot forge. The old-text rejection tests passed on the base text, because it is the old text."
+  AC-4:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_inherits_in_a_later_round_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_loses_one_rule_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_matches_the_current_site_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_matches_the_inheriting_findings_site_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_the_old_text_is_rejected_for_every_rule
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_the_shipped_text_states_the_four_rules
+    red_confirmed: true
+    red_reason: "Run against the base-commit documents, test_the_shipped_text_states_the_four_rules failed with AssertionError: Lists differ (four problems, 'the passage lacks the statement that a skip adds the `stable_id` of every member to `aborted_stable_ids`' and the three that follow, where [] was expected). The forged-copy tests failed with AssertionError: cannot forge, because the dropped sentences are not in the base text."
+  AC-5:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_lists_lifted_site_promotion_again_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_names_the_question_tool_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_states_the_condition_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_that_copies_the_condition_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_without_the_pointer_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_without_the_skip_exception_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_old_row_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_old_sentence_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_old_sentence_literal_is_the_one_the_shipped_text_dropped
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_row_is_one_table_line_and_the_other_rows_keep_their_gate_ids
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_shipped_row_is_accepted
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_shipped_section_is_accepted
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_contract_paragraph_and_the_row_are_found
+    red_confirmed: true
+    red_reason: "Run against the base-commit documents, test_the_shipped_section_is_accepted failed with AssertionError: Lists differ (four problems, 'the section lacks the attribution of injection reports and Independent Inspection Duty findings to `claude:evaluator`' and the three that follow, plus the lifted-site promotion listing) and test_the_shipped_row_is_accepted failed with AssertionError: Lists differ (the row lacks the skip exception and the pointer to the condition). test_the_old_sentence_literal_is_the_one_the_shipped_text_dropped failed because the base contract still holds the old sentence. The forged-copy tests failed with AssertionError: cannot forge. The old-text rejection tests passed on the base text."
+  AC-6:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_old_text_states_the_evaluator_half_alone
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_raises_on_a_document_without_the_passage
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_raises_on_a_text_without_an_approval_condition
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_raises_on_an_empty_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_returns_every_condition_of_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_batch_paragraph_that_auto_selects_a_marked_finding_changes_ts2
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_joined_with_and_changes_ts1_and_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_with_the_evaluator_half_only_changes_ts1
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_with_the_mark_half_only_changes_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_lifted_finding_is_never_auto_applied_with_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_every_row_gives_its_expected_result_with_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_decision_applies_only_the_conditions_of_the_reader
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_old_text_fails_every_row_that_depends_on_the_mark
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_skip_of_a_conflict_adds_every_member
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_table_has_the_eleven_scenarios
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_the_inheriting_findings_own_site_ts8_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_the_old_text_the_evaluator_half_still_forces_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_the_old_text_ts1_is_auto_applied_and_ts2_is_apply_as_is
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_category_statement_ts7_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_collapse_statement_ts4_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_conflict_statement_ts6_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_dedupe_merge_statement_ts3_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_held_site_statement_ts7_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_inheritance_statement_ts7_and_ts8_change
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_mark_statement_ts1_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_prose_merge_statement_ts5_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_shape_override_a_marked_diff_is_auto_applied
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_skip_statement_ts9_changes
+    red_confirmed: true
+    red_reason: "Run against the base-commit documents, test_every_row_gives_its_expected_result_with_the_shipped_text failed in eight subtests (TS-1 to TS-5 and TS-7 to TS-9) with AssertionError: Lists differ (TS-1 came out auto-applied where asked was expected, TS-2 as Apply as-is where skipped was expected), test_a_lifted_finding_is_never_auto_applied_with_the_shipped_text failed with AssertionError: 'auto-applied' unexpectedly found, and test_the_reader_returns_every_condition_of_the_shipped_text failed with AssertionError on the halves (the reader found the evaluator half alone). The sensitivity tests (a forged text without the dedupe, collapse, prose, conflict, inheritance, category, site, skip, held-site, mark or shape-override statement, or with one half of the approval condition) failed with AssertionError: cannot forge. test_with_the_old_text_ts1_is_auto_applied_and_ts2_is_apply_as_is and the reader-raises tests passed on the base text, because it is the old text."
+  AC-7:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_a_forged_copy_with_a_new_batch_mode_heading_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_a_forged_copy_with_a_second_question_tool_mention_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_a_forged_floor_paragraph_with_a_banned_word_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_the_import_check_rejects_a_third_party_import
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_the_old_text_keeps_the_wording_limits_too
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_the_shipped_review_phase_keeps_the_wording_limits
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_this_module_imports_the_standard_library_only
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_phase_r6_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_completion_gate_paragraph_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_no_new_question_gate_id_or_batch_only_branch
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_vulnerability_composite_file_rules.TestByteIdenticalParts.test_each_part_equals_its_base_text
+    red_confirmed: true
+    red_reason: "The existing digest checks were watched failing against the edited documents with the old digests restored: test_removing_the_l2_line_restores_the_base_commit_content, test_text_before_the_r5_heading_equals_the_base, test_review_phase_md_unchanged and test_each_part_equals_its_base_text (part='accountability floor paragraph') failed with AssertionError on the sha256, and the five forged-prefix and forged-table tests of the same modules failed with them (9 failures in 201 tests). The expected values of the four digests were then recomputed from the final text, each with the construction its own check uses; the count, record example key, Phase R6 and completion gate digest tests were green throughout, with their expected values unchanged. test_this_module_imports_the_standard_library_only and test_the_shipped_review_phase_keeps_the_wording_limits passed on the base documents, because they hold for both texts."
