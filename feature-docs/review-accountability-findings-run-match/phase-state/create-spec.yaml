@@ -3,9 +3,9 @@ feature: review-accountability-findings-run-match
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: a8c8da5bb3c9ce58db78d9d843116af61debd1fe
-last_input_digest: sha256:2f5a9a1e793adb93a81cf543080cee9090923e57e5d4932ffe5667401466d819
-active_request_id: create-spec-run-0001
+base_revision: 9e6874da8f5d278579720a4ee021dfef382203b4
+last_input_digest: sha256:f2a394d47ca4d5332a1322d5fa1055bb54cd0578312ce25b5d287b2f61576c5d
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.requirement-clarification.findings-side-match:
@@ -86,7 +86,7 @@ answers:
       Step 2. em-review/ has no evaluator and no accountability floor.'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:2f5a9a1e793adb93a81cf543080cee9090923e57e5d4932ffe5667401466d819
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -111,9 +111,18 @@ worker_runs:
     tests/test_review_phase_llm_led.py: sha256:b31da89e305e5d4eda2dc2540356de909c70b9b43f9d65954a2619178cffad64
     tests/test_sca_axis_review_phase_r0_r3.py: sha256:4608e53ffed5c410cb964865982d123aa28d2ecca1131acdbeba2b27efbe3069
     tests/test_tier_record_schema_v2.py: sha256:dd106e60c1c343f6a7a937cde114480a8ded33f12113aed4fe4e526463a63744
+  output_digest: sha256:0e553f95f06be0d38f83682430628822efb08d632e6559f62056853b114d2095
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:f2a394d47ca4d5332a1322d5fa1055bb54cd0578312ce25b5d287b2f61576c5d
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:6294588b9cc9df792036c4e3514aaf95203bdf9cf324beecb35d362e058147bc
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
