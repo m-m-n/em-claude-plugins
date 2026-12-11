@@ -90,8 +90,15 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # stated the floor-lifted mark and Phase R4's candidate gate passage and batch
 # paragraph stated the approval condition. The construction (the text before
 # the `## Phase R5` heading) is unchanged.
+# Refreshed by task0002 of review-floor-lift-needs-approval (FR1-FR5): the
+# prefix digest below is taken after Phase R3b's accountability floor paragraph
+# stated that the need for approval is judged on each finding, and Phase R4's
+# candidate gate passage and batch paragraph stated the approval condition per
+# finding, the line mapping of the held site and the skip of every merged
+# finding. The construction (the text before the `## Phase R5` heading) is
+# unchanged.
 BASE_PREFIX_SHA256 = (
-    "d14d9715af336bae7a15416265f12725a916fa9200b994a1d306864d125c330a"
+    "6861c7f3b34472bc362566653cdb817fba387f08f1f84af48eededef05339747"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
