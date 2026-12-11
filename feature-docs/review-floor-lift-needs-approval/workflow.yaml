@@ -77,8 +77,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
-  completed_at_commit: 0870fa6bd7ae07bf97ab2d8d80505f409c9b76a9
+  status: completed
+  completed_at_commit: bca16f5b19ba46a88a118cdbb2859ec97b9989a0
 - id: implement
   status: pending
   base_commit: 2b2d86799fec13598014e87cc0d2a819d7f49cf9
@@ -129,6 +129,37 @@ tasks:
     status: merged
     branch: em-workflow/review-floor-lift-needs-approval/task0001
     notes: null
+  task0002:
+    title: Approval is judged on each finding and follows shifted lines
+    plan: tasks/task0002.md
+    files:
+    - tests/test_review_floor_lift_needs_approval.py
+    - em-workflow/references/review-phase.md
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_vulnerability_composite_file_rules.py
+    skills: []
+    domains:
+    - auth
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR8
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   plan:
@@ -155,10 +186,12 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-2
     - TS-12
+    - TS-15
   FR2:
     title: The mark and the need for approval survive merging and grouping
     status: ok
@@ -166,12 +199,16 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-3
     - TS-4
     - TS-5
     - TS-6
     - TS-12
+    - TS-17
+    - TS-18
+    - TS-19
   FR3:
     title: Phase R4 approval condition
     status: ok
@@ -179,12 +216,15 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-4
     - TS-6
     - TS-11
     - TS-12
+    - TS-18
+    - TS-19
   FR4:
     title: Handling of a finding forced into needs-judgment
     status: ok
@@ -192,6 +232,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-2
@@ -199,6 +240,8 @@ requirements:
     - TS-5
     - TS-11
     - TS-12
+    - TS-18
+    - TS-19
   FR5:
     title: Skip and in-loop re-review
     status: ok
@@ -206,11 +249,16 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-7
     - TS-8
     - TS-9
     - TS-12
+    - TS-14
+    - TS-15
+    - TS-16
+    - TS-17
   FR6:
     title: Evaluation contract agrees with Phase R3b
     status: ok
@@ -236,6 +284,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-2
@@ -249,6 +298,12 @@ requirements:
     - TS-10
     - TS-11
     - TS-12
+    - TS-14
+    - TS-15
+    - TS-16
+    - TS-17
+    - TS-18
+    - TS-19
   NFR1:
     title: No new gate, user question or record key
     status: ok
@@ -256,6 +311,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-13
   NFR2:
@@ -265,9 +321,14 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-10
     - TS-11
+    - TS-14
+    - TS-16
+    - TS-18
+    - TS-19
   NFR3:
     title: Existing tests
     status: ok
@@ -275,6 +336,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-13
   NFR4:
@@ -284,6 +346,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-13
   NFR5:
@@ -293,6 +356,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-13
 batch:
