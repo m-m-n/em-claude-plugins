@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-dismissal-report-match
 phase: rework
-status: applying_patch
+status: completed
 generation: 1
-base_revision: da558a7dbc9687fa8dbb4719d9c2643bfcba8ef1
+base_revision: ef277376c9fa4f54fe6bda2085e4c939d9877323
 last_input_digest: sha256:c265cffd56d6b7febe6cb3e4a57b256245e3783b08a19bc26621f2b72a27e9b5
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -34,7 +34,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: review-dismissal-report-match-rework-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:c265cffd56d6b7febe6cb3e4a57b256245e3783b08a19bc26621f2b72a27e9b5
   base_workflow_blob: 1f9f34cd3cf98f29e3d86f26c04602e2ac864e49
 progress_fingerprint: null

@@ -97,14 +97,14 @@ workflow:
   status: completed
   completed_at_commit: b679b88cf85f75afbf85cc298ab2eabd67150609
 - id: implement
-  status: completed
+  status: pending
   base_commit: b733d895bab07e52311b34f861b922ae1ae36c23
   completed_at_commit: fc404a7b88b2a9accf1b52585af89745e2c7a146
 - id: review
   status: completed
   completed_at_commit: 2a4923ab019e541dea9b14f7b144ce5705839433
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 1
   passed_ids:
@@ -209,6 +209,35 @@ tasks:
     status: merged
     branch: em-workflow/review-dismissal-report-match/task0002
     notes: null
+  task0003:
+    title: File checks read the manifest part of a composite file value
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/review-phase.md
+    - tests/test_review_dismissal_report_match.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_tier_record_schema_v2.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR3
+    - FR9
+    - FR11
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+    provenance:
+      source: verify
+      source_ids:
+      - TS-7
+      - AC-6
+      review_round: null
 review:
   status: completed
   rounds_completed: 1
@@ -237,6 +266,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-1
     - TS-3
@@ -262,6 +292,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-1
     - TS-6
@@ -326,6 +357,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-11
     - TS-12
@@ -347,6 +379,7 @@ requirements:
     tasks:
     - task0001
     - task0002
+    - task0003
     tests:
     - TS-14
   NFR1:
@@ -377,6 +410,7 @@ requirements:
     tasks:
     - task0001
     - task0002
+    - task0003
     tests:
     - TS-14
   NFR4:
@@ -387,6 +421,7 @@ requirements:
     tasks:
     - task0001
     - task0002
+    - task0003
     tests:
     - TS-14
 batch:
