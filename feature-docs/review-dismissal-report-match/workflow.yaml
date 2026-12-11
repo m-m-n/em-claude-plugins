@@ -229,8 +229,8 @@ tasks:
     - FR11
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-dismissal-report-match/task0003
     notes: null
     provenance:
       source: verify
