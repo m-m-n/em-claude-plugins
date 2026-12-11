@@ -1,0 +1,90 @@
+schema_version: 1
+feature: review-dismissal-report-match
+records:
+- question_id: create-spec.requirement-clarification.matching-condition
+  packet_id: null
+  answered_at: '2026-12-11T20:46:50+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: A dismissed_sites entry with reason `not reproduced` is backed by a report only when its run_id is the
+    id of a run dispatched for the security perspective whose output the evaluator received this round, and that run reported
+    a finding whose file and line are exactly the entry's own (two null lines are equal, a null line and a number are not),
+    at any severity, and whose reproduction is neither "no steps" nor "truncated or over-limit" under items 2 and 3 of the
+    evaluation contract's Reproduction Verification.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true; opus_escalation: false; options: (a) security run + exact run_id, file and line, (b) (a) + the report carries steps
+    that can be verified (neither no-steps nor truncated/over-limit), (c) same_site instead of the exact line; choice: b;
+    not chosen: a, c. Key points: the contract allows `not reproduced` only for a report whose steps were traced, so an entry
+    for a report without usable steps has no basis; Codex added the truncated/over-limit case on turn 1 and confirmed it on
+    turn 2. (c) leaves a site without a report coverable by a nearby one. Answered by harness entry: codex.'
+- question_id: create-spec.requirement-clarification.where-matched
+  packet_id: null
+  answered_at: '2026-12-11T20:46:50+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: 'The orchestrator matches once per round, against the reviewer outputs it handed to the evaluator, before
+    the accountability floor of Phase R3b; Phase R5 saves the result. An unmatched `not reproduced` entry is dropped from
+    the persisted dismissed_sites and disclosed in dismissed_sites_dropped with a fixed reason. A matched one is persisted
+    with a marker key the orchestrator sets (report_matched: true); an evaluator-supplied value of that key is discarded.
+    Phase R0 step 8 builds a round_context entry only from a `not reproduced` entry that carries the marker.'
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true; opus_escalation: false; options: (a) drop unmatched entries at save, R0 unchanged, (b) (a) + a marker on matched
+    entries that R0 requires, (c) keep unmatched entries and tell them apart only by the marker, (d) check only in R0 that
+    the run id is a security run; choice: b; not chosen: a, c, d. Key points: reviewer outputs are not in the round record,
+    so R0 cannot match file and line (d); (a) still carries unmatched entries of round records saved before this change, which
+    occurs when the plugin is updated between rounds of one feature; with (b) such an entry is not carried and the site is
+    verified again; (c) departs from the existing drop-and-disclose gate. Answered by harness entry: codex.'
+- question_id: create-spec.requirement-clarification.floor-side
+  packet_id: null
+  answered_at: '2026-12-11T20:46:50+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: An unmatched `not reproduced` entry is also excluded from the dismissed_sites side of the accountability
+    floor, like every entry the existing Phase R5 gate drops, so a critical/high site only such an entry covered is lifted
+    into findings by the existing procedure.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true; opus_escalation: false; options: (a) exclude it from the floor match set, (b) leave the floor unchanged and stop
+    only the carry-over; choice: a; not chosen: b. Key points: the existing gate already drops an entry from both the persisted
+    list and the match set; Codex noted the order, the match has to run before the floor. Answered by harness entry: codex.'
+- question_id: create-spec.requirement-clarification.nearby-finding
+  packet_id: null
+  answered_at: '2026-12-11T20:46:50+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: The carry-over keeps matching by same_site. A matched entry that also drops a different security finding
+    within 5 lines in a later round is out of scope and is handled as a separate task.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true; opus_escalation: false; options: (a) out of scope, separate task, (b) narrow the carried match to exact file and
+    line in this change; choice: a; not chosen: b. Key points: the task is about entries no report backs; exact matching makes
+    the same finding be verified again when its line moves by a few lines and still cannot tell two findings on one line apart.
+    Answered by harness entry: codex.'
+- question_id: create-spec.requirement-clarification.evaluator-side-text
+  packet_id: null
+  answered_at: '2026-12-11T20:46:50+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: The evaluation contract states that a `not reproduced` entry is recorded only for a site a security run
+    reported with steps that can be verified, and that an entry no such report backs neither accounts for a site nor is carried
+    to a later round. When merged security findings are dismissed as `not reproduced`, a merged report without steps follows
+    item 2 of Reproduction Verification, and when dismissed is recorded with another existing reason. The reason list does
+    not change.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true; opus_escalation: false; options: (a) state it in the evaluation contract, (b) change review-phase.md only; choice:
+    a; not chosen: b. Key points: dismissals are recorded per reporting run, so without the text a merged report without steps
+    would be recorded as `not reproduced`, fail the match and be lifted. review-evaluator.md defers to the contract, so it
+    needs no field list of its own. Answered by harness entry: codex.'
