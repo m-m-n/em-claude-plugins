@@ -85,8 +85,13 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # value is read by its manifest part. The construction is unchanged.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed by task0001 of review-floor-lift-needs-approval (FR1-FR5): the
+# prefix digest below is taken after Phase R3b's accountability floor paragraph
+# stated the floor-lifted mark and Phase R4's candidate gate passage and batch
+# paragraph stated the approval condition. The construction (the text before
+# the `## Phase R5` heading) is unchanged.
 BASE_PREFIX_SHA256 = (
-    "40b17db16a566e66b725195fbf1fa8a44c5036fa13f9a3010756b58961cdd22e"
+    "d14d9715af336bae7a15416265f12725a916fa9200b994a1d306864d125c330a"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
