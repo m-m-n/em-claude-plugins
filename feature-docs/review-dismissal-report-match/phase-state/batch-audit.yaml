@@ -88,3 +88,14 @@ records:
     a; not chosen: b. Key points: dismissals are recorded per reporting run, so without the text a merged report without steps
     would be recorded as `not reproduced`, fail the match and be lifted. review-evaluator.md defers to the contract, so it
     needs no field list of its own. Answered by harness entry: codex.'
+- question_id: create-spec.command-approval
+  packet_id: null
+  answered_at: '2026-12-11T20:56:07+09:00'
+  source: batch-decision-table
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: auto_record
+  normalized_answer: auto_record
+  resolution_note: 'gate: create-spec.command-approval (batch policy action auto_record). The only command in workflow.yaml
+    project.components is ''python3 -m unittest discover -s tests'' (project.components.main.test_command). bash_guard.py
+    --list already holds it, so this run recorded 0 new commands. No refusal pattern matched.'
