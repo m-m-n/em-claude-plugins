@@ -93,8 +93,14 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # Recomputed at the merge of the two features above: the digest covers both
 # edits.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
+# Refreshed by task0001 of review-dismissal-report-match (FR1-FR7, FR9): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R0 step 8, Phase R3b (the match paragraph and the
+# evaluator-failure degradation paragraph) and Phase R5 (the record example and
+# the gate paragraph) stated the match of `not reproduced` entries. The
+# construction (the document without the L2 line) is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "4c5d27fbedf39f6e45bf3cfd957a0ba7be0a1ecbda1d700a05c0805138f1b822"
+    "d3b675db18a9db149f12d59e3311255719402c00445766d221aeb00e3cae3d06"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
