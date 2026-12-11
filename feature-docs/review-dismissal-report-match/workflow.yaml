@@ -142,7 +142,8 @@ workflow:
   - TM-5
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: c196edc45867d989eb15cffd22873d785d650f2f
 tasks:
   task0001:
     title: Match, record and carry-over rules in the review phase
