@@ -141,8 +141,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-accountability-findings-run-match/task0001
     notes: null
   task0002:
     title: Recording rule in the evaluation contract and the evaluator agent
@@ -165,8 +165,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-accountability-findings-run-match/task0002
     notes: null
 review:
   status: pending
