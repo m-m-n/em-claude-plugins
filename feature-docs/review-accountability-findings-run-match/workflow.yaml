@@ -2,34 +2,55 @@ schema_version: 1
 feature: review-accountability-findings-run-match
 created: '2026-12-11'
 base_branch: main
-goal: |
-  # em-workflow review: 近くの別の指摘が findings に残っていると、評価役が漏らした critical / high を説明責任の下限が検出しない
+goal: '# em-workflow review: 近くの別の指摘が findings に残っていると、評価役が漏らした critical / high を説明責任の下限が検出しない
+
 
   種別: バグ
 
+
   ## 現象
-  評価役が critical / high の指摘の記録を漏らし、同じファイルの 5 行以内に別の指摘が評価結果の `findings` に残っていると、Phase R3b の説明責任の下限が漏れを検出しない。漏れた指摘は `findings` に復元されず、`residual_critical_high` にも入らないので、レビューが完了してしまう。漏れたのが security の指摘のときも同じになる。
+
+  評価役が critical / high の指摘の記録を漏らし、同じファイルの 5 行以内に別の指摘が評価結果の `findings` に残っていると、Phase R3b の説明責任の下限が漏れを検出しない。漏れた指摘は `findings`
+  に復元されず、`residual_critical_high` にも入らないので、レビューが完了してしまう。漏れたのが security の指摘のときも同じになる。
+
   `findings` 側の照合は `same_site`（同じファイルで行の差が 5 以内）だけを見ていて、どの実行の指摘か、残った指摘の重大度が何かを見ていない。実際に起きた事例は無く、規則文をたどって確認した。
 
+
   ## 再現手順
+
   1. 同じファイルの 40 行目に security の実行が high の認可漏れを、43 行目に別の実行が medium の性能問題を報告する。
+
   2. 評価結果の `findings` に後者だけが残り、前者は `findings` にも `dismissed_sites` にも無い。
+
   3. R3b の規則をたどると、行の差が 3 なので前者も処理済みと扱われる。
 
+
   ## 期待する挙動
+
   記録の無い critical / high の指摘は、近くの別の指摘が `findings` に残っていても `findings` に復元される。
 
+
   ## 完了の定義
+
   - 再現手順で現象が起きない
+
   - 再発を検出するテストがある
 
+
   ## 該当箇所
+
   `em-workflow/references/review-phase.md` の Phase R3b（説明責任の下限、`findings` 側の照合）
 
+
   ## 実害・発生条件
+
   評価役の記録漏れと、近接する別の指摘が `findings` に残ることの両方が要る。
+
   却下記録（`dismissed_sites`）側の同じ穴は feature `review-accountability-run-id-match` で直した（マージ済み）。`findings` 側は、その SPEC で対象外にした。
+
   Codex の案: `same_site` に加えて、残った指摘の `sources` に報告元の実行が含まれ、重大度が critical / high であることを求める。重大度を下げて残した指摘には、元の箇所の却下記録（demoted）が要るようになる。
+
+  '
 parent_branch: em-workflow/review-accountability-findings-run-match/integration
 tier: full
 tier_decision:
@@ -78,7 +99,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: d3e3e7bce956be11174ba184339268f059cbec8a
 - id: implement
   status: pending
 - id: review
@@ -91,7 +113,60 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Findings side of the accountability floor matches the run and the severity
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/review-phase.md
+    - tests/test_review_accountability_findings_run_match.py
+    - tests/test_review_accountability_run_id_match.py
+    - tests/test_review_phase_llm_led.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_tier_record_schema_v2.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR8
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+  task0002:
+    title: Recording rule in the evaluation contract and the evaluator agent
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/agents/review-evaluator.md
+    - tests/test_review_evaluation_recording_rule.py
+    - tests/test_occurrence_condition_evaluation.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -105,92 +180,135 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-13
   FR2:
     title: Values the findings side compares
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+    - TS-10
+    - TS-11
   FR3:
     title: Only entries that passed steps 1 to 3 account for a site
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-12
   FR4:
     title: The dismissal side, the lift procedure and `same_site` stay as they are
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-15
   FR5:
     title: Evaluation contract states the matching recording rule
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-14
   FR6:
     title: The `unverifiable` outcome agrees with the recording rule
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-14
   FR7:
     title: Evaluator agent states the same recording rule
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-14
   FR8:
     title: Regression test
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-13
   FR9:
     title: Existing tests that pin the old text are updated
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-15
   NFR1:
     title: No new field
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-15
   NFR2:
     title: No new gate
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-15
   NFR3:
     title: Change scope
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-15
   NFR4:
     title: Test dependencies
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-15
 batch:
   review_rework_count: 0
   verify_rework:
