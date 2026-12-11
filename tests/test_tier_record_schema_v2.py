@@ -534,8 +534,12 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # manifest part.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed by task0001 of review-floor-lift-needs-approval (FR1-FR5): Phase
+# R3b's accountability floor paragraph stated the floor-lifted mark, and Phase
+# R4's candidate gate passage and batch paragraph stated the approval
+# condition.
 REVIEW_PHASE_SHA256 = (
-    "8ee71acbfb8f96904465b8704509ff3554b530ab4d8932f323630dfeb09690ae"
+    "4a7580e5116e489d7e274624529295c0e50aca65d98bd87580896a3671acaf02"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

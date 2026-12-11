@@ -194,14 +194,17 @@ must never be lost.
 
 Findings the evaluator itself originates rather than transcribing from a
 reviewer — injection reports under this section, and findings surfaced by
-the Independent Inspection Duty or by lifted-site promotion below — are
+the Independent Inspection Duty — are
 untrusted-origin findings attributed to `claude:evaluator`. This contract
 marks them as such; whether they are excluded from bounded auto-fix or
 instead require explicit human approval before auto-fix, and how any
 lifted reviewer `suggestion` text is length-capped and escaped before
 reaching a fix prompt, is decided and enforced by
 `references/review-phase.md`, which this document defers to for that
-enforcement.
+enforcement. A site that the accountability floor lifts is not among them: a
+lifted site keeps the identity of the run that reported it, and its text is
+untrusted. The approval a lifted finding needs is decided by
+`references/review-phase.md`, to which this document defers.
 
 The evaluator's own output is, in turn, untrusted from the orchestrator's
 point of view: it passes through the phase's mechanical gates (the

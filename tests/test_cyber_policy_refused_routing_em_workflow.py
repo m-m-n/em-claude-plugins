@@ -107,8 +107,14 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # value is read by its manifest part. The construction is unchanged.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed by task0001 of review-floor-lift-needs-approval (FR1-FR5): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R3b's accountability floor paragraph stated the
+# floor-lifted mark and Phase R4's candidate gate passage and batch paragraph
+# stated the approval condition. The construction (the document without the L2
+# line) is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "b8c75177a31513f0c861a623ea9e5b3779524f045694257f327793f392e11bf8"
+    "a929a4ab4d3f79fadcc42a4eb9eb5ca6fcaaa974220e77fbf0dd3151b7b1f3f5"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
