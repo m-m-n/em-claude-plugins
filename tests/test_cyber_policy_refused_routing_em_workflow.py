@@ -113,8 +113,15 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # floor-lifted mark and Phase R4's candidate gate passage and batch paragraph
 # stated the approval condition. The construction (the document without the L2
 # line) is unchanged.
+# Refreshed by task0002 of review-floor-lift-needs-approval (FR1-FR5): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R3b's accountability floor paragraph stated that the need
+# for approval is judged on each finding and Phase R4's candidate gate passage
+# and batch paragraph stated the approval condition per finding, the line
+# mapping of the held site and the skip of every merged finding. The
+# construction (the document without the L2 line) is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "a929a4ab4d3f79fadcc42a4eb9eb5ca6fcaaa974220e77fbf0dd3151b7b1f3f5"
+    "8ff0a88111ed9b37d5670dd4e8a30ee312fb784337346b5f064339077f551af4"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"

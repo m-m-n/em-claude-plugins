@@ -744,7 +744,14 @@ round record. The mark is not passed to the editor. The `sources` of a lifted
 finding stay the orchestrator-assigned identity of the run that reported the
 site. The result of the dedupe merge is marked as a whole when at least one
 member carries the mark, whichever member becomes the representative. A merge
-keeps the held site of every marked member.
+keeps the held site of every marked member. The held site is the origin of the
+match in Phase R4. It is never rewritten during the round, neither by the line
+mapping of Phase R4 nor by a merge. Whether a finding needs approval (the
+approval condition of Phase R4) is judged on each finding before the dedupe
+merge, not on the union of the `sources`. The merged result needs approval as a
+whole when at least one member's own `sources` is exactly
+`["claude:evaluator"]`, whichever member becomes the representative. That need
+is carried into Phase R4 and is not judged again on the merged `sources`.
 
 **Evaluator-failure degradation** (IMPLEMENTATION.md D4/D8): the
 orchestrator does NOT abort or skip the round when either of exactly two
@@ -927,31 +934,60 @@ the residual critical/high count. In the `file ∈ changed_files` condition,
 `changed_files` is the round's full list, not the paths of one shard.
 
 Approval condition: a finding or group is forced into the needs-judgment path
-below when it carries the floor-lifted mark (Phase R3b, "Evaluator
-accountability floor") OR when its `sources` is exactly `["claude:evaluator"]`.
-In interactive mode a finding or group forced this way is asked through
-AskUserQuestion, and in batch mode it is skipped, never `Apply as-is`. The
-condition overrides the classification by suggestion shape below. A marked
-singleton diff and a marked group of byte-equivalent diffs are never
-auto-applicable. The collapse itself still happens; only the resulting class
-changes. A finding or group with no mark and with
-`sources != ["claude:evaluator"]` is classified by suggestion shape as before.
+below when at least one of the findings it is made of, each judged before
+merging or grouping, carries the floor-lifted mark (Phase R3b, "Evaluator
+accountability floor") OR has a `sources` that is exactly
+`["claude:evaluator"]`. In interactive mode a finding or group forced this way
+is asked through AskUserQuestion, and in batch mode it is skipped, never
+`Apply as-is`. The condition overrides the classification by suggestion shape
+below. A singleton diff that meets it and a group of byte-equivalent diffs with
+a member that meets it are never auto-applicable. The collapse itself still
+happens; only the resulting class changes. When none of the findings it is made
+of carries the mark, and each of them has `sources != ["claude:evaluator"]`, a
+finding or group is classified by suggestion shape as before.
 
 A collapse of byte-equivalent diffs is marked as a whole when at least one
-member carries the mark, whichever member becomes the representative. A merge
+member carries the mark, whichever member becomes the representative. A
+collapse of byte-equivalent diffs needs approval as a whole when at least one
+member's own `sources` is exactly `["claude:evaluator"]`, whichever member
+becomes the representative and whatever the union of the `sources` is. A merge
 of compatible prose is marked as a whole when at least one member carries the
-mark, whichever member becomes the representative. A `same_site` group is
-marked as a whole when at least one member carries the mark, whichever member
-becomes the representative. A marked group that classifies as conflict stays
-on the conflict path.
+mark, whichever member becomes the representative. A merge of compatible prose
+needs approval as a whole when at least one member's own `sources` is exactly
+`["claude:evaluator"]`, whichever member becomes the representative and
+whatever the union of the `sources` is. A `same_site` group is marked as a whole
+when at least one member carries the mark, whichever member becomes the
+representative. A `same_site` group needs approval as a whole when at least one
+member's own `sources` is exactly `["claude:evaluator"]`, whichever member
+becomes the representative and whatever the union of the `sources` is. A group
+that classifies as conflict stays on the conflict path, also when a member
+carries the mark or has the evaluator as its only source.
 
 Skipping a marked finding or group, by the user or in batch mode, adds the
-`stable_id` of every member to `aborted_stable_ids`. In the same round, a
-finding of an in-loop re-review that is `same_site` with the site of a marked
-finding, as that site was when it was lifted, inherits the mark. Neither the
-category nor the title is part of this condition. The match always uses the
-site at the time of the lift, never the site of a finding that inherited the
-mark.
+`stable_id` of every member to `aborted_stable_ids`. Every finding that the
+Phase R3b dedupe merged into a finding counts as a member of it. The skip
+therefore adds the `stable_id` of each merged finding, marked or not, and not
+only the representative's.
+
+In the same round, a finding of an in-loop re-review inherits the mark when it
+is `same_site` with the held site of a marked finding, mapped to the current
+lines. This is judged on each re-review finding on its own, before the Phase R3b
+dedupe merge of the re-review output. The line of the held site is mapped
+through every diff applied to that file in the same round since the lift, in the
+order they were applied, up to the content the re-review read. The mapping is
+unique exactly when no applied diff removes or replaces the line. The mapped
+line is the line at the time of the lift, plus the lines added above it, minus
+the lines removed above it. A site whose file no applied diff touched, and a
+site whose line is null, map to themselves. In every other case, every finding
+of that file that an in-loop re-review of the same round reports from then on
+inherits the mark, whatever its line. Findings of other files are not affected.
+The match always starts from the site at the time of the lift, never from the
+site of a finding that inherited the mark. A finding that inherited the mark
+adds no held site. A merged finding can hold several sites. Each is mapped and
+matched on its own, and one match or one mapping that is not unique is enough.
+Neither the category nor the title is part of this condition. An applied diff is
+the change an editor dispatch left in the file, whatever the shape of the
+suggestion was. The text of a suggestion is not the diff.
 
 Classification (mechanical only — never fuzzy semantic judgment):
 
@@ -1001,7 +1037,8 @@ gate `review.auto-fix-judgment`), EXCEPT a finding or group that the approval
 condition above forces into needs-judgment, by the floor-lifted mark or by the
 `claude:evaluator` source: that one is always skipped in batch mode, never
 auto-selected — the gate exists precisely to keep untrusted-origin text out
-of an unattended `Apply as-is`.
+of an unattended `Apply as-is`. The exception also covers a merged finding or
+group in which only one member meets the condition.
 
 Each approved candidate dispatches to
 `Task(subagent_type="em-workflow:review-editor")` with `target_file_abs`

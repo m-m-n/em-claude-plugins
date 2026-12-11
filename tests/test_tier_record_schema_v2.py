@@ -538,8 +538,13 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # R3b's accountability floor paragraph stated the floor-lifted mark, and Phase
 # R4's candidate gate passage and batch paragraph stated the approval
 # condition.
+# Refreshed by task0002 of review-floor-lift-needs-approval (FR1-FR5): Phase
+# R3b's accountability floor paragraph stated that the need for approval is
+# judged on each finding, and Phase R4's candidate gate passage and batch
+# paragraph stated the approval condition per finding, the line mapping of the
+# held site and the skip of every merged finding.
 REVIEW_PHASE_SHA256 = (
-    "4a7580e5116e489d7e274624529295c0e50aca65d98bd87580896a3671acaf02"
+    "6d4e3a3d3e5695dc4780a8d55f5c0cfc4608a51cf4dc0ac8047f386baf49d97c"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"
