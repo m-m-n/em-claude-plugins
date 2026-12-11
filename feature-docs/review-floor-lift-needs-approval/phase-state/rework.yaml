@@ -1,0 +1,31 @@
+schema_version: 1
+feature: review-floor-lift-needs-approval
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 70e995f7445a06e15512cb91c2d7b1a41853528f
+last_input_digest: sha256:6c197676c6df41caab13070fdc440c7a9c145380fa2dff285cfb2a44c98f0d97
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:6c197676c6df41caab13070fdc440c7a9c145380fa2dff285cfb2a44c98f0d97
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/review-floor-lift-needs-approval/SPEC.md: sha256:5e964dc069d43c433ee017244802c6010c58ef809bfe14d3ee3260ff7f1cb471
+    feature-docs/review-floor-lift-needs-approval/VERIFICATION.md: sha256:b3d03d3f4aff83c9bd238029a66efb636639eee1826f65bcf9446d29290ab54e
+    feature-docs/review-floor-lift-needs-approval/tasks/task0001.md: sha256:112138b4d7e1e64fb063a9fd197a30510ea93b53bf01a87eff00ad878e398d39
+    feature-docs/review-floor-lift-needs-approval/workflow.yaml: sha256:d6b69c376a00350c0205f7c86362f5af0a85d0efb7e23ba05e57efb9229479aa
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
