@@ -229,7 +229,7 @@ tasks:
     - FR11
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/review-dismissal-report-match/task0003
     notes: null
     provenance:
