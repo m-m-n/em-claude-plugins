@@ -84,7 +84,8 @@ workflow:
   base_commit: 2b2d86799fec13598014e87cc0d2a819d7f49cf9
   completed_at_commit: 27cbce558117231b1c6140b9e1b31736e43305f2
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 4015f4ef3e4dc5d8d60fa119ecdd60c5ee2a1d34
 - id: verify
   status: pending
   result: null
@@ -161,7 +162,7 @@ tasks:
     branch: em-workflow/review-floor-lift-needs-approval/task0002
     notes: null
 review:
-  status: pending
+  status: completed
   plan:
     floor:
     - comprehensive
@@ -170,14 +171,14 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  rounds_completed: 1
+  rounds_completed: 2
   perspectives:
     comprehensive: completed
     security: completed
     architecture: completed
     spec: completed
-  residual_critical_high: 4
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: Phase R3b marks a lifted finding
