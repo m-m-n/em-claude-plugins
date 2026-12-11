@@ -522,8 +522,9 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # every entry of `dismissed_sites`, without filtering by severity.
 # Recomputed at the merge of the two features above: the digest covers both
 # edits.
+# Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
 REVIEW_PHASE_SHA256 = (
-    "4c62fa7bbabfabc78b454fd08facef008797e8e55901b6cf5e3855e7914f95ee"
+    "40b0a8851131eeccc5bb88c4089d1000eb95e6a5914aa6e04ffcab92359f704a"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

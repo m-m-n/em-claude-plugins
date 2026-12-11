@@ -92,8 +92,9 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # severity. The construction is unchanged; the README digest is unchanged.
 # Recomputed at the merge of the two features above: the digest covers both
 # edits.
+# Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
 REVIEW_PHASE_BASE_SHA256 = (
-    "88c91dafda0b2ace64aac9efd79184dc0422f2b6e4c3dafe757d72f82f78a2cb"
+    "4c5d27fbedf39f6e45bf3cfd957a0ba7be0a1ecbda1d700a05c0805138f1b822"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
