@@ -106,7 +106,7 @@ workflow:
   base_commit: ad286bb260d54545c25aec77d17818bbc9ec56cc
   completed_at_commit: 3a7289f4f33759c44a4d6c523e2d15928875e4d2
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -170,10 +170,21 @@ tasks:
     branch: em-workflow/review-accountability-findings-run-match/task0002
     notes: null
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
-  plan: null
-  perspectives: {}
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: pending
+    security: pending
+    architecture: pending
+    spec: pending
   residual_critical_high: 0
   needs_rework: false
 requirements:
