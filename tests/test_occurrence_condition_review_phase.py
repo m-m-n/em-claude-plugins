@@ -71,8 +71,9 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # below is no longer a base-commit digest. Phase R6 now renders every entry of
 # `dismissed_sites`, without filtering by severity, so the digest is that of the
 # edited Phase R6. The completion gate digest is still the base-commit digest.
+# Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
 BASE_PREFIX_SHA256 = (
-    "5d343d32b6d1ed856c5139c2f74696edca6c1dd6fe405f99330cec51a8bb7ef5"
+    "a4702c22281545ea40666d1215eda577b9643237735dc31b52d1655883ab39f0"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"

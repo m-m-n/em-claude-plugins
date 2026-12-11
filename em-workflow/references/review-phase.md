@@ -669,7 +669,17 @@ critical/high site a reviewer run reported this round, that site must be
 accounted for by the evaluation (`references/review-evaluation-contract.md`)
 on one of two sides. On the `findings` side only, the site is `same_site` — the
 predicate step 5 defines, never a bucketed site reduction — with an entry of
-the evaluation's `findings`. On the `dismissed_sites` side, an entry's `run_id`
+the evaluation's `findings` whose `sources` name the run that reported the site
+and whose severity is critical or high. When that run reported more than one
+critical/high site (distinct `file` and `line` pairs) that is `same_site` with
+the entry, the entry accounts only for the site whose `file` and `line` equal
+the entry's own. The run ids are the ones the evaluator wrote in `sources`,
+read before step 6 rebuilds `sources` into source identities; only ids the
+orchestrator assigned this round count, and an entry that names no such id
+accounts for no site. The severity is the entry's own, read before the dedupe
+merge takes the maximum. Only an entry that passed the per-finding gates of
+steps 1 to 3 (file check, severity, category) accounts for a site.
+On the `dismissed_sites` side, an entry's `run_id`
 is the id of the run that reported the site, its `file` is exactly the `file`
 that run reported, and its `line` is exactly the `line` that run reported: two
 null lines are equal, a null line and a number are not equal, and the

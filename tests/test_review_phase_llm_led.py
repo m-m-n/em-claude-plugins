@@ -66,7 +66,8 @@ Also covers task0006 (rework round 1) Acceptance Criteria
   Task-succeeded-but-floor-lifted-sites run is recorded `status: completed`
   plus `degraded: true`, never `status: failed`.
 - AC-3: the per-site accountability floor -- a site that is neither
-  `same_site` with an entry of `findings` nor matched by an entry of
+  `same_site` with an entry of `findings` that names the reporting run in its
+  `sources` and has severity critical or high, nor matched by an entry of
   `dismissed_sites` (the reporting run's `run_id`, the exact `file` and
   `line`) is lifted individually with the pinned values; no
   `(file, line_bucket)` site reduction survives.
@@ -739,7 +740,9 @@ class TestTask0006AC3AccountabilityFloor(unittest.TestCase):
         self.assertIn(
             "On the `findings` side only, the site is `same_site` — the "
             "predicate step 5 defines, never a bucketed site reduction — "
-            "with an entry of the evaluation's `findings`",
+            "with an entry of the evaluation's `findings` whose `sources` "
+            "name the run that reported the site and whose severity is "
+            "critical or high",
             norm,
         )
         self.assertIn(

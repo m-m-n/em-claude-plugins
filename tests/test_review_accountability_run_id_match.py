@@ -210,6 +210,8 @@ FINDINGS_SIDE_PHRASES = (
     "the predicate step 5 defines",
     "never a bucketed site reduction",
     "with an entry of the evaluation's `findings`",
+    "whose `sources` name the run that reported the site",
+    "whose severity is critical or high",
 )
 
 LIFT_PHRASES = (
@@ -293,25 +295,35 @@ def floor_dismissal_problems(paragraph):
 
 
 def floor_findings_side_problems(paragraph):
-    """AC-3: the `findings` side keeps `same_site` (and only it), the scope and
-    the lift values are stated, a fully dismissed round lifts nothing."""
+    """AC-3: the `findings` side states `same_site`, the run condition and the
+    severity condition; every sentence before the lift sentence that names
+    `same_site` belongs to the findings side (it comes before the dismissal
+    side and does not name `dismissed_sites`); the scope and the lift values
+    are stated, a fully dismissed round lifts nothing."""
     norm = _norm(paragraph)
     if not norm:
         return ["the floor paragraph is empty"]
     problems = []
     sentences = _decision_sentences(paragraph)
-    findings_sentences = [s for s in sentences if "`same_site`" in s]
-    if len(findings_sentences) != 1:
-        problems.append(
-            f"`same_site` is stated in {len(findings_sentences)} sentences "
-            "before the lift sentence, expected 1"
-        )
-    else:
-        for phrase in FINDINGS_SIDE_PHRASES:
-            if phrase not in findings_sentences[0]:
-                problems.append(f"the findings side lacks {phrase!r}")
-        if "`dismissed_sites`" in findings_sentences[0]:
-            problems.append("the `same_site` sentence names `dismissed_sites`")
+    first_dismissal = next(
+        (i for i, s in enumerate(sentences) if "`dismissed_sites`" in s),
+        len(sentences),
+    )
+    findings_sentences = []
+    for index, sentence in enumerate(sentences):
+        if "`same_site`" not in sentence:
+            continue
+        findings_sentences.append(sentence)
+        if "`dismissed_sites`" in sentence:
+            problems.append("a `same_site` sentence names `dismissed_sites`")
+        elif index > first_dismissal:
+            problems.append("a `same_site` sentence comes after the dismissal side")
+    if not findings_sentences:
+        problems.append("`same_site` is not stated before the lift sentence")
+    findings_text = " ".join(findings_sentences)
+    for phrase in FINDINGS_SIDE_PHRASES:
+        if phrase not in findings_text:
+            problems.append(f"the findings side lacks {phrase!r}")
     if _norm(SCOPE_PHRASE).rstrip(",") not in norm:
         problems.append("the critical/high scope phrase is missing")
     for phrase in LIFT_PHRASES:
@@ -453,7 +465,7 @@ def agent_rule_problems(agent):
 # ---------------------------------------------------------------------------
 
 Site = namedtuple("Site", "run severity file line")
-Entry = namedtuple("Entry", "file line")
+Entry = namedtuple("Entry", "sources severity file line")
 Dismissal = namedtuple("Dismissal", "run file line reason")
 
 CRITICAL_HIGH = ("critical", "high")
@@ -485,16 +497,36 @@ def dismissal_accounts_for(conditions, site, dismissal):
     return all(checks[name]() for name in conditions)
 
 
+def findings_accounts_for(site, entry, reported):
+    """The `findings` side as the floor states it: the entry is `same_site`
+    with the site, its `sources` name the run that reported the site, its
+    severity is critical or high, and, when that run reported more than one
+    critical/high site that is `same_site` with the entry, the entry's own
+    `file` and `line` equal the site's."""
+    if not same_site(site.file, site.line, entry.file, entry.line):
+        return False
+    if site.run not in entry.sources:
+        return False
+    if entry.severity not in CRITICAL_HIGH:
+        return False
+    near = {
+        (s.file, s.line)
+        for s in reported
+        if s.run == site.run
+        and s.severity in CRITICAL_HIGH
+        and same_site(s.file, s.line, entry.file, entry.line)
+    }
+    return len(near) <= 1 or (site.file, site.line) == (entry.file, entry.line)
+
+
 def sites_to_lift(conditions, reported, findings, dismissed):
     """The critical/high sites a floor with these dismissal-side conditions
-    lifts. The `findings` side always uses `same_site`."""
+    lifts. The `findings` side applies its own conditions, fixed here."""
     lifted = []
     for site in reported:
         if site.severity not in CRITICAL_HIGH:
             continue
-        if any(
-            same_site(site.file, site.line, f.file, f.line) for f in findings
-        ):
+        if any(findings_accounts_for(site, f, reported) for f in findings):
             continue
         if any(dismissal_accounts_for(conditions, site, d) for d in dismissed):
             continue
@@ -577,7 +609,7 @@ DECISION_TABLE = (
     (
         "TS-7",
         [Site("A", "high", SRC, 40)],
-        [Entry(SRC, 43)],
+        [Entry(("A",), "high", SRC, 43)],
         [],
         [],
     ),
