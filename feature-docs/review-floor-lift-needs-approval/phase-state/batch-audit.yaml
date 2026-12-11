@@ -181,3 +181,53 @@ records:
     findings inherit; choice: a; not chosen: b, c. Key points: an in-loop re-review is given stable_id, file and line of earlier
     findings, not the suggestion text of the evaluator, and reports under its own identity; counter-argument raised by Codex:
     a re-review that independently proposes the same diff can have it applied without approval.'
+- question_id: create-plan.applied-diff-reading
+  packet_id: null
+  answered_at: '2026-12-12T02:20:29+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Option (a)
+  normalized_answer: An applied diff of FR5 is the change an editor dispatch left in the file, whatever the shape of the suggestion.
+  resolution_note: 'gate: unlisted non-packet decision (SPEC FR5 does not say it); options: (a) the change left in the file,
+    (b) only suggestions of diff form; chosen: (a); not chosen: (b) a prose suggestion also moves lines; counter-argument
+    raised by Codex: Phase R4 uses "diff" as a term for the shape of a suggestion; codex_consulted: true (harness: codex,
+    1 turn); opus_escalation: false'
+- question_id: create-plan.round1-test-gaps
+  packet_id: null
+  answered_at: '2026-12-12T02:20:29+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Option (a)
+  normalized_answer: task0002 also closes the test gaps 434bf754b50872eb, 5568dfdd41035650 and 9106022da92e20c6.
+  resolution_note: 'gate: unlisted non-packet decision (three medium findings of review round 1 were outside the rework input);
+    options: (a) include them, (b) leave them out; chosen: (a) they fall under AC-3, AC-4, AC-7 and AC-8; not chosen: (b);
+    counter-argument raised by Codex: the round record keeps them outside the rework input; codex_consulted: true (harness:
+    codex, 1 turn); opus_escalation: false'
+- question_id: create-plan.rework-handoff-scope
+  packet_id: null
+  answered_at: '2026-12-12T02:20:29+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Option (a)
+  normalized_answer: 'f41350351f00bb35 stays out of this feature: the Phase R5 auto-rework keeps its existing rules.'
+  resolution_note: 'gate: unlisted non-packet decision (the suggestion of a skipped marked finding reaches rework-planner);
+    options: (a) out of scope, (b) add a rule with another SPEC change; chosen: (a) SPEC Edge Cases keep the existing residual
+    rules, and the route goes through a task and a review; not chosen: (b); counter-argument raised by Codex: BO1 is not limited
+    to Phase R4, so the suggestion can be implemented through a rework task without approval (inference); codex_consulted:
+    true (harness: codex, 1 turn); opus_escalation: false'
+- question_id: create-plan.dedupe-members-in-skip
+  packet_id: null
+  answered_at: '2026-12-12T02:20:29+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Count the findings of a dedupe merge as members
+  normalized_answer: Skipping a marked finding that came from the Phase R3b dedupe merge adds the stable_id of every merged
+    finding; the TS-3 batch row expects both ids. The full suite must pass (AC-7 of task0002, TS-13).
+  resolution_note: 'gate: unlisted non-packet decision (defects Codex reported in the plan, checked by the orchestrator against
+    SPEC FR2, FR5, AC-10 and TS-13); options: correct the plan, keep it; chosen: correct it; not chosen: keeping it, because
+    SPEC FR2 calls the merged findings members and TS-13 asks for a passing suite; codex_consulted: true (harness: codex,
+    1 turn); opus_escalation: false'
