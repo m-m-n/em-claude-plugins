@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-floor-lift-needs-approval
 phase: create-spec
-status: dispatching
+status: completed
 generation: 2
-base_revision: 50b5b98e2d9eb357c826b1bc45fa4e0ba9b4828c
+base_revision: a7c4141b3a296c407b1ea181ea1d827195a56afb
 last_input_digest: sha256:57840d0ad674b074ac4a0547ec6adc63b70871d13ebd681f05c47d73aaace0ae
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets: {}
 answers:
   create-spec.requirement-clarification.lift-marker:

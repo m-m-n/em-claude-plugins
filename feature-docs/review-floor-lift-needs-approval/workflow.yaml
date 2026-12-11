@@ -64,8 +64,8 @@ workflow:
 - id: create-spec
   artifacts:
   - SPEC.md
-  status: in_progress
-  completed_at_commit: 043213bec20ad28f377f58386eefa92d43d84c8d
+  status: completed
+  completed_at_commit: a7c4141b3a296c407b1ea181ea1d827195a56afb
 - id: design
   artifacts:
   - DESIGN.md
@@ -160,7 +160,7 @@ requirements:
     - TS-2
     - TS-12
   FR2:
-    title: The mark survives merging and grouping
+    title: The mark and the need for approval survive merging and grouping
     status: ok
     tbd_reason: null
     excluded_reason: null
