@@ -1,9 +1,9 @@
 schema_version: 1
 feature: review-dismissal-report-match
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: 849d502ef93087d5be5579dc1f06317cb826283e
+base_revision: b679b88cf85f75afbf85cc298ab2eabd67150609
 last_input_digest: sha256:f83508431f46341238d6d419c41a9858fd6098b8b56e644dc7e5592dfc8add82
 active_request_id: null
 packets: {}
@@ -81,7 +81,7 @@ patches:
   base_input_digest: sha256:0a122bda3ea047d432558486d5bf4f8705287f8070340b8494575df39d43ddcc
   base_workflow_blob: f20b5f7ccc9bdd3f13b58762e8e2811abce4899c
 - patch_id: review-dismissal-report-match-p0002
-  status: validated
+  status: applied
   base_input_digest: sha256:f83508431f46341238d6d419c41a9858fd6098b8b56e644dc7e5592dfc8add82
   base_workflow_blob: f20b5f7ccc9bdd3f13b58762e8e2811abce4899c
 progress_fingerprint: null
