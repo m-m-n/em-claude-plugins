@@ -3,9 +3,9 @@ feature: review-floor-lift-needs-approval
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 6486013c1b29d6c395fde481e55a1fd862a744e0
+base_revision: 0b9f0ddcd9b0ec5451867766e6ce39798ca2bafd
 last_input_digest: sha256:dd273dabbc2771156a54eea917be953f73a4e5e82e23ad4cc4e09c60edacadee
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers:
   create-spec.requirement-clarification.lift-marker:
@@ -82,9 +82,9 @@ answers:
       Phase R4. The match uses the site at the time of the lift, so the range does not grow from loop to loop.'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:dd273dabbc2771156a54eea917be953f73a4e5e82e23ad4cc4e09c60edacadee
-  output_digest: null
+  output_digest: sha256:707f8ae267efaa476120c4ee309676598b2b2bddc18b9d63464df2c5ea1d5522
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -105,9 +105,10 @@ worker_runs:
     tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
     tests/test_tier_record_schema_v2.py: sha256:1f5624be29e737a8b7b39be56ce33891f3fc9f5121b9264c7307f79b049c0c21
     tests/test_vulnerability_composite_file_rules.py: sha256:aad3e832b99e9c276cd21071eaf7841c8a4fa0a03cf3c6d95106bb8c94a4eca3
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:887ebfc50fe2c9c0cb8d7d307b1fc6617353c0f86e3249e16d40f3258002ae48
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
