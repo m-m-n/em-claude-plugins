@@ -101,7 +101,7 @@ workflow:
   base_commit: b733d895bab07e52311b34f861b922ae1ae36c23
   completed_at_commit: fc404a7b88b2a9accf1b52585af89745e2c7a146
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -165,8 +165,17 @@ tasks:
     branch: em-workflow/review-dismissal-report-match/task0002
     notes: null
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: The orchestrator matches `not reproduced` entries against the security reports
