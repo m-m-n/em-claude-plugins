@@ -3,9 +3,9 @@ feature: review-floor-lift-needs-approval
 phase: create-spec
 status: dispatching
 generation: 2
-base_revision: 78f4738f2cd48fe9bfeaf03345099eec0859a322
-last_input_digest: sha256:dbf64be83fc811f3828fa27f5f249a10063b8e6c72977f7a2610b812d0d62602
-active_request_id: create-spec-run-0003
+base_revision: 50b5b98e2d9eb357c826b1bc45fa4e0ba9b4828c
+last_input_digest: sha256:57840d0ad674b074ac4a0547ec6adc63b70871d13ebd681f05c47d73aaace0ae
+active_request_id: create-spec-run-0004
 packets: {}
 answers:
   create-spec.requirement-clarification.lift-marker:
@@ -80,6 +80,54 @@ answers:
       that a re-report with another category and another title escapes (b), so the orchestrator dropped the category condition,
       which also agrees with the cross-category grouping of Phase R4. The match uses the site at the time of the lift, so
       the range does not grow from loop to loop.'
+  create-spec.requirement-clarification.unique-mapping:
+    packet_id: null
+    answered_at: '2026-12-12T02:02:04+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: The mapping of a held site is unique exactly when no diff applied since removes or replaces its line;
+      the mapped line is the held line plus the lines added above it minus the lines removed above it. A file no diff touched
+      and a null line map to themselves. Every other case is not unique.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst re-dispatch of the
+      spec-change re-entry); codex_consulted: true (harness: codex, 1 turn); opus_escalation: false; options: (a) unique only
+      when the line is left unchanged, (b) a replaced line maps to the replacing range and only a deletion is not unique,
+      (c) leave it undefined; choice: a; not chosen: b, c. Key points: (a) can be computed from the diffs alone and tested;
+      accepted cost raised by Codex: replacing that one line puts unrelated re-review findings of the file under approval
+      for the rest of the round.'
+  create-spec.requirement-clarification.ground-of-non-unique-mapping:
+    packet_id: null
+    answered_at: '2026-12-12T02:02:04+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: A re-review finding that needs approval because the mapping is not unique inherits the mark, so the
+      approval condition keeps its two halves.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst re-dispatch of the
+      spec-change re-entry); codex_consulted: true (harness: codex, 1 turn); opus_escalation: false; options: (a) inherit
+      the mark, (b) a third half of the approval condition; choice: a; not chosen: b. Key points: the rules for merging, grouping
+      and batch skip apply as they are; counter-argument raised by Codex: a skip then also adds the stable_id of every member
+      to aborted_stable_ids.'
+  create-spec.requirement-clarification.evaluator-only-skip:
+    packet_id: null
+    answered_at: '2026-12-12T02:02:04+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: A result skipped because an unmarked member has only the evaluator as source follows the existing skip
+      handling of Phase R4. No stable_id rule is added for it, no site is held and nothing inherits from it.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst re-dispatch of the
+      spec-change re-entry); codex_consulted: true (harness: codex, 1 turn); opus_escalation: false; options: (a) existing
+      skip handling only, (b) also add the stable_id of every member to aborted_stable_ids, (c) also hold the site and let
+      re-review findings inherit; choice: a; not chosen: b, c. Key points: an in-loop re-review is given stable_id, file and
+      line of earlier findings, not the suggestion text of the evaluator, and reports under its own identity; counter-argument
+      raised by Codex: a re-review that independently proposes the same diff can have it applied without approval.'
 worker_runs:
 - request_id: create-spec-run-0001
   status: completed
@@ -116,7 +164,7 @@ worker_runs:
   self_write_set:
   - feature-docs/review-floor-lift-needs-approval/SPEC.md
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:dbf64be83fc811f3828fa27f5f249a10063b8e6c72977f7a2610b812d0d62602
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -140,12 +188,20 @@ worker_runs:
     tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
     tests/test_tier_record_schema_v2.py: sha256:53faff8acb87d94f6b61f924e97fb18478bd88405efaa6fa295315cc5c80c836
     tests/test_vulnerability_composite_file_rules.py: sha256:7fa38591ee5787ae04f2c59af51ccaf3d5af201e6840ff72688a9ba22f601627
+  output_digest: sha256:994ee45506ddddf7263b8cb76f0b31994ea6007cfda4ad141954bae8d08a9071
+  self_write_set: []
+- request_id: create-spec-run-0004
+  status: dispatched
+  input_digest: sha256:57840d0ad674b074ac4a0547ec6adc63b70871d13ebd681f05c47d73aaace0ae
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts:
 - path: feature-docs/review-floor-lift-needs-approval/SPEC.md
   sha256: sha256:5e964dc069d43c433ee017244802c6010c58ef809bfe14d3ee3260ff7f1cb471
   produced_by: create-spec-run-0002
 patches: []
-progress_fingerprint: sha256:887ebfc50fe2c9c0cb8d7d307b1fc6617353c0f86e3249e16d40f3258002ae48
+progress_fingerprint: sha256:0864ed58f7c4c6ab5a598d29a23c2e5fbfbe237cffb913e015e43467f15bec9e
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:

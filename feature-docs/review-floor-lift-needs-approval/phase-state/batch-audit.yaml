@@ -9,17 +9,17 @@ records:
   selected_option_ids:
   - a
   freeform: null
-  normalized_answer: When the accountability floor of Phase R3b lifts a finding, the orchestrator marks the finding as
-    floor-lifted. The mark is held by the orchestrator for the round; it is never read from evaluator or reviewer output,
-    it is not persisted in the round record and it is not passed to the editor. Phase R4 forces a finding into the needs-judgment
-    path when it carries the mark OR when its sources is exactly ["claude:evaluator"]. The sources of a lifted finding
-    stay the reporting run's identity.
+  normalized_answer: When the accountability floor of Phase R3b lifts a finding, the orchestrator marks the finding as floor-lifted.
+    The mark is held by the orchestrator for the round; it is never read from evaluator or reviewer output, it is not persisted
+    in the round record and it is not passed to the editor. Phase R4 forces a finding into the needs-judgment path when it
+    carries the mark OR when its sources is exactly ["claude:evaluator"]. The sources of a lifted finding stay the reporting
+    run's identity.
   resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
-    true (harness: codex); opus_escalation: false; options: (a) orchestrator-held mark, not persisted, (b) attribute
-    the lifted finding to claude:evaluator, (c) the mark plus a new key of the round record; choice: a; not chosen: b,
-    c. Key points: (b) loses which run reported the finding; (c) adds a record key nobody reads, because degraded: true
-    already discloses that a lift happened; Codex asked to state the approval condition separately from the candidate
-    condition, so that it overrides the diff classification and the batch Apply as-is.'
+    true (harness: codex); opus_escalation: false; options: (a) orchestrator-held mark, not persisted, (b) attribute the lifted
+    finding to claude:evaluator, (c) the mark plus a new key of the round record; choice: a; not chosen: b, c. Key points:
+    (b) loses which run reported the finding; (c) adds a record key nobody reads, because degraded: true already discloses
+    that a lift happened; Codex asked to state the approval condition separately from the candidate condition, so that it
+    overrides the diff classification and the batch Apply as-is.'
 - question_id: create-spec.requirement-clarification.merge-with-unmarked
   packet_id: null
   answered_at: '2026-12-12T00:17:27+09:00'
@@ -29,14 +29,13 @@ records:
   - a
   freeform: null
   normalized_answer: A finding or group that results from a dedupe merge (Phase R3b), a collapse of byte-equivalent diffs,
-    a merge of compatible prose or a same_site group (Phase R4) is treated as marked as a whole when at least one member
-    carries the mark.
+    a merge of compatible prose or a same_site group (Phase R4) is treated as marked as a whole when at least one member carries
+    the mark.
   resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
-    true (harness: codex); opus_escalation: false; options: (a) any marked member marks the whole result, (b) only when
-    the dispatched suggestion came from the lifted finding, (c) never merge a lifted finding with another; choice: a;
-    not chosen: b, c. Key points: with (a) the need for approval does not depend on which member becomes the representative;
-    (c) changes the existing grouping. Accepted cost: same_site covers 5 lines, so a nearby unrelated fix can be skipped
-    in batch as well.'
+    true (harness: codex); opus_escalation: false; options: (a) any marked member marks the whole result, (b) only when the
+    dispatched suggestion came from the lifted finding, (c) never merge a lifted finding with another; choice: a; not chosen:
+    b, c. Key points: with (a) the need for approval does not depend on which member becomes the representative; (c) changes
+    the existing grouping. Accepted cost: same_site covers 5 lines, so a nearby unrelated fix can be skipped in batch as well.'
 - question_id: create-spec.requirement-clarification.documents
   packet_id: null
   answered_at: '2026-12-12T00:17:27+09:00'
@@ -47,13 +46,13 @@ records:
   freeform: null
   normalized_answer: Besides tests, the change covers review-phase.md (Phase R3b and Phase R4), the Untrusted-Input Handling
     section of review-evaluation-contract.md (which says a lifted site is attributed to claude:evaluator), and the review.auto-fix-judgment
-    row of batch-mode.md, which names the skip exception and points to Phase R4 for the condition without copying it.
-    em-review has no evaluator and no accountability floor, so it does not change.
+    row of batch-mode.md, which names the skip exception and points to Phase R4 for the condition without copying it. em-review
+    has no evaluator and no accountability floor, so it does not change.
   resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
-    true (harness: codex); opus_escalation: false; options: (a) review-phase.md only, (b) plus the evaluation contract,
-    (c) plus the batch-mode.md row; choice: c; not chosen: a, b. Key points: the contract sentence contradicts Phase
-    R3b today; the table row states Apply as-is without an exception; the condition itself is not copied into the table,
-    so the two cannot drift apart.'
+    true (harness: codex); opus_escalation: false; options: (a) review-phase.md only, (b) plus the evaluation contract, (c)
+    plus the batch-mode.md row; choice: c; not chosen: a, b. Key points: the contract sentence contradicts Phase R3b today;
+    the table row states Apply as-is without an exception; the condition itself is not copied into the table, so the two cannot
+    drift apart.'
 - question_id: create-spec.requirement-clarification.later-loops
   packet_id: null
   answered_at: '2026-12-12T00:17:27+09:00'
@@ -62,17 +61,17 @@ records:
   selected_option_ids:
   - b
   freeform: null
-  normalized_answer: Skipping a marked finding adds the stable_id of every member to aborted_stable_ids. In the same
-    round, a finding of an in-loop re-review (Phase R4) that is same_site with the site of a marked finding, as the site
-    was when it was lifted, inherits the mark. The category is not part of this condition.
+  normalized_answer: Skipping a marked finding adds the stable_id of every member to aborted_stable_ids. In the same round,
+    a finding of an in-loop re-review (Phase R4) that is same_site with the site of a marked finding, as the site was when
+    it was lifted, inherits the mark. The category is not part of this condition.
   resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
-    true (harness: codex); opus_escalation: false; options: (a) only abort the stable_id, (b) also inherit the mark by
-    same_site and same category, (c) say nothing; choice: b, without the same-category condition; not chosen: a, c. Key
-    points: an in-loop re-review bypasses the evaluator and the floor and carries its own run identity, so the skipped
-    suggestion would come back as auto-applicable in the next loop; the title, and with it the stable_id, changes between
-    runs; Codex noted that a re-report with another category and another title escapes (b), so the orchestrator dropped
-    the category condition, which also agrees with the cross-category grouping of Phase R4. The match uses the site at
-    the time of the lift, so the range does not grow from loop to loop.'
+    true (harness: codex); opus_escalation: false; options: (a) only abort the stable_id, (b) also inherit the mark by same_site
+    and same category, (c) say nothing; choice: b, without the same-category condition; not chosen: a, c. Key points: an in-loop
+    re-review bypasses the evaluator and the floor and carries its own run identity, so the skipped suggestion would come
+    back as auto-applicable in the next loop; the title, and with it the stable_id, changes between runs; Codex noted that
+    a re-report with another category and another title escapes (b), so the orchestrator dropped the category condition, which
+    also agrees with the cross-category grouping of Phase R4. The match uses the site at the time of the lift, so the range
+    does not grow from loop to loop.'
 - question_id: review.auto-fix-judgment
   packet_id: null
   answered_at: '2026-12-12T01:46:54+09:00'
@@ -121,11 +120,64 @@ records:
   selected_option_ids:
   - change-spec
   freeform: null
-  normalized_answer: 'Change SPEC.md: (1) FR5: keep the site at the time of the lift as the origin, map it to the current lines through the diffs applied since in the same round, then match with same_site,
-    on each finding before the dedupe merge. (2) FR5 and NFR2: when the mapping is not unique, the in-loop re-review findings of that file in the same round need approval; state it as an exception to NFR2.
-    (3) FR2, FR3 and NFR2: judge an evaluator-only source on each finding before merging or grouping and carry the need for approval to the whole result; a conflict group stays on the conflict path. Align
-    AC-2, AC-3, AC-4, AC-5 and AC-8 and add the three test scenarios; TS-8 stays.'
-  resolution_note: 'gate: rework.spec-change; chosen: change-spec; not chosen: keep-spec (it leaves the shifted-line route that BO1 forbids); origin verification passed (a6e895997f1d844e and dc2a46bef86fe640
-    are in reviews/round1.yaml); direction 2 tripped (the bound set holds security findings), so the question took the batch relaxed route; codex_consulted: true (harness: codex, 1 turn); opus_escalation:
-    false; Codex chose change-spec and labelled the current implementation goal_not_met: the reproduction steps of the goal no longer reproduce (TS-1, TS-2), but with the in-loop re-report included BO1
-    is not met when the site moves from line 40 to 46; Codex stated that this follows from tracing the rule text, not from an observed run'
+  normalized_answer: 'Change SPEC.md: (1) FR5: keep the site at the time of the lift as the origin, map it to the current
+    lines through the diffs applied since in the same round, then match with same_site, on each finding before the dedupe
+    merge. (2) FR5 and NFR2: when the mapping is not unique, the in-loop re-review findings of that file in the same round
+    need approval; state it as an exception to NFR2. (3) FR2, FR3 and NFR2: judge an evaluator-only source on each finding
+    before merging or grouping and carry the need for approval to the whole result; a conflict group stays on the conflict
+    path. Align AC-2, AC-3, AC-4, AC-5 and AC-8 and add the three test scenarios; TS-8 stays.'
+  resolution_note: 'gate: rework.spec-change; chosen: change-spec; not chosen: keep-spec (it leaves the shifted-line route
+    that BO1 forbids); origin verification passed (a6e895997f1d844e and dc2a46bef86fe640 are in reviews/round1.yaml); direction
+    2 tripped (the bound set holds security findings), so the question took the batch relaxed route; codex_consulted: true
+    (harness: codex, 1 turn); opus_escalation: false; Codex chose change-spec and labelled the current implementation goal_not_met:
+    the reproduction steps of the goal no longer reproduce (TS-1, TS-2), but with the in-loop re-report included BO1 is not
+    met when the site moves from line 40 to 46; Codex stated that this follows from tracing the rule text, not from an observed
+    run'
+- question_id: create-spec.requirement-clarification.unique-mapping
+  packet_id: null
+  answered_at: '2026-12-12T02:02:04+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: The mapping of a held site is unique exactly when no diff applied since removes or replaces its line;
+    the mapped line is the held line plus the lines added above it minus the lines removed above it. A file no diff touched
+    and a null line map to themselves. Every other case is not unique.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst re-dispatch of the
+    spec-change re-entry); codex_consulted: true (harness: codex, 1 turn); opus_escalation: false; options: (a) unique only
+    when the line is left unchanged, (b) a replaced line maps to the replacing range and only a deletion is not unique, (c)
+    leave it undefined; choice: a; not chosen: b, c. Key points: (a) can be computed from the diffs alone and tested; accepted
+    cost raised by Codex: replacing that one line puts unrelated re-review findings of the file under approval for the rest
+    of the round.'
+- question_id: create-spec.requirement-clarification.ground-of-non-unique-mapping
+  packet_id: null
+  answered_at: '2026-12-12T02:02:04+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: A re-review finding that needs approval because the mapping is not unique inherits the mark, so the approval
+    condition keeps its two halves.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst re-dispatch of the
+    spec-change re-entry); codex_consulted: true (harness: codex, 1 turn); opus_escalation: false; options: (a) inherit the
+    mark, (b) a third half of the approval condition; choice: a; not chosen: b. Key points: the rules for merging, grouping
+    and batch skip apply as they are; counter-argument raised by Codex: a skip then also adds the stable_id of every member
+    to aborted_stable_ids.'
+- question_id: create-spec.requirement-clarification.evaluator-only-skip
+  packet_id: null
+  answered_at: '2026-12-12T02:02:04+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: A result skipped because an unmarked member has only the evaluator as source follows the existing skip
+    handling of Phase R4. No stable_id rule is added for it, no site is held and nothing inherits from it.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst re-dispatch of the
+    spec-change re-entry); codex_consulted: true (harness: codex, 1 turn); opus_escalation: false; options: (a) existing skip
+    handling only, (b) also add the stable_id of every member to aborted_stable_ids, (c) also hold the site and let re-review
+    findings inherit; choice: a; not chosen: b, c. Key points: an in-loop re-review is given stable_id, file and line of earlier
+    findings, not the suggestion text of the evaluator, and reports under its own identity; counter-argument raised by Codex:
+    a re-review that independently proposes the same diff can have it applied without approval.'
