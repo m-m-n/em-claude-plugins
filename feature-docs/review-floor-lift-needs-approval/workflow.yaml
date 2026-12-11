@@ -1,0 +1,199 @@
+schema_version: 1
+feature: review-floor-lift-needs-approval
+created: '2026-12-12'
+base_branch: main
+goal: |
+  # em-workflow review: 説明責任の下限が復元した指摘の修正案が、承認なしで自動適用される
+
+  ## 現象
+  説明責任の下限が findings に復元した指摘の修正案が、承認なしで自動適用されうる。
+  Phase R4 の本文は、下限が復元した指摘を「出所を信用できない指摘」の例に挙げ、自動適用の対象から外すと書いている。ところが判定の条件は `sources != ["claude:evaluator"]` だけで、Phase R3b は復元した指摘に報告元の実行の識別子を付ける。条件だけを見ると復元した指摘は除外されない。
+
+  ## 再現手順
+  1. レビューの実行が、変更対象ファイルに high の指摘を単独の差分形式の修正案つきで報告する。
+  2. 評価役がその箇所を findings にも dismissed_sites にも残さない。
+  3. Phase R3b の規則をたどると、指摘は報告元の実行の識別子つきで復元される。
+  4. Phase R4 の候補の条件をたどると、単独の差分は承認なしで編集役に渡る。文章の修正案なら、無人実行では Apply as-is が自動で選ばれる。
+
+  ## 期待する挙動
+  下限が復元した指摘は、sources の値によらず承認の対象になる。無人実行では適用を見送る。
+
+  ## 完了の定義
+  - 再現手順で現象が起きない
+  - 再発を検出するテストがある
+
+  ## 該当箇所
+  - em-workflow/references/review-phase.md の Phase R3b（説明責任の下限の復元手順）と Phase R4（候補の条件）
+  - em-workflow/references/review-evaluation-contract.md の Untrusted-Input Handling
+
+  ## 実害・発生条件
+  評価役の記録漏れが要る。実際に起きた事例は無く、規則文をたどって確認した。レビュー対象のファイルに仕込まれた文がレビュアーの修正案に入った場合、承認なしで適用される経路になる。
+  feature review-accountability-findings-run-match の review round 1 で見つけた（stable_id f087cdc3d3aa91fa）。この食い違いはその feature の前からあるが、復元される箇所が増えるので通る機会は増える。
+parent_branch: em-workflow/review-floor-lift-needs-approval/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.02
+      '1': 0.95
+      '2': 0.03
+      '3': 0.0
+    description_plus_code:
+      '0': 0.01
+      '1': 0.97
+      '2': 0.02
+      '3': 0.0
+  at: '2026-12-12T00:13:32+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 043213bec20ad28f377f58386eefa92d43d84c8d
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'The change edits workflow rule documents and unit tests only; there is no user interface. Design-system candidates: 0. The reduced tier also drops the design step.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Phase R3b marks a lifted finding
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: The mark survives merging and grouping
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Phase R4 approval condition
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Handling of a finding forced into needs-judgment
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Skip and in-loop re-review
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Evaluation contract agrees with Phase R3b
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: batch-mode.md names the skip exception
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Regression test
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No new gate, user question or record key
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Unmarked findings are unaffected
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Existing tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Scope
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: Test dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

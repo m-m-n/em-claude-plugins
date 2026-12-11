@@ -1,7 +1,7 @@
 schema_version: 1
 feature: review-floor-lift-needs-approval
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: dc0791c8712303eaa7137d29ee6f1271c5c327d7
 last_input_digest: sha256:bd4a8f3298ccd8357e4f49833405ffdea351e9b74372fd60b7b91e8587071440
