@@ -30,6 +30,16 @@ and `em-workflow/agents/review-evaluator.md` (Step 2):
 - AC-5: Step 2 of the evaluator agent states the same recording rule.
 - AC-7: this module imports only the standard library.
 
+Also covers vulnerability-composite-site-file task0001 (AC-3, AC-4, AC-5): the
+two findings that the npm normalizer returns for two high advisories of one
+`package.json` are different sites for `same_site` and for `sites_to_lift`
+with the dismissal conditions read from the floor paragraph; the same
+findings with `file` replaced by the plain manifest path are one site; and the
+manifest part of a scanned finding's `file` names the existing manifest while
+the whole composite names no existing file. The findings come from
+`em-workflow/scripts/scan-dependencies.py`, which this module loads by file
+path (`_load_scan_script`, with bytecode writing off during the load).
+
 Every check takes a document text as its input, so the same check runs on the
 shipped document and on a forged copy. A forged copy is made by a replacement
 that fails when it changes nothing. Phrases are compared on
@@ -43,12 +53,17 @@ the matcher returns, not that the list is non-empty.
 """
 
 import ast
+import importlib.util
+import json
+import os
 import re
 import sys
+import tempfile
 import textwrap
 import unittest
 from collections import namedtuple
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REVIEW_PHASE_PATH = REPO_ROOT / "em-workflow" / "references" / "review-phase.md"
@@ -56,7 +71,25 @@ CONTRACT_PATH = (
     REPO_ROOT / "em-workflow" / "references" / "review-evaluation-contract.md"
 )
 AGENT_PATH = REPO_ROOT / "em-workflow" / "agents" / "review-evaluator.md"
+SCAN_SCRIPT_PATH = REPO_ROOT / "em-workflow" / "scripts" / "scan-dependencies.py"
 THIS_FILE = Path(__file__).resolve()
+
+
+def _load_scan_script():
+    """The dependency scan script, loaded by file path (its name has a hyphen).
+    Bytecode writing is off while its body runs and the caller's value is put
+    back on every exit."""
+    spec = importlib.util.spec_from_file_location(
+        "scan_dependencies_accountability_run_id_match", SCAN_SCRIPT_PATH
+    )
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+    return module
 
 
 def _read(path):
@@ -1121,6 +1154,241 @@ class TestForgedCopyKeepsTheLineStructure(unittest.TestCase):
                 "two ends here",
                 "No such sentence.",
             )
+
+
+# ---------------------------------------------------------------------------
+# vulnerability-composite-site-file task0001: findings from the scan script
+#
+# The reported sites below are the findings the npm normalizer returns, not
+# hand-built ones, so the tests fail when the finding builder returns the plain
+# manifest path. Expected `file` values are written out in full.
+# ---------------------------------------------------------------------------
+
+# One package with two advisories, and two packages with one advisory each.
+ONE_PACKAGE_PAYLOAD_IDS = {"left-pad": ["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]}
+TWO_PACKAGES_PAYLOAD_IDS = {
+    "left-pad": ["GHSA-aaaa-aaaa-aaaa"],
+    "right-pad": ["GHSA-bbbb-bbbb-bbbb"],
+}
+
+# (label, payload advisory ids by package, expected `file` of the two findings)
+COMPOSITE_CASES = (
+    (
+        "one package, two advisories",
+        ONE_PACKAGE_PAYLOAD_IDS,
+        [
+            "package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+            "package.json#left-pad@GHSA-bbbb-bbbb-bbbb",
+        ],
+    ),
+    (
+        "two packages, one advisory each",
+        TWO_PACKAGES_PAYLOAD_IDS,
+        [
+            "package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+            "package.json#right-pad@GHSA-bbbb-bbbb-bbbb",
+        ],
+    ),
+)
+
+
+def _npm_payload(advisory_ids_by_package):
+    """An `npm audit --json` payload with one direct, high-severity entry per
+    package; each entry carries one `via` advisory per id."""
+    vulnerabilities = {}
+    for package, advisory_ids in advisory_ids_by_package.items():
+        vulnerabilities[package] = {
+            "name": package,
+            "severity": "high",
+            "isDirect": True,
+            "range": "<2.0.0",
+            "fixAvailable": {"name": package, "version": "2.0.0"},
+            "via": [
+                {
+                    "source": index,
+                    "name": package,
+                    "title": f"Advisory {advisory_id}",
+                    "url": f"https://github.com/advisories/{advisory_id}",
+                    "severity": "high",
+                    "range": "<2.0.0",
+                }
+                for index, advisory_id in enumerate(advisory_ids, start=1)
+            ],
+        }
+    return {"vulnerabilities": vulnerabilities}
+
+
+def _write_npm_stub(bin_dir, payload):
+    """An executable `npm` that prints `payload` whatever its arguments. Its
+    shebang is the absolute interpreter, so it runs under a restricted PATH."""
+    script = Path(bin_dir) / "npm"
+    script.write_text(
+        f"#!{sys.executable}\nimport sys\nsys.stdout.write({json.dumps(payload)!r})\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+
+
+def manifest_part(file_value):
+    """The path inside a composite `file`: everything before the last `#`; a
+    value without `#` is its own manifest part."""
+    head, separator, _ = file_value.rpartition("#")
+    return head if separator else file_value
+
+
+class TestCompositeSitesFromTheScanner(ReviewPhaseCase):
+    """AC-3 and AC-4 (TS-3, TS-4): `same_site` and `sites_to_lift` on the
+    findings of actual normalizer output, and on copies of them whose `file` is
+    the plain manifest path."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.scan = _load_scan_script()
+        registry = cls.scan.load_registry(cls.scan.DEFAULT_REGISTRY_PATH)
+        (cls.npm,) = cls.scan.select_ecosystems(registry, ["package.json"])
+        cls.conditions = dismissal_conditions(cls.floor)
+
+    def scanned(self, advisory_ids_by_package):
+        return self.scan.normalize_npm(
+            self.npm, _npm_payload(advisory_ids_by_package), "package.json"
+        )
+
+    @staticmethod
+    def reported(findings):
+        return [Site("V", f["severity"], f["file"], f["line"]) for f in findings]
+
+    @staticmethod
+    def first_two_are_same_site(findings):
+        first, second = findings
+        return same_site(first["file"], first["line"], second["file"], second["line"])
+
+    def test_the_normalizer_returns_two_composite_findings_with_null_lines(self):
+        for label, ids, expected_files in COMPOSITE_CASES:
+            with self.subTest(case=label):
+                findings = self.scanned(ids)
+                self.assertEqual([f["file"] for f in findings], expected_files)
+                self.assertEqual([f["line"] for f in findings], [None, None])
+                self.assertEqual([f["severity"] for f in findings], ["high", "high"])
+
+    def test_ac3_the_two_findings_are_not_the_same_site(self):
+        for label, ids, _ in COMPOSITE_CASES:
+            with self.subTest(case=label):
+                self.assertFalse(self.first_two_are_same_site(self.scanned(ids)))
+
+    def test_ac3_one_dismissal_for_the_first_lifts_only_the_second(self):
+        for label, ids, _ in COMPOSITE_CASES:
+            with self.subTest(case=label):
+                findings = self.scanned(ids)
+                first, second = findings
+                dismissed = [Dismissal("V", first["file"], first["line"], FP)]
+                self.assertEqual(
+                    sites_to_lift(self.conditions, self.reported(findings), [], dismissed),
+                    [("V", second["file"], second["line"])],
+                )
+
+    def test_ac3_two_findings_of_one_package_and_advisory_in_one_manifest_are_one_site(self):
+        for label, ids, _ in COMPOSITE_CASES:
+            with self.subTest(case=label):
+                first = self.scanned(ids)[0]
+                again = self.scanned(ids)[0]
+                self.assertEqual(first["file"], again["file"])
+                self.assertTrue(
+                    same_site(first["file"], first["line"], again["file"], again["line"])
+                )
+
+    def test_ac4_with_the_plain_manifest_path_the_two_findings_are_one_site(self):
+        for label, ids, _ in COMPOSITE_CASES:
+            with self.subTest(case=label):
+                findings = self.scanned(ids)
+                plain = [dict(f, file="package.json") for f in findings]
+                self.assertNotEqual([f["file"] for f in plain], [f["file"] for f in findings])
+                self.assertTrue(self.first_two_are_same_site(plain))
+
+    def test_ac4_with_the_plain_manifest_path_one_dismissal_lifts_nothing(self):
+        for label, ids, _ in COMPOSITE_CASES:
+            with self.subTest(case=label):
+                plain = [dict(f, file="package.json") for f in self.scanned(ids)]
+                dismissed = [Dismissal("V", plain[0]["file"], plain[0]["line"], FP)]
+                self.assertEqual(
+                    sites_to_lift(self.conditions, self.reported(plain), [], dismissed), []
+                )
+
+
+class TestManifestPartOfAScannedFinding(unittest.TestCase):
+    """AC-5 (TS-5): the manifest part of a scanned finding's `file` is the path
+    of the existing manifest, and the whole composite names no existing file,
+    also for a manifest in a directory whose name contains `#`."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scan = _load_scan_script()
+
+    def scanned_facts(self, directory):
+        """Scan a payload for the manifest in `directory` (the project root
+        when empty) and report, per finding, what its `file` names on disk."""
+        manifest = f"{directory}/package.json" if directory else "package.json"
+        payload = _npm_payload(ONE_PACKAGE_PAYLOAD_IDS)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            project = root / directory if directory else root
+            project.mkdir(parents=True)
+            (project / "package.json").write_text("{}\n", encoding="utf-8")
+            (project / "package-lock.json").write_text("{}\n", encoding="utf-8")
+            bin_dir = Path(tmp) / "bin"
+            bin_dir.mkdir()
+            _write_npm_stub(bin_dir, payload)
+            with mock.patch.dict(os.environ, {"PATH": str(bin_dir)}):
+                result = self.scan.run_scan(root, [manifest], self.scan.DEFAULT_REGISTRY_PATH)
+            return manifest, [
+                {
+                    "file": f["file"],
+                    "manifest_part": manifest_part(f["file"]),
+                    "manifest_part_is_file": (root / manifest_part(f["file"])).is_file(),
+                    "composite_exists": (root / f["file"]).exists(),
+                    "first_hash_cut_is_file": (root / f["file"].split("#", 1)[0]).is_file(),
+                }
+                for f in result["findings"]
+            ]
+
+    def test_the_manifest_part_is_the_existing_manifest_and_the_composite_names_no_file(self):
+        for directory, expected_files in (
+            (
+                "",
+                [
+                    "package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+                    "package.json#left-pad@GHSA-bbbb-bbbb-bbbb",
+                ],
+            ),
+            (
+                "svc",
+                [
+                    "svc/package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+                    "svc/package.json#left-pad@GHSA-bbbb-bbbb-bbbb",
+                ],
+            ),
+            (
+                "build#2",
+                [
+                    "build#2/package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+                    "build#2/package.json#left-pad@GHSA-bbbb-bbbb-bbbb",
+                ],
+            ),
+        ):
+            with self.subTest(directory=directory or "(project root)"):
+                manifest, facts = self.scanned_facts(directory)
+                self.assertEqual([fact["file"] for fact in facts], expected_files)
+                for fact in facts:
+                    self.assertEqual(fact["manifest_part"], manifest)
+                    self.assertTrue(fact["manifest_part_is_file"])
+                    self.assertFalse(fact["composite_exists"])
+
+    def test_a_cut_at_the_first_hash_does_not_name_the_manifest_in_a_hash_directory(self):
+        manifest, facts = self.scanned_facts("build#2")
+        self.assertEqual(manifest, "build#2/package.json")
+        self.assertEqual(len(facts), 2)
+        for fact in facts:
+            self.assertFalse(fact["first_hash_cut_is_file"])
 
 
 class TestAC7StandardLibraryOnly(unittest.TestCase):

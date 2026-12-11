@@ -47,6 +47,11 @@ task0007.md) -- additional acceptance criteria covered on top of the above:
 - AC-6 (task0007): the implementer's own definition-of-done run (see AC-8
   above), not a test here.
 
+Also covers vulnerability-composite-site-file task0001 AC-6:
+TestGroupingAndFiling groups findings by the same package and advisory id
+whether `file` is a composite `{manifest}#{package}@{advisory_id}` or a plain
+manifest path (`file_tasks` reads the pair from `title` only).
+
 Test Notes followed: the external task system is never contacted -- every
 filing test points `--entry-point` at a stand-in executable
 (`_write_standin`) that records the arguments/file contents it received
@@ -171,9 +176,9 @@ def _read_calls(calls_path):
     return json.loads(calls_path.read_text(encoding="utf-8"))
 
 
-def _finding(package, advisory_id, severity="high", advisory_title="advisory"):
+def _finding(package, advisory_id, severity="high", advisory_title="advisory", file="package.json"):
     return {
-        "file": "package.json",
+        "file": file,
         "line": None,
         "line_end": None,
         "severity": severity,
@@ -589,6 +594,53 @@ class TestGroupingAndFiling(unittest.TestCase):
             recorded = _read_calls(calls)
             create_calls = [c for c in recorded if c["noun"] == "task" and c["verb"] == "create"]
             self.assertEqual(len(create_calls), 2)
+
+    # vulnerability-composite-site-file AC-6: `file_tasks` recovers the package
+    # and the advisory id from `title` and never reads `file`, so a composite
+    # `file` and a plain manifest path group the same findings the same way.
+    COMPOSITE_ADVISORIES = [("pkg-a", "CVE-1"), ("pkg-a", "CVE-2"), ("pkg-b", "CVE-3")]
+
+    def composite_and_plain_findings(self):
+        composite = [
+            _finding(package, advisory_id, file=f"package.json#{package}@{advisory_id}")
+            for package, advisory_id in self.COMPOSITE_ADVISORIES
+        ]
+        plain = [_finding(package, advisory_id) for package, advisory_id in self.COMPOSITE_ADVISORIES]
+        self.assertEqual(
+            [f["file"] for f in composite],
+            ["package.json#pkg-a@CVE-1", "package.json#pkg-a@CVE-2", "package.json#pkg-b@CVE-3"],
+        )
+        self.assertEqual([f["file"] for f in plain], ["package.json"] * 3)
+        return composite, plain
+
+    def test_a_composite_file_and_a_plain_path_are_grouped_by_the_same_package_and_advisory_id(self):
+        composite, plain = self.composite_and_plain_findings()
+        composite_groups, composite_malformed = sd.group_findings_by_package(composite)
+        plain_groups, plain_malformed = sd.group_findings_by_package(plain)
+        self.assertEqual(
+            composite_groups,
+            {"pkg-a": [("CVE-1", "high"), ("CVE-2", "high")], "pkg-b": [("CVE-3", "high")]},
+        )
+        self.assertEqual(composite_groups, plain_groups)
+        self.assertEqual((composite_malformed, plain_malformed), ([], []))
+
+    def test_a_composite_file_and_a_plain_path_file_the_same_tasks(self):
+        composite, plain = self.composite_and_plain_findings()
+
+        def filed(findings):
+            with tempfile.TemporaryDirectory() as tmp:
+                standin, control, calls = _write_standin(tmp)
+                _set_control(control, {"task list": {"exit_code": 0, "stdout": "[]"}})
+                result = sd.file_tasks(Path(tmp), "review-sca-axis", findings, str(standin))
+                created = [
+                    c for c in _read_calls(calls) if c["noun"] == "task" and c["verb"] == "create"
+                ]
+                return result["filed_packages"], [c["--references-file-content"] for c in created]
+
+        composite_filed = filed(composite)
+        self.assertEqual(composite_filed[0], ["pkg-a", "pkg-b"])
+        self.assertEqual(len(composite_filed[1]), 2)
+        self.assertEqual(composite_filed, filed(plain))
 
     def test_incomplete_task_present_appends_only_unrecorded_advisories(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -593,7 +593,7 @@ class TestSeverityBands(GoScanCase):
             with self.subTest(order=label):
                 finding = self.single_finding(self.scan_severity(entries))
                 self.assertEqual(finding["severity"], "critical")
-                self.assertEqual(finding["file"], "go.mod")
+                self.assertEqual(finding["file"], "go.mod#golang.org/x/text@GO-2021-0113")
 
     def test_ts3_a_v30_high_vector_gives_a_high_finding(self):
         finding = self.single_finding(self.scan_severity([cvss(V30_HIGH)]))
@@ -823,7 +823,10 @@ class TestDirectness(GoScanCase):
                 self.write(f"{prefix}go.sum", "golang.org/x/text v0.3.6 h1:x\n")
                 self.install_go(self.critical_stream())
                 result = self.scan([f"{prefix}go.sum"])
-                self.assertEqual(self.single_finding(result)["file"], f"{prefix}go.sum")
+                self.assertEqual(
+                    self.single_finding(result)["file"],
+                    f"{prefix}go.sum#golang.org/x/text@GO-2021-0113",
+                )
 
     def test_ts4_a_go_sum_target_beside_a_go_mod_without_the_requirement_finds_nothing(self):
         self.write("go.mod", GO_MOD_INDIRECT)
@@ -948,7 +951,10 @@ class TestCollapsing(GoScanCase):
         self.install_go(severity_stream([cvss(V31_CRITICAL)]))
         result = self.scan(["b/go.mod", "a/go.mod"])
         self.assertFalse(result["skipped"], result)
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/go.mod", "b/go.mod"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["a/go.mod#golang.org/x/text@GO-2021-0113", "b/go.mod#golang.org/x/text@GO-2021-0113"],
+        )
         self.assertEqual(result["summary"], scanned_summary(2))
 
     def test_ts5_the_undetermined_count_is_summed_over_every_unit(self):
@@ -986,7 +992,10 @@ class TestUnreadableGoMod(GoScanCase):
         result = self.scan(["web/package.json", "svc/go.mod"])
         self.assertTrue(result["skipped"], result)
         self.assertEqual(result["skip_reason"], UNREADABLE)
-        self.assertEqual([f["file"] for f in result["findings"]], ["web/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["web/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
         self.assertNotIn("go_severity_undetermined", result["summary"])
         self.assertNotIn(str(self.root), result["summary"] + result["skip_reason"])
         self.assertNotIn(str(self.base), result["summary"] + result["skip_reason"])
@@ -1002,7 +1011,10 @@ class TestUnreadableGoMod(GoScanCase):
         result = self.scan(["web/package.json", "svc/go.mod", "svc2/go.mod", "rust/Cargo.toml"])
         self.assertTrue(result["skipped"])
         self.assertEqual(result["skip_reason"], f"cargo_tool_not_found+{UNREADABLE}")
-        self.assertEqual([f["file"] for f in result["findings"]], ["web/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["web/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_ts7_an_unreadable_go_mod_beside_a_readable_go_unit_keeps_that_units_result(self):
         self.go_project(GO_MOD_INVALID_UTF8, "bad")

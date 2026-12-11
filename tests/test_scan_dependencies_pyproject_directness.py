@@ -359,7 +359,10 @@ class TestPyprojectDirectNames(ProjectCase):
         result = self.scan(["pyproject.toml"])
         self.assertCompletedWithoutSkip(result)
         self.assertEqual(finding_packages(result), ["django", "requests"])
-        self.assertEqual({f["file"] for f in result["findings"]}, {"pyproject.toml"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]},
+            {"pyproject.toml#django@PYSEC-django", "pyproject.toml#requests@PYSEC-requests"},
+        )
         self.assertEqual(len(self.calls()), 1)
 
     def test_a_scan_in_a_subdirectory_resolves_the_manifest_there(self):

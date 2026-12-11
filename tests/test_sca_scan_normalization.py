@@ -32,6 +32,12 @@ Covers task0001 Acceptance Criteria
 - AC-10: scan-dependencies.py registers both `scan` and `file-tasks`;
   `file-tasks` is the marked placeholder.
 
+Also covers vulnerability-composite-site-file task0001 (AC-1, AC-2): the `file`
+of every finding of the four normalizers is the composite
+`{manifest}#{package}@{advisory_id}` with null lines, two advisories of one
+manifest give two different values, and a composite over 4096 bytes is capped
+with the truncation marker.
+
 Also covers task0008 (review-sca-axis rework round 1) Acceptance Criteria
 for the pip normalizer specifically
 (feature-docs/review-sca-axis/tasks/task0008.md):
@@ -558,6 +564,15 @@ GO_MOD_DIRECT = "module example.com/vulnprobe\n\ngo 1.20\n\nrequire golang.org/x
 GO_MOD_INDIRECT = GO_MOD_DIRECT.replace("v0.3.6\n", "v0.3.6 // indirect\n")
 GO_MOD_WITHOUT_REQUIREMENT = "module example.com/vulnprobe\n\ngo 1.20\n"
 GO_MEDIUM_VECTOR = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"  # 5.3, medium
+GO_CRITICAL_VECTOR = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"  # 9.8, critical
+# vulnerability-composite-site-file: the `file` of a finding is
+# `{manifest}#{package}@{advisory_id}`. These are the three advisories the
+# capture holds for the vulnerable module, written out in full.
+GO_CAPTURE_COMPOSITE_FILES = frozenset({
+    "go.mod#golang.org/x/text@GO-2021-0113",
+    "go.mod#golang.org/x/text@GO-2022-1059",
+    "go.mod#golang.org/x/text@GO-2026-5970",
+})
 
 
 def _go_capture_objects(text=GO_CAPTURE_TEXT):
@@ -733,7 +748,7 @@ class TestNormalizationProducesSchemaConformantResult(unittest.TestCase):
         self.assertEqual(finding["category"], "vulnerability")
         self.assertEqual(finding["severity"], "critical")
         self.assertTrue(finding["title"].startswith("lodash: GHSA-p6mc-m468-83gw"))
-        self.assertEqual(finding["file"], "package.json")
+        self.assertEqual(finding["file"], "package.json#lodash@GHSA-p6mc-m468-83gw")
 
     def test_npm_transitive_and_below_threshold_dropped(self):
         result = _run_scan_with_stub("npm", NPM_FIXTURE, ["package.json"])
@@ -748,7 +763,7 @@ class TestNormalizationProducesSchemaConformantResult(unittest.TestCase):
         finding = result["findings"][0]
         self.assertEqual(finding["severity"], "high")
         self.assertTrue(finding["title"].startswith("foo: RUSTSEC-2023-0001"))
-        self.assertEqual(finding["file"], "Cargo.toml")
+        self.assertEqual(finding["file"], "Cargo.toml#foo@RUSTSEC-2023-0001")
 
     def test_cargo_transitive_and_below_threshold_dropped(self):
         result = _run_scan_with_stub("cargo-audit", CARGO_FIXTURE, ["Cargo.toml"])
@@ -774,7 +789,9 @@ class TestNormalizationProducesSchemaConformantResult(unittest.TestCase):
         self.assertEqual(
             [f["title"].split(":")[0] for f in result["findings"]], ["foo"]
         )
-        self.assertEqual([f["file"] for f in result["findings"]], ["Cargo.toml"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["Cargo.toml#foo@RUSTSEC-2023-0001"]
+        )
 
     def test_pip_sample_normalizes_and_conforms(self):
         # django is declared in the reviewed requirements.txt (direct) and
@@ -794,7 +811,7 @@ class TestNormalizationProducesSchemaConformantResult(unittest.TestCase):
         finding = result["findings"][0]
         self.assertEqual(finding["severity"], "critical")
         self.assertTrue(finding["title"].startswith("django: PYSEC-2021-9"))
-        self.assertEqual(finding["file"], "requirements.txt")
+        self.assertEqual(finding["file"], "requirements.txt#django@PYSEC-2021-9")
 
     def test_pip_transitive_and_below_threshold_dropped(self):
         result = _run_scan_with_stub(
@@ -826,7 +843,7 @@ class TestNormalizationProducesSchemaConformantResult(unittest.TestCase):
         for finding in result["findings"]:
             self.assertIn(finding["severity"], ("critical", "high"))
             self.assertTrue(finding["title"].startswith(f"{GO_VULNERABLE_MODULE}: GO-"))
-            self.assertEqual(finding["file"], "go.mod")
+            self.assertIn(finding["file"], GO_CAPTURE_COMPOSITE_FILES)
 
     def test_go_transitive_and_below_threshold_dropped(self):
         # Marked indirect, or absent from require: not direct, so neither a
@@ -851,6 +868,145 @@ class TestNormalizationProducesSchemaConformantResult(unittest.TestCase):
         self.assertEqual(result["findings"], [])
         self.assertEqual(_go_undetermined_count(result["summary"]), 0)
         self.assertFalse(result["skipped"])
+
+
+# ---------------------------------------------------------------------------
+# vulnerability-composite-site-file task0001 AC-1 (TS-1, TS-2) and AC-2
+# (TS-11): the `file` of every `vulnerability` finding is the composite
+# `{manifest}#{package}@{advisory_id}`, capped at 4096 bytes. The expected
+# values are written out in full, never computed from the finding.
+# ---------------------------------------------------------------------------
+
+def _npm_payload(advisory_ids_by_package):
+    """An `npm audit --json` payload with one direct, high-severity entry per
+    package; each entry carries one `via` advisory per id."""
+    vulnerabilities = {}
+    for package, advisory_ids in advisory_ids_by_package.items():
+        vulnerabilities[package] = {
+            "name": package,
+            "severity": "high",
+            "isDirect": True,
+            "range": "<2.0.0",
+            "fixAvailable": {"name": package, "version": "2.0.0"},
+            "via": [
+                {
+                    "source": index,
+                    "name": package,
+                    "title": f"Advisory {advisory_id}",
+                    "url": f"https://github.com/advisories/{advisory_id}",
+                    "severity": "high",
+                    "range": "<2.0.0",
+                }
+                for index, advisory_id in enumerate(advisory_ids, start=1)
+            ],
+        }
+    return {"vulnerabilities": vulnerabilities}
+
+
+class TestVulnerabilityFileIsTheCompositeSiteValue(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema = _load_schema()
+
+    def assertOneCompositeFinding(self, result, composite):
+        assert_conforms_to_schema(self, result, self.schema)
+        self.assertEqual(len(result["findings"]), 1)
+        finding = result["findings"][0]
+        self.assertEqual(finding["file"], composite)
+        self.assertIsNone(finding["line"])
+        self.assertIsNone(finding["line_end"])
+        self.assertEqual(finding["category"], "vulnerability")
+
+    def built_finding(self, package_length):
+        return SCAN._build_finding(
+            manifest_file="package.json",
+            package="p" * package_length,
+            advisory_id="GHSA-x",
+            title="t",
+            affected_range=None,
+            fixed_version=None,
+            summary=None,
+            severity="high",
+        )
+
+    def test_ac1_npm_file_is_manifest_package_and_advisory_id(self):
+        result = _run_scan_with_stub("npm", NPM_FIXTURE, ["package.json"])
+        self.assertOneCompositeFinding(result, "package.json#lodash@GHSA-p6mc-m468-83gw")
+
+    def test_ac1_cargo_file_is_manifest_package_and_advisory_id(self):
+        result = _run_scan_with_stub("cargo-audit", CARGO_FIXTURE, ["Cargo.toml"])
+        self.assertOneCompositeFinding(result, "Cargo.toml#foo@RUSTSEC-2023-0001")
+
+    def test_ac1_pip_file_is_manifest_package_and_advisory_id(self):
+        result = _run_scan_with_stub(
+            "pip-audit",
+            PIP_FIXTURE,
+            ["requirements.txt"],
+            manifest_files={"requirements.txt": "django==3.2.0\nrequests==2.25.0\n"},
+        )
+        self.assertOneCompositeFinding(result, "requirements.txt#django@PYSEC-2021-9")
+
+    def test_ac1_go_file_is_manifest_package_and_advisory_id(self):
+        stream = _go_derived_stream(
+            "GO-2021-0113", [{"type": "CVSS_V3", "score": GO_CRITICAL_VECTOR}]
+        )
+        result = _run_scan_with_stub(
+            "govulncheck", stream, ["go.mod"], manifest_files={"go.mod": GO_MOD_DIRECT}
+        )
+        self.assertOneCompositeFinding(result, "go.mod#golang.org/x/text@GO-2021-0113")
+
+    def test_ac1_two_advisories_of_one_package_give_two_different_files(self):
+        payload = _npm_payload({"left-pad": ["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]})
+        result = _run_scan_with_stub("npm", payload, ["package.json"])
+        assert_conforms_to_schema(self, result, self.schema)
+        files = [f["file"] for f in result["findings"]]
+        self.assertEqual(
+            files,
+            [
+                "package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+                "package.json#left-pad@GHSA-bbbb-bbbb-bbbb",
+            ],
+        )
+        self.assertEqual(len(set(files)), 2)
+        self.assertEqual([(f["line"], f["line_end"]) for f in result["findings"]], [(None, None)] * 2)
+
+    def test_ac1_two_advisories_of_two_packages_give_two_different_files(self):
+        payload = _npm_payload(
+            {"left-pad": ["GHSA-aaaa-aaaa-aaaa"], "right-pad": ["GHSA-bbbb-bbbb-bbbb"]}
+        )
+        result = _run_scan_with_stub("npm", payload, ["package.json"])
+        assert_conforms_to_schema(self, result, self.schema)
+        files = [f["file"] for f in result["findings"]]
+        self.assertEqual(
+            files,
+            [
+                "package.json#left-pad@GHSA-aaaa-aaaa-aaaa",
+                "package.json#right-pad@GHSA-bbbb-bbbb-bbbb",
+            ],
+        )
+        self.assertEqual(len(set(files)), 2)
+        self.assertEqual([(f["line"], f["line_end"]) for f in result["findings"]], [(None, None)] * 2)
+
+    def test_ac2_a_composite_over_4096_bytes_is_capped_and_ends_in_the_marker(self):
+        payload = _npm_payload({"p" * 5000: ["GHSA-zzzz-zzzz-zzzz"]})
+        result = _run_scan_with_stub("npm", payload, ["package.json"])
+        self.assertEqual(len(result["findings"]), 1)
+        file_value = result["findings"][0]["file"]
+        self.assertLessEqual(len(file_value.encode("utf-8")), 4096)
+        self.assertTrue(file_value.endswith(SCAN.TRUNCATION_MARKER))
+        self.assertTrue(file_value.startswith("package.json#ppp"))
+
+    def test_ac2_a_composite_of_exactly_4096_bytes_is_kept_whole(self):
+        length = 4096 - len("package.json#@GHSA-x")
+        file_value = self.built_finding(length)["file"]
+        self.assertEqual(len(file_value.encode("utf-8")), 4096)
+        self.assertEqual(file_value, "package.json#" + "p" * length + "@GHSA-x")
+
+    def test_ac2_a_composite_of_4097_bytes_is_capped_and_ends_in_the_marker(self):
+        length = 4096 - len("package.json#@GHSA-x") + 1
+        file_value = self.built_finding(length)["file"]
+        self.assertLessEqual(len(file_value.encode("utf-8")), 4096)
+        self.assertTrue(file_value.endswith(SCAN.TRUNCATION_MARKER))
 
 
 # ---------------------------------------------------------------------------

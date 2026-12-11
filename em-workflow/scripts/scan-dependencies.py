@@ -1677,12 +1677,20 @@ def _build_finding(*, manifest_file, package, advisory_id, title, affected_range
     `advisory_id` are passed through untouched, as are the description and
     suggestion.
 
+    `file` is the composite site value
+    `{manifest_file}#{package}@{advisory_id}` (IMPLEMENTATION.md C1 of
+    vulnerability-composite-site-file), so two advisories of one manifest are
+    two different sites. `package` and `advisory_id` are not escaped. The
+    whole value passes through `truncate_untrusted()` like the other
+    advisory-sourced text. `line` and `line_end` are None.
+
     `reproduction` is always None: the vulnerability axis is not the
     security perspective, and the reviewer output schema requires the key on
     every finding."""
     title_text = truncate_untrusted(
         f"{package}: {advisory_id} — {_collapse_short_title(title)}"
     )
+    file_text = truncate_untrusted(f"{manifest_file}#{package}@{advisory_id}")
     description_parts = []
     if affected_range:
         description_parts.append(f"affected: {affected_range}")
@@ -1697,7 +1705,7 @@ def _build_finding(*, manifest_file, package, advisory_id, title, affected_range
         f"Update {package} to {fixed_version or 'a patched version'} to resolve {advisory_id}."
     )
     return {
-        "file": manifest_file,
+        "file": file_text,
         "line": None,
         "line_end": None,
         "severity": severity,
@@ -3148,7 +3156,8 @@ def normalize_pip(ecosystem, data, manifest_file, project_root=None):
     only when it is not 0.
 
     For a pip lockfile `manifest_file` (sca-python-lockfile-audit FR10) the
-    findings' `file` is the lockfile's project-relative path, directness is
+    findings' `file` starts with the lockfile's project-relative path (the
+    manifest part of the composite, see `_build_finding`), directness is
     resolved from its sibling declaration file (`_pip_manifest_candidate`),
     and `affected_range` is the pinned version pip-audit reported."""
     findings = []

@@ -88,6 +88,20 @@ PIPFILE_VERSION = "7.8.9"
 PIPFILE_PIN = f"{PIPFILE_PKG}=={PIPFILE_VERSION}"
 PYPROJECT_PKG = "heliotrope-proj"
 
+# A finding's `file` is the composite `{manifest}#{package}@{advisory_id}`
+# (vulnerability-composite-site-file); the stub's advisory id for a pin is
+# "PYSEC-{name}-{version}". The composite of the lockfile's and of the
+# requirements file's advisory, written out in full:
+LOCK_FILE_SITE = "poetry.lock#quillwort-lock@PYSEC-quillwort-lock-1.2.3"
+REQ_FILE_SITE = "requirements.txt#marlinspike-req@PYSEC-marlinspike-req-4.5.6"
+
+
+def manifest_part(file_value):
+    """The path inside a composite `file`: everything before the last `#`; a
+    value without `#` is its own manifest part."""
+    head, separator, _ = file_value.rpartition("#")
+    return head if separator else file_value
+
 
 # ---------------------------------------------------------------------------
 # Stub pip-audit and file builders (local to this module).
@@ -320,14 +334,19 @@ class TestAnUnauditedRequirementsBesideASelectedLockfile(UnselectedTargetsCase):
     def test_ac1_no_finding_is_reported_for_the_unselected_requirements_file(self):
         self.install_pip_audit(vulnerable=[REQ_PIN])
         result = self.scan(self.changed)
-        self.assertNotIn("requirements.txt", [f["file"] for f in result["findings"]])
+        # A composite `file` is never equal to the plain path, so the check
+        # reads the manifest part of every finding.
+        self.assertEqual(
+            [f["file"] for f in result["findings"] if manifest_part(f["file"]) == "requirements.txt"],
+            [],
+        )
         self.assertEqual(result["findings"], [])
 
     def test_ac1_a_vulnerable_selected_lockfile_keeps_its_finding_beside_the_token(self):
         self.install_pip_audit(vulnerable=[LOCK_PIN])
         result = self.scan(self.changed)
         self.assertHasToken(result)
-        self.assertEqual([f["file"] for f in result["findings"]], ["poetry.lock"])
+        self.assertEqual([f["file"] for f in result["findings"]], [LOCK_FILE_SITE])
         self.assertTrue(result["findings"][0]["title"].startswith(f"{LOCK_PKG}:"))
         self.assertEqual(len(self.launches()), 1)
 
@@ -401,7 +420,7 @@ class TestSameDirectoryCombinationsRecordTheToken(UnselectedTargetsCase):
         self.assertFalse((self.root / "requirements.txt").exists())
         result = self.scan(changed)
         self.assertEqual(result["skip_reason"], TOKEN)
-        self.assertEqual([f["file"] for f in result["findings"]], ["poetry.lock"])
+        self.assertEqual([f["file"] for f in result["findings"]], [LOCK_FILE_SITE])
 
     def test_ac2_a_consistent_poetry_update_reads_skipped(self):
         # A2: pyproject.toml beside the selected poetry.lock counts.
@@ -451,7 +470,10 @@ class TestNoTokenWhenNothingIsUnselected(UnselectedTargetsCase):
         self.assertEqual(len(self.launches()), 2)
         self.assertEqual(
             sorted(f["file"] for f in result["findings"]),
-            ["lock/poetry.lock", "req/requirements.txt"],
+            [
+                "lock/poetry.lock#quillwort-lock@PYSEC-quillwort-lock-1.2.3",
+                "req/requirements.txt#marlinspike-req@PYSEC-marlinspike-req-4.5.6",
+            ],
         )
         self.assertFalse(result["skipped"], result)
         self.assertIsNone(result["skip_reason"])
@@ -635,7 +657,7 @@ class TestRunScanNeverReselectsForTheJudgment(UnselectedTargetsCase):
             result = self.scan(["pyproject.toml", "requirements.txt"])
         self.assertHasToken(result)
         self.assertEqual(result["skip_reason"], TOKEN)
-        self.assertEqual([f["file"] for f in result["findings"]], ["requirements.txt"])
+        self.assertEqual([f["file"] for f in result["findings"]], [REQ_FILE_SITE])
         self.assertEqual(len(self.launches()), 1)
 
 
@@ -652,6 +674,21 @@ def _imported_top_level_modules(path):
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             modules.add(node.module.split(".")[0])
     return modules
+
+
+class TestManifestPartOfAFinding(unittest.TestCase):
+    """The reader that the no-finding-for-requirements.txt check uses: the
+    manifest part of a composite `file` is the path before its last `#`."""
+
+    def test_a_composite_and_a_plain_path_have_the_same_manifest_part(self):
+        self.assertEqual(manifest_part(REQ_FILE_SITE), "requirements.txt")
+        self.assertEqual(manifest_part("requirements.txt"), "requirements.txt")
+
+    def test_the_cut_is_at_the_last_hash(self):
+        self.assertEqual(
+            manifest_part("build#2/requirements.txt#marlinspike-req@PYSEC-x"),
+            "build#2/requirements.txt",
+        )
 
 
 class TestThisModuleImportsOnlyTheStandardLibrary(unittest.TestCase):
