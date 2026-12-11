@@ -1,18 +1,18 @@
 schema_version: 1
 feature: review-floor-lift-needs-approval
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: 6d0e0af165d69afc521c7cbf04e85589b0714d36
+base_revision: d8da79259c415a32a59dbf7996b3295d4334d0a6
 last_input_digest: sha256:74fe39839a9135bb1386385c67aaa1b5b08e38d8cd78c4e82ebd25c09f5e8ae7
 active_request_id: create-plan-run-0001
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:74fe39839a9135bb1386385c67aaa1b5b08e38d8cd78c4e82ebd25c09f5e8ae7
-  output_digest: null
+  output_digest: sha256:d43faafa45b1283ffc81715145dec2d9ed9756fef40d8b5b9ca9b72d5dfe1a64
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -24,10 +24,27 @@ worker_runs:
     em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
     feature-docs/review-floor-lift-needs-approval/SPEC.md: sha256:5e964dc069d43c433ee017244802c6010c58ef809bfe14d3ee3260ff7f1cb471
     feature-docs/review-floor-lift-needs-approval/workflow.yaml: sha256:8be38c86b2f30c93a946af7abeeb58841154a5f29b7fff89410fa7afac50eca9
-artifacts: []
+  self_write_set:
+  - feature-docs/review-floor-lift-needs-approval/THREAT-MODEL.md
+  - feature-docs/review-floor-lift-needs-approval/VERIFICATION.md
+  - feature-docs/review-floor-lift-needs-approval/tasks/task0001.md
+artifacts:
+- path: feature-docs/review-floor-lift-needs-approval/VERIFICATION.md
+  sha256: sha256:b3d03d3f4aff83c9bd238029a66efb636639eee1826f65bcf9446d29290ab54e
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-floor-lift-needs-approval/THREAT-MODEL.md
+  sha256: sha256:8268ffbee2cf76fb4682a9cc61263dcec03616cca788ef828f952ad732426e4d
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-floor-lift-needs-approval/tasks/task0001.md
+  sha256: sha256:112138b4d7e1e64fb063a9fd197a30510ea93b53bf01a87eff00ad878e398d39
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: review-floor-lift-needs-approval-p0001
+  status: validated
+  base_input_digest: sha256:74fe39839a9135bb1386385c67aaa1b5b08e38d8cd78c4e82ebd25c09f5e8ae7
+  base_workflow_blob: 2b293a85c75104250de44984cd89a008e559f16e
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
