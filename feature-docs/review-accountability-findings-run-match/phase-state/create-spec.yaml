@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-accountability-findings-run-match
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
-base_revision: 005fa6f7dc3ec3bdb60f39257e4ba7cb72319d5f
-last_input_digest: null
-active_request_id: null
+base_revision: a8c8da5bb3c9ce58db78d9d843116af61debd1fe
+last_input_digest: sha256:2f5a9a1e793adb93a81cf543080cee9090923e57e5d4932ffe5667401466d819
+active_request_id: create-spec-run-0001
 packets: {}
 answers:
   create-spec.requirement-clarification.findings-side-match:
@@ -84,10 +84,80 @@ answers:
       is lifted again as the original high. Codex named three sentences to revise: the dismissed_sites root definition
       and the unverifiable outcome in review-evaluation-contract.md, and the carry-or-dismiss sentence in review-evaluator.md
       Step 2. em-review/ has no evaluator and no accountability floor.'
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:2f5a9a1e793adb93a81cf543080cee9090923e57e5d4932ffe5667401466d819
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/review-evaluator.md: sha256:fa70d1e1e0942daadf5edc8d9ea86e39f63c476ffe8ef33a55bde015e8775cca
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/review-evaluation-contract.md: sha256:8d90cd9ae03cd8dd730849e1bbce63ab57fc337f5976b4504a0d3e08946e38c3
+    em-workflow/references/review-phase.md: sha256:4c62fa7bbabfabc78b454fd08facef008797e8e55901b6cf5e3855e7914f95ee
+    em-workflow/references/review-protocol.md: sha256:9d820e1390de06f68ec059cb80cae317806e72aeb6889a8147e39453c62fce16
+    feature-docs/review-accountability-run-id-match/SPEC.md: sha256:cf6a546eb79b751e29ef189885dfc11449b0f1feae3081c498157e02b6e509d7
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:43ad2bb00aa045fd14acacd39c050f870453817946b10e380ceade77f52d0c24
+    tests/test_occurrence_condition_evaluation.py: sha256:b9a61941b8951732dbf6ee231b34458f653774510c57985c167a9b0738b5a7d7
+    tests/test_occurrence_condition_review_phase.py: sha256:7a878e786be5eb3350209fac25de468fed919c215268ab02b7bdcffb7f06e47a
+    tests/test_reproduction_dedupe_alternates.py: sha256:edb3754010e01a841f816eb6914e4187c0413d5a052c081ebe49823cf3aa7633
+    tests/test_reproduction_evaluation_contract.py: sha256:917647bf8ef9d9a5e05fead05dce3856d92623c6e0fb7d25b33f40135f984bcf
+    tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+    tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+    tests/test_review_accountability_run_id_match.py: sha256:8ff4aea9b8d83a0046b178582d7553753e805335a2f9538af8796150be04a9e2
+    tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+    tests/test_review_gate_abort_review_phase.py: sha256:29b746df74504b4013ac0167b420a7bba973cfee7f721391c1ee011695b3e399
+    tests/test_review_phase_llm_led.py: sha256:b31da89e305e5d4eda2dc2540356de909c70b9b43f9d65954a2619178cffad64
+    tests/test_sca_axis_review_phase_r0_r3.py: sha256:4608e53ffed5c410cb964865982d123aa28d2ecca1131acdbeba2b27efbe3069
+    tests/test_tier_record_schema_v2.py: sha256:dd106e60c1c343f6a7a937cde114480a8ded33f12113aed4fe4e526463a63744
 artifacts: []
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
-resolved_input_cache: {}
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:fa61e2522494366c3254068effa0624878891b19e382514a9863b67e4277b684
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/agents/review-evaluator.md
+    - em-workflow/references/review-protocol.md
+    - tests/test_review_accountability_run_id_match.py
+    - tests/test_review_phase_llm_led.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_occurrence_condition_evaluation.py
+    - tests/test_review_evaluation_contract.py
+    - tests/test_reproduction_evaluation_contract.py
+    - tests/test_reproduction_unverified_not_declined.py
+    - tests/test_reproduction_review_phase_workflow.py
+    - tests/test_reproduction_dedupe_alternates.py
+    - tests/test_review_gate_abort_review_phase.py
+    - tests/test_sca_axis_review_phase_r0_r3.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_tier_record_schema_v2.py
+    - feature-docs/review-accountability-run-id-match/SPEC.md
+    - .claude/rules/core-plugin-version-bump.md
+    digests:
+      em-workflow/references/review-phase.md: sha256:4c62fa7bbabfabc78b454fd08facef008797e8e55901b6cf5e3855e7914f95ee
+      em-workflow/references/review-evaluation-contract.md: sha256:8d90cd9ae03cd8dd730849e1bbce63ab57fc337f5976b4504a0d3e08946e38c3
+      em-workflow/agents/review-evaluator.md: sha256:fa70d1e1e0942daadf5edc8d9ea86e39f63c476ffe8ef33a55bde015e8775cca
+      em-workflow/references/review-protocol.md: sha256:9d820e1390de06f68ec059cb80cae317806e72aeb6889a8147e39453c62fce16
+      tests/test_review_accountability_run_id_match.py: sha256:8ff4aea9b8d83a0046b178582d7553753e805335a2f9538af8796150be04a9e2
+      tests/test_review_phase_llm_led.py: sha256:b31da89e305e5d4eda2dc2540356de909c70b9b43f9d65954a2619178cffad64
+      tests/test_occurrence_condition_review_phase.py: sha256:7a878e786be5eb3350209fac25de468fed919c215268ab02b7bdcffb7f06e47a
+      tests/test_occurrence_condition_evaluation.py: sha256:b9a61941b8951732dbf6ee231b34458f653774510c57985c167a9b0738b5a7d7
+      tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+      tests/test_reproduction_evaluation_contract.py: sha256:917647bf8ef9d9a5e05fead05dce3856d92623c6e0fb7d25b33f40135f984bcf
+      tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+      tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+      tests/test_reproduction_dedupe_alternates.py: sha256:edb3754010e01a841f816eb6914e4187c0413d5a052c081ebe49823cf3aa7633
+      tests/test_review_gate_abort_review_phase.py: sha256:29b746df74504b4013ac0167b420a7bba973cfee7f721391c1ee011695b3e399
+      tests/test_sca_axis_review_phase_r0_r3.py: sha256:4608e53ffed5c410cb964865982d123aa28d2ecca1131acdbeba2b27efbe3069
+      tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:43ad2bb00aa045fd14acacd39c050f870453817946b10e380ceade77f52d0c24
+      tests/test_tier_record_schema_v2.py: sha256:dd106e60c1c343f6a7a937cde114480a8ded33f12113aed4fe4e526463a63744
+      feature-docs/review-accountability-run-id-match/SPEC.md: sha256:cf6a546eb79b751e29ef189885dfc11449b0f1feae3081c498157e02b6e509d7
+      .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    truncated: false
 last_error: null
