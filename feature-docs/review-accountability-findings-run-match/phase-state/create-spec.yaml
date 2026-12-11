@@ -1,9 +1,9 @@
 schema_version: 1
 feature: review-accountability-findings-run-match
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: b0578d75c8b3db30e06de40d3d795f7036f1a288
+base_revision: 7cb79aa12a36b4ee98923d5d4532aa79b3c2a152
 last_input_digest: sha256:f2a394d47ca4d5332a1322d5fa1055bb54cd0578312ce25b5d287b2f61576c5d
 active_request_id: null
 packets: {}
