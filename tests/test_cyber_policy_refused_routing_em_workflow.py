@@ -93,8 +93,9 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # Recomputed at the merge of the two features above: the digest covers both
 # edits.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
+# Refreshed by task0002 of vulnerability-composite-site-file (FR2-FR7, FR10).
 REVIEW_PHASE_BASE_SHA256 = (
-    "4c5d27fbedf39f6e45bf3cfd957a0ba7be0a1ecbda1d700a05c0805138f1b822"
+    "b91f03bae211ca5c494a0638fd2196563b957994d176ad0fc35cbbd878a2e78a"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"

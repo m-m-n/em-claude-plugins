@@ -494,6 +494,35 @@ class TestAC5Axis2RunIdentityAndDownstreamPath(unittest.TestCase):
         self.assertIn("`perspectives_dispatched`", norm)
         self.assertIn("`reviewer_outputs`", norm)
 
+    def test_r3a_statement_is_qualified_by_the_manifest_part_rule(self):
+        # vulnerability-composite-site-file task0002 (FR6, TS-8): the one
+        # difference is the manifest-part rule of Phase R3b.
+        norm = _norm(self.r3a)
+        self.assertIn(
+            "no special case exists for `source: tool`, except the "
+            "manifest-part rule of Phase R3b's "
+            '"`vulnerability` site identity" paragraph.',
+            norm,
+        )
+
+    def test_r3b_axis_2_statements_are_qualified_by_the_manifest_part_rule(self):
+        # vulnerability-composite-site-file task0002 (FR6, TS-8): the lead and
+        # the last sentence of the axis 2 paragraph name the manifest-part rule
+        # as the one difference.
+        norm = _norm(self.r3b)
+        self.assertIn(
+            "exactly as they apply to any Task-dispatched perspective's run, "
+            "except for the manifest-part rule of the "
+            '"`vulnerability` site identity" paragraph below.',
+            norm,
+        )
+        self.assertIn(
+            "differently from `source: codex` / `source: litellm` / "
+            "`source: claude`, except for the manifest-part rule of the "
+            '"`vulnerability` site identity" paragraph below.',
+            norm,
+        )
+
     def test_r3b_states_no_special_case_for_source_tool(self):
         norm = _norm(self.r3b)
         self.assertIn("Axis 2 interoperates unchanged", norm)
