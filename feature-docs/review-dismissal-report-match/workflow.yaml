@@ -104,9 +104,10 @@ workflow:
   status: completed
   completed_at_commit: 2a4923ab019e541dea9b14f7b144ce5705839433
 - id: verify
-  status: in_progress
-  result: fail
-  round: 1
+  status: completed
+  completed_at_commit: c0f47b5c6efab1a738c62e65f23ec0d89fddb404
+  result: pass
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
@@ -114,6 +115,7 @@ workflow:
   - TS-4
   - TS-5
   - TS-6
+  - TS-7
   - TS-8
   - TS-9
   - TS-10
@@ -126,6 +128,7 @@ workflow:
   - AC-3
   - AC-4
   - AC-5
+  - AC-6
   - AC-7
   - AC-8
   - AC-9
@@ -137,22 +140,7 @@ workflow:
   - TM-3
   - TM-4
   - TM-5
-  failed_items:
-  - id: TS-7
-    category: security
-    note: >-
-      A `not reproduced` entry that names the `vulnerability` run and a composite `file`
-      (manifest, `#`, package, `@`, advisory id) fails the existence check of the Phase R5 gate
-      before the match runs. It is dropped with `failed R3b step 1 file check` instead of
-      `no matching security report`, and the lift of the floor fails the same check, so the high
-      does not return to `findings`. The unit test of TS-7 passes because its helper starts after
-      the file check.
-  - id: AC-6
-    category: security
-    note: >-
-      Same cause as TS-7, for the `vulnerability` high the criterion names as an example. The
-      security high without steps is lifted as stated. The change merged to main in 5876d047f
-      makes both checks read the manifest part of a composite `file`; this branch does not have it.
+  failed_items: []
 - id: retrospect
   status: pending
 tasks:
