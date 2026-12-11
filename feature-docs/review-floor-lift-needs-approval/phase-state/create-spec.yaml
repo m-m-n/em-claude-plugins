@@ -191,15 +191,21 @@ worker_runs:
   output_digest: sha256:994ee45506ddddf7263b8cb76f0b31994ea6007cfda4ad141954bae8d08a9071
   self_write_set: []
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: completed
   input_digest: sha256:57840d0ad674b074ac4a0547ec6adc63b70871d13ebd681f05c47d73aaace0ae
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  output_digest: sha256:b44af8792d616973fc8301240dbe7e96cf536f7c5c887c9bebb5e10728329e2e
+  self_write_set:
+  - feature-docs/review-floor-lift-needs-approval/SPEC.md
 artifacts:
 - path: feature-docs/review-floor-lift-needs-approval/SPEC.md
   sha256: sha256:5e964dc069d43c433ee017244802c6010c58ef809bfe14d3ee3260ff7f1cb471
   produced_by: create-spec-run-0002
+- path: feature-docs/review-floor-lift-needs-approval/SPEC.md
+  sha256: sha256:b6fc781bad1df0f83675943d4d7b186ac0c83e24ff26336595bd9630245fa30b
+  produced_by: create-spec-run-0004
 patches: []
 progress_fingerprint: sha256:0864ed58f7c4c6ab5a598d29a23c2e5fbfbe237cffb913e015e43467f15bec9e
 stale_redispatch_count: 0
