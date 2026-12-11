@@ -523,8 +523,12 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # Recomputed at the merge of the two features above: the digest covers both
 # edits.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
+# Refreshed by task0001 of review-dismissal-report-match (FR1-FR7, FR9): Phase
+# R0 step 8 gained the marker condition, Phase R3b the match paragraph and the
+# no-match statement of the evaluator-failure degradation, and Phase R5 the
+# `report_matched` key and the gate sentences on the match.
 REVIEW_PHASE_SHA256 = (
-    "40b0a8851131eeccc5bb88c4089d1000eb95e6a5914aa6e04ffcab92359f704a"
+    "e518a50d6eac1ed76361d37d8561607ee5e2765d31d10f3f4e39d2dd7f393d5e"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

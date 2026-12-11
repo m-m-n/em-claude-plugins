@@ -1,0 +1,115 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19902 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 19982 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_dismissal_report_match.TestSectionCutting.test_each_section_is_cut_out
+      - tests.test_review_dismissal_report_match.TestSectionCutting.test_the_match_paragraph_is_cut_up_to_its_blank_line
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_the_shipped_paragraph_is_in_place_and_states_every_condition
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_the_old_text_has_no_match_paragraph
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_each_statement_is_checked
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_forged_copy_with_same_site_instead_of_the_exact_line_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_forged_copy_that_places_the_paragraph_after_the_floor_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_forged_copy_that_glues_the_paragraph_to_the_floor_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_forged_copy_that_glues_the_paragraph_to_the_suppression_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC1MatchParagraph.test_forged_copy_with_the_paragraph_twice_is_rejected
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md (the new module, no document edit yet), test_the_shipped_paragraph_is_in_place_and_states_every_condition failed with AssertionError: Lists differ (the matcher returned the problem 'the match lead occurs 0 times in Phase R3b' where [] was expected). test_each_statement_is_checked failed in every statement subtest with AssertionError: '<phrase>' not found in '' (the paragraph is empty). test_the_match_paragraph_is_cut_up_to_its_blank_line failed with AssertionError: False is not true. The forged-copy tests for a lost statement, for same_site instead of the exact line, for the move after the floor and for the paragraph twice errored with TypeError because the match paragraph to forge does not exist; test_forged_copy_that_glues_the_paragraph_to_the_suppression_is_rejected failed because the replacement changed nothing, and the glue-to-floor test failed with AssertionError: Lists differ. test_the_old_text_has_no_match_paragraph passed on the base text, as the old-text fixture states none of the rules."
+  AC-2:
+    tests:
+      - tests.test_review_dismissal_report_match.TestOldTextFixture.test_the_fixture_has_no_match_paragraph
+      - tests.test_review_dismissal_report_match.TestOldTextFixture.test_the_fixture_step8_has_no_marker_condition
+      - tests.test_review_dismissal_report_match.TestOldTextFixture.test_the_fixture_degradation_does_not_empty_the_lists
+      - tests.test_review_dismissal_report_match.TestAC2AttackScenario.test_the_round_one_entry_is_dropped_and_disclosed
+      - tests.test_review_dismissal_report_match.TestAC2AttackScenario.test_round_two_has_no_context_entry_for_the_site
+      - tests.test_review_dismissal_report_match.TestAC2AttackScenario.test_the_round_two_security_high_survives
+      - tests.test_review_dismissal_report_match.TestAC2AttackScenario.test_the_old_text_fixture_drops_the_round_two_finding
+      - tests.test_review_dismissal_report_match.TestAC2AttackScenario.test_a_copy_without_the_match_neither_drops_nor_discloses_the_entry
+      - tests.test_review_dismissal_report_match.TestAC2AttackScenario.test_a_copy_that_keeps_the_unmatched_entry_and_reads_no_marker_drops_it
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_the_round_one_entry_is_dropped_and_disclosed failed with AssertionError: Lists differ (the entry was persisted and nothing was disclosed, where [] and the disclosure were expected), test_round_two_has_no_context_entry_for_the_site failed with AssertionError: Lists differ (the round 2 context held the entry for src/x line 40), and test_the_round_two_security_high_survives failed with AssertionError: False is not true. test_a_copy_without_the_match_neither_drops_nor_discloses_the_entry failed because the replacement changed nothing (the lead is not in the base text). The old-text fixture tests passed on the base text, and test_the_old_text_fixture_drops_the_round_two_finding shows the same flow over the fixture drops the round 2 finding (survives is False)."
+  AC-3:
+    tests:
+      - tests.test_review_dismissal_report_match.TestSectionCutting.test_the_reader_returns_every_condition_of_the_shipped_paragraph
+      - tests.test_review_dismissal_report_match.TestSectionCutting.test_the_reader_raises_on_an_empty_paragraph
+      - tests.test_review_dismissal_report_match.TestSectionCutting.test_the_reader_raises_on_a_paragraph_that_states_no_condition
+      - tests.test_review_dismissal_report_match.TestSectionCutting.test_a_document_without_the_paragraph_states_no_condition
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_the_shipped_paragraph_gives_the_expected_result_for_every_row
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_the_table_is_not_vacuous
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_the_old_text_fixture_changes_the_rows_that_need_the_match
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_without_the_perspective_condition
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_without_the_exact_line_condition
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_with_same_site_instead_of_the_exact_line
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_without_the_usable_steps_condition
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_without_the_received_this_round_condition
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_that_applies_the_match_to_every_reason
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_the_shipped_paragraph_gives_the_expected_result_for_every_row failed with AssertionError: Lists differ (the rows that expect a backed entry, a drop or a lift changed, because no match is stated), and test_the_reader_returns_every_condition_of_the_shipped_paragraph failed with AssertionError on the set of conditions (the reader found none in the base text, so every expected condition was missing). The six forged-paragraph tests errored with TypeError because the match paragraph to forge does not exist. The reader-raises tests, the table non-vacuity test and the old-text fixture test passed on the base text, because they do not depend on the shipped paragraph."
+  AC-4:
+    tests:
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_the_paragraph_and_phase_r5_state_the_marker_rules
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_the_old_text_states_none_of_the_marker_rules
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_forged_phase_r5_that_loses_one_statement_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_forged_phase_r5_that_trusts_the_evaluator_value
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_forged_phase_r5_that_matches_again
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_the_unmatched_entry_the_evaluator_marked_is_dropped
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_the_entry_with_another_reason_the_evaluator_marked_has_no_key
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_a_critical_high_site_only_an_unmatched_entry_covered_is_lifted
+      - tests.test_review_dismissal_report_match.TestAC4Marker.test_a_site_covered_by_a_matched_entry_is_not_lifted
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_that_trusts_the_evaluator_value
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_that_keeps_every_unmatched_entry
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_that_loses_the_record_of_the_drop
+      - tests.test_review_dismissal_report_match.TestAC3CaseTable.test_forged_paragraph_that_never_sets_the_marker
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_the_unmatched_entry_the_evaluator_marked_is_dropped failed with AssertionError: Tuples differ (the entry stayed in the persisted list and nothing was disclosed), test_the_entry_with_another_reason_the_evaluator_marked_has_no_key failed with AssertionError: Lists differ (the evaluator's report_matched value was kept), test_a_critical_high_site_only_an_unmatched_entry_covered_is_lifted failed in both rows with AssertionError: Dicts differ (the persisted list was not empty, so the site was not lifted), and test_a_site_covered_by_a_matched_entry_is_not_lifted failed because the entry carried no marker. test_the_paragraph_and_phase_r5_state_the_marker_rules failed with AssertionError: Lists differ (the paragraph is missing), and the three Phase R5 forgery tests failed with AssertionError: cannot forge: '<phrase>' is not in the text. The four forged-paragraph tests of the case table errored with TypeError because the match paragraph to forge does not exist."
+  AC-5:
+    tests:
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_step8_states_the_marker_condition
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_the_old_step8_does_not
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_forged_step8_that_loses_one_statement_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_forged_step8_without_the_marker_condition_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_marked_entry_is_carried_and_drops_a_same_site_finding
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_the_entry_is_marked_at_high_and_at_medium
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_an_unmarked_entry_yields_no_context_entry
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_the_old_step8_carries_the_unmarked_entry
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_marked_entry_whose_file_changed_yields_no_context_entry
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_marked_entry_with_the_file_unchanged_is_carried
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_forged_step8_carries_the_unmarked_entry
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_finding_declined_in_round_one_is_suppressed_without_a_marker
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_declined_finding_whose_file_changed_is_not_suppressed
+      - tests.test_review_dismissal_report_match.TestAC5Step8.test_a_fixed_finding_is_not_suppressed
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_step8_states_the_marker_condition failed with AssertionError: Lists differ (the step 8 problem list held the three statements 'built only from a marked entry', 'an unmarked entry yields none' and 'records saved before the key' as lacking), test_an_unmarked_entry_yields_no_context_entry failed with AssertionError: Lists differ (the unmarked entry produced a round_context entry for src/x line 40), and test_a_marked_entry_is_carried_and_drops_a_same_site_finding failed because the persisted entry carried no marker. The three forged step 8 tests failed with AssertionError: cannot forge: 'A not-reproduced entry is built only from a persisted entry that also carries `report_matched: true`' is not in the text. The tests of the unchanged behavior (a finding declined in round 1 suppressed by its stable_id, with the file changed, and a fixed finding) passed on the base text by design."
+  AC-6:
+    tests:
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_the_degradation_paragraph_states_no_match_and_empty_lists
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_the_old_paragraph_does_not
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_forged_paragraph_that_loses_one_statement_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_forged_paragraph_that_persists_the_entries_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_the_two_triggers_and_the_last_sentence_stay
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_a_missing_root_field_with_a_backed_entry_carries_nothing
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_a_missing_root_field_with_an_unbacked_entry_records_nothing
+      - tests.test_review_dismissal_report_match.TestAC6Degradation.test_a_copy_that_persists_the_entries_carries_the_backed_entry
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_the_degradation_paragraph_states_no_match_and_empty_lists failed with AssertionError: Lists differ (the paragraph lacks 'no match runs', 'no entry persisted or marked' and 'both lists empty'), test_a_missing_root_field_with_a_backed_entry_carries_nothing failed with AssertionError: Lists differ (the entry was persisted, where [] was expected), and test_a_missing_root_field_with_an_unbacked_entry_records_nothing failed the same way. The three forged-paragraph tests failed with AssertionError: cannot forge: 'On either trigger the match above does not run' / 'no `dismissed_sites` entry of the evaluation is persisted or marked `report_matched`' is not in the text. test_the_two_triggers_and_the_last_sentence_stay passed on the base text, because the two triggers and the last sentence are unchanged by design."
+  AC-7:
+    tests:
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_the_example_gains_exactly_the_marker_key_after_reason
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_the_key_occurs_once_and_directly_after_reason
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_forged_example_with_the_key_before_reason_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_forged_example_without_the_key_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_forged_example_with_a_second_key_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_forged_dropped_comment_without_the_fixed_reason_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_the_example_has_no_second_dropped_entry
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_forged_example_with_a_second_dropped_entry_is_rejected
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_this_module_imports_the_standard_library_only
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_the_import_check_finds_a_third_party_import
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_the_pins_are_digests_of_non_trivial_texts
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+    red_confirmed: true
+    red_reason: "With the key list of tests/test_occurrence_condition_review_phase.py updated to hold report_matched after reason (86 keys) and the document still unedited, test_keys_of_the_record_example_are_the_base_keys failed with AssertionError: False is not true. In the new module, test_the_example_gains_exactly_the_marker_key_after_reason failed with AssertionError: Lists differ (the dismissed_sites entry keys had no report_matched) and test_the_key_occurs_once_and_directly_after_reason failed with AssertionError: 0 != 1. After the document edit and before the three digests were refreshed, test_text_before_the_r5_heading_equals_the_base, test_removing_the_l2_line_restores_the_base_commit_content and test_review_phase_md_unchanged each failed with a digest mismatch (AssertionError), together with other forged-document tests of those modules that first assert the real text against its pin. The import checks of the new module passed on the first run, because they do not depend on the document. The full-suite part of the criterion has no failing state to observe; it is recorded in final_failures."

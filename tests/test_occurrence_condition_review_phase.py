@@ -72,8 +72,14 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # `dismissed_sites`, without filtering by severity, so the digest is that of the
 # edited Phase R6. The completion gate digest is still the base-commit digest.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
+# Refreshed by task0001 of review-dismissal-report-match (FR1-FR7, FR9): the
+# prefix digest below is taken after Phase R0 step 8 gained the marker
+# condition, Phase R3b gained the match paragraph, and the evaluator-failure
+# degradation paragraph stated that no match runs and both lists are recorded
+# empty. The construction (the text before the `## Phase R5` heading) is
+# unchanged.
 BASE_PREFIX_SHA256 = (
-    "a4702c22281545ea40666d1215eda577b9643237735dc31b52d1655883ab39f0"
+    "7cef01002b31c65dc597dc47890742ea00c01dc0501349c0cf57e99e6f935eda"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
@@ -90,6 +96,8 @@ BASE_BATCH_ONLY_COUNT = 1
 BASE_BATCH_MODE_COUNT = 3
 
 # The keys of the record example of Phase R5, in order, at the base commit.
+# Refreshed by task0001 of review-dismissal-report-match (FR7): the
+# `dismissed_sites` entry gained the key `report_matched` after `reason`.
 BASE_EXAMPLE_KEYS = (
     "round", "executed_at", "scope", "review_mode", "base_commit",
     "head_commit", "changed_files", "plan", "floor", "discretionary",
@@ -102,7 +110,7 @@ BASE_EXAMPLE_KEYS = (
     "reproduction", "reproduction_alternates", "reproduction_overflow",
     "sources", "confidence", "resolution", "resolution_reason", "evaluation",
     "round_summary", "recommended_action", "action_rationale",
-    "dismissed_sites", "file", "line", "run_id", "reason",
+    "dismissed_sites", "file", "line", "run_id", "reason", "report_matched",
     "dismissed_sites_dropped", "run_id", "reason", "auto_fix", "loops_run",
     "applied_total", "termination", "residual_critical_high",
     "rework_required", "unreviewed_perspectives",
@@ -1038,7 +1046,7 @@ class TestAC5NothingElseChanges(unittest.TestCase):
         self.assertGreater(len(prefix_before_r5(self.text)), 50000)
         self.assertGreater(len(r6_section(self.text)), 1000)
         self.assertGreater(len(completion_gate(self.text)), 400)
-        self.assertEqual(len(BASE_EXAMPLE_KEYS), 85)
+        self.assertEqual(len(BASE_EXAMPLE_KEYS), 86)
 
 
 class TestAC5ForgedDocumentsAreRejected(unittest.TestCase):
