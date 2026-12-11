@@ -77,7 +77,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 0870fa6bd7ae07bf97ab2d8d80505f409c9b76a9
 - id: implement
   status: pending
 - id: review
@@ -90,7 +91,42 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: A floor-lifted finding needs approval in Phase R4
+    plan: tasks/task0001.md
+    files:
+    - tests/test_review_floor_lift_needs_approval.py
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/references/batch-mode.md
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_vulnerability_composite_file_rules.py
+    skills: []
+    domains:
+    - auth
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR8
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -103,92 +139,148 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-12
   FR2:
     title: The mark survives merging and grouping
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-12
   FR3:
     title: Phase R4 approval condition
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-4
+    - TS-6
+    - TS-11
+    - TS-12
   FR4:
     title: Handling of a finding forced into needs-judgment
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-4
+    - TS-5
+    - TS-11
+    - TS-12
   FR5:
     title: Skip and in-loop re-review
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-12
   FR6:
     title: Evaluation contract agrees with Phase R3b
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-12
   FR7:
     title: batch-mode.md names the skip exception
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-12
   FR8:
     title: Regression test
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
   NFR1:
     title: No new gate, user question or record key
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-13
   NFR2:
     title: Unmarked findings are unaffected
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-10
+    - TS-11
   NFR3:
     title: Existing tests
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-13
   NFR4:
     title: Scope
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-13
   NFR5:
     title: Test dependencies
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-13
 batch:
   review_rework_count: 0
   verify_rework:

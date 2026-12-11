@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-floor-lift-needs-approval
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: d8da79259c415a32a59dbf7996b3295d4334d0a6
+base_revision: 0870fa6bd7ae07bf97ab2d8d80505f409c9b76a9
 last_input_digest: sha256:74fe39839a9135bb1386385c67aaa1b5b08e38d8cd78c4e82ebd25c09f5e8ae7
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -42,7 +42,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: review-floor-lift-needs-approval-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:74fe39839a9135bb1386385c67aaa1b5b08e38d8cd78c4e82ebd25c09f5e8ae7
   base_workflow_blob: 2b293a85c75104250de44984cd89a008e559f16e
 progress_fingerprint: null
