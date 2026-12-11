@@ -1,0 +1,259 @@
+round: 1
+executed_at: '2026-12-11T22:13:19+09:00'
+scope:
+  review_mode: diff
+  base_commit: b733d895bab07e52311b34f861b922ae1ae36c23
+  head_commit: 2a4923ab019e541dea9b14f7b144ce5705839433
+  changed_files:
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - test-docs/review-dismissal-report-match/task0001.tests.yaml
+  - test-docs/review-dismissal-report-match/task0002.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_occurrence_condition_evaluation.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_dismissal_report_match.py
+  - tests/test_review_not_reproduced_recording_rule.py
+  - tests/test_tier_record_schema_v2.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 46bba1b5dcfe8bcd
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 672
+  title: 複合ファイル名の項目が照合より前の存在確認で落ち、TS-7 の結果にならない
+  description: '照合は Phase R5 の検査（ファイルの存在確認と長さの上限）を通った項目だけを対象にする。このブランチの文面では、`vulnerability` の複合形式の `file`（`package.json#left-pad@GHSA-...`）もそのまま存在確認にかかる。そのため項目は
+    `no matching security report` ではなく `failed R3b step 1 file check` で除かれる。accountability floor の復元も同じ検査を通すので、high の指摘は `findings`
+    に戻らない。SPEC の AC-6 と TS-7 はこの文面だけでは満たせない。
+
+
+    この不備は変更前からあり、今回の差分が持ち込んだものではない。main には別タスク（コミット 5876d047f、複合形式の `file` はマニフェスト部分で検査する）で修正が入っていて、このブランチにはまだ入っていない。main
+    の修正と今回の差分は、Phase R5 の同じ文（`dismissed_sites_dropped` に記録する、の直後）を書き換えているため、統合時に両方の文を残す必要がある。'
+  suggestion: main を取り込むときに、Phase R5 の段落へ main 側の「複合形式の `file` は step 1 の検査でマニフェスト部分を読む」という文と、今回の照合の文の両方を残す。取り込み後の文面で、文書全体や範囲のダイジェストを固定しているテストの値を計算し直し、全テストを実行する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 95
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    the defect predates this change and main already holds its fix; both sentences of Phase R5 have to stay when main is merged'
+- stable_id: 5ff9b4d32db31258
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 672
+  title: 修正後の再レビューで再現を確認しても、修正前の `not reproduced` の記録が次のラウンドへ引き継がれる
+  description: '照合は Phase R4 より前に1回だけ行われ、Phase R5 はその結果を保存する。Phase R4 の自動修正で呼び出し側が変わり、再レビューが同じ箇所の指摘を `reproduced` と確認しても、印の付いた
+    `dismissed_sites` の項目は残る。指摘先のファイル自体が変わっていなければ、次のラウンドの Phase R0 手順8がその項目を `round_context` に入れ、`same_site` の security の指摘を除外する。文面を読んで、この流れが成り立つことを確認した。
+
+
+    変更前の文面でも同じ流れになるため、今回の差分による後退ではない。SPEC の FR2 と FR9 は Phase R4 で照合をやり直さないと定めている。自動修正が別ファイルを変え、元の指摘が成立するようになり、未解決のまま次のラウンドに進む、という条件が重なる必要があるため
+    medium とした。'
+  suggestion: 別タスクで扱う。同じラウンドの `findings` に、`same_site` で `declined` でない security の指摘が残っているときは、その箇所の `not reproduced` の項目を
+    `round_context` に入れない、という条件を Phase R0 手順8に加える案がある。
+  reproduction: 呼び出し側だけを修正した後の再レビューで、元の指摘先に再現可能な high が残る場合を追う。1070～1087行で新しい報告は検証されるが、1288～1293行では修正前の照合結果が保存される。次回の Phase
+    R0 は指摘先ファイルの変更だけを確認するため、古い棄却が再び `round_context` に入る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    the behaviour predates this change and SPEC FR2 and FR9 keep Phase R4 as it is'
+- stable_id: bcf5fa4164001abf
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 681
+  title: 照合が確かめるのは位置と手順の有無までで、別の指摘の除外と誤った再現判定は防げない
+  description: 'security の実行が出した2件の指摘をまとめた。どちらも文面を読んで事実だと確認した。
+
+
+    1. 指摘の取り違え: 1つの実行が同じ `file` と `line` に2件を報告したとき、どちらか1件に使える手順があれば項目は裏付けありになり、もう1件の箇所も処理済みになる。次のラウンドでは `same_site`（前後5行）で判定するため、近くの別の
+    security の指摘も除外される。
+
+    2. 判定の正否: 照合は手順があることだけを見て、手順が本当に成立しないかは見ない。evaluator が誤って `not reproduced` と返しても、報告が実在すれば印が付き、次のラウンドへ引き継がれる。
+
+
+    1は SPEC の A8（既知の限界）と A6（対象外、別タスク）に明記されている。2は、裏付けのない記録を防ぐという今回の目的の外にあり、却下の内容を再判定しないという accountability floor の既存の設計と同じ扱いである。どちらも変更前からあり、今回の差分で悪化していないため
+    medium とした。'
+  suggestion: 1は A6 の別タスクで、引き継ぎの条件を `same_site` から `file` と `line` の完全一致へ狭めることを検討する。2も扱うなら、critical / high の `not reproduced`
+    を次のラウンドへ引き継ぐ前に、orchestrator が手順を読み取りで確かめる案を同じタスクで検討する。
+  reproduction: '(1) `tests/test_review_dismissal_report_match.py` の830～837行では、同じ行にある二つの high のうち一方にだけ手順がある場合も照合成功を期待している。同ファイルの700～716行では一つの棄却が両方に一致する。さらに1016～1018行と1641～1645行では、40行目の棄却を引き継ぐと、42行目の
+    high が残らないことを明示している。
+
+    (2) 正規のセキュリティ報告について、元の手順が成立する場合と成立しない場合を照合規則に沿って比較する。どちらも実行ID、位置、手順の形式は同じ条件を満たし、評価器が棄却を返すと同じ印が付く。697～735行の処理も棄却内容を再判定しないため、結果の正否で扱いが変わらない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    SPEC A6 places the same_site carry-over out of scope and A8 records the same-line limit'
+- stable_id: 92beb34d322f6453
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 119
+  title: '`report_matched: true` の書き手を確かめずに、過去のラウンド記録を信用する'
+  description: 'Phase R0 手順8は、統合 worktree にコミットされた `reviews/round*.yaml` を読み、`report_matched: true` があれば却下を引き継ぐ。記録を誰が書いたかは確かめない。`feature-docs/{feature}/**`
+    はレビュー対象からも外れる。記録を書き換えられる者は、照合していない却下を次のラウンドに効かせられる。文面を読んで、この流れが成り立つことを確認した。
+
+
+    ただし、変更前は印のない `not reproduced` の項目だけで同じことができたため、今回の変更で条件は厳しくなっている。また、統合ブランチのこの記録を書き換えられる者は、`declined` の指摘を足すことでも同じ結果を得られる。印だけを守っても防げる範囲は広がらないため
+    medium とした。'
+  suggestion: 今回の変更では対応しない。扱う場合は、印だけでなくラウンド記録全体の書き手の確認（orchestrator のコミット以外で記録が変わっていないかの確認など）として別タスクで検討する。
+  reproduction: Phase R5 の1157～1161行で記録の保存先を確認し、Phase R0 の107～122行で読み込み条件を追う。過去の記録だけが変更され、指摘対象のファイルが変わっていない場合、記録の作成元を検査する処理を経ずに棄却が
+    `round_context` に入り、Phase R3b の664～667行で指摘が除外される。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    trust in the committed round record predates this change and covers every finding in it, not only the marker'
+- stable_id: 9ac3ce8edda94d3f
+  severity: medium
+  category: comprehensive
+  file: tests/test_review_dismissal_report_match.py
+  line: 652
+  title: '`run_id` の一致と「実行が報告したままの手順」の条件が、文書から消えても専用テストが通る'
+  description: '`entry_is_backed` は、文書に何が書いてあっても `run_id` の一致を要求する。`CONDITION_STATEMENTS` と `CONDITION_PHRASES` には「its `run_id`
+    is the id of」にあたる語句がない。そのため、照合段落のこの部分を「いずれかの security の実行」に書き換えても、語句の検査と表の結果は変わらない。(c) の「as the run reported it」（evaluator
+    が統合した値ではなく、実行が報告したままの `reproduction` を読む）も、どの語句にも含まれていない。
+
+
+    モジュールの説明には「判定の補助関数は検査対象の規則を固定で書かない」とあり、SPEC の AC-3 も、段落から読み取った条件で判定を組み立てるよう求めている。文面全体のダイジェストを固定した既存テストは書き換えを検出するが、文面を直すたびに値を更新するため、どの条件が消えたかは分からない。spec
+    の実行も244行目で同じ不足を報告しているため、ここにまとめた。'
+  suggestion: '`CONDITION_STATEMENTS` に「its `run_id` is the id of」と「as the run reported it」を加える。`entry_is_backed` の `run_id`
+    の比較は、段落から読み取った条件があるときだけ行う。`run_id` の条件を外した改変版で「an id the orchestrator did not assign」と「a security shard that did not report
+    the site」の行の結果が変わることを確かめるテストを足す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    the document states both conditions, and only the test''s detection of their removal is weak'
+evaluation:
+  round_summary: 'critical / high は残らず、medium が5件残った。security の high 4件と spec の high 1件は、どれも文面を読んで事実だと確認したうえで medium に下げた。理由は、5件とも変更前からある動作で今回の差分による後退ではないこと、SPEC
+    が対象外または既知の限界としている（A6、A8、FR2、FR9）か、main の別タスクで修正済み（5876d047f）であること。
+
+
+    却下したもの: 評価契約の項目7と Output Object の記録条件の食い違い（architecture#0 と comprehensive#0 が報告、310行）は、文面の差としては事実である。ただし、指摘の統合、手順の不成立の確認、手順のない
+    medium の報告、別の理由での却下がすべて重なったときにしか現れず、結果も一覧に medium が1行増えるかどうかだけで、完了判定には影響しない。項目7の文言は SPEC の FR8(c) のとおりである。spec#0 の732行付近の指摘（medium、2ラウンドのテストが
+    R5 を読まない）は誤検出とした。保存の規則（印、除外、記録）は R3b の照合段落から読み取られていて、R5 の文は `R5_STATEMENTS` と改変版の検査が別に固定している。spec#0 の244行の指摘（medium）は
+    comprehensive の652行の指摘にまとめた。
+
+
+    観点ごとの確認状況: comprehensive: corroborated。security: corroborated（事実関係を確認し、重大度だけ下げた）。performance: corroborated（変更は文書と軽い単体テストだけで、指摘なしの結果を支持する）。architecture:
+    corroborated（文面の差は確認し、発生条件を満たさないため却下した）。spec: corroborated（ただし726行の指摘は支持しない）。`tests/test_review_not_reproduced_recording_rule.py`
+    と `test-docs/review-dismissal-report-match/task0001.tests.yaml` は読んでいない。テストは実行していない。reviewer の出力に、指示の差し込みは見つからなかった。'
+  recommended_action: complete
+  action_rationale: critical / high の残件がなく、残る medium 5件は完了を妨げない。main への統合時には、複合形式の `file` の扱いを直した main の変更と Phase R5 の同じ文が衝突するため、両方の文を残し、ダイジェストを固定しているテストの値を更新してから全テストを実行する必要がある。
+dismissed_sites:
+- file: em-workflow/references/review-evaluation-contract.md
+  line: 310
+  run_id: architecture#0
+  reason: no realistic occurrence
+- file: em-workflow/references/review-evaluation-contract.md
+  line: 310
+  run_id: comprehensive#0
+  reason: no realistic occurrence
+- file: em-workflow/references/review-phase.md
+  line: 672
+  run_id: spec#0
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 119
+  run_id: security#0
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 681
+  run_id: security#0
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 683
+  run_id: security#0
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 672
+  run_id: security#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-dismissal-report-match-20261211T131229Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
