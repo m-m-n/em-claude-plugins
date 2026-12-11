@@ -165,7 +165,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/review-accountability-findings-run-match/task0002
     notes: null
 review:
