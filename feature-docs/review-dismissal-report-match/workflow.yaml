@@ -139,8 +139,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-dismissal-report-match/task0001
     notes: null
   task0002:
     title: Recording rule for not reproduced in the evaluation contract
@@ -160,8 +160,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/review-dismissal-report-match/task0002
     notes: null
 review:
   status: pending
