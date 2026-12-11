@@ -83,11 +83,15 @@ BASE_FINDING_FIELDS = [
 ]
 BASE_DISMISSED_ENTRY_FIELDS = ["file", "line", "run_id", "reason"]
 
-# SHA-256 of the `## Reproduction Verification` section of the contract at the
-# base commit, taken from the heading line up to the next level-2 heading with
-# trailing whitespace removed (NFR5).
+# SHA-256 of the `## Reproduction Verification` section of the contract, taken
+# from the heading line up to the next level-2 heading with trailing whitespace
+# removed (NFR5).
+# Refreshed by task0002 of review-accountability-findings-run-match (FR6, FR9):
+# the `unverifiable` outcome states that a finding reported at critical / high
+# and carried at medium is also recorded in `dismissed_sites` with reason
+# demoted.
 REPRODUCTION_VERIFICATION_DIGEST = (
-    "066e037ffb77438da527d3fc850931612a0de7f15f79309d707312e61ea74818"
+    "b95759dafa32428ea5d55a934e07efaad6e17e85215c9c752be65ff6d2502cbe"
 )
 
 # IMPLEMENTATION.md C5: phrases of the criterion that belong to the protocol's

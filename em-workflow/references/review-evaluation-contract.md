@@ -97,11 +97,11 @@ Root fields:
 - `action_rationale` — short prose justification for `recommended_action`.
 - `dismissed_sites` — array of dismissed-site objects (below): the
   accountability record for two sets of reviewer-reported sites. One is every
-  critical/high site the evaluator deliberately did not carry into
-  `findings`. The other is every finding, at every severity (`medium`
-  included), the evaluator dismissed as `not reproduced` or
-  `no realistic occurrence`. The other reasons keep the critical/high duty and
-  add none at `medium`.
+  critical/high site a run reported that no entry of `findings` accounts for
+  under the recording rule of this section. The other is every finding, at
+  every severity (`medium` included), the evaluator dismissed as
+  `not reproduced` or `no realistic occurrence`. The other reasons keep the
+  critical/high duty and add none at `medium`.
 
 Each entry of `findings` carries: `stable_id`, `severity`, `category`,
 `file`, `line`, `title`, `description`, `suggestion`, `sources`,
@@ -130,6 +130,17 @@ A dismissal is recorded per reporting run: the entry carries the `run_id` of
 the run that reported the site, and the `file` and `line` exactly as that run
 reported them; a null `line` stays null. A site that two runs reported and the
 evaluator dismisses gets one entry per run.
+
+A critical/high site a run reported counts as carried into `findings` only
+when a `same_site` entry of `findings` names the reporting run in its
+`sources` and has severity critical or high. When that run reported more than
+one such site, the entry's own `file` and `line` decide which one it accounts
+for. The accountability floor of `references/review-phase.md` owns this
+condition. A site kept at a severity below high is recorded in
+`dismissed_sites` with reason demoted, in addition to its entry in
+`findings`. A site merged into an entry that does not account for it is
+recorded with reason duplicate of another finding. Each such record carries
+the reporting run's `run_id`, `file` and `line`.
 
 ## Ownership Boundary
 
@@ -276,6 +287,9 @@ section by its heading for the orchestrator paths that bypass the evaluator.
      decides, and the finding is carried at critical / high only when the
      evaluator confirms its basis by its own reading — otherwise it is
      carried at medium or dismissed with one of the four existing reasons.
+     A finding reported at critical / high and carried at medium is also
+     recorded in `dismissed_sites` with reason demoted, under the recording
+     rule of the `## Output Object` section.
 6. **Carried decisions.** A `security` finding that is `same_site` (the
    predicate defined in `references/review-phase.md`) with a `round_context`
    entry whose `reason` is `not reproduced` is dismissed as already resolved
