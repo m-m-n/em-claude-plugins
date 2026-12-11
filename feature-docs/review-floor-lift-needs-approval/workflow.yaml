@@ -64,7 +64,7 @@ workflow:
 - id: create-spec
   artifacts:
   - SPEC.md
-  status: completed
+  status: needs_update
   completed_at_commit: 043213bec20ad28f377f58386eefa92d43d84c8d
 - id: design
   artifacts:
@@ -77,14 +77,14 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: completed
+  status: pending
   completed_at_commit: 0870fa6bd7ae07bf97ab2d8d80505f409c9b76a9
 - id: implement
-  status: completed
+  status: pending
   base_commit: 2b2d86799fec13598014e87cc0d2a819d7f49cf9
   completed_at_commit: 97ea7a04cb1674574d66f84363016c4913b8cdb9
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
   result: null

@@ -113,3 +113,19 @@ records:
   resolution_note: 'gate: unlisted non-packet decision (the develop --once boundary table does not list review-sourced rework);
     options: (A) end the turn after the review rework patch commit, (B) continue into implement in the same launch; chosen:
     (B); not chosen: (A) the table has no such boundary; codex_consulted: true (harness: codex); opus_escalation: false'
+- question_id: rework.spec-change.line-shift-and-evaluator-member
+  packet_id: rework-q0001
+  answered_at: '2026-12-12T01:53:08+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - change-spec
+  freeform: null
+  normalized_answer: 'Change SPEC.md: (1) FR5: keep the site at the time of the lift as the origin, map it to the current lines through the diffs applied since in the same round, then match with same_site,
+    on each finding before the dedupe merge. (2) FR5 and NFR2: when the mapping is not unique, the in-loop re-review findings of that file in the same round need approval; state it as an exception to NFR2.
+    (3) FR2, FR3 and NFR2: judge an evaluator-only source on each finding before merging or grouping and carry the need for approval to the whole result; a conflict group stays on the conflict path. Align
+    AC-2, AC-3, AC-4, AC-5 and AC-8 and add the three test scenarios; TS-8 stays.'
+  resolution_note: 'gate: rework.spec-change; chosen: change-spec; not chosen: keep-spec (it leaves the shifted-line route that BO1 forbids); origin verification passed (a6e895997f1d844e and dc2a46bef86fe640
+    are in reviews/round1.yaml); direction 2 tripped (the bound set holds security findings), so the question took the batch relaxed route; codex_consulted: true (harness: codex, 1 turn); opus_escalation:
+    false; Codex chose change-spec and labelled the current implementation goal_not_met: the reproduction steps of the goal no longer reproduce (TS-1, TS-2), but with the in-loop re-report included BO1
+    is not met when the site moves from line 40 to 46; Codex stated that this follows from tracing the rule text, not from an observed run'
