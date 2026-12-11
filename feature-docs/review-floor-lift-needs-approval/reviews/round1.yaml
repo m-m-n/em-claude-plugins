@@ -1,0 +1,284 @@
+round: 1
+executed_at: '2026-12-12T01:46:54+09:00'
+scope:
+  review_mode: diff
+  base_commit: 2b2d86799fec13598014e87cc0d2a819d7f49cf9
+  head_commit: 7e49f888bfe39fd9b818338ec6b35beb4f3e5148
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - test-docs/review-floor-lift-needs-approval/task0001.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_floor_lift_needs_approval.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_vulnerability_composite_file_rules.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: dc2a46bef86fe640
+  severity: high
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 929
+  title: evaluator だけが出した提案が、R4 のグループ化で承認条件から外れる
+  description: 変更前の候補条件は、グループ化の前に指摘ごとに `sources != ["claude:evaluator"]` を判定していた。今回、evaluator だけが出典の指摘は候補に残り (916-919 行)、承認条件は統合後の
+    finding / group の `sources` が `["claude:evaluator"]` と完全一致するときだけ働く (929-931 行)。別 category のレビュー担当者の両立する prose と `same_site`
+    でまとめられると、出典は 2 つになり、floor-lifted の印も無い。937-938 行の規則で形による分類に戻り、バッチでは evaluator 由来の文章を含む統合結果が `Apply as-is` で editor に渡る。NFR2
+    の「`sources` が正確に `["claude:evaluator"]` の指摘は needs-judgment に強制されたまま」に反する、今回の変更で生じた後退。印の側には「1 件でも該当すれば全体に引き継ぐ」規則があるが、evaluator
+    側の条件には無い。
+  suggestion: 承認条件の evaluator 側も、統合・グループ化の前に指摘ごとに判定する。R3b の重複統合、byte-equivalent diff の collapse、prose の merge、`same_site`
+    group のどれでも、`sources` が正確に `["claude:evaluator"]` の member が 1 件でもあれば、全体を needs-judgment に強制すると明記する。判定表に、evaluator だけの
+    prose と通常のレビュー担当者の prose を統合してバッチで skipped になる行を加える。review-phase.md の本文を固定している 4 つのテストの digest も同じ変更で更新する。
+  reproduction: 変更ファイルの同じ箇所について、評価者の独自調査と別の観点のレビュー担当者が、それぞれ両立する文章形式の修正案を返す場合を追う。R4は両者を一件にまとめる。出典が複数あり、評価漏れからの復元を示す印もないため、バッチでは統合した提案が確認なしで編集担当に渡る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 93
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: dc2a46bef86fe640
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 929
+  title: evaluator だけが出した提案が、R4 のグループ化で承認条件から外れる
+  description: security#0 の同じ箇所の指摘と同一の問題。evaluator だけを出典とする指摘が候補に残るようになり、別 category のレビュー担当者の prose と `same_site` でまとめられると、出典が複数になって承認条件のどちらにも該当しない。バッチでは
+    evaluator の提案を含む文章が `Apply as-is` で editor に渡る。
+  suggestion: evaluator だけを出典とするかを統合前の各指摘で判定し、1 件でも該当すればグループ全体に承認要件を引き継ぐ。evaluator と通常のレビュー担当者の prose を統合してもバッチでは skipped
+    になる行を判定表に加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 93
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: a6e895997f1d844e
+  severity: high
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 948
+  title: 同じ loop の別の修正で行番号がずれると、skip 済みの提案が承認なしで適用される
+  description: 再レビューは修正後のファイルの行番号で報告するが、印の継承は lift 時の行番号との `same_site` (前後 5 行) だけで決まる (949-954 行)。印付きの指摘を skip した loop で、同じファイルのより前の位置に
+    6 行以上増減する修正が適用されると、同じ未修正の問題がずれた行で再報告される。このとき `same_site` は偽で、`stable_id` も `line // 5` が変わって `aborted_stable_ids` に一致しない。再報告は再レビュー
+    run の出典を持つので evaluator 側の条件にも該当せず、単独 diff なら自動適用、prose ならバッチで `Apply as-is` になる。BO1 と THREAT-MODEL の TM-4 が防ぐとしている経路が残る。本文は
+    SPEC FR5 (照合は常に lift 時の位置を使う) のとおりなので、SPEC 側の規定の不足でもある。
+  suggestion: lift 時の位置を、そのラウンドでその後に適用した修正の差分で現在の行番号へ対応付けてから照合する。対応を一意に決められない場合は、そのファイルの再レビュー指摘を承認対象のままにする。SPEC FR5 の「常に lift
+    時の位置を使う」と食い違わないよう、SPEC の文言も合わせて決める。判定表に、lift 40 行目、6 行挿入後に 46 行目で再報告される行を加える。
+  reproduction: ある指摘をスキップし、同じループで別の承認済み修正がその箇所より前に6行追加する場合を追う。再レビューが移動後の同じコードに対して同じ修正差分を返しても、元の位置にも中止済みIDにも一致せず、単独の差分として編集担当に渡る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: a6e895997f1d844e
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 949
+  title: 同じ loop の別の修正で行番号がずれると、skip 済みの提案が承認なしで適用される
+  description: security#0 の 948 行目の指摘と同一の問題。40 行目の印付き指摘を skip し、同じ loop の別の修正がその前に 6 行追加すると、同じ指摘が 46 行目で再報告される。`same_site`
+    の許容幅 5 行を外れ、`stable_id` の行区分も変わるので、次の loop で承認なしに適用され得る。
+  suggestion: 再レビューの行番号と lift 時の位置を、そのラウンドで適用した差分に基づいて同じ座標にそろえてから照合する。対応位置を確定できない場合は承認対象のままにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high routed to rework (auto-fix not run; see batch-audit review.auto-fix-judgment)'
+- stable_id: f41350351f00bb35
+  severity: medium
+  category: security
+  file: em-workflow/references/batch-mode.md
+  line: 70
+  title: バッチで skip した印付き指摘の suggestion が、R5 の auto-rework で rework-planner に渡る
+  description: R4 で skip した印付き指摘は未解決の critical/high として残り、`batch.review_rework_count == 0` なら R5 が auto-rework を選ぶ。rework-planner
+    の入力には指摘の `suggestion` が含まれ (`references/rework-task-synthesis.md` Section 3)、承認待ちで skip したことを伝える情報は無い。事実として成り立つが、high
+    から medium に下げた。理由は 3 つ。SPEC の Edge Cases が「skip した印付き指摘は既存の規則のまま residual に数える」と定めている。evaluator だけが出典の指摘では変更前から同じ挙動だった。渡る先は
+    editor への直接適用ではなく、planner によるタスク化、受け入れ条件付きの実装、次のラウンドのレビューを通る経路である。architecture#0 も review-phase.md 948 行目で同じ問題を報告した。
+  suggestion: 承認待ちで skip した指摘を batch の auto-rework の対象に含めるかを SPEC で決めて明記する。含めないなら、既存の `resolution_reason` で skip の理由を引き継ぎ、residual
+    には数えたまま rework-planner の入力から外す。含めるなら、BO1 の「適用」が R4 の editor による適用を指すことを SPEC に書く。
+  reproduction: 自動手戻りをまだ使っていないバッチ実行で、評価漏れから復元した `high` の指摘だけが未解決で残る場合を追う。R4は提案をスキップするが、R5は残件があるため自動手戻りを選ぶ。手戻り計画の入力には、スキップした提案本文が含まれる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); outside the rework input'
+- stable_id: aa20e6b27ff62811
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 1143
+  title: in-loop re-review の印の継承と R3b の dedupe の順序が決まっておらず、dedupe が先だと継承すべき印が消える
+  description: security#0 が 948 行目で報告した指摘。順序が書かれていない箇所である、再レビュー結果の再集約の段落に位置を移した。再レビューの指摘は R3b の dedupe を通ってから R4 に入り、継承の規則は
+    R4 側 (949-954 行) にだけ書かれている。dedupe が先に走ると、lift 時の位置に一致する指摘が範囲外の代表に統合され、代表の行だけが照合されて印が付かない。判定表も同じ順序で、`decide()` は 865 行目で先に
+    `dedupe()` を呼び、代表の行だけを保持位置と照合する (876-889 行)。comprehensive#0 と architecture#0 も、テスト側の 865 行目で同じ問題を報告した。
+  suggestion: 再レビューの各指摘について、R3b の dedupe の前に lift 時の位置との照合と印の継承を行い、その後は既存の「1 件でも印があれば全体に引き継ぐ」規則を適用する、と順序を明記する。判定表の `decide()`
+    も同じ順序に直し、範囲外の指摘が代表になる行を加える。
+  reproduction: 復元時の位置が40行目で、再レビューが同じ修正差分を同一カテゴリの45行目と50行目に報告する場合を追う。45行目は元の位置に一致し、45行目と50行目も重複統合の対象になる。50行目が代表になるとR4では元の位置に一致せず、統合後の差分が承認なしの候補になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); outside the rework input'
+- stable_id: 434bf754b50872eb
+  severity: medium
+  category: spec
+  file: tests/test_review_floor_lift_needs_approval.py
+  line: 666
+  title: '`read_batch_skips` が両方の条件名の有無しか見ず、印だけの指摘を Apply as-is にする改変を通す'
+  description: AC-4 は、印付きの指摘を `Apply as-is` で自動選択する改変をバッチ段落の matcher が拒否することを求めている。`read_batch_skips` は EXCEPT から「always skipped
+    in batch mode」までの間に 2 つの名前があるかだけを見て、`BATCH_STATEMENTS` も例外の対象を述べる部分を固定していない。「両方がそろう場合だけ skip し、印だけなら `Apply as-is`」という改変は
+    `batch_paragraph_problems` と判定表の両方を通る。コードを読んで確認した。
+  suggestion: 例外の対象を述べる文 (「EXCEPT a finding or group that the approval condition above forces into needs-judgment, by the
+    floor-lifted mark or by the `claude:evaluator` source」) を固定の文として検査するか、2 つの名前の間の結合が「or」であることを読み取る。両条件を必須にした改変を拒否するテストを加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); outside the rework input'
+- stable_id: 9106022da92e20c6
+  severity: medium
+  category: spec
+  file: tests/test_review_floor_lift_needs_approval.py
+  line: 612
+  title: '`row_problems` が動作欄だけを見るので、gate 説明欄への承認条件の転載を通す'
+  description: FR7 と AC-7 は、`review.auto-fix-judgment` の行が承認条件を転載しないことと、転載した行を matcher が拒否することを求めている。`row_problems` は最後の欄
+    (`behavior`) にだけ `ROW_FORBIDDEN` を適用するので、同じ行の gate 説明欄に `floor-lifted mark` や `claude:evaluator` を書いた行は空のリストで受け入れられる。コードを読んで確認した。
+  suggestion: '`ROW_FORBIDDEN` の検査対象を行全体にし、gate 説明欄に条件を足した行を拒否するテストを加える。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); outside the rework input'
+- stable_id: 5568dfdd41035650
+  severity: medium
+  category: spec
+  file: tests/test_review_floor_lift_needs_approval.py
+  line: 690
+  title: 承認条件の文の読み取りが `["claude:evaluator"]` の有無しか見ず、`is exactly` の否定を見逃す
+  description: FR8 と AC-8 は、出荷本文から読み取った条件で判定表を動かすことを求めている。`read_conditions` は承認条件の文に `["claude:evaluator"]` の文字列があれば evaluator
+    側の条件があるとみなし、`GATE_STATEMENTS` も承認条件の文そのものを固定していない。`is exactly` を `is not exactly` に変えても `gate_problems` と判定表は通る。コードを読んで確認した。AC-3
+    が列挙する偽造例 (片側だけ、AND 結合) は満たしている。本文全体の digest を固定する既存テストは改変に反応するが、本文の編集のたびに更新されるので、意味の検査の代わりにはならない。
+  suggestion: 承認条件の文で、`sources` の直後が `is exactly` であることまで読み取り、それ以外は evaluator 側の条件として数えない。比較を反転した改変を拒否するテストを加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); outside the rework input'
+evaluation:
+  round_summary: 'floor-lifted の印、承認条件、contract、batch-mode の行は、SPEC FR1-FR7 の文言どおりに入っている。残る問題は、承認なしの適用につながる経路 2 件 (high)。(1)
+    evaluator だけが出典の指摘が別 category の prose とまとめられると承認条件から外れる。NFR2 に反する今回の後退。(2) 同じ loop の修正で行が 6 行以上ずれると印の継承が切れる。SPEC FR5 の文言どおりの挙動で、SPEC
+    側の規定の不足でもある。どちらも comprehensive と security が独立に報告し、本文を読んで成立を確認した。category ごとに entry を分けたので、high の entry 4 件は実質 2 件の問題である。R5
+    の auto-rework に関する high 2 件は、成立するが SPEC の Edge Cases が既存の規則のままと定めているため medium 1 件に下げてまとめた。security#0 の再現手順 4 件は、すべてコードを読んで追い、成立を確認した
+    (reproduced)。comprehensive#0 と architecture#0 のテスト 865 行目の medium は、security の dedupe 順序の指摘と同じ問題なので 1 件にまとめた。観点ごとの確認状況:
+    comprehensive: corroborated / security: corroborated / architecture: corroborated (R5 の指摘は事実として確認し、重大度だけ下げた) / spec: corroborated
+    (matcher の抜け 3 件を確認)。確認の範囲: ファイルとして読んだのは review-phase.md (該当箇所)、tests/test_review_floor_lift_needs_approval.py (全体)、SPEC.md、THREAT-MODEL.md、rework-task-synthesis.md
+    (該当箇所) の 5 つ。残りの変更ファイル 7 つは読み取り専用の git diff の差分だけで確認した。テストは実行していない。reviewer の出力に injection の試みは見当たらなかった。'
+  recommended_action: rework
+  action_rationale: high の 2 件は review-phase.md の規則の追加だけでは閉じない。本文を変えると 4 つのテストモジュールの digest 固定が同時に失敗し、判定表と matcher の追加も要るので、1
+    ファイルだけを直す auto-fix の editor では完結しない。行ずれの件は SPEC FR5 の「常に lift 時の位置を使う」の扱いを決める必要もある。複数ファイルをまとめて直せる rework が合う。
+dismissed_sites:
+- file: em-workflow/references/batch-mode.md
+  line: 70
+  run_id: security#0
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 948
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: tests/test_review_floor_lift_needs_approval.py
+  line: 969
+  run_id: comprehensive#0
+  reason: no realistic occurrence
+- file: tests/test_review_floor_lift_needs_approval.py
+  line: 889
+  run_id: comprehensive#0
+  reason: no realistic occurrence
+- file: tests/test_review_floor_lift_needs_approval.py
+  line: 889
+  run_id: architecture#0
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: not-run
+  note: 'batch: R4 not run; the 4 candidates (2 problems) need edits in several files with the cases added first, and were
+    routed to rework. Resolution recorded in phase-state/batch-audit.yaml'
+residual_critical_high: 4
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-floor-lift-needs-approval-20261211T164621Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

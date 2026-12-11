@@ -73,3 +73,43 @@ records:
     runs; Codex noted that a re-report with another category and another title escapes (b), so the orchestrator dropped
     the category condition, which also agrees with the cross-category grouping of Phase R4. The match uses the site at
     the time of the lift, so the range does not grow from loop to loop.'
+- question_id: review.auto-fix-judgment
+  packet_id: null
+  answered_at: '2026-12-12T01:46:54+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 'Option B: do not run Phase R4 auto-fix in review round 1; route the residual highs to the batch rework.'
+  normalized_answer: skip R4 auto-fix; residual critical/high go to batch rework
+  resolution_note: 'gate: review.auto-fix-judgment (batch default Apply as-is) conflicting with the project rule to write
+    the test first; options: (A) Apply as-is via review-editor, (B) run no auto-fix and hand the residuals to the batch rework
+    of the Completion gate; chosen: (B); not chosen: (A) review-editor edits one file and runs no test, while a change of
+    review-phase.md also needs decision-table cases and digest pins in other test files; key points: review_rework_count is
+    0; the evaluator also recommended rework; codex_consulted: true (harness: codex); opus_escalation: false'
+- question_id: review.line-shift-approach
+  packet_id: null
+  answered_at: '2026-12-12T01:46:54+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 'Option A: keep the site at the time of the lift and map it to the current lines through the diffs of the fixes
+    applied since, before the same_site match. When the mapping is not unique, the re-review findings of that file need approval.'
+  normalized_answer: map the held site through the applied diffs; no unique mapping means approval
+  resolution_note: 'gate: unlisted non-packet decision (how to fix the high finding about shifted lines; SPEC FR5 says the
+    match always uses the site at the time of the lift); options: (A) map the held site through the applied diffs, (B) every
+    re-review finding of a changed file that holds a marked finding inherits the mark, (C) no fix, record it as a residual;
+    chosen: (A); not chosen: (B) stops unrelated findings and needs an exception to FR5 and NFR2, (C) leaves the route that
+    BO1 forbids; key points: the origin of the match stays the site at the time of the lift, so FR5 needs an added rule rather
+    than a reversal; TS-8 stays; codex_consulted: true (harness: codex); opus_escalation: false'
+- question_id: develop.once-boundary-review-rework
+  packet_id: null
+  answered_at: '2026-12-12T01:46:54+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 'Option B: applying the review-sourced rework patch is not a --once phase boundary; continue into implement in
+    the same launch. A specification change is the automatic re-entry boundary.'
+  normalized_answer: review rework patch is not a --once boundary; continue to implement
+  resolution_note: 'gate: unlisted non-packet decision (the develop --once boundary table does not list review-sourced rework);
+    options: (A) end the turn after the review rework patch commit, (B) continue into implement in the same launch; chosen:
+    (B); not chosen: (A) the table has no such boundary; codex_consulted: true (harness: codex); opus_escalation: false'
