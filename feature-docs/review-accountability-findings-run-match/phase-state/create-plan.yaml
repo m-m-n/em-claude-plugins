@@ -1,18 +1,18 @@
 schema_version: 1
 feature: review-accountability-findings-run-match
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: 6ae6e505d5b2ea18e8fc3a3c8bd844018beac6f2
+base_revision: eabc24fc08bdd05a4e5bb188e6e6141219ee8870
 last_input_digest: sha256:e7ad637f6df652bd2e97b13c48efaaa57287d7561eb6610211e5995b58b67963
 active_request_id: create-plan-run-0001
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:e7ad637f6df652bd2e97b13c48efaaa57287d7561eb6610211e5995b58b67963
-  output_digest: null
+  output_digest: sha256:5a2ac7fb809f556388f12ef503d913fe35836d6842e8b22f5563a66479cc9625
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -25,10 +25,35 @@ worker_runs:
     feature-docs/review-accountability-findings-run-match/REQUIREMENTS.md: sha256:11c54ebf206190e4a602c559aa49411b0ba14013a9f4008473a57e97f143647c
     feature-docs/review-accountability-findings-run-match/SPEC.md: sha256:84c5d08fc1e363aad1af82512c94a72329509cc87a0e6ab0ac59d7f7d5c94ac4
     feature-docs/review-accountability-findings-run-match/workflow.yaml: sha256:461503f053f825e9c538bd9be16e59db57c37e23c8f508fa570dd3fdcec382aa
-artifacts: []
+  self_write_set:
+  - feature-docs/review-accountability-findings-run-match/IMPLEMENTATION.md
+  - feature-docs/review-accountability-findings-run-match/THREAT-MODEL.md
+  - feature-docs/review-accountability-findings-run-match/VERIFICATION.md
+  - feature-docs/review-accountability-findings-run-match/tasks/task0001.md
+  - feature-docs/review-accountability-findings-run-match/tasks/task0002.md
+artifacts:
+- path: feature-docs/review-accountability-findings-run-match/IMPLEMENTATION.md
+  sha256: sha256:a32224c8dc3100e4ed8a3d506f54970443f3d5880f618ce5645c533ffe76701d
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-accountability-findings-run-match/VERIFICATION.md
+  sha256: sha256:4ee3122f59c756a061038874245d77f27541b64f9dfa514e351576c0b98820df
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-accountability-findings-run-match/THREAT-MODEL.md
+  sha256: sha256:f1e3c796d250057e093aace4ece0830c77f58ad76bcc5563cb115fda7e7d3972
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-accountability-findings-run-match/tasks/task0001.md
+  sha256: sha256:904d44360b9bf543e0ce260d13fa4127ac21678cca6a341cb0dab14967230eac
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-accountability-findings-run-match/tasks/task0002.md
+  sha256: sha256:a1d5b56109e2b886017275a61e236462eee696bdbaace6adf95cf1d7610e2c67
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: review-accountability-findings-run-match-p0001
+  status: validated
+  base_input_digest: sha256:e7ad637f6df652bd2e97b13c48efaaa57287d7561eb6610211e5995b58b67963
+  base_workflow_blob: 91cdcc2f8317fe036c75c9e0f358df4abc5fcd06
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
