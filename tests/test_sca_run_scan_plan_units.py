@@ -397,7 +397,9 @@ class TestRunScanLaunchesThePlansBuildScanJobsReturns(RunScanCase):
             result = self.scan(["package.json"])
         self.assertEqual(planner.call_count, 1)
         self.assertEqual(len(self.launches("npm")), 1)
-        self.assertEqual([f["file"] for f in result["findings"]], ["package-lock.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["package-lock.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
 
     def test_a_pip_plan_is_launched_for_its_own_target_not_for_a_reselected_one(self):
         self.write("requirements.txt", "django==3.2.0\n")
@@ -419,7 +421,9 @@ class TestRunScanLaunchesThePlansBuildScanJobsReturns(RunScanCase):
         (record,) = self.launches("pip-audit")
         self.assertEqual(record["argv"][:2], [str(self.bin_dir / "pip-audit"), "-r"])
         self.assertEqual(record["argv"][3:], PIP_FORM_ARGS)
-        self.assertEqual([f["file"] for f in result["findings"]], ["requirements.txt"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["requirements.txt#django@PYSEC-2021-9"]
+        )
         # The plan's files hold pyproject.toml besides the requirements.txt
         # target: an unselected target, judged by names without re-selecting.
         self.assertEqual(result["skip_reason"], "pip_unselected_targets")
@@ -684,7 +688,9 @@ class TestWhatRunScanLaunches(RunScanCase):
         result = self.scan(["services/api/package.json"])
         (record,) = self.launches("npm")
         self.assertTrue(inside(self.iso_tmp, record["cwd"]))
-        self.assertEqual([f["file"] for f in result["findings"]], ["services/api/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["services/api/package.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
 
     def test_cargo_runs_with_the_target_flag_and_the_copied_lockfile_from_its_isolation_directory(self):
         self.cargo_project("")
@@ -739,7 +745,9 @@ class TestWhatRunScanLaunches(RunScanCase):
         self.assertNotIn("backend/requirements.txt", record["argv"])
         self.assertTrue(os.path.isabs(record["argv"][0]))
         self.assertEqual(record["cwd"], str(self.root))
-        self.assertEqual([f["file"] for f in result["findings"]], ["backend/requirements.txt"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["backend/requirements.txt#django@PYSEC-2021-9"]
+        )
 
     def test_a_pip_pyproject_target_is_audited_through_a_prepared_file_too(self):
         self.write(
@@ -752,7 +760,9 @@ class TestWhatRunScanLaunches(RunScanCase):
         self.assertPreparedFormArgv(record)
         self.assertNotIn("services/api", record["argv"])
         self.assertEqual(record["cwd"], str(self.root))
-        self.assertEqual([f["file"] for f in result["findings"]], ["services/api/pyproject.toml"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["services/api/pyproject.toml#django@PYSEC-2021-9"]
+        )
 
     def test_a_pip_pyproject_without_a_pin_launches_nothing(self):
         self.write("services/api/pyproject.toml", "[project]\nname = 'api'\n")

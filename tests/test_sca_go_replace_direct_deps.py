@@ -218,7 +218,7 @@ class ReplaceCase(helpers.GoScanCase):
         finding = self.single_finding(result)
         self.assertEqual(finding["severity"], severity)
         self.assertEqual(SCAN.recover_package_advisory(finding)[0], module)
-        self.assertEqual(finding["file"], "go.mod")
+        self.assertEqual(finding["file"], f"go.mod#{module}@GO-2021-0113")
         self.assertConforms(result)
         counted = self.run_module(go_mod, module, False)
         self.assertCompletedClean(counted, undetermined=1)
@@ -278,7 +278,7 @@ class TestSingleLineReplace(ReplaceCase):
         self.write("go.sum", f"{TARGET} v0.3.6 h1:x\n")
         self.install_go(module_stream(TARGET, True))
         finding = self.single_finding(self.scan(["go.sum"]))
-        self.assertEqual(finding["file"], "go.sum")
+        self.assertEqual(finding["file"], "go.sum#golang.org/x/text@GO-2021-0113")
         self.assertEqual(SCAN.recover_package_advisory(finding)[0], TARGET)
 
 

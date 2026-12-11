@@ -953,7 +953,10 @@ class TestPinnedUnitsLaunchOnPreparedFiles(ManifestScanCase):
         self.install_pip_audit(vulnerable=[DJANGO])
         result = self.scan(["svc/pyproject.toml"])
         self.assertEqual(len(self.calls()), 1)
-        self.assertEqual({f["file"] for f in result["findings"]}, {"svc/pyproject.toml"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]},
+            {"svc/pyproject.toml#django@PYSEC-django-3.2.0"},
+        )
 
     def test_findings_carry_the_reviewed_manifest_as_their_file(self):
         self.write("x/requirements.txt", DJANGO + "\n")
@@ -961,7 +964,7 @@ class TestPinnedUnitsLaunchOnPreparedFiles(ManifestScanCase):
         result = self.scan(["x/requirements.txt"])
         self.assertEqual(len(result["findings"]), 1)
         finding = result["findings"][0]
-        self.assertEqual(finding["file"], "x/requirements.txt")
+        self.assertEqual(finding["file"], "x/requirements.txt#django@PYSEC-django-3.2.0")
         self.assertEqual(finding["severity"], "critical")
         self.assertIn("affected: 3.2.0", finding["description"])
 

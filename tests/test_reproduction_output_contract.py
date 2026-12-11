@@ -594,7 +594,7 @@ class TestScannerFindingBuilderEmitsNullReproduction(unittest.TestCase):
     def test_other_finding_fields_are_unchanged(self):
         label, kwargs = BUILD_FINDING_CASES[0]
         finding = SCAN._build_finding(**kwargs)
-        self.assertEqual("package.json", finding["file"])
+        self.assertEqual("package.json#left-pad@GHSA-xxxx-yyyy-zzzz", finding["file"])
         self.assertIsNone(finding["line"])
         self.assertIsNone(finding["line_end"])
         self.assertEqual("high", finding["severity"])

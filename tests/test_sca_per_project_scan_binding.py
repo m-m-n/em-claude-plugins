@@ -518,7 +518,10 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         calls = self.launches()
         self.assertEqual(len(calls), 1)
         self.assertEqual(self.launch_projects(), ["services/api"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["services/api/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["services/api/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
         self.assertFalse(result["skipped"], result)
         self.assertIsNone(result["skip_reason"])
         assert_conforms_to_schema(self, result, self.schema)
@@ -531,7 +534,10 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         self.assertEqual(self.launch_projects(), ["services/api", "services/web"])
         self.assertEqual(
             [f["file"] for f in result["findings"]],
-            ["services/api/package.json", "services/web/package.json"],
+            [
+                "services/api/package.json#lodash@GHSA-p6mc-m468-83gw",
+                "services/web/package.json#lodash@GHSA-p6mc-m468-83gw",
+            ],
         )
         self.assertFalse(result["skipped"], result)
 
@@ -540,7 +546,10 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         self.install_npm()
         result = self.scan(["package.json"])
         self.assertEqual(self.launch_projects(), ["."])
-        self.assertEqual([f["file"] for f in result["findings"]], ["package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_the_root_project_is_processed_before_a_nested_one(self):
         self.npm_project("")
@@ -582,7 +591,10 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         self.install_npm()
         result = self.scan(["a/package.json", "a/./package-lock.json", "a/package.json"])
         self.assertEqual(self.launch_projects(), ["a"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["a/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_dot_dot_that_stays_inside_the_root_is_one_more_spelling_of_the_directory(self):
         self.npm_project("a")
@@ -590,7 +602,10 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         self.install_npm()
         result = self.scan(["a/package.json", "b/../a/package.json", "./a/package.json"])
         self.assertEqual(self.launch_projects(), ["a"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["a/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_a_symlinked_directory_alias_shares_the_group_of_the_real_directory(self):
         self.npm_project("a")
@@ -599,20 +614,26 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         result = self.scan(["alias/package.json", "a/package.json"])
         self.assertEqual(self.launch_projects(), ["a"])
         self.assertEqual(len(result["findings"]), 1)
-        self.assertEqual(result["findings"][0]["file"], "a/package.json")
+        self.assertEqual(result["findings"][0]["file"], "a/package.json#lodash@GHSA-p6mc-m468-83gw")
 
     def test_the_target_follows_manifest_first_input_order_within_a_group(self):
         self.npm_project("a")
         self.install_npm()
         result = self.scan(["a/package-lock.json", "a/package.json"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["a/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_a_lockfile_only_change_is_labelled_with_that_lockfile(self):
         self.npm_project("a")
         self.install_npm()
         result = self.scan(["a/package-lock.json"])
         self.assertEqual(self.launch_projects(), ["a"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/package-lock.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["a/package-lock.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_a_cargo_project_findings_keep_directness_from_its_own_manifest(self):
         self.write("crates/a/Cargo.toml", "[dependencies]\nfoo = \"1\"\n")
@@ -632,7 +653,10 @@ class TestEachProjectIsAuditedInItsOwnDirectory(BindingCase):
         }
         self.install("cargo-audit", payload, exit_code=1)
         result = self.scan(["crates/a/Cargo.lock"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["crates/a/Cargo.lock"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["crates/a/Cargo.lock#foo@RUSTSEC-2023-0001"],
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -673,7 +697,10 @@ class TestAProjectWithoutItsAnchorIsNeverLaunched(BindingCase):
         self.install_npm()
         result = self.scan(["svc/yarn.lock"])
         self.assertEqual(self.launch_projects(), ["svc"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["svc/yarn.lock"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["svc/yarn.lock#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
     def test_npm_lockfile_without_its_manifest_is_unbindable(self):
         self.write("package-lock.json")
@@ -777,7 +804,10 @@ class TestEscapesAreUnbindableAndNeverFallBack(BindingCase):
         result = self.scan(list(bad_changed) + ["ok/package.json"])
         self.assertSkipped(result, NPM_UNBINDABLE)
         self.assertEqual(self.launch_projects(), ["ok"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["ok/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["ok/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
         return result
 
     # anchors and manifests symlinked into another directory
@@ -889,7 +919,10 @@ class TestEscapesAreUnbindableAndNeverFallBack(BindingCase):
         result = self.scan([str(self.root / "ok/package.json"), "ok/package.json"])
         self.assertSkipped(result, NPM_UNBINDABLE)
         self.assertEqual(self.launch_projects(), ["ok"])
-        self.assertEqual([f["file"] for f in result["findings"]], ["ok/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["ok/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -903,7 +936,10 @@ class TestAggregation(BindingCase):
         self.install_npm()
         result = self.scan(["bad/package.json", "good/package.json"])
         self.assertSkipped(result, NPM_UNBINDABLE)
-        self.assertEqual([f["file"] for f in result["findings"]], ["good/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["good/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
         self.assertEqual(self.launch_projects(), ["good"])
         self.assertEqual(
             result["summary"],
@@ -955,7 +991,10 @@ class TestAggregation(BindingCase):
         self.install_go()
         result = self.scan(["a/package.json", "c/Cargo.toml", "g/go.sum"])
         self.assertSkipped(result, "cargo_project_unbindable+go_project_unbindable")
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["a/package.json#lodash@GHSA-p6mc-m468-83gw"],
+        )
         self.assertEqual(self.launch_projects(), ["a"])
 
     def test_every_ecosystem_is_named_once_in_the_scanned_list_across_groups(self):
@@ -1033,7 +1072,11 @@ class TestAggregation(BindingCase):
         result = self.scan(["z/package.json", "a/package.json", "m/package.json"])
         self.assertEqual(
             [f["file"] for f in result["findings"]],
-            ["a/package.json", "m/package.json", "z/package.json"],
+            [
+                "a/package.json#lodash@GHSA-p6mc-m468-83gw",
+                "m/package.json#lodash@GHSA-p6mc-m468-83gw",
+                "z/package.json#lodash@GHSA-p6mc-m468-83gw",
+            ],
         )
         assert_conforms_to_schema(self, result, self.schema)
 
@@ -1086,7 +1129,7 @@ class TestPipGroupsKeepTheirExistingBehavior(BindingCase):
         self.assertEqual(result["skip_reason"], "pip_unselected_targets")
         self.assertEqual(
             sorted(f["file"] for f in result["findings"]),
-            ["lock/poetry.lock", "req/requirements.txt"],
+            ["lock/poetry.lock#django@PYSEC-2021-9", "req/requirements.txt#django@PYSEC-2021-9"],
         )
 
     def test_every_pip_launch_runs_in_the_project_root(self):
@@ -1098,7 +1141,10 @@ class TestPipGroupsKeepTheirExistingBehavior(BindingCase):
         self.two_pip_projects()
         result = self.scan(["req/requirements.txt", "lock/pyproject.toml", "lock/poetry.lock"])
         by_file = {f["file"]: f for f in result["findings"]}
-        self.assertEqual(set(by_file), {"lock/poetry.lock", "req/requirements.txt"})
+        self.assertEqual(
+            set(by_file),
+            {"lock/poetry.lock#django@PYSEC-2021-9", "req/requirements.txt#django@PYSEC-2021-9"},
+        )
         for finding in by_file.values():
             self.assertTrue(finding["title"].startswith("django: PYSEC-2021-9"))
 
@@ -1125,7 +1171,10 @@ class TestPipGroupsKeepTheirExistingBehavior(BindingCase):
         result = self.scan(["lock/poetry.lock", "req/requirements.txt"])
         self.assertSkipped(result, "pip_lockfile_unconvertible")
         self.assertEqual(self.launch_cwds("pip-audit"), [self.real()])  # only req was launched
-        self.assertEqual([f["file"] for f in result["findings"]], ["req/requirements.txt"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]],
+            ["req/requirements.txt#django@PYSEC-2021-9"],
+        )
 
     def test_pip_and_npm_groups_are_both_processed_in_registry_order(self):
         self.two_pip_projects()
