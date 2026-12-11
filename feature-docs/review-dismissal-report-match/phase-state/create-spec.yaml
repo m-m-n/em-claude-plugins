@@ -1,9 +1,9 @@
 schema_version: 1
 feature: review-dismissal-report-match
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 0402f515e7c2e9b48c33b54c9a19b1cd00af5a0b
+base_revision: 985295de79a0468cf8641ec14a0d35b198c9265d
 last_input_digest: sha256:6140e11e47a53dad321f4e2dd8184c31754d334869e5848743d93f2bc458dacf
 active_request_id: null
 packets: {}

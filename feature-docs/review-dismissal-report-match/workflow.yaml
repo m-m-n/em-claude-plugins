@@ -1,0 +1,227 @@
+schema_version: 1
+feature: review-dismissal-report-match
+created: '2026-12-11'
+base_branch: main
+goal: |
+  # em-workflow review: 報告に対応しない not reproduced の却下記録が、次のラウンドのセキュリティ指摘を落とす
+
+  種別: セキュリティ
+
+  ## 脆弱性の概要
+
+  評価役が、どの報告にも対応しない `not reproduced` の却下記録を出すと、次のラウンドで同じ場所に届いた正当なセキュリティ指摘が、確かめられないまま落ちる。
+
+  ## 参照
+
+  - CVE / GHSA ID: 該当なし
+  - アドバイザリ URL: 該当なし
+  - severity: medium
+  - 該当パッケージ: 該当なし（自前コード）
+  - 現在のバージョン: em-workflow 0.5.42
+  - 修正済みバージョン: 無し
+
+  ## 攻撃シナリオ
+
+  1. レビュー対象のコードに仕込まれた文が評価役の出力を誘導し、報告の無い場所に `not reproduced` の却下記録を出させる。
+  2. Phase R5 は、記録の `file` の検査と長さの上限だけを確かめて、そのまま保存する。`run_id`・`file`・`line` が実際の報告と一致するかは見ない。
+  3. 対象ファイルが変わらない次のラウンドで、Phase R0 手順 8 がその記録を `round_context` に入れる。
+  4. 同じ場所に届いたセキュリティ指摘は、R3b の抑止と評価契約の再現確認の手順 6 によって、再検証されずに落ちる。
+
+  実際に起きた事例は無く、規則文を読んで確認した。
+
+  ## 影響範囲
+
+  複数ラウンドのレビューで、critical / high のセキュリティ指摘が `findings` にも未解決件数にも入らず、レビューが完了しうる。
+
+  ## 完了の定義
+
+  - [ ] 攻撃シナリオが成立しない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所
+
+  - `em-workflow/references/review-phase.md` の Phase R0 手順 8、Phase R3b の round-context suppression、Phase R5 の `dismissed_sites`
+  - `em-workflow/references/review-evaluation-contract.md` の Reproduction Verification 手順 6
+
+  レビューの案: `not reproduced` を次のラウンドへ引き継ぐのは、`run_id`・`file`・`line` が `security` の実行の報告と一致する記録だけにする。
+
+  元の指摘: `810fd3ffd7afd2da`（`feature-docs/review-accountability-run-id-match/reviews/round1.yaml`）
+parent_branch: em-workflow/review-dismissal-report-match/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.83
+      '2': 0.16
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.84
+      '2': 0.16
+      '3': 0.0
+  at: '2026-12-11T20:43:38+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 985295de79a0468cf8641ec14a0d35b198c9265d
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'The change is to rule text in two Markdown documents and to tests; it has no user interface.
+    Design-system candidates: 0.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: The orchestrator matches `not reproduced` entries against the security reports
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: When the match runs and what it reads
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: An unmatched entry is dropped and disclosed
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: A matched entry carries a marker that only the orchestrator sets
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Phase R0 step 8 carries only marked entries
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Evaluator-failure degradation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Phase R5 records the result of the match
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Evaluation contract states when `not reproduced` is recorded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: Other dismissals, the suppression and Phase R4 stay as they are
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: Regression test
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: Existing tests that pin the old text are updated
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No new gate
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: No change to the evaluator's output shape
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Change scope
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Test dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
