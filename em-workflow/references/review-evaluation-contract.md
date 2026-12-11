@@ -60,8 +60,9 @@ The orchestrator hands the evaluator, in its prompt:
   not-reproduced entries, one per site an earlier round's evaluation
   recorded in `dismissed_sites` with reason `not reproduced`: keys
   `stable_id` (null), `file`, `line`, `resolution` (`declined`) and
-  `reason` (`not reproduced`). An entry without `reason` is read exactly as
-  before.
+  `reason` (`not reproduced`). The not-reproduced entries come only from
+  entries a security report backed. An entry without `reason` is read exactly
+  as before.
 - `spec_path` — present only when the spec perspective ran this round:
   absolute path to SPEC.md.
 - `unreviewed_perspectives` — perspectives with no completed reviewer run
@@ -280,6 +281,11 @@ section by its heading for the orchestrator paths that bypass the evaluator.
      hold. The finding is not carried into `findings`; it is recorded in
      `dismissed_sites` with `reason` exactly `not reproduced`, whatever its
      severity. A failure to confirm the steps is never `not reproduced`.
+     A `not reproduced` entry is recorded only for a site that a run dispatched
+     for the `security` perspective reported with steps that can be verified,
+     that is, neither item 2 nor item 3 applies to that report. An entry that
+     no such report backs neither accounts for a site nor is carried to a later
+     round. `references/review-phase.md` owns the match.
    - `unverifiable` — steps exist but verification cannot finish: the read
      budget is exhausted, the steps cannot be traced with read-only means, or
      the value was truncated or exceeds 4096 bytes. An `unverifiable`
@@ -301,7 +307,9 @@ section by its heading for the orchestrator paths that bypass the evaluator.
    the finding is carried into `findings`. It is recorded as `not reproduced`
    only when reading positively confirms that none of the stated steps hold.
    A step set that could not be traced is `unverifiable`, never a ground for
-   `not reproduced`.
+   `not reproduced`. When the merged finding is dismissed as `not reproduced`,
+   a merged report without steps follows item 2 and, when it is dismissed, is
+   recorded with another existing reason.
 8. **Budget.** Verification reads come from the Read-Only Constraint's fixed
    10-file budget, which they share with the Independent Inspection Duty
    above. The budget is not raised: when it runs out before a trace
