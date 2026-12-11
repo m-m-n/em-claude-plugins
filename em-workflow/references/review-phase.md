@@ -585,7 +585,8 @@ run: its `perspective_runs` row (Phase R2, "Axis 2") is one more entry of
 `perspectives_dispatched`, and its own result object is one more entry of
 `reviewer_outputs`, keyed by its `run_id`. Phase R3b treats this run
 identically to any other dispatched perspective's — no special case exists
-for `source: tool`.
+for `source: tool`, except the manifest-part rule of Phase R3b's
+"`vulnerability` site identity" paragraph.
 
 ## Phase R3b: Mechanical gates on the evaluation
 
@@ -595,7 +596,9 @@ orchestrator recomputes identity itself and never trusts the evaluation's
 in this order:
 
 1. `file` lexical check: reject absolute paths, `..` segments, NUL. Then the
-   existence check under project_root (reject missing).
+   existence check under project_root (reject missing). For a composite `file`
+   value both checks read its manifest part, as the "`vulnerability` site
+   identity" paragraph below defines it.
 2. `severity` ∈ {critical, high, medium} else drop.
 3. `category` must equal the dispatched perspective of the finding's source
    run(s) — the evaluator-supplied `sources` ids looked up against
@@ -811,14 +814,16 @@ path introduces no new AskUserQuestion and no new gate identifier.
 
 **Axis 2 interoperates unchanged:** steps 1–7 above and the accountability
 floor above apply to axis 2's `vulnerability` run exactly as they apply to
-any Task-dispatched perspective's run. Step 3's category cross-check
-resolves a `vulnerability` finding against axis 2's `perspective_runs` row
-the same way a `security` finding is resolved against a `security` run, and
-a critical/high site axis 2 reported that the evaluator dropped is lifted
-by the floor the same way — so a tool-reported critical/high cannot be
-silently suppressed by the evaluator. No property, step or exception in
-this phase treats `source: tool` differently from `source: codex` /
-`source: litellm` / `source: claude`.
+any Task-dispatched perspective's run, except for the manifest-part rule of
+the "`vulnerability` site identity" paragraph below. Step 3's category
+cross-check resolves a `vulnerability` finding against axis 2's
+`perspective_runs` row the same way a `security` finding is resolved against
+a `security` run, and a critical/high site axis 2 reported that the evaluator
+dropped is lifted by the floor the same way — so a tool-reported
+critical/high cannot be silently suppressed by the evaluator. No property,
+step or exception in this phase treats `source: tool` differently from
+`source: codex` / `source: litellm` / `source: claude`, except for the
+manifest-part rule of the "`vulnerability` site identity" paragraph below.
 
 **`vulnerability` site identity:** `same_site` and `stable_id` are computed
 from `file`/`line` alone (step 5), and axis 2 reports every advisory in a
@@ -832,18 +837,36 @@ value (not as separate `package`/`advisory_id` fields — `review-output-schema.
 has no such fields and `additionalProperties: false` forbids adding them);
 `same_site` and `stable_id` then operate on this composite string exactly as
 they do on any other `file` value, with no vulnerability-specific case
-needed. `line` stays `null` and matches only other `null` lines within that
-same composite `file`. Two advisories against the same package still
-collapse only if `package` AND `advisory_id` agree; two advisories against
-different packages in the same manifest never collapse. `dismissed_sites`
-entries for category `vulnerability` carry this same composite string in
-their `file` field (not the raw manifest path), so a dismissal names exactly
-one advisory. `file_tasks` recovers `(package, advisory_id)` by parsing the
-composite `file` value's suffix after the raw manifest path and `#`.
+needed in the identity comparisons. `line` stays `null` and matches only
+other `null` lines within that same composite `file`. Two advisories against
+the same package still collapse only if `package` AND `advisory_id` agree;
+two advisories against different packages in the same manifest never
+collapse. `dismissed_sites` entries for category `vulnerability` carry this
+same composite string in their `file` field (not the raw manifest path), so a
+dismissal names exactly one advisory. The manifest part of a composite `file` value is everything
+before its last `#`; a value without `#` is its own manifest part. The whole
+value is read by `same_site`, `stable_id`, `coupling_id` and `dismissed_sites`
+matching. The manifest part is read by every use of `file` as a path on disk
+or against `changed_files`: both checks of step 1; the `changed_files`
+membership of step 3; the `changed_files` membership of step 7; the
+file-change test of round-context suppression; the candidate gate of Phase
+R4; the edit target of Phase R4; the per-file lanes of Phase R4; the scope
+verification of Phase R4; and the `dismissed_sites` gate of Phase R5. A `file`
+value is a composite when the run the orchestrator assigned for it is axis 2's
+`vulnerability` run: a finding or a site of that run, or a `dismissed_sites`
+entry whose `run_id` is `vulnerability#tool`. The evaluator-written `category`
+alone does not decide it. A `#` in any other `file` value is an ordinary
+character. `file_tasks` recovers the package and the advisory id from the
+finding's `title`.
 
 ## Phase R4: Bounded auto-fix (≤ 3 loops, ON by default)
 
 `--report-only` (aliases `--no-auto-fix`, `--no-fix`) skips R4 entirely.
+
+In this phase a composite `file` value is read by its manifest part in the
+candidate gate, the edit target, the per-file lanes and the scope
+verification, as Phase R3b's "`vulnerability` site identity" paragraph
+defines it.
 
 Candidate gate per loop: `severity ∈ {critical, high}` AND `category != spec`
 AND `stable_id ∉ aborted_stable_ids` AND non-empty suggestion AND
@@ -1248,7 +1271,9 @@ existence check under `project_root`) and each entry's `reason` (plus
 `file`) is run through step 4's length cap; an entry failing either check
 is dropped from the persisted `dismissed_sites` list and from the
 accountability floor's match set, and the drop is recorded in
-`dismissed_sites_dropped`. This is disclosure only: it introduces no new
+`dismissed_sites_dropped`. For a composite `file` value, step 1's checks read
+its manifest part, as Phase R3b's "`vulnerability` site identity" paragraph
+defines it. This is disclosure only: it introduces no new
 gate identifier and never affects the completion gate below.
 
 The round record's finding entries carry `reproduction` — the value after

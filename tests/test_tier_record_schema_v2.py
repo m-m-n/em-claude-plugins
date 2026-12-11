@@ -523,8 +523,9 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # Recomputed at the merge of the two features above: the digest covers both
 # edits.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
+# Refreshed by task0002 of vulnerability-composite-site-file (FR2-FR7, FR10).
 REVIEW_PHASE_SHA256 = (
-    "40b0a8851131eeccc5bb88c4089d1000eb95e6a5914aa6e04ffcab92359f704a"
+    "964591c58587d02f3997403729b1457e9f09ad10b962dbd4bfc3f64d181b9e2e"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"
