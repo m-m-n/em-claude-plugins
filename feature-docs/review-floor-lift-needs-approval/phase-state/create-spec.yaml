@@ -3,9 +3,9 @@ feature: review-floor-lift-needs-approval
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 0b9f0ddcd9b0ec5451867766e6ce39798ca2bafd
-last_input_digest: sha256:dd273dabbc2771156a54eea917be953f73a4e5e82e23ad4cc4e09c60edacadee
-active_request_id: null
+base_revision: cf2af5b23a1d4ee7abeb3e00534f76a52731ce76
+last_input_digest: sha256:bd4a8f3298ccd8357e4f49833405ffdea351e9b74372fd60b7b91e8587071440
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.requirement-clarification.lift-marker:
@@ -106,6 +106,13 @@ worker_runs:
     tests/test_tier_record_schema_v2.py: sha256:1f5624be29e737a8b7b39be56ce33891f3fc9f5121b9264c7307f79b049c0c21
     tests/test_vulnerability_composite_file_rules.py: sha256:aad3e832b99e9c276cd21071eaf7841c8a4fa0a03cf3c6d95106bb8c94a4eca3
   self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:bd4a8f3298ccd8357e4f49833405ffdea351e9b74372fd60b7b91e8587071440
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: sha256:887ebfc50fe2c9c0cb8d7d307b1fc6617353c0f86e3249e16d40f3258002ae48
