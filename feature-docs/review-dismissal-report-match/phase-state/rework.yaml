@@ -1,0 +1,34 @@
+schema_version: 1
+feature: review-dismissal-report-match
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 9e55d8026a78825ce95a683b27a31795d52dc5a0
+last_input_digest: sha256:c265cffd56d6b7febe6cb3e4a57b256245e3783b08a19bc26621f2b72a27e9b5
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:c265cffd56d6b7febe6cb3e4a57b256245e3783b08a19bc26621f2b72a27e9b5
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/review-dismissal-report-match/IMPLEMENTATION.md: sha256:58422466cd12828c6e07c08db745481e4339b7e917502c3b6a8ef7b8fe383464
+    feature-docs/review-dismissal-report-match/SPEC.md: sha256:b240ebf3e898fd7fd6a45b496f6fb7d496f3e36efe087bf06523acff8167e2a3
+    feature-docs/review-dismissal-report-match/VERIFICATION.md: sha256:d5e35d42ec0c688fbb86808fc84d3468dc25d133c59811d29cd848687499ddcd
+    feature-docs/review-dismissal-report-match/tasks/task0001.md: sha256:d9f479a8531b704144e01a16fa38b7afe623872ad805ca4bce9216bf956c5ddd
+    feature-docs/review-dismissal-report-match/tasks/task0002.md: sha256:f81d465489c73947ee65d207d430782267e5e657c8eee219de4ce0ec06381b85
+    feature-docs/review-dismissal-report-match/workflow.yaml: sha256:6c6c5e5fad339a4ef95cefea90183d8753f261b017ccf592bd5719100e84aa74
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
