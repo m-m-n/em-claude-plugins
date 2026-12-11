@@ -3,9 +3,9 @@ feature: review-dismissal-report-match
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 7fa0ea7e677dd35ac0bc0c54f10f9a3304efa43c
-last_input_digest: sha256:f814fe9796cd4cb62e810169687bf968e2d71b2d65cfc115b66d94aea9c777f6
-active_request_id: create-spec-run-0001
+base_revision: f7a23f66bfa780e2cf5ddf1c89bd0837ba32b87f
+last_input_digest: sha256:6140e11e47a53dad321f4e2dd8184c31754d334869e5848743d93f2bc458dacf
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.requirement-clarification.matching-condition:
@@ -97,9 +97,9 @@ answers:
       so it needs no field list of its own. Answered by harness entry: codex.'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:f814fe9796cd4cb62e810169687bf968e2d71b2d65cfc115b66d94aea9c777f6
-  output_digest: null
+  output_digest: sha256:5f015efc41d2f3a05e3ea0a45854de6246ff74fb16d3123e18694504bf9b3978
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -127,9 +127,18 @@ worker_runs:
     tests/test_review_phase_llm_led.py: sha256:d9ac5e6157431159e92efadf06ef12325306540770413209077eb7d32d9b10d3
     tests/test_review_phase_shard_dispatch.py: sha256:baf2c8674898c071c2fbdf69de48023760456bc97529ec6b2f2871c3464f5014
     tests/test_tier_record_schema_v2.py: sha256:f3af7bd03d8e3eccdf85211569478d3edd34f4ba9a6df1b71167bfee7d5133a5
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:6140e11e47a53dad321f4e2dd8184c31754d334869e5848743d93f2bc458dacf
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:0ef2f934d661b21a29c99a3e715e671aa67ca4cdd2c13548bc59b4021f0c29dc
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
