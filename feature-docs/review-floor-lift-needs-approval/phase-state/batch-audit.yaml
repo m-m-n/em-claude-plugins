@@ -1,0 +1,75 @@
+schema_version: 1
+feature: review-floor-lift-needs-approval
+records:
+- question_id: create-spec.requirement-clarification.lift-marker
+  packet_id: null
+  answered_at: '2026-12-12T00:17:27+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: When the accountability floor of Phase R3b lifts a finding, the orchestrator marks the finding as
+    floor-lifted. The mark is held by the orchestrator for the round; it is never read from evaluator or reviewer output,
+    it is not persisted in the round record and it is not passed to the editor. Phase R4 forces a finding into the needs-judgment
+    path when it carries the mark OR when its sources is exactly ["claude:evaluator"]. The sources of a lifted finding
+    stay the reporting run's identity.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true (harness: codex); opus_escalation: false; options: (a) orchestrator-held mark, not persisted, (b) attribute
+    the lifted finding to claude:evaluator, (c) the mark plus a new key of the round record; choice: a; not chosen: b,
+    c. Key points: (b) loses which run reported the finding; (c) adds a record key nobody reads, because degraded: true
+    already discloses that a lift happened; Codex asked to state the approval condition separately from the candidate
+    condition, so that it overrides the diff classification and the batch Apply as-is.'
+- question_id: create-spec.requirement-clarification.merge-with-unmarked
+  packet_id: null
+  answered_at: '2026-12-12T00:17:27+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: A finding or group that results from a dedupe merge (Phase R3b), a collapse of byte-equivalent diffs,
+    a merge of compatible prose or a same_site group (Phase R4) is treated as marked as a whole when at least one member
+    carries the mark.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true (harness: codex); opus_escalation: false; options: (a) any marked member marks the whole result, (b) only when
+    the dispatched suggestion came from the lifted finding, (c) never merge a lifted finding with another; choice: a;
+    not chosen: b, c. Key points: with (a) the need for approval does not depend on which member becomes the representative;
+    (c) changes the existing grouping. Accepted cost: same_site covers 5 lines, so a nearby unrelated fix can be skipped
+    in batch as well.'
+- question_id: create-spec.requirement-clarification.documents
+  packet_id: null
+  answered_at: '2026-12-12T00:17:27+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - c
+  freeform: null
+  normalized_answer: Besides tests, the change covers review-phase.md (Phase R3b and Phase R4), the Untrusted-Input Handling
+    section of review-evaluation-contract.md (which says a lifted site is attributed to claude:evaluator), and the review.auto-fix-judgment
+    row of batch-mode.md, which names the skip exception and points to Phase R4 for the condition without copying it.
+    em-review has no evaluator and no accountability floor, so it does not change.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true (harness: codex); opus_escalation: false; options: (a) review-phase.md only, (b) plus the evaluation contract,
+    (c) plus the batch-mode.md row; choice: c; not chosen: a, b. Key points: the contract sentence contradicts Phase
+    R3b today; the table row states Apply as-is without an exception; the condition itself is not copied into the table,
+    so the two cannot drift apart.'
+- question_id: create-spec.requirement-clarification.later-loops
+  packet_id: null
+  answered_at: '2026-12-12T00:17:27+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: Skipping a marked finding adds the stable_id of every member to aborted_stable_ids. In the same
+    round, a finding of an in-loop re-review (Phase R4) that is same_site with the site of a marked finding, as the site
+    was when it was lifted, inherits the mark. The category is not part of this condition.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+    true (harness: codex); opus_escalation: false; options: (a) only abort the stable_id, (b) also inherit the mark by
+    same_site and same category, (c) say nothing; choice: b, without the same-category condition; not chosen: a, c. Key
+    points: an in-loop re-review bypasses the evaluator and the floor and carries its own run identity, so the skipped
+    suggestion would come back as auto-applicable in the next loop; the title, and with it the stable_id, changes between
+    runs; Codex noted that a re-report with another category and another title escapes (b), so the orchestrator dropped
+    the category condition, which also agrees with the cross-category grouping of Phase R4. The match uses the site at
+    the time of the lift, so the range does not grow from loop to loop.'

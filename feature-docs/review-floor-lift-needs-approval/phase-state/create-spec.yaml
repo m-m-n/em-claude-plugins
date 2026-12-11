@@ -1,0 +1,151 @@
+schema_version: 1
+feature: review-floor-lift-needs-approval
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 6486013c1b29d6c395fde481e55a1fd862a744e0
+last_input_digest: sha256:dd273dabbc2771156a54eea917be953f73a4e5e82e23ad4cc4e09c60edacadee
+active_request_id: create-spec-run-0001
+packets: {}
+answers:
+  create-spec.requirement-clarification.lift-marker:
+    packet_id: null
+    answered_at: '2026-12-12T00:17:27+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: When the accountability floor of Phase R3b lifts a finding, the orchestrator marks the finding
+      as floor-lifted. The mark is held by the orchestrator for the round; it is never read from evaluator or reviewer
+      output, it is not persisted in the round record and it is not passed to the editor. Phase R4 forces a finding into
+      the needs-judgment path when it carries the mark OR when its sources is exactly ["claude:evaluator"]. The sources
+      of a lifted finding stay the reporting run's identity.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true (harness: codex); opus_escalation: false; options: (a) orchestrator-held mark, not persisted,
+      (b) attribute the lifted finding to claude:evaluator, (c) the mark plus a new key of the round record; choice:
+      a; not chosen: b, c. Key points: (b) loses which run reported the finding; (c) adds a record key nobody reads,
+      because degraded: true already discloses that a lift happened; Codex asked to state the approval condition separately
+      from the candidate condition, so that it overrides the diff classification and the batch Apply as-is.'
+  create-spec.requirement-clarification.merge-with-unmarked:
+    packet_id: null
+    answered_at: '2026-12-12T00:17:27+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: A finding or group that results from a dedupe merge (Phase R3b), a collapse of byte-equivalent
+      diffs, a merge of compatible prose or a same_site group (Phase R4) is treated as marked as a whole when at least
+      one member carries the mark.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true (harness: codex); opus_escalation: false; options: (a) any marked member marks the whole
+      result, (b) only when the dispatched suggestion came from the lifted finding, (c) never merge a lifted finding
+      with another; choice: a; not chosen: b, c. Key points: with (a) the need for approval does not depend on which
+      member becomes the representative; (c) changes the existing grouping. Accepted cost: same_site covers 5 lines,
+      so a nearby unrelated fix can be skipped in batch as well.'
+  create-spec.requirement-clarification.documents:
+    packet_id: null
+    answered_at: '2026-12-12T00:17:27+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - c
+    freeform: null
+    normalized_answer: Besides tests, the change covers review-phase.md (Phase R3b and Phase R4), the Untrusted-Input
+      Handling section of review-evaluation-contract.md (which says a lifted site is attributed to claude:evaluator),
+      and the review.auto-fix-judgment row of batch-mode.md, which names the skip exception and points to Phase R4 for
+      the condition without copying it. em-review has no evaluator and no accountability floor, so it does not change.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true (harness: codex); opus_escalation: false; options: (a) review-phase.md only, (b) plus the
+      evaluation contract, (c) plus the batch-mode.md row; choice: c; not chosen: a, b. Key points: the contract sentence
+      contradicts Phase R3b today; the table row states Apply as-is without an exception; the condition itself is not
+      copied into the table, so the two cannot drift apart.'
+  create-spec.requirement-clarification.later-loops:
+    packet_id: null
+    answered_at: '2026-12-12T00:17:27+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - b
+    freeform: null
+    normalized_answer: Skipping a marked finding adds the stable_id of every member to aborted_stable_ids. In the same
+      round, a finding of an in-loop re-review (Phase R4) that is same_site with the site of a marked finding, as the
+      site was when it was lifted, inherits the mark. The category is not part of this condition.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+      codex_consulted: true (harness: codex); opus_escalation: false; options: (a) only abort the stable_id, (b) also
+      inherit the mark by same_site and same category, (c) say nothing; choice: b, without the same-category condition;
+      not chosen: a, c. Key points: an in-loop re-review bypasses the evaluator and the floor and carries its own run
+      identity, so the skipped suggestion would come back as auto-applicable in the next loop; the title, and with it
+      the stable_id, changes between runs; Codex noted that a re-report with another category and another title escapes
+      (b), so the orchestrator dropped the category condition, which also agrees with the cross-category grouping of
+      Phase R4. The match uses the site at the time of the lift, so the range does not grow from loop to loop.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:dd273dabbc2771156a54eea917be953f73a4e5e82e23ad4cc4e09c60edacadee
+  output_digest: null
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/batch-mode.md: sha256:caa8610a484fcbcd24980c42904321b0816985b23d8b13c6294d983dfe350cef
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/review-evaluation-contract.md: sha256:e8f2d3090789af828d41255a47790deaaa136666891e0fb79eccceb6682567b1
+    em-workflow/references/review-phase.md: sha256:8ee71acbfb8f96904465b8704509ff3554b530ab4d8932f323630dfeb09690ae
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_batch_policies.py: sha256:a25e53c5f38ea92aefe9d746ec88ee45273b2541b70a2c56b772ed0d89b50750
+    tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:1ea30c65ffc97a12682c58cb038c94102f5a6a393cd6522ce6573ca34708588f
+    tests/test_occurrence_condition_evaluation.py: sha256:189af497ed6400d6863f4ddb82e696eebe528f4506a8841f04b3ea52dd2c9bea
+    tests/test_occurrence_condition_review_phase.py: sha256:25d2467dd7bb2b7ac06a68a1b6130fd5a59495a44fb340950890a89ea04883c7
+    tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+    tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+    tests/test_review_accountability_findings_run_match.py: sha256:0148e1563f0e4b70d7c6f73fff0b72d2cbc834e1e02755e73b587727987cea81
+    tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+    tests/test_review_phase_llm_led.py: sha256:d9ac5e6157431159e92efadf06ef12325306540770413209077eb7d32d9b10d3
+    tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
+    tests/test_tier_record_schema_v2.py: sha256:1f5624be29e737a8b7b39be56ce33891f3fc9f5121b9264c7307f79b049c0c21
+    tests/test_vulnerability_composite_file_rules.py: sha256:aad3e832b99e9c276cd21071eaf7841c8a4fa0a03cf3c6d95106bb8c94a4eca3
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:87d71560a3f965aab67d8d8385d4abe6e191c88ee8a859a64cabe1ec35574406
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/references/batch-mode.md
+    - tests/test_review_accountability_findings_run_match.py
+    - tests/test_review_phase_llm_led.py
+    - tests/test_review_evaluation_contract.py
+    - tests/test_reproduction_review_phase_workflow.py
+    - tests/test_reproduction_unverified_not_declined.py
+    - tests/test_batch_policies.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_vulnerability_composite_file_rules.py
+    - tests/test_threat_model_review_phase.py
+    - tests/test_occurrence_condition_evaluation.py
+    - .claude/rules/core-plugin-version-bump.md
+    digests:
+      em-workflow/references/review-phase.md: sha256:8ee71acbfb8f96904465b8704509ff3554b530ab4d8932f323630dfeb09690ae
+      em-workflow/references/review-evaluation-contract.md: sha256:e8f2d3090789af828d41255a47790deaaa136666891e0fb79eccceb6682567b1
+      em-workflow/references/batch-mode.md: sha256:caa8610a484fcbcd24980c42904321b0816985b23d8b13c6294d983dfe350cef
+      tests/test_review_accountability_findings_run_match.py: sha256:0148e1563f0e4b70d7c6f73fff0b72d2cbc834e1e02755e73b587727987cea81
+      tests/test_review_phase_llm_led.py: sha256:d9ac5e6157431159e92efadf06ef12325306540770413209077eb7d32d9b10d3
+      tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+      tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+      tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+      tests/test_batch_policies.py: sha256:a25e53c5f38ea92aefe9d746ec88ee45273b2541b70a2c56b772ed0d89b50750
+      tests/test_occurrence_condition_review_phase.py: sha256:25d2467dd7bb2b7ac06a68a1b6130fd5a59495a44fb340950890a89ea04883c7
+      tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:1ea30c65ffc97a12682c58cb038c94102f5a6a393cd6522ce6573ca34708588f
+      tests/test_tier_record_schema_v2.py: sha256:1f5624be29e737a8b7b39be56ce33891f3fc9f5121b9264c7307f79b049c0c21
+      tests/test_vulnerability_composite_file_rules.py: sha256:aad3e832b99e9c276cd21071eaf7841c8a4fa0a03cf3c6d95106bb8c94a4eca3
+      tests/test_threat_model_review_phase.py: sha256:8cb2739be17e487013af0f47948ee18fcb67163d10fc80e247e015d5135f43e0
+      tests/test_occurrence_condition_evaluation.py: sha256:189af497ed6400d6863f4ddb82e696eebe528f4506a8841f04b3ea52dd2c9bea
+      .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    truncated: false
+last_error: null
