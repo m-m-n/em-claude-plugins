@@ -1,0 +1,111 @@
+feature: review-dismissal-report-match
+collected_at: '2026-12-11T23:23:25+09:00'
+session_ids:
+- 01a2657b-69f5-764e-b4eb-dd3932b5b75e.jsonl
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures:
+  - id: TS-7
+    category: security
+    note: A `not reproduced` entry that names the `vulnerability` run and a composite `file` (manifest, `#`, package, `@`,
+      advisory id) fails the existence check of the Phase R5 gate before the match runs. It is dropped with `failed R3b step
+      1 file check` instead of `no matching security report`, and the lift of the floor fails the same check, so the high
+      does not return to `findings`. The unit test of TS-7 passes because its helper starts after the file check.
+  - id: AC-6
+    category: security
+    note: Same cause as TS-7, for the `vulnerability` high the criterion names as an example. The security high without steps
+      is lifted as stated. The change merged to main in 5876d047f makes both checks read the manifest part of a composite
+      `file`; this branch does not have it.
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code のバケット 0 と 1 の確率の合計 0.84 が reduced のしきい値 0.85 に届かず、評価器が full を返した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.16
+        confidence: 0.83
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a
+            small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.83
+          '2': 0.16
+          '3': 0.0
+      observed_at: '2026-12-11T20:40:11+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.16
+        confidence: 0.84
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a
+            small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.84
+          '2': 0.16
+          '3': 0.0
+      observed_at: '2026-12-11T20:43:38+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/review-phase.md
+      - em-workflow/references/review-evaluation-contract.md
+      - tests/test_reproduction_review_phase_workflow.py
+      - tests/test_occurrence_condition_review_phase.py
+      - tests/test_tier_record_schema_v2.py
+      - tests/test_cyber_policy_refused_routing_em_workflow.py
+      changed_lines_approx: 55
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - tests/test_occurrence_condition_review_phase.py
+      - tests/test_tier_record_schema_v2.py
+      - tests/test_cyber_policy_refused_routing_em_workflow.py
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 4
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 5
+      changes_external_contract: false
+      changes_behavior: true
+      evidence: '現行の 0.5.44 でも、元の報告に対応しない `not reproduced` の却下記録が、次のラウンドのセキュリティ指摘を抑止する条件が残っている。R3b の `run_id`・`file`・`line`
+        の完全一致は当該ラウンドの critical/high 報告を評価結果が拾ったかの判定に使う。R5 の保存条件は `file` のパスと実在の検査、および `file` と `reason` の長さで、元の報告との一致は条件に含まれない。em-workflow/.claude-plugin/plugin.json:7、em-workflow/references/review-phase.md:666、em-workflow/references/review-phase.md:682、em-workflow/references/review-phase.md:1241
+
+
+        `develop` 経由の R0 手順8は、対象ファイルに変更がなければ、保存済みの `not reproduced` を `run_id` を含まない `round_context` に載せる。R3b と評価契約の手順6は、同じ場所の
+        `security` 指摘を再検証せずに落とす。同じ場所とは、同一ファイルで、行番号がともに `null` または差が5行以内の場合を指す。他に未解決の critical/high がなければ、完了条件の `residual_critical_high
+        == 0` を満たしうる。em-workflow/references/review-phase.md:107、em-workflow/references/review-phase.md:626、em-workflow/references/review-phase.md:656、em-workflow/references/review-phase.md:725、em-workflow/references/review-phase.md:1368、em-workflow/references/review-evaluation-contract.md:293
+
+
+        既存テストは、R5の記録、R0の引き継ぎ、R3bの抑止、評価契約の再検証省略の文言を検査する。完全一致の判定表は当該ラウンドの報告を拾う判定を対象にしている。元報告に対応しない記録が次のラウンドに引き継がれないことを検証するテストは見つからなかった。tests/test_reproduction_review_phase_workflow.py:555、tests/test_reproduction_review_phase_workflow.py:587、tests/test_reproduction_review_phase_workflow.py:625、tests/test_reproduction_evaluation_contract.py:631、tests/test_review_accountability_run_id_match.py:727
+
+
+        SHA-256 の固定範囲は、レビュー規則全文、R2b の `cyber_policy_refused` の行を除いた全文、R5 見出しより前の本文、評価契約の `Reproduction Verification` 節。R5
+        の引き継ぎ説明にも文言の固定がある。評価契約の手順6を編集する場合は、その節の SHA-256 と文言の検査も対象になる。該当する既存テスト63件が通った。tests/test_tier_record_schema_v2.py:538、tests/test_cyber_policy_refused_routing_em_workflow.py:165、tests/test_occurrence_condition_review_phase.py:477、tests/test_occurrence_condition_review_phase.py:559、tests/test_occurrence_condition_evaluation.py:458、tests/test_reproduction_evaluation_contract.py:318
+
+
+        対象ファイルと概数は、既存の項目構成で引き継ぎ条件を変え、評価契約の入力定義と既存テストを更新する場合を前提にした。元の報告は評価前に実行ごとの出力として参照できる一方、現行のラウンド記録が保存するのは実行情報と評価後の指摘・却下記録で、過去の元報告自体は保存項目に含まれない。呼び出し元と依存先の5件は、規則を直接読む開発・レビューの手順と評価役、および元報告の形式を定めるレビュー手順と出力スキーマを数えた。em-workflow/references/review-phase.md:552、em-workflow/references/review-phase.md:1143、em-workflow/references/review-phase.md:1163、em-workflow/references/review-evaluation-contract.md:53、em-workflow/references/review-evaluation-contract.md:57、em-workflow/skills/develop/SKILL.md:872、em-workflow/skills/review/SKILL.md:21、em-workflow/agents/review-evaluator.md:15、em-workflow/references/review-protocol.md:212、em-workflow/references/review-output-schema.json:11'
+follow_up_drafts: []
+lessons_candidates:
+- verification_failures は verify round 1 の failed_items。rework（task0003）の後の verify round 2 は pass で、未解決の項目は無い
+- TS-7 の単体テストは、補助関数がファイル検査の後から始まるため通っていた。文書の手順どおりに前段の検査から追った verify round 1 で不備が見つかった
+- review round 1 は TS-7 と同じ不備を medium の deferred にして完了し、次の verify round 1 がその不備で fail になった
+- 事前調査の見積りは変更約 55 行・新規ファイルなしだったが、実際は em-workflow/ と tests/ で 3373 行追加・31 行削除になり、新しいテストファイルが 2 つできた
+- 並行して進んだ vulnerability-composite-site-file が先に main に入り、同じ段落と同じダイジェスト固定テストを変えた。retrospect の時点で main とのマージは review-phase.md
+  とテスト 3 ファイルで衝突する
+- review round 1 の medium 指摘 5 件は記録上 deferred のまま残っている。そのうち 46bba1b5dcfe8bcd が挙げた不備は task0003 で直した

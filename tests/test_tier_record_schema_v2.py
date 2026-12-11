@@ -524,8 +524,18 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # edits.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
 # Refreshed by task0002 of vulnerability-composite-site-file (FR2-FR7, FR10).
+# Refreshed by task0001 of review-dismissal-report-match (FR1-FR7, FR9): Phase
+# R0 step 8 gained the marker condition, Phase R3b the match paragraph and the
+# no-match statement of the evaluator-failure degradation, and Phase R5 the
+# `report_matched` key and the gate sentences on the match.
+# Refreshed by task0003 of review-dismissal-report-match (FR3, FR9): Phase R3a,
+# Phase R3b (step 1 and the axis 2 and site identity paragraphs) and the Phase
+# R5 gate paragraph stated that a composite `file` value is read by its
+# manifest part.
+# Recomputed at the merge of vulnerability-composite-site-file and
+# review-dismissal-report-match: the digest covers both edits.
 REVIEW_PHASE_SHA256 = (
-    "964591c58587d02f3997403729b1457e9f09ad10b962dbd4bfc3f64d181b9e2e"
+    "8ee71acbfb8f96904465b8704509ff3554b530ab4d8932f323630dfeb09690ae"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

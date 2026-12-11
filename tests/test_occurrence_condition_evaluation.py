@@ -90,8 +90,12 @@ BASE_DISMISSED_ENTRY_FIELDS = ["file", "line", "run_id", "reason"]
 # the `unverifiable` outcome states that a finding reported at critical / high
 # and carried at medium is also recorded in `dismissed_sites` with reason
 # demoted.
+# Refreshed by task0002 of review-dismissal-report-match (FR8, FR11): the
+# `not reproduced` outcome states the site it may be recorded for and the effect
+# of an entry no security report backs, and item 7 states the reason of a merged
+# report without steps.
 REPRODUCTION_VERIFICATION_DIGEST = (
-    "b95759dafa32428ea5d55a934e07efaad6e17e85215c9c752be65ff6d2502cbe"
+    "fcc8d2a55cd5e3b406bf4452abd117f6ccadbbda1bb709f6d1d44ba3ebce7303"
 )
 
 # IMPLEMENTATION.md C5: phrases of the criterion that belong to the protocol's

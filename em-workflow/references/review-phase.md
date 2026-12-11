@@ -116,6 +116,10 @@ Two execution contexts, one protocol:
    file-change test Phase R3b's round-context suppression uses; a changed
    file yields no entry, so the site is verified again. Existing entries
    keep their shape, and an entry without `reason` is read exactly as before.
+   A not-reproduced entry is built only from a persisted entry that also
+   carries `report_matched: true`. A `not reproduced` entry without it yields no
+   entry, so the site is verified again; this includes an entry of a round
+   record written before that key existed.
    Round records written before the `reproduction` field existed (findings without
    `reproduction`, `dismissed_sites` without that reason) produce exactly
    the `round_context` they produced before.
@@ -666,6 +670,33 @@ from a persisted `dismissed_sites` entry); such an entry matches only
 `security` findings; because its `stable_id` is null, the `stable_id` match
 above never applies to it.
 
+**Dismissal report match**: the orchestrator matches every `dismissed_sites`
+entry whose `reason` is exactly `not reproduced` against the security reports,
+exactly once per round. The match runs on the entries that passed the
+`dismissed_sites` gate of Phase R5 (the file check and the length cap), before
+the accountability floor below, and reads the `reviewer_outputs` the
+orchestrator handed to the evaluator; the output of a Phase R4 in-loop
+re-review run is not read, and Phase R4 does not run the match again. A
+`report_matched` value the evaluator supplied is discarded on every entry
+first, whatever its reason. An entry is backed by a report only when all of
+these hold: (a) its `run_id` is the id of a run dispatched for the `security`
+perspective, a primary run or a fallback run, whose output the evaluator
+received this round; (b) that run reported a finding whose `file` and `line`
+are exactly the entry's own, where two null lines are equal and a null line and
+a number are not equal; (c) the `reproduction` of that finding, as the run
+reported it, is neither "no steps" nor "truncated or over-limit" under items 2
+and 3 of the `## Reproduction Verification` section of
+`references/review-evaluation-contract.md`, which this paragraph cites and does
+not restate. The severity of the reported finding does not matter,
+`same_site` is not used, and one finding that meets (b) and (c) is enough. A
+backed entry is persisted with `report_matched: true`, which only the
+orchestrator sets. An entry that no report backs is dropped from the persisted
+`dismissed_sites` list and from the floor's match set, as an entry that fails
+the gate is, and the drop is recorded in `dismissed_sites_dropped` with the
+reason `no matching security report`; a critical/high site that only that
+entry covered is then lifted by the floor below. An entry with any other reason
+is neither matched nor dropped by this match, and it does not carry the key.
+
 **Evaluator accountability floor** (IMPLEMENTATION.md D8, mechanical, no
 judgment call — replaces the old whole-evaluation coverage gate): for every
 critical/high site a reviewer run reported this round, that site must be
@@ -719,7 +750,10 @@ finding unconditionally (never relabel); a match is stamped with the
 dispatching perspective, discarding the self-report. `sources` is set to
 that run's own identity and confidence to `60`; the orchestrator records
 the evaluator run with `status: failed` in `perspective_runs`; and proceeds
-to Phase R4 with its own decision procedure. When the evaluator's Task
+to Phase R4 with its own decision procedure. On either trigger the match above
+does not run: no `dismissed_sites` entry of the evaluation is persisted or
+marked `report_matched`, and the round record holds `dismissed_sites` and
+`dismissed_sites_dropped` as empty lists. When the evaluator's Task
 SUCCEEDED but the accountability floor had to lift one or more sites, the
 evaluator run is instead recorded with `status: completed` and `degraded:
 true` in `perspective_runs` — never `status: failed`, which would misreport
@@ -1216,7 +1250,10 @@ dismissed_sites:             # evaluator's dismissed critical/high sites, and it
     line: 88
     run_id: {run_id}
     reason: "..."             # the evaluator's reasons, `not reproduced`, or `no realistic occurrence`
-dismissed_sites_dropped:     # entries removed from dismissed_sites by the gate above; present and empty when none
+    report_matched: true      # only on a matched `not reproduced` entry; only the orchestrator sets it
+dismissed_sites_dropped:     # entries removed from dismissed_sites by the gate above or by the
+                              # Phase R3b match (fixed reason `no matching security report`);
+                              # present and empty when none
   - run_id: {run_id}
     reason: "failed R3b step 1 file check"
 auto_fix:
@@ -1273,8 +1310,14 @@ is dropped from the persisted `dismissed_sites` list and from the
 accountability floor's match set, and the drop is recorded in
 `dismissed_sites_dropped`. For a composite `file` value, step 1's checks read
 its manifest part, as Phase R3b's "`vulnerability` site identity" paragraph
-defines it. This is disclosure only: it introduces no new
-gate identifier and never affects the completion gate below.
+defines it. The Phase R3b match of `not reproduced` entries
+against the security reports drops an unmatched entry the same way, with the
+fixed reason `no matching security report`. Phase R5 persists the result of
+that match and does not match again: a matched entry carries
+`report_matched: true`, only the orchestrator sets that key, and a
+`report_matched` value the evaluator supplied is discarded. This is disclosure
+only: it introduces no new gate identifier and never affects the completion
+gate below.
 
 The round record's finding entries carry `reproduction` — the value after
 Phase R3b step 4's normalization, null when there are no steps. The finding

@@ -1,0 +1,77 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20022 tests, OK (skipped=1)
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 20067 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_shipped_document_states_every_sentence_at_its_place
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_each_place_is_cut_out
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_each_statement_is_checked
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_names_of_the_statements_are_distinct
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_forged_copy_that_loses_every_statement_is_rejected
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_forged_copy_that_cuts_at_the_first_hash_is_rejected
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_forged_copy_that_recognizes_a_composite_by_its_form_is_rejected
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_forged_copy_with_the_gate_sentence_after_the_match_is_rejected
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_forged_copy_with_the_step1_sentence_in_step_two_is_rejected
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_text_before_the_change_states_none_of_them
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_reader_takes_the_shipped_rule
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_reader_takes_no_rule_from_the_text_before_the_change
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_reader_takes_each_forged_rule
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_shipped_document_states_every_sentence_at_its_place failed with AssertionError: Lists differ (the matcher returned a 'lacks' problem for each of the eleven statements where [] was expected). test_each_statement_is_checked failed in all eleven statement subtests with AssertionError: the phrase is not in the normalized place. test_forged_copy_that_loses_one_statement_is_rejected failed in all eleven subtests, and the forged-copy tests for the first-# cut, the form recognition, the moved gate sentence and the moved step 1 sentence failed, with AssertionError: cannot forge, because the replaced sentence is not in the text. test_the_reader_takes_the_shipped_rule failed with AssertionError: FileRule(cut=None, recognition=None, step1_reads=False, gate_reads=False) != FileRule(cut='last', recognition='run', step1_reads=True, gate_reads=True). The tests that read the old-text fixture, the test of distinct statement names and test_each_place_is_cut_out passed before the change (each place exists in the unchanged document); they are guards, not reds."
+  AC-2:
+    tests:
+      - tests.test_review_dismissal_report_match.TestFileCheckGateToLift.test_the_entry_passes_the_gate_with_its_whole_file_value
+      - tests.test_review_dismissal_report_match.TestFileCheckGateToLift.test_the_entry_is_dropped_with_the_match_reason_as_the_only_reason
+      - tests.test_review_dismissal_report_match.TestFileCheckGateToLift.test_the_site_is_lifted_with_its_whole_composite_file
+      - tests.test_review_dismissal_report_match.TestFileCheckGateToLift.test_the_row_gives_the_expected_outcome
+      - tests.test_review_dismissal_report_match.TestFileCheckGateToLift.test_the_text_before_the_change_drops_the_entry_at_the_file_check
+      - tests.test_review_dismissal_report_match.TestFileCheckGateToLift.test_the_old_text_fixture_reads_the_whole_value
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_entry_passes_the_gate_with_its_whole_file_value failed with AssertionError: Lists differ (the entry was not kept, [] != [Entry(run_id='vulnerability#tool', file='package.json#left-pad@GHSA-aaaa-0001', ...)]). test_the_entry_is_dropped_with_the_match_reason_as_the_only_reason failed with AssertionError: the disclosed reason was 'failed R3b step 1 file check' where 'no matching security report' was expected. test_the_site_is_lifted_with_its_whole_composite_file failed with AssertionError: Lists differ ([] != the lifted site with the whole composite file). test_the_row_gives_the_expected_outcome failed with AssertionError: Dicts differ (dropped by the file check, lifted empty). test_the_text_before_the_change_drops_the_entry_at_the_file_check failed with AssertionError: cannot forge, because the sentence to remove is not in the text. The old-text fixture test passed before the change; it is a guard."
+  AC-3:
+    tests:
+      - tests.test_review_dismissal_report_match.TestFileCheckOtherReasons.test_each_other_reason_is_persisted_without_the_key
+      - tests.test_review_dismissal_report_match.TestFileCheckOtherReasons.test_the_value_the_evaluator_supplied_is_discarded
+      - tests.test_review_dismissal_report_match.TestFileCheckOtherReasons.test_the_manifest_part_is_still_checked_for_another_reason
+      - tests.test_review_dismissal_report_match.TestFileCheckOtherReasons.test_the_rows_hold_for_every_other_reason
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_each_other_reason_is_persisted_without_the_key failed in the subtests of the five other reasons with AssertionError: the entry was dropped by the file check ([] != [('vulnerability#tool', reason, None)]) because the composite file value was read whole. test_the_value_the_evaluator_supplied_is_discarded and test_the_rows_hold_for_every_other_reason failed on the same rows. test_the_manifest_part_is_still_checked_for_another_reason passed before the change, because a missing manifest is dropped under the whole-value reading too; it is a guard."
+  AC-4:
+    tests:
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_the_shipped_document_gives_the_expected_result_for_every_row
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_a_missing_absolute_or_dotdot_manifest_part_is_dropped_and_not_lifted
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_a_manifest_path_that_holds_a_hash_is_cut_at_the_last_hash
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_a_value_without_a_hash_is_checked_as_it_is
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_a_security_entry_with_the_composite_form_is_checked_by_its_whole_value
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_a_hash_in_an_ordinary_value_is_an_ordinary_character
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_the_lexical_check_comes_before_the_existence_check
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_the_run_decides_a_composite_not_the_form_of_the_value
+      - tests.test_review_dismissal_report_match.TestFileCheckLimits.test_the_table_is_not_vacuous
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_shipped_document_gives_the_expected_result_for_every_row failed with AssertionError: Lists differ (nine rows changed, among them the composite row with an existing manifest, the row whose only existing path is the whole value, and the row whose manifest path holds a `#`). test_a_manifest_path_that_holds_a_hash_is_cut_at_the_last_hash failed with AssertionError: the entry was dropped by the file check where the match reason was expected. test_a_missing_absolute_or_dotdot_manifest_part_is_dropped_and_not_lifted failed in the subtest of the row whose only existing path is the whole composite value (it passed the file check and was dropped by the match). test_the_run_decides_a_composite_not_the_form_of_the_value failed with AssertionError: False is not true, because the unchanged document names no composite. The rows for the security run, the value without a `#`, the lexical check and the table size passed before the change; they hold the whole-value reading that stays."
+  AC-5:
+    tests:
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_a_copy_without_the_gate_sentence_changes_the_disclosed_reason
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_a_copy_without_the_step1_sentence_loses_the_lift
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_a_copy_that_cuts_at_the_first_hash_changes_the_row_with_two
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_a_copy_that_recognizes_a_composite_by_its_form_changes_the_security_row
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_the_forged_security_row_is_backed_when_read_by_its_manifest_part
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_a_copy_that_recognizes_a_composite_by_its_form_lifts_a_security_site
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_a_copy_that_states_no_cut_reads_the_whole_value
+      - tests.test_review_dismissal_report_match.TestFileCheckForgedCopies.test_each_forged_copy_leaves_the_rows_of_the_match_alone
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, all eight tests failed with AssertionError: cannot forge: '<sentence or phrase>' is not in the text, because the sentence of the Phase R5 gate, the sentence of step 1, the last-# cut and the run-based recognition that each forged copy replaces are not in the unchanged document."
+  AC-6:
+    tests:
+      - tests.test_review_dismissal_report_match.TestFileCheckModule.test_the_existing_rows_still_give_their_expected_results
+      - tests.test_review_dismissal_report_match.TestFileCheckModule.test_the_existing_tables_keep_their_rows
+      - tests.test_review_dismissal_report_match.TestFileCheckModule.test_the_forged_copies_are_made_by_replacement_that_fails_when_nothing_changes
+      - tests.test_review_dismissal_report_match.TestAC7RecordExample.test_this_module_imports_the_standard_library_only
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_no_new_question_gate_id_or_batch_only_branch
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+    red_confirmed: true
+    red_reason: "With the edited review-phase.md and the constants of the base commit put back in memory, test_review_phase_md_unchanged failed with AssertionError: '57c3fa7b...' != 'e518a50d...', and test_text_before_the_r5_heading_equals_the_base and test_removing_the_l2_line_restores_the_base_commit_content failed with AssertionError: False is not true. Those three pins were red until their constants were refreshed. The existing-row tests, the import test and the question and gate identifier count test passed before and after the change; they guard that the existing rows, the standard-library-only imports and the counts stay. The full-suite comparison with the baseline and the check that the diff touches no paragraph listed under Limits were made by running the suite and reading the branch diff."

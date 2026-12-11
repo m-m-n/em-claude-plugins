@@ -94,8 +94,21 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # edits.
 # Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
 # Refreshed by task0002 of vulnerability-composite-site-file (FR2-FR7, FR10).
+# Refreshed by task0001 of review-dismissal-report-match (FR1-FR7, FR9): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R0 step 8, Phase R3b (the match paragraph and the
+# evaluator-failure degradation paragraph) and Phase R5 (the record example and
+# the gate paragraph) stated the match of `not reproduced` entries. The
+# construction (the document without the L2 line) is unchanged.
+# Refreshed by task0003 of review-dismissal-report-match (FR3, FR9): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R3a, Phase R3b (step 1 and the axis 2 and site identity
+# paragraphs) and the Phase R5 gate paragraph stated that a composite `file`
+# value is read by its manifest part. The construction is unchanged.
+# Recomputed at the merge of vulnerability-composite-site-file and
+# review-dismissal-report-match: the digest covers both edits.
 REVIEW_PHASE_BASE_SHA256 = (
-    "b91f03bae211ca5c494a0638fd2196563b957994d176ad0fc35cbbd878a2e78a"
+    "b8c75177a31513f0c861a623ea9e5b3779524f045694257f327793f392e11bf8"
 )
 README_BASE_SHA256 = (
     "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
