@@ -527,8 +527,12 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # R0 step 8 gained the marker condition, Phase R3b the match paragraph and the
 # no-match statement of the evaluator-failure degradation, and Phase R5 the
 # `report_matched` key and the gate sentences on the match.
+# Refreshed by task0003 of review-dismissal-report-match (FR3, FR9): Phase R3a,
+# Phase R3b (step 1 and the axis 2 and site identity paragraphs) and the Phase
+# R5 gate paragraph stated that a composite `file` value is read by its
+# manifest part.
 REVIEW_PHASE_SHA256 = (
-    "e518a50d6eac1ed76361d37d8561607ee5e2765d31d10f3f4e39d2dd7f393d5e"
+    "57c3fa7bfa4afcd468fee763331504df324bc3bd985e7e4b60d0c453937542ac"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

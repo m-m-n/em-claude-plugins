@@ -31,6 +31,24 @@ Phase R5):
   `reason` in the `dismissed_sites` entry, and this module imports the standard
   library only.
 
+Task0003 (rework of verify round 1) adds the file check of a composite `file`
+value, covered by the classes whose names start with `TestFileRule` and
+`TestFileCheck` (AC-1 to AC-6 of
+feature-docs/review-dismissal-report-match/tasks/task0003.md):
+
+- AC-1: each sentence of the manifest-part rule stands at its place in Phase
+  R3a, Phase R3b (step 1, the site identity paragraph, the axis 2 paragraph) and
+  Phase R5 (the `dismissed_sites` gate). A forged copy that loses one statement
+  is rejected.
+- AC-2 to AC-4: the flow starts at the gate's file check, runs the match and
+  ends at the floor's lift, over a set of existing paths held in the test. A
+  composite `file` value is read by its manifest part where the document says
+  so, and the whole value everywhere else.
+- AC-5: forged copies without the Phase R5 sentence, without the step 1
+  sentence, that cut at the first `#`, and that recognize a composite by its
+  form each change a row.
+- AC-6: the existing rows stay.
+
 Every check takes the document text as its input, so the same check runs on the
 shipped document, on the old-text fixture and on forged copies. A forged copy
 is made by a replacement that fails when it changes nothing. Phrases are
@@ -1019,6 +1037,400 @@ BACKED_RUNS = [run("security#0", "security", reported(SRC, 40, "high", USABLE))]
 
 
 # ---------------------------------------------------------------------------
+# The file check of a composite `file` value (task0003)
+# ---------------------------------------------------------------------------
+
+R3A_HEADING = "## Phase R3a"
+STEP1_START = "1. `file` lexical check"
+STEP2_START = "2. `severity`"
+GATE_LEAD = "The round record persists the evaluation's `dismissed_sites`"
+IDENTITY_LEAD = "**`vulnerability` site identity:**"
+AXIS2_LEAD = "**Axis 2 interoperates unchanged:**"
+
+FILE_CHECK_REASON = "failed R3b step 1 file check"
+AXIS2_RUN_ID = "vulnerability#tool"
+
+
+def r3a_span(text):
+    return _section_span(text, R3A_HEADING, R3B_HEADING)
+
+
+def step1_span(text):
+    """The span of Phase R3b step 1: from its number to the number of step 2."""
+    section = r3b_span(text)
+    if section is None:
+        return None
+    start = text.find(STEP1_START, *section)
+    if start == -1:
+        return None
+    end = text.find(STEP2_START, start, section[1])
+    return None if end == -1 else (start, end)
+
+
+def gate_span(text):
+    return _paragraph_in(text, r5_span(text), GATE_LEAD)
+
+
+def identity_span(text):
+    return _paragraph_in(text, r3b_span(text), IDENTITY_LEAD)
+
+
+def axis2_span(text):
+    return _paragraph_in(text, r3b_span(text), AXIS2_LEAD)
+
+
+FILE_RULE_SPANS = {
+    "r3a": r3a_span,
+    "step1": step1_span,
+    "gate": gate_span,
+    "identity": identity_span,
+    "axis2": axis2_span,
+}
+FILE_RULE_PLACES = {
+    "r3a": "Phase R3a",
+    "step1": "Phase R3b step 1",
+    "gate": "the Phase R5 gate paragraph",
+    "identity": "the site identity paragraph",
+    "axis2": "the axis 2 paragraph",
+}
+
+STEP1_SENTENCE = (
+    "For a composite `file` value both checks read its manifest part, as the "
+    '"`vulnerability` site identity" paragraph below defines it.'
+)
+GATE_SENTENCE = (
+    "For a composite `file` value, step 1's checks read its manifest part, as "
+    "Phase R3b's \"`vulnerability` site identity\" paragraph defines it."
+)
+MANIFEST_PART_SENTENCE = (
+    "The manifest part of a composite `file` value is everything before its "
+    "last `#`; a value without `#` is its own manifest part."
+)
+WHOLE_VALUE_SENTENCE = (
+    "The whole value is read by `same_site`, `stable_id`, `coupling_id` and "
+    "`dismissed_sites` matching."
+)
+COMPOSITE_SENTENCE = (
+    "A `file` value is a composite when the run the orchestrator assigned for "
+    "it is axis 2's `vulnerability` run: a finding or a site of that run, or a "
+    "`dismissed_sites` entry whose `run_id` is `vulnerability#tool`."
+)
+CATEGORY_SENTENCE = "The evaluator-written `category` alone does not decide it."
+ORDINARY_SENTENCE = "A `#` in any other `file` value is an ordinary character."
+IDENTITY_SENTENCE = (
+    "with no vulnerability-specific case needed in the identity comparisons."
+)
+FORM_SENTENCE = "A `file` value is a composite when it holds a `#`."
+R3A_EXCEPTION = (
+    ", except the manifest-part rule of Phase R3b's "
+    '"`vulnerability` site identity" paragraph'
+)
+AXIS2_LEAD_EXCEPTION = (
+    "run, except for the manifest-part rule of the "
+    '"`vulnerability` site identity" paragraph below'
+)
+AXIS2_LAST_EXCEPTION = (
+    "`source: claude`, except for the manifest-part rule of the "
+    '"`vulnerability` site identity" paragraph below'
+)
+
+# (name, place, phrase, forge_old, forge_new): each statement of "Text to add
+# or replace in the review phase document". `phrase` is what the place must
+# hold, with the sentence next to it where the position matters; a forged copy
+# replaces `forge_old` (a part of `phrase`) by `forge_new` and loses only that
+# statement. The phrases do not read the sentences that main adds around them.
+FILE_RULE_STATEMENTS = (
+    ("step 1 reads the manifest part", "step1",
+     "(reject missing). " + STEP1_SENTENCE, STEP1_SENTENCE, ""),
+    ("gate reads the manifest part", "gate",
+     "the drop is recorded in `dismissed_sites_dropped`. " + GATE_SENTENCE
+     + " The Phase R3b match of `not reproduced` entries",
+     GATE_SENTENCE, ""),
+    ("identity comparisons", "identity",
+     IDENTITY_SENTENCE, "in the identity comparisons", ""),
+    ("manifest part defined", "identity",
+     "so a dismissal names exactly one advisory. " + MANIFEST_PART_SENTENCE,
+     MANIFEST_PART_SENTENCE, ""),
+    ("whole value read", "identity",
+     WHOLE_VALUE_SENTENCE, WHOLE_VALUE_SENTENCE, ""),
+    ("composite by run", "identity",
+     COMPOSITE_SENTENCE, COMPOSITE_SENTENCE, ""),
+    ("category alone", "identity",
+     CATEGORY_SENTENCE, CATEGORY_SENTENCE, ""),
+    ("other values ordinary", "identity",
+     ORDINARY_SENTENCE, ORDINARY_SENTENCE, ""),
+    ("r3a exception", "r3a",
+     "no special case exists for `source: tool`" + R3A_EXCEPTION + ".",
+     R3A_EXCEPTION, ""),
+    ("axis 2 lead exception", "axis2",
+     "any Task-dispatched perspective's " + AXIS2_LEAD_EXCEPTION + ".",
+     AXIS2_LEAD_EXCEPTION, "run"),
+    ("axis 2 last exception", "axis2",
+     "differently from `source: codex` / `source: litellm` / "
+     + AXIS2_LAST_EXCEPTION + ".",
+     AXIS2_LAST_EXCEPTION, "`source: claude`"),
+)
+
+
+def _forge_at(text, place, old, new):
+    return _forge_within(text, FILE_RULE_SPANS[place](text), old, new)
+
+
+def file_rule_problems(text):
+    """AC-1 of task0003: every statement at its place."""
+    problems = []
+    for name, place, phrase, _, _ in FILE_RULE_STATEMENTS:
+        held = _norm(_cut(text, FILE_RULE_SPANS[place](text)))
+        if _norm(phrase) not in held:
+            problems.append(f"{FILE_RULE_PLACES[place]} lacks {name!r}")
+    return problems
+
+
+# What a reader takes from the document: where a composite `file` value is cut,
+# how a composite is recognized, and whether step 1 and the gate read the
+# manifest part. A document that states none of them reads the whole value
+# everywhere, as the text before the change does.
+FileRule = namedtuple("FileRule", "cut recognition step1_reads gate_reads")
+
+CUT_PHRASES = (
+    ("last", "everything before its last `#`"),
+    ("first", "everything before its first `#`"),
+)
+RECOGNITION_PHRASES = (
+    ("run",
+     "A `file` value is a composite when the run the orchestrator assigned for "
+     "it is axis 2's `vulnerability` run"),
+    ("form", "A `file` value is a composite when it holds a `#`"),
+)
+
+
+def file_rule(text):
+    identity = _norm(_cut(text, identity_span(text)))
+    cut = next((n for n, p in CUT_PHRASES if _norm(p) in identity), None)
+    recognition = next(
+        (n for n, p in RECOGNITION_PHRASES if _norm(p) in identity), None
+    )
+    return FileRule(
+        cut,
+        recognition,
+        _norm(STEP1_SENTENCE) in _norm(_cut(text, step1_span(text))),
+        _norm(GATE_SENTENCE) in _norm(_cut(text, gate_span(text))),
+    )
+
+
+def is_composite(rule, run_id, file):
+    """The run the orchestrator assigned decides it; the form of the value
+    decides it only for a document that says so. The evaluator-written
+    `category` is never an input."""
+    if rule.recognition == "run":
+        return run_id == AXIS2_RUN_ID
+    if rule.recognition == "form":
+        return "#" in file
+    return False
+
+
+def manifest_part(rule, file):
+    if "#" not in file or rule.cut is None:
+        return file
+    if rule.cut == "last":
+        return file.rsplit("#", 1)[0]
+    return file.split("#", 1)[0]
+
+
+def checked_path(rule, reads_manifest_part, run_id, file):
+    """The path a file check looks at: the manifest part when the value is a
+    composite and the place that does the check says it reads the manifest
+    part, the whole value otherwise."""
+    if reads_manifest_part and is_composite(rule, run_id, file):
+        return manifest_part(rule, file)
+    return file
+
+
+def passes_file_check(path, existing):
+    """Phase R3b step 1: an absolute path, a `..` segment or NUL is rejected,
+    then a path that is not among the existing paths."""
+    if path.startswith("/") or "\x00" in path or ".." in path.split("/"):
+        return False
+    return path in existing
+
+
+def apply_gate_file_check(rule, entries, existing):
+    """The file check of the Phase R5 `dismissed_sites` gate: the entries that
+    go on to the match, unchanged, and the drops it discloses."""
+    kept, dropped = [], []
+    for dismissal in entries:
+        path = checked_path(rule, rule.gate_reads, dismissal.run_id, dismissal.file)
+        if passes_file_check(path, existing):
+            kept.append(dismissal)
+        else:
+            dropped.append((dismissal.run_id, FILE_CHECK_REASON))
+    return kept, dropped
+
+
+def sites_that_pass_step1(rule, sites, existing):
+    """A site to lift goes through step 1; a rejected site is not lifted."""
+    return [
+        site
+        for site in sites
+        if passes_file_check(
+            checked_path(rule, rule.step1_reads, site[0], site[1]), existing
+        )
+    ]
+
+
+def gated_flow(text, runs, entries, existing):
+    """The gate's file check, the match, and the floor's lift, in that order."""
+    rule = file_rule(text)
+    kept, gate_dropped = apply_gate_file_check(rule, entries, existing)
+    persisted, match_dropped = apply_match(document_conditions(text), kept, runs)
+    lifted = sites_that_pass_step1(rule, lifted_sites(runs, persisted), existing)
+    return _outcome(
+        [(d.run_id, d.reason, d.report_matched) for d in persisted],
+        gate_dropped + match_dropped,
+        lifted,
+    )
+
+
+VULN = AXIS2_RUN_ID
+PATH_WITH_HASH = "docs/a#b/package.json"
+COMPOSITE_WITH_HASH = PATH_WITH_HASH + "#left-pad@GHSA-aaaa-0001"
+DROP_MATCH = [(VULN, DROP_REASON)]
+DROP_FILE = [(VULN, FILE_CHECK_REASON)]
+
+
+def vuln_row(label, file, existing, expected, reason=NOT_REPRODUCED, marked=None):
+    """A row for the `vulnerability` run that reported a high at `file`, and an
+    entry of `reason` that names it."""
+    return (
+        label,
+        [run(VULN, "vulnerability", reported(file, None, "high", USABLE))],
+        [entry(VULN, file, None, reason, marked)],
+        frozenset(existing),
+        expected,
+    )
+
+
+TS7_LABEL = "composite, manifest exists: dropped by the match, site lifted"
+
+# (label, runs, evaluation entries, existing paths, expected outcome): the
+# entries the evaluation returns, the persisted list with the marker, the drops
+# the gate and the match disclose, and the sites the floor then lifts.
+FILE_CHECK_TABLE = [
+    vuln_row(TS7_LABEL, ADVISORY, {MANIFEST},
+             _outcome([], DROP_MATCH, [(VULN, ADVISORY, None)])),
+    vuln_row("composite, manifest part missing: dropped by the file check",
+             ADVISORY, {"other.json"}, _outcome([], DROP_FILE, [])),
+    vuln_row("composite, only the whole value exists: dropped by the file check",
+             ADVISORY, {ADVISORY}, _outcome([], DROP_FILE, [])),
+    vuln_row("composite, absolute manifest part",
+             "/etc/package.json#left-pad@GHSA-aaaa-0001", {"/etc/package.json"},
+             _outcome([], DROP_FILE, [])),
+    vuln_row("composite, manifest part with a leading `..` segment",
+             "../package.json#left-pad@GHSA-aaaa-0001", {"../package.json"},
+             _outcome([], DROP_FILE, [])),
+    vuln_row("composite, manifest part with an inner `..` segment",
+             "docs/../package.json#left-pad@GHSA-aaaa-0001",
+             {"docs/../package.json"}, _outcome([], DROP_FILE, [])),
+    vuln_row("composite, manifest part with NUL",
+             MANIFEST + "\x00#left-pad@GHSA-aaaa-0001", {MANIFEST + "\x00"},
+             _outcome([], DROP_FILE, [])),
+    vuln_row("composite, manifest path holds a `#`: cut at the last",
+             COMPOSITE_WITH_HASH, {PATH_WITH_HASH},
+             _outcome([], DROP_MATCH, [(VULN, COMPOSITE_WITH_HASH, None)])),
+    vuln_row("composite, manifest path holds a `#`: the part before the first exists",
+             COMPOSITE_WITH_HASH, {"docs/a"}, _outcome([], DROP_FILE, [])),
+    vuln_row("no `#`, exists: checked as it is",
+             MANIFEST, {MANIFEST},
+             _outcome([], DROP_MATCH, [(VULN, MANIFEST, None)])),
+    vuln_row("no `#`, missing: checked as it is",
+             "missing.json", {MANIFEST}, _outcome([], DROP_FILE, [])),
+    ("security run, composite form, steps usable: checked by its whole value",
+     [run("security#0", "security", reported(ADVISORY, 40, "high", USABLE))],
+     [entry("security#0", ADVISORY, 40)],
+     frozenset({MANIFEST}),
+     _outcome([], [("security#0", FILE_CHECK_REASON)], [])),
+    ("security run, composite form, no steps: checked by its whole value",
+     [run("security#0", "security", reported(ADVISORY, 40, "high", None))],
+     [entry("security#0", ADVISORY, 40)],
+     frozenset({MANIFEST}),
+     _outcome([], [("security#0", FILE_CHECK_REASON)], [])),
+    ("security run, a `#` in an existing path: the whole value is read",
+     [run("security#0", "security", reported("src/a#b.js", 40, "high", None))],
+     [entry("security#0", "src/a#b.js", 40)],
+     frozenset({"src/a#b.js"}),
+     _outcome([], [("security#0", DROP_REASON)], [("security#0", "src/a#b.js", 40)])),
+    ("security run, plain file: unchanged",
+     [run("security#0", "security", reported(SRC, 40, "high", None))],
+     [entry("security#0", SRC, 40)],
+     frozenset({SRC}),
+     _outcome([], [("security#0", DROP_REASON)], [("security#0", SRC, 40)])),
+]
+
+# One row per other reason (AC-3): the entry passes the gate, is persisted
+# without the key, and its site is not lifted.
+for _reason in OTHER_REASONS:
+    FILE_CHECK_TABLE.append(
+        vuln_row("other reason, composite, manifest exists: " + _reason,
+                 ADVISORY, {MANIFEST}, _outcome([(VULN, _reason, None)], [], []),
+                 reason=_reason)
+    )
+FILE_CHECK_TABLE += [
+    vuln_row("other reason the evaluator marked, composite: false positive",
+             ADVISORY, {MANIFEST},
+             _outcome([(VULN, "false positive", None)], [], []),
+             reason="false positive", marked=True),
+    vuln_row("other reason, composite, manifest missing: false positive",
+             ADVISORY, {"other.json"}, _outcome([], DROP_FILE, []),
+             reason="false positive"),
+]
+
+
+def file_check_row_results(text):
+    return {
+        label: gated_flow(text, runs, entries, existing)
+        for label, runs, entries, existing, _ in FILE_CHECK_TABLE
+    }
+
+
+def file_check_changed_rows(text):
+    """The labels of the rows whose result with the rules of `text` differs
+    from the expected result."""
+    results = file_check_row_results(text)
+    return [
+        label
+        for label, _, _, _, expected in FILE_CHECK_TABLE
+        if results[label] != expected
+    ]
+
+
+def file_check_row(label):
+    return next(row for row in FILE_CHECK_TABLE if row[0] == label)
+
+
+def file_check_result(text, label):
+    return file_check_row_results(text)[label]
+
+
+def without_gate_sentence(text):
+    return _forge_at(text, "gate", GATE_SENTENCE, "")
+
+
+def without_step1_sentence(text):
+    return _forge_at(text, "step1", STEP1_SENTENCE, "")
+
+
+def cutting_at_the_first_hash(text):
+    return _forge_at(
+        text, "identity", "everything before its last `#`",
+        "everything before its first `#`",
+    )
+
+
+def recognizing_by_form(text):
+    return _forge_at(text, "identity", COMPOSITE_SENTENCE, FORM_SENTENCE)
+
+
+# ---------------------------------------------------------------------------
 # Imports (AC-7)
 # ---------------------------------------------------------------------------
 
@@ -1865,6 +2277,374 @@ class TestAC7RecordExample(ShippedCase):
         self.assertEqual(non_stdlib_imports("import yaml\nimport os\n"), ["yaml"])
         self.assertEqual(non_stdlib_imports("from . import helper\n"), ["."])
         self.assertEqual(non_stdlib_imports("from yaml import safe_load\n"), ["yaml"])
+
+
+class TestFileRuleWording(ShippedCase):
+    """task0003 AC-1 (TM-1): each sentence of the file rule at its place."""
+
+    def test_the_shipped_document_states_every_sentence_at_its_place(self):
+        self.assertEqual(file_rule_problems(self.text), [])
+
+    def test_each_place_is_cut_out(self):
+        for place, cut in FILE_RULE_SPANS.items():
+            with self.subTest(place=place):
+                self.assertIsNotNone(cut(self.text))
+                self.assertGreater(len(_cut(self.text, cut(self.text))), 100)
+
+    def test_each_statement_is_checked(self):
+        # Non-vacuity of the statement list: every forged part is in its phrase
+        # and every phrase is in its place.
+        for name, place, phrase, old, _ in FILE_RULE_STATEMENTS:
+            with self.subTest(statement=name):
+                self.assertIn(_norm(old), _norm(phrase))
+                held = _norm(_cut(self.text, FILE_RULE_SPANS[place](self.text)))
+                self.assertIn(_norm(phrase), held)
+
+    def test_the_names_of_the_statements_are_distinct(self):
+        names = [statement[0] for statement in FILE_RULE_STATEMENTS]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len(names), 11)
+
+    def test_forged_copy_that_loses_one_statement_is_rejected(self):
+        for name, place, _, old, new in FILE_RULE_STATEMENTS:
+            with self.subTest(statement=name):
+                forged = _forge_at(self.text, place, old, new)
+                self.assertEqual(
+                    file_rule_problems(forged),
+                    [f"{FILE_RULE_PLACES[place]} lacks {name!r}"],
+                )
+
+    def test_forged_copy_that_loses_every_statement_is_rejected(self):
+        forged = self.text
+        for _, place, _, old, new in FILE_RULE_STATEMENTS:
+            forged = _forge_at(forged, place, old, new)
+        self.assertEqual(
+            file_rule_problems(forged),
+            [f"{FILE_RULE_PLACES[p]} lacks {n!r}" for n, p, _, _, _ in FILE_RULE_STATEMENTS],
+        )
+
+    def test_forged_copy_that_cuts_at_the_first_hash_is_rejected(self):
+        self.assertEqual(
+            file_rule_problems(cutting_at_the_first_hash(self.text)),
+            ["the site identity paragraph lacks 'manifest part defined'"],
+        )
+
+    def test_forged_copy_that_recognizes_a_composite_by_its_form_is_rejected(self):
+        self.assertEqual(
+            file_rule_problems(recognizing_by_form(self.text)),
+            ["the site identity paragraph lacks 'composite by run'"],
+        )
+
+    def test_forged_copy_with_the_gate_sentence_after_the_match_is_rejected(self):
+        forged = without_gate_sentence(self.text)
+        forged = _forge_at(
+            forged, "gate", "This is disclosure only:",
+            GATE_SENTENCE + " This is disclosure only:",
+        )
+        self.assertEqual(
+            file_rule_problems(forged),
+            ["the Phase R5 gate paragraph lacks 'gate reads the manifest part'"],
+        )
+
+    def test_forged_copy_with_the_step1_sentence_in_step_two_is_rejected(self):
+        step2_end = "`severity` ∈ {critical, high, medium} else drop."
+        forged = without_step1_sentence(self.text)
+        moved = forged.replace(step2_end, step2_end + " " + STEP1_SENTENCE, 1)
+        self.assertNotEqual(moved, forged)
+        self.assertEqual(
+            file_rule_problems(moved),
+            ["Phase R3b step 1 lacks 'step 1 reads the manifest part'"],
+        )
+        self.assertFalse(file_rule(moved).step1_reads)
+
+    def test_the_text_before_the_change_states_none_of_them(self):
+        self.assertEqual(
+            file_rule_problems(OLD_DOCUMENT),
+            [f"{FILE_RULE_PLACES[p]} lacks {n!r}" for n, p, _, _, _ in FILE_RULE_STATEMENTS],
+        )
+
+    def test_the_reader_takes_the_shipped_rule(self):
+        self.assertEqual(
+            file_rule(self.text), FileRule("last", "run", True, True)
+        )
+
+    def test_the_reader_takes_no_rule_from_the_text_before_the_change(self):
+        self.assertEqual(
+            file_rule(OLD_DOCUMENT), FileRule(None, None, False, False)
+        )
+
+    def test_the_reader_takes_each_forged_rule(self):
+        self.assertEqual(
+            file_rule(cutting_at_the_first_hash(self.text)),
+            FileRule("first", "run", True, True),
+        )
+        self.assertEqual(
+            file_rule(recognizing_by_form(self.text)),
+            FileRule("last", "form", True, True),
+        )
+        self.assertEqual(
+            file_rule(without_gate_sentence(self.text)),
+            FileRule("last", "run", True, False),
+        )
+        self.assertEqual(
+            file_rule(without_step1_sentence(self.text)),
+            FileRule("last", "run", False, True),
+        )
+
+
+class TestFileCheckGateToLift(ShippedCase):
+    """task0003 AC-2 (TM-1, TM-3): TS-7 from the gate to the lift."""
+
+    def test_the_entry_passes_the_gate_with_its_whole_file_value(self):
+        _, _, entries, existing, _ = file_check_row(TS7_LABEL)
+        kept, dropped = apply_gate_file_check(file_rule(self.text), entries, existing)
+        self.assertEqual(kept, entries)
+        self.assertEqual(dropped, [])
+
+    def test_the_entry_is_dropped_with_the_match_reason_as_the_only_reason(self):
+        result = file_check_result(self.text, TS7_LABEL)
+        self.assertEqual(result["persisted"], [])
+        self.assertEqual(result["dropped"], [(VULN, DROP_REASON)])
+
+    def test_the_site_is_lifted_with_its_whole_composite_file(self):
+        result = file_check_result(self.text, TS7_LABEL)
+        self.assertEqual(result["lifted"], [(VULN, ADVISORY, None)])
+
+    def test_the_row_gives_the_expected_outcome(self):
+        self.assertEqual(
+            file_check_result(self.text, TS7_LABEL), file_check_row(TS7_LABEL)[4]
+        )
+
+    def test_the_text_before_the_change_drops_the_entry_at_the_file_check(self):
+        forged = without_step1_sentence(without_gate_sentence(self.text))
+        result = file_check_result(forged, TS7_LABEL)
+        self.assertEqual(result["persisted"], [])
+        self.assertEqual(result["dropped"], DROP_FILE)
+        self.assertEqual(result["lifted"], [])
+
+    def test_the_old_text_fixture_reads_the_whole_value(self):
+        result = file_check_result(OLD_DOCUMENT, TS7_LABEL)
+        self.assertEqual(result["dropped"], DROP_FILE)
+        self.assertEqual(result["lifted"], [])
+
+
+class TestFileCheckOtherReasons(ShippedCase):
+    """task0003 AC-3: an entry with another reason passes the gate, is
+    persisted without the key, and its site is not lifted."""
+
+    def test_each_other_reason_is_persisted_without_the_key(self):
+        for reason in OTHER_REASONS:
+            with self.subTest(reason=reason):
+                result = file_check_result(
+                    self.text, "other reason, composite, manifest exists: " + reason
+                )
+                self.assertEqual(result["persisted"], [(VULN, reason, None)])
+                self.assertEqual(result["dropped"], [])
+                self.assertEqual(result["lifted"], [])
+
+    def test_the_value_the_evaluator_supplied_is_discarded(self):
+        result = file_check_result(
+            self.text,
+            "other reason the evaluator marked, composite: false positive",
+        )
+        self.assertEqual(result["persisted"], [(VULN, "false positive", None)])
+
+    def test_the_manifest_part_is_still_checked_for_another_reason(self):
+        result = file_check_result(
+            self.text, "other reason, composite, manifest missing: false positive"
+        )
+        self.assertEqual(result["persisted"], [])
+        self.assertEqual(result["dropped"], DROP_FILE)
+        self.assertEqual(result["lifted"], [])
+
+    def test_the_rows_hold_for_every_other_reason(self):
+        labels = [
+            "other reason, composite, manifest exists: " + reason
+            for reason in OTHER_REASONS
+        ]
+        self.assertEqual(len(labels), 5)
+        self.assertEqual(
+            [l for l in file_check_changed_rows(self.text) if l in labels], []
+        )
+
+
+class TestFileCheckLimits(ShippedCase):
+    """task0003 AC-4 (TM-1): the limits of the check."""
+
+    def test_the_shipped_document_gives_the_expected_result_for_every_row(self):
+        self.assertEqual(file_check_changed_rows(self.text), [])
+
+    def test_a_missing_absolute_or_dotdot_manifest_part_is_dropped_and_not_lifted(self):
+        for label in (
+            "composite, manifest part missing: dropped by the file check",
+            "composite, only the whole value exists: dropped by the file check",
+            "composite, absolute manifest part",
+            "composite, manifest part with a leading `..` segment",
+            "composite, manifest part with an inner `..` segment",
+            "composite, manifest part with NUL",
+        ):
+            with self.subTest(row=label):
+                result = file_check_result(self.text, label)
+                self.assertEqual(result["persisted"], [])
+                self.assertEqual(result["dropped"], DROP_FILE)
+                self.assertEqual(result["lifted"], [])
+
+    def test_a_manifest_path_that_holds_a_hash_is_cut_at_the_last_hash(self):
+        result = file_check_result(
+            self.text, "composite, manifest path holds a `#`: cut at the last"
+        )
+        self.assertEqual(result["dropped"], DROP_MATCH)
+        self.assertEqual(result["lifted"], [(VULN, COMPOSITE_WITH_HASH, None)])
+        self.assertEqual(manifest_part(file_rule(self.text), COMPOSITE_WITH_HASH),
+                         PATH_WITH_HASH)
+
+    def test_a_value_without_a_hash_is_checked_as_it_is(self):
+        rule = file_rule(self.text)
+        self.assertEqual(manifest_part(rule, MANIFEST), MANIFEST)
+        exists = file_check_result(self.text, "no `#`, exists: checked as it is")
+        self.assertEqual(exists["dropped"], DROP_MATCH)
+        self.assertEqual(exists["lifted"], [(VULN, MANIFEST, None)])
+        missing = file_check_result(self.text, "no `#`, missing: checked as it is")
+        self.assertEqual(missing["dropped"], DROP_FILE)
+        self.assertEqual(missing["lifted"], [])
+
+    def test_a_security_entry_with_the_composite_form_is_checked_by_its_whole_value(self):
+        for label in (
+            "security run, composite form, steps usable: checked by its whole value",
+            "security run, composite form, no steps: checked by its whole value",
+        ):
+            with self.subTest(row=label):
+                result = file_check_result(self.text, label)
+                self.assertEqual(result["persisted"], [])
+                self.assertEqual(result["dropped"], [("security#0", FILE_CHECK_REASON)])
+                self.assertEqual(result["lifted"], [])
+
+    def test_a_hash_in_an_ordinary_value_is_an_ordinary_character(self):
+        result = file_check_result(
+            self.text, "security run, a `#` in an existing path: the whole value is read"
+        )
+        self.assertEqual(result["dropped"], [("security#0", DROP_REASON)])
+        self.assertEqual(result["lifted"], [("security#0", "src/a#b.js", 40)])
+
+    def test_the_lexical_check_comes_before_the_existence_check(self):
+        existing = frozenset({"/etc/x", "../x", "a\x00b"})
+        for path in ("/etc/x", "../x", "a/../x", "a\x00b"):
+            with self.subTest(path=path):
+                self.assertFalse(passes_file_check(path, existing | {path}))
+        self.assertTrue(passes_file_check("src/x", frozenset({"src/x"})))
+        self.assertFalse(passes_file_check("src/y", frozenset({"src/x"})))
+
+    def test_the_run_decides_a_composite_not_the_form_of_the_value(self):
+        rule = file_rule(self.text)
+        self.assertTrue(is_composite(rule, VULN, ADVISORY))
+        self.assertTrue(is_composite(rule, VULN, MANIFEST))
+        self.assertFalse(is_composite(rule, "security#0", ADVISORY))
+        self.assertFalse(is_composite(rule, "performance#0", ADVISORY))
+
+    def test_the_table_is_not_vacuous(self):
+        labels = [row[0] for row in FILE_CHECK_TABLE]
+        self.assertEqual(len(labels), len(set(labels)))
+        self.assertGreaterEqual(len(FILE_CHECK_TABLE), 20)
+        outcomes = [row[4] for row in FILE_CHECK_TABLE]
+        self.assertGreaterEqual(sum(1 for o in outcomes if o["lifted"]), 4)
+        self.assertGreaterEqual(sum(1 for o in outcomes if not o["lifted"]), 10)
+        self.assertGreaterEqual(
+            sum(1 for o in outcomes if (VULN, FILE_CHECK_REASON) in o["dropped"]), 6
+        )
+
+
+class TestFileCheckForgedCopies(ShippedCase):
+    """task0003 AC-5: forged copies change the rows of AC-2 to AC-4."""
+
+    def test_a_copy_without_the_gate_sentence_changes_the_disclosed_reason(self):
+        forged = without_gate_sentence(self.text)
+        result = file_check_result(forged, TS7_LABEL)
+        self.assertEqual(result["dropped"], DROP_FILE)
+        self.assertEqual(result["lifted"], [(VULN, ADVISORY, None)])
+        self.assertIn(TS7_LABEL, file_check_changed_rows(forged))
+
+    def test_a_copy_without_the_step1_sentence_loses_the_lift(self):
+        forged = without_step1_sentence(self.text)
+        result = file_check_result(forged, TS7_LABEL)
+        self.assertEqual(result["dropped"], DROP_MATCH)
+        self.assertEqual(result["lifted"], [])
+        self.assertIn(TS7_LABEL, file_check_changed_rows(forged))
+
+    def test_a_copy_that_cuts_at_the_first_hash_changes_the_row_with_two(self):
+        forged = cutting_at_the_first_hash(self.text)
+        changed = file_check_changed_rows(forged)
+        self.assertIn("composite, manifest path holds a `#`: cut at the last", changed)
+        self.assertIn(
+            "composite, manifest path holds a `#`: the part before the first exists",
+            changed,
+        )
+        self.assertNotIn(TS7_LABEL, changed)
+
+    def test_a_copy_that_recognizes_a_composite_by_its_form_changes_the_security_row(self):
+        forged = recognizing_by_form(self.text)
+        changed = file_check_changed_rows(forged)
+        for label in (
+            "security run, composite form, steps usable: checked by its whole value",
+            "security run, composite form, no steps: checked by its whole value",
+            "security run, a `#` in an existing path: the whole value is read",
+        ):
+            self.assertIn(label, changed)
+        self.assertNotIn(TS7_LABEL, changed)
+
+    def test_the_forged_security_row_is_backed_when_read_by_its_manifest_part(self):
+        forged = recognizing_by_form(self.text)
+        result = file_check_result(
+            forged,
+            "security run, composite form, steps usable: checked by its whole value",
+        )
+        self.assertEqual(result["persisted"], [("security#0", NOT_REPRODUCED, True)])
+        self.assertEqual(result["dropped"], [])
+
+    def test_a_copy_that_recognizes_a_composite_by_its_form_lifts_a_security_site(self):
+        forged = recognizing_by_form(self.text)
+        result = file_check_result(
+            forged,
+            "security run, composite form, no steps: checked by its whole value",
+        )
+        self.assertEqual(result["dropped"], [("security#0", DROP_REASON)])
+        self.assertEqual(result["lifted"], [("security#0", ADVISORY, 40)])
+
+    def test_a_copy_that_states_no_cut_reads_the_whole_value(self):
+        forged = _forge_at(
+            self.text, "identity", MANIFEST_PART_SENTENCE, "The manifest part is read."
+        )
+        self.assertEqual(file_rule(forged).cut, None)
+        self.assertIn(TS7_LABEL, file_check_changed_rows(forged))
+
+    def test_each_forged_copy_leaves_the_rows_of_the_match_alone(self):
+        for forge in (
+            without_gate_sentence, without_step1_sentence,
+            cutting_at_the_first_hash, recognizing_by_form,
+        ):
+            with self.subTest(forge=forge.__name__):
+                forged = forge(self.text)
+                self.assertEqual(changed_rows(forged), [])
+
+
+class TestFileCheckModule(ShippedCase):
+    """task0003 AC-6: what stays."""
+
+    def test_the_existing_rows_still_give_their_expected_results(self):
+        self.assertEqual(changed_rows(self.text), [])
+
+    def test_the_existing_tables_keep_their_rows(self):
+        self.assertGreaterEqual(len(BACKED_TABLE), 25)
+        self.assertGreaterEqual(len(OUTCOME_TABLE), 25)
+        self.assertIn(
+            "vulnerability high dismissed as not reproduced is dropped and lifted",
+            [row[0] for row in OUTCOME_TABLE],
+        )
+
+    def test_the_forged_copies_are_made_by_replacement_that_fails_when_nothing_changes(self):
+        with self.assertRaises(AssertionError):
+            _forge_at(self.text, "step1", STEP1_SENTENCE, STEP1_SENTENCE)
+        with self.assertRaises(AssertionError):
+            _forge_at(self.text, "gate", "no such phrase anywhere", "x")
 
 
 if __name__ == "__main__":

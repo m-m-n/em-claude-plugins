@@ -78,8 +78,12 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # degradation paragraph stated that no match runs and both lists are recorded
 # empty. The construction (the text before the `## Phase R5` heading) is
 # unchanged.
+# Refreshed by task0003 of review-dismissal-report-match (FR3, FR9): the prefix
+# digest below is taken after Phase R3a, Phase R3b step 1 and Phase R3b's axis 2
+# and `vulnerability` site identity paragraphs stated that a composite `file`
+# value is read by its manifest part. The construction is unchanged.
 BASE_PREFIX_SHA256 = (
-    "7cef01002b31c65dc597dc47890742ea00c01dc0501349c0cf57e99e6f935eda"
+    "a592a89bc438eceb208704839454b9c8a84b4a9109e38c4c30dae60cecd2cdfb"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
