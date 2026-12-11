@@ -99,3 +99,20 @@ records:
   resolution_note: 'gate: create-spec.command-approval (batch policy action auto_record). The only command in workflow.yaml
     project.components is ''python3 -m unittest discover -s tests'' (project.components.main.test_command). bash_guard.py
     --list already holds it, so this run recorded 0 new commands. No refusal pattern matched.'
+- question_id: develop.base-branch-conflict
+  packet_id: null
+  answered_at: '2026-12-11T23:28:52+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: Push the verified integration branch as it is and open the pull request with the conflict against main
+    described in its body. main is not merged into the integration branch.
+  resolution_note: 'gate: base branch conflict found before the pull request of Step C (orchestrator-raised, no gate_id);
+    codex_consulted: true; opus_escalation: false; options: (a) open the pull request with the conflict and write the resolution
+    steps in its body, (b) merge main into the integration branch, resolve, run the full suite and open the pull request only
+    when it passes; choice: a; not chosen: b. Key points: (a) keeps the pull request on the verified commits; the user did
+    not ask for main to be merged into the branch; Codex found, and the orchestrator confirmed in the pinned regions, that
+    tests/test_vulnerability_composite_file_rules.py on main also pins Phase R0 step 8 and the evaluator-failure degradation
+    paragraph, so its two digests need a new value besides the four conflicting files. Answered by harness entry: codex.'
