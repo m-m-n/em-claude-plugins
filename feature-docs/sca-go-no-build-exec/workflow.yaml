@@ -112,7 +112,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/sca-go-no-build-exec/task0001
   task0002:
     title: Characterize go scan units that cannot be loaded
     plan: tasks/task0002.md
@@ -127,7 +128,8 @@ tasks:
     - FR7
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
+    branch: em-workflow/sca-go-no-build-exec/task0002
 review:
   status: pending
   rounds_completed: 0
