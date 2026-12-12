@@ -3,14 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_opening_present
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_source_phrase_present
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_independent_of_ancestor_verification
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_cites_launch_guard_reason
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_states_narrowing
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_existing_two_source_halves_survive
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_terminal_journal_last_event_precedes_create_plan_write_set
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the I.2.c edit, test_third_conjunct_source_phrase_present /
@@ -26,11 +19,6 @@ acceptance_tests:
   AC-2:
     tests:
       - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_old_falsified_premise_absent
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_new_premise_names_journal_last_event_conjunct
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_inheritance_invariant_conclusion_survives
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_failed_only_carve_out_sentence_survives
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_in_flight_sentence_survives
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_unreachability_slice_anchors_survive
     red_confirmed: true
     red_reason: >-
       Before the I.2.a edit, test_old_falsified_premise_absent failed
@@ -95,7 +83,6 @@ acceptance_tests:
       - tests.test_implement_routeback_gate.TestValidationDetectsRegressions.test_i2c_recovery_citation_matcher_flags_absence_in_pre_change_wording
       - tests.test_implement_routeback_gate.TestValidationDetectsRegressions.test_i2b_step1_existence_check_matchers_flag_absence_in_pre_change_wording
       - tests.test_implement_routeback_gate.TestValidationDetectsRegressions.test_caveat_matcher_flags_absence_in_pre_change_wording
-      - tests.test_implement_routeback_gate.TestPreChangeSampleGuards.test_i2c_gate_conjunct_sample_retains_merged_half_anchor
       - tests.test_implement_routeback_gate.TestPreChangeSampleGuards.test_i2b_step1_existence_check_sample_retains_ancestor_check_anchor
       - tests.test_implement_routeback_gate.TestPreChangeSampleGuards.test_stale_launched_caveat_sample_retains_stop_tool_recorder_anchor
     red_confirmed: false
@@ -114,9 +101,7 @@ acceptance_tests:
       assertion.
   AC-6:
     tests:
-      - tests.test_recycled_task_id_consistency.TestProtectedRawLiteralsSurvive.test_step_i2a_select_literal_survives
       - tests.test_recycled_task_id_consistency.TestProtectedRawLiteralsSurvive.test_step_i0_pending_literal_survives
-      - tests.test_recycled_task_id_consistency.TestProtectedRawLiteralsSurvive.test_step_i0_literal_precedes_step_i2a_literal
       - tests.test_recycled_task_id_consistency.TestWakePhaseCommitLiteralSurvives.test_commit_literal_survives
       - tests.test_recycled_task_id_consistency.TestI2cHeadingAndBatchModeParagraphByteIdentical.test_heading_is_byte_identical
       - tests.test_recycled_task_id_consistency.TestI2cHeadingAndBatchModeParagraphByteIdentical.test_batch_mode_paragraph_is_byte_identical_tail

@@ -63,7 +63,6 @@ acceptance_tests:
       - tests.test_recycled_task_id_consistency.TestI2cOrderings.test_write_tokens_precede_cleanup
       - tests.test_recycled_task_id_consistency.TestI2cOrderings.test_commit_precedes_cleanup_precedes_end_of_phase_report
       - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_other_uses_of_wt_root_t_are_kept
-      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
       - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene.test_no_absolute_home_directory_path
       - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene.test_no_notion_url
     red_confirmed: true

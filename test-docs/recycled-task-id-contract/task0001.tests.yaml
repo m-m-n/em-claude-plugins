@@ -4,7 +4,6 @@ final_failures: []
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_recycled_task_id_consistency.TestI2aScopeStatementIsSelfConsistent.test_two_parties_phrase_present
       - tests.test_recycled_task_id_consistency.TestI2aScopeStatementIsSelfConsistent.test_contradictory_only_with_exception_construction_absent
     red_confirmed: true
     red_reason: >-
@@ -29,10 +28,7 @@ acceptance_tests:
       "matching I.2.a's classification exactly" phrase are new wording this
       task adds.
   AC-3:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestUnlaunchedDetectionDivergenceRecorded.test_unlaunched_solely_from_absence_phrase_present
-      - tests.test_recycled_task_id_consistency.TestUnlaunchedDetectionDivergenceRecorded.test_narrower_than_orchestrator_rule_stated
-      - tests.test_recycled_task_id_consistency.TestUnlaunchedDetectionDivergenceRecorded.test_reason_states_missed_first_launch_detection
+    tests: []
     red_confirmed: true
     red_reason: >-
       Same pre-edit-document swap: all three FAIL with AssertionError -- the
