@@ -1,0 +1,33 @@
+schema_version: 1
+feature: sca-go-no-build-exec
+phase: rework
+status: in_progress
+generation: 1
+base_revision: caef5bf7fc38bba6b97f8bb48be2fa7913518221
+last_input_digest: sha256:1b5426eccd990aa08d89eca2c7a2fdd993ae3b16670b1924d7dfacd446edd873
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:1b5426eccd990aa08d89eca2c7a2fdd993ae3b16670b1924d7dfacd446edd873
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/sca-go-no-build-exec/IMPLEMENTATION.md: sha256:ea48b43f8db99ca42396ca6fcb11d382fc14e36acfc4714d147b5dace345feed
+    feature-docs/sca-go-no-build-exec/SPEC.md: sha256:98a9d091a8009ecd5571eba2d81a9cf83b219485c8b9013b2c9dc59f7d86163f
+    feature-docs/sca-go-no-build-exec/VERIFICATION.md: sha256:3156140a0476f23ed8ec742655abc8362f47aeb4f6ea4bfdc60c8d39f04b87ac
+    feature-docs/sca-go-no-build-exec/tasks/task0001.md: sha256:42d4d12857418a7720da83f2e8c20421360d2d451b64d445cb3aa38019b43cd4
+    feature-docs/sca-go-no-build-exec/tasks/task0002.md: sha256:1c84cbac132463fc15d083a9dc1e95335bdd86ecdd6cb5736226918ab8bf02a8
+    feature-docs/sca-go-no-build-exec/workflow.yaml: sha256:de465f6b97a933c979de883c4c7b9fd5738a767da51c4232c55167316d785df5
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
