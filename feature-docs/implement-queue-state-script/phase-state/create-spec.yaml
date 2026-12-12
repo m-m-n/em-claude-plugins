@@ -1,9 +1,9 @@
 schema_version: 1
 feature: implement-queue-state-script
 phase: create-spec
-status: applying_patch
+status: completed
 generation: 1
-base_revision: 30e4f9ee3939267f6119d4b7929085978d947b98
+base_revision: a3f5d033200b99f83dd2178c3acd9bf9fd7e5653
 last_input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
 active_request_id: null
 packets:

@@ -1,0 +1,225 @@
+schema_version: 1
+feature: implement-queue-state-script
+created: '2026-12-12'
+base_branch: main
+goal: |
+  # em-workflow develop: implement のタスク状態の判定をスクリプトに移す
+  
+  ## やりたいこと (必須)
+  
+  implement フェーズのタスク状態の判定（journal の最後の event・workflow.yaml の status・`routeback_failed_journal_line` の照合）を 1 本のスクリプトに移し、`references/implement-phase.md` の該当する散文を「スクリプトの出力だけを根拠にする」の 1 行に置き換える。
+  
+  ## 背景・なぜ (必須)
+  
+  develop の指示文は約 1.5 万行あり、その多くは決まった手順で処理できる状態管理を散文で書いたもの。モデルは毎ターン、例外の積み重なった規則を手で突き合わせている。implement-phase.md の recycled task id の判定（`:344-453`）は 1 段落で約 60 行ある。
+  
+  同じ判定は `hooks/queue_stop_guard.py`（`:585-673` の YAML・journal パーサー）に既に実装されている。
+  
+  ## 受け入れ条件 / 完了の定義 (必須)
+  
+  - [ ] `scripts/queue-state.py --feature F --project-root P` が JSON を返す
+    - タスクごとの `state`（unlaunched / in_flight / merged / failed / unrecorded_merged）
+    - `selectable[]`（最大 6 件、ID の昇順）
+    - `routeback: {admissible, blockers[], reset_set[], journal_lines{}}`
+    - `resume_route`（Resume の 5 分岐）
+    - `failure_policy`（タスクごとの `retry_allowed`・`retry_mode: same_worktree|clean`・`failed_kind`）
+  - [ ] パーサーを `queue_stop_guard.py` と共通のモジュールにし、hook とスクリプトの判定が同じコードを通る
+  - [ ] 今の散文が定めるケース（recycled task id の 3 条件、launched は常に in_flight、route-back の可否、Resume の 5 分岐、failed_kind の判定と marker の優先）をテストのケース表に落とし、先に失敗を確かめてから実装する
+  - [ ] implement-phase.md の次の区間を、スクリプトの呼び出しと出力の読み方に置き換える: `:344-453`、`:925-938`、`:1419-1476`、`:1623-1738`、`:1917-2014`
+  - [ ] `queue_stop_guard.py` 変更後も既存の hook テストが通る
+  
+  ## スコープ外 (任意)
+  
+  状態の書き込みと commit（別タスク）。orphan の回復（別タスク）。
+  
+  ## 制約・前提 (任意)
+  
+  - 判定の結果は変えない。散文の判定をそのままコードへ移す
+  - interactive で retry / route back / abort を AskUserQuestion で聞くこと、skip が無いことは散文に残す
+  
+  ## 追加指示（起動時）
+  
+  - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+parent_branch: em-workflow/implement-queue-state-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.27
+      '3': 0.72
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.05
+      '3': 0.95
+  at: '2026-12-12T22:10:45+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: a3f5d033200b99f83dd2178c3acd9bf9fd7e5653
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無い（Python スクリプト・hook・Markdown の参照文書の変更だけ）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: ee70da791326e2cb40688715173442761974b872
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: queue-state スクリプト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-11
+  FR2:
+    title: タスクごとの state
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-10
+  FR3:
+    title: selectable
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+    - TS-5
+  FR4:
+    title: routeback
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+    - TS-10
+  FR5:
+    title: resume_route
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  FR6:
+    title: failure_policy
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+    - TS-9
+  FR7:
+    title: 共通モジュール
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-12
+  FR8:
+    title: 散文の置き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-13
+  NFR1:
+    title: stdlib のみ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-12
+  NFR2:
+    title: __pycache__ を作らない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-12
+  NFR3:
+    title: hook の fail-open
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-12
+  NFR4:
+    title: 読み取り専用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: 判定結果の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
