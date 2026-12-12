@@ -1,0 +1,30 @@
+feature: sca-go-no-build-exec
+collected_at: "2026-12-12T21:55:00+09:00"
+session_ids: [01a26a51-82ce-72c5-8e61-b2de34eabf0d]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures:
+    - id: CQ-no-pycache
+      category: unknown
+      note: 'Code Quality Verification: em-workflow/scripts/__pycache__ exists after the test run (report-name-entry.cpython-314.pyc, validate-worker-output.cpython-314.pyc). Both come from pre-existing tests that import unchanged modules; the changed module scan-dependencies.py leaves no bytecode. Criterion maps to no requirement ID, so category is the sentinel.'
+      round: 1
+      resolved_in_round: 2
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "fallback_matrix:jev_only_usable: Codex pre-survey unusable; the final Jev call is skipped (agy exit 75: individual quota reached)"
+    bases:
+      - basis: description_only
+        score:
+          type: score
+          score: 1.01
+          confidence: 0.99
+          probabilities: {'0': 0.0, '1': 0.99, '2': 0.01, '3': 0.0}
+        observed_at: "2026-12-12T20:06:13+09:00"
+follow_up_drafts: []
+lessons_candidates:
+  - "verify round 1 の CQ-no-pycache は既存テストが残す __pycache__ が原因で、変更とは無関係だった。docs-only rework（VERIFICATION.md の基準修正）で round 2 に pass"
+  - "tier 決定の Codex 事前調査が agy のクォータ（exit 75）で使えず、full にフォールバックした（Jev は 1 寄りを返していた）"

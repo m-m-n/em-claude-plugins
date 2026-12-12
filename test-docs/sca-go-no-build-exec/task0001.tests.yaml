@@ -1,0 +1,110 @@
+task_id: task0001
+baseline_failures: []          # before any edit: python3 -m unittest discover -s tests -> Ran 20393 tests, OK (skipped=1), exit 0
+final_failures: []             # re-executed after the implementation and this record: python3 -m unittest discover -s tests -> Ran 20421 tests, OK (skipped=1), exit 0
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_go_child_env_no_build_exec.TestAC1TheGoPinTableHoldsExactlyTheSevenPins.test_ac1_the_go_entry_equals_the_seven_pins
+      - tests.test_sca_go_child_env_no_build_exec.TestAC1TheGoPinTableHoldsExactlyTheSevenPins.test_ac1_the_three_new_pins_have_the_stated_values
+      - tests.test_sca_go_child_env_no_build_exec.TestAC1TheGoPinTableHoldsExactlyTheSevenPins.test_ac1_the_go_entry_holds_no_other_key_and_in_particular_no_govcs_key
+      - tests.test_sca_go_child_env_no_build_exec.TestAC1TheGoPinTableHoldsExactlyTheSevenPins.test_ac1_the_four_existing_pins_keep_their_values
+    red_confirmed: true
+    red_reason: >-
+      Run against the base script (the pre-change scan-dependencies.py restored for the run) with the
+      new module in place. test_ac1_the_go_entry_equals_the_seven_pins failed with AssertionError: the
+      four-key go dict != the seven-key dict (CGO_ENABLED, GOPACKAGESDRIVER, GOTOOLCHAIN missing);
+      test_ac1_the_three_new_pins_have_the_stated_values failed once per key with AssertionError: None
+      != '0' / 'local' / 'off'; test_ac1_the_go_entry_holds_no_other_key_and_in_particular_no_govcs_key
+      failed with the sorted key list lacking the three new names. Already green at the base, so not
+      red evidence: test_ac1_the_four_existing_pins_keep_their_values (a pin that the four existing
+      values stay).
+  AC-2:
+    tests:
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_cgo_enabled_is_zero_when_the_caller_enables_cgo
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_gotoolchain_is_local_when_the_caller_says_auto
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_gotoolchain_is_local_when_the_caller_names_a_toolchain_version
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_gopackagesdriver_is_off_when_the_caller_names_a_driver
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_the_three_pins_win_together_over_a_hostile_caller
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_the_three_pins_are_present_when_the_caller_has_no_path
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_the_three_pins_are_present_when_the_callers_path_holds_only_relative_entries
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_the_whole_go_environment_is_the_pass_through_keys_plus_the_seven_pins
+      - tests.test_sca_go_child_env_no_build_exec.TestAC2BuildChildEnvPinsTheThreeNewNames.test_ac2_the_same_result_while_files_and_processes_are_off_limits
+    red_confirmed: true
+    red_reason: >-
+      Run against the base script with the new module in place. The four single-name tests errored with
+      KeyError: 'CGO_ENABLED' / 'GOTOOLCHAIN' (twice) / 'GOPACKAGESDRIVER' because the base child
+      environment has no such key. The remaining tests failed with AssertionError: None != '0' :
+      CGO_ENABLED in {... the four old pins only ...} for the hostile, no-PATH, relative-only-PATH and
+      off-limits-entry-points cases, and the whole-environment test failed with the four-pin result !=
+      the pass-through keys plus seven pins.
+  AC-3:
+    tests:
+      - tests.test_sca_go_child_env_no_build_exec.TestAC3TheGovulncheckChildReceivesTheThreePins.test_ac3_a_plain_reviewing_environment_gives_the_child_the_three_pins
+      - tests.test_sca_go_child_env_no_build_exec.TestAC3TheGovulncheckChildReceivesTheThreePins.test_ac3_a_hostile_reviewing_environment_still_gives_the_child_the_three_pins
+      - tests.test_sca_go_child_env_no_build_exec.TestAC3TheGovulncheckChildReceivesTheThreePins.test_ac3_the_child_receives_all_seven_pins_and_nothing_else_of_the_callers
+    red_confirmed: true
+    red_reason: >-
+      Run against the base script with the new module in place. The recording govulncheck stub's
+      launch environment lacked the three keys: the plain and hostile tests failed once per key with
+      AssertionError: None != '0' / 'local' / 'off', and the whole-environment test failed with the
+      recorded environment (four go pins) != pass-through keys plus seven pins.
+  AC-4:
+    tests:
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_npm_cargo_and_pip_pins_equal_the_base_commit_literals
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_pin_table_holds_the_same_four_ecosystems
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_pass_through_keys_equal_the_base_commit_literal
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_registrys_go_entry_equals_the_base_commit_literal
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_go_launch_argv_is_the_absolute_govulncheck_path_json_and_dot_dot_dot
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_go_launch_cwd_is_the_go_project_directory
+      - tests.test_sca_go_child_env_no_build_exec.TestAC4UnchangedSurfacesEqualBaseCommitLiterals.test_ac4_the_go_launch_cwd_at_the_root_is_the_project_root
+      - tests.test_sca_scan_unchanged_surfaces.TestAC1GoJobIsUnchanged.test_ac1_go_at_the_root_runs_in_the_project_root_with_its_literal_argv
+      - tests.test_sca_scan_unchanged_surfaces.TestAC1GoJobIsUnchanged.test_ac1_go_in_a_nested_project_runs_in_that_directory
+    red_confirmed: false
+    red_reason: >-
+      Characterization of behavior that already exists and must stay as it is (the task plan states these
+      pass before and after the change). All of them passed at the base script, so no red state
+      occurred for this change; a failure would only appear if the change altered the npm, cargo or pip
+      pins, CHILD_ENV_BASE_KEYS, the go argv / cwd or the registry's go entry. The pre-existing
+      tests.test_sca_scan_unchanged_surfaces go launch tests detect the same argv / cwd behavior.
+  AC-5:
+    tests:
+      - tests.test_sca_go_child_env_no_build_exec.TestAC5ThePinCommentNamesTheNewPins.test_ac5_the_comment_names_each_of_the_three_new_pins
+      - tests.test_sca_go_child_env_no_build_exec.TestAC5ThePinCommentNamesTheNewPins.test_ac5_the_comment_block_is_found
+      - tests.test_sca_scanner_project_config_isolation.TestTheNewExecutionLocationIsDocumented.test_ac8_the_pin_comment_states_the_isolation_directory_and_the_trusted_scope
+      - tests.test_sca_scanner_project_config_isolation.TestTheNewExecutionLocationIsDocumented.test_ac8_none_of_them_still_describes_the_project_root_as_the_npm_or_cargo_cwd
+    red_confirmed: true
+    red_reason: >-
+      Run against the base script with the new module in place.
+      test_ac5_the_comment_names_each_of_the_three_new_pins failed once per name with AssertionError:
+      'CGO_ENABLED' / 'GOTOOLCHAIN' / 'GOPACKAGESDRIVER' not found in the comment block above
+      ECOSYSTEM_ENV_PINS. Already green at the base, so not red evidence:
+      test_ac5_the_comment_block_is_found and the two existing pin-comment tests of
+      tests.test_sca_scanner_project_config_isolation, which pin that the extended comment keeps its
+      required terms and describes no npm / cargo run in the project root.
+  AC-6:
+    tests:
+      - tests.test_sca_scanner_project_config_isolation.TestEnvironmentsAndPinsAreUnchanged.test_ac8_the_pin_table_holds_its_previous_values
+      - tests.test_sca_scan_job_grouping.TestChildEnvironmentPins.test_go_pin_table_holds_exactly_the_four_pins
+      - tests.test_sca_scan_job_grouping.TestChildEnvironmentPins.test_go_job_env_is_pinned_when_the_caller_sets_none_of_them
+      - tests.test_sca_scan_unchanged_surfaces.TestAC1GoJobIsUnchanged.test_ac1_go_environment_is_the_runners_with_the_existing_go_pins
+      - tests.test_sca_scan_unchanged_surfaces.TestAC2EnvPinsKeepEveryEcosystemValue.test_ac2_pins_equal_the_literal_snapshot
+      - tests.test_sca_scan_unchanged_surfaces.TestAC2EnvPinsKeepEveryEcosystemValue.test_ac2_each_ecosystem_keeps_exactly_its_own_variables_and_values
+      - tests.test_sca_scan_unchanged_surfaces.TestAC2EnvPinsKeepEveryEcosystemValue.test_ac2_the_child_environment_is_the_pass_through_keys_plus_the_pins
+    red_confirmed: true
+    red_reason: >-
+      The go literals of these existing tests were changed to the seven pins, then the three test
+      modules were run against the base script (the pre-change scan-dependencies.py restored for the
+      run and put back afterwards). All seven tests failed there with assertion failures on the go
+      entry (the four-pin value != the seven-pin literal). With the change they pass; their npm,
+      cargo and pip values and their other assertions are unchanged, and no test was removed.
+  AC-7:
+    tests:
+      - tests.test_sca_go_child_env_no_build_exec.TestAC7ThisModuleIsHermetic.test_ac7_this_module_imports_only_the_standard_library
+      - tests.test_sca_go_child_env_no_build_exec.TestAC7ThisModuleIsHermetic.test_ac7_loading_the_script_writes_no_bytecode_and_restores_the_setting
+    red_confirmed: false
+    red_reason: >-
+      Hygiene properties of the new module itself (standard-library-only imports, no bytecode written
+      for scan-dependencies.py, setting restored); they hold from the moment the module exists and
+      passed at the base script, so no red state occurred for this change. That the full suite shows no
+      new failure compared with base_commit is not assertable from inside a test; it is verified by
+      running python3 -m unittest discover -s tests (see baseline_failures and final_failures).
