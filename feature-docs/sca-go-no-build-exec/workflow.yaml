@@ -112,7 +112,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/sca-go-no-build-exec/task0001
   task0002:
     title: Characterize go scan units that cannot be loaded
