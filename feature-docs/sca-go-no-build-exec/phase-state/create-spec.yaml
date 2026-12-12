@@ -4,14 +4,47 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 8fbb4aad6ed0e2aa4eb1971205ff499ac621aac2
-last_input_digest: sha256:945a543155fb522c4460549727668fef87abbc9e12985aebb039ac98c41e38a3
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:6914a78b80c9eb0ac9fab9bddbbfc3d0534a6fa920a1f152353a677f4343d8b1
+active_request_id: create-spec-run-0002
 packets: {}
-answers: {}
+answers:
+  requirement.go-env-pin-scope:
+    packet_id: null
+    answered_at: '2026-12-12T20:20:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 'Option A: pin CGO_ENABLED=0 and GOTOOLCHAIN=local only; a scan unit
+      that cgo or an older local go cannot load is reported not_completed with the
+      existing go reason tokens; no cgo-enabled retry and no new reason token. Additionally
+      pin GOPACKAGESDRIVER=off in the go child environment, because when it is unset
+      golang.org/x/tools/go/packages (used by govulncheck) looks up a gopackagesdriver
+      on PATH, which can evaluate the reviewed project''s build files; the pin keeps
+      package loading on go list. The GOPROXY '',direct'' / GOVCS fallback (VCS commands
+      against module paths named by the reviewed project) stays out of scope for this
+      feature and is filed as a separate task.'
+    normalized_answer: 'Requirements: pin CGO_ENABLED=0, GOTOOLCHAIN=local and GOPACKAGESDRIVER=off
+      in ECOSYSTEM_ENV_PINS[''go''] (caller values overridden), with tests; failures
+      stay not_completed via existing tokens, no retry, no new token; GOPROXY direct
+      / GOVCS out of scope.'
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised,
+      no worker packet); options: A pins only / B pins + dedicated reason token /
+      C pins + cgo-enabled retry; choice: A, plus GOPACKAGESDRIVER=off raised by the
+      consultation; codex_consulted: true (agy entry, 1 turn); Opus escalation: not
+      run. Key points: govulncheck gives no distinct exit or JSON error for cgo-required
+      vs toolchain-too-old, so B would need stderr scraping of untrusted text; C lets
+      an attacker force cgo execution by breaking the CGO_ENABLED=0 load; pure-Go
+      packages still load with CGO_ENABLED=0; CC/CXX/PKG_CONFIG/-toolexec are already
+      blocked by the env allowlist and GOENV=off.'
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:945a543155fb522c4460549727668fef87abbc9e12985aebb039ac98c41e38a3
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:945a543155fb522c4460549727668fef87abbc9e12985aebb039ac98c41e38a3
+  output_digest: sha256:cfdd365c2da6ec28e0cb9e874ce4b676c5a085743a7c14328d8aebba427f3fad
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:6914a78b80c9eb0ac9fab9bddbbfc3d0534a6fa920a1f152353a677f4343d8b1
 artifacts: []
 patches: []
 progress_fingerprint: null
