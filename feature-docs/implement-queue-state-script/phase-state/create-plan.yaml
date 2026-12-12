@@ -1,7 +1,7 @@
 schema_version: 1
 feature: implement-queue-state-script
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 96c8da37d06d2daad970e7e3fe5c9992a212ff3c
 last_input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
