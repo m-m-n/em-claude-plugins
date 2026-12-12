@@ -473,8 +473,20 @@ class TestAC2WakePhaseWithheldWritesUnchanged(unittest.TestCase):
     def test_retry_once_gate_wording_retained(self):
         # Regression guard (FR10): the batch retry-once / abort-on-second
         # -failure gate wording is unchanged.
-        self.assertIn("auto-select **retry** ONCE per task", self.i2c)
-        self.assertIn("A task that fails a second time", self.i2c)
+        # implement-queue-state-script/task0002: the retry is selected by the
+        # queue state script's `retry_allowed`, and the abort follows when no
+        # retry remains.
+        i2c = _normalize_ws(self.i2c)
+        self.assertIn(
+            "auto-select **retry** for a task only when its "
+            "`failure_policy.tasks.{T}.retry_allowed` is true",
+            i2c,
+        )
+        self.assertIn(
+            "When no retry remains to dispatch and nothing is in flight, "
+            "the abort phase runs",
+            i2c,
+        )
 
 
 # ---------------------------------------------------------------------------

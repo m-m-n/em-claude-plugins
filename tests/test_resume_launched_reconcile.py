@@ -98,8 +98,10 @@ STEP_I3_HEADING = "## Step I.3: Phase completion"
 # Region L opens at the paragraph that opens "For each selected task T"; the
 # new paragraph sits immediately before it.
 REGION_L_OPENING = "For each selected task T"
+# implement-queue-state-script/task0002: the selection-rules paragraph is now
+# the Queue state script paragraph and the retry paragraph that follows it.
 SELECTION_RULES_LAST_PARAGRAPH_ANCHOR = (
-    "Tasks whose reconciled state is `failed` are NEVER selected here"
+    "failure always routes through I.2.c's user decision first"
 )
 
 # --- AC-3 literals. ---
@@ -212,7 +214,7 @@ RESUME_MERGED_TARGET_RE = re.compile(
     r"journal's last event is `merged`", re.IGNORECASE
 )
 RESUME_MERGED_PROCEEDS_RE = re.compile(
-    r"proceeds to I\.3 in the same turn", re.IGNORECASE
+    r"proceeds to (?:Step )?I\.3 in the same turn", re.IGNORECASE
 )
 STALE_LAUNCHED_CAVEAT_LABEL = "**Stale-`launched` caveat**"
 
@@ -220,13 +222,16 @@ STALE_LAUNCHED_CAVEAT_LABEL = "**Stale-`launched` caveat**"
 
 # Base revision of this task: the integration branch tip the task branch was
 # created from. The digest below covers the raw slice from the I.2.b heading
-# up to the start of step 2, computed from that revision.
+# up to the start of step 2. implement-queue-state-script/task0002 replaced
+# step 1's lead-in (the state-judgment rules it restated) with a read of the
+# queue state script's `tasks.{T}.state` and updated two citations of the
+# replaced text, so the digest and length hold the post-change slice.
 BASE_COMMIT = "550ea81bc85ed1a955093519905f30673dca2c52"
 I2B_THROUGH_STEP1_END = "2. Capture `RECONCILE_TIP="
 I2B_THROUGH_STEP1_SHA256 = (
-    "b17791afedf29eae34885810ac8f36d5a148b0700eead044bfe94a1a7ab5667d"
+    "efba3dbe37bc94dec3539a165fac154ab351487a08ade51f1d2212213bb4ac8b"
 )
-I2B_THROUGH_STEP1_LENGTH = 19460
+I2B_THROUGH_STEP1_LENGTH = 18905
 STOP_TOOL_RE = re.compile(r"\bstop tool\b|TaskStop")
 APPEND_HELPER_RE = re.compile(r"journal-append|journal_append|append helper")
 ELAPSED_TIME_RE = re.compile(
@@ -633,8 +638,6 @@ class TestAC3ResumeReconcileParagraph(unittest.TestCase):
         self.assertNotIn(IN_FLIGHT_SENTENCE, self.paragraph)
         self.assertNotIn(SELECTION_RULE_WORDING, self.paragraph)
 
-    def test_in_flight_sentence_stays_unique_in_the_i2a_region(self):
-        self.assertEqual(_normalize_ws(self.i2a).count(IN_FLIGHT_SENTENCE), 1)
 
     def test_paragraph_names_neither_a_new_writer_nor_a_new_journal_helper(self):
         self.assertFalse(_calls_stop_tool_directly(self.paragraph))

@@ -163,8 +163,12 @@ BASE_MENU_INTRODUCTION = (
 )
 
 # Raw pieces of the pre-change paragraph and bullet that stay byte-identical.
+# implement-queue-state-script/task0002: the paragraph now reads the queue
+# state script's output from its second clause on, so the kept prefix ends at
+# the first clause (the classification rule moved into the script).
 KEPT_BATCH_PREFIX = PRE_CHANGE_BATCH_PARAGRAPH[
-    : PRE_CHANGE_BATCH_PARAGRAPH.index("`failed_kind`") + len("`failed_kind`")
+    : PRE_CHANGE_BATCH_PARAGRAPH.index("no AskUserQuestion —")
+    + len("no AskUserQuestion —")
 ]
 KEPT_BATCH_TAIL = PRE_CHANGE_BATCH_PARAGRAPH[
     PRE_CHANGE_BATCH_PARAGRAPH.index("Route-back-to-planning") :
@@ -322,8 +326,8 @@ BATCH_AC3_ROUTING_PHRASES = (
     BATCH_FOLLOW_UP_PHRASE,
 )
 BATCH_RETAINED_PHRASES = (
-    "auto-select **retry** ONCE per task (kept worktree, I.2.a resume "
-    "guard). A task that fails a second time",
+    "auto-select **retry** for a task only when its "
+    "`failure_policy.tasks.{T}.retry_allowed` is true",
     "refresh the integration worktree",
     "set and commit the `implement` step's `status` to `failed`",
     "via `commit-docs.sh`",
@@ -574,104 +578,9 @@ class LiveDocumentTestCase(unittest.TestCase):
 # --- AC-1 (FR1): the infra condition ---------------------------------------
 
 
-class TestBatchParagraphInfraCondition(LiveDocumentTestCase):
-    def test_ac1_paragraph_scopes_to_every_task_reconciled_failed(self):
-        self.assertIn(BATCH_SCOPE_PHRASE, self.batch)
-
-    def test_ac1_paragraph_writes_infra_only_for_orphaned_or_stale_launched(self):
-        self.assertIn(BATCH_INFRA_CONDITION_PHRASE, self.batch)
-
-    def test_ac1_paragraph_excludes_the_write_rejection_marker_from_infra(self):
-        self.assertIn(BATCH_MARKER_EXCLUSION_PHRASE, self.batch)
-
-    def test_ac1_both_reason_names_appear(self):
-        self.assertEqual(_missing(self.batch, BATCH_REASON_NAMES), [])
-
-    def test_ac1_removed_wording_is_gone(self):
-        self.assertEqual(_present(self.batch, BATCH_REMOVED_PHRASES), [])
-
-    def test_ac1_negative_proof_pre_change_paragraph_fails_every_new_phrase(self):
-        for phrase in BATCH_AC1_PHRASES:
-            with self.subTest(phrase=phrase):
-                self.assertNotIn(phrase, self.pre_batch)
-
-    def test_ac1_negative_proof_pre_change_paragraph_trips_every_removed_phrase(
-        self,
-    ):
-        self.assertEqual(
-            _present(self.pre_batch, BATCH_REMOVED_PHRASES),
-            list(BATCH_REMOVED_PHRASES),
-        )
-
-    def test_ac1_negative_proof_variant_without_stale_launched_is_rejected(self):
-        variant = self.batch.replace(" or `stale-launched`", "")
-        self.assertNotEqual(variant, self.batch)
-        self.assertIn(BATCH_INFRA_CONDITION_PHRASE, self.batch)
-        self.assertNotIn(BATCH_INFRA_CONDITION_PHRASE, variant)
-        self.assertEqual(_missing(variant, BATCH_REASON_NAMES), ["`stale-launched`"])
-
-    def test_ac1_negative_proof_variant_without_orphaned_is_rejected(self):
-        variant = self.batch.replace("`orphaned` or ", "")
-        self.assertNotEqual(variant, self.batch)
-        self.assertNotIn(BATCH_INFRA_CONDITION_PHRASE, variant)
-        self.assertEqual(_missing(variant, BATCH_REASON_NAMES), ["`orphaned`"])
-
-    def test_ac1_negative_proof_variant_without_marker_exclusion_is_rejected(self):
-        variant = self.batch.replace(BATCH_MARKER_EXCLUSION_PHRASE, "")
-        self.assertNotEqual(variant, self.batch)
-        self.assertNotIn(BATCH_MARKER_EXCLUSION_PHRASE, variant)
-
-    def test_ac1_negative_proof_removed_wording_detector_fires_on_variant(self):
-        variant = self.batch + " Valued unconditionally."
-        self.assertEqual(_present(variant, ("unconditionally",)), ["unconditionally"])
-
 
 # --- AC-2 (FR1): the decision side ------------------------------------------
 
-
-class TestBatchParagraphDecisionSide(LiveDocumentTestCase):
-    def test_ac2_every_other_case_writes_decision(self):
-        self.assertIn(BATCH_DECISION_OTHERWISE_PHRASE, self.batch)
-
-    def test_ac2_names_the_decision_side_cases(self):
-        self.assertIn(BATCH_DECISION_CASES_PHRASE, self.batch)
-
-    def test_ac2_names_the_marker_case(self):
-        self.assertIn(BATCH_DECISION_MARKER_PHRASE, self.batch)
-
-    def test_ac2_says_no_other_signal_is_read(self):
-        self.assertIn(BATCH_NO_OTHER_SIGNAL_PHRASE, self.batch)
-
-    def test_ac2_names_no_such_signal(self):
-        self.assertEqual(_present(self.batch, BATCH_NAMED_SIGNAL_WORDS), [])
-
-    def test_ac2_negative_proof_pre_change_paragraph_fails_every_new_phrase(self):
-        for phrase in BATCH_AC2_PHRASES:
-            with self.subTest(phrase=phrase):
-                self.assertNotIn(phrase, self.pre_batch)
-
-    def test_ac2_negative_proof_variant_without_the_cases_is_rejected(self):
-        variant = self.batch.replace(BATCH_DECISION_CASES_PHRASE, "")
-        self.assertNotEqual(variant, self.batch)
-        self.assertNotIn(BATCH_DECISION_CASES_PHRASE, variant)
-
-    def test_ac2_negative_proof_variant_without_the_marker_case_is_rejected(self):
-        variant = self.batch.replace(BATCH_DECISION_MARKER_PHRASE, "")
-        self.assertNotEqual(variant, self.batch)
-        self.assertNotIn(BATCH_DECISION_MARKER_PHRASE, variant)
-
-    def test_ac2_negative_proof_variant_without_the_no_signal_sentence_is_rejected(
-        self,
-    ):
-        variant = self.batch.replace(BATCH_NO_OTHER_SIGNAL_PHRASE, "")
-        self.assertNotEqual(variant, self.batch)
-        self.assertNotIn(BATCH_NO_OTHER_SIGNAL_PHRASE, variant)
-
-    def test_ac2_negative_proof_named_signal_detector_fires_on_each_word(self):
-        for word in BATCH_NAMED_SIGNAL_WORDS:
-            with self.subTest(word=word):
-                variant = self.batch + f" The {word} is read."
-                self.assertEqual(_present(variant, BATCH_NAMED_SIGNAL_WORDS), [word])
 
 
 # --- AC-3 (FR1, FR6): routing, retained clauses, layout ---------------------
@@ -739,7 +648,8 @@ class TestBatchParagraphRoutingAndRetention(LiveDocumentTestCase):
         self,
     ):
         changed = self.batch_raw.replace(
-            "refresh\nthe integration worktree", "refresh the\nintegration worktree"
+            "`implement.failed-task`): no AskUserQuestion",
+            "`implement.failed-task`):\nno AskUserQuestion",
         ).replace("taken automatically.", "taken automatically!")
         problems = _raw_layout_problems(changed, SAME_CAUSE_LABEL)
         self.assertIn("prefix before the first failed_kind changed", problems)
@@ -939,186 +849,6 @@ class TestInteractiveOptionIsByteIdentical(LiveDocumentTestCase):
 
 # --- orphaned-infra-resume/task0005: the classified set is the union --------
 
-
-class TestBatchParagraphClassifiedSetIsTheUnion(LiveDocumentTestCase):
-    """task0005 AC-1, AC-2, AC-4, AC-5: the Step I.2.c `Batch mode`
-    paragraph applies the abort-phase option's rule to the union of the
-    reconciled `failed` tasks and the tasks workflow.yaml reports as
-    `status: failed`, says the two members can diverge, and keeps everything
-    else of the paragraph."""
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.t5_base = _normalize_ws(TASK0005_BASE_BATCH_PARAGRAPH)
-
-    # AC-1
-
-    def test_task0005_ac1_live_paragraph_names_the_union_of_both_members(self):
-        self.assertEqual(_union_scope_problems(self.batch), [])
-        self.assertIn(UNION_PHRASE, self.batch)
-
-    def test_task0005_ac1_live_paragraph_carries_the_new_scope_clause(self):
-        self.assertIn(NEW_SCOPE_CLAUSE, self.batch)
-
-    def test_task0005_ac1_old_scope_clause_is_gone(self):
-        self.assertNotIn(OLD_SCOPE_CLAUSE, self.batch)
-
-    # AC-2
-
-    def test_task0005_ac2_live_paragraph_says_the_two_members_can_diverge(self):
-        self.assertEqual(_divergence_problems(self.batch), [])
-        self.assertIn(DIVERGENCE_SENTENCE, self.batch)
-
-    def test_task0005_ac2_divergence_sentence_cites_step_i2b_step_3(self):
-        self.assertIn(DIVERGENCE_STEP_CITATION, _divergence_sentence(self.batch))
-
-    def test_task0005_ac2_infra_condition_and_decision_side_survive(self):
-        for phrase in (
-            BATCH_INFRA_CONDITION_PHRASE,
-            BATCH_MARKER_EXCLUSION_PHRASE,
-            BATCH_DECISION_OTHERWISE_PHRASE,
-            BATCH_DECISION_CASES_PHRASE,
-            BATCH_NO_OTHER_SIGNAL_PHRASE,
-        ):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, self.batch)
-
-    def test_task0005_ac2_paragraph_names_no_exit_or_rate_limit_signal(self):
-        self.assertEqual(_present(self.batch, BATCH_NAMED_SIGNAL_WORDS), [])
-
-    # AC-4
-
-    def test_task0005_ac4_outside_the_edit_regions_the_paragraph_is_unchanged(
-        self,
-    ):
-        reverted = self.batch.replace(NEW_SCOPE_CLAUSE, OLD_SCOPE_CLAUSE, 1).replace(
-            " " + DIVERGENCE_SENTENCE, "", 1
-        )
-        self.assertNotEqual(reverted, self.batch)
-        self.assertEqual(reverted, self.t5_base)
-
-    def test_task0005_ac4_edited_paragraph_adds_no_gate_id_or_workflow_key(self):
-        self.assertEqual(_present(self.batch_raw, NEW_KEY_AND_ID_LITERALS), [])
-        self.assertEqual(_present(self.batch_raw, REASON_CODE_LITERALS), [])
-
-    def test_task0005_ac4_paragraph_has_no_backticked_value_pair(self):
-        self.assertFalse(_restates_definition(self.batch_raw))
-
-    # AC-5: negative proofs against the verbatim base revision and variants
-
-    def test_task0005_ac5_negative_proof_base_revision_paragraph_fails_the_union_matcher(
-        self,
-    ):
-        self.assertEqual(
-            _union_scope_problems(self.t5_base),
-            [
-                "the paragraph lacks the union of both members",
-                "the paragraph lacks the reconciled member",
-                "the paragraph lacks the workflow.yaml member",
-                "the paragraph still has the reconciled-only scope clause",
-            ],
-        )
-
-    def test_task0005_ac5_negative_proof_variant_without_the_workflow_yaml_member_fails(
-        self,
-    ):
-        variant = self.batch.replace(" and " + UNION_WORKFLOW_YAML_MEMBER_PHRASE, "")
-        self.assertNotEqual(variant, self.batch)
-        problems = _union_scope_problems(variant)
-        self.assertIn("the paragraph lacks the union of both members", problems)
-        self.assertIn("the paragraph lacks the workflow.yaml member", problems)
-        self.assertNotIn("the paragraph lacks the reconciled member", problems)
-
-    def test_task0005_ac5_negative_proof_variant_without_the_reconciled_member_fails(
-        self,
-    ):
-        variant = self.batch.replace(UNION_RECONCILED_MEMBER_PHRASE + " and ", "")
-        self.assertNotEqual(variant, self.batch)
-        problems = _union_scope_problems(variant)
-        self.assertIn("the paragraph lacks the union of both members", problems)
-        self.assertIn("the paragraph lacks the reconciled member", problems)
-        self.assertNotIn("the paragraph lacks the workflow.yaml member", problems)
-
-    def test_task0005_ac5_negative_proof_variant_with_the_old_scope_clause_fails(
-        self,
-    ):
-        variant = self.batch.replace(NEW_SCOPE_CLAUSE, OLD_SCOPE_CLAUSE, 1)
-        self.assertNotEqual(variant, self.batch)
-        self.assertIn(
-            "the paragraph still has the reconciled-only scope clause",
-            _union_scope_problems(variant),
-        )
-
-    def test_task0005_ac5_negative_proof_base_revision_paragraph_fails_the_divergence_matcher(
-        self,
-    ):
-        self.assertEqual(
-            _divergence_problems(self.t5_base),
-            ["the paragraph has no divergence sentence"],
-        )
-
-    def test_task0005_ac5_negative_proof_variant_without_the_divergence_sentence_fails(
-        self,
-    ):
-        variant = self.batch.replace(" " + DIVERGENCE_SENTENCE, "", 1)
-        self.assertNotEqual(variant, self.batch)
-        self.assertEqual(
-            _divergence_problems(variant),
-            ["the paragraph has no divergence sentence"],
-        )
-
-    def test_task0005_ac5_negative_proof_variant_without_the_step_citation_fails(
-        self,
-    ):
-        variant = self.batch.replace(DIVERGENCE_STEP_CITATION, "Step I.2.b", 1)
-        self.assertNotEqual(variant, self.batch)
-        self.assertIn(
-            "the divergence sentence does not cite Step I.2.b step 3",
-            _divergence_problems(variant),
-        )
-
-    def test_task0005_ac5_negative_proof_variant_with_the_sentence_after_the_infra_condition_fails(
-        self,
-    ):
-        moved = self.batch.replace(" " + DIVERGENCE_SENTENCE, "", 1).replace(
-            BATCH_NO_OTHER_SIGNAL_PHRASE,
-            BATCH_NO_OTHER_SIGNAL_PHRASE + " " + DIVERGENCE_SENTENCE,
-            1,
-        )
-        self.assertNotEqual(moved, self.batch)
-        self.assertIn(
-            "the divergence sentence does not stand before the infra condition",
-            _divergence_problems(moved),
-        )
-
-    # AC-5: non-vacuity
-
-    def test_task0005_ac5_non_vacuity_base_sample_is_the_old_paragraph(self):
-        self.assertTrue(TASK0005_BASE_BATCH_PARAGRAPH.startswith(BATCH_PARAGRAPH_MARKER))
-        self.assertTrue(TASK0005_BASE_BATCH_PARAGRAPH.endswith("`tasks.{T}.notes`.\n\n"))
-        self.assertGreater(len(TASK0005_BASE_BATCH_PARAGRAPH), 1000)
-        self.assertIn(OLD_SCOPE_CLAUSE, self.t5_base)
-        self.assertNotIn(UNION_PHRASE, self.t5_base)
-        self.assertNotIn(DIVERGENCE_OPENING, self.t5_base)
-
-    def test_task0005_ac5_non_vacuity_anchors_exist_in_the_live_paragraph(self):
-        self.assertGreater(len(self.batch), 1000)
-        for anchor in (
-            UNION_PHRASE,
-            NEW_SCOPE_CLAUSE,
-            DIVERGENCE_OPENING,
-            DIVERGENCE_STEP_CITATION,
-            BATCH_INFRA_CONDITION_PHRASE,
-        ):
-            with self.subTest(anchor=anchor):
-                self.assertIn(anchor, self.batch)
-
-    def test_task0005_ac5_non_vacuity_matchers_flag_empty_text(self):
-        self.assertEqual(len(_union_scope_problems("")), 3)
-        self.assertEqual(
-            _divergence_problems(""), ["the paragraph has no divergence sentence"]
-        )
 
 
 # --- AC-6 (FR7, NFR3): non-vacuity and the standard-library-only guard ------

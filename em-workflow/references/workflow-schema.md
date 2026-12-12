@@ -442,9 +442,9 @@ later route-back of the same task. Nothing clears it. A re-planning
 `replace_all` copies it verbatim for carried task ids
 (`references/workflow-patch.md`).
 
-**Readers.** I.2.a selection, I.2.b step 1 reconcile and
-`queue_stop_guard.py` read it. `references/implement-phase.md` owns how they
-use it and is not restated here.
+**Readers.** `scripts/queue-state.py` and `queue_stop_guard.py` read it,
+through `hooks/queue_state_core.py`. `references/implement-phase.md` owns how
+the orchestrator uses the script's output and is not restated here.
 
 **Failed-entry restoration.** The restoration of
 `skills/develop/SKILL.md`'s `## Step A.6: failed からの入口` is the one other

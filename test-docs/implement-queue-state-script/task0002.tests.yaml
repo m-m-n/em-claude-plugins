@@ -1,0 +1,152 @@
+task_id: task0002
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_label_occurs_exactly_once_in_the_document
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_paragraph_sits_after_the_heading_and_before_region_l
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_paragraph_names_the_script
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_paragraph_names_every_c1_argument
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_paragraph_names_every_c2_top_level_field
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_paragraph_states_the_output_is_the_only_basis
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_step_i2_introduction_is_byte_identical
+    red_confirmed: true
+    red_reason: >-
+      Run against a scratch copy holding the base revision's three documents
+      and this test module (before any document edit): six of the seven tests
+      FAIL. test_label_occurs_exactly_once_in_the_document fails with
+      'AssertionError: 0 != 1' (no Queue state script paragraph), and the name
+      and argument tests fail with 'not found' for scripts/queue-state.py,
+      --feature, --project-root, --residual, --unresolved-liveness,
+      --unreceivable, --batch, --retry-consumed and the C2 fields tasks,
+      selectable, routeback, resume_route, failure_policy.
+      test_step_i2_introduction_is_byte_identical passed against the base
+      text by design: it guards an unchanged paragraph (digest pin), the same
+      text tests/test_prelaunch_failed_launch_state.py already pins.
+  AC-2:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC2SelectionAndReconcile.test_selection_launches_selectable
+      - tests.test_queue_state_script_docs.TestAC2SelectionAndReconcile.test_reconcile_reads_the_state_field
+      - tests.test_queue_state_script_docs.TestAC2SelectionAndReconcile.test_reconcile_keeps_its_cross_check_lead_in
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: test_selection_launches_selectable fails with
+      "AssertionError: 'launch the tasks of `selectable`, in order' not found
+      in ''" and test_reconcile_reads_the_state_field fails because I.2.b
+      step 1 still restates the journal replay instead of reading
+      tasks.{T}.state. test_reconcile_keeps_its_cross_check_lead_in passed
+      against the base text by design: it guards the kept lead-in 'cross-check
+      against git actual state, trust-but-verify:'.
+  AC-3:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC3RouteBackGate.test_route_back_is_offered_only_when_admissible
+      - tests.test_queue_state_script_docs.TestAC3RouteBackGate.test_write_set_names_the_script_output
+      - tests.test_queue_state_script_docs.TestAC3RouteBackGate.test_gate_rejected_terminal_applies_when_not_admissible
+      - tests.test_queue_state_script_docs.TestAC3RouteBackGate.test_reset_task_returns_as_unlaunched_in_the_script_output
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: all four FAIL. test_route_back_is_offered_only_when_
+      admissible fails with "AssertionError: 'only when `routeback.admissible`
+      is true' not found in '- **route back to planning** ... This automatic
+      re-entry applies only when the gate holds ...'"; the write-set and
+      terminal tests fail for the absent routeback.reset_set,
+      routeback.journal_lines and 'When `routeback.admissible` is false'.
+  AC-4:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC4FailureHandlingAndResume.test_batch_retry_names_retry_allowed_and_retry_mode
+      - tests.test_queue_state_script_docs.TestAC4FailureHandlingAndResume.test_abort_names_abort_failed_kind
+      - tests.test_queue_state_script_docs.TestAC4FailureHandlingAndResume.test_retry_consumed_round_rule_names_the_argument
+      - tests.test_queue_state_script_docs.TestAC4FailureHandlingAndResume.test_resume_names_the_arguments_and_when_they_are_passed
+      - tests.test_queue_state_script_docs.TestAC4FailureHandlingAndResume.test_resume_has_one_action_for_each_resume_route
+      - tests.test_queue_state_script_docs.TestAC4FailureHandlingAndResume.test_resume_cites_resume_route
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: all six FAIL. test_batch_retry_names_retry_allowed_
+      and_retry_mode fails with "AssertionError: '`failure_policy.tasks.{T}.
+      retry_allowed`' not found in 'Batch mode ... auto-select **retry** ONCE
+      per task ...'"; test_resume_has_one_action_for_each_resume_route fails
+      once for each of the six routes (gate_rejected_terminal,
+      failure_handling, launch, stop_unreceivable, phase_complete, none).
+  AC-5:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_interactive_menu_still_offers_the_three_options
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_no_skip_option_paragraph_is_byte_identical
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_hook_classification_table_and_caption_are_byte_identical
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_run_in_labels_other_documents_cite_are_present
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_stop_hook_judges_through_the_common_module
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_stop_hook_keeps_its_block_rule_and_cap
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_i2a_still_cites_the_hook_classification_table
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: test_stop_hook_judges_through_the_common_module
+      FAILS with "AssertionError: 'through the common module' not found in
+      '- **Stop hook** (`queue_stop_guard.py`) ... applying the same
+      recycled-task-id carve-out as I.2.a above ...'". The other six tests
+      passed against the base text by design: they pin text this task keeps
+      unchanged (menu options, the NO skip option paragraph and the hook
+      classification table by sha256 digest, the run-in labels, the Stop hook
+      block rule and cap, the I.2.a citation of the table), so no red exists
+      for them.
+  AC-6:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_runs_the_script_by_its_absolute_path_under_the_plugin_root
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_a_failed_resolution_runs_nothing_and_tries_no_other_location
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_passes_only_identifiers_that_passed_the_identifier_gate
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_every_value_is_shell_escaped_as_one_whole_argument
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_runs_again_after_any_journal_or_workflow_yaml_write
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_non_zero_exit_stops_the_phase_without_deriving_by_hand
+      - tests.test_queue_state_script_docs.TestAC6Invocation.test_names_when_it_is_run
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: all seven FAIL because the paragraph is absent,
+      for example "AssertionError: 'absolute path' not found in ''" for the
+      absolute-path test, and one failure for each of the four run moments in
+      test_names_when_it_is_run (at every I.2.a entry, before selection; in
+      I.2.b step 1; when I.2.c handles a failure; at Resume, after the
+      reconcile).
+  AC-7:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC7Citations.test_workflow_schema_readers_names_the_script_hook_and_module
+      - tests.test_queue_state_script_docs.TestAC7Citations.test_workflow_schema_record_section_avoids_the_banned_words
+      - tests.test_queue_state_script_docs.TestAC7Citations.test_workflow_schema_readers_drop_the_old_selection_wording
+      - tests.test_queue_state_script_docs.TestAC7Citations.test_skill_carve_out_reference_names_the_script_output
+      - tests.test_queue_state_script_docs.TestAC7Citations.test_implement_phase_citations_no_longer_point_at_removed_text
+      - tests.test_queue_state_script_docs.TestAC7Citations.test_route_back_reset_task_citation_names_the_script_state
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: five of the six FAIL. The Readers test fails with
+      "AssertionError: '`scripts/queue-state.py`' not found in '**Readers.**
+      I.2.a selection, I.2.b step 1 reconcile and `queue_stop_guard.py` read
+      it ...'"; the SKILL.md test fails because the carve-out reference still
+      names the I.2.a carve-out; the citation test fails once for each of six
+      base citations (for example "per I.2.a's selection rules", "the
+      last-event rule owned by I.2.a above"). The banned-words test passed
+      against the base text by design: the record section already held none
+      of 'unlaunched', 'carve-out' and 'three-condition', and the test keeps
+      it so.
+  AC-8:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC8OldProseAbsent.test_each_old_rule_sentence_is_absent
+      - tests.test_queue_state_script_docs.TestAC8OldProseAbsent.test_every_rule_qr1_to_qr11_has_at_least_one_sentence
+      - tests.test_queue_state_script_docs.TestNonVacuity.test_literals_are_whitespace_normalized_and_distinct
+      - tests.test_queue_state_script_docs.TestNonVacuity.test_a_line_wrapped_copy_of_a_literal_is_still_detected
+      - tests.test_queue_state_script_docs.TestNonVacuity.test_slice_helpers_return_none_when_a_marker_is_missing
+    red_confirmed: true
+    red_reason: >-
+      Same base-text run: test_each_old_rule_sentence_is_absent FAILS once for
+      each of the 47 base sentences tagged QR-1 to QR-11, for example
+      "AssertionError: 'A task whose journal last event is `launched` is
+      always in-flight, regardless of workflow.yaml `status` ...' unexpectedly
+      found in '# Implement Phase Protocol ...'". The other four tests passed
+      against the base text by design (the QR coverage check and the
+      non-vacuity guards of the matchers, which do not depend on the
+      edit). Before the rewrite, the existing doc tests that pinned the
+      replaced prose also failed against the new text (about 200 failures and
+      81 errors in 23 modules); they are rewritten to the new reading or lose
+      the assertion, per SPEC A10. The full-suite comparison against the
+      baseline is recorded in final_failures.

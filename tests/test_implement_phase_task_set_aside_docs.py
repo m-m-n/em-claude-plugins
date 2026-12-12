@@ -249,8 +249,8 @@ CLEANUP_RETAINED_STATEMENTS = (
     "for every {T} just reset)",
     "this order's one residual leftover state is the commit succeeding and "
     "the cleanup not yet running",
-    "which Step I.2.a's resume guard and its recycled-task-id rule already "
-    "cover",
+    "which Step I.2.a's resume guard and the script's `unlaunched` state "
+    "for a reset task already cover",
     "is invisible to both sources above",
     "a known residual this gate does not close",
 )
@@ -1203,7 +1203,7 @@ class TestAC5RouteBackCleanup(unittest.TestCase):
     def test_nothing_after_the_gate_rejection_names_the_set_aside_commands(
         self,
     ):
-        after_gate_rejection = self.i2c[self.i2c.index("When the gate does not hold"):]
+        after_gate_rejection = self.i2c[self.i2c.index("When `routeback.admissible` is false"):]
         self.assertNotIn("git worktree move", after_gate_rejection)
         self.assertNotIn("git branch -m", after_gate_rejection)
 
@@ -1388,6 +1388,11 @@ HELPER_PATH = PLUGIN_ROOT / "scripts" / "journal-append-failed.py"
 LAUNCH_STATE_LABEL = "**Journal re-read and write set**"
 END_THE_TURN_LABEL = "**End the turn**"
 RETRY_PARAGRAPH_LABEL = "**Retry of a set-aside failure**"
+BATCH_OPENER = "Batch mode (`references/batch-mode.md`"
+BATCH_OPENER_TEXT = (
+    "Batch mode (`references/batch-mode.md`'s Non-packet gates table, "
+    "`implement.failed-task`): no AskUserQuestion"
+)
 SAME_CAUSE_LABEL = "**Same-cause write rejection**"
 INFRA_RETRY_LABEL = "**Retry after an infra auto-resume**"
 JOURNAL_BULLET_LABEL = "**Journal** (`journal.jsonl`"
@@ -1474,12 +1479,13 @@ LAUNCH_STATE_RETAINED_STATEMENTS = (
 )
 
 RETRY_STATEMENTS = (
-    "a failed task whose journal last event is the set-aside failure record "
-    "(a `failed` event with reason `set-aside-failed`, written by Step "
-    "I.2.a's set-aside paragraph, cited here and not restated)",
-    "The retry that the interactive **retry** option offers, and the single "
-    "automatic retry that Batch mode selects, is the Clean re-attempt "
-    "bullet of the I.2.a resume guard and never the same-worktree reuse",
+    "a failed task whose `failure_policy.tasks.{T}.retry_mode` is `clean` "
+    "\u2014 its failure is the set-aside failure record (a `failed` event "
+    "with reason `set-aside-failed`, written by Step I.2.a's set-aside "
+    "paragraph, cited here and not restated)",
+    "`retry_mode` `clean` selects the Clean re-attempt bullet of the I.2.a "
+    "resume guard, for the interactive **retry** option and for the batch "
+    "retry alike, and never the same-worktree reuse",
     "Step I.2.a's set-aside paragraph runs again, which completes a partial "
     "set-aside, and the task is re-created and launched only when that "
     "set-aside has no failure",
@@ -1488,9 +1494,8 @@ RETRY_STATEMENTS = (
     "When it is terminal, the abort phase terminal applies unchanged; "
     "otherwise it writes a new set-aside failure record and counts as the "
     "task's next failure under the rules of this section",
-    "Route back to planning and abort are unchanged. The abort phase's "
-    "`failed_kind` for such a task is `decision`, because its reason is "
-    "neither `orphaned` nor `stale-launched`",
+    "Route back to planning and abort are unchanged. The `failed_kind` the "
+    "abort phase writes is `failure_policy.abort_failed_kind` of the output",
 )
 
 JOURNAL_BULLET_STATEMENTS = (
@@ -2172,7 +2177,7 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
             self.i2c,
             self.base,
             RETRY_STATEMENTS,
-            "auto-select **retry** ONCE per task",
+            "Route-back-to-planning is never taken automatically",
         )
 
     def test_the_retry_paragraph_sits_in_step_i2c_between_its_two_neighbours(self):
@@ -2190,7 +2195,11 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
         label = self.raw.index(RETRY_PARAGRAPH_LABEL)
         infra = self.raw.index(INFRA_RETRY_LABEL)
         self.assertTrue(self.raw[:label].endswith("handled as before.\n\n"))
-        self.assertTrue(self.raw[:infra].endswith("`stale-launched`.\n\n"))
+        self.assertTrue(
+            self.raw[:infra].endswith(
+                "`failure_policy.abort_failed_kind` of the output.\n\n"
+            )
+        )
 
     def test_the_paragraph_never_names_the_same_worktree_reuse_as_the_retry(self):
         self.assertNotIn("kept worktree", self.paragraph)
@@ -2198,7 +2207,20 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
 
     def test_the_existing_retry_and_batch_text_is_unchanged(self):
         self.assertEqual(self.raw.count(BASE_I2C_RETRY_BULLET), 1)
-        self.assertEqual(self.raw.count(BASE_I2C_BATCH_PARAGRAPH), 1)
+        # The Batch mode paragraph reads the script output now
+        # (implement-queue-state-script/task0002); what stays of it is its
+        # opener, the abort-phase stop bindings and the retry-consumed record.
+        batch = _normalize_ws(_slice(self.raw, BATCH_OPENER, SAME_CAUSE_LABEL))
+        for kept in (
+            BATCH_OPENER_TEXT,
+            "A `decision` value returns control via develop's stop "
+            "condition 3, firing on the next Step B iteration reading "
+            "`implement: failed`",
+            "Route-back-to-planning is never taken automatically.",
+            "Track the retry-consumed state per task in `tasks.{T}.notes`",
+        ):
+            with self.subTest(kept=kept):
+                self.assertIn(kept, batch)
 
     def test_the_resume_guard_bullet_and_the_a6_paragraph_are_byte_identical(self):
         self.assertEqual(self.raw.count(BASE_RETRY_BULLET), 1)
@@ -2218,10 +2240,14 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
         self.assertEqual(_git_spans(self.paragraph), [])
 
     def test_the_paragraph_leaves_the_failed_kind_rule_to_the_abort_rule(self):
-        # The only value named is the one the existing abort rule already
-        # yields for a reason that is neither `orphaned` nor `stale-launched`.
-        self.assertIn("`failed_kind` for such a task is `decision`", self.paragraph)
-        self.assertNotIn("`failed_kind` for such a task is `infra`", self.paragraph)
+        # The paragraph names no value of its own: the abort phase writes the
+        # `failure_policy.abort_failed_kind` the script reports.
+        self.assertIn(
+            "The `failed_kind` the abort phase writes is "
+            "`failure_policy.abort_failed_kind` of the output",
+            self.paragraph,
+        )
+        self.assertNotIn("`failed_kind` for such a task is", self.paragraph)
 
 
 # --- AC-5: the one helper exception names the new reason --------------------
@@ -2431,8 +2457,8 @@ class TestTask0005BaseExcerptGuards(unittest.TestCase):
         base = _normalize_ws(BASE_I2C_RETRY_TEXT)
         self.assertTrue(base.startswith("- **retry**"))
         for anchor in (
-            "auto-select **retry** ONCE per task",
-            "Track the retry-consumed state per task in `tasks.{T}.notes`.",
+            "Route-back-to-planning is never taken automatically",
+            "Track the retry-consumed state per task in `tasks.{T}.notes`",
         ):
             with self.subTest(anchor=anchor):
                 self.assertIn(anchor, base)
