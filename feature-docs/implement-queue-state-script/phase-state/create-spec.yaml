@@ -1,11 +1,11 @@
 schema_version: 1
 feature: implement-queue-state-script
 phase: create-spec
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: 9eb292c6ab9bae2509196b72a5ddfe68102e4438
+base_revision: 30e4f9ee3939267f6119d4b7929085978d947b98
 last_input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -263,14 +263,21 @@ worker_runs:
     tests/test_write_rejection_parent_docs.py: sha256:73c54e8c2973abcd632fe6f1aae901e55b86e8f77fbbf79062b95570b2f61780
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
   output_digest: null
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set: []
+artifacts:
+- path: feature-docs/implement-queue-state-script/REQUIREMENTS.md
+  sha256: sha256:ccc7cde795500ee789b7599c52ac25c3e9a10b87bb423942660bb318a57ec66b
+  produced_by: create-spec-run-0003
+- path: feature-docs/implement-queue-state-script/SPEC.md
+  sha256: sha256:2962e3b4b9ebb12f23d8936df3f55f7ac2b365959b079f7487d2045b672b9947
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
