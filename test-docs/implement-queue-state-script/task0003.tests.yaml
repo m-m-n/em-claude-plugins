@@ -1,0 +1,89 @@
+task_id: task0003
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_state_script.TestFormsTheReadersDoNotRead
+      - tests.test_queue_state_shared_module.TestWorkflowReadAndForms
+    red_confirmed: true
+    red_reason: >-
+      Against the tree before the change, TestFormsTheReadersDoNotRead failed
+      on every offending fixture with "AssertionError: 0 != 1" (the script
+      exited 0 and printed a resume_route document, for example an empty tasks
+      mapping and phase_complete for the tasks-line-comment and no-task
+      fixtures), and TestWorkflowReadAndForms errored with "module has no
+      attribute 'workflow_has_unread_form'" / "'read_workflow_lines'" /
+      "'task_ids_from_lines'". The accepted-form cases of the script test
+      (indented comment lines, plain status words and the others) passed
+      before the change by design: they pin forms that must keep exiting 0.
+  AC-2:
+    tests:
+      - tests.test_queue_state_shared_module.TestOneReadOfWorkflowYaml
+    red_confirmed: true
+    red_reason: >-
+      Against the tree before the change, test_a_run_opens_workflow_yaml_exactly_once
+      failed with "AssertionError: 5 != 1" (the existence check and each of
+      the four readers opened workflow.yaml), the same count failed
+      test_every_option_combination_opens_it_once and
+      test_a_run_refused_for_a_form_the_readers_do_not_read_opened_it_once_too,
+      test_a_read_that_fails_midway_exits_1_with_the_path_and_no_judgment
+      failed with "(0, '{ ... "tasks": {} ...') != (1, '')" (a read that fails
+      after the existence check was judged as a file with no task, exit 0),
+      and test_a_read_that_fails_after_the_file_passed_an_existence_check_exits_1
+      failed the same way. test_a_read_that_raises_an_os_error_exits_1_with_the_path_and_no_judgment
+      passed before the change (the old existence check opened the file
+      itself, so an error on the first open already ended the run); it stays
+      as the guard of the exit 1 on a failing read.
+  AC-3:
+    tests:
+      - tests.test_queue_state_script.TestJournalExtent
+      - tests.test_queue_state_shared_module.TestJournalState
+    red_confirmed: true
+    red_reason: >-
+      Against the tree before the change, TestJournalExtent failed with
+      "KeyError: 'journal_line_count'" and "KeyError: 'last_launched_line'" (the
+      output carried neither field) and TestJournalState errored with "module
+      has no attribute 'read_journal_state'".
+  AC-4:
+    tests:
+      - tests.test_queue_state_script.TestDocumentShapeAndExits.test_stdout_is_one_json_document_with_exactly_the_six_keys
+      - tests.test_queue_state_shared_module.TestClosedOutput
+    red_confirmed: true
+    red_reason: >-
+      Against the tree before the change,
+      test_stdout_is_one_json_document_with_exactly_the_six_keys failed with
+      "AssertionError: 5 != 6", TestClosedOutput.test_the_two_extent_fields_are_integers_or_null_and_hold_no_input_text
+      failed with "KeyError: 'journal_line_count'" and
+      TestClosedOutput.test_a_form_the_readers_do_not_read_names_the_path_and_no_file_text
+      failed with "AssertionError: 0 != 1" (exit 0 on a status line with a
+      trailing comment).
+  AC-5:
+    tests:
+      - tests.test_queue_state_shared_module.TestHookDecisionsOnTheFormsTheScriptRefuses
+      - tests.test_queue_stop_guard
+      - tests.test_queue_stop_guard_routeback_record
+      - tests.test_queue_stop_guard_task_status_direct_key
+      - tests.test_queue_stop_guard_task_status_key_exact_match
+      - tests.test_queue_hook_status_read_pin
+      - tests.test_hook_classification_pin
+      - tests.test_task_id_allocation_ssot_comments
+      - tests.test_set_aside_failure_queue_state
+      - tests.test_report_name_entry
+      - tests.test_queue_state_shared_module.TestHookReadersMatchTheBaseRevision
+    red_confirmed: false
+    red_reason: >-
+      The Stop hook is not edited by this task, so no red state occurred for
+      this change: the new TestHookDecisionsOnTheFormsTheScriptRefuses.test_the_hook_decides_on_each_fixture_as_the_base_revision_hook_did
+      (the decisions are literals taken from a copy of the hook at the
+      feature's base revision), the nine existing hook test modules and the
+      base-revision pins of TestHookReadersMatchTheBaseRevision detect any
+      change of the hook's decisions or of the readers' results, and they
+      passed before and after the change. The paired
+      test_the_script_refuses_the_forms_the_hook_reads_all_the_same of the same
+      class did fail before the change, on its script side only
+      ("(0, '{ ... }') != (1, '')").

@@ -9,13 +9,24 @@ its own directory); neither imports it by name, and this module loads neither
 of them. Only Python stdlib is imported (NFR1).
 
 Contents:
+  - the single workflow.yaml read (`read_workflow_lines`): the file is opened
+    once and its lines, or None when it cannot be read, come back;
   - the line-based workflow.yaml readers (task ids under the top-level `tasks:`
     mapping, the per-task block scan with its multi-line value tracking, the
     per-task direct-key status read, the per-task route-back record read, the
-    `implement` step's status read) and the notes-marker read;
-  - the journal reader (`read_journal_entries`): per task the last known event,
-    that event's 1-based physical line, that event's reason when it is a
-    `failed` event, and the physical line of the task's last `failed` event;
+    `implement` step's status read) and the notes-marker read. Each reader that
+    the queue-state script runs has a `*_from_lines` form that works on the
+    lines of one read; the path-taking form of each keeps its name and its
+    result, and reads an unreadable file as nothing, as the Stop hook needs;
+  - the check for the forms the readers do not read (`workflow_has_unread_form`,
+    IMPLEMENTATION.md D6): over the lines of one read, whether any such form is
+    present. The script refuses a file that holds one; the hook never calls it;
+  - the journal reader (`read_journal_state`, and `read_journal_entries` for
+    the entries alone): per task the last known event, that event's 1-based
+    physical line, that event's reason when it is a `failed` event, the
+    physical line of the task's last `failed` event and the physical line of
+    its last `launched` event, together with the number of physical lines
+    replayed;
   - the per-task journal-state judgment (`judge_task_journal_state`): from a
     task's last event, its direct-key status and its route-back record,
     exactly one of the classes STATE_NO_EVENT, STATE_IN_FLIGHT,
@@ -27,8 +38,9 @@ Contents:
     that event equals the task's `routeback_failed_journal_line` record.
 
 Every reader opens its file read-only and never raises on file content: an
-unreadable file reads as nothing. Nothing here writes a file or starts a
-process.
+unreadable file reads as nothing, except where a reader says it tells the two
+apart (`read_workflow_lines`, `read_journal_state`). Nothing here writes a file
+or starts a process.
 """
 
 import collections
@@ -80,12 +92,25 @@ ROUTEBACK_RECORD_VALUE_RE = re.compile(r"^[ \t]+([1-9][0-9]*)\s*$", re.ASCII)
 KNOWN_EVENTS = ("launched", "merged", "failed")
 
 
-def implement_in_progress(workflow_yaml_path):
-    """True iff the `implement` step's own `status:` line reads in_progress."""
+def read_workflow_lines(workflow_yaml_path):
+    """The lines of the workflow.yaml at `workflow_yaml_path` (as `readlines()`
+    returns them: text mode, UTF-8 with undecodable bytes replaced), or None
+    when the file cannot be read. The file is opened once, here; nothing else in
+    this module opens it for the `*_from_lines` readers, so a run that reads it
+    through this function and works on the result reads it exactly once. It
+    never raises: an OS error while opening or reading it, and a path that
+    cannot be opened at all, give None. An empty file gives an empty list."""
     try:
         with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
-    except OSError:
+            return fh.readlines()
+    except (OSError, ValueError):
+        return None
+
+
+def implement_in_progress(workflow_yaml_path):
+    """True iff the `implement` step's own `status:` line reads in_progress."""
+    lines = read_workflow_lines(workflow_yaml_path)
+    if lines is None:
         return False
 
     current_step = None
@@ -389,8 +414,9 @@ def _multiline_value_body_flags(lines):
     return [tracker.feed(line) for line in lines]
 
 
-def task_ids_from_workflow(workflow_yaml_path):
-    """Task ids declared as keys under the top-level `tasks:` mapping. Body
+def task_ids_from_lines(lines):
+    """Task ids declared as keys under the top-level `tasks:` mapping, read from
+    the lines of one workflow.yaml read (`read_workflow_lines`). Body
     lines of multi-line quoted-scalar and flow-collection values are never
     read as a task boundary, task id, status or record: such a line neither
     starts nor ends the `tasks:` section (not even at column 0) and is never
@@ -398,14 +424,8 @@ def task_ids_from_workflow(workflow_yaml_path):
     under `tasks:` fixes the task-key depth (the same scope as
     iter_task_block_lines): only keys at exactly that depth are listed, so a
     `taskNNNN:` line inside a block-scalar body (e.g. under `notes: |`) is not
-    a declared task. This shared function is also what the hook uses, so the
+    a declared task. The path-taking form below is what the hook uses, so the
     hook no longer BLOCKs on such a nested id either."""
-    try:
-        with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
-    except OSError:
-        return []
-
     ids = []
     in_tasks = False
     key_indent = None
@@ -433,24 +453,28 @@ def task_ids_from_workflow(workflow_yaml_path):
     return ids
 
 
-def iter_task_block_lines(workflow_yaml_path):
-    """Yield (task_id, line) for every line strictly inside a task's own
+def task_ids_from_workflow(workflow_yaml_path):
+    """`task_ids_from_lines` over the file at `workflow_yaml_path`; an unreadable
+    file reads as no task."""
+    lines = read_workflow_lines(workflow_yaml_path)
+    if lines is None:
+        return []
+    return task_ids_from_lines(lines)
+
+
+def iter_task_block_lines_from_lines(lines):
+    """Yield (task_id, line) for every line of `lines` (the lines of one
+    workflow.yaml read) strictly inside a task's own
     indented block under the top-level `tasks:` mapping (D2). A line is
     attributed to a task id only while the scan is inside the lines
     belonging to that task's own `taskNNNN:` key -- never a workflow-step
     line, never another task's, never a line at or above the task key's own
-    indent. The key line itself is not yielded. An unreadable file yields
-    nothing. Body lines of multi-line quoted-scalar and flow-collection
-    values are never read as a task boundary, task id, status or record: such
-    a line is skipped before every other check, so it is never yielded and
-    never ends the current task block or the `tasks:` section, whatever its
-    indentation (the line that opens such a value is read as before)."""
-    try:
-        with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
-    except OSError:
-        return
-
+    indent. The key line itself is not yielded. Body lines of multi-line
+    quoted-scalar and flow-collection values are never read as a task boundary,
+    task id, status or record: such a line is skipped before every other check,
+    so it is never yielded and never ends the current task block or the
+    `tasks:` section, whatever its indentation (the line that opens such a
+    value is read as before)."""
     in_tasks = False
     current_task = None
     current_task_indent = None
@@ -494,8 +518,45 @@ def iter_task_block_lines(workflow_yaml_path):
         yield current_task, line
 
 
-def task_statuses_from_workflow(workflow_yaml_path):
-    """Per-task workflow status, scoped to each task's own indented block
+def iter_task_block_lines(workflow_yaml_path):
+    """`iter_task_block_lines_from_lines` over the file at `workflow_yaml_path`.
+    An unreadable file yields nothing."""
+    lines = read_workflow_lines(workflow_yaml_path)
+    if lines is None:
+        return
+    yield from iter_task_block_lines_from_lines(lines)
+
+
+def _status_key_lines_from_lines(lines):
+    """Per task, the first direct-child line whose key is exactly `status` (the
+    colon followed by a space, a tab or the end of the line), as {task id: line}
+    in file order of those lines. The direct-child indentation of a task block
+    is the indentation of the first line in the block that is neither blank nor
+    a comment; only lines at exactly that indentation are consulted; the first
+    status key line decides and later lines are not consulted. A task with no
+    such line is absent."""
+    found = {}
+    direct_indent = {}  # task id -> indentation of its direct-child keys
+    for task_id, line in iter_task_block_lines_from_lines(lines):
+        if task_id in found:
+            continue
+        stripped = line.lstrip()
+        if stripped == "" or stripped.startswith("#"):
+            continue  # blank / comment lines never set the direct indent
+        indent = len(line) - len(line.lstrip(" "))
+        if task_id not in direct_indent:
+            direct_indent[task_id] = indent
+        if indent != direct_indent[task_id]:
+            continue
+        if not TASK_STATUS_KEY_RE.match(line):
+            continue  # not a status key line: keep reading this block
+        found[task_id] = line
+    return found
+
+
+def task_statuses_from_lines(lines):
+    """Per-task workflow status over the lines of one workflow.yaml read, scoped
+    to each task's own indented block
     under the top-level `tasks:` mapping (D2 -- the carve-out's
     discriminator) and read from direct-child keys only.
 
@@ -517,31 +578,25 @@ def task_statuses_from_workflow(workflow_yaml_path):
     non-`pending` classification (D1). Block content is never interpreted
     beyond indentation, so no input makes this raise."""
     statuses = {}
-    direct_indent = {}  # task id -> indentation of its direct-child keys
-    decided = set()  # task ids whose first direct status key was consulted
-    for task_id, line in iter_task_block_lines(workflow_yaml_path):
-        if task_id in decided:
-            continue
-        stripped = line.lstrip()
-        if stripped == "" or stripped.startswith("#"):
-            continue  # blank / comment lines never set the direct indent
-        indent = len(line) - len(line.lstrip(" "))
-        if task_id not in direct_indent:
-            direct_indent[task_id] = indent
-        if indent != direct_indent[task_id]:
-            continue
-        if not TASK_STATUS_KEY_RE.match(line):
-            continue  # not a status key line: keep reading this block
-        decided.add(task_id)
+    for task_id, line in _status_key_lines_from_lines(lines).items():
         status_match = TASK_STATUS_RE.match(line)
         if status_match:
             statuses[task_id] = status_match.group(1)
     return statuses
 
 
-def task_routeback_records_from_workflow(workflow_yaml_path):
-    """Per-task `routeback_failed_journal_line` record, read from each task's
-    own block only (the same scoping as the status read) and only from the
+def task_statuses_from_workflow(workflow_yaml_path):
+    """`task_statuses_from_lines` over the file at `workflow_yaml_path`; an
+    unreadable file reads as no status."""
+    lines = read_workflow_lines(workflow_yaml_path)
+    if lines is None:
+        return {}
+    return task_statuses_from_lines(lines)
+
+
+def task_routeback_records_from_lines(lines):
+    """Per-task `routeback_failed_journal_line` record over the lines of one
+    workflow.yaml read, read from each task's own block only (the same scoping as the status read) and only from the
     direct keys of that task's own mapping. The direct-child indentation is
     the space indentation of the first line in the block that is neither
     blank nor a comment; a record-shaped line indented deeper is never read,
@@ -562,7 +617,7 @@ def task_routeback_records_from_workflow(workflow_yaml_path):
     records = {}
     seen = set()
     direct_indent = {}
-    for task_id, line in iter_task_block_lines(workflow_yaml_path):
+    for task_id, line in iter_task_block_lines_from_lines(lines):
         if task_id in seen:
             continue
         indent = len(line) - len(line.lstrip(" "))
@@ -582,6 +637,15 @@ def task_routeback_records_from_workflow(workflow_yaml_path):
     return records
 
 
+def task_routeback_records_from_workflow(workflow_yaml_path):
+    """`task_routeback_records_from_lines` over the file at `workflow_yaml_path`;
+    an unreadable file reads as no record."""
+    lines = read_workflow_lines(workflow_yaml_path)
+    if lines is None:
+        return {}
+    return task_routeback_records_from_lines(lines)
+
+
 # The notes marker: a task whose `notes` value begins with this text failed on a
 # cause a retry cannot fix (implement-phase.md, "Same-cause write rejection").
 NOTES_MARKER = "report-name-write-rejected:"
@@ -592,8 +656,9 @@ NOTES_MARKER = "report-name-write-rejected:"
 TASK_NOTES_KEY_RE = re.compile(r"^\s+notes:(?=[ \t]|$)(.*)$")
 
 
-def task_notes_markers_from_workflow(workflow_yaml_path):
-    """The set of task ids whose `notes` value begins with NOTES_MARKER.
+def task_notes_markers_from_lines(lines):
+    """The set of task ids whose `notes` value begins with NOTES_MARKER, over the
+    lines of one workflow.yaml read.
 
     A task is in the set exactly when its first direct-child `notes` key (the
     same block scoping and direct-child indentation as the status read: the
@@ -605,13 +670,13 @@ def task_notes_markers_from_workflow(workflow_yaml_path):
     indentation removed). Every other value, an absent key and `null` read as
     not a marker, and the first `notes` key decides: later ones are not
     consulted. Body lines of other multi-line values (block scalars, quoted
-    scalars, flow collections) are never read as a `notes` key. An unreadable
-    file gives an empty set; no input makes this raise."""
+    scalars, flow collections) are never read as a `notes` key. No input makes
+    this raise."""
     markers = set()
     direct_indent = {}  # task id -> indentation of its direct-child keys
     decided = set()  # task ids whose first direct `notes` key was consulted
     awaiting = None  # task id whose `notes` is a block scalar awaiting its body
-    for task_id, line in iter_task_block_lines(workflow_yaml_path):
+    for task_id, line in iter_task_block_lines_from_lines(lines):
         if awaiting is not None:
             owner, awaiting = awaiting, None
             if owner == task_id:
@@ -645,6 +710,98 @@ def task_notes_markers_from_workflow(workflow_yaml_path):
     return markers
 
 
+def task_notes_markers_from_workflow(workflow_yaml_path):
+    """`task_notes_markers_from_lines` over the file at `workflow_yaml_path`; an
+    unreadable file gives an empty set."""
+    lines = read_workflow_lines(workflow_yaml_path)
+    if lines is None:
+        return set()
+    return task_notes_markers_from_lines(lines)
+
+
+# The forms of workflow.yaml the readers above do not read (IMPLEMENTATION.md
+# D6). The readers keep their results, so the Stop hook decides as it always
+# did; the queue-state script does not act on a reading they would get wrong, and
+# asks `workflow_has_unread_form` over the lines of its one read.
+#
+# A top-level `tasks:` key line followed, on the same line, by a comment: the
+# section start is a `tasks:` line with nothing after the colon, so such a line
+# starts no section and no task is read.
+TASKS_KEY_COMMENT_RE = re.compile(r"^tasks:[ \t]+#")
+# The status values the script judges: a plain word of ASCII letters, digits,
+# `_` and `-`. A trailing comment, a quote, a tag or an empty value is not one.
+PLAIN_STATUS_WORD_RE = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def _tasks_key_has_comment(lines, body_flags):
+    for line, is_body in zip(lines, body_flags):
+        if not is_body and TASKS_KEY_COMMENT_RE.match(line):
+            return True
+    return False
+
+
+def _comment_hides_task_lines(lines, body_flags):
+    """True iff a column-0 comment line inside the `tasks:` mapping is followed
+    by an indented line before the next top-level key. The block scan ends the
+    mapping at any column-0 line, comments included, so the indented lines after
+    such a comment (the task keys among them) are never read. A comment followed
+    by a top-level key, or by the end of the file, hides nothing."""
+    in_tasks = False
+    comment_seen = False
+    for line, is_body in zip(lines, body_flags):
+        if is_body:
+            continue
+        if TASKS_SECTION_RE.match(line):
+            in_tasks, comment_seen = True, False
+            continue
+        if not in_tasks or line.strip() == "":
+            continue
+        if line[0].isspace():
+            if comment_seen:
+                return True
+        elif line.startswith("#"):
+            comment_seen = True
+        else:
+            in_tasks, comment_seen = False, False
+    return False
+
+
+def _status_is_not_a_plain_word(lines):
+    """True iff some task's first direct-child `status:` key has no value that
+    `task_statuses_from_lines` extracts, or one that is not a plain word."""
+    for line in _status_key_lines_from_lines(lines).values():
+        match = TASK_STATUS_RE.match(line)
+        if match is None or PLAIN_STATUS_WORD_RE.fullmatch(match.group(1)) is None:
+            return True
+    return False
+
+
+def workflow_has_unread_form(lines):
+    """True iff the lines of one workflow.yaml read (`read_workflow_lines`) hold
+    any form the readers above do not read (D6):
+
+    - a top-level `tasks:` key line followed by a comment;
+    - a column-0 comment line inside the `tasks:` mapping that is followed by an
+      indented line before the next top-level key;
+    - a task whose first direct-child `status:` key has no value the status
+      reader extracts, or a value that is not a plain word of ASCII letters,
+      digits, `_` and `-` (a trailing comment, a quoted or tagged value);
+    - no task id under `tasks:` (an empty or absent mapping included).
+
+    It answers only a boolean: no file text comes out of it, and it never
+    raises (an input it cannot judge answers True)."""
+    try:
+        body_flags = _multiline_value_body_flags(lines)
+        return bool(
+            not task_ids_from_lines(lines)
+            or _tasks_key_has_comment(lines, body_flags)
+            or _comment_hides_task_lines(lines, body_flags)
+            or _status_is_not_a_plain_word(lines)
+        )
+    except Exception:  # noqa: BLE001 - never raises; the safe answer is "refuse"
+        return True
+
+
 def task_sort_key(task_id):
     match = TASK_NUM_RE.match(task_id)
     return int(match.group(1)) if match else task_id
@@ -652,14 +809,31 @@ def task_sort_key(task_id):
 
 # One task's last known journal event: `event` (one of KNOWN_EVENTS), `line`
 # (that event's 1-based physical line), `reason` (that event's `reason` when the
-# event is `failed` and the reason is a string, else None) and `failed_line` (the
+# event is `failed` and the reason is a string, else None), `failed_line` (the
 # physical line of the task's last `failed` event, whether or not it is the last
-# event, else None).
-JournalEntry = collections.namedtuple("JournalEntry", ["event", "line", "reason", "failed_line"])
+# event, else None) and `launched_line` (the physical line of the task's last
+# `launched` event, whatever event comes after it, else None).
+JournalEntry = collections.namedtuple(
+    "JournalEntry", ["event", "line", "reason", "failed_line", "launched_line"], defaults=(None,)
+)
+
+# What one read of the journal replayed: `entries` ({task: JournalEntry}) and
+# `line_count` (the number of physical lines, counted as the reader counts them).
+JournalState = collections.namedtuple("JournalState", ["entries", "line_count"])
 
 
 def read_journal_entries(journal_path):
-    """Last known event per task, as {task: JournalEntry}.
+    """The `entries` of `read_journal_state`, or None when it gives None."""
+    state = read_journal_state(journal_path)
+    return None if state is None else state.entries
+
+
+def read_journal_state(journal_path):
+    """What one read of the journal replayed, as a JournalState, or None.
+
+    `entries` is the last known event per task, {task: JournalEntry}.
+    `line_count` is the number of physical lines the replay counted (see
+    `line` below): 0 for an empty file and for an absent file.
 
     Layout: the journal is `journal.jsonl` in the worktree-side feature
     directory, `<layout root>/<feature>/`, next to that feature's
@@ -673,10 +847,13 @@ def read_journal_entries(journal_path):
     bytes), and a final non-empty segment without a terminating LF counts as a
     line. Blank lines, malformed lines, lines with an unknown event and lines
     with an invalid task id advance the counter but never become a task's
-    event. A `reason` that is not a string reads as None.
+    event. A `reason` that is not a string reads as None. An entry's
+    `launched_line` is the physical line of that task's last `launched` event
+    (None when it has none), whatever event comes after it.
 
     - Journal file absent but its directory exists (implement phase started,
-      no launch recorded yet): return {} -- every declared task has no event.
+      no launch recorded yet): return a state with no entries and a line count
+      of 0 -- every declared task has no event.
     - Journal directory absent: the directory is an ancestor of the
       enumerated workflow.yaml, so this branch is reached only when that
       directory disappears between enumeration and the read. Return None.
@@ -688,7 +865,7 @@ def read_journal_entries(journal_path):
             raw = fh.read()
     except FileNotFoundError:
         if os.path.isdir(os.path.dirname(journal_path)):
-            return {}
+            return JournalState({}, 0)
         return None
     except OSError:
         return None
@@ -699,6 +876,7 @@ def read_journal_entries(journal_path):
 
     last = {}
     last_failed = {}
+    last_launched = {}
     for line_number, segment in enumerate(segments, start=1):
         line = segment.decode("utf-8", errors="replace").strip()
         if not line:
@@ -720,8 +898,12 @@ def read_journal_entries(journal_path):
             last_failed[task] = line_number
             if isinstance(record.get("reason"), str):
                 reason = record["reason"]
-        last[task] = JournalEntry(event, line_number, reason, last_failed.get(task))
-    return last
+        elif event == "launched":
+            last_launched[task] = line_number
+        last[task] = JournalEntry(
+            event, line_number, reason, last_failed.get(task), last_launched.get(task)
+        )
+    return JournalState(last, len(segments))
 
 
 # The five classes of a task's journal state (judge_task_journal_state).

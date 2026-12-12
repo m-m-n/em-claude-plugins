@@ -13,6 +13,13 @@ output keys and vocabularies are those of C2.
 - AC-6 (FR5, FR6, TS-7 to TS-9): TestResumeRoute, TestFailedKind,
   TestNotesMarker, TestRetryPolicy, TestAbortFailedKind.
 
+task0003 (review round 1; IMPLEMENTATION.md D6 and D7):
+
+- AC-1 (FR1, NFR5, TS-15): TestFormsTheReadersDoNotRead.
+- AC-3 (FR1, FR2, TS-16): TestJournalExtent.
+- AC-4 (FR1, TS-16, TM-2): the six top-level keys and the two keys of a task
+  entry in TestDocumentShapeAndExits.
+
 The fixtures reproduce the workflow.yaml shapes of the existing hook tests
 locally; no other test module is imported. Standard library only.
 """
@@ -20,21 +27,26 @@ locally; no other test module is imported. Standard library only.
 import hashlib
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PLUGIN_ROOT = os.path.join(REPO_ROOT, "em-workflow")
 SCRIPT_PATH = os.path.join(PLUGIN_ROOT, "scripts", "queue-state.py")
+CORE_PATH = os.path.join(PLUGIN_ROOT, "hooks", "queue_state_core.py")
 
 FEATURE = "demo-feature"
 MARKER = "report-name-write-rejected:"
 RECORD_KEY = "routeback_failed_journal_line"
 
-TOP_LEVEL_KEYS = ["tasks", "selectable", "routeback", "resume_route", "failure_policy"]
+TOP_LEVEL_KEYS = [
+    "tasks", "journal_line_count", "selectable", "routeback", "resume_route", "failure_policy",
+]
 
 
 # --- fixture builders ------------------------------------------------------
@@ -65,24 +77,32 @@ def task_block(task_id, status="pending", record=None, notes=None, extra=()):
     return lines
 
 
+WORKFLOW_HEAD = [
+    "schema_version: 1",
+    "feature: %s" % FEATURE,
+    "",
+    "workflow:",
+    "  - id: create-spec",
+    "    status: completed",
+    "  - id: implement",
+    "    status: in_progress",
+    "  - id: review",
+    "    status: pending",
+    "",
+]
+
+
+def section_text(section):
+    """The workflow.yaml text whose lines from the top-level `tasks:` key on are
+    `section` (a list of lines)."""
+    return "\n".join(WORKFLOW_HEAD + section) + "\n"
+
+
 def workflow_text(blocks):
-    lines = [
-        "schema_version: 1",
-        "feature: %s" % FEATURE,
-        "",
-        "workflow:",
-        "  - id: create-spec",
-        "    status: completed",
-        "  - id: implement",
-        "    status: in_progress",
-        "  - id: review",
-        "    status: pending",
-        "",
-        "tasks:",
-    ]
+    section = ["tasks:"]
     for block in blocks:
-        lines.extend(block)
-    return "\n".join(lines) + "\n"
+        section.extend(block)
+    return section_text(section)
 
 
 class Project:
@@ -102,8 +122,11 @@ class Project:
         self.journal_path = os.path.join(self.journal_dir, "journal.jsonl")
 
     def write_workflow(self, blocks):
+        self.write_workflow_text(workflow_text(blocks))
+
+    def write_workflow_text(self, text):
         with open(self.workflow_path, "w", encoding="utf-8") as fh:
-            fh.write(workflow_text(blocks))
+            fh.write(text)
 
     def write_journal(self, data):
         """`data` is bytes, text, or a list of lines (each gets an LF)."""
@@ -170,6 +193,7 @@ class ScriptCase(unittest.TestCase):
 
 
 T1 = "task0001"
+T2 = "task0002"
 LAUNCHED = [ev("launched", T1)]
 FAILED_L1 = [ev("failed", T1, reason="boom")]
 MERGED = [ev("merged", T1, commit="abc123")]
@@ -333,16 +357,21 @@ class TestPhysicalLineCounting(ScriptCase):
 class TestDocumentShapeAndExits(ScriptCase):
     """AC-3."""
 
-    def test_stdout_is_one_json_document_with_exactly_the_five_keys(self):
+    def test_stdout_is_one_json_document_with_exactly_the_six_keys(self):
+        # AC-4 (TS-16): the five keys of C2 and `journal_line_count`; every task
+        # entry holds `state` and `last_launched_line` and nothing else.
         self.prepare([(T1, "pending", None), ("task0002", "merged", None)], [ev("launched", T1)])
         result = self.run_args()
         self.assertEqual(result.returncode, 0, result.stderr)
         document = parse_single_document(result.stdout)
+        self.assertEqual(len(document), 6)
         self.assertEqual(sorted(document), sorted(TOP_LEVEL_KEYS))
         self.assertEqual(list(document), TOP_LEVEL_KEYS)
         self.assertEqual(list(document["routeback"]), ["admissible", "blockers", "reset_set", "journal_lines"])
         self.assertEqual(list(document["failure_policy"]), ["tasks", "abort_failed_kind"])
-        self.assertEqual(list(document["tasks"][T1]), ["state"])
+        for task in (T1, "task0002"):
+            with self.subTest(task=task):
+                self.assertEqual(list(document["tasks"][task]), ["state", "last_launched_line"])
 
     def test_the_journal_file_absent_with_its_directory_present_is_not_an_error(self):
         self.prepare(
@@ -1219,6 +1248,479 @@ class TestAbortFailedKind(FailurePolicyCase):
 
     def test_the_batch_option_does_not_change_the_abort_value(self):
         self.assertEqual(self.abort_kind([("task0001", "pending", None)], [self.ORPHANED], "--batch"), "infra")
+
+
+
+# --- AC-1: forms the readers do not read exit 1 (FR1, NFR5, TS-15) ---------
+
+# The common module's readers keep their results (the Stop hook decides as it
+# did at the base revision, FR7), so the script refuses a workflow.yaml those
+# readers would misread (IMPLEMENTATION.md D6). Each fixture below is a pair:
+# the offending form, and the same fixture with the form removed. The old
+# reading of the offending form gave another `resume_route` than the plain one
+# (`phase_complete` or `launch` where the plain form gives `failure_handling` or
+# a shorter `selectable`), which is what the exit 1 prevents.
+
+COMMENT_TEXT = "# SENTINEL-COMMENT-TEXT"
+RECYCLED = [ev("failed", T1, reason="boom")]
+
+
+def section_of(head, *parts):
+    """A `tasks:` section: the head line, then every part's lines."""
+    lines = [head]
+    for part in parts:
+        lines.extend(part)
+    return lines
+
+
+def status_fixture(label, offending, plain, states, journal=(), record=None):
+    """Two task blocks; the first one's status line carries `offending` or
+    `plain`."""
+    return (
+        label,
+        section_of("tasks:", task_block(T1, offending, record), task_block(T2, "pending")),
+        section_of("tasks:", task_block(T1, plain, record), task_block(T2, "pending")),
+        list(journal),
+        states,
+    )
+
+
+FAILED_AND_UNLAUNCHED = {T1: "failed", T2: "unlaunched"}
+BOTH_UNLAUNCHED = {T1: "unlaunched", T2: "unlaunched"}
+
+# label, offending section, plain section, journal lines, states of the plain form
+D6_FIXTURES = [
+    (
+        "a tasks line followed by a comment",
+        section_of("tasks: " + COMMENT_TEXT, task_block(T1, "failed"), task_block(T2, "pending")),
+        section_of("tasks:", task_block(T1, "failed"), task_block(T2, "pending")),
+        [],
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a column-0 comment between two task blocks",
+        section_of("tasks:", task_block(T1, "pending"), [COMMENT_TEXT], task_block(T2, "failed")),
+        section_of("tasks:", task_block(T1, "pending"), task_block(T2, "failed")),
+        [],
+        {T1: "unlaunched", T2: "failed"},
+    ),
+    (
+        "a column-0 comment before the first task key",
+        section_of("tasks:", [COMMENT_TEXT], task_block(T1, "failed"), task_block(T2, "pending")),
+        section_of("tasks:", task_block(T1, "failed"), task_block(T2, "pending")),
+        [],
+        FAILED_AND_UNLAUNCHED,
+    ),
+    status_fixture("a status with a trailing comment", "failed " + COMMENT_TEXT, "failed", FAILED_AND_UNLAUNCHED),
+    status_fixture("a single-quoted status", "'failed'", "failed", FAILED_AND_UNLAUNCHED),
+    status_fixture("a double-quoted status", '"merged"', "merged", {T1: "merged", T2: "unlaunched"}),
+    status_fixture("a tagged status", "!!str failed", "failed", FAILED_AND_UNLAUNCHED),
+    status_fixture("a status with no value", "", "failed", FAILED_AND_UNLAUNCHED),
+    status_fixture("a recycled id with a trailing comment on its status", "pending " + COMMENT_TEXT,
+                   "pending", BOTH_UNLAUNCHED, RECYCLED, "1"),
+    status_fixture("a recycled id with a single-quoted status", "'pending'", "pending",
+                   BOTH_UNLAUNCHED, RECYCLED, "1"),
+    status_fixture("a recycled id with a double-quoted status", '"pending"', "pending",
+                   BOTH_UNLAUNCHED, RECYCLED, "1"),
+    status_fixture("a recycled id with a tagged status", "!!str pending", "pending",
+                   BOTH_UNLAUNCHED, RECYCLED, "1"),
+    status_fixture("a recycled id with a status with no value", "", "pending",
+                   BOTH_UNLAUNCHED, RECYCLED, "1"),
+    (
+        "a status key alone on its line",
+        section_of("tasks:", [line.rstrip() for line in task_block(T1, "")], task_block(T2, "pending")),
+        section_of("tasks:", task_block(T1, "failed"), task_block(T2, "pending")),
+        [],
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "an empty inline tasks mapping",
+        section_of("tasks: {}"),
+        section_of("tasks:", task_block(T1, "merged")),
+        [],
+        {T1: "merged"},
+    ),
+    (
+        "a tasks key followed by the next top-level key",
+        section_of("tasks:", ["other: 1"]),
+        section_of("tasks:", task_block(T1, "merged"), ["other: 1"]),
+        [],
+        {T1: "merged"},
+    ),
+    (
+        "a tasks key at the end of the file",
+        section_of("tasks:"),
+        section_of("tasks:", task_block(T1, "merged")),
+        [],
+        {T1: "merged"},
+    ),
+]
+
+BLOCK_T1_FAILED = task_block(T1, "failed")
+BLOCK_T2_PENDING = task_block(T2, "pending")
+
+# label, section, states: forms that stay accepted.
+ACCEPTED_FORMS = [
+    (
+        "an indented comment line inside a task block",
+        section_of("tasks:", task_block(T1, "failed", extra=["    # indented comment"]), BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "an indented comment line before the first key of a task block",
+        section_of(
+            "tasks:",
+            ["  task0001:", "    # first", '    title: "t"', "    status: failed"],
+            BLOCK_T2_PENDING,
+        ),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "an indented comment line between two task blocks",
+        section_of("tasks:", BLOCK_T1_FAILED, ["  # between the blocks"], BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a column-0 comment before the tasks key",
+        section_of(COMMENT_TEXT, ["tasks:"], BLOCK_T1_FAILED, BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a column-0 comment after the last task block and before the next top-level key",
+        section_of("tasks:", BLOCK_T1_FAILED, [COMMENT_TEXT], ["other: 1", "  nested: 2"]),
+        {T1: "failed"},
+    ),
+    (
+        "a column-0 comment at the end of the file",
+        section_of("tasks:", BLOCK_T1_FAILED, [COMMENT_TEXT]),
+        {T1: "failed"},
+    ),
+    (
+        "a column-0 comment line inside a multi-line quoted value",
+        section_of(
+            "tasks:",
+            task_block(T1, "failed", extra=['    summary: "first', COMMENT_TEXT, '    last"']),
+            BLOCK_T2_PENDING,
+        ),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a status word with an underscore and a hyphen",
+        section_of("tasks:", task_block(T1, "in_progress"), task_block(T2, "in-progress")),
+        BOTH_UNLAUNCHED,
+    ),
+    (
+        "a status word with trailing spaces",
+        section_of("tasks:", task_block(T1, "failed   "), BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a quoted status in a nested mapping",
+        section_of("tasks:", task_block(T1, "failed", extra=["    meta:", "      status: 'x' # c"]), BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a quoted status in a block scalar body",
+        section_of(
+            "tasks:",
+            task_block(T1, "failed", notes=["    notes: |", "      status: 'quoted' # c"]),
+            BLOCK_T2_PENDING,
+        ),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a second status key with a comment after a plain first one",
+        section_of("tasks:", task_block(T1, "failed", notes=["    status: 'second' # c"]), BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a key that merely starts with status:",
+        section_of("tasks:", task_block(T1, "failed", extra=["    status:detail: 'x' # c"]), BLOCK_T2_PENDING),
+        FAILED_AND_UNLAUNCHED,
+    ),
+    (
+        "a task with no status key",
+        section_of("tasks:", task_block(T1, None), BLOCK_T2_PENDING),
+        BOTH_UNLAUNCHED,
+    ),
+]
+
+
+def load_core_by_exec():
+    """The common module's source executed into a fresh namespace (no bytecode
+    is written for the file itself)."""
+    module = types.ModuleType("queue_state_core_script_probe")
+    module.__file__ = CORE_PATH
+    with open(CORE_PATH, encoding="utf-8") as fh:
+        exec(compile(fh.read(), CORE_PATH, "exec"), module.__dict__)
+    return module
+
+
+class TestFormsTheReadersDoNotRead(ScriptCase):
+    """AC-1 (FR1, NFR5, TS-15): a workflow.yaml the readers would misread makes
+    the script exit 1 with empty stdout and a reason of fixed text and the path;
+    the same fixture without the form exits 0."""
+
+    def write_section(self, section, journal=()):
+        self.project.write_workflow_text(section_text(section))
+        self.project.write_journal(list(journal))
+
+    def run_section(self, section, journal=()):
+        self.write_section(section, journal)
+        return self.run_args()
+
+    def assert_refused(self, result):
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(self.project.workflow_path, result.stderr)
+        # No text of the file is echoed: with the path taken out, no line of the
+        # file (four characters or more) is in the reason.
+        reason = result.stderr.replace(self.project.workflow_path, "")
+        self.assertNotIn("SENTINEL", reason)
+        with open(self.project.workflow_path, encoding="utf-8") as fh:
+            for line in fh.read().splitlines():
+                if len(line.strip()) >= 4:
+                    self.assertNotIn(line.strip(), reason)
+
+    def test_each_offending_fixture_exits_1_with_a_reason_of_fixed_text_and_the_path(self):
+        for label, offending, _plain, journal, _states in D6_FIXTURES:
+            with self.subTest(label):
+                self.assert_refused(self.run_section(offending, journal))
+
+    def test_the_same_fixtures_without_the_form_exit_0_with_the_states_of_the_plain_form(self):
+        for label, _offending, plain, journal, states in D6_FIXTURES:
+            with self.subTest(label):
+                result = self.run_section(plain, journal)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                document = parse_single_document(result.stdout)
+                self.assertEqual({t: e["state"] for t, e in document["tasks"].items()}, states)
+
+    def test_the_old_reading_of_each_offending_fixture_differs_from_the_plain_one(self):
+        # Non-vacuity: the readers do misread every offending fixture, so the
+        # exit 1 refuses a reading that would have been another judgment.
+        core = load_core_by_exec()
+        for label, offending, plain, journal, _states in D6_FIXTURES:
+            readings = []
+            for section in (offending, plain):
+                self.write_section(section, journal)
+                path = self.project.workflow_path
+                readings.append((core.task_ids_from_workflow(path), core.task_statuses_from_workflow(path)))
+            with self.subTest(label):
+                self.assertNotEqual(readings[0], readings[1])
+
+    def test_a_file_with_no_task_never_prints_phase_complete(self):
+        for label, offending, _plain, journal, _states in D6_FIXTURES:
+            if "tasks mapping" in label or "tasks key" in label:
+                with self.subTest(label):
+                    result = self.run_section(offending, journal)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertNotIn("phase_complete", result.stdout)
+
+    def test_the_forms_that_stay_accepted_exit_0_with_their_states(self):
+        for label, section, states in ACCEPTED_FORMS:
+            with self.subTest(label):
+                result = self.run_section(section)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                document = parse_single_document(result.stdout)
+                self.assertEqual({t: e["state"] for t, e in document["tasks"].items()}, states)
+
+    def test_a_tasks_line_followed_by_a_comment_in_any_spacing(self):
+        for head in ("tasks: #c", "tasks:\t# c", "tasks:   # c", "tasks: ## c", "tasks: #"):
+            with self.subTest(head):
+                self.assert_refused(self.run_section(section_of(head, BLOCK_T1_FAILED, BLOCK_T2_PENDING)))
+
+    def test_a_column_0_comment_inside_the_mapping_in_any_arrangement(self):
+        arrangements = {
+            "two comments in a row": [COMMENT_TEXT, COMMENT_TEXT],
+            "a comment and a blank line": [COMMENT_TEXT, ""],
+            "a comment with no text": ["#"],
+            "a comment with no space": ["#note"],
+            "a blank line and a comment": ["", COMMENT_TEXT],
+        }
+        for label, lines in arrangements.items():
+            with self.subTest(label):
+                section = section_of("tasks:", BLOCK_T1_FAILED, lines, BLOCK_T2_PENDING)
+                self.assert_refused(self.run_section(section))
+
+    def test_a_commented_first_status_refuses_even_when_a_plain_one_follows(self):
+        block = task_block(T1, "failed " + COMMENT_TEXT, notes=["    status: pending"])
+        self.assert_refused(self.run_section(section_of("tasks:", block, BLOCK_T2_PENDING)))
+
+    def test_a_form_in_one_task_refuses_the_whole_file(self):
+        block = task_block(T2, "'pending'")
+        self.assert_refused(self.run_section(section_of("tasks:", BLOCK_T1_FAILED, block)))
+
+    def test_each_form_is_refused_whatever_the_journal(self):
+        journals = [
+            None, [], [ev("launched", T1)], [ev("failed", T1)], [ev("merged", T1)], b"junk\n",
+        ]
+        for label, offending, _plain, _journal, _states in D6_FIXTURES:
+            for journal in journals:
+                with self.subTest(label, journal=journal):
+                    self.project.write_workflow_text(section_text(offending))
+                    if journal is None:
+                        if os.path.exists(self.project.journal_path):
+                            os.remove(self.project.journal_path)
+                    else:
+                        self.project.write_journal(journal)
+                    self.assert_refused(self.run_args())
+
+
+# --- AC-3, AC-4: the selection-time extent (FR1, FR2, TS-16) ----------------
+
+
+class TestJournalExtent(ScriptCase):
+    """AC-3 (FR1, FR2, TS-16): `journal_line_count` and
+    `tasks.{T}.last_launched_line`."""
+
+    TWO_TASKS = [(T1, "pending", None), (T2, "pending", None)]
+
+    def document_for(self, journal, specs=None):
+        self.prepare(self.TWO_TASKS if specs is None else specs, journal)
+        return self.document()
+
+    @staticmethod
+    def line(event, task, **fields):
+        return ev(event, task, **fields).encode()
+
+    COUNT_ROWS = [
+        ("an absent journal file", None, 0),
+        ("an empty journal file", b"", 0),
+        ("a lone LF", b"\n", 1),
+        ("two LFs", b"\n\n", 2),
+        ("one terminated line", b"junk\n", 1),
+        ("one unterminated line", b"junk", 1),
+        ("a terminated line and an unterminated one", b"junk\nmore", 2),
+        ("CR-LF lines", b"a\r\nb\r\n", 2),
+        ("a lone CR inside one line", b"a\rb\n", 1),
+        ("a lone CR and nothing else", b"\r", 1),
+        ("a CR-LF only line", b"\r\n", 1),
+        ("a whitespace-only line", b"  \t \n", 1),
+        ("a malformed line", b"{not json\n", 1),
+        ("a non-object line", b"[1, 2]\n", 1),
+        ("an unknown event", (ev("weird", T1) + "\n").encode(), 1),
+        ("an invalid task id", (ev("failed", "task0001x") + "\n").encode(), 1),
+        ("an invalid UTF-8 line", b"\xff\xfe junk\n", 1),
+    ]
+
+    def test_the_line_count_is_the_number_of_physical_lines(self):
+        for label, journal, expected in self.COUNT_ROWS:
+            with self.subTest(label):
+                self.assertEqual(self.document_for(journal)["journal_line_count"], expected)
+
+    def test_the_line_count_of_a_directory_with_no_journal_file_is_zero(self):
+        self.prepare(self.TWO_TASKS, None)
+        self.assertFalse(os.path.exists(self.project.journal_path))
+        self.assertEqual(self.document()["journal_line_count"], 0)
+
+    def test_each_kind_of_line_adds_exactly_its_lf_count_before_an_event(self):
+        for label, prefix in TestPhysicalLineCounting.PREFIXES:
+            journal = prefix + self.line("launched", T1) + b"\n"
+            shift = prefix.count(b"\n")
+            with self.subTest(prefix=label):
+                document = self.document_for(journal)
+                self.assertEqual(document["journal_line_count"], shift + 1)
+                self.assertEqual(document["tasks"][T1]["last_launched_line"], shift + 1)
+
+    def test_several_kinds_of_line_add_up(self):
+        prefixes = b"".join(prefix for _, prefix in TestPhysicalLineCounting.PREFIXES)
+        document = self.document_for(prefixes + self.line("launched", T1))
+        lines = prefixes.count(b"\n") + 1
+        self.assertEqual(document["journal_line_count"], lines)
+        self.assertEqual(document["tasks"][T1]["last_launched_line"], lines)
+
+    def test_an_unterminated_final_line_counts(self):
+        document = self.document_for(b"junk\n" + self.line("launched", T1))
+        self.assertEqual(document["journal_line_count"], 2)
+        self.assertEqual(document["tasks"][T1]["last_launched_line"], 2)
+
+    def test_the_final_lf_adds_no_line(self):
+        document = self.document_for(self.line("launched", T1) + b"\n")
+        self.assertEqual(document["journal_line_count"], 1)
+        document = self.document_for(self.line("launched", T1) + b"\n\n")
+        self.assertEqual(document["journal_line_count"], 2)
+
+    def launched_rows(self):
+        launched, failed, merged = ev("launched", T1), ev("failed", T1), ev("merged", T1)
+        return [
+            ("launched only", [launched], 1),
+            ("launched, then failed", [launched, failed], 1),
+            ("launched, then merged", [launched, merged], 1),
+            ("launched, then failed, then merged", [launched, failed, merged], 1),
+            ("launched twice: the last counts", [launched, launched], 2),
+            ("launched, failed, launched, failed", [launched, failed, launched, failed], 3),
+            ("launched, failed, launched, merged", [launched, failed, launched, merged], 3),
+            ("failed, then launched", [failed, launched], 2),
+            ("junk between the launches", [launched, "junk", launched, "junk"], 3),
+            ("the other task's events after it", [launched, ev("merged", T2), ev("failed", T2)], 1),
+            ("the other task's launch after it", [launched, ev("launched", T2)], 1),
+            ("only failed", [failed], None),
+            ("only merged", [merged], None),
+            ("failed, merged", [failed, merged], None),
+            ("no event at all", [], None),
+            ("only the other task's launch", [ev("launched", T2)], None),
+            ("a launch of an invalid task id", [ev("launched", "task0001x")], None),
+        ]
+
+    def test_the_last_launched_line_is_the_last_launch_whatever_follows_it(self):
+        for label, journal, expected in self.launched_rows():
+            with self.subTest(label):
+                document = self.document_for(journal)
+                self.assertEqual(document["tasks"][T1]["last_launched_line"], expected)
+
+    def test_the_last_launched_line_is_null_when_the_journal_file_is_absent(self):
+        self.assertIsNone(self.document_for(None)["tasks"][T1]["last_launched_line"])
+
+    def test_each_task_has_its_own_last_launched_line(self):
+        journal = [ev("launched", T1), ev("launched", T2), ev("failed", T1), ev("launched", T2)]
+        document = self.document_for(journal)
+        self.assertEqual(document["tasks"][T1]["last_launched_line"], 1)
+        self.assertEqual(document["tasks"][T2]["last_launched_line"], 4)
+
+    def test_a_task_with_no_workflow_entry_is_not_listed(self):
+        document = self.document_for([ev("launched", "task0009")])
+        self.assertEqual(list(document["tasks"]), [T1, T2])
+        self.assertEqual(document["journal_line_count"], 1)
+
+    def test_the_two_fields_do_not_depend_on_the_status_or_the_state(self):
+        for status in ("pending", "in_progress", "failed", "merged"):
+            for event in ("failed", "merged"):
+                with self.subTest(status=status, event=event):
+                    self.prepare([(T1, status, None)], [ev("launched", T1), ev(event, T1)])
+                    entry = self.document()["tasks"][T1]
+                    self.assertEqual(entry["last_launched_line"], 1)
+
+    def test_both_fields_are_json_integers_or_null_never_strings(self):
+        self.prepare(self.TWO_TASKS, [ev("launched", T1), ev("failed", T1)])
+        result = self.run_args()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(result.stdout, r'"journal_line_count": 2[,\n]')
+        self.assertRegex(result.stdout, r'"last_launched_line": 1[,\n }]')
+        self.assertRegex(result.stdout, r'"last_launched_line": null[,\n }]')
+        document = parse_single_document(result.stdout)
+        self.assertIs(type(document["journal_line_count"]), int)
+        self.assertIs(type(document["tasks"][T1]["last_launched_line"]), int)
+        self.assertIsNone(document["tasks"][T2]["last_launched_line"])
+
+    def test_the_two_fields_follow_the_numeric_task_order(self):
+        specs = [("task0010", "pending", None), ("task0009", "pending", None)]
+        document = self.document_for([ev("launched", "task0010")], specs)
+        self.assertEqual(list(document["tasks"]), ["task0009", "task0010"])
+        self.assertEqual(
+            {task: entry["last_launched_line"] for task, entry in document["tasks"].items()},
+            {"task0009": None, "task0010": 1},
+        )
+
+    def test_a_task_launched_after_a_recorded_extent_is_told_apart(self):
+        # The way Step I.2.a reads the two fields (D7): the extent recorded at the
+        # selection-time replay, then a later run.
+        self.prepare(self.TWO_TASKS, [ev("launched", T1)])
+        extent = self.document()["journal_line_count"]
+        self.assertEqual(extent, 1)
+        self.project.write_journal([ev("launched", T1), ev("launched", T2), ev("failed", T1)])
+        later = self.document()["tasks"]
+        self.assertGreater(later[T2]["last_launched_line"], extent)
+        self.assertLessEqual(later[T1]["last_launched_line"], extent)
 
 
 if __name__ == "__main__":
