@@ -128,7 +128,7 @@ tasks:
     - FR7
     - NFR2
     - NFR3
-    status: in_progress
+    status: merged
     branch: em-workflow/sca-go-no-build-exec/task0002
 review:
   status: pending
