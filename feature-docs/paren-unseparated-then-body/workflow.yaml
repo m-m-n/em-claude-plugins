@@ -125,7 +125,8 @@ workflow:
   base_commit: 60afbd02d1d2f4bb9daacda6dd279db0ff1e7b49
   completed_at_commit: 910836fdaca2a4321e5ed62d14347e5dcfce93b2
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: e3e91f6acb2daf7d38cb9ebcc9fbe8d60441098c
 - id: verify
   status: pending
   result: null
@@ -161,13 +162,17 @@ tasks:
     status: merged
     branch: em-workflow/paren-unseparated-then-body/task0001
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor: [comprehensive, security, architecture, spec]
     discretionary: []
     cross_validation: true
-  perspectives: {}
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
   residual_critical_high: 0
   needs_rework: false
 requirements:

@@ -1,0 +1,200 @@
+round: 1
+executed_at: '2026-12-12T16:57:11+09:00'
+scope:
+  review_mode: diff
+  base_commit: 60afbd02d1d2f4bb9daacda6dd279db0ff1e7b49
+  head_commit: e3e91f6acb2daf7d38cb9ebcc9fbe8d60441098c
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/paren-unseparated-then-body/task0001.tests.yaml
+  - tests/test_destructive_guard_paren_body.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: xhigh
+  status: failed
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: c6e3972721388de8
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 3141
+  title: 予約語の途中や直後に行継続があると、閉じ括弧の後ろの本体が検査されない
+  description: コマンド位置のサブシェルの `)` や算術コマンドの `))` の直後は f.cmd=False / f.rw=True になる。ところが 3139-3148 行は、論理語を `(f.cmd or f.asg or f.decl)` のときしか計算しない。そのため予約語の途中や直後に行継続がある形では、word_transition() に w=None が渡り、2202-2210 行の本体境界が記録されない。該当する形は `if ( true ) th\<改行>en git branch -D foo; fi` と、末尾に継続を置く `if (true) then\<改行>  git branch -D foo; fi`。bash は単語に分ける前に backslash-newline を取り除くので、then を予約語として読んで本体を実行する。一方 tokenizer は継続を除いた 1 文を返すので、本体の git はコマンド名による拒否規則に届かない（allow）。新しいテストの MORE_EMPTY_FORMS["word-split-by-continuation"]（tests/test_destructive_guard_paren_body.py 237 行）は、この迂回を「境界なし」の期待値として固定している。do / else / elif も同じ。
+  suggestion: '3141 行の論理語の計算条件に、閉じ括弧の直後の位置を加える（例: `and (f.cmd or f.asg or f.decl or f.rw)`）。tests/test_destructive_guard_paren_body.py の "word-split-by-continuation" は MORE_FORMS に移し、境界を `th` の位置に置く。末尾継続の形も MORE_FORMS に足す。destructive-guard-cases.json の末尾には、両方の形を deny（rule: git-branch-force-delete）として足す。最後に base と変更後のフックの判定を比べ直す。'
+  reproduction: '入力: Bash ツールのコマンド文字列 `if ( true ) th` + バックスラッシュ + 改行 + `en git branch -D foo; fi`。経路: PreToolUse → lex_shell() が `)` で親フレームを rw=True / rw_body=True にする。続く `th` は complete=False で、f.cmd が False なので logical=None となり、word_transition() に w=None で渡る。その結果 body_bounds は空のまま。_lex_layout() は継続を除いた view を 1 文 `if ( true ) then git branch -D foo` として返し、_shape_leading() は `true` をコマンド名として止まる。結果: フックは何も出力せず allow になる。bash は継続を取り除いて then を予約語として読み、git branch -D foo を実行する。確認方法: python3 -c で lex_shell() に上の文字列を渡し、body_bounds が () になることを見る（新しいテストが同じことを固定している）。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:security
+  confidence: 100
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix gate (critical/high only); carried to a follow-up task'
+- stable_id: 85092d9442a3c656
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 3137
+  title: 'FR1: 予約語に行継続が続く形で、`;` を書いた形と判定が分かれる'
+  description: SPEC FR1 は、コマンド位置のサブシェルや算術コマンドの閉じ括弧に区切りなしで続く裸の予約語について、その本体を `;` を書いた形と同じ判定にすることを求めている。しかし閉じ括弧の直後の位置は、3139-3148 行の logical_word() の呼び出し条件に含まれていない。そのため、予約語の直後や途中に行継続がある形では境界が記録されず、`;` を書いた形は deny、書かない形は allow と判定が分かれる。同じ原因の security の所見と同じ箇所。
+  suggestion: 閉じ括弧の直後の予約語も、行継続を取り除いた論理語で判定する（security の所見の修正と同じ）。行継続を含む形とその `;` 形の判定が一致することをテストで確かめ、tests/test_destructive_guard_paren_body.py 237 行の「境界なし」の期待値も直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 95
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix gate (critical/high only); carried to a follow-up task'
+- stable_id: f50d24147cc82b82
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2217
+  title: '`]]` や for/select の NAME の直後に続く then / do の本体が検査されない（同じ種類の deny 迂回）'
+  description: bash は `]]` の直後や、`for NAME` / `select NAME` の直後でも then / do を予約語として受け付け、本体を実行する。字句解析パスはこの 2 か所でも P10 の rw を立てる（2217-2220 行、2255-2257 行）が、rw_body は `)` と `))` でしか立たないので境界は記録されない。テストの MORE_EMPTY_FORMS の "dbracket-closer" / "for-name" / "select-name" も境界なしを期待値として固定している。`if [[ -n x ]] then git branch -D foo; fi` や `for x do git branch -D foo` では git がコマンド名の拒否規則に届かない。変更前からある穴で、SPEC の対象にも REQUIREMENTS の対象外リストにも載っていない。
+  suggestion: '`]]` の分岐と for/select の NAME の分岐に `f.rw_body = True` を足す。テストの "dbracket-closer" / "for-name" / "select-name" は MORE_FORMS に移す。destructive-guard-cases.json には `if [[ -n x ]] then git branch -D foo; fi`、`set -- a; for x do git branch -D foo; done`、`while [[ -n x ]] do git branch -D foo; done` を deny（rule: git-branch-force-delete）として足す。base と変更後のフックの判定を比べ直す。'
+  reproduction: '入力 1: `if [[ -n x ]] then git branch -D foo; fi`。経路: lex_shell() は `]]` で f.rw=True にするが、rw_body は False のままなので body_bounds は空。_lex_layout() の文は `if [[ -n x ]] then git branch -D foo` になり、_shape_leading() は `[[` で止まって、git は引数になる。結果: deny されない。bash は then を予約語として本体を実行する（echo の本体で cond-yes を確認）。入力 2: `set -- a; for x do git branch -D foo; done`。経路: word_transition() の kw == "for" の分岐で rw=True、rw_body=False となり境界は無い。2 文目 `for x do git branch -D foo` は、_shape_leading() が toks[2] != "in" のため for ヘッダとして飛ばさず、`for` をコマンド名として止まる。結果: deny されない。bash は位置パラメータ a に対して本体を 1 回実行する（echo の本体で for-name-do-body a を確認）。確認方法: lex_shell() に各入力を渡し、body_bounds が () になることを見る。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:security
+  confidence: 80
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix gate (critical/high only); carried to a follow-up task'
+- stable_id: 5c433925919cc23e
+  severity: medium
+  category: architecture
+  file: tests/test_destructive_guard_paren_body.py
+  line: 870
+  title: 機能別のテストが、共有ケース表の総行数と末尾全体を固定している
+  description: TestCaseTable.setUpClass（870 行）は `cls.new = cls.cases[PRE_EXISTING_CASE_COUNT:]` で、ケース表の末尾まですべてを取る。さらに 884 行が、ケース表全体の行数を固定している。destructive-guard-cases.json は機能ごとに末尾へ行を足していく共有の表なので、次に別の機能が正しい行を 1 行足すだけでこのテストが失敗する。
+  suggestion: '`cls.new` の範囲を `cls.cases[PRE_EXISTING_CASE_COUNT:PRE_EXISTING_CASE_COUNT + len(ROWS)]` に限り、884 行の総数の完全一致をやめる。既存の行のダイジェストと、この機能の行の位置と連続性の検証は残す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 95
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix gate (critical/high only); carried to a follow-up task'
+evaluation:
+  round_summary: '変更は `( )` / `(( ))` の直後の裸の then/do/else/elif で文を区切り、SPEC の主要な形（TS-1〜TS-11）を塞いでいる。評価後に critical / high は残っていない。残るのは medium 4 件: (1) 予約語の途中や直後に行継続がある形で境界が記録されない deny 迂回（FR1 の範囲内で、テストはこの迂回を正しい挙動として固定している。security と spec の 2 件として記録）。(2) `]]` と for/select の NAME の直後の同じ種類の迂回（変更前からあり、SPEC の対象外）。(3) テストが共有ケース表の総行数を固定している。agy の 4 run は harness_unavailable で skip。security#1（codex）はレビューを断って failed になり、security は security#fallback（claude）が担った。security#fallback の 2 件の reproduction はコードを読んで追い reproduced とした（実行はしていない）。spec#1 の 3137 行（high）は medium に下げた。spec#1 の 2916 行・2179 行・4492 行、comprehensive#1 の 3902 行は no realistic occurrence とした。各観点は corroborated。プロンプトインジェクションの試みは見つからなかった。'
+  recommended_action: complete
+  action_rationale: 評価後に critical / high は残っておらず、完了ゲートは妨げられない。ただし行継続の迂回と、`]]` / for NAME の同じ種類の迂回は security の deny 迂回にあたる。修正は小さく機械的なので、後続での修正を勧める。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 3137
+  run_id: spec#1
+  reason: demoted
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2916
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2179
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4492
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/hooks/destructive-guard.py
+  line: 3902
+  run_id: comprehensive#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-paren-unseparated-then-body-20261212T075705Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
