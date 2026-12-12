@@ -394,7 +394,12 @@ def task_ids_from_workflow(workflow_yaml_path):
     lines of multi-line quoted-scalar and flow-collection values are never
     read as a task boundary, task id, status or record: such a line neither
     starts nor ends the `tasks:` section (not even at column 0) and is never
-    a task key, whatever its indentation."""
+    a task key, whatever its indentation. The indent of the first task key
+    under `tasks:` fixes the task-key depth (the same scope as
+    iter_task_block_lines): only keys at exactly that depth are listed, so a
+    `taskNNNN:` line inside a block-scalar body (e.g. under `notes: |`) is not
+    a declared task. This shared function is also what the hook uses, so the
+    hook no longer BLOCKs on such a nested id either."""
     try:
         with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
             lines = fh.readlines()
@@ -403,6 +408,7 @@ def task_ids_from_workflow(workflow_yaml_path):
 
     ids = []
     in_tasks = False
+    key_indent = None
     for line, is_body in zip(lines, _multiline_value_body_flags(lines)):
         if is_body:
             continue
@@ -419,7 +425,11 @@ def task_ids_from_workflow(workflow_yaml_path):
             continue
         match = TASK_KEY_RE.match(line)
         if match and TASK_ID_RE.match(match.group(1)):
-            ids.append(match.group(1))
+            indent = len(line) - len(line.lstrip())
+            if key_indent is None:
+                key_indent = indent
+            if indent == key_indent:
+                ids.append(match.group(1))
     return ids
 
 
