@@ -1,7 +1,7 @@
 schema_version: 1
 feature: sca-go-no-build-exec
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 8fbb4aad6ed0e2aa4eb1971205ff499ac621aac2
 last_input_digest: sha256:1b64488117b09eb8bf46dc63a7fad02c7939183dfb82c18b8c18bab7f233beff

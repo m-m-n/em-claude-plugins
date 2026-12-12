@@ -1,0 +1,192 @@
+schema_version: 1
+feature: sca-go-no-build-exec
+created: '2026-12-12'
+base_branch: main
+goal: |
+  # em-workflow SCA 軸の go 経路で govulncheck がレビュー対象のコードやツールチェーンを実行しうる問題を塞ぐ
+
+  種別: セキュリティ / severity: high
+
+  ## 脆弱性の概要
+  em-workflow の SCA 軸（軸 2）の go 経路で、`govulncheck -json ./...` がレビュー対象のコード（cgo の C コンパイル）や、レビュー対象の `go.mod` が指定するツールチェーンを実行しうる。
+
+  ## 参照
+  - CVE / GHSA ID: 該当なし（自前コードの起動形式の問題。Go 側の関連情報は GO-2026-6858）
+  - 現在のバージョン: em-workflow 0.5.16 / 修正済みバージョン: 無し
+
+  ## 攻撃シナリオ
+  レビュー対象プロジェクトの作者が、cgo を使うパッケージ（C ソースや `#cgo` 指示）や、`go.mod` の `go` / `toolchain` 指定を仕込む。レビューの SCA 走査で `govulncheck` がパッケージを読み込む際（`go list -compiled`）、cgo が有効なら C コンパイラが走り、`GOTOOLCHAIN=auto`（既定）なら別のツールチェーンが取得・実行されうる。
+
+  ## 影響範囲
+  レビュアープロセスの権限で、レビュー対象に由来するコードやツールチェーンが実行される。到達経路はレビューの SCA 軸の go 経路。
+  sca-pip-no-build-exec の FR9 の確認で判明した。npm（`npm audit`）と cargo（`cargo-audit --file`）は、隔離ディレクトリでロックファイルのコピーだけを読むため、実行なしと判断した。
+
+  ## 完了の定義
+  - 攻撃シナリオが成立しない
+  - 修正版に追随している（修正版が無い場合は暫定緩和策の欄に対応を記載）
+  - go 経路の子プロセス環境で `CGO_ENABLED=0` と `GOTOOLCHAIN=local` を固定する等、レビュー対象のコードと指定ツールチェーンを実行しない形にし、そのテストを足す
+
+  ## 該当箇所
+  - `em-workflow/references/vuln-scanners.yaml`（go エントリ）
+  - `em-workflow/scripts/scan-dependencies.py`（go の子プロセス環境: `GOENV=off` / `GOWORK=off` / `GOFLAGS=-mod=readonly` / `GOPROXY` は設定済み、`CGO_ENABLED` と `GOTOOLCHAIN` は未設定）
+parent_branch: em-workflow/sca-go-no-build-exec/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.99
+      '2': 0.01
+      '3': 0.0
+  at: '2026-12-12T20:06:28+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: f9b492a73f2d42450830fc697a3742a47e62fb3f
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI も画面も無い。スクリプトの子プロセス環境の固定値とテストの変更だけ
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: 2ae7156faff6bfec2105fcbc7b21c73fec9c83be
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: cgo を無効にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+  FR2:
+    title: ローカルのツールチェーンに固定する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+  FR3:
+    title: パッケージドライバーを無効にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+  FR4:
+    title: 既存の固定値と起動形は変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR5:
+    title: 読み込めない走査単位の扱い
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+    - TS-6
+  FR6:
+    title: 固定値の記述
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  FR7:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: build_child_env は字面だけで決める
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: パスを含まない理由
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: テストの制約
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: 範囲外
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
