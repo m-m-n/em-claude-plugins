@@ -101,7 +101,81 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: queue-state script on a judgment module shared with the Stop hook
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/queue_state_core.py
+    - em-workflow/scripts/queue-state.py
+    - em-workflow/hooks/queue_stop_guard.py
+    - tests/test_queue_state_script.py
+    - tests/test_queue_state_shared_module.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0002:
+    title: implement-phase.md reads the queue-state script
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_queue_state_script_docs.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_task_id_allocation_ssot_i2c.py
+    - tests/test_prelaunch_inprogress_pending_launched.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - tests/test_orphaned_infra_resume_skill_block.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_routeback_ssot_drift_agent_index.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_routeback_record_schema_patch.py
+    - tests/test_rework_synthesis_contract.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR8
+    - NFR5
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -111,7 +185,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-11
   FR2:
@@ -119,7 +194,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
     - TS-2
@@ -131,7 +207,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-4
     - TS-5
@@ -140,7 +217,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
     - TS-10
@@ -149,7 +227,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-7
   FR6:
@@ -157,7 +236,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
     - TS-9
@@ -166,7 +246,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-12
   FR8:
@@ -174,7 +255,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
     tests:
     - TS-13
   NFR1:
@@ -182,7 +264,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-12
   NFR2:
@@ -190,7 +273,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-12
   NFR3:
@@ -198,7 +282,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-12
   NFR4:
@@ -206,15 +291,26 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-14
   NFR5:
     title: 判定結果の維持
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-12
 batch:
   review_rework_count: 0
   verify_rework:

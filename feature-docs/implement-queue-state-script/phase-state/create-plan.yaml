@@ -113,7 +113,7 @@ patches:
   base_input_digest: sha256:74eb81e29fa2c51a72c276b2009e518562d3483ab147c78a762d1adf2a6344ab
   base_workflow_blob: 93e82dade51585d386e4750202487da3b698d519
 - patch_id: create-plan-run-0002-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
   base_workflow_blob: 93e82dade51585d386e4750202487da3b698d519
 progress_fingerprint: null
