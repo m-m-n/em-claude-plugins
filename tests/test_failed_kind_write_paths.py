@@ -10,7 +10,10 @@ Covers task0002 Acceptance Criteria
 - AC-1 (FR3): the abort-phase option's write description states that the
   same single write carries `failed_kind`, and states the orphaned-origin
   condition that selects the external-cause (`infra`) value and the
-  otherwise-decision (`decision`) fallback.
+  otherwise-decision (`decision`) fallback. (Since
+  implement-queue-state-script/task0004: the option writes the queue state
+  script's `failure_policy.abort_failed_kind` of a run made at the moment the
+  abort runs; the per-task rule is the script's.)
 - AC-2 (FR4): the batch `implement.failed-task` paragraph states how its
   abort writes the kind field. (Originally: the decision-required value
   unconditionally, explicitly including the orphaned-origin case. Since
@@ -102,11 +105,27 @@ ONLY_SIDE_EFFECT_PHRASE = (
 # --- AC-1: abort-phase option ------------------------------------------------
 
 ABORT_SAME_WRITE_PHRASE = "together with `failed_kind` in that same single write"
-ABORT_ORPHANED_TO_INFRA_PHRASE = (
+# implement-queue-state-script/task0004: the interactive abort writes the
+# value the queue state script reports as `failure_policy.abort_failed_kind`,
+# read from a run made at the moment the abort runs. The per-task rule (the
+# orphaned-origin condition selecting `infra`, `decision` otherwise, and the
+# citation of the orphaned-`launched` convergence paragraph) left this
+# document with the script, so the three phrases that pinned it moved with it:
+# the script value is pinned in its place, and the old rule is pinned absent.
+ABORT_SCRIPT_VALUE_PHRASE = (
+    "together with `failed_kind` in that same\n"
+    "  single write, valued `failure_policy.abort_failed_kind` of a script run\n"
+    "  made at the moment the abort runs"
+)
+ABORT_OLD_ORPHANED_TO_INFRA_PHRASE = (
     "`infra` when the failing task's failure originates from a journal\n"
     "  `failed` event whose reason is `orphaned`"
 )
-ABORT_OTHERWISE_DECISION_PHRASE = "`decision` otherwise"
+ABORT_OLD_OTHERWISE_DECISION_PHRASE = "`decision`\n  otherwise"
+ABORT_OLD_CONVERGENCE_CITATION = (
+    "the orphaned-`launched` convergence paragraph above already "
+    "establishes this"
+)
 
 # --- AC-2: batch second-failure paragraph -----------------------------------
 
@@ -230,24 +249,34 @@ class TestAbortPhaseOptionCarriesFailedKind(FailedKindDocTestCase):
     def test_states_same_single_write_carries_failed_kind(self):
         self.assertIn(ABORT_SAME_WRITE_PHRASE, self._abort_bullet())
 
+    # implement-queue-state-script/task0004: the three tests below keep their
+    # names (test IDs are recorded elsewhere); their assertions now pin the
+    # script-valued abort and the absence of the per-task rule.
     def test_orphaned_origin_selects_infra(self):
-        # Matched against the raw (un-normalized) text: this marker spans a
-        # deliberate line wrap in the source.
-        self.assertIn(
-            ABORT_ORPHANED_TO_INFRA_PHRASE, self._abort_bullet(raw=True)
-        )
+        # The orphaned-origin condition is no longer stated here: the script
+        # decides it, and the bullet writes the script's value. Matched
+        # against the raw (un-normalized) text: the phrase spans deliberate
+        # line wraps in the source.
+        bullet = self._abort_bullet(raw=True)
+        self.assertIn(ABORT_SCRIPT_VALUE_PHRASE, bullet)
+        self.assertNotIn(ABORT_OLD_ORPHANED_TO_INFRA_PHRASE, bullet)
 
     def test_otherwise_decision_fallback(self):
-        self.assertIn(ABORT_OTHERWISE_DECISION_PHRASE, self._abort_bullet())
+        # The `decision` fallback of the per-task rule left the document with
+        # the rule; the script's value is the only source.
+        bullet = self._abort_bullet(raw=True)
+        self.assertIn("`failure_policy.abort_failed_kind`", bullet)
+        self.assertNotIn(ABORT_OLD_OTHERWISE_DECISION_PHRASE, bullet)
 
     def test_cites_orphaned_launched_convergence_rather_than_a_new_lookup(self):
-        # Design: the determination is stated as a property of the
-        # already-reconciled failure, citing the convergence paragraph at
-        # the head of I.2.c, not as a new lookup step.
+        # The determination is no longer stated as a property of the
+        # reconciled failure: the bullet does not cite the convergence
+        # paragraph at the head of I.2.c, and it reads the script's output
+        # of a run made at the moment the abort runs.
+        bullet = self._abort_bullet()
+        self.assertNotIn(ABORT_OLD_CONVERGENCE_CITATION, bullet)
         self.assertIn(
-            "the orphaned-`launched` convergence paragraph above already "
-            "establishes this",
-            self._abort_bullet(),
+            "of a script run made at the moment the abort runs", bullet
         )
 
     def test_abort_bullet_only_side_effect_sentence_unchanged(self):

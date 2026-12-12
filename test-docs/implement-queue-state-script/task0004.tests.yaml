@@ -1,0 +1,140 @@
+task_id: task0004
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_abort_bullet_writes_the_script_abort_failed_kind
+      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_abort_bullet_no_longer_names_the_per_task_reasons
+      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_per_task_abort_rule_sentence_is_gone_from_the_document
+      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_bullet_keeps_the_capture_the_refresh_and_the_single_write
+      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_bullet_keeps_its_commit_and_stop_condition_3
+    red_confirmed: true
+    red_reason: >-
+      Run against the document text before the edit: the first three tests
+      FAIL. test_the_abort_bullet_writes_the_script_abort_failed_kind fails
+      because the bullet does not hold 'together with `failed_kind` in that
+      same single write, valued `failure_policy.abort_failed_kind` of a
+      script run made at the moment the abort runs'. The no-longer-names test
+      fails once for each of `orphaned`, `stale-launched` and 'convergence'
+      (the bullet still carried the per-task rule). The sentence-gone test
+      fails with the old sentence 'infra when the failing task's failure
+      originates from a journal failed event whose reason is orphaned or
+      stale-launched ...' found in the document. The two keep-tests passed
+      against the text before the edit by design: they guard the capture, the
+      refresh, the single write, the commit and stop condition 3 that the
+      edit keeps.
+  AC-2:
+    tests:
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_paragraph_names_the_two_d7_fields
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_extent_is_the_selection_run_journal_line_count
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_selection_time_replay_stays_as_the_name_of_that_run
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_launched_after_the_replay_is_a_last_launched_line_comparison
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_re_read_after_the_launch_loop_is_a_script_run
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_re_read_compares_last_launched_line_with_the_extent
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_last_event_is_read_from_the_state_field
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_set_aside_terminal_check_uses_the_recorded_extent
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_failed_part_uses_the_recorded_extent
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_not_in_the_write_set_bullet_uses_the_recorded_extent
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_exit_4_retry_reads_by_a_script_run_with_the_same_extent
+      - tests.test_queue_state_script_docs.TestTask0004AC2SelectionTimeExtent.test_the_hand_replayed_extent_sentences_are_gone
+    red_confirmed: true
+    red_reason: >-
+      Run against the document text before the edit: all twelve FAIL. For
+      example test_the_paragraph_names_the_two_d7_fields fails because
+      '`journal_line_count`' is not in the Queue state script paragraph;
+      test_the_re_read_after_the_launch_loop_is_a_script_run fails because
+      the paragraph still reads 're-read the latest journal (the same replay
+      as at the top of this section, last event per task)' instead of
+      running the script; test_the_exit_4_retry_reads_by_a_script_run_with_
+      the_same_extent fails because the exit-4 paragraph names no script run
+      and no recorded extent; test_the_hand_replayed_extent_sentences_are_
+      gone fails once for each of the four base sentences (the failed part's
+      'extent replayed at selection time', the re-read's 'same replay as at
+      the top of this section', the set-aside terminal check's 'no launched
+      event appended after the selection-time replay of the launch-state
+      section below', and the exit-4 retry's 'refresh, and the write set is
+      re-derived the same way').
+  AC-3:
+    tests:
+      - tests.test_queue_state_script_docs.TestTask0004AC3ResumeOnAFailedTask.test_the_task_is_still_not_re_set_to_merged
+      - tests.test_queue_state_script_docs.TestTask0004AC3ResumeOnAFailedTask.test_it_is_routed_by_resume_route
+      - tests.test_queue_state_script_docs.TestTask0004AC3ResumeOnAFailedTask.test_it_is_no_longer_sent_to_failure_handling_unconditionally
+      - tests.test_queue_state_script_docs.TestTask0004AC3ResumeOnAFailedTask.test_stop_unreceivable_comes_before_failure_handling
+      - tests.test_queue_state_script_docs.TestTask0004AC3ResumeOnAFailedTask.test_the_retry_abort_and_stop_binding_sentences_stay
+    red_confirmed: true
+    red_reason: >-
+      Run against the document text before the edit: three of the five FAIL.
+      test_it_is_routed_by_resume_route fails because '`resume_route`' is not
+      in the Resume sentences on a failed task;
+      test_it_is_no_longer_sent_to_failure_handling_unconditionally fails
+      because the old sentence 'A task whose workflow.yaml status is already
+      `failed` is not re-set to `merged` and goes to I.2.c's failure
+      handling.' is in the document; test_stop_unreceivable_comes_before_
+      failure_handling fails because the sentence says nothing of
+      `stop_unreceivable`. The other two passed against the text before the
+      edit by design: they guard 'is not re-set to `merged`' and the retry,
+      abort and stop-binding sentences that the edit keeps.
+  AC-4:
+    tests:
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_paragraph_names_every_c2_top_level_field
+      - tests.test_queue_state_script_docs.TestAC1QueueStateScriptParagraph.test_step_i2_introduction_is_byte_identical
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_no_skip_option_paragraph_is_byte_identical
+      - tests.test_queue_state_script_docs.TestAC5KeptText.test_hook_classification_table_and_caption_are_byte_identical
+      - tests.test_queue_state_script_docs.TestTask0004NonVacuity.test_old_sentences_are_whitespace_normalized_and_distinct
+      - tests.test_queue_state_script_docs.TestTask0004NonVacuity.test_a_line_wrapped_copy_of_an_old_sentence_is_still_detected
+      - tests.test_queue_state_script_docs.TestTask0004NonVacuity.test_the_c2_field_list_names_the_selection_extent_field
+      - tests.test_queue_state_script_docs.TestTask0004NonVacuity.test_the_new_slice_helpers_return_none_on_missing_markers
+    red_confirmed: true
+    red_reason: >-
+      Run against the document text before the edit, with the C2 field list
+      already including journal_line_count:
+      test_paragraph_names_every_c2_top_level_field FAILS for
+      field='journal_line_count' ('`journal_line_count`' not found in the
+      Queue state script paragraph). The three byte-identity tests and the
+      four non-vacuity guards passed against the text before the edit by
+      design: the digests guard the Step I.2 introduction, the no-skip
+      paragraph and the Hook classification table that the edit must leave
+      unedited, and the guards check the matchers of the new classes, not
+      the document. The AC-1 to AC-3 assertions of this module are the
+      tests listed under those criteria, each shown to fail first as
+      recorded there.
+  AC-5:
+    tests:
+      - tests.test_failed_kind_write_paths.TestAbortPhaseOptionCarriesFailedKind.test_orphaned_origin_selects_infra
+      - tests.test_failed_kind_write_paths.TestAbortPhaseOptionCarriesFailedKind.test_otherwise_decision_fallback
+      - tests.test_failed_kind_write_paths.TestAbortPhaseOptionCarriesFailedKind.test_cites_orphaned_launched_convergence_rather_than_a_new_lookup
+      - tests.test_stale_launched_doc_contract.TestAbortBulletAttributesBothReasons.test_abort_bullet_attributes_orphaned_or_stale_launched
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_interactive_abort_phase_bullet_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_abort_classification.TestInteractiveOptionIsByteIdentical.test_ac5_negative_proof_a_changed_bullet_is_rejected
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_record_statements_are_stated_and_proved
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_record_statements_come_in_the_stated_order
+      - tests.test_prelaunch_failed_launch_state.TestAC1BothPartsOfTheWriteSet.test_failed_part_needs_a_launched_after_the_selection_time_replay_and_a_failed_last_event
+      - tests.test_prelaunch_failed_launch_state.TestAC5NewWordingMatchersFailOnPreChangeSample.test_every_matcher_holds_on_the_live_region_l
+      - tests.test_resume_merged_routing.TestScenarioFailedPlusJournalMergedInBatch.test_ac4_resume_paragraph_states_the_batch_handling
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_accepts_the_live_resume_paragraph
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestFailedPlusJournalMergedMatcherCanFail.test_rejects_a_paragraph_that_re_sets_the_task_merged
+      - tests.test_resume_merged_routing.TestLiveImplementerMatcherCanFail.test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+      - tests.test_resume_merged_routing.TestRoutingOrderMatcherCanFail.test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+    red_confirmed: true
+    red_reason: >-
+      Observed after the document edit and before the pin rewrite, by running
+      every test module that reads implement-phase.md: these fifteen tests
+      FAILED (seventeen failure entries, two of the tests failing for more
+      than one subtest) against the edited text, for example
+      test_orphaned_origin_selects_infra with the old 'infra when the failing
+      task's failure originates ...' phrase not found in the abort bullet,
+      test_record_statements_are_stated_and_proved with 'missing: The failure
+      is terminal when no task was launched in this entry (no `launched`
+      event appended after the selection-time replay of the launch-state
+      section below) and no task is in flight', and
+      test_pre_change_resume_section_keeps_unchanged_anchors_of_the_live_text
+      with 'A task whose workflow.yaml status is already `failed` is not
+      re-set to `merged` and goes to I.2.c's failure handling.' not found in
+      the live Resume section. Each is rewritten to pin the new reading and
+      passes now; the full suite has no failure beyond the baseline.

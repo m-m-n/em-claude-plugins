@@ -28,6 +28,28 @@ Covers task0002 Acceptance Criteria
   the case table of tests/test_queue_state_script.py and
   tests/test_queue_state_shared_module.py (SPEC A10).
 
+Covers task0004 Acceptance Criteria
+(feature-docs/implement-queue-state-script/tasks/task0004.md):
+
+- AC-1 (FR8, NFR5, TS-17): the interactive **abort phase** bullet writes
+  `failure_policy.abort_failed_kind` of a script run made at the moment the
+  abort runs; the per-task rule that derived `infra` from an `orphaned` or
+  `stale-launched` reason is gone from the document; the bullet keeps the
+  capture, the refresh, the single write, its commit and stop condition 3.
+- AC-2 (FR8, TS-17): the Queue state script paragraph names
+  `journal_line_count` and `tasks.{T}.last_launched_line`; Step I.2.a records
+  the selection-time extent from the selection run's `journal_line_count`,
+  reads the re-read after the launch loop as a script run compared against
+  that extent, and uses the same recorded extent in the set-aside terminal
+  check, the failed part, the not-in-the-write-set bullet and the exit-4
+  retry's re-read.
+- AC-3 (FR8, NFR5, TS-17): the Resume sentence on a task whose status is
+  already `failed` keeps "is not re-set to `merged`", routes by
+  `resume_route`, and says `stop_unreceivable` comes before failure handling
+  when an unreceivable in-flight task exists.
+- AC-4 (FR8, TS-13, TS-17): this module asserts AC-1 to AC-3 and its C2
+  top-level field list includes `journal_line_count`.
+
 This module reads document text only. It never imports, runs or looks for
 `queue-state.py` or `queue_state_core.py`.
 
@@ -84,6 +106,7 @@ C1_ARGUMENTS = (
 )
 C2_TOP_LEVEL_FIELDS = (
     "tasks",
+    "journal_line_count",
     "selectable",
     "routeback",
     "resume_route",
@@ -301,6 +324,44 @@ REMOVED_CITATIONS = (
     "the recycled-task-id carve-out above does not apply to it",
 )
 
+# --- task0004: sentences the review round 1 rework replaced. ---
+# Each literal is whitespace-normalized text of the revision before the edit,
+# never a line number.
+
+OLD_INTERACTIVE_ABORT_RULE = (
+    "`infra` when the failing task's failure originates from a journal "
+    "`failed` event whose reason is `orphaned` or `stale-launched` (the "
+    "orphaned-`launched` convergence paragraph above already establishes "
+    "this), `decision` otherwise"
+)
+OLD_SELECTION_TIME_SENTENCES = (
+    # The failed part measured "launched after the selection-time replay" by
+    # a hand comparison of replayed extents.
+    "a `launched` event for the task appears in the re-read journal after "
+    "the extent replayed at selection time (the **selection-time replay**, "
+    "the replay at the top of this section)",
+    # The re-read after the launch loop was a hand replay.
+    "re-read the latest journal (the same replay as at the top of this "
+    "section, last event per task)",
+    # The set-aside terminal check named no extent.
+    "(no `launched` event appended after the selection-time replay of the "
+    "launch-state section below) and no task is in flight",
+    # The exit-4 retry re-read the journal by hand.
+    "refresh, and the write set is re-derived the same way",
+)
+OLD_RESUME_FAILED_SENTENCE = (
+    "A task whose workflow.yaml status is already `failed` is not re-set to "
+    "`merged` and goes to I.2.c's failure handling."
+)
+TASK0004_OLD_SENTENCES = (
+    OLD_INTERACTIVE_ABORT_RULE,
+    *OLD_SELECTION_TIME_SENTENCES,
+    OLD_RESUME_FAILED_SENTENCE,
+)
+
+# The text each place must say about the selection-time extent.
+EXTENT_PHRASE = "selection-time extent"
+
 
 def _read(path):
     return path.read_text(encoding="utf-8")
@@ -370,6 +431,53 @@ def _stop_hook_bullet(text):
     return _slice(
         text, "- **Stop hook** (`queue_stop_guard.py`)",
         "- **PreToolUse(Task|Agent) launch guard**",
+    )
+
+
+def _abort_phase_bullet(text):
+    """The interactive **abort phase** bullet of I.2.c, from its label up to
+    the no-skip paragraph."""
+    return _slice(text, "- **abort phase**", "There is NO skip option")
+
+
+def _set_aside_paragraph(text):
+    return _slice(
+        text,
+        "**Set-aside of a task's worktree and branch**",
+        "**Canonical worktree path**",
+    )
+
+
+def _journal_reread_paragraph(text):
+    """The **Journal re-read and write set** paragraph with its three parts
+    and the not-in-the-write-set bullets, up to the write steps."""
+    return _slice(
+        text,
+        "**Journal re-read and write set**",
+        "Write the launch state for the write set",
+    )
+
+
+def _failed_part(text):
+    return _slice(text, "- **failed part**", "- **set-aside-failed part**")
+
+
+def _not_in_write_set_block(text):
+    return _slice(
+        text,
+        "A selected task outside the write set is not written:",
+        "A task with re-read last event",
+    )
+
+
+def _exit4_paragraph(text):
+    return _paragraph(text, "**exit 4**: the bounded recovery")
+
+
+def _resume_failed_task_sentences(text):
+    """The Resume paragraph on a task whose status is already `failed`."""
+    return _paragraph(
+        text, "A task whose workflow.yaml status is already `failed`"
     )
 
 
@@ -681,6 +789,237 @@ class TestAC8OldProseAbsent(QueueStateScriptDocTest):
             covered, {f"QR-{n}" for n in range(1, 12)},
             "each C3 rule marked yes needs a base sentence in this table",
         )
+
+
+class TestTask0004AC1InteractiveAbortValue(QueueStateScriptDocTest):
+    """task0004 AC-1: the interactive abort writes the script's value."""
+
+    def setUp(self):
+        self.bullet = _norm(_abort_phase_bullet(self.raw) or "")
+
+    def test_the_abort_bullet_writes_the_script_abort_failed_kind(self):
+        self.assertIn(
+            "together with `failed_kind` in that same single write, valued "
+            "`failure_policy.abort_failed_kind` of a script run made at the "
+            "moment the abort runs",
+            self.bullet,
+        )
+
+    def test_the_abort_bullet_no_longer_names_the_per_task_reasons(self):
+        for word in ("`orphaned`", "`stale-launched`", "convergence"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, self.bullet)
+
+    def test_the_per_task_abort_rule_sentence_is_gone_from_the_document(self):
+        self.assertNotIn(OLD_INTERACTIVE_ABORT_RULE, self.text)
+
+    def test_the_bullet_keeps_the_capture_the_refresh_and_the_single_write(
+        self,
+    ):
+        for kept in (
+            'capture `ABORT_TIP=$(git -C "$WT_ROOT/integration" rev-parse '
+            "em-workflow/{feature}/integration)`",
+            "refresh the integration worktree (the same `reset --hard "
+            "em-workflow/{feature}/integration` the rejected path above "
+            "uses)",
+            "set the `implement` step's `status` to `failed` in workflow.yaml",
+            "the single write this path makes",
+        ):
+            with self.subTest(kept=kept[:50]):
+                self.assertIn(kept, self.bullet)
+
+    def test_the_bullet_keeps_its_commit_and_stop_condition_3(self):
+        for kept in (
+            'commit exactly that write: `commit-docs.sh "$WT_ROOT/integration" '
+            '"docs({feature}): implement phase aborted" "$ABORT_TIP"`',
+            "the terminal status write and its own commit are the ONLY side "
+            "effect",
+            "returns control to the user via develop's stop condition 3, "
+            "which fires on the next Step B iteration reading "
+            "`implement: failed`",
+        ):
+            with self.subTest(kept=kept[:50]):
+                self.assertIn(kept, self.bullet)
+
+
+class TestTask0004AC2SelectionTimeExtent(QueueStateScriptDocTest):
+    """task0004 AC-2: the selection-time extent comes from the script."""
+
+    def setUp(self):
+        self.para = _norm(_queue_state_paragraph(self.raw) or "")
+        self.reread = _norm(_journal_reread_paragraph(self.raw) or "")
+
+    def test_the_paragraph_names_the_two_d7_fields(self):
+        self.assertIn("`journal_line_count`", self.para)
+        self.assertIn("`tasks.{T}.last_launched_line`", self.para)
+
+    def test_the_extent_is_the_selection_run_journal_line_count(self):
+        self.assertIn(
+            "the run made at an I.2.a entry before selection", self.para
+        )
+        self.assertIn(
+            "Its `journal_line_count` is recorded for the entry as the "
+            "**selection-time extent**",
+            self.para,
+        )
+        self.assertIn("and no later run of the same entry replaces it",
+                      self.para)
+
+    def test_the_selection_time_replay_stays_as_the_name_of_that_run(self):
+        self.assertIn("**selection-time replay**", self.para)
+
+    def test_launched_after_the_replay_is_a_last_launched_line_comparison(
+        self,
+    ):
+        self.assertIn(
+            "A task was launched after the selection-time replay exactly "
+            "when its `tasks.{T}.last_launched_line` in a later run of the "
+            "same entry is greater than that extent",
+            self.para,
+        )
+
+    def test_the_re_read_after_the_launch_loop_is_a_script_run(self):
+        self.assertIn(
+            "re-read the latest journal by running the queue state script "
+            "again",
+            self.reread,
+        )
+        self.assertIn("the journal is never replayed by hand", self.reread)
+
+    def test_the_re_read_compares_last_launched_line_with_the_extent(self):
+        self.assertIn(
+            "exactly when `tasks.{T}.last_launched_line` of that output is "
+            "greater than the entry's selection-time extent",
+            self.reread,
+        )
+
+    def test_the_last_event_is_read_from_the_state_field(self):
+        self.assertIn(
+            "journal last event is read from `tasks.{T}.state` of that "
+            "output: `in_flight` for `launched`, `failed` for `failed`",
+            self.reread,
+        )
+
+    def test_the_set_aside_terminal_check_uses_the_recorded_extent(self):
+        paragraph = _norm(_set_aside_paragraph(self.raw) or "")
+        check = _slice(
+            paragraph,
+            "The failure is terminal when no task was launched in this entry",
+            "the entry proceeds to the abort phase terminal",
+        )
+        self.assertIsNotNone(check)
+        self.assertIn("`tasks.{T}.last_launched_line`", check)
+        self.assertIn("in a queue state script run made after the launch "
+                      "loop", check)
+        self.assertIn(f"the entry's {EXTENT_PHRASE}", check)
+
+    def test_the_failed_part_uses_the_recorded_extent(self):
+        part = _norm(_failed_part(self.raw) or "")
+        self.assertIn("`tasks.{T}.last_launched_line`", part)
+        self.assertIn(f"the entry's {EXTENT_PHRASE}", part)
+
+    def test_the_not_in_the_write_set_bullet_uses_the_recorded_extent(self):
+        block = _norm(_not_in_write_set_block(self.raw) or "")
+        self.assertIn("no `launched` appended after the selection-time "
+                      "replay", block)
+        self.assertIn("`last_launched_line`", block)
+        self.assertIn(f"the entry's {EXTENT_PHRASE}", block)
+
+    def test_the_exit_4_retry_reads_by_a_script_run_with_the_same_extent(
+        self,
+    ):
+        paragraph = _norm(_exit4_paragraph(self.raw) or "")
+        self.assertIn(
+            "on the retry, the journal is re-read again after the "
+            "re-capture and refresh, by running the queue state script "
+            "again",
+            paragraph,
+        )
+        self.assertIn(f"against the same recorded {EXTENT_PHRASE}", paragraph)
+        self.assertIn(f"the retry takes no new {EXTENT_PHRASE}", paragraph)
+
+    def test_the_hand_replayed_extent_sentences_are_gone(self):
+        for sentence in OLD_SELECTION_TIME_SENTENCES:
+            with self.subTest(sentence=sentence[:60]):
+                self.assertNotIn(sentence, self.text)
+
+
+class TestTask0004AC3ResumeOnAFailedTask(QueueStateScriptDocTest):
+    """task0004 AC-3: a status-`failed` task at Resume is routed by
+    `resume_route`."""
+
+    def setUp(self):
+        self.sentences = _norm(_resume_failed_task_sentences(self.raw) or "")
+
+    def test_the_task_is_still_not_re_set_to_merged(self):
+        self.assertIn("is not re-set to `merged`", self.sentences)
+
+    def test_it_is_routed_by_resume_route(self):
+        self.assertIn("`resume_route`", self.sentences)
+        self.assertIn("`failure_handling`", self.sentences)
+        self.assertIn("I.2.c's failure handling", self.sentences)
+
+    def test_it_is_no_longer_sent_to_failure_handling_unconditionally(self):
+        self.assertNotIn(OLD_RESUME_FAILED_SENTENCE, self.text)
+        self.assertNotIn(
+            "is not re-set to `merged` and goes to I.2.c's failure handling",
+            self.sentences,
+        )
+
+    def test_stop_unreceivable_comes_before_failure_handling(self):
+        self.assertIn(
+            "`stop_unreceivable` comes before failure handling when an "
+            "unreceivable in-flight task exists",
+            self.sentences,
+        )
+
+    def test_the_retry_abort_and_stop_binding_sentences_stay(self):
+        for kept in (
+            "Whether a batch run selects an automatic retry for it is read "
+            "from its `failure_policy.tasks.{T}.retry_allowed`, as I.2.c "
+            "states",
+            "the abort phase runs and writes "
+            "`failure_policy.abort_failed_kind`",
+            "`references/batch-terminal-line.md`'s `## Stop point coverage` "
+            "states",
+            "Interactive handling is unchanged.",
+        ):
+            with self.subTest(kept=kept[:50]):
+                self.assertIn(kept, self.sentences)
+
+
+class TestTask0004NonVacuity(unittest.TestCase):
+    """Guards: the task0004 absence assertions are able to fail."""
+
+    def test_old_sentences_are_whitespace_normalized_and_distinct(self):
+        for sentence in TASK0004_OLD_SENTENCES:
+            with self.subTest(sentence=sentence[:60]):
+                self.assertEqual(sentence, _norm(sentence))
+                self.assertGreater(len(sentence), 20)
+        self.assertEqual(
+            len(TASK0004_OLD_SENTENCES), len(set(TASK0004_OLD_SENTENCES))
+        )
+
+    def test_a_line_wrapped_copy_of_an_old_sentence_is_still_detected(self):
+        for sentence in TASK0004_OLD_SENTENCES:
+            wrapped = sentence.replace(" ", "\n  ", 5)
+            self.assertIn(sentence, _norm("lead-in text\n" + wrapped + "\n"))
+
+    def test_the_c2_field_list_names_the_selection_extent_field(self):
+        self.assertIn("journal_line_count", C2_TOP_LEVEL_FIELDS)
+
+    def test_the_new_slice_helpers_return_none_on_missing_markers(self):
+        for helper in (
+            _abort_phase_bullet,
+            _set_aside_paragraph,
+            _journal_reread_paragraph,
+            _failed_part,
+            _not_in_write_set_block,
+            _exit4_paragraph,
+            _resume_failed_task_sentences,
+        ):
+            with self.subTest(helper=helper.__name__):
+                self.assertIsNone(helper("no marker in this text"))
 
 
 class TestNonVacuity(unittest.TestCase):

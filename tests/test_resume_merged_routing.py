@@ -159,7 +159,17 @@ OLD_CLEANUP_DEFERRED_CLAUSE = "cleanup is deferred"
 
 # --- Failed in workflow.yaml, merged in the journal (AC-4). ---
 
+# implement-queue-state-script/task0004: the Resume sentence on an already
+# `failed` task no longer sends it to I.2.c's failure handling
+# unconditionally. It follows the script's `resume_route`, and the stop route
+# comes first when an unreceivable in-flight task exists. The first phrase
+# pins that routing sentence in place of the old "and goes to I.2.c's failure
+# handling" clause.
 FAILED_PLUS_MERGED_PHRASES = (
+    "Where it goes next follows `resume_route` in the routing paragraph "
+    "below: `failure_handling` sends it to I.2.c's failure handling, and "
+    "`stop_unreceivable` comes before failure handling when an unreceivable "
+    "in-flight task exists",
     "Whether a batch run selects an automatic retry for it is read from its "
     "`failure_policy.tasks.{T}.retry_allowed`, as I.2.c states",
     "When no retry remains to dispatch and nothing is in flight, the abort "
@@ -167,9 +177,11 @@ FAILED_PLUS_MERGED_PHRASES = (
     "`references/batch-terminal-line.md`'s `## Stop point coverage` states",
     "Interactive handling is unchanged.",
 )
+# The part of the sentence that both the pre-change sample and the live text
+# carry (the live text ends it after "`merged`").
 FAILED_PLUS_MERGED_NOT_RE_SET_PHRASE = (
     "A task whose workflow.yaml status is already `failed` is not re-set to "
-    "`merged` and goes to I.2.c's failure handling."
+    "`merged`"
 )
 RECONCILE_FAILED_EXCEPTION_PHRASE = (
     "save a task that is `failed` in workflow.yaml while its journal last "
@@ -183,8 +195,7 @@ RESUME_UNCHANGED_ANCHORS = (
     "rebuilds state from four sources, never from memory",
     "the wake-phase reconcile (I.2.b) is what re-derives in-flight/failed/"
     "merged classification",
-    "A task whose workflow.yaml status is already `failed` is not re-set to "
-    "`merged` and goes to I.2.c's failure handling.",
+    FAILED_PLUS_MERGED_NOT_RE_SET_PHRASE,
     "A task whose journal's last event is `merged` and whose ancestor check "
     "succeeds is set `merged` without a report",
     "A turn never ends with no outstanding `Task()` and no task to launch",
