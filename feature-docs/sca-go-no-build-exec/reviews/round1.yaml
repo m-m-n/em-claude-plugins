@@ -1,0 +1,92 @@
+round: 1
+executed_at: '2026-12-12T21:10:47+09:00'
+scope:
+  review_mode: diff
+  base_commit: 2ae7156faff6bfec2105fcbc7b21c73fec9c83be
+  head_commit: 366f4d9d3b1a018282f6502caa6e3107a34f77ca
+  changed_files:
+  - em-workflow/scripts/scan-dependencies.py
+  - test-docs/sca-go-no-build-exec/task0001.tests.yaml
+  - test-docs/sca-go-no-build-exec/task0002.tests.yaml
+  - tests/test_sca_go_child_env_no_build_exec.py
+  - tests/test_sca_go_unloadable_scan_units.py
+  - tests/test_sca_scan_job_grouping.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_sca_scanner_project_config_isolation.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: 'Round 1 (diff mode, cross_validation true): all five dispatched runs (comprehensive#0, security#0, performance#0, architecture#0, spec#0) completed and returned empty findings sets. Because cross_validation raised the scrutiny for this round, the evaluator inspected every changed file itself instead of relying on the empty results, using 9 of the 10-file read budget: SPEC.md, em-workflow/scripts/scan-dependencies.py, the three edited test modules, the two new test modules, and the two test-docs YAML records. The production change only adds CGO_ENABLED=0, GOTOOLCHAIN=local and GOPACKAGESDRIVER=off to ECOSYSTEM_ENV_PINS[''go''] and documents them in the go item of the comment above the table. build_child_env still applies the pins with env.update after the base keys, so they override caller values. The npm/cargo/pip pins, CHILD_ENV_BASE_KEYS, the PATH filtering, the go argv/cwd and vuln-scanners.yaml are unchanged. The new tests cover AC-1 to AC-7 with stdlib-only stubs on
+    a restricted PATH. AC-8 (full suite passes) is confirmed only by the recorded run results in task0001.tests.yaml; the evaluator did not execute it. No injection attempt in any reviewer output. Per-perspective coverage: comprehensive, security, performance, architecture, spec — corroborated.'
+  recommended_action: complete
+  action_rationale: No reviewer run reported a finding, and the evaluator's own inspection of all eight changed files plus SPEC.md backed each empty result. No defect meets the occurrence condition or an exemption. The change matches FR1-FR7 and NFR1-NFR4 of the SPEC.
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-sca-go-no-build-exec-20261212T121030Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

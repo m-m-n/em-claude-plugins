@@ -132,8 +132,14 @@ tasks:
     status: merged
     branch: em-workflow/sca-go-no-build-exec/task0002
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
   plan:
     floor:
     - comprehensive
