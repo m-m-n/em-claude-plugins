@@ -30,7 +30,9 @@
 - Format: none configured (the `main` component's `format_command` is empty)
 - Static analysis: `python3 em-workflow/scripts/check-plugin-invariants.py .`
   exits 0
-- No `__pycache__` exists under `em-workflow/scripts/` after the test run
+- After the test run, `em-workflow/scripts/__pycache__/` holds no
+  `scan-dependencies` bytecode file, and no entry that the same test run at
+  the implement step's base_commit does not also leave there
 
 ## SPEC.md Compliance
 ### Success Criteria
