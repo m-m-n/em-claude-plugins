@@ -133,9 +133,11 @@ BOTH_HARNESS_ENTRIES_PHRASE = (
     "on either harness entry, including the turns after a "
     "mid-consultation move from `agy` to `litellm`"
 )
-TIMEOUT_SENTENCE = (
-    "Run this Bash tool call with a timeout of 600000 milliseconds."
-)
+# The launch sentence of step 2. It was "Run this Bash tool call with a
+# timeout of 600000 milliseconds." until the wrapper calls moved to
+# `run_in_background: true`; PRE_FIX_STEP2_TEXT below carries the current
+# sentence so it keeps representing only the missing saved-output rule.
+TIMEOUT_SENTENCE = "Run this Bash tool call with `run_in_background: true`."
 
 # The step 2 invocation line and its `--litellm` values, which the rule must
 # never disturb (retention pin).
@@ -162,7 +164,7 @@ PRE_FIX_STEP2_TEXT = """\
    is true, which the wrapper expands to
    `-p litellm -m muse-spark-contributor`, and `--litellm muse-spark` when
    it is false, which the wrapper expands to `-p litellm -m muse-spark`.
-   Run this Bash tool call with a timeout of 600000 milliseconds.
+   Run this Bash tool call with `run_in_background: true`.
    A turn whose wrapper call exits non-zero — including the wrapper's own
    exit 124 (`CODEX_TIMEOUT`) — moves the consultation to the NEXT
    available entry of the chain and continues it there. That advance is
@@ -242,7 +244,7 @@ def _rule_governs_both_harness_entries(region):
 
 def _retains_invocation_form(region):
     """AC-7 (b) matcher: the invocation line, both `--litellm` values and the
-    600000-millisecond timeout sentence are still present verbatim."""
+    background launch sentence are still present verbatim."""
     return all(
         piece in region
         for piece in (
@@ -2073,7 +2075,9 @@ class TestWrapperOutputPlacementMatchers(unittest.TestCase):
     # --- AC-7: retention and forbidden-token matchers can fail -------------
 
     def test_ac7_retention_matcher_fails_when_timeout_sentence_changes(self):
-        forged = self.pre_fix_region.replace("600000", "300000")
+        forged = self.pre_fix_region.replace(
+            "`run_in_background: true`", "a timeout of 600000 milliseconds"
+        )
         self.assertFalse(_retains_invocation_form(forged))
 
     def test_ac7_retention_matcher_fails_when_a_litellm_value_is_dropped(self):

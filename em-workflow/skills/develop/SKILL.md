@@ -255,8 +255,12 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
 3. **Codex 事前調査**: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"`
    による読み取り専用の事前調査を 1 回行う（「Codex 事前調査」はこの調査の
    名前で、実行には agy を使う）。`--output-schema` に同じプラグインの
-   `references/pre-survey-output-schema.json` を渡し、この Bash 呼び出しの
-   timeout は 600000 ミリ秒にする。2. の判定呼び出しが
+   `references/pre-survey-output-schema.json` を渡す。この Bash 呼び出しは
+   `run_in_background: true` で起動する。
+   完了通知が来るまでターンを終えて待ち、通知の前に出力ファイルを読んだり
+   待機ループを回したりしない。exit code は通知から取り、出力は通知が示す
+   出力ファイルから、末尾にハーネスが付ける `[exited with code N]` の行を
+   除いて取る。2. の判定呼び出しが
    使用可能かどうかにかかわらず必ず実行する — 使用不可であっても次の
    no-work 停止に到達できるようにするため。求める事実の定義は
    `tier-rules.yaml` の `codex_output_schema` を参照する（ここでは書き

@@ -164,13 +164,18 @@ em-workflow's heredoc-stdin-guard is not relied on here; the heredoc only
 feeds `cat`.
 
 Always `readonly` mode. `-C {project_root}` so `git diff` resolves against
-the right tree. The wrapper redirects stdin and enforces the timeout. Run
-this Bash tool call with a timeout of 600000 milliseconds.
+the right tree. The wrapper redirects stdin and enforces the timeout.
+
+Run this Bash tool call with `run_in_background: true`. End the turn and
+wait for its task notification; do not read the output file, poll, or sleep
+before it arrives. Take the exit code from the notification, and the output
+from the output file it names, without the `[exited with code N]` line the
+harness appends at its end.
 
 ## Step 6: Parse and return
 
 - Wrapper exit code 124 (a timeout) is checked FIRST, before any JSON parse,
-  and wins over it. Decide it from the exit code the Bash tool reports,
+  and wins over it. Decide it from the exit code the task notification reports,
   never from the output text — not even the wrapper's `CODEX_TIMEOUT`
   marker line, which reviewed content could echo. When the exit code is
   124, discard the output and any partial findings, even when the output

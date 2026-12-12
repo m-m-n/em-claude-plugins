@@ -480,7 +480,11 @@ No entry of the route uses Codex's own models.
    `--litellm muse-spark-contributor` when it is true, which the wrapper expands to
    `-p litellm -m muse-spark-contributor`, and `--litellm muse-spark` when
    it is false, which the wrapper expands to `-p litellm -m muse-spark`.
-   Run this Bash tool call with a timeout of 600000 milliseconds.
+   Run this Bash tool call with `run_in_background: true`. End the turn and
+   wait for its task notification; do not read the output file, poll, or
+   sleep before it arrives. Take the exit code from the notification, and
+   the reply from the output file it names, without the
+   `[exited with code N]` line the harness appends at its end.
    A turn whose wrapper call exits non-zero — including the wrapper's own
    exit 124 (a timeout) — moves the consultation to the NEXT
    available entry of the chain and continues it there. That advance is
