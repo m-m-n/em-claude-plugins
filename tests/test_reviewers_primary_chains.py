@@ -70,7 +70,7 @@ EXPECTED_REQUIRES_SPEC = {
     "license": "false",
 }
 
-# Every chain is two entries -- agy then muse-spark, in that order.
+# Every chain is three entries -- agy, codex, then muse-spark, in that order.
 # No Vertex model is assigned any more.
 #
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0002.md
@@ -80,26 +80,32 @@ EXPECTED_REQUIRES_SPEC = {
 EXPECTED_CHAINS = {
     "security": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
+        {"harness": "codex", "model": "gpt-6.3-astra", "effort": "xhigh"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "performance": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
+        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "architecture": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
+        {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "spec": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
+        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "comprehensive": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
+        {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "license": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "low"},
+        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "low"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
 }

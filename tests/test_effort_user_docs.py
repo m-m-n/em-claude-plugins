@@ -48,10 +48,10 @@ SKILL_PATH = REPO_ROOT / ".claude" / "skills" / "security-review-model" / "SKILL
 # README: the em-review chain table
 # ---------------------------------------------------------------------------
 
-CHAIN_TABLE_HEADER = "| 観点 | チェーン（1st → 2nd） |"
-EM_REVIEW_CHAIN = "agy → litellm/muse-spark"
+CHAIN_TABLE_HEADER = "| 観点 | チェーン（1st → 2nd → 3rd） |"
+EM_REVIEW_CHAIN = "agy → codex → litellm/muse-spark"
 EM_REVIEW_CHAIN_PERSPECTIVES = ("security", "performance", "spec", "architecture")
-EM_WORKFLOW_CHAIN = "agy → litellm `muse-spark`"
+EM_WORKFLOW_CHAIN = "agy → codex → litellm `muse-spark`"
 EM_WORKFLOW_CHAIN_PERSPECTIVES = (
     "security",
     "comprehensive",

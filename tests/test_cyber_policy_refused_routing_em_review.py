@@ -48,8 +48,9 @@ BASE_REVIEW_PHASE_SHA256 = (
     "112556b532a4baa162fdb68945f7432dba5dcbd39a199669ffab6f15bb225aff"
 )
 # Refreshed when the agy harness was added.
+# Refreshed when codex became the second entry of every chain.
 BASE_README_SHA256 = (
-    "bad6bb3510d4363ac10381f7a18c9adb50d6566f21246b97d060cae0f5000341"
+    "0ee02d53fb915c1a34e96bb5ce216896c75f76e29ac2fb548196845f1b1ed770"
 )
 
 R2B_HEADING = "## Phase R2b: Cross-model fallback (chain walk)"

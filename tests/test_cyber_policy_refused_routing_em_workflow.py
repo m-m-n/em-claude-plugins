@@ -125,8 +125,9 @@ REVIEW_PHASE_BASE_SHA256 = (
     "42fd53fe090894de5a0a3e6886604ef5b28d240cd0cd6e2bd93c864b1377d9fb"
 )
 # Refreshed when the agy harness was added.
+# Refreshed when codex became the second entry of every chain.
 README_BASE_SHA256 = (
-    "986508c6a843e198f54066fec6a2f025e484c11dbacde43d09c45a17389df37a"
+    "42c9b5264eaaec822746b5d129da8ec9c3b094c33c1d5114193ba23bb286c259"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

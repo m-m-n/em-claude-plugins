@@ -61,12 +61,12 @@ spec 観点は SPEC.md が見つかったときだけ実行される（不在時
 
 クロスモデル検証は強度の軸として分離: complexity high のタスクを含む（workflow.yaml 併用時）、または最終選択セットに security が入った場合に発動し、選択された各観点は `reviewers.yaml` の `cross_validation` チェーンのうち利用可能な最初のエントリで claude + それ で二重実行される。
 
-| 観点 | チェーン（1st → 2nd） |
+| 観点 | チェーン（1st → 2nd → 3rd） |
 |------|------------------------|
-| security / performance / spec / architecture | agy → litellm/muse-spark |
+| security / performance / spec / architecture | agy → codex → litellm/muse-spark |
 | comprehensive | （なし。Claude 専用） |
 
-R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` / `cyber_policy_refused` は次のエントリへ、`budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 2 エントリなので、フォールバックは 1 観点につき 1 ホップで尽きる。
+R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` / `cyber_policy_refused` は次のエントリへ、`budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 3 エントリなので、フォールバックは 1 観点につき 2 ホップで尽きる。
 
 ## 信頼度スコアリング
 

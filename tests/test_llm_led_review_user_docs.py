@@ -124,15 +124,15 @@ DOTTED_NUMERIC_VERSION_RE = re.compile(r"^\d+(?:\.\d+)+$")
 # self-referential comparison would pass no matter what changed.
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0005.md
 # (FR9): performance, spec and architecture now read
-# "agy → litellm `muse-spark`", as does every other perspective in
+# "agy → codex → litellm `muse-spark`", as does every other perspective in
 # em-workflow's chain table.
 PINNED_CHAINS = {
-    "security": "agy → litellm `muse-spark`",
-    "performance": "agy → litellm `muse-spark`",
-    "spec": "agy → litellm `muse-spark`",
-    "architecture": "agy → litellm `muse-spark`",
-    "comprehensive": "agy → litellm `muse-spark`",
-    "license": "agy → litellm `muse-spark`",
+    "security": "agy → codex → litellm `muse-spark`",
+    "performance": "agy → codex → litellm `muse-spark`",
+    "spec": "agy → codex → litellm `muse-spark`",
+    "architecture": "agy → codex → litellm `muse-spark`",
+    "comprehensive": "agy → codex → litellm `muse-spark`",
+    "license": "agy → codex → litellm `muse-spark`",
 }
 
 # Wording that described the pre-task composition -- a Claude reviewer per

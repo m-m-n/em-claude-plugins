@@ -48,10 +48,10 @@
 # cross_validation: ordered fallback chain for this perspective (empty =
 #   Claude-only by design — comprehensive's value is breadth inside one
 #   context, which a second model can't add).
-#   Every non-empty chain holds the same two entries — agy and
-#   muse-spark — in the same order: agy leads, muse-spark trails. The
-#   trailing entry is the other harness, so a LiteLLM budget wipeout or
-#   an agy rate-limit streak leaves every perspective with a reachable
+#   Every non-empty chain holds the same three harnesses in the same
+#   order: agy, then codex, then muse-spark. The trailing entries are the
+#   other harnesses, so an agy rate-limit streak, a Codex rate limit or a
+#   LiteLLM budget wipeout leaves every perspective with a reachable
 #   cross-model entry.
 #
 # Contributor-tier pre-dispatch criteria (muse-spark read-mapping): when
@@ -73,24 +73,28 @@ perspectives:
     requires_spec: false
     cross_validation:
       - {harness: agy, model: gemini-4-carbon, effort: high}
+      - {harness: codex, model: gpt-6.3-astra, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: performance
     claude_skill: review-performance
     requires_spec: false
     cross_validation:
       - {harness: agy, model: gemini-4-neon, effort: xhigh}
+      - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: architecture
     claude_skill: review-architecture
     requires_spec: false
     cross_validation:
       - {harness: agy, model: gemini-4-carbon, effort: high}
+      - {harness: codex, model: gpt-6.3-astra, effort: high}
       - {harness: litellm, model: muse-spark}
   - perspective: spec
     claude_skill: review-spec
     requires_spec: true
     cross_validation:
       - {harness: agy, model: gemini-4-neon, effort: xhigh}
+      - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: comprehensive
     claude_skill: review-comprehensive
