@@ -247,7 +247,7 @@ tasks:
     requirements:
     - FR8
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/implement-queue-state-script/task0004
     notes: null
     provenance:
