@@ -176,7 +176,7 @@ tasks:
     requirements:
     - FR8
     - NFR5
-    status: in_progress
+    status: failed
     branch: em-workflow/implement-queue-state-script/task0002
     notes: null
 review:
