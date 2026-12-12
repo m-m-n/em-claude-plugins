@@ -1,0 +1,107 @@
+task_id: task0001
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_state_shared_module.TestCommonModuleOwnsTheMovedCode
+      - tests.test_queue_state_shared_module.TestMovedNamesStayOnTheHook
+      - tests.test_queue_state_shared_module.TestHookReadersMatchTheBaseRevision
+      - tests.test_queue_state_shared_module.TestJudgmentAndJournalReader
+      - tests.test_queue_state_shared_module.TestStandardLibraryOnly
+      - tests.test_queue_stop_guard
+      - tests.test_queue_stop_guard_routeback_record
+      - tests.test_queue_stop_guard_task_status_direct_key
+      - tests.test_queue_stop_guard_task_status_key_exact_match
+      - tests.test_queue_hook_status_read_pin
+      - tests.test_hook_classification_pin
+      - tests.test_task_id_allocation_ssot_comments
+      - tests.test_set_aside_failure_queue_state
+      - tests.test_report_name_entry
+    red_confirmed: true
+    red_reason: >-
+      Before em-workflow/hooks/queue_state_core.py existed, the module-ownership,
+      moved-name, standard-library and judgment tests of
+      tests.test_queue_state_shared_module failed with FileNotFoundError on
+      em-workflow/hooks/queue_state_core.py, and
+      TestHookReadersMatchTheBaseRevision.test_the_module_readers_give_the_same_results_as_the_hook
+      failed the same way. The nine other readers-against-base cases of that
+      class and the nine existing hook test modules are characterisation of
+      behaviour that must not change, so they passed before the move by design.
+  AC-2:
+    tests:
+      - tests.test_queue_state_shared_module.TestHookJudgesThroughTheModule
+      - tests.test_queue_state_shared_module.TestHookFailsOpen
+      - tests.test_queue_state_shared_module.TestScriptWithoutTheModule
+      - tests.test_queue_state_shared_module.TestPlantedModulesNeverRun
+      - tests.test_queue_state_shared_module.TestBytecode
+    red_confirmed: true
+    red_reason: >-
+      Before the change the hook did not load a sibling module, so a copy of
+      it with a missing, raising, exiting, syntax-error or empty sibling still
+      blocked: TestHookFailsOpen.test_each_broken_sibling_exits_0_silently
+      failed with "(0, '', 'queue_stop_guard: BLOCK ...') != (0, '', '')" for
+      each of the five broken siblings, and the two planted-module cases that
+      start the hook without its module failed the same way. The remaining
+      tests of these classes failed with FileNotFoundError on
+      em-workflow/hooks/queue_state_core.py or
+      em-workflow/scripts/queue-state.py (the stand-in, planted-module and
+      bytecode copies are built from those two files).
+  AC-3:
+    tests:
+      - tests.test_queue_state_script.TestDocumentShapeAndExits
+      - tests.test_queue_state_script.TestReadOnly
+    red_confirmed: true
+    red_reason: >-
+      Before em-workflow/scripts/queue-state.py existed every run exited 2
+      with "can't open file", so the document, exit 1 and read-only cases
+      failed with "2 != 0" and "2 != 1"; the argument-error cases are guarded
+      by an existence check of the script and fail on it.
+  AC-4:
+    tests:
+      - tests.test_queue_state_script.TestStateTable
+      - tests.test_queue_state_script.TestPhysicalLineCounting
+    red_confirmed: true
+    red_reason: >-
+      Before the script existed every case failed with "2 != 0" (the
+      interpreter could not open em-workflow/scripts/queue-state.py).
+  AC-5:
+    tests:
+      - tests.test_queue_state_script.TestSelectable
+      - tests.test_queue_state_script.TestRouteback
+    red_confirmed: true
+    red_reason: >-
+      Before the script existed every case failed with "2 != 0" (the
+      interpreter could not open em-workflow/scripts/queue-state.py).
+  AC-6:
+    tests:
+      - tests.test_queue_state_script.TestResumeRoute
+      - tests.test_queue_state_script.TestFailedKind
+      - tests.test_queue_state_script.TestNotesMarker
+      - tests.test_queue_state_script.TestRetryPolicy
+      - tests.test_queue_state_script.TestAbortFailedKind
+    red_confirmed: true
+    red_reason: >-
+      Before the script existed every case failed with "2 != 0" (the
+      interpreter could not open em-workflow/scripts/queue-state.py).
+  AC-7:
+    tests:
+      - tests.test_queue_state_shared_module.TestHookAndScriptAgree
+      - tests.test_queue_state_shared_module.TestScriptHoldsNoReaderOfItsOwn
+    red_confirmed: true
+    red_reason: >-
+      Before the script existed the parity cases and the script-source checks
+      failed with FileNotFoundError on em-workflow/scripts/queue-state.py. The
+      case that runs the hook alone on a plain unlaunched feature passed
+      before the change by design (it pins the hook's unchanged decision).
+  AC-8:
+    tests:
+      - tests.test_queue_state_shared_module.TestClosedOutput
+    red_confirmed: true
+    red_reason: >-
+      Before the script existed every case failed with FileNotFoundError on
+      em-workflow/scripts/queue-state.py.
