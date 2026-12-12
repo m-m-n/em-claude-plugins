@@ -96,10 +96,12 @@ OLD_CANONICAL_BLOCK = (
     "    --digest-source {digest-source.json} \\\n"
     "    --dry-run-apply\n"
 )
+# implement-queue-state-script/task0002: the Readers paragraph now names the
+# queue state script and the common module instead of I.2.a / I.2.b readers.
 OLD_ROUTEBACK_TAIL = (
-    "**Readers.** I.2.a selection, I.2.b step 1 reconcile and "
-    "`queue_stop_guard.py` read it. `references/implement-phase.md` owns how "
-    "they use it and is not restated here."
+    "**Readers.** `scripts/queue-state.py` and `queue_stop_guard.py` read it, "
+    "through `hooks/queue_state_core.py`. `references/implement-phase.md` owns "
+    "how the orchestrator uses the script's output and is not restated here."
 )
 
 RESTORATION_LABEL = "**Failed-entry restoration.**"

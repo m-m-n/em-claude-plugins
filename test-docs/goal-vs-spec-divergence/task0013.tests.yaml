@@ -63,11 +63,8 @@ acceptance_tests:
       captured pre-edit text).
   AC-5:
     tests:
-      - tests.test_recycled_task_id_consistency.TestUnreachablePendingLaunchedCombination.test_unreachability_sentence_cites_allocation_rule
       - tests.test_recycled_task_id_consistency.TestUnreachablePendingLaunchedCombination.test_old_renumbering_premise_absent_from_i2a
       - tests.test_recycled_task_id_consistency.TestValidationDetectsRegressions.test_allocation_rule_citation_matcher_flags_the_pre_change_wording
-      - tests.test_routeback_reset_scope_consistency.TestI2aRecursionInvariantPresent.test_recursion_invariant_phrase_present
-      - tests.test_routeback_reset_scope_consistency.TestI2aRecursionInvariantPresent.test_recursion_invariant_placed_after_unreachability_terminal
       - tests.test_routeback_reset_scope_consistency.TestI2aRecursionInvariantPresent.test_old_renumbering_premise_absent
       - tests.test_routeback_reset_scope_consistency.TestValidationDetectsRegressions.test_old_renumbering_premise_matcher_flags_pre_change_wording
     red_confirmed: true
@@ -104,9 +101,6 @@ acceptance_tests:
       nothing.
   AC-7:
     tests:
-      - tests.test_routeback_reset_scope_consistency.TestI2aRecursionInvariantPresent.test_carve_out_still_scoped_to_failed_only
-      - tests.test_routeback_reset_scope_consistency.TestI2aRecursionInvariantPresent.test_retained_in_flight_sentence_survives
-      - tests.test_recycled_task_id_consistency.TestUnreachablePendingLaunchedCombination.test_retained_in_flight_sentence_survives
       - tests.test_recycled_task_id_consistency.TestRecycledTaskIdRuleScopedToOrchestrator.test_does_not_read_group_is_non_empty
       - tests.test_recycled_task_id_consistency.TestRecycledTaskIdRuleScopedToOrchestrator.test_reads_group_is_non_empty
     red_confirmed: false

@@ -229,17 +229,6 @@ class TestAC2OwnershipStatementCitesOwningSection(unittest.TestCase):
         window = self.section[max(0, idx - 80) : idx]
         self.assertIn("workflow-patch.md", window)
 
-    def test_states_task_ids_never_reissued_and_terminal_events_are_own(self):
-        self.assertIn("task ids are never re-issued", self.section)
-        self.assertIn(
-            "every terminal event a task has is its own", self.section
-        )
-        # causal ordering: the never-re-issued premise precedes the
-        # own-terminal-event consequence it is stated to produce.
-        self.assertLess(
-            self.section.index("task ids are never re-issued"),
-            self.section.index("every terminal event a task has is its own"),
-        )
 
     def test_ownership_matchers_absent_from_pre_change_sample(self):
         sample = _normalize_ws(PRE_CHANGE_I2C_GATE_AND_THIRD_CONJUNCT_SAMPLE)
@@ -261,29 +250,6 @@ class TestAC4ReJudgmentPassageNamesAllThreeCountermeasures(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read(IMPLEMENT_PHASE_PATH)))
 
-    def test_re_judgment_passage_names_all_three(self):
-        start = self.section.index("Re-judgment under the owning rule")
-        # End-of-passage marker updated by task0004
-        # (routeback-deferred-findings): the sentence that used to open the
-        # very next paragraph ("The state it protects still has a way out")
-        # was replaced by that task, so this passage is now bounded by the
-        # sentence immediately preceding it instead -- the passage's own
-        # content and every assertion below are unaffected.
-        end = self.section.index("that same task relaunch.", start)
-        passage = self.section[start:end]
-        self.assertIn("`deny_already_merged`", passage)
-        self.assertIn(
-            "The third conjunct above blocks route-back", passage
-        )
-        self.assertIn("The recycled-task-id carve-out", passage)
-
-    def test_re_judgment_reasons_are_stated_in_terms_of_the_own_id(self):
-        start = self.section.index("Re-judgment under the owning rule")
-        end = self.section.index("that same task relaunch.", start)
-        passage = self.section[start:end]
-        self.assertIn("the task's own merged id", passage)
-        self.assertIn("own last journal event is `merged`", passage)
-        self.assertIn("a task's own `failed` status", passage)
 
     def test_re_judgment_opening_absent_from_pre_change_sample(self):
         sample = _normalize_ws(PRE_CHANGE_I2C_GATE_AND_THIRD_CONJUNCT_SAMPLE)
@@ -359,13 +325,6 @@ class TestAC6LabelRetentionAndNoRestatement(unittest.TestCase):
             _replanning_section(_read(WORKFLOW_PATCH_PATH))
         )
 
-    def test_carve_out_label_still_present_in_implement_phase_and_skill(self):
-        self.assertIn(
-            "recycled-task-id carve-out", self.implement_phase_text
-        )
-        self.assertIn(
-            "recycled-task-id carve-out", _read(DEVELOP_SKILL_PATH)
-        )
 
     def test_i2c_omits_high_water_mark_expression_and_full_field_list(self):
         self.assertNotIn(

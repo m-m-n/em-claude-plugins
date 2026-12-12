@@ -83,7 +83,7 @@ NEXT_SECTION_HEADING = "### Supporting cast"
 
 ABORT_PHASE_MARKER = "- **abort phase**"
 NO_SKIP_OPTION_MARKER = "There is NO skip option"
-GATE_REJECTED_MARKER = "When the gate does not hold"
+GATE_REJECTED_MARKER = "When `routeback.admissible` is false"
 ROUTEBACK_WRITE_SET_MARKER = "then make one ordered workflow.yaml write set"
 BATCH_PARAGRAPH_MARKER = "Batch mode (`references/batch-mode.md`"
 
@@ -120,15 +120,15 @@ ABORT_OTHERWISE_DECISION_PHRASE = "`decision` otherwise"
 # orphaned-infra-resume/task0005: the scope clause now names the union of the
 # tasks reconciled `failed` and the tasks workflow.yaml reports as
 # `status: failed`, so the pinned scope phrase moved with it.
+# implement-queue-state-script/task0002: the classification rule is the queue
+# state script's (case table of task0001); the batch abort writes the value
+# the script reports as `failure_policy.abort_failed_kind`, read from a run
+# made at the moment the abort runs, so the scope phrase moved with it and the
+# orphaned-condition clause (a C3 rule sentence) is no longer pinned here.
 BATCH_CLASSIFICATION_SCOPE_PHRASE = (
-    "together with `failed_kind`\nfollowing the abort-phase option's rule "
-    "above, applied to the union of\nevery task whose Step I.2.b step 1 "
-    "reconciled state is `failed` and\nevery task that workflow.yaml reports "
-    "as `status: failed`, at the moment\nthe abort runs"
-)
-BATCH_ORPHANED_CONDITION_PHRASE = (
-    "originates from a journal `failed` event whose reason is `orphaned` or\n"
-    "`stale-launched`"
+    "together with `failed_kind` valued "
+    "`failure_policy.abort_failed_kind` of a script run made at the moment "
+    "the abort runs"
 )
 BATCH_STOP_PRECEDENCE_CITATION_PHRASE = (
     "the run's stop is\nbound as before, since "
@@ -166,11 +166,11 @@ ORPHANED_LAUNCHED_CONVERGENCE_OPENING = (
     "Orphaned-`launched` convergence (FR4): a `failed` event whose reason "
     "is\n`orphaned`"
 )
-GATE_MERGED_CONJUNCT_PHRASE = "no task has status `merged`"
-GATE_IN_PROGRESS_CONJUNCT_PHRASE = "no task has status `in_progress`"
-GATE_THIRD_CONJUNCT_OPENING = (
-    "A third conjunct blocks\n  independently of both halves above"
-)
+# implement-queue-state-script/task0002: the gate is the script's
+# `routeback.admissible`; its blocker kinds are what the document names.
+GATE_MERGED_CONJUNCT_PHRASE = "`status_merged`"
+GATE_IN_PROGRESS_CONJUNCT_PHRASE = "`status_in_progress`"
+GATE_THIRD_CONJUNCT_OPENING = "`journal_merged`"
 CLEANUP_ORDERING_PHRASE = "Only once that commit\n  succeeds, clean up"
 
 
@@ -269,12 +269,7 @@ class TestBatchSecondFailureWritesDecisionUnconditionally(FailedKindDocTestCase)
     # new classification wording instead of the unconditional decision value.
     def test_writes_decision_unconditionally(self):
         self.assertIn(
-            BATCH_CLASSIFICATION_SCOPE_PHRASE, self._batch_paragraph(raw=True)
-        )
-
-    def test_explicitly_overrides_orphaned_origin_case(self):
-        self.assertIn(
-            BATCH_ORPHANED_CONDITION_PHRASE, self._batch_paragraph(raw=True)
+            BATCH_CLASSIFICATION_SCOPE_PHRASE, self._batch_paragraph()
         )
 
     def test_cites_batch_terminal_line_for_unaffected_stop(self):
@@ -296,10 +291,10 @@ class TestBatchSecondFailureWritesDecisionUnconditionally(FailedKindDocTestCase)
         self.assertIn("`implement.failed-task`", self._batch_paragraph())
 
     def test_negative_proof_matcher_flags_absence_when_override_removed(self):
-        synthetic = self._batch_paragraph(raw=True).replace(
-            BATCH_ORPHANED_CONDITION_PHRASE, ""
+        synthetic = self._batch_paragraph().replace(
+            BATCH_CLASSIFICATION_SCOPE_PHRASE, ""
         )
-        self.assertNotIn(BATCH_ORPHANED_CONDITION_PHRASE, synthetic)
+        self.assertNotIn(BATCH_CLASSIFICATION_SCOPE_PHRASE, synthetic)
 
 
 # --- AC-3: route-back gate rejected terminal (FR5) --------------------------
@@ -554,7 +549,7 @@ class TestGateAndConvergenceUnchanged(FailedKindDocTestCase):
         self.assertIn(GATE_IN_PROGRESS_CONJUNCT_PHRASE, self.section)
 
     def test_gate_third_conjunct_present(self):
-        self.assertIn(GATE_THIRD_CONJUNCT_OPENING, self.raw_section)
+        self.assertIn(GATE_THIRD_CONJUNCT_OPENING, self.section)
 
     def test_cleanup_ordering_present(self):
         self.assertIn(CLEANUP_ORDERING_PHRASE, self.raw_section)

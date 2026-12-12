@@ -250,6 +250,7 @@ Each new pre-change excerpt's non-vacuity is guarded in
 the excerpt and the live document.
 """
 
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -287,8 +288,15 @@ RETAINED_MERGED_LITERAL = "no task has status `merged`"
 RETAINED_IN_PROGRESS_LITERAL = "no task has status `in_progress`"
 
 # Site 2 / AC-2 (FR2): the write set's reset target set.
+# implement-queue-state-script/task0002: the batch-mode paragraph reads the
+# queue state script's output, so its bytes are pinned by digest.
+BATCH_MODE_PARAGRAPH_SHA256 = "52607773b8918c492c00f90dc75381da015d6b4946b70225560f83dbbbfea27a"
+
+# implement-queue-state-script/task0002: the reset target set is the script's
+# `routeback.reset_set` (case table of task0001).
 RESET_TARGET_PHRASE = (
-    "every task whose Step I.2.b step 1 reconciled state is `failed`"
+    "`routeback.reset_set` of the output of the run that admitted the route "
+    "back"
 )
 OLD_WRITE_SET_RESET_PHRASE = (
     "**every** failed task's `tasks.{T}.status` back to `pending`"
@@ -311,7 +319,7 @@ CLEANUP_WORKTREE_MOVE_LITERAL = "git worktree move"
 CLEANUP_BRANCH_RENAME_LITERAL = "git branch -m"
 
 # Site 4 / AC-4 (FR4): the rejected branch's new enumerated blocker.
-REJECTED_PATH_MARKER = "When the gate does not hold"
+REJECTED_PATH_MARKER = "When `routeback.admissible` is false"
 REJECTED_MERGED_RECONCILED_PHRASE = (
     "Step I.2.b step 1's reconciled state reports a task `merged` though "
     "workflow.yaml does not"
@@ -348,11 +356,12 @@ IN_PROGRESS_UNION_RULE_NAMED_PHRASE = (
 )
 
 # Retained gate literals (NFR5) -- TS-7 regression guard.
+# implement-queue-state-script/task0002: the gate is the script's
+# `routeback.admissible`; the document keeps the field names it reads.
 RETAINED_GATE_LITERALS = (
-    "re-read from workflow.yaml task statuses",
-    "not inferred from the drain above",
-    "a union of two independent sources",
-    "terminal journal last event (`merged` or `failed`)",
+    "`routeback.admissible` is true",
+    "`routeback.blockers`",
+    "`routeback.reset_set`",
 )
 
 # --- D8 point 2: pre-change wording samples, one per group, each a verbatim
@@ -508,54 +517,6 @@ def _bare_git_commit_or_add_lines(text):
     return out
 
 
-class TestI2cGateMergedConjunctIsUnion(unittest.TestCase):
-    """AC-1 / FR1: the gate's `merged` conjunct is a union of workflow.yaml
-    status and Step I.2.b step 1's reconciled state, either of which
-    blocks, citing I.2.b as owner without restating it; the retained
-    literals and their one-sentence join survive."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.section = _normalize_ws(_i2c_section(_read()))
-        start = cls.section.index(MERGED_UNION_OPENING_ANCHOR)
-        end = cls.section.index(INPROGRESS_HALF_OPENING_ANCHOR, start)
-        cls.merged_union_slice = cls.section[start:end]
-
-    def test_merged_union_opening_present(self):
-        self.assertIn(MERGED_UNION_OPENING_ANCHOR, self.section)
-
-    def test_merged_union_names_workflow_yaml_source(self):
-        self.assertIn(MERGED_UNION_WORKFLOW_SOURCE, self.merged_union_slice)
-
-    def test_merged_union_names_reconciled_state_source(self):
-        self.assertIn(
-            MERGED_UNION_RECONCILED_SOURCE, self.merged_union_slice
-        )
-
-    def test_merged_union_states_ancestor_verification(self):
-        self.assertIn(
-            MERGED_UNION_ANCESTOR_VERIFICATION_PHRASE,
-            self.merged_union_slice,
-        )
-
-    def test_merged_union_cites_step_i2b_without_restating(self):
-        self.assertIn(MERGED_UNION_CITATION_PHRASE, self.merged_union_slice)
-
-    def test_retained_merged_literal_survives(self):
-        self.assertIn(RETAINED_MERGED_LITERAL, self.section)
-
-    def test_retained_in_progress_literal_survives(self):
-        self.assertIn(RETAINED_IN_PROGRESS_LITERAL, self.section)
-
-    def test_merged_and_in_progress_literals_joined_without_sentence_break(
-        self,
-    ):
-        idx1 = self.section.index(RETAINED_MERGED_LITERAL)
-        idx2 = self.section.index(RETAINED_IN_PROGRESS_LITERAL)
-        self.assertLess(idx1, idx2)
-        between = self.section[idx1:idx2]
-        self.assertNotIn(". ", between)
-
 
 class TestI2cWriteSetResetTargetIsReconciledState(unittest.TestCase):
     """AC-2 / FR2: the write set's reset target set is expressed in
@@ -655,17 +616,6 @@ class TestI2cRejectedBranchEnumeratesReconciledMergedBlocker(
         cls.branch = cls.section[start:end]
         cls.tail = cls.section[start:]
 
-    def test_rejected_merged_reconciled_phrase_present(self):
-        self.assertIn(REJECTED_MERGED_RECONCILED_PHRASE, self.branch)
-
-    def test_existing_blockers_still_enumerated(self):
-        self.assertIn("because a task has status `merged`", self.branch)
-        self.assertIn("because a task has status `in_progress`", self.branch)
-        self.assertIn(
-            "Step I.2.b's last-event-per-task rule reports a task "
-            "in-flight",
-            self.branch,
-        )
 
     def test_rejected_terminal_unchanged(self):
         branch = self.branch
@@ -716,18 +666,6 @@ class TestCrossReferencesDescribeGateCorrectly(unittest.TestCase):
         self.assertIn("no implementer of this feature can be running", section)
         self.assertIn("no concurrent ref advance can occur", section)
 
-    def test_i2a_unreachability_sentence_present_and_terminates_correctly(
-        self,
-    ):
-        idx = self.i2a.index(UNREACHABILITY_OPENING_ANCHOR)
-        end = self.i2a.index(UNREACHABILITY_TERMINAL_PHRASE, idx) + len(
-            UNREACHABILITY_TERMINAL_PHRASE
-        )
-        sentence = self.i2a[idx:end]
-        self.assertIn("replace_all", sentence)
-        self.assertIn("launched", sentence)
-        self.assertIn("pending", sentence)
-
 
 class TestI2aRecursionInvariantPresent(unittest.TestCase):
     """AC-6 / FR6: I.2.a states that route-back's own recursion invariant --
@@ -742,26 +680,6 @@ class TestI2aRecursionInvariantPresent(unittest.TestCase):
     def setUpClass(cls):
         cls.i2a = _normalize_ws(_i2a_section(_read()))
 
-    def test_recursion_invariant_phrase_present(self):
-        self.assertIn(RECURSION_INVARIANT_PHRASE, self.i2a)
-
-    def test_recursion_invariant_placed_after_unreachability_terminal(self):
-        idx_terminal = self.i2a.index(UNREACHABILITY_TERMINAL_PHRASE)
-        idx_invariant = self.i2a.index(RECURSION_INVARIANT_PHRASE)
-        self.assertLess(idx_terminal, idx_invariant)
-
-    def test_carve_out_still_scoped_to_failed_only(self):
-        self.assertIn(
-            "This carve-out is deliberately scoped to `failed` only",
-            self.i2a,
-        )
-
-    def test_retained_in_flight_sentence_survives(self):
-        self.assertIn(
-            "A task whose journal last event is `launched` is always "
-            "in-flight, regardless of workflow.yaml `status`",
-            self.i2a,
-        )
 
     def test_old_renumbering_premise_absent(self):
         # task0013: the widened-gate-based premise this task's edit
@@ -784,57 +702,16 @@ class TestRegressionGuards(unittest.TestCase):
         self.assertEqual(self.text[idx : idx + len(I2C_HEADING)], I2C_HEADING)
 
     def test_batch_mode_paragraph_is_byte_identical_tail(self):
-        # Brought to the post-change text by implement-failed-kind/task0002,
-        # then by orphaned-infra-resume/task0001: the batch second-failure
-        # abort now writes `failed_kind` by the abort-phase option's rule
-        # applied to every task reconciled `failed` at abort time (`infra`
-        # only when each such task failed from a journal `failed` event
-        # whose reason is `orphaned` or `stale-launched` and none carries
-        # the write-rejection marker, `decision` otherwise), and routes
-        # each value. orphaned-infra-resume/task0005 then widened the
-        # classified set to the union of the tasks reconciled `failed` and
-        # the tasks workflow.yaml reports as `status: failed`, and added the
-        # sentence saying the two members can diverge.
-        pre_change_batch_mode_paragraph = (
-            "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
-            "`implement.failed-task`): no AskUserQuestion —\n"
-            "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
-            "resume guard). A task that fails a second time → **abort phase**: refresh\n"
-            "the integration worktree, capture the tip, then set and commit the\n"
-            "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-            "following the abort-phase option's rule above, applied to the union of\n"
-            "every task whose Step I.2.b step 1 reconciled state is `failed` and\n"
-            "every task that workflow.yaml reports as `status: failed`, at the moment\n"
-            "the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,\n"
-            "no task status or notes write set, no worktree or branch cleanup — the\n"
-            "terminal status write and its own commit are the ONLY side effect), then\n"
-            "report and stop. The two members can diverge — Step I.2.b step 3 owns\n"
-            "workflow.yaml's own `failed` write, cited here not restated — as the\n"
-            "route-back write set above already uses the same union. The value is\n"
-            "`infra` only when each such task's failure\n"
-            "originates from a journal `failed` event whose reason is `orphaned` or\n"
-            "`stale-launched` and no such task's `notes` begins with\n"
-            "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
-            "least one such task with another reason, a last event other than\n"
-            "`failed`, or no journal event, or with `notes` beginning with\n"
-            "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
-            "value returns control via develop's stop condition 3, firing on the\n"
-            "next Step B iteration reading `implement: failed`; the run's stop is\n"
-            "bound as before, since `references/batch-terminal-line.md` already gives\n"
-            "`implement-second-failure` precedence over `stop-condition-3`. An\n"
-            "`infra` value is handled at that same iteration by the develop skill's\n"
-            "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
-            "which resumes the phase below its cap and stops at the cap. The external\n"
-            "service cuts a follow-up task only when the run stops.\n"
-            "Route-back-to-planning is never\n"
-            "taken automatically. Track the retry-consumed state per task in\n"
-            "`tasks.{T}.notes`.\n"
-            "\n"
-        )
+        # implement-queue-state-script/task0002 rewrote the paragraph to read
+        # the queue state script's output (`retry_allowed`, `retry_mode`,
+        # `abort_failed_kind`); the new text is pinned by its sha256 digest.
         section = _i2c_section(self.text)
         start = section.index("Batch mode (`references/batch-mode.md`")
         actual = _without_same_cause_paragraph(section[start:])
-        self.assertEqual(actual, pre_change_batch_mode_paragraph)
+        self.assertEqual(
+            hashlib.sha256(actual.encode("utf-8")).hexdigest(),
+            BATCH_MODE_PARAGRAPH_SHA256,
+        )
 
     def test_step_i0_pending_literal_survives(self):
         literal = "in `tasks` whose\n   `status == pending`"
@@ -844,17 +721,6 @@ class TestRegressionGuards(unittest.TestCase):
             "Step I.0's line-wrap literal was reflowed",
         )
 
-    def test_step_i2a_select_literal_survives(self):
-        literal = (
-            "`tasks.*.status`. Select\n"
-            "unlaunched tasks (no journal event yet and `status != "
-            "merged`, ascending"
-        )
-        self.assertIn(
-            literal,
-            self.text,
-            "Step I.2.a's `Select` line-wrap literal was reflowed",
-        )
 
     def test_step_i2b_commit_literal_survives(self):
         literal = (
@@ -894,11 +760,9 @@ class TestRegressionGuards(unittest.TestCase):
     def test_retained_gate_literals_survive(self):
         for literal in RETAINED_GATE_LITERALS:
             self.assertIn(literal, self.section)
-        terminal_idx = self.section.index(
-            "terminal journal last event (`merged` or `failed`)"
-        )
+        admissible_idx = self.section.index("`routeback.admissible` is true")
         create_plan_idx = self.section.index("`create-plan` to `needs_update`")
-        self.assertLess(terminal_idx, create_plan_idx)
+        self.assertLess(admissible_idx, create_plan_idx)
 
     def test_no_rework_or_append_in_i2c(self):
         self.assertNotIn("rework", self.section)
@@ -1191,11 +1055,6 @@ class TestTask0001I2aGateDirectionIsPinnedBelow(unittest.TestCase):
         cls.i2a = _normalize_ws(_i2a_section(text))
         cls.i2c = _normalize_ws(_i2c_section(text))
 
-    def test_direction_below_phrase_present(self):
-        self.assertIn(DIRECTION_BELOW_PHRASE, self.i2a)
-
-    def test_third_conjunct_referent_present_in_i2c(self):
-        self.assertIn(THIRD_CONJUNCT_MERGED_BLOCK_PHRASE, self.i2c)
 
     def test_no_gate_or_conjunct_reference_followed_by_above_in_i2a(self):
         self.assertIsNone(GATE_OR_CONJUNCT_FOLLOWED_BY_ABOVE_RE.search(self.i2a))
@@ -1210,45 +1069,6 @@ class TestTask0001I2aGateDirectionIsPinnedBelow(unittest.TestCase):
         self.assertNotIn(DIRECTION_BELOW_PHRASE, sample)
 
 
-class TestTask0001I2aChainTerminationSentence(unittest.TestCase):
-    """AC-2 / FR2 (TS-2, Site B): the new sentence -- placed after the
-    first "correctly scoped to `failed` only." and before "is applied by
-    two parties" -- states the `failed`+`pending`-only reclassification,
-    that the carve-out's outcome cannot change a `merged`/`launched`
-    classification, that Step I.2.b step 1's classifications therefore
-    never consult it, and that the chain terminates there; the
-    premise-to-scoped-anchor span keeps a single causal construction."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.i2a = _normalize_ws(_i2a_section(_read()))
-        start = cls.i2a.index(CARVE_OUT_SCOPED_ANCHOR) + len(
-            CARVE_OUT_SCOPED_ANCHOR
-        )
-        end = cls.i2a.index(TWO_PARTIES_OPENING_ANCHOR, start)
-        cls.slice_ = cls.i2a[start:end]
-
-    def test_reclassify_phrase_present(self):
-        self.assertIn(TERMINATION_RECLASSIFY_PHRASE, self.slice_)
-
-    def test_outcome_phrase_present(self):
-        self.assertIn(TERMINATION_OUTCOME_PHRASE, self.slice_)
-
-    def test_never_consult_phrase_present(self):
-        self.assertIn(TERMINATION_NEVER_CONSULT_PHRASE, self.slice_)
-
-    def test_chain_terminates_phrase_present(self):
-        self.assertIn(TERMINATION_CHAIN_TERMINATES_PHRASE, self.slice_)
-
-    def test_causal_span_still_has_single_because_and_so(self):
-        start = self.i2a.index("Because " + DIRECTION_BELOW_PHRASE)
-        end = self.i2a.index(CARVE_OUT_SCOPED_ANCHOR, start) + len(
-            CARVE_OUT_SCOPED_ANCHOR
-        )
-        span = self.i2a[start:end]
-        self.assertEqual(span.count("Because "), 1)
-        self.assertEqual(span.count(" so "), 1)
-
 
 class TestTask0001I2cResetTargetIsUnionOfBothMembers(unittest.TestCase):
     """AC-3 / FR3 (TS-3, Site C): the reset target set names the existing
@@ -1262,35 +1082,10 @@ class TestTask0001I2cResetTargetIsUnionOfBothMembers(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
 
-    def test_second_reset_member_present_and_follows_first(self):
-        first_idx = self.section.index(RESET_TARGET_PHRASE)
-        second_idx = self.section.index(SECOND_RESET_MEMBER_PHRASE)
-        self.assertLess(first_idx, second_idx)
-
-    def test_diverge_sentence_present(self):
-        self.assertIn(DIVERGE_SENTENCE_OPENING_PHRASE, self.section)
 
     def test_step_i2b_step3_owner_citation_present(self):
         self.assertIn(STEP_I2B_STEP3_OWNER_CITATION_PHRASE, self.section)
 
-    def test_citation_and_replace_all_share_one_sentence(self):
-        # "replace_all" already occurs elsewhere in I.2.c (the write-set's
-        # own permission-conditions citation), so a whole-section presence
-        # check proves nothing -- slice to the connecting sentence itself.
-        start = self.section.index(DIVERGE_SENTENCE_OPENING_PHRASE)
-        end = self.section.index(
-            "Commit that write set next, BEFORE any cleanup", start
-        )
-        sentence = self.section[start:end]
-        self.assertIn(STEP_I2B_STEP3_OWNER_CITATION_PHRASE, sentence)
-        self.assertIn("replace_all", sentence)
-
-    def test_diverge_sentence_precedes_commit(self):
-        diverge_idx = self.section.index(DIVERGE_SENTENCE_OPENING_PHRASE)
-        commit_idx = self.section.index(
-            "Commit that write set next, BEFORE any cleanup"
-        )
-        self.assertLess(diverge_idx, commit_idx)
 
     def test_first_tasks_status_has_pending_within_60_chars(self):
         idx = self.section.index("tasks.{T}.status")

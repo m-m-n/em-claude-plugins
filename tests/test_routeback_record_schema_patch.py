@@ -116,11 +116,15 @@ OVERWRITE_PHRASE = (
     "It is overwritten only by a later route-back of the same task. Nothing "
     "clears it"
 )
+# implement-queue-state-script/task0002: the readers are the queue state
+# script and the Stop hook, both through the common module.
 READERS_PHRASE = (
-    "I.2.a selection, I.2.b step 1 reconcile and `queue_stop_guard.py` read it"
+    "`scripts/queue-state.py` and `queue_stop_guard.py` read it, through "
+    "`hooks/queue_state_core.py`"
 )
 IMPLEMENT_PHASE_CITATION_PHRASE = (
-    "`references/implement-phase.md` owns how they use it"
+    "`references/implement-phase.md` owns how the orchestrator uses the "
+    "script's output"
 )
 
 # The section cites implement-phase.md for the classification and does not

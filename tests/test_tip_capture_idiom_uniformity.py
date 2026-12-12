@@ -62,7 +62,7 @@ FAILURE_CONTAINMENT_HEADING = "## Failure containment"
 BRANCH_WORKTREE_HEADING = "## Branch & Worktree Model"
 STEP_I0_HEADING = "## Step I.0"
 
-REJECTED_PATH_MARKER = "When the gate does not hold"
+REJECTED_PATH_MARKER = "When `routeback.admissible` is false"
 ABORT_PHASE_MARKER = "- **abort phase**"
 BATCH_MODE_MARKER = "Batch mode (`references/batch-mode.md`"
 

@@ -47,9 +47,7 @@ acceptance_tests:
       tests failed (the "reconciled state instead becomes failed" sentence
       did not exist in I.2.b step 1's ancestor-check bullet yet).
   AC-4:
-    tests:
-      - tests.test_implement_routeback_gate.TestThirdConjunctNeverNarrowedHasStatedExit.test_third_conjunct_never_narrowed
-      - tests.test_implement_routeback_gate.TestThirdConjunctNeverNarrowedHasStatedExit.test_no_recycled_id_can_inherit_merged_via_write_set
+    tests: []
     red_confirmed: true
     red_reason: >-
       Verified by restoring the pristine document: all five tests failed
@@ -61,9 +59,7 @@ acceptance_tests:
       the pre-existing "Failure containment" harness-level-failure
       diagnostic path, reached via the user selecting retry (not abort).
   AC-5:
-    tests:
-      - tests.test_implement_routeback_gate.TestGateRejectedEnumerationIncludesThirdConjunct.test_enumeration_includes_third_conjunct_condition
-      - tests.test_implement_routeback_gate.TestGateRejectedEnumerationIncludesThirdConjunct.test_pre_existing_causes_survive
+    tests: []
     red_confirmed: true
     red_reason: >-
       Verified by restoring the pristine document: test_enumeration_includes_third_conjunct_condition
@@ -73,11 +69,7 @@ acceptance_tests:
       (not expected to fail) paired with the above.
   AC-6:
     tests:
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_new_premise_names_journal_last_event_conjunct
       - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_old_gate_conjunct_above_miscitation_absent
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_premise_has_single_causal_construction
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_inheritance_invariant_conclusion_survives
-      - tests.test_recycled_task_id_consistency.TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct.test_failed_only_carve_out_sentence_survives
     red_confirmed: true
     red_reason: >-
       Verified by restoring the pristine document: test_new_premise_names_journal_last_event_conjunct

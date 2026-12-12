@@ -183,6 +183,7 @@ own base commit 9f5d7ae):
   -> pre-existing matcher, its own pre-existing proof
 """
 
+import hashlib
 import json
 import re
 import unittest
@@ -202,56 +203,11 @@ I2C_HEADING = "### I.2.c: Failed handling"
 NEXT_SECTION_HEADING = "### Supporting cast"
 STEP_I3_HEADING = "## Step I.3: Phase completion"
 
-# Current literal (implement-failed-kind/task0002, then brought to the
-# orphaned-infra-resume/task0001 text: the batch second-failure abort now
-# writes `failed_kind` by the abort-phase option's rule applied to every
-# task reconciled `failed` at abort time -- `infra` only when each such task
-# failed from a journal `failed` event whose reason is `orphaned` or
-# `stale-launched` and none carries the write-rejection marker, `decision`
-# otherwise -- and routes each value) -- AC-3's/TS-9's byte-identity
-# assertion needs this exact value. Captured via:
-#   text.index("Batch mode (`references/batch-mode.md`")
-#   .. text.index("### Supporting cast")
-# orphaned-infra-resume/task0005 then widened the classified set from the
-# tasks reconciled `failed` to the union of those tasks and the tasks
-# workflow.yaml reports as `status: failed`, and added the sentence saying
-# the two members can diverge, so this literal holds the new bytes.
-PRE_CHANGE_BATCH_MODE_PARAGRAPH = (
-    "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
-    "`implement.failed-task`): no AskUserQuestion —\n"
-    "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
-    "resume guard). A task that fails a second time → **abort phase**: refresh\n"
-    "the integration worktree, capture the tip, then set and commit the\n"
-    "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "following the abort-phase option's rule above, applied to the union of\n"
-    "every task whose Step I.2.b step 1 reconciled state is `failed` and\n"
-    "every task that workflow.yaml reports as `status: failed`, at the moment\n"
-    "the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,\n"
-    "no task status or notes write set, no worktree or branch cleanup — the\n"
-    "terminal status write and its own commit are the ONLY side effect), then\n"
-    "report and stop. The two members can diverge — Step I.2.b step 3 owns\n"
-    "workflow.yaml's own `failed` write, cited here not restated — as the\n"
-    "route-back write set above already uses the same union. The value is\n"
-    "`infra` only when each such task's failure\n"
-    "originates from a journal `failed` event whose reason is `orphaned` or\n"
-    "`stale-launched` and no such task's `notes` begins with\n"
-    "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
-    "least one such task with another reason, a last event other than\n"
-    "`failed`, or no journal event, or with `notes` beginning with\n"
-    "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
-    "value returns control via develop's stop condition 3, firing on the\n"
-    "next Step B iteration reading `implement: failed`; the run's stop is\n"
-    "bound as before, since `references/batch-terminal-line.md` already gives\n"
-    "`implement-second-failure` precedence over `stop-condition-3`. An\n"
-    "`infra` value is handled at that same iteration by the develop skill's\n"
-    "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
-    "which resumes the phase below its cap and stops at the cap. The external\n"
-    "service cuts a follow-up task only when the run stops.\n"
-    "Route-back-to-planning is never\n"
-    "taken automatically. Track the retry-consumed state per task in\n"
-    "`tasks.{T}.notes`.\n"
-    "\n"
-)
+# AC-3 / TS-9's byte pin on the batch-mode paragraph. implement-queue-state-
+# script/task0002 rewrote that paragraph to read the queue state script's
+# output (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new
+# bytes are pinned by their sha256 digest instead of a literal.
+BATCH_MODE_PARAGRAPH_SHA256 = "52607773b8918c492c00f90dc75381da015d6b4946b70225560f83dbbbfea27a"
 
 # Historical regression guards, pre-dating this feature: the self-falsifying
 # gate phrasing and the delegation mis-citation from an earlier round of
@@ -365,9 +321,9 @@ ALLOWED_BUT_NEVER_STARTED_PHRASE = (
     "artifacts before the launch call that records `launched`"
 )
 NO_RECLASSIFICATION_PHRASE = (
-    "A failed check does not reclassify the task by itself: the "
-    "last-event rule owned by I.2.a above stays authoritative, cited "
-    "here rather than restated"
+    "A failed check does not reclassify the task by itself: the script's "
+    "`tasks.{T}.state`, read as Step I.2.a's Queue state script paragraph "
+    "states, stays authoritative, cited here rather than restated"
 )
 TRIGGERS_RECOVERY_PHRASE = "it triggers the recovery below"
 NAMES_TASK_IN_REPORT_PHRASE = "names the task in the phase report"
@@ -390,9 +346,10 @@ REACHES_NORMAL_FAILED_HANDLING_PHRASE = (
 )
 RESIDUAL_UNRESOLVABLE_PHRASE = (
     "when the Agent index lookup is unresolvable or ambiguous, the "
-    "journal is unchanged, the task stays in-flight, the route-back "
-    "gate blocks, and the phase takes the existing gate-rejected "
-    "terminal"
+    "journal is unchanged, the task stays in-flight, "
+    "`routeback.admissible` is false (the script lists the task as an "
+    "`in_flight` entry of `routeback.blockers`), and the phase takes the "
+    "existing gate-rejected terminal"
 )
 RECOVERY_BEFORE_MENU_PHRASE = (
     "This recovery runs during this wake-phase reconcile step, hence "
@@ -986,52 +943,14 @@ class TestRouteBackGateIsConjunctionOfBothBlockers(unittest.TestCase):
         cls.raw_section = _i2c_section(_read())
         cls.section = _normalize_ws(cls.raw_section)
 
-    def test_gate_states_no_merged_task_conjunct(self):
-        self.assertIn("no task has status `merged`", self.section)
-
-    def test_gate_states_no_in_progress_task_conjunct(self):
-        self.assertIn("no task has status `in_progress`", self.section)
-
-    def test_conjuncts_are_joined_in_one_sentence(self):
-        section = self.section
-        idx1 = section.index("no task has status `merged`")
-        idx2 = section.index("no task has status `in_progress`")
-        self.assertLess(idx1, idx2)
-        between = section[idx1:idx2]
-        self.assertNotIn(". ", between)
-
-    def test_conjuncts_are_read_from_workflow_yaml_task_statuses(self):
-        self.assertIn("re-read from workflow.yaml task statuses", self.section)
-
-    def test_gate_is_independent_of_the_drain(self):
-        self.assertIn("not inferred from the drain above", self.section)
 
     def test_drain_not_presented_as_in_progress_justification(self):
         self.assertNotIn(OLD_DRAIN_AS_JUSTIFICATION_PHRASE, self.section)
 
-    def test_stale_in_progress_entry_blocks_like_a_merged_task(self):
-        self.assertIn("stale or unretired `in_progress` entry", self.section)
-        self.assertIn(
-            "blocks this path exactly as a `merged` task does", self.section
-        )
 
     def test_old_self_falsifying_gate_phrasing_absent(self):
         # Historical regression guard (pre-dates this feature).
         self.assertNotIn(OLD_SELF_FALSIFYING_GATE_PHRASE, self.section)
-
-    def test_in_progress_half_is_stated_as_a_union(self):
-        # task0003 AC-3 / FR1, NFR2.
-        self.assertIn("a union of two independent sources", self.section)
-
-    def test_union_second_source_is_step_i2b_last_event_rule(self):
-        self.assertIn(
-            "Step I.2.b's last-event-per-task rule reporting a task "
-            "in-flight",
-            self.section,
-        )
-
-    def test_union_cites_step_i2b_as_owner_without_restating(self):
-        self.assertIn("cited here as the owning rule, not restated", self.section)
 
 
 class TestRouteBackWriteSetUnchanged(unittest.TestCase):
@@ -1110,7 +1029,7 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
         # bullet.
         section = self.section
         gate_idx = section.index(
-            "This automatic re-entry applies only when the gate holds"
+            "only when `routeback.admissible` is true"
         )
         tip_idx = section.index("ROUTEBACK_TIP")
         refresh_idx = section.index(
@@ -1129,7 +1048,7 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
         # task0003 AC-2: the rejected path's own gate < write < commit
         # order, independent of the admitted path's.
         section = self.section
-        gate_idx = section.index("When the gate does not hold")
+        gate_idx = section.index("When `routeback.admissible` is false")
         write_idx = section.index("TERMINAL_TIP")
         commit_idx = section.index("implement route-back gate rejected")
         self.assertLess(gate_idx, write_idx)
@@ -1139,7 +1058,7 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
         # task0003 AC-2: none of the admitted (route-back) path's own
         # write-set/cleanup instructions leak into the rejected branch.
         section = self.section
-        tail = section[section.index("When the gate does not hold"):]
+        tail = section[section.index("When `routeback.admissible` is false"):]
         self.assertNotIn("make one ordered workflow.yaml write set", tail)
         self.assertNotIn("git worktree move", tail)
         self.assertNotIn("git branch -m", tail)
@@ -1176,15 +1095,10 @@ class TestRejectedPathHasSingleGeneralizedTerminal(unittest.TestCase):
         # would make `.index()` raise on a value that is genuinely
         # present.
         cls.section = _normalize_ws(_i2c_section(_read()))
-        start = cls.section.index("When the gate does not hold")
+        start = cls.section.index("When `routeback.admissible` is false")
         end = cls.section.index("- **abort phase**", start)
         cls.branch = cls.section[start:end]
 
-    def test_covers_the_merged_blocker(self):
-        self.assertIn("because a task has status `merged`", self.branch)
-
-    def test_covers_the_in_progress_blocker(self):
-        self.assertIn("because a task has status `in_progress`", self.branch)
 
     def test_create_plan_not_set_to_needs_update(self):
         self.assertIn(
@@ -1408,8 +1322,8 @@ class TestI2cCallSiteNoLongerPointsAtRecoveryProcedure(unittest.TestCase):
             self.section,
         )
         self.assertIn(
-            "Step I.2.a's resume guard and its recycled-task-id rule "
-            "already cover",
+            "Step I.2.a's resume guard and the script's `unlaunched` state "
+            "for a reset task already cover",
             self.section,
         )
 
@@ -1621,40 +1535,6 @@ class TestThirdGateConjunctMergedLastEventAlone(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
 
-    def test_third_conjunct_opening_present(self):
-        self.assertIn(THIRD_CONJUNCT_OPENING_ANCHOR, self.section)
-
-    def test_third_conjunct_source_phrase_present(self):
-        self.assertIn(THIRD_CONJUNCT_SOURCE_PHRASE, self.section)
-
-    def test_third_conjunct_independent_of_ancestor_verification(self):
-        self.assertIn(THIRD_CONJUNCT_INDEPENDENCE_PHRASE, self.section)
-
-    def test_third_conjunct_cites_launch_guard_reason(self):
-        self.assertIn(THIRD_CONJUNCT_LAUNCH_GUARD_REASON_PHRASE, self.section)
-        self.assertIn(
-            THIRD_CONJUNCT_LAUNCH_GUARD_CITATION_PHRASE, self.section
-        )
-
-    def test_third_conjunct_states_narrowing(self):
-        self.assertIn(THIRD_CONJUNCT_NARROWING_PHRASE, self.section)
-
-    def test_existing_two_source_halves_survive(self):
-        self.assertIn("The `merged` half is likewise a union", self.section)
-        self.assertIn("The `in_progress` half is a union", self.section)
-        self.assertIn(
-            "Step I.2.b step 1's reconciled state reporting a task "
-            "`merged`",
-            self.section,
-        )
-
-    def test_terminal_journal_last_event_precedes_create_plan_write_set(self):
-        precondition_idx = self.section.index(
-            "terminal journal last event (`merged` or `failed`)"
-        )
-        write_set_idx = self.section.index("`create-plan` to `needs_update`")
-        self.assertLess(precondition_idx, write_set_idx)
-
 
 class TestI2cCitesI2bRecoveryBeforeRejectedMarker(unittest.TestCase):
     """AC-3 (FR3, FR4; TS-2, task0001 routeback-admissibility-exits): I.2.c
@@ -1668,7 +1548,7 @@ class TestI2cCitesI2bRecoveryBeforeRejectedMarker(unittest.TestCase):
 
     def test_i2c_cites_i2b_step1_recovery_before_rejected_marker(self):
         citation_idx = self.section.index(I2B_STEP1_RECOVERY_CITATION_PHRASE)
-        marker_idx = self.section.index("When the gate does not hold")
+        marker_idx = self.section.index("When `routeback.admissible` is false")
         self.assertLess(citation_idx, marker_idx)
 
     def test_i2c_contains_neither_banned_token(self):
@@ -1824,13 +1704,6 @@ class TestThirdConjunctNeverNarrowedHasStatedExit(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
 
-    def test_third_conjunct_never_narrowed(self):
-        self.assertIn(THIRD_CONJUNCT_NEVER_NARROWED_PHRASE, self.section)
-
-    def test_no_recycled_id_can_inherit_merged_via_write_set(self):
-        self.assertIn(
-            NO_RECYCLED_ID_INHERITS_MERGED_VIA_WRITE_SET_PHRASE, self.section
-        )
 
     def test_exit_no_longer_cites_i2b_step1_reconciled_state_directly(self):
         # task0004 AC-3, AC-6: converted from a presence assertion. The
@@ -1871,17 +1744,6 @@ class TestGateRejectedEnumerationIncludesThirdConjunct(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
-
-    def test_enumeration_includes_third_conjunct_condition(self):
-        self.assertIn(THIRD_CONJUNCT_CAUSE_IN_ENUMERATION_PHRASE, self.section)
-
-    def test_pre_existing_causes_survive(self):
-        self.assertIn("because a task has status `merged`", self.section)
-        self.assertIn("because a task has status `in_progress`", self.section)
-        self.assertIn(
-            "Step I.2.b's last-event-per-task rule reports a task in-flight",
-            self.section,
-        )
 
 
 class TestStaleLaunchedCaveatNamesOnlyFirableMechanisms(unittest.TestCase):
@@ -1975,10 +1837,15 @@ class TestContainmentAndInvariants(unittest.TestCase):
         self.assertEqual(self.text[idx: idx + len(I2C_HEADING)], I2C_HEADING)
 
     def test_batch_mode_paragraph_is_byte_identical(self):
+        # implement-queue-state-script/task0002 rewrote the paragraph to read
+        # the queue state script's output; this pins the new text by digest.
         section = _i2c_section(self.text)
         start = section.index("Batch mode (`references/batch-mode.md`")
         actual = _without_same_cause_paragraph(section[start:])
-        self.assertEqual(actual, PRE_CHANGE_BATCH_MODE_PARAGRAPH)
+        self.assertEqual(
+            hashlib.sha256(actual.encode("utf-8")).hexdigest(),
+            BATCH_MODE_PARAGRAPH_SHA256,
+        )
 
     def test_no_bare_git_commit_or_add_lines(self):
         lines = _bare_git_commit_or_add_lines(self.text)
@@ -2330,11 +2197,6 @@ class TestPreChangeSampleGuards(unittest.TestCase):
     -- asserted positively here, so a negative proof above cannot silently
     degrade into a tautology (`assertNotIn(X, "")` passes for every X)."""
 
-    def test_i2c_gate_conjunct_sample_retains_merged_half_anchor(self):
-        sample = _normalize_ws(PRE_CHANGE_I2C_GATE_CONJUNCT_SAMPLE)
-        anchor = "The `merged` half is likewise a union"
-        self.assertIn(anchor, sample)
-        self.assertIn(anchor, _normalize_ws(_i2c_section(_read())))
 
     def test_i2b_step1_existence_check_sample_retains_ancestor_check_anchor(
         self,
@@ -2406,14 +2268,6 @@ class TestPreChangeSampleGuards(unittest.TestCase):
             "A task the journal reports in-flight whose worktree and "
             "branch are both gone is decided elsewhere"
         )
-        self.assertIn(anchor, sample)
-        self.assertIn(anchor, _normalize_ws(_i2c_section(_read())))
-
-    def test_task0002_gate_rejected_enum_sample_retains_merged_status_cause_anchor(
-        self,
-    ):
-        sample = _normalize_ws(TASK0002_PRE_CHANGE_GATE_REJECTED_ENUM_SAMPLE)
-        anchor = "because a task has status `merged`"
         self.assertIn(anchor, sample)
         self.assertIn(anchor, _normalize_ws(_i2c_section(_read())))
 

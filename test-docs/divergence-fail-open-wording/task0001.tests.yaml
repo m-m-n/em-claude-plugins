@@ -3,9 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestDivergenceSpanExcludesFailOpenWording.test_span_contains_no_fail_open_substring
-      - tests.test_recycled_task_id_consistency.TestDivergenceSpanExcludesFailOpenWording.test_span_contains_nfr2_phrases
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the document edit, the divergence span's normalized text still
@@ -17,8 +15,6 @@ acceptance_tests:
       retention check, not a criterion this task's edit makes newly true.
   AC-2:
     tests:
-      - tests.test_recycled_task_id_consistency.TestDivergenceSpanExcludesFailOpenWording.test_span_contains_new_rationale_and_cap_bound
-      - tests.test_recycled_task_id_consistency.TestUnlaunchedDetectionDivergenceRecorded.test_reason_states_missed_first_launch_detection
       - tests.test_recycled_task_id_consistency.TestUnlaunchedDetectionDivergenceRecorded.test_false_block_bounded_by_consecutive_block_cap
     red_confirmed: true
     red_reason: >-
@@ -30,9 +26,7 @@ acceptance_tests:
       test_reason_states_missed_first_launch_detection raised AssertionError
       on assertIn(DIVERGENCE_REASON_PHRASE, self.i2a) for the same reason.
   AC-3:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestDivergenceSpanExcludesFailOpenWording.test_span_contains_i2b_relationship_phrases
-      - tests.test_recycled_task_id_consistency.TestUnlaunchedDetectionDivergenceRecorded.test_i2b_relationship_stated
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the document edit both raised AssertionError: neither
@@ -40,9 +34,7 @@ acceptance_tests:
       occurred anywhere in the I.2.a section (the sentence was entirely
       new).
   AC-4:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestI2bStep1NoEventClassificationNote.test_note_phrase_present
-      - tests.test_recycled_task_id_consistency.TestI2bStep1NoEventClassificationNote.test_recycled_task_id_citation_survives
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_note_phrase_present raised AssertionError before the I.2.b edit

@@ -308,10 +308,12 @@ AUTO_RESUME_HEADING = (
 STEP_TABLE_MARKER = "| step | 実行方法 |"
 
 TOUCHES_NO_TASKS_KEY = "この書き込みセットは `tasks.*` のいずれのキーも変更しない設計である"
+# implement-queue-state-script/task0002: the reason is stated in terms of the
+# queue state script's output, not the recycled-task-id carve-out it replaced.
 WHY_NO_STATUS_RESET = (
-    "`tasks.{T}.status` をリセット\nすると、I.2.a の recycled-task-id "
-    "carve-out の下でそのタスクが未起動と\nして選択可能になり、I.2.c の "
-    "failure handling を経由せずに再起動されて\nしまう"
+    "`tasks.{T}.status` をリセット\nすると、I.2.a で読む queue-state "
+    "スクリプトの出力でそのタスクが未起動\n（`unlaunched`）として選択可能に"
+    "なり、I.2.c の failure handling を経由\nせずに再起動されてしまう"
 )
 RESUMED_PHASE_HANDLES_VIA_RECONCILE = (
     "再開後の implement フェーズは、この失敗タスクを自身の reconcile\n"
