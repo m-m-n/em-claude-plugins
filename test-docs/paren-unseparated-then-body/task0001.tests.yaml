@@ -1,0 +1,79 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 2248/2248 passed
+final_failures: []             # re-executed after implementation and after this record: run-destructive-guard.py 2292/2292 passed; every destructive-guard test module Ran 1428 tests OK; the whole discovery (python3 -m unittest discover -s tests) Ran 20439 tests with 2 failures in test_tests_yaml_id_resolution that came from this record being written while the run was in progress (collected before, compared after), and that module re-run on its own: Ran 952 tests OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_each_form_lists_the_offsets_of_the_reserved_words_after_a_qualifying_closer
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_each_marker_stands_at_a_reserved_word
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_form_without_a_qualifying_closer_lists_none
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_boundaries_are_ascending_offsets_of_the_text_read
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_cached_map_and_a_fresh_map_carry_the_same_field
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_field_is_part_of_what_the_tuple_form_compares
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_collection_is_restored_by_a_resume_like_every_other_pass_collection
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_resume_leaves_no_entry_of_the_abandoned_reading
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_restarted_pass_leaves_no_entry_of_the_abandoned_pass
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_whole_text_restart_reading_gives_the_same_boundaries
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_group_opened_at_a_non_command_position_records_none_inside_a_pair
+      - tests.test_destructive_guard_paren_body.TestMarkedText.test_a_plain_marked_text_carries_the_boundaries_of_its_source
+      - tests.test_destructive_guard_paren_body.TestMarkedText.test_a_boundary_inside_a_marked_substitution_is_dropped_there
+      - tests.test_destructive_guard_paren_body.TestMarkedText.test_a_boundary_after_a_marked_substitution_is_moved_to_the_marked_text
+    red_confirmed: true
+    red_reason: "AttributeError: 'LexMap' object has no attribute 'body_bounds' (TestBoundaryRecord and TestMarkedText read the new boundary field of the lexer map and of the marked text, which the unchanged hook did not have); the LexMap keyword test raised TypeError for the unknown body_bounds argument and the snapshot-membership test failed because body_bounds was in no resume-snapshot group. The staged agreement tests in tests/test_destructive_guard_lexer_agreement.py are not listed: they pass unchanged before and after."
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_statement_count_and_the_token_values_are_those_of_the_semicolon_form
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_separators_differ_only_where_the_form_has_the_empty_string
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_empty_separator_is_the_empty_string
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_parse_failure_path_splits_at_the_boundaries_too
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_layout_holds_one_start_per_statement
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_a_statement_ended_by_a_boundary_ends_where_the_next_one_begins
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_layout_without_tracking_yields_the_same_segments
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_here_document_operator_records_follow_the_split
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_a_cut_token_has_two_tokens_with_the_spans_and_flags_of_their_own
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_a_cut_token_after_a_line_continuation_keeps_each_part_span_and_value
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_several_fused_boundaries_cut_one_token_into_a_piece_per_boundary
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_a_boundary_at_the_start_of_a_token_cuts_no_token
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_statements_yields_the_statements_of_the_semicolon_form
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_the_statement_table_holds_the_same_shaped_words
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_the_empty_separator_is_no_pipe_no_list_operator_no_case_terminator
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_the_parse_failure_statement_counter_counts_the_same_statement_ends
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_a_here_document_body_is_anchored_between_the_same_two_statements
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_the_statements_of_the_quoted_substitution_reading_follow_the_split
+    red_confirmed: true
+    red_reason: "AssertionError: 2 != 3 (the layout of a form without a semicolon yielded one statement fewer than its semicolon form) and AssertionError: None != '' (no empty-string separator before the body); the parse-failure statement counter and the here-document anchoring tests failed the same way on the unchanged hook."
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_rows_are_the_scenarios_in_ascending_order_with_their_commands
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_each_label_begins_with_the_feature_name_and_the_scenario_id
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_a_deny_row_has_a_rule_and_an_allow_row_has_none
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_deny_rows_are_the_scenarios_of_the_deny_set
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_no_row_holds_a_machine_path_or_a_home_path_of_a_person
+      - tests.test_destructive_guard_paren_body.TestVerdicts.test_each_row_gets_its_decision_and_rule
+      - tests.test_destructive_guard_paren_body.TestVerdicts.test_each_row_with_a_boundary_gets_the_decision_of_its_semicolon_form
+    red_confirmed: true
+    red_reason: "TestVerdicts.test_each_row_gets_its_decision_and_rule failed for 27 deny rows on the unchanged hook (expected deny with the pinned rule, got allow), e.g. `if ( true ) then git branch -D foo; fi`; the equivalence test failed on the same rows (the form was allowed, its semicolon form denied). The case-table shape tests (rule on every deny row, ascending ids, labels) passed from the moment the rows existed, since they read only the table."
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_allow_rows_are_the_scenarios_of_the_allow_set
+      - tests.test_destructive_guard_paren_body.TestVerdicts.test_the_rows_without_a_boundary_are_allowed_or_keep_their_base_verdict
+    red_confirmed: false
+    red_reason: "The allow rows (TS-12 to TS-17, TS-38 to TS-45) are inputs the unchanged hook already allows; their purpose is to stay allowed, so no failing state exists for them before the change. The new TestVerdicts.test_the_rows_without_a_boundary_are_allowed_or_keep_their_base_verdict and the existing case runner (python3 em-workflow/hooks/tests/run-destructive-guard.py) detect an allow row that turns into ask or deny; no red state occurred for this change. Searched tests/ and em-workflow/hooks/tests/ by the path em-workflow/hooks/destructive-guard.py and by the basename destructive-guard.py: no existing test pins these inputs."
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_every_existing_row_is_present_unchanged_and_first
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_feature_rows_are_one_run_at_the_end_of_the_table
+      - tests.test_destructive_guard_paren_body.TestVerdicts.test_each_row_gets_its_decision_and_rule
+    red_confirmed: true
+    red_reason: "python3 em-workflow/hooks/tests/run-destructive-guard.py against a copy of the unchanged hook with the 44 appended rows reported 2265/2292 passed and 27 FAIL lines, all of them appended deny rows that the unchanged hook allows (TS-1 to TS-11, TS-18 to TS-22, TS-24 to TS-32, TS-34 and TS-35); TestVerdicts.test_each_row_gets_its_decision_and_rule failed for the same 27 rows. The pre-existing-prefix test passed from the start (the 2247 earlier rows are untouched). The whole-suite check (python3 -m unittest discover -s tests) is one-off and has no single test ID."
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "The base-vs-new comparison is a one-off run of two copies of the hook (the base commit copy and the changed hook) over every case-table command, every command the staged agreement test reads and the semicolon form of every added row; it is not a repeatable test, so no executable check can be made to fail. Searched tests/ and em-workflow/hooks/tests/ by the path em-workflow/hooks/destructive-guard.py and by the basename destructive-guard.py: the existing tests judge the hook alone and none compares it with the base commit, so no existing test covers it. The 27 differing inputs and their two verdicts are in the completion report."
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestLinearWork.test_repeated_units_cost_lexer_work_in_proportion_to_their_number
+      - tests.test_destructive_guard_paren_body.TestLinearWork.test_one_line_of_fused_units_costs_lexer_work_in_proportion_to_their_number
+      - tests.test_destructive_guard_paren_body.TestLinearWork.test_the_parse_failure_split_counts_every_boundary_once
+    red_confirmed: true
+    red_reason: "AttributeError: 'LexMap' object has no attribute 'body_bounds' (the linear-work tests count one boundary entry per unit and read the layout statement count, which the unchanged hook did not produce)."
