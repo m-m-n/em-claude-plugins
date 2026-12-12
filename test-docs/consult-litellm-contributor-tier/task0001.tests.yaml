@@ -28,7 +28,7 @@ acceptance_tests:
   AC-4:
     tests:
       - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_contributor_read_mapping_is_cited_not_restated
-      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_states_two_entries_in_order
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_states_three_entries_in_order
       - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_wrapper_invocation_carries_the_litellm_flag
       - tests.test_consultation_harness_chain.TestRegistriesAssignOnlyMuseSpark
       - tests.test_contributor_tier_criteria.TestAC5ChainImmutability

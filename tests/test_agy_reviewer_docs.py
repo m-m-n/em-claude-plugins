@@ -185,7 +185,7 @@ class TestHarnessVocabulary(unittest.TestCase):
 class TestNonReviewRoutes(unittest.TestCase):
     def test_consultation_leads_with_agy(self):
         text = norm(read("em-workflow", "references", "question-resolution.md"))
-        self.assertIn("two harness entries, tried in this order — `agy`, then `litellm`", text)
+        self.assertIn("three harness entries, tried in this order — `agy`, then `codex`", text)
         self.assertIn("scripts/run_agy_exec.py", text)
 
     def test_pre_survey_runs_on_agy(self):
@@ -193,10 +193,26 @@ class TestNonReviewRoutes(unittest.TestCase):
         rules = read("em-workflow", "references", "tier-rules.yaml")
         self.assertIn("run_agy_exec.py", skill)
         self.assertIn("run_agy_exec.py", rules)
-        self.assertNotIn("run_codex_exec.sh", rules)
         self.assertIn("references/pre-survey-output-schema.json", rules)
         self.assertIn("`--output-schema`", skill)
         self.assertIn("references/pre-survey-output-schema.json", skill)
+
+    def test_pre_survey_walks_the_review_harness_order(self):
+        skill = norm(read("em-workflow", "skills", "develop", "SKILL.md"))
+        rules = read("em-workflow", "references", "tier-rules.yaml")
+        self.assertIn(
+            "ハーネスはagy→codex→litellmの順に試し、各エントリの"
+            "モデルとeffortは`tier-rules.yaml`の`codex_output_schema`の"
+            "`invocation.routes`に従う", skill.replace(" ", ""))
+        self.assertIn("Codex consultation procedure の step 1（Availability probe）と step 2（Wrapper invocation）", skill)
+        self.assertIn("非ゼロで終わったら次のエントリへ進む", skill)
+        self.assertIn("すべてのエントリが使えないか非ゼロで終わったら、事前調査は使用不可として扱う", skill)
+        for route in (
+            '- "em-workflow/scripts/run_agy_exec.py"',
+            '- "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high"',
+            '- "em-workflow/scripts/run_codex_exec.sh readonly --litellm muse-spark"',
+        ):
+            self.assertIn(route, rules)
 
     def test_pre_survey_call_runs_in_the_background(self):
         skill = norm(read("em-workflow", "skills", "develop", "SKILL.md"))

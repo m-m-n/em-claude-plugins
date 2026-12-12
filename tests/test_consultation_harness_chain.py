@@ -2,9 +2,11 @@
 
 The Codex consultation in em-workflow/references/question-resolution.md used
 to run on one harness: the Codex CLI, with the Opus escalation standing in
-whenever the wrapper was unavailable. It now walks a two-entry chain --
-`agy` first, then `litellm` with the model `muse-spark` -- and only falls
-to the escalation once no entry of that chain is left.
+whenever the wrapper was unavailable. It now walks a three-entry chain --
+`agy` first, then `codex` with the model `gpt-6.3-astra` at effort `high`,
+then `litellm` with the model `muse-spark` -- the same harness order as the
+review chains, and only falls to the escalation once no entry of that chain
+is left.
 
 - AC-1: run_codex_exec.sh accepts `--litellm MODEL` and expands it to
   `-p litellm -m MODEL`, passing MODEL through verbatim.
@@ -256,12 +258,31 @@ class TestConsultationProcedureChain(unittest.TestCase):
         cls.step_2 = _between(cls.norm_section, step_2, step_3)
         cls.step_1_to_2 = _between(cls.norm_section, step_1, step_3)
 
-    def test_probe_states_two_entries_in_order(self):
-        # AC-5
+    def test_probe_states_three_entries_in_order(self):
+        # AC-5: the same harness order as the review chains.
         self.assertIn(
-            "two harness entries, tried in this order — `agy`, then "
+            "three harness entries, tried in this order — `agy`, then "
+            "`codex` with the model `gpt-6.3-astra` at effort `high`, then "
             "`litellm` with the model `muse-spark`",
             self.norm_section,
+        )
+
+    def test_route_no_longer_excludes_codex_models(self):
+        self.assertNotIn("No entry of the route uses Codex's own models", self.norm_section)
+
+    def test_codex_probe_names_the_wrapper_and_the_cli(self):
+        self.assertIn(
+            "- `codex`: `test -f \"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh\" "
+            "&& command -v codex >/dev/null && echo available || echo unavailable`",
+            self.step_1,
+        )
+
+    def test_step_2_names_the_codex_invocation(self):
+        self.assertIn(
+            "`\"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh\" readonly "
+            "-m gpt-6.3-astra --effort high -C \"{project_root}\" \"$PROMPT\"` "
+            "for the `codex` entry",
+            self.step_2,
         )
 
     def test_probe_states_one_consultation_runs_on_one_entry(self):
@@ -446,15 +467,15 @@ class TestConsultationProcedureChain(unittest.TestCase):
 
     def test_consent_value_is_fixed_for_the_whole_consultation(self):
         # contributor-tier AC-3: one determination, reused by every litellm
-        # turn -- including turns after a mid-consultation move from agy to
-        # litellm -- and never re-determined per turn.
+        # turn -- including turns after a mid-consultation move to litellm
+        # from an earlier entry -- and never re-determined per turn.
         self.assertIn(
             "every `litellm` turn of that consultation uses it",
             self.step_1_to_2,
         )
         self.assertIn(
-            "including the turns after a mid-consultation move from `agy` "
-            "to `litellm`",
+            "including the turns after a mid-consultation move to `litellm` "
+            "from an earlier entry",
             self.step_1_to_2,
         )
         self.assertIn("never re-determined per turn", self.step_1_to_2)

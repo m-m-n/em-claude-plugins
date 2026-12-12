@@ -104,18 +104,24 @@ probability_sum_tolerance: 0.02
 # 3. codex_output_schema - the Codex pre-survey's invocation route and
 #    output contract. Codex reports observed facts only; it makes no
 #    size judgment and no tier judgment of its own. "Codex" here and in the
-#    `codex_*` keys names this pre-survey; it runs on the agy harness.
+#    `codex_*` keys names this pre-survey; it walks the harnesses in
+#    `routes` order (agy, then codex, then litellm) and runs on the first
+#    one that answers.
 # -----------------------------------------------------------------------
 codex_output_schema:
   role: >-
     Codex reports facts about the change under review; it makes no size
     judgment and no tier judgment.
   invocation:
-    route: "em-workflow/scripts/run_agy_exec.py"
+    routes:
+      - "em-workflow/scripts/run_agy_exec.py"
+      - "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high"
+      - "em-workflow/scripts/run_codex_exec.sh readonly --litellm muse-spark"
     output_schema: "em-workflow/references/pre-survey-output-schema.json"
     forbidden: >-
       the raw `agy` command is never invoked directly for this
-      pre-survey -- always through run_agy_exec.py
+      pre-survey -- always through run_agy_exec.py; the raw `codex exec`
+      subcommand likewise -- always through run_codex_exec.sh
   fields:
     - files_expected
     - changed_lines_approx

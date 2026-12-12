@@ -252,10 +252,18 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `description_plus_code` の 2 つの decision-basis 識別子は同ファイルの
    `decision_basis` 値であり、ここで新しい識別子を作らない。この呼び出し
    が使用可能かどうかの判定は下記 6. の定義に従う。
-3. **Codex 事前調査**: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"`
-   による読み取り専用の事前調査を 1 回行う（「Codex 事前調査」はこの調査の
-   名前で、実行には agy を使う）。`--output-schema` に同じプラグインの
-   `references/pre-survey-output-schema.json` を渡す。この Bash 呼び出しは
+3. **Codex 事前調査**: 読み取り専用の事前調査を 1 回行う（「Codex 事前調査」は
+   この調査の名前）。ハーネスは agy → codex → litellm の順に試し、各エントリの
+   モデルと effort は `tier-rules.yaml` の `codex_output_schema` の
+   `invocation.routes` に従う。各エントリの使用可否の判定、
+   呼び出し形、litellm の contributor tier の読み替えは、
+   `references/question-resolution.md` の Codex consultation procedure の step 1（Availability probe）と step 2（Wrapper invocation）に従う。
+   agy のエントリは `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"`
+   で呼ぶ。どのエントリでも `--output-schema` に同じプラグインの
+   `references/pre-survey-output-schema.json` を渡す。
+   呼び出しが非ゼロで終わったら次のエントリへ進む。
+   すべてのエントリが使えないか非ゼロで終わったら、事前調査は使用不可として扱う。
+   各 Bash 呼び出しは
    `run_in_background: true` で起動する。
    完了通知が来るまでターンを終えて待ち、通知の前に出力ファイルを読んだり
    待機ループを回したりしない。exit code は通知から取り、出力は通知が示す
@@ -291,7 +299,7 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    どちらも）は、終了ステータスが非 0 の場合、または零終了でも出力が
    JSON オブジェクトとして解釈できない場合、「使用不可」として扱う。2.
    が使用不可であっても、3. の Codex 事前調査はそのまま実行する。Codex
-   事前調査は、終了ステータスが非 0、出力が JSON として解釈できない、
+   事前調査は、すべてのエントリが使えないか非 0 で終わった、答えたエントリの出力が JSON として解釈できない、
    または `codex_output_schema` の必須フィールドが欠けている場合に
    「使用不可」として扱う。そのときは 5. の最終判定呼び出しを行わず、
    `codex_available` を false として、何も引かない tier（`full`）を
