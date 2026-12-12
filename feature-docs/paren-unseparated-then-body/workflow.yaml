@@ -157,7 +157,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/paren-unseparated-then-body/task0001
 review:
   status: pending
   rounds_completed: 0
