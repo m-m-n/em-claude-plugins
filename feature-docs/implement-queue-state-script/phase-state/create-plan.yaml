@@ -107,6 +107,10 @@ orchestrator_doc_edits:
   reason: FR5 の分岐 2 と TS-7 を、現行の implement-phase.md の Resume 分岐 2（state failed または
     workflow.yaml status failed）に合わせた。判定の結果を変えない制約のため。Codex 相談の回答 plan.resume-branch2-failed-status
     による。
+- path: feature-docs/implement-queue-state-script/REQUIREMENTS.md
+  sha256: sha256:50972576ca260ad2c077d49098e88e224fc861331559f43fe9a4d7c4c718bf83
+  reason: FR5 の分岐 2 と TS-7 を SPEC.md と同じ判定（state failed または workflow.yaml status failed）に揃えた。Codex
+    相談の回答 plan.resume-branch2-failed-status による。
 patches:
 - patch_id: create-plan-run-0001-p0001
   status: rejected
