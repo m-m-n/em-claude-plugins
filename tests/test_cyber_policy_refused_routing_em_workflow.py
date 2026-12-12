@@ -107,9 +107,22 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # value is read by its manifest part. The construction is unchanged.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed by task0001 of review-floor-lift-needs-approval (FR1-FR5): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R3b's accountability floor paragraph stated the
+# floor-lifted mark and Phase R4's candidate gate passage and batch paragraph
+# stated the approval condition. The construction (the document without the L2
+# line) is unchanged.
+# Refreshed by task0002 of review-floor-lift-needs-approval (FR1-FR5): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R3b's accountability floor paragraph stated that the need
+# for approval is judged on each finding and Phase R4's candidate gate passage
+# and batch paragraph stated the approval condition per finding, the line
+# mapping of the held site and the skip of every merged finding. The
+# construction (the document without the L2 line) is unchanged.
 # Refreshed when the agy harness was added.
 REVIEW_PHASE_BASE_SHA256 = (
-    "077faab0dfc5543b6578a2d0b98b8efce98b4d63bdd284e3da3c9f71c0ed3881"
+    "42fd53fe090894de5a0a3e6886604ef5b28d240cd0cd6e2bd93c864b1377d9fb"
 )
 # Refreshed when the agy harness was added.
 README_BASE_SHA256 = (

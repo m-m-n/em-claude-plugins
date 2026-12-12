@@ -1,0 +1,188 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20270 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and record: python3 -m unittest discover -s tests -> Ran 20332 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_persists_the_mark_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_reads_the_mark_from_the_evaluator_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_that_rewrites_the_held_site_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_with_a_blank_line_before_the_statements_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_a_forged_copy_with_the_statements_before_the_old_text_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_the_old_text_is_rejected_for_every_statement
+      - tests.test_review_floor_lift_needs_approval.TestAC1FloorMark.test_the_shipped_paragraph_states_the_mark
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_floor_paragraph_is_one_paragraph_that_ends_before_the_next
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md (the test module edited first), test_the_shipped_paragraph_states_the_mark failed with AssertionError: Lists differ (the matcher returned 'the floor paragraph lacks the statement that the held site is the origin of the match and is never rewritten during the round' where [] was expected). test_a_forged_copy_that_rewrites_the_held_site_is_rejected failed with AssertionError: cannot forge, because the statement is not in the paragraph. Every subtest of test_a_forged_copy_that_loses_one_statement_is_rejected, and the two forged-copy tests for the evaluator-read mark and the persisted mark, failed with AssertionError (two problems where one was expected, the held-site statement being missing from the base paragraph as well). test_the_old_text_is_rejected_for_every_statement passed on the unchanged document, because the old text is rebuilt from literals."
+  AC-2:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_judges_the_evaluator_source_on_the_union_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_judges_the_merged_sources_again_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_keeps_the_conflict_path_for_a_marked_group_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_loses_one_evaluator_member_join_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_loses_one_join_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_loses_the_held_sites_of_a_merge_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_makes_a_join_need_approval_on_the_representative_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_marks_only_on_the_representative_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_a_forged_copy_that_moves_a_conflict_to_needs_judgment_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_the_old_text_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC2Propagation.test_the_shipped_text_states_every_join
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_shipped_text_states_every_join failed with AssertionError: Lists differ (the matcher returned seven problems where [] was expected: the three statements of the floor paragraph on the judgment before the merge, the evaluator-only member of the dedupe merge and the carry into Phase R4, the three joins that need approval, and the conflict statement for a group with a marked or an evaluator-only member). The new forged-copy tests failed with AssertionError: cannot forge, because their sentences are not in the base text. test_a_forged_copy_that_loses_one_join_is_rejected, test_a_forged_copy_that_loses_the_held_sites_of_a_merge_is_rejected, test_a_forged_copy_that_marks_only_on_the_representative_is_rejected and test_a_forged_copy_that_moves_a_conflict_to_needs_judgment_is_rejected failed with AssertionError (more problems than the one expected). test_the_old_text_is_rejected passed on the unchanged document, because the old text is rebuilt from literals."
+  AC-3:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_auto_selects_a_marked_finding_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_does_not_always_skip_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_does_not_cover_a_group_with_one_member_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_joins_the_halves_with_and_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_loses_the_conflict_sentence_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_names_the_mark_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_batch_paragraph_that_skips_only_when_both_halves_hold_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_joined_with_and_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_that_judges_the_evaluator_half_on_the_result_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_that_negates_the_evaluator_half_with_an_inequality_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_with_the_evaluator_half_negated_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_with_the_evaluator_half_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_condition_with_the_mark_half_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_forged_copy_that_loses_one_gate_statement_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_that_keeps_the_evaluator_condition_in_the_list_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_that_lists_the_floor_lift_again_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_that_puts_a_replaced_sentence_back_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_a_passage_without_any_approval_condition_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_old_exception_is_not_among_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_old_text_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_replaced_condition_judged_on_the_whole_finding_or_group_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_shipped_passage_and_paragraph_are_accepted
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_shipped_passage_lists_no_floor_lift_among_evaluator_only_findings
+      - tests.test_review_floor_lift_needs_approval.TestAC3GateAndBatch.test_the_shipped_text_states_that_both_halves_are_skipped_in_batch_mode
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_batch_paragraph_starts_at_its_lead_and_ends_at_a_blank_line
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_gate_passage_runs_from_its_lead_to_the_classification
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_shipped_passage_and_paragraph_are_accepted failed with AssertionError: Lists differ (three problems: the base passage lacks the sentence that a singleton diff and a collapse with a member that meets the condition are never auto-applicable, lacks the sentence that classifies a finding none of whose findings meets the condition by shape, and does not judge the `claude:evaluator` source on each finding before merging or grouping). test_a_batch_paragraph_that_skips_only_when_both_halves_hold_is_rejected failed with AssertionError: Lists differ (the base paragraph also lacks the statement that the exception covers a merged finding or group in which only one member meets the condition). test_the_replaced_condition_judged_on_the_whole_finding_or_group_is_rejected and the forged-copy tests that name the condition of the new wording failed with AssertionError: cannot forge. test_the_old_text_is_rejected passed on the unchanged document, because the old text is rebuilt from literals."
+  AC-4:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_counts_the_representative_only_as_a_member_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_inherits_in_a_later_round_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_judges_inheritance_after_the_merge_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_keeps_the_mapping_unique_when_the_line_is_removed_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_limits_the_rule_for_a_mapping_that_is_not_unique_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_loses_one_rule_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_maps_out_of_order_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_maps_through_the_first_diff_only_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_matches_the_current_site_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_matches_the_inheriting_findings_site_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_a_forged_copy_that_matches_the_unmapped_site_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_the_old_text_is_rejected_for_every_rule
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_the_shipped_text_states_every_rule
+      - tests.test_review_floor_lift_needs_approval.TestAC4Reentry.test_the_shipped_text_states_the_four_rules
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_the_shipped_text_states_every_rule failed with AssertionError: Lists differ (the matcher returned fourteen problems where [] was expected: the two statements on the merged findings counting as members, the inheritance with the mapped site, the order of the judgment, the mapping, the unique mapping, the mapped line, the identity of an untouched site, the rule for a mapping that is not unique, other files, the origin site, held sites of inheriting findings, several sites and the applied diff). test_the_shipped_text_states_the_four_rules failed with AssertionError (the inheritance and origin sentences of the revised wording are not in the base text). Every subtest of test_a_forged_copy_that_loses_one_rule_is_rejected and the new forged-copy tests failed with AssertionError: Lists differ or cannot forge."
+  AC-5:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_batch_paragraph_that_auto_selects_a_marked_finding_changes_ts2
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_batch_paragraph_that_skips_only_when_both_halves_hold_changes_ts1
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_joined_with_and_changes_ts1_and_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_with_the_evaluator_half_negated_changes_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_with_the_evaluator_half_only_changes_ts1
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_condition_with_the_mark_half_only_changes_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_a_lifted_finding_is_never_auto_applied_with_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_an_evaluator_half_judged_on_the_result_changes_ts18_and_ts19
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_every_row_gives_its_expected_result_with_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_decision_applies_only_the_conditions_of_the_reader
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_old_text_fails_every_row_that_depends_on_the_mark
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_skip_of_a_conflict_adds_every_member
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_table_does_not_depend_on_the_batch_statement_for_one_member
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_table_does_not_depend_on_the_same_site_group_statement
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_table_has_the_eleven_scenarios
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_the_table_has_the_seventeen_scenarios
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_inheritance_judged_after_the_dedupe_merge_ts17_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_the_inheriting_findings_own_site_ts8_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_the_old_text_the_evaluator_half_still_forces_ts11
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_with_the_old_text_ts1_is_auto_applied_and_ts2_is_apply_as_is
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_category_statement_ts7_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_collapse_evaluator_member_statement_ts19_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_collapse_statement_ts4_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_conflict_statement_ts6_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_dedupe_evaluator_member_statement_ts18_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_dedupe_members_statement_ts3_and_ts17_change
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_dedupe_merge_statement_ts3_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_held_site_statement_ts7_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_inheritance_statement_ts7_and_ts8_change
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_line_mapping_ts14_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_mark_statement_ts1_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_prose_merge_evaluator_member_statement_ts18_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_prose_merge_statement_ts5_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_rule_for_a_mapping_that_is_not_unique_ts16_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_shape_override_a_marked_diff_is_auto_applied
+      - tests.test_review_floor_lift_needs_approval.TestAC6DecisionTable.test_without_the_skip_statement_ts9_changes
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_old_text_states_the_evaluator_half_alone
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_does_not_count_a_negated_evaluator_half
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_raises_on_a_document_without_the_passage
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_raises_on_a_text_without_an_approval_condition
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_raises_on_an_empty_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_returns_every_condition_of_the_shipped_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_returns_how_the_batch_exception_joins_its_halves
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_returns_the_conditions_of_the_revised_text
+      - tests.test_review_floor_lift_needs_approval.TestAC6Reader.test_the_reader_returns_the_scope_of_the_evaluator_half
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_diff_of_another_file_does_not_move_the_held_site
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_later_diff_that_replaces_the_mapped_line_has_no_unique_mapping
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_merged_finding_holds_both_sites_and_one_mapping_that_is_not_unique_is_enough
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_merged_finding_holds_both_sites_and_one_match_is_enough
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_removed_range_that_holds_the_line_has_no_unique_mapping
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_site_whose_file_no_diff_touched_maps_to_itself
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_a_site_whose_line_is_null_maps_to_itself
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_lines_inserted_directly_above_the_line_move_it_down
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_lines_inserted_directly_below_the_line_leave_it_in_place
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_lines_inserted_far_above_move_it_down_and_far_below_do_not
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_lines_removed_above_the_line_move_it_up
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_lines_replaced_above_the_line_move_it_by_the_difference
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_the_applied_diffs_of_a_file_since_the_lift_up_to_the_content_read
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_the_changes_of_one_diff_are_read_against_the_content_before_it
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_the_diffs_are_read_in_the_order_they_were_applied
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_the_held_site_itself_is_not_changed
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_the_line_removed_has_no_unique_mapping
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_the_line_replaced_has_no_unique_mapping
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_without_the_mapping_statement_the_site_is_not_mapped
+      - tests.test_review_floor_lift_needs_approval.TestLineMapping.test_without_the_unique_statement_a_replaced_line_keeps_its_place
+    red_confirmed: true
+    red_reason: "Run against the unchanged review-phase.md, test_every_row_gives_its_expected_result_with_the_shipped_text failed in the subtests TS-3, TS-6, TS-7, TS-8 and TS-14 to TS-19 with AssertionError: Lists differ (for example the batch row of TS-3 put only 'u1' into aborted_stable_ids where 'm1' and 'u1' were expected, the re-review findings of TS-7, TS-8 and TS-14 to TS-17 came out auto-applied where asked was expected, TS-6 came out asked where conflict asked was expected, and TS-18 came out Apply as-is where skipped was expected). test_the_reader_returns_the_conditions_of_the_revised_text failed with AssertionError: 'result' != 'finding'. The tests of TestLineMapping that map a held site failed with AssertionError ('src/a.py', 40) is not None, because the reader found no mapping statement in the base text and the procedure applies only what the reader returned. The sensitivity tests (without one statement the named rows change) failed with AssertionError: cannot forge, because the statements are not in the base text."
+  AC-6:
+    tests:
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_lists_lifted_site_promotion_again_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_names_the_question_tool_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_forged_copy_that_states_the_condition_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_that_copies_the_condition_into_the_gate_column_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_that_copies_the_condition_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_that_names_the_evaluator_source_in_the_gate_column_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_without_the_pointer_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_a_row_without_the_skip_exception_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_old_row_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_old_sentence_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_old_sentence_literal_is_the_one_the_shipped_text_dropped
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_row_is_one_table_line_and_the_other_rows_keep_their_gate_ids
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_shipped_row_is_accepted
+      - tests.test_review_floor_lift_needs_approval.TestAC5ContractAndRow.test_the_shipped_section_is_accepted
+      - tests.test_review_floor_lift_needs_approval.TestRegions.test_the_contract_paragraph_and_the_row_are_found
+    red_confirmed: true
+    red_reason: "The row tests were run against the row matcher of task0001, which searched the forbidden words in the behavior column only (the task0001 function run in-process in place of row_problems): test_a_row_that_copies_the_condition_into_the_gate_column_is_rejected and test_a_row_that_names_the_evaluator_source_in_the_gate_column_is_rejected failed with AssertionError: Lists differ ([] != ['the row names the `claude:evaluator` source'] for the second). The matcher was then changed to search the whole row."
+  AC-7:
+    tests:
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_completion_gate_paragraph_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_no_new_question_gate_id_or_batch_only_branch
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_phase_r6_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_a_forged_copy_with_a_new_batch_mode_heading_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_a_forged_copy_with_a_second_question_tool_mention_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_a_forged_floor_paragraph_with_a_banned_word_is_rejected
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_the_import_check_rejects_a_third_party_import
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_the_old_text_keeps_the_wording_limits_too
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_the_shipped_review_phase_keeps_the_wording_limits
+      - tests.test_review_floor_lift_needs_approval.TestAC7WordingLimitsAndImports.test_this_module_imports_the_standard_library_only
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_vulnerability_composite_file_rules.TestByteIdenticalParts.test_each_part_equals_its_base_text
+    red_confirmed: true
+    red_reason: "The existing digest checks were watched failing against the edited review-phase.md with the old digests: test_removing_the_l2_line_restores_the_base_commit_content, test_text_before_the_r5_heading_equals_the_base, test_review_phase_md_unchanged and test_each_part_equals_its_base_text (part='accountability floor paragraph') failed with AssertionError on the sha256, together with the forged-prefix and forged-table tests of the same modules (9 failures in 201 tests). The expected values of the four digests were then recomputed from the final text, each with the construction its own check uses; the count, record example key, Phase R6 and completion gate digest tests were green throughout, with their expected values unchanged."

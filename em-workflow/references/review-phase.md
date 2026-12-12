@@ -743,6 +743,22 @@ triage outcome, not an omission signal. This floor checks a completeness
 property the evaluator's own contract declares (`dismissed_sites`); it
 never re-judges the evaluation's content, and it never discards the
 evaluation itself.
+The orchestrator marks every finding this floor lifts as floor-lifted. With the
+mark the orchestrator holds the site, `file` and `line`, as it was when the
+finding was lifted. The mark and the site are held for the round. The mark is
+never read from evaluator or reviewer output. The mark is not persisted in the
+round record. The mark is not passed to the editor. The `sources` of a lifted
+finding stay the orchestrator-assigned identity of the run that reported the
+site. The result of the dedupe merge is marked as a whole when at least one
+member carries the mark, whichever member becomes the representative. A merge
+keeps the held site of every marked member. The held site is the origin of the
+match in Phase R4. It is never rewritten during the round, neither by the line
+mapping of Phase R4 nor by a merge. Whether a finding needs approval (the
+approval condition of Phase R4) is judged on each finding before the dedupe
+merge, not on the union of the `sources`. The merged result needs approval as a
+whole when at least one member's own `sources` is exactly
+`["claude:evaluator"]`, whichever member becomes the representative. That need
+is carried into Phase R4 and is not judged again on the merged `sources`.
 
 **Evaluator-failure degradation** (IMPLEMENTATION.md D4/D8): the
 orchestrator does NOT abort or skip the round when either of exactly two
@@ -911,13 +927,11 @@ defines it.
 
 Candidate gate per loop: `severity ∈ {critical, high}` AND `category != spec`
 AND `stable_id ∉ aborted_stable_ids` AND non-empty suggestion AND
-`file ∈ changed_files` AND `sources != ["claude:evaluator"]` (a finding whose
-only source is the evaluator itself — an injection report, an Independent
-Inspection Duty write-up, or an accountability-floor lift — is untrusted-origin
-per `references/review-evaluation-contract.md` and is never classified
-auto-applicable; it is forced into the needs-judgment path below regardless
-of `shape`, requiring AskUserQuestion interactively and `skip this site`,
-never `Apply as-is`, in batch mode). The candidate gate also excludes a
+`file ∈ changed_files`. A finding whose only source is the evaluator itself
+(an injection report or an Independent Inspection Duty write-up) is
+untrusted-origin per `references/review-evaluation-contract.md`, and it stays
+a candidate: the approval condition below applies to it. The candidate gate
+also excludes a
 finding `declined` by reproduction verification (Phase R3b, "Reproduction
 verification on orchestrator paths"), and the residual critical/high count
 excludes it too. A finding left `unresolved` with a `resolution_reason`
@@ -925,6 +939,62 @@ beginning `unverified` by that verification or by the rescue-run finding rule
 (Phase R3b, "Rescue-run findings") is excluded from the candidate gate and from
 the residual critical/high count. In the `file ∈ changed_files` condition,
 `changed_files` is the round's full list, not the paths of one shard.
+
+Approval condition: a finding or group is forced into the needs-judgment path
+below when at least one of the findings it is made of, each judged before
+merging or grouping, carries the floor-lifted mark (Phase R3b, "Evaluator
+accountability floor") OR has a `sources` that is exactly
+`["claude:evaluator"]`. In interactive mode a finding or group forced this way
+is asked through AskUserQuestion, and in batch mode it is skipped, never
+`Apply as-is`. The condition overrides the classification by suggestion shape
+below. A singleton diff that meets it and a group of byte-equivalent diffs with
+a member that meets it are never auto-applicable. The collapse itself still
+happens; only the resulting class changes. When none of the findings it is made
+of carries the mark, and each of them has `sources != ["claude:evaluator"]`, a
+finding or group is classified by suggestion shape as before.
+
+A collapse of byte-equivalent diffs is marked as a whole when at least one
+member carries the mark, whichever member becomes the representative. A
+collapse of byte-equivalent diffs needs approval as a whole when at least one
+member's own `sources` is exactly `["claude:evaluator"]`, whichever member
+becomes the representative and whatever the union of the `sources` is. A merge
+of compatible prose is marked as a whole when at least one member carries the
+mark, whichever member becomes the representative. A merge of compatible prose
+needs approval as a whole when at least one member's own `sources` is exactly
+`["claude:evaluator"]`, whichever member becomes the representative and
+whatever the union of the `sources` is. A `same_site` group is marked as a whole
+when at least one member carries the mark, whichever member becomes the
+representative. A `same_site` group needs approval as a whole when at least one
+member's own `sources` is exactly `["claude:evaluator"]`, whichever member
+becomes the representative and whatever the union of the `sources` is. A group
+that classifies as conflict stays on the conflict path, also when a member
+carries the mark or has the evaluator as its only source.
+
+Skipping a marked finding or group, by the user or in batch mode, adds the
+`stable_id` of every member to `aborted_stable_ids`. Every finding that the
+Phase R3b dedupe merged into a finding counts as a member of it. The skip
+therefore adds the `stable_id` of each merged finding, marked or not, and not
+only the representative's.
+
+In the same round, a finding of an in-loop re-review inherits the mark when it
+is `same_site` with the held site of a marked finding, mapped to the current
+lines. This is judged on each re-review finding on its own, before the Phase R3b
+dedupe merge of the re-review output. The line of the held site is mapped
+through every diff applied to that file in the same round since the lift, in the
+order they were applied, up to the content the re-review read. The mapping is
+unique exactly when no applied diff removes or replaces the line. The mapped
+line is the line at the time of the lift, plus the lines added above it, minus
+the lines removed above it. A site whose file no applied diff touched, and a
+site whose line is null, map to themselves. In every other case, every finding
+of that file that an in-loop re-review of the same round reports from then on
+inherits the mark, whatever its line. Findings of other files are not affected.
+The match always starts from the site at the time of the lift, never from the
+site of a finding that inherited the mark. A finding that inherited the mark
+adds no held site. A merged finding can hold several sites. Each is mapped and
+matched on its own, and one match or one mapping that is not unique is enough.
+Neither the category nor the title is part of this condition. An applied diff is
+the change an editor dispatch left in the file, whatever the shape of the
+suggestion was. The text of a suggestion is not the diff.
 
 Classification (mechanical only — never fuzzy semantic judgment):
 
@@ -970,11 +1040,12 @@ conflicting prescriptions are not mechanically resolvable —
 `references/batch-mode.md`'s Non-packet gates table, gate
 `review.auto-fix-conflict`). **needs-judgment** → auto-select `Apply as-is
 (editor interprets)` (`references/batch-mode.md`'s Non-packet gates table,
-gate `review.auto-fix-judgment`), EXCEPT a finding forced into
-needs-judgment by the `sources != ["claude:evaluator"]` candidate-gate
-condition above: that one is always skipped in batch mode, never
+gate `review.auto-fix-judgment`), EXCEPT a finding or group that the approval
+condition above forces into needs-judgment, by the floor-lifted mark or by the
+`claude:evaluator` source: that one is always skipped in batch mode, never
 auto-selected — the gate exists precisely to keep untrusted-origin text out
-of an unattended `Apply as-is`.
+of an unattended `Apply as-is`. The exception also covers a merged finding or
+group in which only one member meets the condition.
 
 Each approved candidate dispatches to
 `Task(subagent_type="em-workflow:review-editor")` with `target_file_abs`
