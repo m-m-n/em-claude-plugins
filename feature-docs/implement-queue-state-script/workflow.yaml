@@ -201,7 +201,7 @@ tasks:
     - FR5
     - FR7
     - NFR5
-    status: pending
+    status: in_progress
     branch: em-workflow/implement-queue-state-script/task0003
     notes: null
     provenance:
@@ -247,7 +247,7 @@ tasks:
     requirements:
     - FR8
     - NFR5
-    status: pending
+    status: in_progress
     branch: em-workflow/implement-queue-state-script/task0004
     notes: null
     provenance:
