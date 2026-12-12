@@ -1,0 +1,68 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_go_unloadable_scan_units.TestUnloadableUnitFailsClosed.test_ac1_empty_stdout_with_exit_1_gives_go_empty_output_and_one_launch
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-exists at base_commit and this task changes no production file, so there is no
+      state without an implementation: the test passed on its first run with the scenario's stub
+      output. A negative control was run once with the stub configured as a clean scan (exit 0, config
+      object only); the test then failed with "False is not True : {'findings': [], 'summary':
+      'Scanned go; 0 finding(s) at or above threshold.', 'skipped': False, 'skip_reason': None, ...}".
+  AC-2:
+    tests:
+      - tests.test_sca_go_unloadable_scan_units.TestUnloadableUnitFailsClosed.test_ac2_a_config_object_only_with_exit_1_gives_go_undocumented_exit_status_and_one_launch
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-exists at base_commit and this task changes no production file, so the test
+      passed on its first run. With the stub configured as a clean scan the test failed with
+      "False is not True : {... 'skipped': False, 'skip_reason': None, ...}".
+  AC-3:
+    tests:
+      - tests.test_sca_go_unloadable_scan_units.TestUnloadableUnitFailsClosed.test_ac3_the_other_unit_is_scanned_and_its_finding_is_kept
+      - tests.test_sca_go_unloadable_scan_units.TestUnloadableUnitFailsClosed.test_ac3_the_same_holds_when_the_failing_unit_is_the_second_one
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-exists at base_commit and this task changes no production file, so both tests
+      passed on their first run. With the stub configured as a clean scan for both units they failed
+      on "skipped" (False is not True); with only the finding-producing unit configured as a clean
+      scan the first failed with "0 != 1" (no finding) and the second with "Lists differ: [] !=
+      ['unit-alpha-31c7/go.mod#golang.org/x/text@GO-9999-0001']".
+  AC-4:
+    tests:
+      - tests.test_sca_go_unloadable_scan_units.TestNoPathTextInTheReasons.test_ac4_neither_skip_reason_nor_summary_holds_path_text_in_any_scenario
+      - tests.test_sca_go_unloadable_scan_units.TestNoPathTextInTheReasons.test_ac4_the_check_sees_every_forbidden_text_in_either_field
+      - tests.test_sca_go_unloadable_scan_units.TestNoPathTextInTheReasons.test_ac4_the_check_rejects_a_result_that_holds_no_reason_text
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-exists at base_commit (reasons are fixed tokens) and this task changes no
+      production file, so the tests passed on their first run. With the stub configured as a clean
+      scan the scenario test failed in all three subtests with "False is not true : {... 'skipped':
+      False, 'skip_reason': None, ...}". The two helper-check tests assert that the path-text check
+      raises for each forbidden text in either field and for a result without reason text.
+  AC-5:
+    tests:
+      - tests.test_sca_go_unloadable_scan_units.TestGoReasonTokenConstants.test_ac5_the_go_reason_token_constants_equal_the_base_commit_set
+      - tests.test_sca_go_unloadable_scan_units.TestGoReasonTokenConstants.test_ac5_the_collector_sees_an_added_token_constant
+      - tests.test_sca_go_unloadable_scan_units.TestGoReasonTokenConstants.test_ac5_the_collector_sees_a_removed_token_constant
+    red_confirmed: false
+    red_reason: >-
+      The constants pre-exist at base_commit and this task changes no production file, so the tests
+      passed on their first run. With a go_added_token constant added to the loaded script the first
+      test failed with "AssertionError: Items in the first set but not the second:".
+  AC-6:
+    tests:
+      - tests.test_sca_go_unloadable_scan_units.TestModuleHygiene.test_ac6_the_module_imports_only_the_standard_library
+      - tests.test_sca_go_unloadable_scan_units.TestModuleHygiene.test_ac6_the_import_check_flags_a_non_standard_and_a_relative_import
+      - tests.test_sca_go_unloadable_scan_units.TestModuleHygiene.test_ac6_only_the_stub_is_launched_and_the_stub_directory_holds_only_the_stub
+      - tests.test_sca_go_unloadable_scan_units.TestModuleHygiene.test_ac6_loading_the_script_writes_no_bytecode_and_restores_the_flag
+    red_confirmed: false
+    red_reason: >-
+      The properties are those of the new module itself and held from its first run, so no failing
+      state occurred. The clause "python3 -m unittest discover -s tests shows no new failure compared
+      with base_commit" is a run result and has no check that can fail first. The import check failed
+      when the allowed set was narrowed to os only, and the bytecode test failed with "True is not
+      False" when the loader left the flag on; no control was run for the stub-only launch check.
