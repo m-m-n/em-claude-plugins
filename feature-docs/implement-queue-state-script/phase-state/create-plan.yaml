@@ -1,11 +1,11 @@
 schema_version: 1
 feature: implement-queue-state-script
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 96c8da37d06d2daad970e7e3fe5c9992a212ff3c
 last_input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
-active_request_id: create-plan-run-0002
+active_request_id: null
 packets:
   create-plan-q0001:
     status: answered
@@ -51,9 +51,9 @@ worker_runs:
   - feature-docs/implement-queue-state-script/tasks/task0001.md
   - feature-docs/implement-queue-state-script/tasks/task0002.md
 - request_id: create-plan-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
-  output_digest: null
+  output_digest: sha256:313a77c3fe7dead7b9f555cbc4244ec078cb3dbb71a76d4920f7e1655de56c0a
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -71,6 +71,10 @@ worker_runs:
     feature-docs/implement-queue-state-script/tasks/task0001.md: sha256:f9ecd4a52d364ba5d4c1682cd698e5a18e86c725f812e82da9441cffd83e1b8b
     feature-docs/implement-queue-state-script/tasks/task0002.md: sha256:f40171d198defa20aa88a8ac13cea48c471ee3e71019671fe9d3aa8f7f75fd4f
     feature-docs/implement-queue-state-script/workflow.yaml: sha256:18ab38040e0e948efe8af5ff9c7ea6dc3c3f5732fa43a7d45e5087a2bdce71b5
+  self_write_set:
+  - feature-docs/implement-queue-state-script/IMPLEMENTATION.md
+  - feature-docs/implement-queue-state-script/VERIFICATION.md
+  - feature-docs/implement-queue-state-script/tasks/task0001.md
 artifacts:
 - path: feature-docs/implement-queue-state-script/IMPLEMENTATION.md
   sha256: sha256:1b96f518e6337565493bf5e4b62af5b70114e75cd6cd933c974359179771d254
@@ -87,6 +91,15 @@ artifacts:
 - path: feature-docs/implement-queue-state-script/tasks/task0002.md
   sha256: sha256:f40171d198defa20aa88a8ac13cea48c471ee3e71019671fe9d3aa8f7f75fd4f
   produced_by: create-plan-run-0001
+- path: feature-docs/implement-queue-state-script/IMPLEMENTATION.md
+  sha256: sha256:aeaede085b32f6b841a7aed310d6f5c98119dfe9edb98ec76a9feda271cd368e
+  produced_by: create-plan-run-0002
+- path: feature-docs/implement-queue-state-script/VERIFICATION.md
+  sha256: sha256:88b6d57e2cb7afc6dc36782c95dd56e93d39ff625662ad02b5a48f3e73dbf33d
+  produced_by: create-plan-run-0002
+- path: feature-docs/implement-queue-state-script/tasks/task0001.md
+  sha256: sha256:c5ba7d04064ad022c9392546b049345d4bc046bc319ac75c8da6c1c1117ca645
+  produced_by: create-plan-run-0002
 other_feature_doc_fixes: []
 orchestrator_doc_edits:
 - path: feature-docs/implement-queue-state-script/SPEC.md
@@ -98,6 +111,10 @@ patches:
 - patch_id: create-plan-run-0001-p0001
   status: rejected
   base_input_digest: sha256:74eb81e29fa2c51a72c276b2009e518562d3483ab147c78a762d1adf2a6344ab
+  base_workflow_blob: 93e82dade51585d386e4750202487da3b698d519
+- patch_id: create-plan-run-0002-p0001
+  status: validated
+  base_input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
   base_workflow_blob: 93e82dade51585d386e4750202487da3b698d519
 progress_fingerprint: null
 stale_redispatch_count: 0

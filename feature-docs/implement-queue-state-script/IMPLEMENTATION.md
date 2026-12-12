@@ -105,7 +105,7 @@ text's sentences stating each rule marked "yes" are gone from implement-phase.md
 | QR-7 | `failed_kind`: the marker gives `decision`; otherwise a last event `failed` with reason `orphaned` or `stale-launched` gives `infra`; otherwise `decision`; the abort value is `infra` only when every reset-set task is `infra` | :1623-1738 | TS-8 | yes |
 | QR-8 | Retry mode: a set-aside failure is retried by the clean re-attempt, every other failure on the same worktree | :1623-1738 | TS-9 | yes |
 | QR-9 | Retry allowed: interactive, refused only by the marker; batch, refused by the marker, a consumed retry or a journal last event `merged` | :1623-1738, :1917-2014 | TS-9 | yes |
-| QR-10 | Resume routing: the six routes of FR5 in order, the failure-handling route yielding to the stop route when an unreceivable in-flight task exists | :1917-2014 | TS-7 | yes |
+| QR-10 | Resume routing: the six routes of FR5 in order. The failure-handling route applies when any task's state is `failed` or its workflow.yaml status is `failed` (an `in_flight` task whose status is `failed` included), and yields to the stop route when an unreceivable in-flight task exists | :1917-2014 | TS-7 | yes |
 | QR-11 | The Stop hook treats a task with no journal event as unlaunched whatever its status (no `merged` exclusion); its decisions are unchanged | :344-453 | TS-12 | yes |
 | QR-12 | Journal lines are counted by LF only; CR, blank, malformed, unknown-event and invalid-task-id lines count but are no event; a final unterminated line counts | (workflow-schema.md, not replaced) | TS-10 | no |
 
@@ -183,4 +183,4 @@ Retry after an infra auto-resume, Resume) stay. Affected: task0002.
 | A repository plants a module or script picked up by a relative path | Low | Code execution in the hook or by the orchestrator | TM-3 and TM-4 |
 
 ## Open Questions
-- [ ] None blocks planning. Planner decisions recorded above: D3 (`--retry-consumed` repeatable) and D4 (edge semantics).
+- [ ] None blocks planning. Planner decisions recorded above: D3 (`--retry-consumed` repeatable) and D4 (edge semantics). The failure-handling route of QR-10 follows SPEC FR5 branch 2 (state `failed` or status `failed`), which matches the base Resume prose.
