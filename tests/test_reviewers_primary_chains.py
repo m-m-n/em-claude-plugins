@@ -11,7 +11,7 @@ Claude + cross-model parallel comparison.
   with unchanged `claude_skill` / `requires_spec` values, and no longer
   contains the key `cross_validation`.
 - AC-2: every perspective has a non-empty `primary_chain`; each entry is
-  either a codex entry (with a non-empty `model` and `effort`), or a litellm
+  either an agy or codex entry (with a non-empty `model` and `effort`), or a litellm
   entry whose `model` is one of the litellm model names the header documents
   and which carries no `effort`.
 - AC-3: every perspective's chain is exactly the two-entry chain pinned
@@ -70,36 +70,36 @@ EXPECTED_REQUIRES_SPEC = {
     "license": "false",
 }
 
-# Every chain is two entries -- codex then muse-spark, in that order.
+# Every chain is two entries -- agy then muse-spark, in that order.
 # No Vertex model is assigned any more.
 #
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0002.md
-# (FR1, FR2): every codex entry now holds a `model` and an `effort`, pinned
+# (FR1, FR2): every agy entry holds a `model` and an `effort`, pinned
 # here as literals of the FR2 table. The muse-spark entries are unchanged and
 # carry no `effort`.
 EXPECTED_CHAINS = {
     "security": [
-        {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
+        {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "performance": [
-        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
+        {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "architecture": [
-        {"harness": "codex", "model": "gpt-6.2-astra", "effort": "high"},
+        {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "spec": [
-        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
+        {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "comprehensive": [
-        {"harness": "codex", "model": "gpt-6.2-astra", "effort": "high"},
+        {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "license": [
-        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "low"},
+        {"harness": "agy", "model": "gemini-4-neon", "effort": "low"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
 }
@@ -108,16 +108,16 @@ EXPECTED_CHAINS = {
 def chain_entry_problems(entry):
     """Shape check for one parsed chain entry (a dict from
     parse_reviewers_yaml). Returns the list of violations; an empty list
-    means the entry is well-formed: a codex entry holds a non-empty `model`
-    and a non-empty `effort`; a litellm entry holds a `model` from
+    means the entry is well-formed: an agy or codex entry holds a non-empty
+    `model` and a non-empty `effort`; a litellm entry holds a `model` from
     LITELLM_MODEL_NAMES and no `effort`."""
     harness = entry.get("harness")
-    if harness == "codex":
+    if harness in ("agy", "codex"):
         problems = []
         if not entry.get("model"):
-            problems.append("codex entry has no model")
+            problems.append(f"{harness} entry has no model")
         if not entry.get("effort"):
-            problems.append("codex entry has no effort")
+            problems.append(f"{harness} entry has no effort")
         return problems
     if harness == "litellm":
         problems = []
@@ -299,6 +299,18 @@ class TestChainEntryShapeRejectsForgedEntries(unittest.TestCase):
     """AC-6: negative proofs for the entry-shape check. Each case feeds
     chain_entry_problems a forged in-memory entry."""
 
+    def test_accepts_a_well_formed_agy_entry(self):
+        entry = {"harness": "agy", "model": "gemini-4-neon", "effort": "low"}
+        self.assertEqual(chain_entry_problems(entry), [])
+
+    def test_rejects_an_agy_entry_without_effort(self):
+        entry = {"harness": "agy", "model": "gemini-4-neon"}
+        self.assertEqual(chain_entry_problems(entry), ["agy entry has no effort"])
+
+    def test_rejects_an_agy_entry_without_model(self):
+        entry = {"harness": "agy", "effort": "high"}
+        self.assertEqual(chain_entry_problems(entry), ["agy entry has no model"])
+
     def test_accepts_a_well_formed_codex_entry(self):
         entry = {"harness": "codex", "model": "gpt-6.2-sol", "effort": "low"}
         self.assertEqual(chain_entry_problems(entry), [])
@@ -346,7 +358,7 @@ class TestParserSplitsThreeKeyFlowEntry(unittest.TestCase):
         "    claude_skill: review-security\n"
         "    requires_spec: false\n"
         "    primary_chain:\n"
-        "      - {harness: codex, model: gpt-6.2-astra, effort: xhigh}\n"
+        "      - {harness: agy, model: gemini-4-carbon, effort: high}\n"
         "      - {harness: litellm, model: muse-spark}\n"
     )
 
@@ -355,7 +367,7 @@ class TestParserSplitsThreeKeyFlowEntry(unittest.TestCase):
         self.assertEqual(
             chain,
             [
-                {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
+                {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
                 {"harness": "litellm", "model": "muse-spark"},
             ],
         )

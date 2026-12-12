@@ -582,7 +582,7 @@ class TestAC4PerShardWalk(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 ORIGINAL_ROW_LINES = [
-    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
     "| the next entry in the chain |",
     "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
     "monthly virtual-key cap) | the next entry of a **different** harness |",
@@ -773,7 +773,7 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
 
     def test_forged_changed_old_row_is_rejected(self):
         forged = self.r2b.replace(
-            "| `rate_limited` | upstream congestion (Codex rate limit, Vertex "
+            "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex "
             "429) | the next entry in the chain |",
             "| `rate_limited` | upstream congestion | the next entry in the "
             "chain |",
@@ -864,7 +864,7 @@ HARNESS_LEVEL_ANCHOR = (
 HARNESS_LEVEL_PARAGRAPH = (
     "A reviewer that fails at the **harness** level never reaches this table: "
     "the Task call itself comes back `is_error`, a permission denial lands in "
-    "its output, or the Codex wrapper script never executed, so there is no "
+    "its output, or the agy or Codex wrapper script never executed, so there is no "
     "`skip_reason` to route on. That is not a chain-walk case, but the "
     "perspective still has no completed run and no further chain entry to "
     "try, so — separately from diagnosing the harness failure — it receives "

@@ -1,22 +1,22 @@
 """Tests for task0005 (review-perspective-model-effort): the user-facing
 description of the per-perspective `effort` -- the em-review README's chain
-table, the one sentence each README carries about how a codex entry's
+table, the one sentence each README carries about how an agy entry's
 `effort` reaches the wrapper, and the security-review-model skill.
 
 Covers task0005 Acceptance Criteria
 (feature-docs/review-perspective-model-effort/tasks/task0005.md):
 
 - AC-2: em-review's README chain table lists security, performance, spec and
-  architecture with "codex -> litellm/muse-spark", and no row puts litellm
+  architecture with "agy -> litellm/muse-spark", and no row puts litellm
   first.
 - AC-3: in each README, the sentence right after the `model` -> `-m`
-  sentence states that a codex entry's `effort` goes the same way to the
+  sentence states that an agy entry's `effort` goes the same way to the
   wrapper's `--effort`. The text after the `model` sentence is what is
   checked, never the whole file, so an `effort` mention elsewhere cannot
   satisfy it.
 - AC-4: the skill's SKILL.md holds none of the wrapper-fixed phrase, the
   "other perspectives write no `model`" statement and the literal
-  `model_reasoning_effort="xhigh"`; it states that the security codex
+  `model_reasoning_effort="xhigh"`; it states that the security agy
   entry's `effort` sets the reasoning depth, its step 2 checks support for
   that effort, and its description still names the security review.
 - AC-5: this module asserts AC-2, AC-3 and AC-4. Each matcher has negative
@@ -25,7 +25,7 @@ Covers task0005 Acceptance Criteria
 - AC-1 (em-workflow's chain table) is asserted by
   `tests/test_llm_led_review_user_docs.py` through its `PINNED_CHAINS`; this
   module adds the row-level check that ties each of the six perspectives to
-  its own "codex -> litellm `muse-spark`" row.
+  its own "agy -> litellm `muse-spark`" row.
 
 Each matcher returns a list of problem identifiers (an empty list means the
 text is fine), so a negative proof can name the one problem its forged text
@@ -49,9 +49,9 @@ SKILL_PATH = REPO_ROOT / ".claude" / "skills" / "security-review-model" / "SKILL
 # ---------------------------------------------------------------------------
 
 CHAIN_TABLE_HEADER = "| 観点 | チェーン（1st → 2nd） |"
-EM_REVIEW_CHAIN = "codex → litellm/muse-spark"
+EM_REVIEW_CHAIN = "agy → litellm/muse-spark"
 EM_REVIEW_CHAIN_PERSPECTIVES = ("security", "performance", "spec", "architecture")
-EM_WORKFLOW_CHAIN = "codex → litellm `muse-spark`"
+EM_WORKFLOW_CHAIN = "agy → litellm `muse-spark`"
 EM_WORKFLOW_CHAIN_PERSPECTIVES = (
     "security",
     "comprehensive",
@@ -101,7 +101,7 @@ def chain_problems(text, expected_chain, perspectives):
     }
     for perspective in perspectives:
         if chain_by_perspective.get(perspective) != expected_chain:
-            problems.append(f"chain-not-codex-first:{perspective}")
+            problems.append(f"chain-not-agy-first:{perspective}")
     return problems
 
 
@@ -141,7 +141,7 @@ def _rewrite_chain_cell(text, perspective, new_chain):
 # ---------------------------------------------------------------------------
 
 MODEL_SENTENCE = "`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。"
-EFFORT_SENTENCE_TOKENS = ("codex", "`effort`", "同じ", "ラッパー", "`--effort`")
+EFFORT_SENTENCE_TOKENS = ("agy", "`effort`", "同じ", "ラッパー", "`--effort`")
 
 
 def sentence_after_model_sentence(text):
@@ -179,9 +179,9 @@ def effort_sentence_problems(text):
 WRAPPER_FIXED_PHRASE = "ラッパーが固定する"
 NO_MODEL_STATEMENT_RE = re.compile(r"`model`\s*を書かず")
 XHIGH_LITERAL = 'model_reasoning_effort="xhigh"'
-EFFORT_PLACEHOLDER_LITERAL = 'model_reasoning_effort="<effort>"'
+EFFORT_PLACEHOLDER_LITERAL = "--effort <effort>"
 LOCATION_EXAMPLE_RE = re.compile(
-    r"\{harness: codex, model: <slug>, effort: <effort>\}"
+    r"\{harness: agy, model: <model>, effort: <effort>\}"
 )
 
 
@@ -226,7 +226,7 @@ def skill_problems(text):
     if not any(
         line.startswith("- ")
         and "`reviewers.yaml`" in line
-        and "codex" in line
+        and "agy" in line
         and "`model`" in line
         and "`effort`" in line
         for line in policy_lines
@@ -266,7 +266,7 @@ def _replace_once(text, old, new):
 
 
 class TestEmReviewChainTable(unittest.TestCase):
-    """AC-2: security, performance, spec and architecture all run codex
+    """AC-2: security, performance, spec and architecture all run agy
     first in em-review's chain table, and no row puts litellm first."""
 
     @classmethod
@@ -290,26 +290,26 @@ class TestEmReviewChainTable(unittest.TestCase):
 
     def test_ac5_forged_litellm_first_row_is_rejected(self):
         forged = _rewrite_chain_cell(
-            self.text, "performance", "litellm/muse-spark → codex"
+            self.text, "performance", "litellm/muse-spark → agy"
         )
         problems = em_review_chain_problems(forged)
         self.assertIn("litellm-first-row", problems)
-        self.assertIn("chain-not-codex-first:performance", problems)
+        self.assertIn("chain-not-agy-first:performance", problems)
 
     def test_ac5_forged_litellm_first_security_row_is_rejected(self):
-        forged = _rewrite_chain_cell(self.text, "security", "litellm/muse-spark → codex")
+        forged = _rewrite_chain_cell(self.text, "security", "litellm/muse-spark → agy")
         self.assertIn("litellm-first-row", em_review_chain_problems(forged))
 
     def test_ac5_forged_chain_without_the_codex_entry_is_rejected(self):
         forged = _rewrite_chain_cell(self.text, "spec", "litellm/muse-spark")
-        self.assertIn("chain-not-codex-first:spec", em_review_chain_problems(forged))
+        self.assertIn("chain-not-agy-first:spec", em_review_chain_problems(forged))
 
     def test_ac5_forged_table_without_a_perspective_is_rejected(self):
-        # Every row keeps a codex-first chain, but `architecture` is no
+        # Every row keeps an agy-first chain, but `architecture` is no
         # longer named anywhere in the table.
         forged = _rewrite_chain_cell(self.text, "architecture", "（なし。Claude 専用）")
         self.assertIn(
-            "chain-not-codex-first:architecture", em_review_chain_problems(forged)
+            "chain-not-agy-first:architecture", em_review_chain_problems(forged)
         )
 
     def test_ac5_forged_readme_without_the_table_is_rejected(self):
@@ -319,7 +319,7 @@ class TestEmReviewChainTable(unittest.TestCase):
 
 class TestEmWorkflowChainTableRows(unittest.TestCase):
     """AC-1 (row level): every perspective sits on a row whose chain is
-    "codex -> litellm `muse-spark`" in em-workflow's chain table. The
+    "agy -> litellm `muse-spark`" in em-workflow's chain table. The
     `PINNED_CHAINS` check in tests/test_llm_led_review_user_docs.py looks for
     each chain string anywhere in the table block; this class ties each
     perspective to its own row."""
@@ -333,11 +333,11 @@ class TestEmWorkflowChainTableRows(unittest.TestCase):
 
     def test_ac1_forged_litellm_first_row_is_rejected(self):
         forged = _rewrite_chain_cell(
-            self.text, "architecture", "litellm `muse-spark` → codex"
+            self.text, "architecture", "litellm `muse-spark` → agy"
         )
         problems = em_workflow_chain_problems(forged)
         self.assertIn("litellm-first-row", problems)
-        self.assertIn("chain-not-codex-first:architecture", problems)
+        self.assertIn("chain-not-agy-first:architecture", problems)
 
     def test_ac1_forged_readme_without_the_table_is_rejected(self):
         forged = _replace_once(self.text, CHAIN_TABLE_HEADER, "| 観点 | チェーン |")
@@ -383,7 +383,7 @@ class _EffortSentenceMixin:
     def test_ac5_forged_sentence_without_the_wrapper_flag_is_rejected(self):
         sentence = sentence_after_model_sentence(self.text)
         forged = _replace_once(
-            self.text, sentence, "codex エントリの `effort` も同じ経路でラッパーに渡る。"
+            self.text, sentence, "agy エントリの `effort` も同じ経路でラッパーに渡る。"
         )
         self.assertEqual(
             effort_sentence_problems(forged), ["effort-sentence-lacks:`--effort`"]
@@ -397,7 +397,7 @@ class _EffortSentenceMixin:
             "`effort` も同じ経路でラッパーの `--effort` に届く。",
         )
         self.assertEqual(
-            effort_sentence_problems(forged), ["effort-sentence-lacks:codex"]
+            effort_sentence_problems(forged), ["effort-sentence-lacks:agy"]
         )
 
     def test_ac5_forged_readme_without_the_model_sentence_is_rejected(self):
@@ -473,9 +473,9 @@ class TestSecurityReviewModelSkill(unittest.TestCase):
 
     def test_ac4_untouched_steps_keep_their_content(self):
         procedure = markdown_section(self.text, "更新手順")
-        self.assertIn("`codex debug models`", procedure)
+        self.assertIn("`agy models`", procedure)
         self.assertIn("`tests/test_reviewers_primary_chains.py` の `EXPECTED_CHAINS`", procedure)
-        self.assertIn("python3 -m unittest tests.test_codex_wrapper_model_flag", procedure)
+        self.assertIn("python3 -m unittest tests.test_agy_wrapper", procedure)
 
 
 class TestSkillMatcherDetectsRegressions(unittest.TestCase):
@@ -518,14 +518,14 @@ class TestSkillMatcherDetectsRegressions(unittest.TestCase):
 
     def test_ac5_skill_whose_step_3_command_lacks_the_effort_placeholder_is_rejected(self):
         forged = _replace_once(
-            self.text, EFFORT_PLACEHOLDER_LITERAL, 'model_reasoning_effort="high"'
+            self.text, EFFORT_PLACEHOLDER_LITERAL, "--effort high"
         )
         self.assertEqual(skill_problems(forged), ["step3-lacks-effort-placeholder"])
 
     def test_ac5_skill_whose_location_example_lacks_effort_is_rejected(self):
         forged = _replace_once(
-            self.text, "{harness: codex, model: <slug>, effort: <effort>}",
-            "{harness: codex, model: <slug>}",
+            self.text, "{harness: agy, model: <model>, effort: <effort>}",
+            "{harness: agy, model: <model>}",
         )
         self.assertEqual(skill_problems(forged), ["location-example-lacks-effort"])
 

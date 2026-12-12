@@ -43,11 +43,13 @@ README_PATH = REPO_ROOT / "em-review" / "README.md"
 # sha256 of the two documents at the task's base commit. Pins of pre-change
 # content: the real file with only the task's insertion removed must hash to
 # these digests.
+# Refreshed when the agy harness was added.
 BASE_REVIEW_PHASE_SHA256 = (
-    "fe0d9d3bf66d0332ee5ee7e773aed3349b6de0b6bc606086f1f7633e4435ff7e"
+    "112556b532a4baa162fdb68945f7432dba5dcbd39a199669ffab6f15bb225aff"
 )
+# Refreshed when the agy harness was added.
 BASE_README_SHA256 = (
-    "81d58261f3f2945afb24ab012e350dbe5622d37e21370f6ac28df3379b945eb4"
+    "bad6bb3510d4363ac10381f7a18c9adb50d6566f21246b97d060cae0f5000341"
 )
 
 R2B_HEADING = "## Phase R2b: Cross-model fallback (chain walk)"
@@ -57,7 +59,7 @@ PHASE_HEADING_PREFIX = "## Phase "
 TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
 TABLE_SEPARATOR = "|---|---|---|"
 OLD_ROWS = (
-    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
     "| the next entry in the chain |",
     "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
     "monthly virtual-key cap) | the next entry of a **different** harness |",

@@ -26,6 +26,6 @@
     "summary":     { "type": "string" },
     "skipped":     { "type": "boolean" },
     "skip_reason": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-    "source":      { "enum": ["claude", "codex", "litellm", "tool"] }
+    "source":      { "enum": ["claude", "agy", "codex", "litellm", "tool"] }
   }
 }

@@ -128,8 +128,8 @@ NON_RETRYABLE_STATEMENTS = {
 # words restored. Only the em-workflow value changed; the em-review protocol is
 # untouched.
 BASE_SHA256 = {
-    "em-workflow": "572f2e6b4327d9edd8bf0609b2aa9aee244f9283a0f5a9f65c1b38633a299cf9",
-    "em-review": "a1ea92ff86e9d35a9e43a763bb13308088eb238185337e4387a30317e43e60c6",
+    "em-workflow": "865a283a839e02836475d67635257ea952fbe01839f22802169412955469546a",
+    "em-review": "0f9c7f80e79327794c703d365d5afeb91bf7d8dd13e778c9645d65c2553b763c",
 }
 
 

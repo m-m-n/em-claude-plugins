@@ -18,7 +18,7 @@ Covers task0003 Acceptance Criteria
   this task; this module adds the check that no fenced Step 5 block carries
   `--effort` (the effort is described in prose, like `model`).
 - AC-3: in both `review-protocol.md` files, the Inputs section has an
-  `effort` item directly after the `model` item: codex reviewer only, only
+  `effort` item directly after the `model` item: agy and codex reviewers only, only
   when the registry entry names `effort`, passed as `--effort <effort>`
   verbatim, readonly default xhigh when absent, never received by the Claude
   reviewer or the litellm-harness reviewer.
@@ -89,10 +89,11 @@ STEP5_EFFORT_PHRASES = [
 
 # AC-3: what the Inputs effort item must say, whitespace-normalized.
 INPUTS_EFFORT_PHRASES = [
-    "codex reviewer only",
+    "agy and codex reviewers only",
     "only when the registry entry names `effort`",
     "Passed to the wrapper as `--effort <effort>`, verbatim.",
-    "Absent → readonly runs at xhigh.",
+    "Absent → agy runs the model's own default effort and codex readonly runs "
+    "at xhigh.",
     "The Claude reviewer and the litellm-harness reviewer never receive it.",
 ]
 
@@ -358,9 +359,10 @@ GOOD_INPUTS = """\
 
 - `model` — harness reviewers only; the Claude reviewer never receives it.
   - codex reviewer: present only when the registry entry names a `model`.
-- `effort` — codex reviewer only, and only when the registry entry names
-  `effort`. Passed to the wrapper as `--effort <effort>`, verbatim. Absent →
-  readonly runs at xhigh. The Claude reviewer and the litellm-harness reviewer
+- `effort` — agy and codex reviewers only, and only when the registry entry
+  names `effort`. Passed to the wrapper as `--effort <effort>`, verbatim.
+  Absent → agy runs the model's own default effort and codex readonly runs at
+  xhigh. The Claude reviewer and the litellm-harness reviewer
   never receive it.
 - `review_mode` — `"diff"` or `"whole-codebase"`
 
@@ -460,7 +462,7 @@ class TestMatchersRejectForgedInput(unittest.TestCase):
             _assert_effort_item_statements(forged, "forged")
 
     def test_inputs_item_without_the_xhigh_default_fails(self):
-        forged = GOOD_INPUTS.replace("Absent →\n  readonly runs at xhigh. ", "")
+        forged = GOOD_INPUTS.replace(" and codex readonly runs at\n  xhigh", "")
         self.assertNotEqual(forged, GOOD_INPUTS)
         with self.assertRaises(AssertionError):
             _assert_effort_item_statements(forged, "forged")

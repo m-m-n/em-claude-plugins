@@ -9,7 +9,7 @@ Covers task0003 Acceptance Criteria
   fail-closed identifier gate and before `workflow.yaml` construction, and
   is reachable from both Step A routes (the new-feature route and the
   resumed-feature route whose bootstrap check finds no `workflow.yaml`
-  yet). It names the readonly Codex wrapper (`run_codex_exec.sh readonly`)
+  yet). It names the read-only agy wrapper (`run_agy_exec.py`)
   and the judgement skill (`~/.claude/skills/jev`) with its two JSON
   switches (`--json-input` / `--json-output`), never names the raw `codex
   exec` subcommand as an invocation route, consults the judgement skill on
@@ -147,8 +147,8 @@ def _states_placement_after_gate_before_construction(text):
     )
 
 
-def _names_readonly_codex_wrapper(text):
-    return _contains(text, "run_codex_exec.sh readonly")
+def _names_readonly_agy_wrapper(text):
+    return _contains(text, "run_agy_exec.py")
 
 
 def _never_names_raw_codex_subcommand(text):
@@ -206,7 +206,7 @@ class TestAC1PlacementAndInvocations(unittest.TestCase):
         )
 
     def test_names_readonly_codex_wrapper(self):
-        self.assertTrue(_names_readonly_codex_wrapper(TIER_SECTION))
+        self.assertTrue(_names_readonly_agy_wrapper(TIER_SECTION))
 
     def test_never_names_raw_codex_subcommand_as_invocation_route(self):
         self.assertTrue(_never_names_raw_codex_subcommand(TIER_SECTION))
@@ -242,7 +242,7 @@ class TestAC1MatchersCanFail(unittest.TestCase):
 
     def test_codex_wrapper_matcher_fails_on_forged_copy(self):
         self.assertFalse(
-            _names_readonly_codex_wrapper(FORGED_TIER_SECTION_MISSING_EVERYTHING)
+            _names_readonly_agy_wrapper(FORGED_TIER_SECTION_MISSING_EVERYTHING)
         )
 
     def test_raw_codex_subcommand_matcher_fires_on_forged_copy(self):
@@ -270,7 +270,7 @@ class TestAC1MatchersCanFail(unittest.TestCase):
         # the wrapper) so passing the absence check is not a fluke of an
         # empty section.
         self.assertGreater(len(TIER_SECTION), 500)
-        self.assertIn("run_codex_exec.sh", TIER_SECTION)
+        self.assertIn("run_agy_exec.py", TIER_SECTION)
 
 
 # ---------------------------------------------------------------------------
@@ -328,7 +328,7 @@ class TestAC2AvailabilityAndThresholds(unittest.TestCase):
         # the two external references this procedure actually invokes are
         # named by path.
         self.assertIn("~/.claude/skills/jev", TIER_SECTION)
-        self.assertIn("run_codex_exec.sh", TIER_SECTION)
+        self.assertIn("run_agy_exec.py", TIER_SECTION)
 
     def test_no_external_skill_sentence_reproduced_text_overlap(self):
         # Text-overlap half: best-effort, skipped with a recorded reason

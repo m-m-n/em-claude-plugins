@@ -1,8 +1,9 @@
 # em-workflow Review Protocol
 
 This document is the **single-source-of-truth** for every reviewer run by the
-`em-workflow` plugin (the generic Claude reviewer, the generic GPT/Codex
-reviewer, and — when the separately-installed `vertex-review` plugin is
+`em-workflow` plugin (the generic Claude reviewer, the generic Gemini/agy
+reviewer, the generic GPT/Codex reviewer, and — when the
+separately-installed `vertex-review` plugin is
 present — its LiteLLM-harness reviewer). Every reviewer MUST resolve this
 file at Step 0 (fail-closed) and follow the rules below.
 
@@ -12,6 +13,9 @@ an input:
 
 - `em-workflow:reviewer` (Claude) — loads the perspective skill named in its
   prompt (e.g. `em-workflow:review-security`) via the Skill tool, then reviews.
+- `em-workflow:agy-reviewer` (Gemini) — loads the same perspective skill,
+  builds the same XML-block prompt, and delegates to the Antigravity CLI via the wrapper
+  script, with the `model` and `effort` of the registry entry.
 - `em-workflow:codex-reviewer` (GPT/Codex) — loads the same perspective skill,
   builds an XML-block prompt per its preloaded `codex-prompting` skill, and
   delegates to Codex CLI via the wrapper script. The model is Codex's own
@@ -26,9 +30,9 @@ an input:
   the orchestrator from references/reviewers.yaml.
 
 For a selected perspective, the review phase dispatches **exactly one**
-reviewer: the harness reviewer — `em-workflow:codex-reviewer` or
-`vertex-review:vertex-reviewer`, whichever entry the perspective's registry
-chain resolves to — runs as the **main review** for that perspective.
+reviewer: the harness reviewer — `em-workflow:agy-reviewer`,
+`em-workflow:codex-reviewer` or `vertex-review:vertex-reviewer`, whichever
+entry the perspective's registry chain resolves to — runs as the **main review** for that perspective.
 `em-workflow:reviewer` (the Claude reviewer) runs only as the **fallback**,
 when that perspective's chain has no available harness entry — no chain
 entry is available at the moment of the decision, whether that decision is
@@ -54,14 +58,16 @@ The dispatching orchestrator (the `/em-workflow:develop` review phase or
   - litellm-harness reviewer: always present. The model name to pass to
     `codex exec -p litellm -m <model>`, verbatim. Absent or unknown to the
     harness → skip with `harness_unavailable`; never substitute a default.
+  - agy reviewer: always present. Passed to the wrapper as `--model <model>`,
+    verbatim. Absent or rejected by agy → skip with `harness_unavailable`.
   - codex reviewer: present only when the registry entry names a `model`.
     Passed to the wrapper as `-m <model>`, verbatim. Absent → no `-m`, and
     Codex runs its recommended default. Unsupported by Codex → skip with
     `harness_unavailable`; never retry with another model or without `-m`.
-- `effort` — codex reviewer only, and only when the registry entry names
-  `effort`. Passed to the wrapper as `--effort <effort>`, verbatim. Absent →
-  readonly runs at xhigh. The Claude reviewer and the litellm-harness reviewer
-  never receive it.
+- `effort` — agy and codex reviewers only, and only when the registry entry
+  names `effort`. Passed to the wrapper as `--effort <effort>`, verbatim.
+  Absent → agy runs the model's own default effort and codex readonly runs at
+  xhigh. The Claude reviewer and the litellm-harness reviewer never receive it.
 - `review_mode` — `"diff"` or `"whole-codebase"`
 - `protocol_path`, `schema_path` — resolved SSOT paths
 - `changed_files` — path list (validated by the orchestrator)
@@ -101,7 +107,8 @@ semantics:
    ```json
    {"findings": [], "summary": "skipped: protocol unresolved", "skipped": true, "skip_reason": "protocol_unresolved", "source": "claude"}
    ```
-   (`"source"` is whichever this reviewer is — `"codex"` / `"litellm"`) and
+   (`"source"` is whichever this reviewer is — `"agy"` / `"codex"` /
+   `"litellm"`) and
    stop. Do NOT proceed without the protocol.
 
 The same fail-closed pattern applies to `schema_path`, `perspective_skill`
@@ -215,7 +222,7 @@ Every reviewer outputs **ONLY** a JSON object matching
   "summary": "1-2 sentence overall note",
   "skipped": false,
   "skip_reason": null,
-  "source": "claude|codex|litellm"
+  "source": "claude|agy|codex|litellm"
 }
 ```
 
@@ -272,8 +279,11 @@ Every skip object sets `skip_reason` to a short machine-stable
 
 - **Spec perspective** with no readable SPEC.md:
   `{"findings": [], "summary": "skipped: no SPEC.md found", "skipped": true, "skip_reason": "no_spec", "source": "<source>"}`
-- **A harness reviewer (codex / litellm)** when its harness cannot be reached at all
-  (codex: wrapper script or CLI missing, the supplied `model`
+- **A harness reviewer (agy / codex / litellm)** when its harness
+  cannot be reached at all
+  (agy: wrapper script or CLI missing, or any wrapper exit code other than 0
+  and 75, a timeout (124) included; codex: wrapper script or CLI missing, the
+  supplied `model`
   unsupported, a timeout (wrapper exit code 124), or output that is not
   parseable JSON; litellm: proxy down, `-p litellm`
   profile broken, `model` absent or unknown):
@@ -286,9 +296,11 @@ Every skip object sets `skip_reason` to a short machine-stable
   The reviewer returns this object and ends. It does not rephrase and retry
   the request and does not choose another model or chain entry; the
   orchestrator selects the next entry.
-- **A harness reviewer (codex / litellm)** when the upstream reports a rate limit
-  (Codex's own limit, or a Vertex 429 surfaced through LiteLLM):
-  `{"findings": [], "summary": "skipped: codex rate limited", "skipped": true, "skip_reason": "rate_limited", "source": "codex"}`
+- **A harness reviewer (agy / codex / litellm)** when the upstream reports
+  a rate limit
+  (wrapper exit code 75 for agy, Codex's own limit, or a Vertex 429 surfaced
+  through LiteLLM):
+  `{"findings": [], "summary": "skipped: <source> rate limited", "skipped": true, "skip_reason": "rate_limited", "source": "<source>"}`
 - **litellm reviewer** when the harness budget is spent (LiteLLM's monthly
   virtual-key cap — surfaces as 400/401 `ExceededBudget`):
   `{"findings": [], "summary": "skipped: litellm budget exhausted", "skipped": true, "skip_reason": "budget_exhausted", "source": "litellm"}`
@@ -312,8 +324,8 @@ Every skip object sets `skip_reason` to a short machine-stable
 - **Any reviewer** with unresolved protocol/schema/skill (Step 0):
   `{"findings": [], "summary": "skipped: protocol unresolved", "skipped": true, "skip_reason": "protocol_unresolved", "source": "<source>"}`
   (`"skill_unresolved"` / `"schema_unresolved"` for the other two gates).
-- **A harness reviewer (codex / litellm)** that cannot allocate its own scratchpad temp
-  files: `skip_reason: "scratchpad_unavailable"`.
+- **A harness reviewer (agy / codex / litellm)** that cannot allocate its own
+  scratchpad temp files: `skip_reason: "scratchpad_unavailable"`.
 
   `scratchpad_unavailable`, like every value outside the six above, is NOT
   retryable: the next entry in the chain would hit the same local failure.
@@ -333,8 +345,8 @@ absolute path under the user's home directory, per
 - No `git commit`, `git checkout`, `git stash`, `git reset`, branch switches.
 - No formatter / linter runs that modify files.
 - No `Write` / `Edit` of project files.
-- No network calls except the cross-model harness invocation (codex wrapper /
-  `codex exec -p litellm`, each in its own reviewer only).
+- No network calls except the cross-model harness invocation (agy wrapper /
+  codex wrapper / `codex exec -p litellm`, each in its own reviewer only).
 - Allowed read-only git: `git diff`, `git diff HEAD`, `git rev-parse`,
   `git status --porcelain`, `git log`.
 

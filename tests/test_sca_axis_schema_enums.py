@@ -13,7 +13,7 @@ Covers task0001 Acceptance Criteria
   finding `required` list, both `additionalProperties` flags and the
   `severity` enum are unchanged from their pre-change values -- and
   `tests/test_reviewer_roles_protocol.py`'s `FROZEN_SOURCE_ENUM` is the
-  four-value list `claude`, `codex`, `litellm`, `tool` in that order.
+  five-value list `claude`, `agy`, `codex`, `litellm`, `tool` in that order.
 
 Per Test Notes: both enum assertions check FULL expected membership (the
 exact resulting list), not just "the new value is present" -- so an edit
@@ -41,7 +41,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = REPO_ROOT / "em-workflow" / "references" / "review-output-schema.json"
 REVIEWER_ROLES_TEST_PATH = REPO_ROOT / "tests" / "test_reviewer_roles_protocol.py"
 
-EXPECTED_SOURCE_ENUM = ["claude", "codex", "litellm", "tool"]
+EXPECTED_SOURCE_ENUM = ["claude", "agy", "codex", "litellm", "tool"]
 EXPECTED_CATEGORY_ENUM = [
     "security",
     "performance",
@@ -138,7 +138,7 @@ class TestSchemaInvarianceSideUnchanged(unittest.TestCase):
 
 class TestFrozenSourceEnumPinIsFourValueList(unittest.TestCase):
     """AC-9: the sibling module's FROZEN_SOURCE_ENUM constant is literally
-    the four-value list, in order -- read as text and parsed with
+    the five-value list, in order -- read as text and parsed with
     `ast.literal_eval` (never imported, so this module's own imports stay
     standard-library-only per NFR7 / this feature's Test Notes)."""
 
@@ -147,7 +147,7 @@ class TestFrozenSourceEnumPinIsFourValueList(unittest.TestCase):
         match = re.search(r"^FROZEN_SOURCE_ENUM\s*=\s*(\[[^\]]*\])", text, re.MULTILINE)
         self.assertIsNotNone(match, "FROZEN_SOURCE_ENUM constant must be present")
         value = ast.literal_eval(match.group(1))
-        self.assertEqual(["claude", "codex", "litellm", "tool"], value)
+        self.assertEqual(["claude", "agy", "codex", "litellm", "tool"], value)
 
 
 class TestFullMembershipCatchesReplacement(unittest.TestCase):
@@ -157,11 +157,11 @@ class TestFullMembershipCatchesReplacement(unittest.TestCase):
     value."""
 
     def test_replacement_enum_is_rejected_by_full_list_equality(self):
-        replaced = ["claude", "codex", "tool"]  # litellm dropped, not appended
+        replaced = ["claude", "agy", "codex", "tool"]  # litellm dropped, not appended
         self.assertNotEqual(EXPECTED_SOURCE_ENUM, replaced)
 
     def test_genuine_append_is_accepted_by_full_list_equality(self):
-        appended = ["claude", "codex", "litellm", "tool"]
+        appended = ["claude", "agy", "codex", "litellm", "tool"]
         self.assertEqual(EXPECTED_SOURCE_ENUM, appended)
 
 

@@ -88,8 +88,8 @@ EXPECTED_CATEGORY_ENUM = {
     ],
 }
 EXPECTED_SOURCE_ENUM = {
-    "em-workflow": ["claude", "codex", "litellm", "tool"],
-    "em-review": ["claude", "codex", "litellm"],
+    "em-workflow": ["claude", "agy", "codex", "litellm", "tool"],
+    "em-review": ["claude", "agy", "codex", "litellm"],
 }
 
 
@@ -224,9 +224,9 @@ class TestSchemaInvariantsUnchanged(unittest.TestCase):
         wf = json.loads(_read(_schema_path("em-workflow")))
         rv = json.loads(_read(_schema_path("em-review")))
         self.assertEqual(7, len(_finding_schema(wf)["properties"]["category"]["enum"]))
-        self.assertEqual(4, len(wf["properties"]["source"]["enum"]))
+        self.assertEqual(5, len(wf["properties"]["source"]["enum"]))
         self.assertEqual(5, len(_finding_schema(rv)["properties"]["category"]["enum"]))
-        self.assertEqual(3, len(rv["properties"]["source"]["enum"]))
+        self.assertEqual(4, len(rv["properties"]["source"]["enum"]))
 
 
 class TestSchemaAssertionsCatchForgery(unittest.TestCase):

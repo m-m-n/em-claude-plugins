@@ -578,8 +578,9 @@ def non_comment_digest(text):
 
 # Digest of tier-rules.yaml's non-comment, non-blank lines at the base
 # revision (c9fd636f1484c699c493548e5e67137b31bb2571).
+# Refreshed when the agy harness was added.
 BASE_NON_COMMENT_DIGEST = (
-    "aece061a67ef8fee812584c33fd7c5a7b01059a33d8d2a62f46f08fbda515593"
+    "93e262bb1593e8ddbe58696432bbca2ae8f3b43ddaec82a3ddf71fdf7ad96716"
 )
 
 

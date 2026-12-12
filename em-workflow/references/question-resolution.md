@@ -429,16 +429,22 @@ that names a "Codex consultation" without restating its mechanics (e.g.
 the non-packet gates in `references/batch-mode.md`, including its
 per-command approval fallback):
 
+"Codex consultation", `batch-codex-consultation` and `classifier: codex` name
+this route, and "Codex" in their rules means the harness that answers on it.
+No entry of the route uses Codex's own models.
+
 1. **Availability probe.** The consultation has two harness entries, tried
-   in this order — `codex`, then `litellm` with the model `muse-spark` —
+   in this order — `agy`, then `litellm` with the model `muse-spark` —
    and one consultation runs entirely on the first of them that probes
    available. The chain exists to reach a harness that answers at all,
    never to place a second model beside an answer an entry already gave.
    Before the first turn:
-   - `codex`:
-     `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" && command -v codex >/dev/null && echo available || echo unavailable`.
-   - `litellm`: the `codex` probe above must report `available` — this
-     harness IS the Codex CLI — and both `[ -n "${LITELLM_API_KEY:-}" ]`
+   - `agy`:
+     `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" && command -v python3 >/dev/null && command -v agy >/dev/null && echo available || echo unavailable`.
+   - `litellm`:
+     `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" && command -v codex >/dev/null && echo available || echo unavailable`
+     must report `available` — this harness IS the Codex CLI — and both
+     `[ -n "${LITELLM_API_KEY:-}" ]`
      and `[ -f "${CODEX_HOME:-$HOME/.codex}/litellm.config.toml" ]` must
      hold. The `vertex-review` plugin is deliberately NOT part of this
      probe: here the wrapper reaches the proxy itself and no reviewer agent
@@ -457,7 +463,7 @@ per-command approval fallback):
      that printed one line (for example a single-line error message) still
      yields false. The value is fixed for the whole consultation: every
      `litellm` turn of that consultation uses it, including the turns after
-     a mid-consultation move from `codex` to `litellm`, and it is never
+     a mid-consultation move from `agy` to `litellm`, and it is never
      re-determined per turn.
    No entry available → skip straight to the Opus escalation below, which
    runs in Codex's place, without ever reaching Codex; if the escalation
@@ -466,16 +472,17 @@ per-command approval fallback):
 2. **Wrapper invocation.** Each turn calls the wrapper directly — never a
    Task-dispatched agent — in read-only mode with the project root, on the
    entry step 1 selected:
-   `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -C "{project_root}" "$PROMPT"`,
-   and for the `litellm` entry the same call with a `--litellm` flag
-   inserted before `-C`, chosen by the `contributor_consented` value step 1
-   fixed for this consultation: `--litellm muse-spark-contributor` when it
-   is true, which the wrapper expands to
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" -C "{project_root}" "$PROMPT"`
+   for the `agy` entry, and for the `litellm` entry
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -C "{project_root}" "$PROMPT"`
+   with a `--litellm` flag inserted before `-C`, chosen by the
+   `contributor_consented` value step 1 fixed for this consultation:
+   `--litellm muse-spark-contributor` when it is true, which the wrapper expands to
    `-p litellm -m muse-spark-contributor`, and `--litellm muse-spark` when
    it is false, which the wrapper expands to `-p litellm -m muse-spark`.
    Run this Bash tool call with a timeout of 600000 milliseconds.
    A turn whose wrapper call exits non-zero — including the wrapper's own
-   exit 124 (`CODEX_TIMEOUT`) — moves the consultation to the NEXT
+   exit 124 (a timeout) — moves the consultation to the NEXT
    available entry of the chain and continues it there. That advance is
    decided on the exit code alone: the reply is never inspected to
    classify why the launch failed, matching the wrapper's own contract
@@ -483,11 +490,11 @@ per-command approval fallback):
    already spent still count against the ceiling below. A non-zero exit on
    the last available entry ends the consultation, and whatever is still
    unmapped goes to the Opus escalation exactly as the ceiling case does.
-   When the output of a `run_codex_exec.sh` call (stdout or stderr) is
-   saved to a file, that file is placed in the session scratchpad
+   When the output of a `run_agy_exec.py` or `run_codex_exec.sh` call (stdout
+   or stderr) is saved to a file, that file is placed in the session scratchpad
    directory: the per-session scratchpad directory the harness provides.
    This holds on every turn, on either harness entry, including the turns
-   after a mid-consultation move from `codex` to `litellm`. The file is
+   after a mid-consultation move from `agy` to `litellm`. The file is
    never written under `{project_root}`, and the redirect target is never
    a path relative to the current directory. Saving the output stays
    optional: when nothing is saved, this rule imposes nothing.

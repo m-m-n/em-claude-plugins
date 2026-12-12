@@ -11,7 +11,7 @@ em-workflow のレビューフェーズのスタンドアロン版。SDD を通�
     │
     ├─ R0  引数解析・records_base 解決（デフォルト /tmp/em-review/{repo-key}/）
     │        SSOT 解決（fail-closed）・レビュー対象決定（diff / whole-codebase / pr-diff + サイズゲート）
-    │        パス検証 → diff_cmd_quoted 構築、SPEC.md 探索、codex / litellm 可用性プローブ、
+    │        パス検証 → diff_cmd_quoted 構築、SPEC.md 探索、agy / codex / litellm 可用性プローブ、
     │        {records_base}/reviews-*/round*.yaml から round_context 構築（nit 蒸し返し防止）
     ├─ R1  観点選択（2 層: 機械フロア + 裁量追加のみ）
     ├─ R2  ファンアウト（1 メッセージで N 並列 Task、条件によりクロスモデル二重化）
@@ -40,12 +40,13 @@ em-workflow のレビューフェーズのスタンドアロン版。SDD を通�
 | エージェント | 役割 | 静的プリロード |
 |-------------|------|---------------|
 | reviewer | 汎用 Claude レビュアー（観点はスキル注入） | — |
-| codex-reviewer | 汎用 GPT/Codex レビュアー（クロスバリデーション用） | codex-prompting |
+| agy-reviewer | 汎用 Gemini レビュアー（Antigravity CLI 経由。クロスバリデーション用） | codex-prompting |
+| codex-reviewer | 汎用 GPT/Codex レビュアー（レジストリに codex エントリを書いたときに使われる。既定のチェーンには無い） | codex-prompting |
 | review-editor | auto-fix 適用専用（Read/Edit のみの最小権限） | — |
 
 クロスモデル検証には上記に加えて `vertex-review:vertex-reviewer` も使われる。これは em-review 本体ではなく、別途インストールする `vertex-review` プラグインが提供するエージェントで、`codex exec -p litellm -m <model>` 経由で Vertex AI MaaS と Meta Muse を 1 本の LiteLLM proxy の裏に束ねる。未インストールでも em-review は変わらず動作する（後述）。
 
-ハーネス（どのモデルが存在し、どう到達するか）は vertex-review 側の責務、**観点ごとのモデル選択は em-review 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。codex エントリの `effort` も同じ経路で、ラッパーの `--effort` に渡る。
+ハーネス（どのモデルが存在し、どう到達するか）は vertex-review 側の責務、**観点ごとのモデル選択は em-review 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
 
 ### 観点スキル（レジストリ `references/reviewers.yaml`）
 
@@ -62,7 +63,7 @@ spec 観点は SPEC.md が見つかったときだけ実行される（不在時
 
 | 観点 | チェーン（1st → 2nd） |
 |------|------------------------|
-| security / performance / spec / architecture | codex → litellm/muse-spark |
+| security / performance / spec / architecture | agy → litellm/muse-spark |
 | comprehensive | （なし。Claude 専用） |
 
 R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` / `cyber_policy_refused` は次のエントリへ、`budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 2 エントリなので、フォールバックは 1 観点につき 1 ホップで尽きる。
@@ -94,7 +95,7 @@ R2b はスキップ理由が retryable なときだけチェーンを進める�
 
 `/em-review:multi-review 123` や `/em-review:multi-review https://github.com/owner/repo/pull/123` で GitHub PR をレビューできる。
 
-- `gh` CLI（認証済み）が必要。オーケストレーターが `gh pr diff` を 1 回だけ実行して `{records_dir}/pr.diff` に落とし、各レビュアーはそのファイルを読む（codex サンドボックスはネットワーク不可のため、これが唯一 diff を事前実体化するモード）。
+- `gh` CLI（認証済み）が必要。オーケストレーターが `gh pr diff` を 1 回だけ実行して `{records_dir}/pr.diff` に落とし、各レビュアーはそのファイルを読む（レビュアーのサンドボックスはネットワーク不可のため、これが唯一 diff を事前実体化するモード）。
 - PR のコードは working tree に存在しないため **auto-fix は常にスキップ**される（termination: `pr-mode`）。
 - 可能なら `git fetch origin pull/{n}/head` で PR head を取り込み、レビュアーは `git show {sha}:<path>` で周辺コードを読む（ローカルオブジェクト読取りのみ。fetch できなければ diff 内容のみでレビュー）。
 
@@ -108,8 +109,9 @@ R2b はスキップ理由が retryable なときだけチェーンを進める�
 ## 要件
 
 - git（無くても whole-codebase モードで動作する）
-- Codex CLI（任意 — ただし litellm ハーネスも `codex exec` を使うため、無ければクロスバリデーションは全滅してクリーンにスキップされる）
-- `vertex-review` プラグイン + LiteLLM ハーネス（任意 — 別リポジトリからインストールする独立プラグイン。`LITELLM_API_KEY` と `~/.codex/litellm.config.toml` が揃って初めて `litellm_available` になる。無ければ全観点がチェーン末尾の Codex エントリに落ちる）
+- Antigravity CLI（`agy`、ログイン済み。任意 — 無ければチェーン先頭の agy エントリが利用不可になる）
+- Codex CLI（任意 — litellm ハーネスが `codex exec` を使う。無ければ litellm エントリが利用不可になる）
+- `vertex-review` プラグイン + LiteLLM ハーネス（任意 — 別リポジトリからインストールする独立プラグイン。`LITELLM_API_KEY` と `~/.codex/litellm.config.toml` が揃って初めて `litellm_available` になる。無ければチェーン末尾の litellm エントリが利用不可になる）
 - gh CLI（任意 — PR レビュー時のみ必須）
 
 ## ファイル構成
@@ -119,6 +121,7 @@ em-review/
 ├── .claude-plugin/plugin.json
 ├── README.md                          (this file)
 ├── scripts/
+│   ├── run_agy_exec.py                (Antigravity CLI wrapper: read-only, timeout)
 │   └── run_codex_exec.sh              (Codex CLI wrapper: read-only sandbox, timeout, stdin redirect)
 ├── references/
 │   ├── review-phase.md                (R0–R6 orchestration protocol — /em-review:multi-review が inline 実行)
@@ -134,9 +137,10 @@ em-review/
 │   ├── review-architecture/SKILL.md
 │   ├── review-spec/SKILL.md
 │   ├── review-comprehensive/SKILL.md
-│   └── codex-prompting/SKILL.md       (codex-reviewer 静的プリロード用)
+│   └── codex-prompting/SKILL.md       (codex-reviewer / agy-reviewer 静的プリロード用)
 └── agents/
     ├── reviewer.md                    (汎用 Claude レビュアー)
+    ├── agy-reviewer.md                (汎用 Gemini レビュアー)
     ├── codex-reviewer.md              (汎用 GPT/Codex レビュアー)
     └── review-editor.md               (auto-fix 適用専用)
 ```

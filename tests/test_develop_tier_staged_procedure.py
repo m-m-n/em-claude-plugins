@@ -560,11 +560,11 @@ STEP3_END_MARKER = "4. **no-work 停止**"
 # `test_rule_sentences_are_the_ones_question_resolution_defines` ties each to
 # the defining document, so a stale copy fails instead of silently passing.
 RULE_SENTENCES = (
-    "When the output of a `run_codex_exec.sh` call (stdout or stderr) is "
-    "saved to a file, that file is placed in the session scratchpad "
+    "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` call "
+    "(stdout or stderr) is saved to a file, that file is placed in the session scratchpad "
     "directory: the per-session scratchpad directory the harness provides.",
     "This holds on every turn, on either harness entry, including the turns "
-    "after a mid-consultation move from `codex` to `litellm`.",
+    "after a mid-consultation move from `agy` to `litellm`.",
     "The file is never written under `{project_root}`, and the redirect "
     "target is never a path relative to the current directory.",
     "Saving the output stays optional: when nothing is saved, this rule "

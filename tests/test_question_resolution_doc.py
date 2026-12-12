@@ -119,8 +119,8 @@ STEP2_END_MARKER = "3. **One turn per call.**"
 
 # The phrases the rule is pinned by (compared on collapsed whitespace).
 SAVED_OUTPUT_CONDITION_PHRASE = (
-    "When the output of a `run_codex_exec.sh` call (stdout or stderr) is "
-    "saved to a file"
+    "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` call "
+    "(stdout or stderr) is saved to a file"
 )
 SCRATCHPAD_PLACEMENT_PHRASE = (
     "that file is placed in the session scratchpad directory"
@@ -131,7 +131,7 @@ CWD_RELATIVE_PROHIBITION_PHRASE = (
 )
 BOTH_HARNESS_ENTRIES_PHRASE = (
     "on either harness entry, including the turns after a "
-    "mid-consultation move from `codex` to `litellm`"
+    "mid-consultation move from `agy` to `litellm`"
 )
 TIMEOUT_SENTENCE = (
     "Run this Bash tool call with a timeout of 600000 milliseconds."
@@ -1649,7 +1649,8 @@ class TestQuestionResolutionDoc(unittest.TestCase):
         )
         self.assertEqual(
             sorted(_shell_variable_tokens(region)),
-            sorted(_shell_variable_tokens(pre_fix_region)),
+            # The agy entry has its own invocation line beside the litellm one.
+            sorted(_shell_variable_tokens(pre_fix_region) * 2),
         )
 
     def test_ac7_step2_retains_invocation_line_litellm_values_and_timeout(self):
@@ -2020,10 +2021,10 @@ class TestWrapperOutputPlacementMatchers(unittest.TestCase):
         # Non-vacuity: the matchers are not constant-False. A region with the
         # rule sentences appended after the timeout sentence satisfies them.
         rule = (
-            "When the output of a `run_codex_exec.sh` call (stdout or stderr) "
-            "is saved to a file, that file is placed in the session scratchpad "
+            "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` "
+            "call (stdout or stderr) is saved to a file, that file is placed in the session scratchpad "
             "directory. This holds on every turn, on either harness entry, "
-            "including the turns after a mid-consultation move from `codex` to "
+            "including the turns after a mid-consultation move from `agy` to "
             "`litellm`. The file is never written under `{project_root}`, and "
             "the redirect target is never a path relative to the current "
             "directory."
@@ -2039,8 +2040,8 @@ class TestWrapperOutputPlacementMatchers(unittest.TestCase):
 
     def test_ac3_placement_matcher_needs_both_stream_names(self):
         rule = (
-            "When the output of a `run_codex_exec.sh` call (stdout or stderr) "
-            "is saved to a file, that file is placed in the session scratchpad "
+            "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` "
+            "call (stdout or stderr) is saved to a file, that file is placed in the session scratchpad "
             "directory."
         )
         self.assertTrue(_states_scratchpad_placement(rule))

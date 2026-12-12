@@ -72,6 +72,7 @@ Two execution contexts, one protocol:
    aborts exactly as a `spec_path` violation does, never sanitized. The
    standalone route never sets `threat_model_path`.
 5. Probe codex: `codex_available = [ -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" ] && command -v codex`.
+   Probe agy: `agy_available = [ -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" ] && command -v python3 && command -v agy`.
 6. Probe litellm: `litellm_available` = the optional `vertex-review` plugin
    is installed AND its harness (`codex exec -p litellm`) is configured.
    ALL of these must hold — any one missing → `false`:
@@ -87,7 +88,7 @@ Two execution contexts, one protocol:
    vertex-review plugin's knowledge, not this phase's. A proxy that is down
    or out of budget surfaces as a reviewer skip and is handled by the R2b
    chain walk. An environment without the plugin behaves exactly as before
-   litellm support existed — every chain falls through to its codex entry.
+   litellm support existed — every chain keeps its other entries.
    When `litellm_available`, also probe `contributor_consented` — true
    exactly when this command prints a line (the project key), false when
    it prints nothing or fails:
@@ -199,10 +200,15 @@ Read references/reviewers.yaml. For each selected perspective (skip
 Walk that perspective's registry `primary_chain` (an ordered list of
 `{harness, model?, effort?}` entries — the registry's per-perspective chain
 key, IMPLEMENTATION.md Shared Components "Registry chain key") from the front
-and take the FIRST entry whose harness is available (`codex_available` for
-`codex`, `litellm_available` for `litellm`). Dispatch exactly ONE primary
-reviewer for this perspective (per shard when the round is split):
+and take the FIRST entry whose harness is available (`agy_available` for
+`agy`, `codex_available` for `codex`, `litellm_available` for `litellm`).
+Dispatch exactly ONE primary reviewer for this perspective (per shard when the
+round is split):
 
+- `{harness: agy}` → `Task(subagent_type="em-workflow:agy-reviewer")` with the
+  entry's `model` and `effort` added to the input block, passed through
+  verbatim. No allow-list check: agy itself rejects an unknown model or effort, and the
+  reviewer then skips with `harness_unavailable`.
 - `{harness: codex}` → `Task(subagent_type="em-workflow:codex-reviewer")`; when
   the entry names `model: M`, add `model: M` to the input block, passed
   through verbatim. No allow-list check: Codex itself rejects an unsupported
@@ -210,7 +216,8 @@ reviewer for this perspective (per shard when the round is split):
   entry names `effort: E`, add `effort: E` to the same input block, passed
   through verbatim, with no allow-list check: the wrapper alone validates the
   value, and a value Codex rejects ends in the same `harness_unavailable` skip.
-  Only this bullet adds `effort`; the litellm entry below never does.
+  Only the agy and codex bullets add `effort`; the litellm entry below never
+  does.
 - `{harness: litellm, model: M}` → before dispatching, validate `M` against
   the vertex-review plugin's litellm-harness skill's allow-list of known
   litellm models. If `M` is not on that allow-list, treat this chain entry
@@ -284,7 +291,7 @@ and `evaluator` are unchanged. Examples: `security#0`, `performance@s2#1`,
 `spec@s1#fallback`, `architecture@s3#loop1.0`, `comprehensive#loop2.fallback`.
 Also record the chain INDEX picked, the run `role` (`primary` / `fallback`),
 and the orchestrator-known source identity (IMPLEMENTATION.md Shared Components
-"Source identity vocabulary": `codex:<perspective>`,
+"Source identity vocabulary": `agy:<perspective>`, `codex:<perspective>`,
 `litellm:<model>:<perspective>` for a primary dispatch, `claude:<perspective>`
 for the fallback) — R2b resumes the walk from the entry after the recorded
 chain index.
@@ -382,7 +389,7 @@ Retryable reasons, and how far the walk advances:
 
 | `skip_reason` | What it means | Advance to |
 |---|---|---|
-| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) | the next entry in the chain |
+| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) | the next entry in the chain |
 | `budget_exhausted` | the harness's own budget is spent (LiteLLM's monthly virtual-key cap) | the next entry of a **different** harness |
 | `harness_unavailable` | the harness could not be reached at all (proxy down, profile broken, wrapper missing) | the next entry of a **different** harness |
 | `review_data_too_large` | the assembled prompt exceeds the model's context | the next entry of a **different** harness |
@@ -495,7 +502,7 @@ before any Task call.
 
 A reviewer that fails at the **harness** level never reaches this table: the
 Task call itself comes back `is_error`, a permission denial lands in its
-output, or the Codex wrapper script never executed, so there is no
+output, or the agy or Codex wrapper script never executed, so there is no
 `skip_reason` to route on. That is not a chain-walk case, but the
 perspective still has no completed run and no further chain entry to try, so
 — separately from diagnosing the harness failure — it receives the same ONE
@@ -555,8 +562,8 @@ R3b's evaluator-failure degradation).
 - `spec_path` — only when the spec perspective ran this round.
 - `perspectives_dispatched` — one entry per perspective run this round,
   carrying `run_id`, `perspective`, `role`, `status`, `skip_reason`, and
-  `model` for litellm runs and for codex runs given a `model`, and `effort`
-  for codex runs given an `effort`.
+  `model` for litellm and agy runs and for codex runs given a `model`, and
+  `effort` for agy and codex runs given an `effort`.
 - `reviewer_outputs` — one entry per run, carrying `run_id` plus that run's
   verbatim reviewer output.
 - `unreviewed_perspectives` — the same list Phase R5 records at the
@@ -856,8 +863,8 @@ a `security` run, and a critical/high site axis 2 reported that the evaluator
 dropped is lifted by the floor the same way — so a tool-reported
 critical/high cannot be silently suppressed by the evaluator. No property,
 step or exception in this phase treats `source: tool` differently from
-`source: codex` / `source: litellm` / `source: claude`, except for the
-manifest-part rule of the "`vulnerability` site identity" paragraph below.
+`source: agy` / `source: codex` / `source: litellm` / `source: claude`, except
+for the manifest-part rule of the "`vulnerability` site identity" paragraph below.
 
 **`vulnerability` site identity:** `same_site` and `stable_id` are computed
 from `file`/`line` alone (step 5), and axis 2 reports every advisory in a
@@ -1198,12 +1205,12 @@ plan:
       reason: "..."
   cross_validation: true
 perspective_runs:
-  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: skipped, skip_reason: "rate_limited"}
+  - {run_id: "security#0", perspective: security, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: skipped, skip_reason: "rate_limited"}
   - {run_id: "security#1", perspective: security, role: primary, source: litellm, model: muse-spark, status: completed}
   - {run_id: "performance#fallback", perspective: performance, role: fallback, source: claude, status: completed}
   - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
-  # `model` は litellm ハーネスと、`model` を渡した codex のときだけ付ける。
-  # `effort` は `effort` を渡した codex のときだけ付ける。litellm の行には付けず、
+  # `model` は litellm と agy のハーネス、`model` を渡した codex のときだけ付ける。
+  # `effort` は `effort` を渡した agy と codex のときだけ付ける。litellm の行には付けず、
   # `effort` を渡していない codex の行にも付けない。
   # `run_id` は round 内で一意:
   # 形式は `{perspective}[@s{k}]#[loop{N}.]{chain_index|fallback}`。`@s{k}` は

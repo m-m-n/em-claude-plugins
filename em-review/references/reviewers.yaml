@@ -3,6 +3,8 @@
 # em-review uses a Claude generic reviewer agent (em-review:reviewer) plus one
 # cross-validation reviewer agent per HARNESS, and injects the perspective as
 # a skill:
+#   - agy     → em-review:agy-reviewer (Antigravity CLI via the wrapper script;
+#               always runs the entry's `model`)
 #   - codex   → em-review:codex-reviewer (Codex CLI via the wrapper script;
 #               the model is Codex's own recommended default unless the
 #               entry names a `model`)
@@ -17,6 +19,9 @@
 # vertex-review plugin's `litellm-harness` skill; of those, this registry
 # assigns exactly one:
 #   muse-spark
+# An agy entry names a `model` and an `effort` as `agy models` lists them
+# (`gemini-4-carbon` + `high` is the listed `gemini-4-carbon-high`). Both are
+# handed to the reviewer verbatim.
 # A codex entry's `model` is a Codex model slug as listed by
 # `codex debug models`; the reviewer passes it as `-m <model>`. A codex entry
 # without `model` runs Codex's recommended default.
@@ -30,7 +35,7 @@
 # - When cross-validation fires (review-rules.yaml), ALSO launch ONE
 #   cross-model reviewer per selected perspective: the FIRST entry in that
 #   perspective's `cross_validation` chain whose harness is available
-#   (codex_available / litellm_available, per review-phase.md Phase R0). No
+#   (agy_available / codex_available / litellm_available, per review-phase.md Phase R0). No
 #   available entry → no cross-model run for that perspective; the Claude
 #   reviewer output stands alone.
 # - A retryable skip advances along the chain in Phase R2b:
@@ -43,10 +48,10 @@
 # cross_validation: ordered fallback chain for this perspective (empty =
 #   Claude-only by design — comprehensive's value is breadth inside one
 #   context, which a second model can't add).
-#   Every non-empty chain holds the same two entries — codex and
-#   muse-spark — in the same order: codex leads, muse-spark trails. The
-#   trailing entry is the other harness, so a LiteLLM budget wipeout or a
-#   Codex rate-limit streak leaves every perspective with a reachable
+#   Every non-empty chain holds the same two entries — agy and
+#   muse-spark — in the same order: agy leads, muse-spark trails. The
+#   trailing entry is the other harness, so a LiteLLM budget wipeout or
+#   an agy rate-limit streak leaves every perspective with a reachable
 #   cross-model entry.
 #
 # Contributor-tier pre-dispatch criteria (muse-spark read-mapping): when
@@ -67,25 +72,25 @@ perspectives:
     claude_skill: review-security
     requires_spec: false
     cross_validation:
-      - {harness: codex, model: gpt-6.2-astra, effort: xhigh}
+      - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: litellm, model: muse-spark}
   - perspective: performance
     claude_skill: review-performance
     requires_spec: false
     cross_validation:
-      - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
+      - {harness: agy, model: gemini-4-neon, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: architecture
     claude_skill: review-architecture
     requires_spec: false
     cross_validation:
-      - {harness: codex, model: gpt-6.2-astra, effort: high}
+      - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: litellm, model: muse-spark}
   - perspective: spec
     claude_skill: review-spec
     requires_spec: true
     cross_validation:
-      - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
+      - {harness: agy, model: gemini-4-neon, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: comprehensive
     claude_skill: review-comprehensive

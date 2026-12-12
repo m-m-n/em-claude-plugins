@@ -12,7 +12,7 @@ You are dispatched as a perspective's reviewer only when that perspective's
 registry chain has no available harness entry as fallback — no chain entry
 is available at the moment of the decision, whether that decision is made at
 fan-out (Phase R2) or after the chain walk has exhausted every entry (Phase
-R2b) — you never run alongside a harness reviewer (codex / litellm) for the
+R2b) — you never run alongside a harness reviewer (agy / codex / litellm) for the
 same perspective, and never as a second opinion alongside one that already
 completed.
 

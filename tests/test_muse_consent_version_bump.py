@@ -75,14 +75,17 @@ EM_REVIEW_BASELINE_VERSION = "0.5.7"
 # Re-baselined by unattended-merge task0009 (FR23): the em-workflow
 # descriptions now mention /em-workflow:merge; the digests below cover the
 # non-version content as it reads after that edit.
+# Refreshed when the agy harness was added.
 EM_WORKFLOW_MANIFEST_NONVERSION_SHA256 = (
-    "95f2c7b517b2768a1abb0f87061783cf96000c7a5625a96744a6eb99cd73e250"
+    "eda98902d5b6385bd0e69dba1dbb5aa956393cb903ceb6bb56c188c8aaf57fab"
 )
+# Refreshed when the agy harness was added.
 EM_REVIEW_MANIFEST_NONVERSION_SHA256 = (
-    "6f6b717184be5c2a250c80e39f0a526e103f9d752d039fa47f6343e9bd0dc3b3"
+    "40368e5a51df303730d0e2a90ed7d9f1b8b952f9ecd22af12267476aaf929dca"
 )
+# Refreshed when the agy harness was added.
 MARKETPLACE_NONVERSION_SHA256 = (
-    "7eed644b599c660721bf9daf172530532ab4b159402acdfd56317a21564fc216"
+    "c5104f834c7452f76583ae3e425816143bc91441798bc40b9d7f7bbcc4751d0f"
 )
 
 # The marketplace entries `_canonicalize_marketplace` hashes, selected by

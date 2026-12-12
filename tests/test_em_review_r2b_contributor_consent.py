@@ -42,7 +42,7 @@ PHASE_HEADING_PREFIX = "## Phase "
 TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
 TABLE_SEPARATOR = "|---|---|---|"
 OLD_ROWS = (
-    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
     "| the next entry in the chain |",
     "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
     "monthly virtual-key cap) | the next entry of a **different** harness |",

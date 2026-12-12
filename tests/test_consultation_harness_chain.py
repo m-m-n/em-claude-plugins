@@ -3,7 +3,7 @@
 The Codex consultation in em-workflow/references/question-resolution.md used
 to run on one harness: the Codex CLI, with the Opus escalation standing in
 whenever the wrapper was unavailable. It now walks a two-entry chain --
-`codex` first, then `litellm` with the model `muse-spark` -- and only falls
+`agy` first, then `litellm` with the model `muse-spark` -- and only falls
 to the escalation once no entry of that chain is left.
 
 - AC-1: run_codex_exec.sh accepts `--litellm MODEL` and expands it to
@@ -59,7 +59,7 @@ AC-n" comment pin that behavior on the document text:
   the standard form is matched as a standalone flag value, because it is a
   prefix of the contributor form.
 - AC-3: the value is fixed for the whole consultation, including turns after
-  a mid-consultation move from codex to litellm.
+  a mid-consultation move from agy to litellm.
 - AC-6: a failed check yields false even when the failed run printed a line.
 """
 
@@ -259,7 +259,7 @@ class TestConsultationProcedureChain(unittest.TestCase):
     def test_probe_states_two_entries_in_order(self):
         # AC-5
         self.assertIn(
-            "two harness entries, tried in this order — `codex`, then "
+            "two harness entries, tried in this order — `agy`, then "
             "`litellm` with the model `muse-spark`",
             self.norm_section,
         )
@@ -446,14 +446,14 @@ class TestConsultationProcedureChain(unittest.TestCase):
 
     def test_consent_value_is_fixed_for_the_whole_consultation(self):
         # contributor-tier AC-3: one determination, reused by every litellm
-        # turn -- including turns after a mid-consultation move from codex to
+        # turn -- including turns after a mid-consultation move from agy to
         # litellm -- and never re-determined per turn.
         self.assertIn(
             "every `litellm` turn of that consultation uses it",
             self.step_1_to_2,
         )
         self.assertIn(
-            "including the turns after a mid-consultation move from `codex` "
+            "including the turns after a mid-consultation move from `agy` "
             "to `litellm`",
             self.step_1_to_2,
         )

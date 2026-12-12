@@ -85,8 +85,9 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # value is read by its manifest part. The construction is unchanged.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed when the agy harness was added.
 BASE_PREFIX_SHA256 = (
-    "40b17db16a566e66b725195fbf1fa8a44c5036fa13f9a3010756b58961cdd22e"
+    "ad7ce3e8a118b8ca33df427a8ef2701324c46e7db4beff005a73a096e3bf7451"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"

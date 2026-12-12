@@ -534,8 +534,9 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # manifest part.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed when the agy harness was added.
 REVIEW_PHASE_SHA256 = (
-    "8ee71acbfb8f96904465b8704509ff3554b530ab4d8932f323630dfeb09690ae"
+    "941b3908986f870b1243fec15a326d78a828e5f46ffd13c18528083a45253222"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

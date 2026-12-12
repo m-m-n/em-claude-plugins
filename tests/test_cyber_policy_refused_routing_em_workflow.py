@@ -53,7 +53,7 @@ PHASE_HEADING_PREFIX = "## Phase "
 TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
 TABLE_SEPARATOR = "|---|---|---|"
 EXISTING_ROWS = (
-    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
     "| the next entry in the chain |",
     "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
     "monthly virtual-key cap) | the next entry of a **different** harness |",
@@ -107,11 +107,13 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # value is read by its manifest part. The construction is unchanged.
 # Recomputed at the merge of vulnerability-composite-site-file and
 # review-dismissal-report-match: the digest covers both edits.
+# Refreshed when the agy harness was added.
 REVIEW_PHASE_BASE_SHA256 = (
-    "b8c75177a31513f0c861a623ea9e5b3779524f045694257f327793f392e11bf8"
+    "077faab0dfc5543b6578a2d0b98b8efce98b4d63bdd284e3da3c9f71c0ed3881"
 )
+# Refreshed when the agy harness was added.
 README_BASE_SHA256 = (
-    "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
+    "986508c6a843e198f54066fec6a2f025e484c11dbacde43d09c45a17389df37a"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"
