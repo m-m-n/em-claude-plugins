@@ -81,11 +81,34 @@ workflow:
   status: completed
   completed_at_commit: cd58b80eef0e1140d3f2b477e906a39b45df33ad
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
-  failed_items: []
+  status: failed
+  result: fail
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  - TM-5
+  failed_items:
+  - id: CQ-no-pycache
+    category: unknown
+    note: 'Code Quality Verification: em-workflow/scripts/__pycache__ exists after the test run (report-name-entry.cpython-314.pyc, validate-worker-output.cpython-314.pyc). Both come from pre-existing tests that import unchanged modules; the changed module scan-dependencies.py leaves no bytecode. Criterion maps to no requirement ID, so category is the sentinel.'
 - id: retrospect
   status: pending
 tasks:
@@ -271,8 +294,9 @@ requirements:
 batch:
   review_rework_count: 0
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      CQ-no-pycache: 1
   infra_resume:
     rounds: 0
     cap: 2
