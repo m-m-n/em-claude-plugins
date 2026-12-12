@@ -94,7 +94,7 @@ workflow:
   completed_at_commit: 8c060d95f86c5c7d0bc3b250c8bb4349f7f84cbb
   base_commit: ee70da791326e2cb40688715173442761974b872
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -183,6 +183,14 @@ tasks:
 review:
   status: pending
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: queue-state スクリプト
