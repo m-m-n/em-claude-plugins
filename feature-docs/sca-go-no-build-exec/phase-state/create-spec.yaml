@@ -1,0 +1,20 @@
+schema_version: 1
+feature: sca-go-no-build-exec
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 8fbb4aad6ed0e2aa4eb1971205ff499ac621aac2
+last_input_digest: sha256:945a543155fb522c4460549727668fef87abbc9e12985aebb039ac98c41e38a3
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:945a543155fb522c4460549727668fef87abbc9e12985aebb039ac98c41e38a3
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
