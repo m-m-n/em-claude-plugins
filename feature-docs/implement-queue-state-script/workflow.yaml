@@ -94,7 +94,8 @@ workflow:
   completed_at_commit: 78276bc7f54054a76a087178d00c0ebd87a878da
   base_commit: ee70da791326e2cb40688715173442761974b872
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: bee3279f522903de1b20396bef1386069b00609d
 - id: verify
   status: pending
   result: null
@@ -260,8 +261,8 @@ tasks:
       - dac93589403acd7f
       review_round: 1
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   plan:
     floor:
     - comprehensive
@@ -275,8 +276,8 @@ review:
   - security
   - architecture
   - spec
-  residual_critical_high: 14
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: queue-state スクリプト

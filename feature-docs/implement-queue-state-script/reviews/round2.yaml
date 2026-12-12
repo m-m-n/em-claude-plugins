@@ -1,0 +1,506 @@
+round: 2
+executed_at: '2026-12-13T03:38:48+09:00'
+scope:
+  review_mode: diff
+  base_commit: ee70da791326e2cb40688715173442761974b872
+  head_commit: bee3279f522903de1b20396bef1386069b00609d
+  changed_files:
+  - em-workflow/hooks/queue_state_core.py
+  - em-workflow/hooks/queue_stop_guard.py
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/queue-state.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/abort-phase-terminal/task0001.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0003.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0005.tests.yaml
+  - test-docs/divergence-fail-open-wording/task0001.tests.yaml
+  - test-docs/goal-vs-spec-divergence/task0013.tests.yaml
+  - test-docs/implement-failed-kind/task0002.tests.yaml
+  - test-docs/implement-queue-state-script/task0001.tests.yaml
+  - test-docs/implement-queue-state-script/task0002.tests.yaml
+  - test-docs/implement-queue-state-script/task0003.tests.yaml
+  - test-docs/implement-queue-state-script/task0004.tests.yaml
+  - test-docs/implement-routeback-gate/task0001.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0001.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0004.tests.yaml
+  - test-docs/orphaned-infra-resume/task0001.tests.yaml
+  - test-docs/orphaned-infra-resume/task0005.tests.yaml
+  - test-docs/prelaunch-inprogress-routeback/task0002.tests.yaml
+  - test-docs/prelaunch-inprogress-routeback/task0004.tests.yaml
+  - test-docs/recycled-task-id-carveout/task0001.tests.yaml
+  - test-docs/recycled-task-id-consistency/task0001.tests.yaml
+  - test-docs/recycled-task-id-consistency/task0003.tests.yaml
+  - test-docs/recycled-task-id-contract/task0001.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0001.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0002.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0003.tests.yaml
+  - test-docs/routeback-gate-postcondition/task0001.tests.yaml
+  - test-docs/routeback-gate-postcondition/task0003.tests.yaml
+  - test-docs/routeback-reset-scope-consistency/task0001.tests.yaml
+  - test-docs/routeback-residual-connections/task0001.tests.yaml
+  - test-docs/task-id-allocation-ssot/task0001.tests.yaml
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_exit4_tip_argument_consistency.py
+  - tests/test_failed_kind_resume_reentry.py
+  - tests/test_failed_kind_write_paths.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_orphaned_infra_resume_skill_block.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_prelaunch_inprogress_pending_launched.py
+  - tests/test_queue_state_script.py
+  - tests/test_queue_state_script_docs.py
+  - tests/test_queue_state_shared_module.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_stale_launched_missing_artifacts_doc_contract.py
+  - tests/test_task_id_allocation_ssot_i2c.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_write_rejection_parent_docs.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: comprehensive@s4#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security@s4#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: architecture@s4#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: fba1707919a80eef
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 229
+  title: Multi-line value isolation misses quoted keys, tagged/anchored values and tab-indented block
+    lines, and the unread-form check does not refuse them
+  description: '`_MultilineValueTracker._read_line` opens a multi-line value only when an unquoted key''s
+    value starts with a quote or bracket. A quoted key (`"notes": "...`) returns at lines 283-286 after
+    scanning only the key, and a value starting with a tag or anchor (`!!str "...`, `&a "...`) falls into
+    `_NOT_PLAIN_START` (line 311) and opens nothing, so the following lines of that value are not body
+    lines. Separately, the tracker measures indentation over spaces and tabs (line 229) while the direct-key
+    readers measure spaces only (lines 500, 546, 623, 693) and match keys with `^\s+`, so `    \tstatus:
+    pending` under a `notes: |` at indent 4 is block-scalar body to the tracker but a direct key to the
+    readers. Traced by reading (reproduced): with journal line 1 = `failed` for task0001 and a block whose
+    first key is `"notes": "failure summary` followed by `    status: pending`, `    routeback_failed_journal_line:
+    1`, `    "`, `    status: failed`, the status read takes `pending` (first wins), the record read takes
+    `1`, `judge_task_journal_state` returns RECLASSIFIED_UNLAUNCHED and `workflow_has_unread_form` (lines
+    779-800) returns False, so queue-state.py exits 0 with `tasks.task0001.state: unlaunched` and `selectable:
+    [task0001]`; the tab variant traces the same way. Kept at medium, not high: every variant needs the
+    workflow.yaml writer itself to emit a quoted key, a tag/anchor or a 4-space+tab line, which the orchestrator''s
+    ordinary `notes:` forms do not produce; but D6''s purpose (refuse forms the readers misread) is not
+    met for these forms.'
+  suggestion: Extend `workflow_has_unread_form` to return True when, inside `tasks:`, a non-body line's
+    key starts with a quote or `?`, a key's value starts with `!`, `&` or `*`, or a line's leading whitespace
+    contains a tab. Add one script test per form expecting exit 1.
+  reproduction: 'Provide a `journal.jsonl` whose line 1 is `{"task": "task0001", "event": "failed", "reason":
+    "error"}` and a `workflow.yaml` whose `tasks.task0001` mapping contains a valid YAML quoted key or
+    tagged multi-line scalar before `status: failed`, for example `    "notes": "failure summary\n    status:
+    pending\n    routeback_failed_journal_line: 1\n    "` followed by `    status: failed` (or a `    notes:
+    |` block scalar containing `"    \tstatus: pending\n"` and `"    \trouteback_failed_journal_line:
+    1\n"` before `    status: failed`). When `queue-state.py` reads this file through `queue_state_core.py`,
+    `_MultilineValueTracker` leaves `is_body` false on the interior lines (or treats the tab-indented
+    line as deeper than `_block_parent = 4` while `_status_key_lines_from_lines` and `task_routeback_records_from_lines`
+    compute space-only indent `4 == direct_indent`), `workflow_has_unread_form` returns `False`, and `queue-state.py`
+    exits 0 reporting `tasks.task0001.state` as `"unlaunched"` and `selectable` as `["task0001"]` instead
+    of `"failed"`.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+- stable_id: cd16f16ec7a646e1
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 769
+  title: workflow_has_unread_form misses task keys with an inline comment and quoted status keys
+  description: '`TASK_KEY_RE` (line 61) requires `taskNNNN:` with nothing after the colon, so `  task0002:
+    # note` is neither listed by `task_ids_from_lines` nor attributed by `iter_task_block_lines_from_lines`
+    (its lines are skipped while `current_task` is None). `workflow_has_unread_form` refuses only a commented
+    top-level `tasks:` line, a hiding column-0 comment and an empty task list, so with a sibling `task0001:`
+    present the file passes and task0002 vanishes from `selectable`, `routeback.blockers`, `reset_set`
+    and `resume_route` (e.g. `phase_complete` when task0001 is merged). `_status_is_not_a_plain_word`
+    (lines 769-776) checks only tasks that have an unquoted direct `status:` line, so a quoted `"status":
+    failed` key is not refused and, with no journal event, `task_state` returns `unlaunched` (queue-state.py:158),
+    making a failed task selectable. Traced by reading (reproduced). The reviewer''s absent-status sub-case
+    is SPEC-defined (FR2: no event and any other status -> unlaunched) and is not part of this finding.
+    Medium: needs the writer to emit an inline comment on a task key or a quoted key, but the result (a
+    task silently dropped, or a failed task relaunched) is what D6 exists to refuse.'
+  suggestion: In `workflow_has_unread_form`, return True when a non-body, non-blank, non-comment line
+    at the task-key indent under `tasks:` does not match `TASK_KEY_RE`, and when a direct-child line of
+    a task block has a quoted key. Add script tests for both expecting exit 1.
+  reproduction: 'Create a `workflow.yaml` under `tasks:` with `  task0001:` (`status: merged`) and `  task0002:
+    # active failure or merged blocker` (`status: failed`), and a `journal.jsonl` containing `{"task":
+    "task0001", "event": "merged"}` and `{"task": "task0002", "event": "failed"}`. When `queue-state.py`
+    runs, `task_ids_from_lines` matches `task0001` via `TASK_KEY_RE` and skips `task0002: # ...`, `workflow_has_unread_form`
+    returns `False` because `task_ids_from_lines` is non-empty and `_tasks_key_has_comment` only checks
+    the top-level `tasks:` header, and `queue-state.py` exits 0 emitting `resume_route: "phase_complete"`
+    (or, if `task0001` is `failed` and `task0002: # ...` is `merged`/`launched`, emitting `routeback.admissible:
+    true` with an empty `routeback.blockers`). Similarly, replacing `status: failed` under `task0002:`
+    with `"status": failed` when `journal.jsonl` is empty passes `_status_is_not_a_plain_word` and outputs
+    `tasks.task0002.state: "unlaunched"` and `selectable: ["task0002"]`.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+- stable_id: cc651f582f1e2bc3
+  severity: medium
+  category: security
+  file: em-workflow/scripts/queue-state.py
+  line: 123
+  title: queue-state.py does not validate --feature/--project-root before building the paths it reads
+  description: '`--feature` and `--project-root` (lines 123-124) are used as given. `os.path.join` at
+    lines 266-272 discards the prefix when `--feature` is absolute (`--feature /x` reads `/x/journal.jsonl`
+    and `/x/workflow.yaml`), `..` segments leave the worktree layout, and `fail()` (line 135) writes the
+    unvalidated path, including control characters from the argument, to the stderr the orchestrator reads.
+    No realpath/symlink check is made before opening either file. Traced by reading (reproduced). Defense
+    in depth only: implement-phase.md:357-358 requires the feature id to pass Step I.0 step 2''s identifier
+    gate before the call, so no untrusted value reaches these arguments in the documented flow.'
+  suggestion: Validate `--feature` with the feature-name pattern `cleanup-task.py` uses (argparse type,
+    exit 2, value not echoed) and require an absolute `--project-root` without control characters.
+  reproduction: '1. Invoke `queue-state.py` with `--project-root /repo` and `--feature /tmp/spoof` (or
+    `--feature ../../../spoof` or a string containing newline characters). `build_parser()` accepts `--feature`
+    without error, `os.path.join` at lines 266-272 resolves `journal_path` to `/tmp/spoof/journal.jsonl`
+    and `workflow_path` to `/tmp/spoof/workflow.yaml` outside `/repo/.claude/worktrees/em-workflow/`,
+    and if the target cannot be read, `fail()` prints the raw `--feature` text (including any embedded
+    newlines) to `stderr`.
+
+    2. Alternatively, with a valid `--feature my-feature` and `--project-root /repo`, replace `/repo/.claude/worktrees/em-workflow/my-feature/integration/feature-docs/my-feature/workflow.yaml`
+    (or `/repo/.claude`) with a symbolic link pointing to an external `workflow.yaml` (or external `.claude`
+    tree). `queue-state.py` follows the symlink via `read_workflow_lines` / `read_journal_state` and emits
+    task state derived from the external file instead of exiting non-zero.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+- stable_id: 95d67ff28cbb3572
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1377
+  title: I.2.c withholds the route back option when routeback.admissible is false, leaving the gate-rejected
+    path unreachable
+  description: 'implement-phase.md:1379-1381 now reads ''Route back is offered, and its automatic re-entry
+    runs, only when `routeback.admissible` is true''. The base text always offered route back and gated
+    only the automatic re-entry (''This automatic re-entry applies only when the gate holds''), and the
+    same bullet still defines the inadmissible path (''When `routeback.admissible` is false, this automatic
+    re-entry does not apply: ... implement route-back gate rejected'', lines 1476-1494). With the new
+    sentence that path can never be chosen interactively, and the menu drops to two options whenever any
+    sibling task has merged, an ordinary multi-task situation, contrary to AC4/FR8 (the AskUserQuestion
+    three options remain) and NFR5.'
+  suggestion: Reword to 'Its automatic re-entry runs only when `routeback.admissible` is true in the output
+    of the queue state script run for this failure handling.' so route back stays offered. The pin in
+    tests/test_queue_state_script_docs.py (`only when `routeback.admissible` is true`) still matches.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+- stable_id: 1438472045cb7916
+  severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 1147
+  title: implement-phase.md still cites route-back and selection rules that the script replacement removed
+  description: 'FR8 requires the references to the replaced paragraphs to be updated, but four sites still
+    cite constructs that no longer exist: lines 75-77 (''The widened I.2.c gate''s `in_progress` union
+    rule''), lines 876-878 (''in-flight under the in-flight rule in the selection rules above''), lines
+    1147-1156 (''I.2.c''s third route-back conjunct'', ''the gate-rejected cause enumeration names it'')
+    and line 1854 (''I.2.c''s existing cause enumeration for that terminal''). Verified by reading: Step
+    I.2.c now gates on `routeback.admissible` / `routeback.blockers` and Step I.2.a selects from `selectable`;
+    none of the cited names remain.'
+  suggestion: 'Point each site at the queue state script output: `routeback.admissible` and `routeback.blockers`
+    (kinds `status_in_progress`, `in_flight`, `journal_merged`) for lines 75-77, 1147-1156 and 1854; `tasks.{T}.state`
+    `in_flight` for lines 876-878.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+- stable_id: 9e9aa63aa5698246
+  severity: medium
+  category: comprehensive
+  file: tests/test_queue_state_shared_module.py
+  line: 977
+  title: AC-7 parity fixtures for lookalike multi-line values cannot fail when value isolation breaks
+  description: In PARITY_CASES (lines 1013-1024) the double-quoted, single-quoted and flow `notes` cases
+    build T1 with `status="failed"`, and `block()` (lines 105-117) writes `status:` and the record before
+    `notes`, so the direct status is read first and the judgment is `failed` whatever the readers do with
+    the lookalike lines; FLOW_NOTES also carries trailing commas no reader would match. In 'a direct record
+    after a lookalike block is still read' the direct record is written before the block and the planted
+    record equals the real one (`1`), so a reader that took the lookalike line gets the same answer. `hook_class`
+    (lines 1036-1043) maps any exit 0 without BLOCK to `failed`, so a hook that drops T2 or fails open
+    also passes the `failed` rows. TS-12/TM-1 parity for multi-line values is therefore asserted only
+    vacuously.
+  suggestion: Add `status="pending"` variants (or `status=None` with `notes` placed via `extra` before
+    `status:`) whose planted lines carry no trailing comma; place the lookalike block before the direct
+    record and give the planted record a different value (e.g. 99); assert `set(document["tasks"]) ==
+    {T1, T2}` for the column-0 case.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+- stable_id: 415cb66694a02915
+  severity: medium
+  category: comprehensive
+  file: tests/test_routeback_record_carve_out.py
+  line: 670
+  title: No test pins Step I.2.c's write of tasks.{T}.routeback_failed_journal_line from routeback.journal_lines
+  description: '`TestI2cRecordItem` (lines 670-683) asserts only against the stale `ROUTEBACK_RECORD_ITEM`
+    constant (lines 187-196), never the live I.2.c text, and tests/test_queue_state_script_docs.py checks
+    only that `routeback.journal_lines` appears in the route-back bullet (lines 574-577); its other mentions
+    of the record are retired-phrase literals (QR-2/QR-6). The live write at implement-phase.md:1408-1413
+    (''set `tasks.{T}.routeback_failed_journal_line` to that task''s value, as an unquoted decimal integer'')
+    is correct today, but dropping or quoting it would pass the whole suite while every route-backed task
+    would stay `failed` (the record is the third condition of the recycled-task-id judgment).'
+  suggestion: Replace `ROUTEBACK_RECORD_ITEM` with the live clause (record target, unquoted decimal integer,
+    `references/workflow-schema.md` citation), assert it occurs once in `self.i2c`, and run the schema-citation,
+    no-`commit-docs.sh` and forbidden-word checks on that live clause.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only)'
+evaluation:
+  round_summary: 'Round 2 (cross_validation): 13 runs, all completed; 26 reviewer findings, 9 at high.
+    After verification no critical or high finding remains; 7 medium findings are carried. Read budget
+    used (10 files under project_root): em-workflow/scripts/queue-state.py, em-workflow/hooks/queue_state_core.py,
+    feature-docs/implement-queue-state-script/SPEC.md, em-workflow/references/implement-phase.md, em-workflow/skills/develop/SKILL.md,
+    tests/test_queue_state_shared_module.py, tests/test_routeback_record_carve_out.py, tests/test_resume_merged_routing.py,
+    tests/test_queue_state_script_docs.py, em-workflow/hooks/queue_stop_guard.py. Security reproductions
+    (security@s1#0, three findings) were traced by reading and reproduced; the two high ones are kept
+    at medium because each needs the workflow.yaml writer to emit an unusual form (quoted key, tag/anchor,
+    tab indent, inline comment on a task key). Dismissed highs: implement-phase.md:372 (false positive:
+    the selection-time replay is the mandatory run at every I.2.a entry, line 361, and the resume guard
+    at lines 452-457 dispatches retry-selected tasks); test_resume_merged_routing.py:110 (false positive:
+    tests/test_queue_state_script_docs.py:610-614 pins --residual, --unresolved-liveness T and --unreceivable
+    T); test_failed_kind_resume_reentry.py:313 (the SKILL.md rationale is inaccurate, since a status reset
+    alone still reads `failed`, but the same claim stood in the base text, the directive it supports is
+    correct, and no failure follows from it); queue-state.py:250 (no realistic occurrence: it needs a
+    retried task whose launch-state commit never landed, a still-running implementer in another process
+    and a pending task at Resume at the same time). That last one exposes a SPEC inconsistency a human
+    may want to settle: FR5''s order (branch 3 `launch` before branch 4) gives `launch` for a status-failed
+    in_flight task plus an unlaunched task under --unreceivable, while TS-7 and the base Resume text (''branch
+    4 applies instead'') give `stop_unreceivable`. spec#0''s implement-phase.md:735 is also dismissed
+    as no realistic occurrence: a retried task would have to merge between its launch and the same-turn
+    re-read. Not carried (medium, cleanup or speculative, below the reporting threshold): dead helpers
+    and constants, empty TestCase shells and orphaned negative proofs left by the A10 deletions (comprehensive@s2#0
+    and architecture@s2#0 on test_implement_routeback_gate.py, test_prelaunch_inprogress_pending_launched.py
+    and test_orphaned_infra_resume_abort_classification.py; comprehensive@s4#0 on test_task_id_allocation_ssot_i2c.py),
+    red_confirmed on emptied test-docs records, line-wrap absence guards in test_failed_kind_write_paths.py,
+    and AST/loader-guard hardening in test_queue_state_shared_module.py (lines 1107 and 930). architecture@s4#0''s
+    two medium findings are folded, as duplicates, into the carried findings at test_routeback_record_carve_out.py:670
+    and test_queue_state_shared_module.py:977. No injection attempt was found in any reviewer output.
+    Coverage: comprehensive: corroborated (shard 1/3/4 sources and tests inspected; the shard 2 test-docs
+    records and most shard 2 test modules were not opened); security: corroborated (core module, script
+    and hook inspected; s1''s findings reproduced; the empty s2/s3/s4 results on test files are consistent
+    with what was read); architecture: corroborated (path-only module load, re-published names and fail-open
+    in queue_stop_guard.py and queue-state.py match s1''s summary); spec: corroborated (SPEC read; FR8
+    omission confirmed; FR5/TS-7 and FR2 facts confirmed but dismissed on occurrence).'
+  recommended_action: auto_fix
+  action_rationale: 'No critical or high finding survives verification. The seven medium findings are
+    local, bounded edits: two refusals added to workflow_has_unread_form, argument validation in queue-state.py,
+    one I.2.c sentence and four citations in implement-phase.md, and two test fixes (parity fixtures,
+    live record-write pin). Batch rework for this run is already used (1/1).'
+dismissed_sites:
+- file: em-workflow/references/implement-phase.md
+  line: 372
+  run_id: comprehensive@s1#0
+  reason: false positive
+- file: tests/test_failed_kind_resume_reentry.py
+  line: 313
+  run_id: comprehensive@s2#0
+  reason: no realistic occurrence
+- file: tests/test_queue_state_shared_module.py
+  line: 977
+  run_id: comprehensive@s4#0
+  reason: demoted
+- file: tests/test_queue_state_shared_module.py
+  line: 1023
+  run_id: comprehensive@s4#0
+  reason: duplicate of another finding
+- file: tests/test_routeback_record_carve_out.py
+  line: 670
+  run_id: comprehensive@s4#0
+  reason: demoted
+- file: tests/test_resume_merged_routing.py
+  line: 110
+  run_id: comprehensive@s4#0
+  reason: false positive
+- file: em-workflow/hooks/queue_state_core.py
+  line: 229
+  run_id: security@s1#0
+  reason: demoted
+- file: em-workflow/hooks/queue_state_core.py
+  line: 769
+  run_id: security@s1#0
+  reason: demoted
+- file: em-workflow/scripts/queue-state.py
+  line: 250
+  run_id: spec#0
+  reason: no realistic occurrence
+- file: em-workflow/references/implement-phase.md
+  line: 735
+  run_id: spec#0
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-implement-queue-state-script-20261212T183824Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
