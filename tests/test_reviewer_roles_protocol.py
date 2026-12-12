@@ -750,11 +750,16 @@ CODEX_REVIEWER_FROZEN_FRONTMATTER_LINES = [
 # (FR5): Step 4's `<task>` bullet gained, after its present text, the
 # instruction to include the `## Severity` section of the protocol resolved in
 # Step 0 verbatim in the `<task>` block. Nothing else in Steps 0-6 changed.
+#
+# Refreshed again when the wrapper call moved to `run_in_background: true`:
+# Step 5 replaced its 600000-millisecond timeout sentence with the background
+# launch and notification wait, and Step 6's timeout rule takes the exit code
+# from the task notification. Nothing else in Steps 0-6 changed.
 CODEX_REVIEWER_STEPS_START = (
     "## Step 0: Read the protocol (strict fail-closed resolution)"
 )
 CODEX_REVIEWER_STEPS_SHA256 = (
-    "a920038f1f003583bd863949cc483cc9362192b4bcac8cdf2d6ec432bfb763d1"
+    "b9b76d7a81a17f50371f779aab926b7ab546431bfaaee510f4091d9bd1f3010d"
 )
 
 PRIMARY_ROLE_PHRASE = "main review"

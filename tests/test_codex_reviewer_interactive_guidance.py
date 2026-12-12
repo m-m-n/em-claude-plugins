@@ -11,8 +11,8 @@ Covers the task0003 Acceptance Criteria
 - AC-2 (FR13): AC-1 holds for em-review/agents/codex-reviewer.md.
 - AC-4: this module checks AC-1 and AC-2.
 
-AC-3 (headings, the Step 5 launch line and the 'timeout of 600000
-milliseconds' text stay as they were) is enforced by the existing pinning
+AC-3 (headings, the Step 5 launch line and the 'run_in_background: true'
+launch text stay as they were) is enforced by the existing pinning
 tests (test_codex_reviewer_temp_file_isolation.py,
 test_codex_wrapper_timeout_alignment.py, test_threat_model_reviewer_inputs.py)
 plus diff review; this module does not read git history.

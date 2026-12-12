@@ -41,7 +41,7 @@ class TestAgyReviewerAgent(unittest.TestCase):
         for plugin in PLUGINS:
             with self.subTest(plugin=plugin):
                 text = norm(read(plugin, "agents", "agy-reviewer.md"))
-                self.assertIn("Decide from the exit code the Bash tool reports", text)
+                self.assertIn("Decide from the exit code the task notification reports", text)
                 for code in ("`0`", "`75`", "`124`"):
                     self.assertIn(code, text)
 
@@ -93,6 +93,35 @@ class TestAgyReviewerAgent(unittest.TestCase):
                     '"summary": "skipped: agy failed: <message>"',
                     read(plugin, "agents", "agy-reviewer.md"),
                 )
+
+
+class TestAgyReviewerBackgroundLaunch(unittest.TestCase):
+    def sections(self, plugin):
+        text = norm(read(plugin, "agents", "agy-reviewer.md"))
+        step5 = text[text.index("## Step 5: Execute"):text.index("## Step 6: Return")]
+        step6 = text[text.index("## Step 6: Return"):]
+        return step5, step6
+
+    def test_step5_launches_in_the_background_and_waits(self):
+        for plugin in ("em-workflow", "em-review"):
+            with self.subTest(plugin=plugin):
+                step5, _ = self.sections(plugin)
+                self.assertIn(
+                    "Run this Bash tool call with `run_in_background: true`.", step5
+                )
+                self.assertIn(
+                    "End the turn and wait for its task notification; do not read "
+                    "the output file, poll, or sleep before it arrives.", step5
+                )
+                self.assertIn("`[exited with code N]`", step5)
+                self.assertNotIn("600000", step5)
+
+    def test_step6_reads_the_exit_code_from_the_notification(self):
+        for plugin in ("em-workflow", "em-review"):
+            with self.subTest(plugin=plugin):
+                _, step6 = self.sections(plugin)
+                self.assertIn("the exit code the task notification reports", step6)
+                self.assertNotIn("the exit code the Bash tool reports", step6)
 
 
 class TestAgyProbesAndRegistry(unittest.TestCase):
@@ -169,10 +198,13 @@ class TestNonReviewRoutes(unittest.TestCase):
         self.assertIn("`--output-schema`", skill)
         self.assertIn("references/pre-survey-output-schema.json", skill)
 
-    def test_pre_survey_call_gets_the_long_timeout(self):
+    def test_pre_survey_call_runs_in_the_background(self):
         skill = norm(read("em-workflow", "skills", "develop", "SKILL.md"))
         step = skill[skill.index("3. **Codex 事前調査**"):skill.index("4. **no-work 停止**")]
-        self.assertIn("600000", step)
+        self.assertIn("`run_in_background: true` で起動", step)
+        self.assertIn("完了通知が来るまでターンを終えて待", step)
+        self.assertIn("`[exited with code N]`", step)
+        self.assertNotIn("600000", step)
         self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"', step)
 
     def test_pre_survey_schema_requires_every_field_of_the_rules(self):

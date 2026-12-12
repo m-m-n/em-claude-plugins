@@ -4,17 +4,16 @@ alignment.
 See feature-docs/codex-wrapper-fallback-removal/tasks/task0002.md for the
 acceptance criteria this module proves:
 
-- AC-1 (FR4): both plugins' codex-cli.yaml files report a wrapper timeout of
-  540 seconds, read as a key lookup -- never a whole-file substring match,
+- AC-1: both plugins' codex-cli.yaml files report a wrapper timeout of
+  86400 seconds, read as a key lookup -- never a whole-file substring match,
   so an unrelated occurrence of the number cannot satisfy it.
-- AC-2 (FR4): all three invocation sites -- both reviewer prompts' Step 5
-  and the consultation procedure's wrapper-invocation step -- state a
-  Bash-tool timeout of 600000 milliseconds, each scoped to its own section
-  so one site satisfying the assertion cannot cover for another.
-- AC-3 (FR4, NFR1): the nesting relation (wrapper seconds * 1000 strictly
-  less than caller milliseconds) is asserted between the two values read
-  in AC-1 and AC-2 -- never as two independent literals -- so a future edit
-  that moves one side without the other fails here.
+- AC-2: all three invocation sites -- both reviewer prompts' Step 5 and the
+  consultation procedure's wrapper-invocation step -- launch the call with
+  `run_in_background: true` and wait for its task notification, each scoped
+  to its own section so one site cannot cover for another. No site declares
+  a foreground Bash-tool timeout any more: the Bash tool moves a call past
+  its 600 s limit to the background instead of killing it, so the wrapper
+  timeout is no longer nested inside that limit.
 - AC-4 (NFR6): the fenced wrapper-invocation command in each reviewer
   prompt is unchanged. The byte-level guarantee itself is
   tests/test_codex_reviewer_temp_file_isolation.py's job, run unmodified
@@ -69,6 +68,12 @@ ONE_TURN_PER_CALL_END = "3. **One turn per call.**"
 
 TIMEOUT_KEY_PATTERN = re.compile(r"^timeout:\s*(\d+)\s*$", re.MULTILINE)
 BASH_TIMEOUT_MS_PATTERN = re.compile(r"timeout of (\d+) milliseconds")
+BACKGROUND_LAUNCH_SENTENCE = "Run this Bash tool call with `run_in_background: true`."
+NOTIFICATION_WAIT_SENTENCE = (
+    "End the turn and wait for its task notification; do not read the output "
+    "file, poll, or sleep before it arrives."
+)
+WRAPPER_TIMEOUT_SECONDS = 86400
 
 
 def _read(path):
@@ -98,26 +103,17 @@ def _extract_section(text, start_marker, end_marker, label):
     return text[start:end]
 
 
-def _find_declared_bash_timeout_ms(section_text, site_name):
-    """Scoped to the caller's own section: a Bash-tool timeout stated in
-    prose as "timeout of <N> milliseconds", never a shell construct inside
-    a fenced command (Design: restating it inside the fence would be wrong
-    as well as breaking the byte-level pin)."""
-    match = BASH_TIMEOUT_MS_PATTERN.search(section_text)
-    if not match:
+def _assert_background_launch(section_text, site_name):
+    """Scoped to the caller's own section: the call is launched in the
+    background, the caller waits for the task notification, and no
+    foreground Bash-tool timeout is declared in its place."""
+    flat = " ".join(section_text.split())
+    for sentence in (BACKGROUND_LAUNCH_SENTENCE, NOTIFICATION_WAIT_SENTENCE):
+        if sentence not in flat:
+            raise AssertionError(f"{site_name}: missing {sentence!r}")
+    if BASH_TIMEOUT_MS_PATTERN.search(section_text):
         raise AssertionError(
-            f"{site_name}: no Bash-tool timeout declared as 'timeout of "
-            "<N> milliseconds' in its own section"
-        )
-    return int(match.group(1))
-
-
-def _assert_wrapper_timeout_strictly_nested(wrapper_seconds, caller_ms, label):
-    if not (wrapper_seconds * 1000 < caller_ms):
-        raise AssertionError(
-            f"{label}: wrapper timeout {wrapper_seconds}s * 1000 = "
-            f"{wrapper_seconds * 1000}ms is not strictly less than the "
-            f"caller's declared Bash-tool timeout {caller_ms}ms"
+            f"{site_name}: still declares a foreground Bash-tool timeout"
         )
 
 
@@ -148,98 +144,62 @@ def _assert_single_external_launch_no_fallback_markers(script_text, label):
 
 
 class TestConfigTimeoutIsWrapperValue(unittest.TestCase):
-    """AC-1 (FR4): both plugins' codex-cli.yaml report a wrapper timeout of
-    540 seconds, read as a key lookup."""
+    """AC-1: both plugins' codex-cli.yaml report a wrapper timeout of
+    86400 seconds, read as a key lookup."""
 
-    def test_em_workflow_config_timeout_is_540(self):
+    def test_em_workflow_config_timeout_is_86400(self):
         text = _read(EM_WORKFLOW_CONFIG)
-        self.assertEqual(_parse_config_timeout_seconds(text, "em-workflow"), 540)
+        self.assertEqual(
+            _parse_config_timeout_seconds(text, "em-workflow"), WRAPPER_TIMEOUT_SECONDS
+        )
 
-    def test_em_review_config_timeout_is_540(self):
+    def test_em_review_config_timeout_is_86400(self):
         text = _read(EM_REVIEW_CONFIG)
-        self.assertEqual(_parse_config_timeout_seconds(text, "em-review"), 540)
+        self.assertEqual(
+            _parse_config_timeout_seconds(text, "em-review"), WRAPPER_TIMEOUT_SECONDS
+        )
 
 
-class TestBashToolTimeoutDeclaredAtEachInvocationSite(unittest.TestCase):
-    """AC-2 (FR4): all three invocation sites each declare a Bash-tool
-    timeout of 600000 milliseconds, scoped to their own section."""
+class TestBackgroundLaunchAtEachInvocationSite(unittest.TestCase):
+    """AC-2: all three invocation sites each launch the call in the
+    background and wait for its task notification, scoped to their own
+    section."""
 
-    def test_em_workflow_step5_declares_600000ms(self):
+    def test_em_workflow_step5_launches_in_background(self):
         section = _extract_section(
             _read(EM_WORKFLOW_AGENT), STEP5_START, STEP6_END, "em-workflow Step 5"
         )
-        self.assertEqual(
-            _find_declared_bash_timeout_ms(section, "em-workflow Step 5"), 600000
-        )
+        _assert_background_launch(section, "em-workflow Step 5")
 
-    def test_em_review_step5_declares_600000ms(self):
+    def test_em_review_step5_launches_in_background(self):
         section = _extract_section(
             _read(EM_REVIEW_AGENT), STEP5_START, STEP6_END, "em-review Step 5"
         )
-        self.assertEqual(
-            _find_declared_bash_timeout_ms(section, "em-review Step 5"), 600000
-        )
+        _assert_background_launch(section, "em-review Step 5")
 
-    def test_question_resolution_wrapper_invocation_declares_600000ms(self):
+    def test_question_resolution_wrapper_invocation_launches_in_background(self):
         section = _extract_section(
             _read(QUESTION_RESOLUTION_DOC),
             WRAPPER_INVOCATION_START,
             ONE_TURN_PER_CALL_END,
             "question-resolution.md Wrapper invocation step",
         )
-        self.assertEqual(
-            _find_declared_bash_timeout_ms(
-                section, "question-resolution.md Wrapper invocation step"
-            ),
-            600000,
-        )
-
-
-class TestTimeoutNestingRelation(unittest.TestCase):
-    """AC-3 (FR4, NFR1): wrapper seconds * 1000 is strictly less than the
-    declared Bash-tool timeout in milliseconds, asserted as a relation
-    between the values read from the files -- never as two independent
-    literals."""
-
-    def test_em_workflow_nesting_holds(self):
-        wrapper_seconds = _parse_config_timeout_seconds(
-            _read(EM_WORKFLOW_CONFIG), "em-workflow"
-        )
-        section = _extract_section(
-            _read(EM_WORKFLOW_AGENT), STEP5_START, STEP6_END, "em-workflow Step 5"
-        )
-        caller_ms = _find_declared_bash_timeout_ms(section, "em-workflow Step 5")
-        _assert_wrapper_timeout_strictly_nested(wrapper_seconds, caller_ms, "em-workflow")
-
-    def test_em_review_nesting_holds(self):
-        wrapper_seconds = _parse_config_timeout_seconds(
-            _read(EM_REVIEW_CONFIG), "em-review"
-        )
-        section = _extract_section(
-            _read(EM_REVIEW_AGENT), STEP5_START, STEP6_END, "em-review Step 5"
-        )
-        caller_ms = _find_declared_bash_timeout_ms(section, "em-review Step 5")
-        _assert_wrapper_timeout_strictly_nested(wrapper_seconds, caller_ms, "em-review")
-
-    def test_question_resolution_wrapper_invocation_nesting_holds(self):
-        # The consultation procedure calls the em-workflow wrapper directly
-        # (references/question-resolution.md), so it nests against the
-        # em-workflow configuration value.
-        wrapper_seconds = _parse_config_timeout_seconds(
-            _read(EM_WORKFLOW_CONFIG), "em-workflow"
-        )
-        section = _extract_section(
-            _read(QUESTION_RESOLUTION_DOC),
-            WRAPPER_INVOCATION_START,
-            ONE_TURN_PER_CALL_END,
-            "question-resolution.md Wrapper invocation step",
-        )
-        caller_ms = _find_declared_bash_timeout_ms(
+        _assert_background_launch(
             section, "question-resolution.md Wrapper invocation step"
         )
-        _assert_wrapper_timeout_strictly_nested(
-            wrapper_seconds, caller_ms, "question-resolution.md"
-        )
+
+
+class TestStep6ReadsTheNotificationExitCode(unittest.TestCase):
+    """The timeout rule of Step 6 takes the exit code from the task
+    notification, since the call no longer runs in the foreground."""
+
+    def test_both_reviewer_prompts(self):
+        for label, path in (("em-workflow", EM_WORKFLOW_AGENT), ("em-review", EM_REVIEW_AGENT)):
+            with self.subTest(plugin=label):
+                text = " ".join(_read(path).split())
+                step6 = text[text.index(STEP6_END):]
+                self.assertIn("the exit code the task notification reports", step6)
+                self.assertNotIn("the exit code the Bash tool reports", step6)
 
 
 class TestFencedInvocationLinesUnchanged(unittest.TestCase):
@@ -289,30 +249,29 @@ class TestValidationDetectsRegressions(unittest.TestCase):
         with self.assertRaises(AssertionError):
             _extract_section("no headings here", "## Step 5", "## Step 6", "forged")
 
-    def test_bash_timeout_ms_lookup_rejects_absent_declaration(self):
+    def test_background_check_rejects_a_section_without_the_launch(self):
         with self.assertRaises(AssertionError):
-            _find_declared_bash_timeout_ms(
-                "Always readonly mode. No timeout stated here.", "forged"
-            )
+            _assert_background_launch(NOTIFICATION_WAIT_SENTENCE, "forged")
 
-    def test_bash_timeout_ms_lookup_rejects_shell_construct_phrasing(self):
-        # Design: restating the caller timeout as a shell construct inside
-        # the fence (rather than the required prose phrase) must not
-        # satisfy the matcher.
+    def test_background_check_rejects_a_section_without_the_wait(self):
         with self.assertRaises(AssertionError):
-            _find_declared_bash_timeout_ms("timeout 600000 codex exec ...", "forged")
+            _assert_background_launch(BACKGROUND_LAUNCH_SENTENCE, "forged")
 
-    def test_nesting_relation_rejects_equal_values(self):
+    def test_background_check_rejects_a_leftover_foreground_timeout(self):
+        forged = (
+            BACKGROUND_LAUNCH_SENTENCE + " " + NOTIFICATION_WAIT_SENTENCE
+            + " Run this Bash tool call with a timeout of 600000 milliseconds."
+        )
         with self.assertRaises(AssertionError):
-            _assert_wrapper_timeout_strictly_nested(600, 600000, "forged")
+            _assert_background_launch(forged, "forged")
 
-    def test_nesting_relation_rejects_wrapper_side_exceeding_caller(self):
-        with self.assertRaises(AssertionError):
-            _assert_wrapper_timeout_strictly_nested(601, 600000, "forged")
-
-    def test_nesting_relation_passes_for_the_real_margin(self):
-        # Sanity check: the actual configured pair (540s / 600000ms) passes.
-        _assert_wrapper_timeout_strictly_nested(540, 600000, "sanity")
+    def test_background_check_passes_for_wrapped_prose(self):
+        # The sentences may wrap across lines in the Markdown source.
+        wrapped = (
+            BACKGROUND_LAUNCH_SENTENCE.replace(" with ", "\n   with ") + "\n"
+            + NOTIFICATION_WAIT_SENTENCE.replace(" do not ", "\n   do not ")
+        )
+        _assert_background_launch(wrapped, "sanity")
 
     def test_single_launch_check_rejects_a_second_launch(self):
         forged = "codex exec ...\ncodex exec ...\n"

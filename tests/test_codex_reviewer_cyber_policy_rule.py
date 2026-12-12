@@ -112,18 +112,25 @@ RULE_ANCHORS = {
 # which sits before the Step 6 heading, gained the instruction to include the
 # `## Severity` section of the protocol verbatim in the `<task>` block. The
 # em-review pin and every Step 6 digest are unchanged.
+#
+# Refreshed again when the wrapper call moved to `run_in_background: true`:
+# Step 5 of both files replaced its 600000-millisecond timeout sentence with
+# the background launch and notification wait, and the Step 6 timeout rule
+# takes the exit code from the task notification instead of the Bash tool.
+# Both pre-Step 6 pins and the timeout digest were recomputed; the other
+# Step 6 digests are unchanged.
 PRE_STEP6_PINS = {
     "em-workflow": (
-        9267,
-        "595636e20ea57941894294ca58f80ff900dea2f6e4f38afdc3fabd893afd09d4",
+        9533,
+        "344f534c3088917d12225853ab72ae5dbd122762362d09da168ad2e28d5a26d6",
     ),
     "em-review": (
-        8542,
-        "3982402abf6e17ada4d42f5ccd348730ef72fc4c75b1100e2b426a7e240137d2",
+        8808,
+        "08129d5a870a951a3af4ad62f101589cd7726f49e31d39e98dc957f92a586a59",
     ),
 }
 UNCHANGED_RULE_SHA256 = {
-    "timeout": "af358a3c3c21e814d7a034c601add82966fbc8eb85b3706b4a7f6ce811ee6214",
+    "timeout": "7e48d52a1070ad01e431327efa6c99d59fbac9f4f80b6a50f63d8d5750499ec3",
     "parse": "59eeb6adcd5cd321f1e27ae98a5b8c915fb73e5d0f7e725104088212734b1332",
     "rate_limited": "4ac2e50d6eb73cbac7dd87a546e19248eeeec7c7921c2c02ab9d33cddc70d17b",
     "model": "b094a9a0ff8903c1ca3cd2a6f4b17516fb8383d8cca1a6b951bc72acdc480fbf",

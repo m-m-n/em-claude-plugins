@@ -53,6 +53,21 @@ def agy_error(status, reason="", message="boom"):
     ) + "\n"
 
 
+class TestTimeoutValue(unittest.TestCase):
+    """The wrapper's own timeout is a 24-hour backstop: the Bash tool moves a
+    call past its 600 s limit to the background instead of killing it."""
+
+    def test_both_copies_time_out_after_24_hours(self):
+        for plugin in PLUGINS:
+            with self.subTest(plugin=plugin):
+                spec = importlib.util.spec_from_file_location(
+                    f"run_agy_exec_{plugin.replace('-', '_')}_timeout", script(plugin)
+                )
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                self.assertEqual(module.TIMEOUT, 86400)
+
+
 class WrapperCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

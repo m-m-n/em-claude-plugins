@@ -41,8 +41,17 @@ import subprocess
 import sys
 import tempfile
 
-# Seconds. The Bash tool call that runs this wrapper is cut off at 600.
-TIMEOUT = 540
+# Seconds (24 hours). A backstop against a hung agy, not a budget for a
+# review: a slow review is left to finish.
+# Callers launch this wrapper with the Bash tool's `run_in_background: true`
+# and wait for the task notification, which carries the exit code. The Bash
+# tool does not kill a call at its 600 s limit either: it moves the call to
+# the background and lets it run on. So no caller-side limit sits below this
+# value, and it was raised from 540 s, which had been chosen to stay under a
+# 600 s kill that does not happen.
+# Under claude-batch, a background shell still running when the session
+# tries to stop is ended after CLAUDE_BATCH_DRAIN_TIMEOUT (1 hour by default).
+TIMEOUT = 86400
 # How long after TIMEOUT a launch that ignored --print-timeout is killed.
 KILL_GRACE = 20
 
