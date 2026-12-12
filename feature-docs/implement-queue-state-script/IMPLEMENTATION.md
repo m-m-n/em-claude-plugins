@@ -30,8 +30,8 @@ script's contract (C1, C2), never its internals.
 
 | Component | Responsibility | Contract (pre/postcondition) | Used by tasks |
 |---|---|---|---|
-| C1: queue-state CLI | Run one state computation for one feature | See C1 below | task0001 (implements), task0002 (instructs) |
-| C2: queue-state output | The only basis for task state decisions in the implement phase | See C2 below | task0001 (emits), task0002 (reads) |
+| C1: queue-state CLI | Run one state computation for one feature | See C1 below | task0001 (implements), task0002 (instructs), task0003 (one read, D6 exits), task0004 (instructs) |
+| C2: queue-state output | The only basis for task state decisions in the implement phase | See C2 below | task0001 (emits), task0002 (reads), task0003 (emits the D7 fields), task0004 (reads the D7 fields) |
 | C3: judgment rule inventory | Every rule leaving the prose, with its owner on each side | See C3 below | task0001 (case table), task0002 (absence tests) |
 
 ### C1: queue-state CLI
@@ -50,8 +50,12 @@ script's contract (C1, C2), never its internals.
   stdout is empty.
 - **Exit 1**: `workflow.yaml` cannot be read; the journal directory is absent or
   the journal path cannot be read as a file; the common module cannot be
-  loaded. stderr holds a reason made of fixed text and the path concerned
-  (TM-2); stdout is empty.
+  loaded; `workflow.yaml` holds a form the readers do not read (D6). stderr
+  holds a reason made of fixed text and the path concerned (TM-2); stdout is
+  empty.
+- **One read**: a run reads `workflow.yaml` exactly once, through the common
+  module. Every reader of the run works on that one content, and a failure of
+  that read is exit 1 whatever check came before it.
 - **Not an error**: the journal file is absent while its directory exists;
   every task then has no journal event.
 - **Postcondition**: no file is created or modified and no process is started
@@ -63,6 +67,8 @@ script's contract (C1, C2), never its internals.
 |---|---|---|
 | `tasks` | mapping, task id to mapping | one entry per task under workflow.yaml `tasks:` |
 | `tasks.{T}.state` | string | `unlaunched`, `in_flight`, `merged`, `failed` or `unrecorded_merged` (FR2) |
+| `tasks.{T}.last_launched_line` | integer or null | the 1-based physical line of the task's last `launched` journal event, whatever event follows it; null when the task has no `launched` event (D7) |
+| `journal_line_count` | integer | the number of physical journal lines this run replayed, counted as QR-12 states; 0 when the journal file is absent (D7) |
 | `selectable` | list of task ids | the tasks to launch now (FR3); at most 6 |
 | `routeback.admissible` | boolean | true exactly when `routeback.blockers` is empty (FR4) |
 | `routeback.blockers` | list of mappings with `task` and `kind` | `kind` is `status_merged`, `status_in_progress`, `in_flight` or `journal_merged`; one entry per task and kind that applies |
@@ -80,6 +86,8 @@ script's contract (C1, C2), never its internals.
   `task0009`). Mapping keys follow the same order.
 - **Closed output**: no other key, and no text taken from the input files
   (titles, notes, journal reasons) appears anywhere in the output (TM-2).
+  `journal_line_count` and `last_launched_line` are JSON integers, never
+  strings.
 - **Edge semantics** (decided here; see Cross-task Design Decisions D4):
   a journal last event `merged` with a status other than `merged` or `failed`
   (absent and unknown values included) gives `unrecorded_merged`; an empty
@@ -171,6 +179,35 @@ paragraph labelled **Queue state script** at the start of Step I.2.a. The other
 replaced ranges cite it and name the C2 field they read. Run-in labels that
 other documents cite (Same-cause write rejection, Retry of a set-aside failure,
 Retry after an infra auto-resume, Resume) stay. Affected: task0002.
+
+### D6: workflow.yaml forms the readers do not read stop the script (review round 1)
+The common module's readers keep their results, so the Stop hook decides
+exactly as at base (FR7, SPEC A10). The script does not act on a reading
+those readers would get wrong: it exits 1 (C1) when `workflow.yaml` holds any
+of these forms:
+- a top-level `tasks:` key line followed by a comment;
+- a column-0 comment line inside the `tasks:` mapping that is followed by
+  an indented line before the next top-level key;
+- a task whose first direct-child `status:` key has no value the status
+  reader extracts, or a value that is not a plain word of ASCII letters,
+  digits, `_` and `-` (a trailing comment, a quoted or tagged value);
+- no task id under `tasks:`.
+The detection lives in the common module beside the readers and runs over the
+same single read (C1 "One read"). The hook does not call it. Indented comment
+lines inside a task block stay accepted, as the readers already skip them.
+Affected: task0003 (behaviour), task0004 (none: the Queue state script
+paragraph's non-zero-exit rule already covers it).
+
+### D7: The selection-time extent comes from the script (review round 1)
+The launch-state write set of Step I.2.a needs to know which selected tasks
+launched after the selection-time replay. The orchestrator records the
+`journal_line_count` of the script run made at that entry before selection,
+as that entry's selection-time extent. A task launched after it exactly when
+`tasks.{T}.last_launched_line` of a later run of the same entry is greater
+than that extent. The re-read after the launch loop and the re-read of the
+exit-4 retry are script runs that use the same recorded extent; the retry
+does not take a new one. Affected: task0003 (emits the two fields), task0004
+(the I.2.a text).
 
 ## Risk Assessment
 

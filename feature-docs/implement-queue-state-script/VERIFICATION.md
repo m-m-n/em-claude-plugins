@@ -29,6 +29,9 @@
 | TS-12 | Hook and script on the same fixtures for `unlaunched`, `failed`, `in_flight`; all existing hook tests | same judgment on both sides; existing hook tests pass unedited | Integration |
 | TS-13 | Replaced implement-phase.md | script invocation present; AskUserQuestion retry / route back / abort and "no skip" present; the old judgment sentences absent | Doc |
 | TS-14 | Script run on a fixture (planner-added, for NFR4) | no file under the fixture or `em-workflow/` is created or modified, and no process is started | Integration |
+| TS-15 | workflow.yaml with a `tasks:` line followed by a comment; a column-0 comment between task blocks; a task status with a trailing comment, a quoted value, a tagged value or no value; no task under `tasks:`; the one read of workflow.yaml failing after an existence check; then each fixture without the offending form; the Stop hook on the same fixtures (rework, review round 1) | the script exits 1 with empty stdout and a stderr reason of fixed text and the path, and never prints `phase_complete`; the plain forms give exit 0 and their usual states; the script opens workflow.yaml once per run; the hook's decision on every fixture is the one the base-revision hook makes, and the existing hook tests pass unedited | Integration |
+| TS-16 | Journals with CR, blank, malformed and unknown-event lines and an unterminated final line; an absent journal file; a task whose last `launched` is followed by `failed` or `merged`; a task with no `launched` (rework, review round 1) | `journal_line_count` is the physical line count (0 for the absent file); `tasks.{T}.last_launched_line` is the line of the last `launched` event whatever follows, and null without one; both are integers and the output stays closed | Unit |
+| TS-17 | implement-phase.md after the round-1 rework | the interactive abort writes `failure_policy.abort_failed_kind` and the per-task reason rule is gone; the selection-time extent is the selection run's `journal_line_count`, compared with `last_launched_line` by the re-read and by the exit-4 retry; a status-`failed` task at Resume is routed by `resume_route`, so `stop_unreceivable` comes before failure handling | Doc |
 
 ## Code Quality Verification
 - Format: none configured / Static analysis: none configured
@@ -48,19 +51,19 @@
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
 |-------------|-------|--------------|
-| FR1 | task0001 | TS-11 |
-| FR2 | task0001 | TS-1, TS-2, TS-3, TS-4, TS-10 |
+| FR1 | task0001, task0003 | TS-11, TS-15, TS-16 |
+| FR2 | task0001, task0003 | TS-1, TS-2, TS-3, TS-4, TS-10 |
 | FR3 | task0001 | TS-4, TS-5 |
 | FR4 | task0001 | TS-6, TS-10 |
-| FR5 | task0001 | TS-7 |
+| FR5 | task0001, task0003 | TS-7 |
 | FR6 | task0001 | TS-8, TS-9 |
-| FR7 | task0001 | TS-12 |
-| FR8 | task0002 | TS-13 |
+| FR7 | task0001, task0003 | TS-12 |
+| FR8 | task0002, task0004 | TS-13, TS-17 |
 | NFR1 | task0001 | TS-12 (import check) |
 | NFR2 | task0001 | TS-12 (bytecode check) |
 | NFR3 | task0001 | TS-12 (missing-module and failing-module runs exit 0) |
 | NFR4 | task0001 | TS-14 |
-| NFR5 | task0001, task0002 | TS-1, TS-2, TS-3, TS-6, TS-7, TS-8, TS-12 |
+| NFR5 | task0001, task0002, task0003, task0004 | TS-1, TS-2, TS-3, TS-6, TS-7, TS-8, TS-12, TS-15, TS-17 |
 
 ## E2E Testing
 Not applicable: the project has no E2E framework (workflow.yaml `project.e2e` is empty).
@@ -82,7 +85,7 @@ Not applicable: the project has no E2E framework (workflow.yaml `project.e2e` is
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
 | Build | 0 | 0 | 0 | 0 |
-| Test scenarios (TS-1 to TS-14) | 14 | 14 | 0 | 0 |
+| Test scenarios (TS-1 to TS-17) | 17 | 17 | 0 | 0 |
 | Code quality (imports, bytecode) | 2 | 2 | 0 | 0 |
 | SPEC success criteria (AC1 to AC5) | 5 | 5 | 0 | 0 |
 | Security (TM-1 to TM-5) | 5 | 5 | 0 | 0 |

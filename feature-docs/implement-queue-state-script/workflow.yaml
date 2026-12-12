@@ -90,7 +90,7 @@ workflow:
   status: completed
   completed_at_commit: be8d4db165b267f6843dd0dea144e7854bbee683
 - id: implement
-  status: completed
+  status: pending
   completed_at_commit: 8c060d95f86c5c7d0bc3b250c8bb4349f7f84cbb
   base_commit: ee70da791326e2cb40688715173442761974b872
 - id: review
@@ -180,6 +180,85 @@ tasks:
     status: merged
     branch: em-workflow/implement-queue-state-script/task0002
     notes: null
+  task0003:
+    title: queue-state script refuses workflow.yaml it cannot read correctly and reports the selection-time extent
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/hooks/queue_state_core.py
+    - em-workflow/scripts/queue-state.py
+    - em-workflow/hooks/queue_stop_guard.py
+    - tests/test_queue_state_script.py
+    - tests/test_queue_state_shared_module.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR5
+    - FR7
+    - NFR5
+    status: pending
+    branch: em-workflow/implement-queue-state-script/task0003
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 8bfce1f33aa504ac
+      - 8527c6ac26a356ee
+      - 7d2e301dcc6d9a6d
+      - 999a4551aefe6dc5
+      - cbc69b3d1b1f8ef3
+      - ffa2996f1f69a5d6
+      - 6b12d2995c689264
+      - ae4ee4bb94896028
+      - 3aa9f1b89e3c9fe8
+      - 29c828232ed21ee0
+      - b699e4f0f31aae7a
+      review_round: 1
+  task0004:
+    title: implement-phase.md takes the abort value, the selection-time extent and the Resume route from the script
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_queue_state_script_docs.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_abort_terminal_write_resume.py
+    - tests/test_tip_capture_idiom_uniformity.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_assignment_payload_untrusted_section.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_exit4_tip_argument_consistency.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_resume_launched_reconcile.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR8
+    - NFR5
+    status: pending
+    branch: em-workflow/implement-queue-state-script/task0004
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - d66b163c7423cfa3
+      - bbcfb663712b2c56
+      - 29c828232ed21ee0
+      - b699e4f0f31aae7a
+      - dac93589403acd7f
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -206,8 +285,11 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-11
+    - TS-15
+    - TS-16
   FR2:
     title: タスクごとの state
     status: ok
@@ -215,6 +297,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-1
     - TS-2
@@ -248,6 +331,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-7
   FR6:
@@ -267,6 +351,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-12
   FR8:
@@ -276,8 +361,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0002
+    - task0004
     tests:
     - TS-13
+    - TS-17
   NFR1:
     title: stdlib のみ
     status: ok
@@ -322,6 +409,8 @@ requirements:
     tasks:
     - task0001
     - task0002
+    - task0003
+    - task0004
     tests:
     - TS-1
     - TS-2
@@ -330,6 +419,8 @@ requirements:
     - TS-7
     - TS-8
     - TS-12
+    - TS-15
+    - TS-17
 batch:
   review_rework_count: 0
   verify_rework:
