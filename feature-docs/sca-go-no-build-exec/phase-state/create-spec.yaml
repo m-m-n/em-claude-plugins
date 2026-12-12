@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 8fbb4aad6ed0e2aa4eb1971205ff499ac621aac2
-last_input_digest: sha256:6914a78b80c9eb0ac9fab9bddbbfc3d0534a6fa920a1f152353a677f4343d8b1
-active_request_id: create-spec-run-0002
+last_input_digest: sha256:1b64488117b09eb8bf46dc63a7fad02c7939183dfb82c18b8c18bab7f233beff
+active_request_id: create-spec-run-0003
 packets: {}
 answers:
   requirement.go-env-pin-scope:
@@ -43,8 +43,17 @@ worker_runs:
   output_digest: sha256:cfdd365c2da6ec28e0cb9e874ce4b676c5a085743a7c14328d8aebba427f3fad
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:6914a78b80c9eb0ac9fab9bddbbfc3d0534a6fa920a1f152353a677f4343d8b1
+  output_digest: sha256:8eaeebc1b73e6f9c56c8de2a7ad7081833e16219d5d1f7e221c985768d771b8d
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:1b64488117b09eb8bf46dc63a7fad02c7939183dfb82c18b8c18bab7f233beff
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
