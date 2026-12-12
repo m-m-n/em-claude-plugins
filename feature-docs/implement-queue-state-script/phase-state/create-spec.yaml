@@ -1,16 +1,58 @@
 schema_version: 1
 feature: implement-queue-state-script
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
-base_revision: 3caa9ae7e42c277be5c34244f82bb583dff11dda
+base_revision: 4c2314a7b29f08aef7af6828fcbec923bf54bb1f
 last_input_digest: sha256:ef4052ca92856701dd44f797f21a182a2933bd5077a5ba3cd6c6d1eb90ded41f
-active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-12T22:19:29+09:00'
+    questions:
+    - question_id: requirement.resume-route-inputs
+      status: answered
+    - question_id: requirement.retry-consumed-record
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.resume-route-inputs:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-12T22:19:29+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - cli_facts
+    freeform: null
+    normalized_answer: 'Resume の分岐 1（Residual／liveness 未解決）と分岐 4（受け取れない in-flight）の事実は
+      orchestrator が任意の CLI 引数で渡す（例: --residual, --unresolved-liveness T, --unreceivable
+      T）。script は引数と journal・workflow.yaml から 5 分岐のどれか 1 つを返す。引数が無ければ事実は無いものとして扱う。仮定として記録。'
+  requirement.retry-consumed-record:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-12T22:19:29+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - pass_consumed
+    freeform: null
+    normalized_answer: 'orchestrator が tasks.{T}.notes の retry-consumed 記録と batch.infra_resume.rounds
+      を読み、消費済みのタスクを --retry-consumed T で渡す。script は notes の自由文を解釈せず、notes の記録書式も変えない（記録の書き込みはスコープ外）。marker（report-name-write-rejected:
+      の先頭一致）は script が読む。仮定として記録。'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-12T22:19:29+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: create-spec.design-step の batch policy decide_autonomously
+      により analyst の推奨（skip）を採用。UI が無い。
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:ef4052ca92856701dd44f797f21a182a2933bd5077a5ba3cd6c6d1eb90ded41f
   output_digest: null
   dispatch_digest_inputs:
