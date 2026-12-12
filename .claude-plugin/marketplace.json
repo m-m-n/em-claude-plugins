@@ -24,7 +24,7 @@
       },
       "category": "workflow",
       "source": "./em-workflow",
-      "version": "0.5.46"
+      "version": "0.5.47"
     },
     {
       "name": "plugin-dev",
