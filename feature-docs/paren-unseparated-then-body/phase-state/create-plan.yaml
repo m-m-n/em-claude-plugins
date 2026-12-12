@@ -1,7 +1,7 @@
 schema_version: 1
 feature: paren-unseparated-then-body
 phase: create-plan
-status: in_progress
+status: completed
 generation: 1
 base_revision: be59c33a73d53aac9df5647a880685e215e77148
 last_input_digest: sha256:f5e1ff6f1606641997c5927a2a4c3c0eff91eb1a19444bd91e41dbbc347ad8f2
@@ -47,7 +47,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: paren-unseparated-then-body-p0001
-  status: applying
+  status: applied
   base_input_digest: sha256:f5e1ff6f1606641997c5927a2a4c3c0eff91eb1a19444bd91e41dbbc347ad8f2
   base_workflow_blob: 9a9af41927ef007b55e89b2d2efb241ac307593d
 progress_fingerprint: null
