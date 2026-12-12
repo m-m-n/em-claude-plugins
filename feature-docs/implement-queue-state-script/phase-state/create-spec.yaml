@@ -3,9 +3,9 @@ feature: implement-queue-state-script
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: b113154092ffb8032a06908afe23efeb10822518
-last_input_digest: sha256:93700ade71a1335c9144118f6cb7cf312b4694cfe6c716dd17e0316206a115a2
-active_request_id: create-spec-run-0002
+base_revision: 9eb292c6ab9bae2509196b72a5ddfe68102e4438
+last_input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -157,9 +157,9 @@ worker_runs:
     tests/test_workflow_schema_journal_readers_doc_contract.py: sha256:fa6d5d9d096af4cc0fa1f6862f5eeb7d02a140ee230384bfc629e547a145ee05
     tests/test_write_rejection_parent_docs.py: sha256:73c54e8c2973abcd632fe6f1aae901e55b86e8f77fbbf79062b95570b2f61780
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:93700ade71a1335c9144118f6cb7cf312b4694cfe6c716dd17e0316206a115a2
-  output_digest: null
+  output_digest: sha256:7cc0ca3ffd4817f8acd8b3ff02764f90b9562c4887d7df85bfe8a66d93ec1075
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/hooks/hooks.json: sha256:f9cb781c13f4ea79bb8dcbc44da225f2fada57c8824ea211c6711d1d05e6c0dc
@@ -261,6 +261,15 @@ worker_runs:
     tests/test_tip_capture_idiom_uniformity.py: sha256:385a466dd03e3ad516a3b5ec5ff6023b60c42440f04fa3c0d790e69ddbd75ea1
     tests/test_workflow_schema_journal_readers_doc_contract.py: sha256:fa6d5d9d096af4cc0fa1f6862f5eeb7d02a140ee230384bfc629e547a145ee05
     tests/test_write_rejection_parent_docs.py: sha256:73c54e8c2973abcd632fe6f1aae901e55b86e8f77fbbf79062b95570b2f61780
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
