@@ -15,14 +15,20 @@ Files read, and nothing else (read-only: no file is written, no process is
 started):
   P/.claude/worktrees/em-workflow/F/journal.jsonl
   P/.claude/worktrees/em-workflow/F/integration/feature-docs/F/workflow.yaml
+workflow.yaml is read once per run, through the common module; every reader of
+the run works on that one content.
 
 Every `T` must fully match the task-id shape (`task` followed by one or more
 ASCII digits).
 
 Exit codes:
   0  stdout holds exactly one JSON document and nothing else.
-  1  workflow.yaml cannot be read; the journal directory is absent or the
-     journal path cannot be read as a file; the common module cannot be
+  1  workflow.yaml cannot be read (the read's own outcome decides, whatever
+     check came before it); it holds a form the readers do not read (a top-level tasks key followed by a
+     comment, a column-0 comment inside the mapping that is followed by an
+     indented line, a task whose first direct status key has no value or a value
+     that is not a plain word, or no task); the journal directory is absent or
+     the journal path cannot be read as a file; the common module cannot be
      loaded. stdout is empty; stderr holds a reason made of fixed text and the
      path concerned, never text read from the input files. A journal file that
      is absent while its directory exists is not an error: every task then has
@@ -30,12 +36,17 @@ Exit codes:
   2  an argument error (a task-valued argument off the task-id shape
      included). stdout is empty.
 
-Output keys, and nothing else: `tasks` (task id -> {state}), `selectable`,
-`routeback` ({admissible, blockers, reset_set, journal_lines}), `resume_route`
-and `failure_policy` ({tasks, abort_failed_kind}). Every list of task ids, and
-every mapping keyed by task id, is in ascending numeric task-id order. Every
-string value is a task id, a value of a closed vocabulary or a canonical digit
-string; no text read from the input files is echoed.
+Output keys, and nothing else: `tasks` (task id -> {state,
+last_launched_line}), `journal_line_count`, `selectable`, `routeback`
+({admissible, blockers, reset_set, journal_lines}), `resume_route` and
+`failure_policy` ({tasks, abort_failed_kind}). `journal_line_count` is the
+number of physical journal lines the run replayed (0 when the journal file is
+absent) and `last_launched_line` is the physical line of the task's last journal
+`launched` event, whatever event follows it, or null; both are JSON integers or
+null, never strings. Every list of task ids, and every mapping keyed by task id,
+is in ascending numeric task-id order. Every string value is a task id, a value
+of a closed vocabulary or a canonical digit string; no text read from the input
+files is echoed.
 
 The workflow.yaml readers, the journal reader and the per-task journal-state
 judgment are those of the common module `queue_state_core.py`, the same code
@@ -54,11 +65,13 @@ import sys
 
 CORE_MODULE = "queue_state_core.py"
 CORE_FUNCTIONS = (
-    "task_ids_from_workflow",
-    "task_statuses_from_workflow",
-    "task_routeback_records_from_workflow",
-    "task_notes_markers_from_workflow",
-    "read_journal_entries",
+    "read_workflow_lines",
+    "workflow_has_unread_form",
+    "task_ids_from_lines",
+    "task_statuses_from_lines",
+    "task_routeback_records_from_lines",
+    "task_notes_markers_from_lines",
+    "read_journal_state",
     "judge_task_journal_state",
     "task_sort_key",
 )
@@ -123,14 +136,6 @@ def fail(reason, path):
     return 1
 
 
-def readable_file(path):
-    try:
-        with open(path, "rb"):
-            return True
-    except OSError:
-        return False
-
-
 def task_state(core, entry, status, record):
     """One task's state (FR2) from the common judgment plus the status."""
     if entry is None:
@@ -151,6 +156,12 @@ def task_state(core, entry, status, record):
     if judged == core.STATE_JOURNAL_MERGED:
         return "unrecorded_merged"
     return "unlaunched"
+
+
+def last_launched_line(entry):
+    """The physical line of the task's last journal `launched` event, or None
+    (D7): the Step I.2.a launch check compares it with the recorded extent."""
+    return None if entry is None else entry.launched_line
 
 
 def selectable_tasks(task_ids, states):
@@ -259,18 +270,22 @@ def run(args):
     workflow_path = os.path.join(
         feature_root, "integration", "feature-docs", args.feature, "workflow.yaml"
     )
-    if not readable_file(workflow_path):
+    # The one read of workflow.yaml. Its own outcome decides: no check made
+    # before it stands in for it.
+    lines = core.read_workflow_lines(workflow_path)
+    if lines is None:
         return fail("cannot read workflow.yaml", workflow_path)
-    entries = core.read_journal_entries(journal_path)
-    if entries is None:
+    if core.workflow_has_unread_form(lines):
+        return fail("workflow.yaml holds a form the readers do not read", workflow_path)
+    journal = core.read_journal_state(journal_path)
+    if journal is None:
         return fail("cannot read the journal", journal_path)
+    entries = journal.entries
 
-    task_ids = sorted(
-        dict.fromkeys(core.task_ids_from_workflow(workflow_path)), key=core.task_sort_key
-    )
-    statuses = core.task_statuses_from_workflow(workflow_path)
-    records = core.task_routeback_records_from_workflow(workflow_path)
-    markers = core.task_notes_markers_from_workflow(workflow_path)
+    task_ids = sorted(dict.fromkeys(core.task_ids_from_lines(lines)), key=core.task_sort_key)
+    statuses = core.task_statuses_from_lines(lines)
+    records = core.task_routeback_records_from_lines(lines)
+    markers = core.task_notes_markers_from_lines(lines)
 
     states = {
         task: task_state(core, entries.get(task), statuses.get(task), records.get(task))
@@ -279,7 +294,11 @@ def run(args):
     selectable = selectable_tasks(task_ids, states)
     routeback = routeback_document(task_ids, states, statuses, entries)
     document = {
-        "tasks": {task: {"state": states[task]} for task in task_ids},
+        "tasks": {
+            task: {"state": states[task], "last_launched_line": last_launched_line(entries.get(task))}
+            for task in task_ids
+        },
+        "journal_line_count": journal.line_count,
         "selectable": selectable,
         "routeback": routeback,
         "resume_route": resume_route(task_ids, states, statuses, selectable, args),
