@@ -27,7 +27,9 @@ Covers task0001 Acceptance Criteria
   `failed_kind`, and the file carries no stop reason code literal.
 - AC-5 (FR5): the interactive abort-phase option bullet and the retry / route
   back / abort menu introduction are byte-identical to the base revision
-  (verbatim constants below).
+  (verbatim constants below). Since implement-queue-state-script/task0004 the
+  bullet pins the text that writes the queue state script's
+  `failure_policy.abort_failed_kind` in place of the per-task rule.
 - AC-6 (FR7, NFR3): this module covers AC-1 to AC-5, imports only the
   standard library, matches whitespace-normalized exact-wording constants,
   gives each matcher a negative proof against a verbatim pre-change sample
@@ -131,17 +133,21 @@ PRE_CHANGE_EXCEPTION_BULLET = (
 
 # The interactive abort-phase option bullet, from its marker up to "There is
 # NO skip option". AC-5 pins it byte-for-byte.
+# implement-queue-state-script/task0004: the bullet no longer states the
+# per-task rule that derived the kind from an `orphaned` or `stale-launched`
+# reason; it writes `failure_policy.abort_failed_kind` of a script run made at
+# the moment the abort runs. The pinned bytes are the bullet after that edit
+# (the constant and test names keep their earlier wording, since test IDs are
+# recorded elsewhere); everything else in the bullet is the base text.
 BASE_ABORT_OPTION_BULLET = (
     '- **abort phase** — capture `ABORT_TIP=$(git -C "$WT_ROOT/integration"\n'
     '  rev-parse em-workflow/{feature}/integration)`, refresh the integration\n'
     '  worktree (the same `reset --hard em-workflow/{feature}/integration` the\n'
     "  rejected path above uses), set the `implement` step's `status` to\n"
-    '  `failed` in workflow.yaml, together with `failed_kind` in that same single write —\n'
-    "  `infra` when the failing task's failure originates from a journal\n"
-    '  `failed` event whose reason is `orphaned` or `stale-launched` (the\n'
-    '  orphaned-`launched` convergence paragraph above already establishes\n'
-    '  this), `decision`\n'
-    '  otherwise — the single write this path makes — and commit exactly\n'
+    '  `failed` in workflow.yaml, together with `failed_kind` in that same\n'
+    '  single write, valued `failure_policy.abort_failed_kind` of a script run\n'
+    '  made at the moment the abort runs — the single write this path makes —\n'
+    '  and commit exactly\n'
     '  that write: `commit-docs.sh "$WT_ROOT/integration" "docs({feature}):\n'
     '  implement phase aborted" "$ABORT_TIP"` (no `create-plan`\n'
     '  `needs_update`, no task status or notes write set, no worktree or\n'
@@ -822,8 +828,9 @@ class TestInteractiveOptionIsByteIdentical(LiveDocumentTestCase):
     def test_ac5_negative_proof_a_changed_bullet_is_rejected(self):
         live = _interactive_abort_bullet(self.text)
         for old, new in (
-            ("`decision`\n  otherwise", "`decision`\n  always"),
-            ("`orphaned` or `stale-launched`", "`orphaned`"),
+            ("of a script run\n  made at the moment the abort runs",
+             "of a script run\n  made at the start of the phase"),
+            ("`failure_policy.abort_failed_kind`", "`decision`"),
             ("with `failed_kind` in that", "with the kind in that"),
         ):
             with self.subTest(old=old):

@@ -24,7 +24,10 @@ Covers task0003 Acceptance Criteria
   enumeration itself is unchanged.
 - AC-5 (FR12): the abort-phase bullet attributes the external-cause
   `failed_kind` value to a journal `failed` event whose reason is
-  `orphaned` or `stale-launched`, while the batch-mode second-failure
+  `orphaned` or `stale-launched` (since
+  implement-queue-state-script/task0004 the bullet writes the queue state
+  script's `failure_policy.abort_failed_kind`, and the script owns that
+  attribution), while the batch-mode second-failure
   paragraph is byte-identical to the pinned text below (rewritten by
   orphaned-infra-resume/task0001: it classifies the kind over every task
   reconciled `failed` at abort time instead of writing the
@@ -332,10 +335,21 @@ class TestWorkflowSchemaWriterSetAdditiveAndUnchanged(unittest.TestCase):
 
 # --- AC-5: abort-phase bullet attribution + batch paragraph unchanged ----
 
+# implement-queue-state-script/task0004: the interactive abort-phase bullet no
+# longer states the per-task attribution of the two reasons; it writes the
+# value the queue state script reports as `failure_policy.abort_failed_kind`
+# (the case table of the script's own tests holds the attribution). The
+# bullet is read from its label up to the no-skip paragraph.
 ABORT_BOTH_REASONS_PHRASE = (
     "the failing task's failure originates from a journal `failed` event "
     "whose reason is `orphaned` or `stale-launched`"
 )
+ABORT_SCRIPT_VALUE_PHRASE = (
+    "valued `failure_policy.abort_failed_kind` of a script run made at the "
+    "moment the abort runs"
+)
+ABORT_BULLET_START = "- **abort phase**"
+ABORT_BULLET_END = "There is NO skip option"
 
 # The batch-mode paragraph's byte pin. implement-queue-state-script/task0002
 # rewrote that paragraph to read the queue state script's output
@@ -350,12 +364,26 @@ class TestAbortBulletAttributesBothReasons(unittest.TestCase):
         cls.i2c_raw = _i2c_section(_read_implement_phase())
         cls.i2c = _normalize_ws(cls.i2c_raw)
 
+    def _abort_bullet(self, text):
+        start = text.index(ABORT_BULLET_START)
+        return text[start:text.index(ABORT_BULLET_END, start)]
+
+    # The two tests below keep their names (test IDs are recorded elsewhere);
+    # their assertions now pin the script-valued abort of task0004.
     def test_abort_bullet_attributes_orphaned_or_stale_launched(self):
-        self.assertIn(ABORT_BOTH_REASONS_PHRASE, self.i2c)
+        bullet = self._abort_bullet(self.i2c)
+        self.assertIn(ABORT_SCRIPT_VALUE_PHRASE, bullet)
+        self.assertNotIn(ABORT_BOTH_REASONS_PHRASE, self.i2c)
 
     def test_negative_proof_stale_launched_disjunct_absent_when_removed(self):
-        forged = self.i2c.replace(" or `stale-launched`", "")
-        self.assertNotIn(ABORT_BOTH_REASONS_PHRASE, forged)
+        forged = self._abort_bullet(self.i2c).replace(
+            "`failure_policy.abort_failed_kind`", "`failed_kind`"
+        )
+        self.assertNotIn(ABORT_SCRIPT_VALUE_PHRASE, forged)
+        forged = self.i2c + (
+            " `infra` when " + ABORT_BOTH_REASONS_PHRASE + ", `decision` otherwise"
+        )
+        self.assertIn(ABORT_BOTH_REASONS_PHRASE, forged)
 
     def test_batch_paragraph_byte_identical_to_pre_change_text(self):
         actual = _batch_paragraph(self.i2c_raw)

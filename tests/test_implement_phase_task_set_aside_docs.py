@@ -1414,9 +1414,15 @@ REMOVED_ONLY_WAY_BACK = (
 SET_ASIDE_RECORD_STATEMENTS = (
     "In Step I.2.a, whether the failure is terminal is decided after the "
     "entry's launch loop",
+    # implement-queue-state-script/task0004: the terminal check measures
+    # "launched after the selection-time replay" with the queue state script's
+    # `last_launched_line` against the entry's recorded selection-time extent.
     "The failure is terminal when no task was launched in this entry (no "
-    "`launched` event appended after the selection-time replay of the "
-    "launch-state section below) and no task is in flight",
+    "`launched` event appended after the selection-time replay, that is, no "
+    "task whose `tasks.{T}.last_launched_line` in a queue state script run "
+    "made after the launch loop is greater than the entry's selection-time "
+    "extent, as the launch-state section below states) and no task is in "
+    "flight",
     "and nothing is recorded in the journal",
     "after the launch loop and before the journal re-read of the "
     "launch-state section below",

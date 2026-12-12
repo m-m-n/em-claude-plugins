@@ -364,8 +364,18 @@ never derives any of these by hand or from memory.
   is never reused.
 - What it prints (one JSON document on stdout): `tasks`, whose entry
   `tasks.{T}.state` is `unlaunched`, `in_flight`, `merged`, `failed` or
-  `unrecorded_merged`; `selectable`; `routeback`; `resume_route`; and
-  `failure_policy`. Each place below names the field it reads.
+  `unrecorded_merged`, and whose entry `tasks.{T}.last_launched_line` is the
+  journal line of the task's last `launched` event (null when it has none);
+  `journal_line_count`, the number of journal lines the run replayed;
+  `selectable`; `routeback`; `resume_route`; and `failure_policy`. Each place
+  below names the field it reads.
+- Selection-time extent: the run made at an I.2.a entry before selection (the
+  run whose `selectable` the entry launches from) is that entry's
+  **selection-time replay**. Its `journal_line_count` is recorded for the
+  entry as the **selection-time extent**, once, and no later run of the same
+  entry replaces it. A task was launched after the selection-time replay
+  exactly when its `tasks.{T}.last_launched_line` in a later run of the same
+  entry is greater than that extent.
 - A non-zero exit: nothing is selected, launched or reset. The phase stops
   and reports the exit status and the script's reason.
 - Selection: launch the tasks of `selectable`, in order. `selectable` is
@@ -519,12 +529,15 @@ worktree path step: no worktree is created and no implementer is
 launched for it, and the entry proceeds for the other selected tasks. In Step
 I.2.a, whether the failure is terminal is decided after the entry's launch
 loop. The failure is terminal when no task was launched in this entry (no
-`launched` event appended after the selection-time replay of the launch-state
-section below) and no task is in flight: the entry proceeds to the abort
-phase terminal of Step I.2.c (implement is set to `failed` with `failed_kind`
-set to `decision`), reports the task ID, the failed operation and git's
-message, and returns control to the user, and nothing is recorded in the
-journal; it does not wait for a completion notification that cannot arrive.
+`launched` event appended after the selection-time replay, that is, no task
+whose `tasks.{T}.last_launched_line` in a queue state script run made after
+the launch loop is greater than the entry's selection-time extent, as the
+launch-state section below states) and no task is in flight: the entry
+proceeds to the abort phase terminal of Step I.2.c (implement is set to
+`failed` with `failed_kind` set to `decision`), reports the task ID, the
+failed operation and git's message, and returns control to the user, and
+nothing is recorded in the journal; it does not wait for a completion
+notification that cannot arrive.
 Otherwise, when another task is launched in this entry or still running, the
 entry continues as above, and the failure is recorded so that the stop hook
 (`queue_stop_guard.py`), which reads only the journal and `tasks.{T}.status`
@@ -718,22 +731,30 @@ git toplevel is not the project root; a denied launch records no event.
 **Journal re-read and write set**: after the launch loop, and after the
 set-aside failure record of the set-aside paragraph above has been invoked
 for each task whose set-aside failed in this entry, re-read the latest
-journal (the same replay as at the top of this section, last event per
-task). The write set is the tasks selected in this entry whose journal last
-event is `launched` — the launches the journal confirms, the **in_progress
-part** — together with the failed launches of the **failed part** below and
-the recorded set-aside failures of the **set-aside-failed part** below.
+journal by running the queue state script again (the Queue state script
+paragraph above); the journal is never replayed by hand. Each selected
+task's journal last event is read from `tasks.{T}.state` of that output:
+`in_flight` for `launched`, `failed` for `failed`. A `launched` event for a
+task was appended after the selection-time replay exactly when
+`tasks.{T}.last_launched_line` of that output is greater than the entry's
+selection-time extent, the one the Queue state script paragraph records at
+this entry's selection. The write set is the tasks selected in this entry
+whose journal last event is `launched` — the launches the journal confirms,
+the **in_progress part** — together with the failed launches of the
+**failed part** below and the recorded set-aside failures of the
+**set-aside-failed part** below.
 All three parts go into the one write set of this entry and the same
 launch-state commit:
 
 - **in_progress part**: a selected task whose re-read journal last event is
   `launched`. It is written `in_progress`.
 - **failed part**: a selected task that meets two conditions. First, a
-  `launched` event for the task appears in the re-read journal after the
-  extent replayed at selection time (the **selection-time replay**, the
-  replay at the top of this section). Second, the re-read journal last
-  event is `failed`. Such a task launched in this entry and had already
-  failed by the time of the re-read. Its `tasks.{T}.status = failed` and
+  `launched` event for the task appears after the selection-time replay:
+  its `tasks.{T}.last_launched_line` in the re-read output is greater than
+  the entry's selection-time extent. Second, the re-read journal last
+  event is `failed`, read from `tasks.{T}.state` as above. Such a task
+  launched in this entry and had already failed by the time of the re-read.
+  Its `tasks.{T}.status = failed` and
   `tasks.{T}.branch` are written in the same write set and the same
   launch-state commit, it is never written `in_progress`, and it is never
   left `pending`.
@@ -748,8 +769,10 @@ launch-state commit:
 
 A selected task outside the write set is not written:
 
-- no `launched` appended after the selection-time replay → not in the write
-  set (the set-aside-failed part excepted); the task stays `pending` in
+- no `launched` appended after the selection-time replay (the task's
+  `last_launched_line` is null or not greater than the entry's
+  selection-time extent) → not in the write set (the set-aside-failed part
+  excepted); the task stays `pending` in
   workflow.yaml. This covers a task stopped at the approval gate, a task
   denied by the launch guard, a task whose `Task()` never issued, and a task
   that was already `pending` + `failed` at selection and did not launch this
@@ -839,7 +862,9 @@ that omission.
 **exit 4**: the bounded recovery is the Branch & Worktree Model's exit-4
 recovery, cited here and not restated. Applied to the launch-state commit:
 on the retry, the journal is re-read again after the re-capture and refresh,
-and the write set is re-derived the same way: the in_progress part and the
+by running the queue state script again against the same recorded
+selection-time extent (the retry takes no new selection-time extent), and
+the write set is re-derived the same way: the in_progress part and the
 failed part are re-derived by the same rule, so a task that reached `failed`
 between the first attempt and the retry moves from the in_progress part to
 the failed part, and the set-aside-failed part keeps the tasks whose record
@@ -1471,12 +1496,10 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   rev-parse em-workflow/{feature}/integration)`, refresh the integration
   worktree (the same `reset --hard em-workflow/{feature}/integration` the
   rejected path above uses), set the `implement` step's `status` to
-  `failed` in workflow.yaml, together with `failed_kind` in that same single write —
-  `infra` when the failing task's failure originates from a journal
-  `failed` event whose reason is `orphaned` or `stale-launched` (the
-  orphaned-`launched` convergence paragraph above already establishes
-  this), `decision`
-  otherwise — the single write this path makes — and commit exactly
+  `failed` in workflow.yaml, together with `failed_kind` in that same
+  single write, valued `failure_policy.abort_failed_kind` of a script run
+  made at the moment the abort runs — the single write this path makes —
+  and commit exactly
   that write: `commit-docs.sh "$WT_ROOT/integration" "docs({feature}):
   implement phase aborted" "$ABORT_TIP"` (no `create-plan`
   `needs_update`, no task status or notes write set, no worktree or
@@ -1832,9 +1855,12 @@ entry. I.2.c's existing cause enumeration for that terminal already names
 this state (cited, not restated).
 
 A task whose workflow.yaml status is already `failed` is not re-set to
-`merged` and goes to I.2.c's failure handling. Whether a batch run selects
-an automatic retry for it is read from its
-`failure_policy.tasks.{T}.retry_allowed`, as I.2.c states. When no retry
+`merged`. Where it goes next follows `resume_route` in the routing paragraph
+below: `failure_handling` sends it to I.2.c's failure handling, and
+`stop_unreceivable` comes before failure handling when an unreceivable
+in-flight task exists. Whether a batch run selects an automatic retry for
+it is read from its `failure_policy.tasks.{T}.retry_allowed`, as I.2.c
+states. When no retry
 remains to dispatch and nothing is in flight, the abort phase runs and
 writes `failure_policy.abort_failed_kind`, and the stop binds as
 `references/batch-terminal-line.md`'s `## Stop point coverage` states.
