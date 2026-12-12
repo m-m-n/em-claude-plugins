@@ -201,7 +201,7 @@ tasks:
     - FR5
     - FR7
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/implement-queue-state-script/task0003
     notes: null
     provenance:
