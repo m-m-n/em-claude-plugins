@@ -452,11 +452,13 @@ def _marketplace_em_workflow_entry(data):
 # Re-baselined by unattended-merge task0009 (FR23): the em-workflow
 # descriptions now mention /em-workflow:merge; the digests below cover the
 # non-version content as it reads after that edit.
+# Refreshed when the agy harness was added.
 PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "95f2c7b517b2768a1abb0f87061783cf96000c7a5625a96744a6eb99cd73e250"
+    "eda98902d5b6385bd0e69dba1dbb5aa956393cb903ceb6bb56c188c8aaf57fab"
 )
+# Refreshed when the agy harness was added.
 MARKETPLACE_ENTRY_NON_VERSION_SHA256 = (
-    "c5a092391b33869aa40a5e45064264d342f9c0096625cd49b937a99ddedd0279"
+    "c48ad5d27821be5fb4837a010d643111fa1f9971807a0aedfc7d0c6a18434d79"
 )
 
 

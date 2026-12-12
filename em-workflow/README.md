@@ -37,7 +37,7 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 - 再開は feature 名の明示起点: `/em-workflow:develop <feature 名>` で `em-workflow/{feature}/integration` ブランチを解決し、そのブランチの workflow.yaml から状態を復元する。worktree が失われていてもブランチさえ残っていれば `git worktree add` で再作成して続行する。feature 名を渡さない起動は常に新規 feature（create-spec から開始）で、既存ブランチの列挙・推測はしない — 対話ではメインコンテキストの議論が、`--batch` ではタスク記述引数が create-spec の入力になる。
 - ユーザーのブランチには一切コミットしない。全ワークフローコミットは専用の `em-workflow/{feature}/integration` ブランチに載り、完了時に「base_branch にマージ / ブランチを残す / push + PR 作成」の三択を確認する（デフォルトはマージ。--batch は確認なしで「ブランチを残す」。--pr を渡した起動は対話・batch とも確認なしで push + PR 作成）。`--pr` が効くのは完了処理まで到達した起動だけで、`--once` で途中のフェーズだけを回した起動では何も起こさない — 完了処理を実行する起動に `--pr` を渡す。いずれの分岐でも integration worktree は片付ける — マージ時はブランチも削除し、それ以外はブランチを残してメイン作業ツリーから `git switch` できる状態にする。
 - 軽い変更もタスク 1 個として同じフローを通す（従来型モードは持たない）。
-- `--batch` で無人実行モードになる: 外部タスク管理サービス起点のヘッドレス起動（例: `claude -p "/em-workflow:develop --batch <タスク記述>"`）向けに、全ての AskUserQuestion ゲートを機械的既定値へ置き換えて完走する。要件の不明点は Codex 相談（最大 5 ターン、結論は Claude）で確定し、コマンド承認は自動記録（refusal パターンは従来どおり拒否）、review 残存 critical/high と verify 失敗はそれぞれ上限 1 回の自動 rework、完了時はマージも PR 作成もせず integration worktree だけ片付けてブランチを残す（worktree が消えることで checkout ロックが外れ、メイン作業ツリーから `git switch` で取り込み — ローカルマージまたは push + PR 作成 — できる）。PR 作成は明示指定のときだけ行う: 起動引数に `--pr` があれば、完了時に integration ブランチを push して `gh pr create` まで実行する。各ゲートの既定回答は question packet の `gate_id` をキーに `references/batch-policies.yaml`（gate ごとの決定表 SSOT）を引く。policy に無い `gate_id` は `references/question-resolution.md` の未収載ゲート fallback（同じ Codex 相談ループ、決まらなければ副作用の小さい側を選択）に従う。セキュリティ・ライセンス・不可逆操作の質問は、対話では中断し、`--batch` では中断せず緩和ルート（Codex 相談 → Opus escalation → 最小副作用の選択肢）で解決する。その条件は `references/question-resolution.md` の「The batch relaxation」と「The surviving aborts」が定める。batch で残る fail-closed の分類停止は「The surviving aborts」が列挙するものだけである。gate_id を経由しない残りの batch 判断（git-setup 失敗、feature 解決、レビュー diff サイズゲート、コマンド承認 hook のフォールバック等）は `references/batch-mode.md` に残る。失敗時は隠さず停止して報告する — 差し戻しは外部サービス側で新タスクを切る運用。
+- `--batch` で無人実行モードになる: 外部タスク管理サービス起点のヘッドレス起動（例: `claude -p "/em-workflow:develop --batch <タスク記述>"`）向けに、全ての AskUserQuestion ゲートを機械的既定値へ置き換えて完走する。要件の不明点は Codex 相談（agy が答え、使えないときは litellm の muse-spark が答える。最大 5 ターン、結論は Claude）で確定し、コマンド承認は自動記録（refusal パターンは従来どおり拒否）、review 残存 critical/high と verify 失敗はそれぞれ上限 1 回の自動 rework、完了時はマージも PR 作成もせず integration worktree だけ片付けてブランチを残す（worktree が消えることで checkout ロックが外れ、メイン作業ツリーから `git switch` で取り込み — ローカルマージまたは push + PR 作成 — できる）。PR 作成は明示指定のときだけ行う: 起動引数に `--pr` があれば、完了時に integration ブランチを push して `gh pr create` まで実行する。各ゲートの既定回答は question packet の `gate_id` をキーに `references/batch-policies.yaml`（gate ごとの決定表 SSOT）を引く。policy に無い `gate_id` は `references/question-resolution.md` の未収載ゲート fallback（同じ Codex 相談ループ、決まらなければ副作用の小さい側を選択）に従う。セキュリティ・ライセンス・不可逆操作の質問は、対話では中断し、`--batch` では中断せず緩和ルート（Codex 相談 → Opus escalation → 最小副作用の選択肢）で解決する。その条件は `references/question-resolution.md` の「The batch relaxation」と「The surviving aborts」が定める。batch で残る fail-closed の分類停止は「The surviving aborts」が列挙するものだけである。gate_id を経由しない残りの batch 判断（git-setup 失敗、feature 解決、レビュー diff サイズゲート、コマンド承認 hook のフォールバック等）は `references/batch-mode.md` に残る。失敗時は隠さず停止して報告する — 差し戻しは外部サービス側で新タスクを切る運用。
 
 ## コマンド
 
@@ -66,7 +66,8 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 | rework-planner | review findings / verify failed_items から追加タスクのみを計画。既存計画は書き換えず、workflow patch（`append_rework`）を提案 | — |
 | implementer | 1 タスク = 1 worktree。TDD 実装からマージ完了まで自走 | worktree-task-workflow, tdd-testing |
 | reviewer | 汎用 Claude レビュアー（フォールバック専用 — 観点の primary_chain が全滅したときだけ起動） | — |
-| codex-reviewer | 汎用 GPT/Codex レビュアー（観点の primary reviewer。`primary_chain` の先頭から選ばれる） | codex-prompting |
+| agy-reviewer | 汎用 Gemini レビュアー（Antigravity CLI 経由。観点の primary reviewer。`primary_chain` の先頭から選ばれる） | codex-prompting |
+| codex-reviewer | 汎用 GPT/Codex レビュアー（レジストリに codex エントリを書いたときに使われる。既定のチェーンには無い） | codex-prompting |
 | review-editor | auto-fix 適用専用（Read/Edit のみの最小権限） | — |
 | review-evaluator | 1 ラウンド分の reviewer 出力をまとめて評価する Opus サブエージェント（findings 評価 + `recommended_action` を返す。決定はオーケストレーター） | — |
 | opus-escalation | `--batch` の緩和ルートで、Codex 相談が対応付けできなかった質問（または packet を持たないゲート判断 1 件）を 1 回の dispatch でまとめて受け取り、質問ごとに選択肢か決定なしを理由付きで返す Opus サブエージェント（決定はオーケストレーター） | — |
@@ -87,13 +88,13 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 
 選択された各観点には、その観点の `primary_chain`（`reviewers.yaml`）先頭から利用可能な最初のエントリを非 Claude レビュアーとして 1 体だけ起動する。チェーンの全エントリが利用不可のときだけ、その観点は Claude 汎用レビュアーにフォールバックする。両者は排他 — Claude レビュアーが非 Claude レビュアーと並行に同一観点を二重実行することはない。レビュー入力が大きい（200,000 文字超）ときは、入力をファイル単位のシャードに分割し、シャードごとに専用のレビュアーを起動する。全観点の結果が確定した後、Opus 評価者サブエージェントが 1 体、ラウンド全体を横断評価する。評価結果（`recommended_action` を含む）は次アクション（auto-fix / もう1ラウンド / rework / 完了）の参考情報であり、決定は常にオーケストレーターが行う。
 
-ハーネス（どのモデルが存在し、どう到達するか）は vertex-review 側の責務、**観点ごとのモデル選択は em-workflow 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。codex エントリの `effort` も同じ経路で、ラッパーの `--effort` に渡る。
+ハーネス（どのモデルが存在し、どう到達するか）は vertex-review 側の責務、**観点ごとのモデル選択は em-workflow 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
 
 ### primary-reviewer チェーン表
 
 | 観点 | チェーン（1st → 2nd） |
 |------|------------------------|
-| security / comprehensive / license / performance / spec / architecture | codex → litellm `muse-spark` |
+| security / comprehensive / license / performance / spec / architecture | agy → litellm `muse-spark` |
 
 R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` / `contributor_consent_missing` / `cyber_policy_refused` は次のエントリへ、`budget_exhausted` / `harness_unavailable` / `review_data_too_large` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 2 エントリなので、フォールバックは 1 観点につき 1 ホップで尽きる。入力を分割したときは、ホップ数はシャードごとに数える。
 
@@ -189,5 +190,6 @@ keywords = ["/home/alice"]
 - jq — 同梱の gitleaks ガード hook 2 本が hook 入力の JSON を読むのに使う。無い環境ではスキャンされずに素通りする（fail-open）
 - python3 — コマンド実行ガードの hook。無い環境では hook が非ブロッキングで抜け、コマンドごとの AskUserQuestion フォールバックゲートに切り替わる
 - python3 + PyYAML — 同梱の検証スクリプト（`scripts/validate-worker-output.py` / `scripts/check-plugin-invariants.py`）が使う実行時依存。テストコードはこの依存を使わず標準ライブラリのみで動く（`test/README.md`）。環境によっては `python3` の非対話実行に `Bash(python3:*)` 権限エントリの追加が必要
-- Codex CLI（任意 — ただし litellm ハーネスも `codex exec` を使うため、無ければそれを使うチェーンエントリが利用不可になる。観点の `primary_chain` が全滅したときはその観点だけ Claude フォールバックが動き、em-workflow はそのまま最後まで走る）
+- Antigravity CLI（`agy`、ログイン済み。任意 — 無ければチェーン先頭の agy エントリが利用不可になる）
+- Codex CLI（任意 — litellm ハーネスが `codex exec` を使う。無ければ litellm エントリが利用不可になる。観点の `primary_chain` が全滅したときはその観点だけ Claude フォールバックが動き、em-workflow はそのまま最後まで走る）
 - `vertex-review` プラグイン + LiteLLM ハーネス（任意 — 別リポジトリからインストールする独立プラグイン。`LITELLM_API_KEY` と `~/.codex/litellm.config.toml` が揃って初めて `litellm_available` になる。無ければ litellm 種別のチェーンエントリが利用不可になる。観点の `primary_chain` が全滅したときはその観点だけ Claude フォールバックが動き、em-workflow はそのまま最後まで走る）

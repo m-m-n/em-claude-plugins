@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "em-workflow pre-survey output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "files_expected",
+    "changed_lines_approx",
+    "new_functions_needed",
+    "new_files_needed",
+    "new_dependencies_needed",
+    "covering_tests_exist",
+    "spillover_modules",
+    "work_still_required",
+    "test_change_kind",
+    "added_test_cases_approx",
+    "body_change_kind",
+    "change_containment",
+    "caller_and_dependency_count",
+    "changes_external_contract",
+    "changes_behavior"
+  ],
+  "properties": {
+    "files_expected": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "changed_lines_approx": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "new_functions_needed": {
+      "type": "boolean"
+    },
+    "new_files_needed": {
+      "type": "boolean"
+    },
+    "new_dependencies_needed": {
+      "type": "boolean"
+    },
+    "covering_tests_exist": {
+      "type": "boolean"
+    },
+    "spillover_modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "work_still_required": {
+      "type": "boolean"
+    },
+    "test_change_kind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "extend_existing_one_to_one",
+        "new_behavior_tests"
+      ]
+    },
+    "added_test_cases_approx": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "body_change_kind": {
+      "type": "string",
+      "enum": [
+        "wording_or_rule_addition",
+        "new_logic"
+      ]
+    },
+    "change_containment": {
+      "type": "string",
+      "enum": [
+        "single_function",
+        "single_module",
+        "multiple_modules"
+      ]
+    },
+    "caller_and_dependency_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "changes_external_contract": {
+      "type": "boolean"
+    },
+    "changes_behavior": {
+      "type": "boolean"
+    }
+  }
+}

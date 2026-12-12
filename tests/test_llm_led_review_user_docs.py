@@ -93,8 +93,8 @@ EXPECTED_EM_REVIEW_DESCRIPTION = (
     "/em-review:multi-review reviews the current git diff (whole "
     "codebase when no diff) with two-layer dynamic perspective "
     "selection, skill-injected generic reviewers (Claude + "
-    "conditional cross-model validation via GPT/Codex and, when the "
-    "separately-installed vertex-review plugin is present, Vertex AI "
+    "conditional cross-model validation via Gemini through the "
+    "Antigravity CLI and, when the separately-installed vertex-review plugin is present, Vertex AI "
     "MaaS / Meta Muse through its LiteLLM harness), cross-model "
     "agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
     "with --report-only). Never commits; records default to /tmp "
@@ -124,15 +124,15 @@ DOTTED_NUMERIC_VERSION_RE = re.compile(r"^\d+(?:\.\d+)+$")
 # self-referential comparison would pass no matter what changed.
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0005.md
 # (FR9): performance, spec and architecture now read
-# "codex → litellm `muse-spark`" (they read "litellm `muse-spark` → codex"
-# before); every perspective in em-workflow's chain table is codex first.
+# "agy → litellm `muse-spark`", as does every other perspective in
+# em-workflow's chain table.
 PINNED_CHAINS = {
-    "security": "codex → litellm `muse-spark`",
-    "performance": "codex → litellm `muse-spark`",
-    "spec": "codex → litellm `muse-spark`",
-    "architecture": "codex → litellm `muse-spark`",
-    "comprehensive": "codex → litellm `muse-spark`",
-    "license": "codex → litellm `muse-spark`",
+    "security": "agy → litellm `muse-spark`",
+    "performance": "agy → litellm `muse-spark`",
+    "spec": "agy → litellm `muse-spark`",
+    "architecture": "agy → litellm `muse-spark`",
+    "comprehensive": "agy → litellm `muse-spark`",
+    "license": "agy → litellm `muse-spark`",
 }
 
 # Wording that described the pre-task composition -- a Claude reviewer per
@@ -392,7 +392,7 @@ class TestDescriptionsStateNewComposition(unittest.TestCase):
 
 class TestReadmeAgentTable(unittest.TestCase):
     """AC-3: the agent table gains review-evaluator, marks reviewer as
-    fallback-only and codex-reviewer as a primary reviewer."""
+    fallback-only and agy-reviewer as a primary reviewer."""
 
     @classmethod
     def setUpClass(cls):
@@ -408,7 +408,7 @@ class TestReadmeAgentTable(unittest.TestCase):
         self.assertIn("フォールバック", row)
 
     def test_codex_reviewer_row_is_primary_reviewer(self):
-        row = _find_row(self.text, "codex-reviewer")
+        row = _find_row(self.text, "agy-reviewer")
         self.assertIn("primary reviewer", row.lower())
         self.assertNotIn("クロスバリデーション", row)
 

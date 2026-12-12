@@ -1,8 +1,9 @@
 # em-review Review Protocol
 
 This document is the **single-source-of-truth** for every reviewer run by the
-`em-review` plugin (the generic Claude reviewer, the generic GPT/Codex
-reviewer, and — when the separately-installed `vertex-review` plugin is
+`em-review` plugin (the generic Claude reviewer, the generic Gemini/agy
+reviewer, the generic GPT/Codex reviewer, and — when the
+separately-installed `vertex-review` plugin is
 present — its LiteLLM-harness reviewer). Every reviewer MUST resolve this
 file at Step 0 (fail-closed) and follow the rules below.
 
@@ -12,6 +13,9 @@ input:
 
 - `em-review:reviewer` (Claude) — loads the perspective skill named in its
   prompt (e.g. `em-review:review-security`) via the Skill tool, then reviews.
+- `em-review:agy-reviewer` (Gemini) — loads the same perspective skill,
+  builds the same XML-block prompt, and delegates to the Antigravity CLI via the wrapper
+  script, with the `model` and `effort` of the registry entry.
 - `em-review:codex-reviewer` (GPT/Codex) — loads the same perspective skill,
   builds an XML-block prompt per its preloaded `codex-prompting` skill, and
   delegates to Codex CLI via the wrapper script. The model is Codex's own
@@ -41,14 +45,16 @@ the prompt:
   - litellm-harness reviewer: always present. The model name to pass to
     `codex exec -p litellm -m <model>`, verbatim. Absent or unknown to the
     harness → skip with `harness_unavailable`; never substitute a default.
+  - agy reviewer: always present. Passed to the wrapper as `--model <model>`,
+    verbatim. Absent or rejected by agy → skip with `harness_unavailable`.
   - codex reviewer: present only when the registry entry names a `model`.
     Passed to the wrapper as `-m <model>`, verbatim. Absent → no `-m`, and
     Codex runs its recommended default. Unsupported by Codex → skip with
     `harness_unavailable`; never retry with another model or without `-m`.
-- `effort` — codex reviewer only, and only when the registry entry names
-  `effort`. Passed to the wrapper as `--effort <effort>`, verbatim. Absent →
-  readonly runs at xhigh. The Claude reviewer and the litellm-harness reviewer
-  never receive it.
+- `effort` — agy and codex reviewers only, and only when the registry entry
+  names `effort`. Passed to the wrapper as `--effort <effort>`, verbatim.
+  Absent → agy runs the model's own default effort and codex readonly runs at
+  xhigh. The Claude reviewer and the litellm-harness reviewer never receive it.
 - `review_mode` — `"diff"`, `"whole-codebase"`, or `"pr-diff"`
 - `protocol_path`, `schema_path` — resolved SSOT paths
 - `changed_files` — path list (validated by the orchestrator)
@@ -86,7 +92,8 @@ semantics:
    ```json
    {"findings": [], "summary": "skipped: protocol unresolved", "skipped": true, "skip_reason": "protocol_unresolved", "source": "claude"}
    ```
-   (`"source"` is whichever this reviewer is — `"codex"` / `"litellm"`) and
+   (`"source"` is whichever this reviewer is — `"agy"` / `"codex"` /
+   `"litellm"`) and
    stop. Do NOT proceed without the protocol.
 
 The same fail-closed pattern applies to `schema_path`, `perspective_skill`
@@ -172,7 +179,7 @@ Every reviewer outputs **ONLY** a JSON object matching
   "summary": "1-2 sentence overall note",
   "skipped": false,
   "skip_reason": null,
-  "source": "claude|codex|litellm"
+  "source": "claude|agy|codex|litellm"
 }
 ```
 
@@ -230,7 +237,9 @@ Every skip object sets `skip_reason` to a short machine-stable
 - **Spec perspective** with no readable SPEC.md:
   `{"findings": [], "summary": "skipped: no SPEC.md found", "skipped": true, "skip_reason": "no_spec", "source": "<source>"}`
 - **Any cross-model reviewer** when its harness cannot be reached at all
-  (codex: wrapper script or CLI missing, the supplied `model`
+  (agy: wrapper script or CLI missing, or any wrapper exit code other than 0
+  and 75, a timeout (124) included; codex: wrapper script or CLI missing, the
+  supplied `model`
   unsupported, a timeout (wrapper exit code 124), or output that is not
   parseable JSON; litellm: proxy down, `-p litellm`
   profile broken, `model` absent or unknown):
@@ -244,8 +253,9 @@ Every skip object sets `skip_reason` to a short machine-stable
   the request and does not choose another model or chain entry; the
   orchestrator selects the next entry.
 - **Any cross-model reviewer** when the upstream reports a rate limit
-  (Codex's own limit, or a Vertex 429 surfaced through LiteLLM):
-  `{"findings": [], "summary": "skipped: codex rate limited", "skipped": true, "skip_reason": "rate_limited", "source": "codex"}`
+  (wrapper exit code 75 for agy, Codex's own limit, or a Vertex 429 surfaced
+  through LiteLLM):
+  `{"findings": [], "summary": "skipped: <source> rate limited", "skipped": true, "skip_reason": "rate_limited", "source": "<source>"}`
 - **Any cross-model reviewer** whose call of the contributor tier
   (`muse-spark-contributor`) muse_guard denied because the repository has no
   recorded consent: it returns this object and ends
@@ -283,8 +293,8 @@ The orchestrator treats `skipped: true` as a non-failure and renders
 - No `git commit`, `git checkout`, `git stash`, `git reset`, branch switches.
 - No formatter / linter runs that modify files.
 - No `Write` / `Edit` of project files.
-- No network calls except the cross-model harness invocation (codex wrapper /
-  `codex exec -p litellm`, each in its own reviewer only).
+- No network calls except the cross-model harness invocation (agy wrapper /
+  codex wrapper / `codex exec -p litellm`, each in its own reviewer only).
 - Allowed read-only git: `git diff`, `git diff HEAD`, `git rev-parse`,
   `git status --porcelain`, `git log`, `git show` (pr-diff context reads).
 

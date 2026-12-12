@@ -3,6 +3,8 @@
 # em-workflow dispatches ONE non-Claude reviewer per SELECTED perspective as
 # that perspective's primary (main) review, and injects the perspective as a
 # skill:
+#   - agy     → em-workflow:agy-reviewer (Antigravity CLI via the wrapper script;
+#               always runs the entry's `model`)
 #   - codex   → em-workflow:codex-reviewer (Codex CLI via the wrapper script;
 #               the model is Codex's own recommended default unless the
 #               entry names a `model`)
@@ -17,6 +19,9 @@
 # vertex-review plugin's `litellm-harness` skill; of those, this registry
 # assigns exactly one:
 #   muse-spark
+# An agy entry names a `model` and an `effort` as `agy models` lists them
+# (`gemini-4-carbon` + `high` is the listed `gemini-4-carbon-high`). Both are
+# handed to the reviewer verbatim.
 # A codex entry's `model` is a Codex model slug as listed by
 # `codex debug models`; the reviewer passes it as `-m <model>`. A codex entry
 # without `model` runs Codex's recommended default.
@@ -34,9 +39,9 @@
 # primary_chain: ordered, non-empty list of {harness, model?, effort?} entries
 #   -- every perspective must have one, since a perspective without a chain
 #   has no primary reviewer at all.
-#   Every chain holds the same two entries — codex and muse-spark — in
-#   the same order: codex leads, muse-spark trails. The trailing entry is
-#   the other harness, so a LiteLLM budget wipeout or a Codex rate-limit
+#   Every chain holds the same two entries — agy and muse-spark — in
+#   the same order: agy leads, muse-spark trails. The trailing entry is
+#   the other harness, so a LiteLLM budget wipeout or an agy rate-limit
 #   streak leaves every perspective with a reachable primary reviewer.
 #
 # Contributor-tier pre-dispatch criteria (muse-spark read-mapping): when
@@ -57,31 +62,31 @@ perspectives:
     claude_skill: review-security
     requires_spec: false
     primary_chain:
-      - {harness: codex, model: gpt-6.2-astra, effort: xhigh}
+      - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: litellm, model: muse-spark}
   - perspective: performance
     claude_skill: review-performance
     requires_spec: false
     primary_chain:
-      - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
+      - {harness: agy, model: gemini-4-neon, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: architecture
     claude_skill: review-architecture
     requires_spec: false
     primary_chain:
-      - {harness: codex, model: gpt-6.2-astra, effort: high}
+      - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: litellm, model: muse-spark}
   - perspective: spec
     claude_skill: review-spec
     requires_spec: true
     primary_chain:
-      - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
+      - {harness: agy, model: gemini-4-neon, effort: xhigh}
       - {harness: litellm, model: muse-spark}
   - perspective: comprehensive
     claude_skill: review-comprehensive
     requires_spec: false
     primary_chain:
-      - {harness: codex, model: gpt-6.2-astra, effort: high}
+      - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: litellm, model: muse-spark}
   - perspective: license
     # Layer-2-only: never selected by the mechanical floor (review-rules.yaml
@@ -91,5 +96,5 @@ perspectives:
     claude_skill: review-license
     requires_spec: false
     primary_chain:
-      - {harness: codex, model: gpt-6.2-sol, effort: low}
+      - {harness: agy, model: gemini-4-neon, effort: low}
       - {harness: litellm, model: muse-spark}

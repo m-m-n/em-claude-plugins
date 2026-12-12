@@ -546,11 +546,13 @@ BASE_PLUGIN_JSON_VERSION = "0.2.14"
 # Re-baselined by unattended-merge task0009 (FR23): the em-workflow
 # descriptions now mention /em-workflow:merge; the digests below cover the
 # non-version content as it reads after that edit.
+# Refreshed when the agy harness was added.
 BASE_PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "b9ddee6705b352947f3aff96fbd3f3a7815dc20c83494f99c68a43f2c1947ba6"
+    "aca864877485510e2b4a2fc7781287d14b6fb711cc4fee386788635abc1c1925"
 )
+# Refreshed when the agy harness was added.
 BASE_MARKETPLACE_NON_VERSION_SHA256 = (
-    "f457656ef7aef26f5f66cfa12e593e50a177239b9f4ced4ae4e6aa9fa33886d2"
+    "2713b85d6c521c0e110a4fef2d28546074cddbcf642bcf0846c0b52e5f45731c"
 )
 
 

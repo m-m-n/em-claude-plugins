@@ -543,8 +543,9 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # judged on each finding, and Phase R4's candidate gate passage and batch
 # paragraph stated the approval condition per finding, the line mapping of the
 # held site and the skip of every merged finding.
+# Refreshed when the agy harness was added.
 REVIEW_PHASE_SHA256 = (
-    "6d4e3a3d3e5695dc4780a8d55f5c0cfc4608a51cf4dc0ac8047f386baf49d97c"
+    "7fbce5771105bc9f59387ea8b7f4c86640ca3d37205f769c19ad1b83f8394955"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

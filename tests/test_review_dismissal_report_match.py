@@ -1166,7 +1166,7 @@ FILE_RULE_STATEMENTS = (
      "any Task-dispatched perspective's " + AXIS2_LEAD_EXCEPTION + ".",
      AXIS2_LEAD_EXCEPTION, "run"),
     ("axis 2 last exception", "axis2",
-     "differently from `source: codex` / `source: litellm` / "
+     "differently from `source: agy` / `source: codex` / `source: litellm` / "
      + AXIS2_LAST_EXCEPTION + ".",
      AXIS2_LAST_EXCEPTION, "`source: claude`"),
 )

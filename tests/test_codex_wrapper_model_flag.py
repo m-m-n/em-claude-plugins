@@ -546,10 +546,10 @@ CHAIN_ENTRY = re.compile(
 PERSPECTIVE = re.compile(r"^\s+- perspective: (\w+)\s*$")
 
 
-def parse_codex_entries(text):
-    """Maps perspective -> (model, effort) for the codex entry of each
+def parse_agy_entries(text):
+    """Maps perspective -> (model, effort) for the agy entry of each
     perspective in a reviewers.yaml text. A key the entry omits reads as
-    None. A codex line that does not follow the one-line flow form in the
+    None. An agy line that does not follow the one-line flow form in the
     registry's key order is not read at all, so its perspective is missing
     from the result."""
     entries = {}
@@ -560,22 +560,22 @@ def parse_codex_entries(text):
             current = m.group(1)
             continue
         m = CHAIN_ENTRY.match(line)
-        if m and current and m.group(1) == "codex":
+        if m and current and m.group(1) == "agy":
             entries[current] = (m.group(2), m.group(3))
     return entries
 
 
-def _codex_entries(plugin):
+def _agy_entries(plugin):
     """Maps perspective -> (model, effort) from the plugin's reviewers.yaml."""
     text = (REPO_ROOT / plugin / "references" / "reviewers.yaml").read_text(encoding="utf-8")
-    return parse_codex_entries(text)
+    return parse_agy_entries(text)
 
 
-def codex_entries_match(text, expected):
-    """Matcher: True iff the codex entries read from the registry `text`
+def agy_entries_match(text, expected):
+    """Matcher: True iff the agy entries read from the registry `text`
     equal `expected` exactly -- the same perspectives, each with the same
     model and effort."""
-    return parse_codex_entries(text) == expected
+    return parse_agy_entries(text) == expected
 
 
 def shared_perspectives_agree(entries_a, entries_b):
@@ -586,23 +586,23 @@ def shared_perspectives_agree(entries_a, entries_b):
 
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0002.md
 # (FR1, FR2): replaces the old "only security names a codex model" pin. Every
-# codex entry now names a model and an effort. The values are the FR2 table
+# agy entry now names a model and an effort. The values are the FR2 table
 # as literals, written out per plugin and not read back from the registries.
 # em-review has no license perspective, and its comprehensive chain is empty.
-EXPECTED_CODEX_ENTRIES = {
+EXPECTED_AGY_ENTRIES = {
     "em-workflow": {
-        "security": ("gpt-6.2-astra", "xhigh"),
-        "performance": ("gpt-6.2-sol", "xhigh"),
-        "architecture": ("gpt-6.2-astra", "high"),
-        "spec": ("gpt-6.2-sol", "xhigh"),
-        "comprehensive": ("gpt-6.2-astra", "high"),
-        "license": ("gpt-6.2-sol", "low"),
+        "security": ("gemini-4-carbon", "high"),
+        "performance": ("gemini-4-neon", "xhigh"),
+        "architecture": ("gemini-4-carbon", "high"),
+        "spec": ("gemini-4-neon", "xhigh"),
+        "comprehensive": ("gemini-4-carbon", "high"),
+        "license": ("gemini-4-neon", "low"),
     },
     "em-review": {
-        "security": ("gpt-6.2-astra", "xhigh"),
-        "performance": ("gpt-6.2-sol", "xhigh"),
-        "architecture": ("gpt-6.2-astra", "high"),
-        "spec": ("gpt-6.2-sol", "xhigh"),
+        "security": ("gemini-4-carbon", "high"),
+        "performance": ("gemini-4-neon", "xhigh"),
+        "architecture": ("gemini-4-carbon", "high"),
+        "spec": ("gemini-4-neon", "xhigh"),
     },
 }
 
@@ -615,11 +615,11 @@ class CodexEntryModelEffortPinTest(unittest.TestCase):
     def test_each_plugin_pins_the_fr2_model_and_effort_per_perspective(self):
         for plugin in PLUGINS:
             with self.subTest(plugin=plugin):
-                self.assertEqual(_codex_entries(plugin), EXPECTED_CODEX_ENTRIES[plugin])
+                self.assertEqual(_agy_entries(plugin), EXPECTED_AGY_ENTRIES[plugin])
 
     def test_both_plugins_give_the_same_model_and_effort_per_shared_perspective(self):
-        workflow = _codex_entries("em-workflow")
-        review = _codex_entries("em-review")
+        workflow = _agy_entries("em-workflow")
+        review = _agy_entries("em-review")
         # Guards against a vacuous pass: the overlap is exactly the four
         # perspectives both plugins carry.
         self.assertEqual(workflow.keys() & review.keys(), SHARED_PERSPECTIVES)
@@ -632,7 +632,7 @@ def _render_registry(entries):
     effort leaves that key out of the line."""
     lines = ["version: 0", "", "perspectives:"]
     for perspective, (model, effort) in entries.items():
-        parts = ["harness: codex"]
+        parts = ["harness: agy"]
         if model is not None:
             parts.append(f"model: {model}")
         if effort is not None:
@@ -651,56 +651,56 @@ class CodexEntryMatchersRejectForgedRegistryTest(unittest.TestCase):
     memory, so nothing is read from or written to disk."""
 
     def setUp(self):
-        self.expected = EXPECTED_CODEX_ENTRIES["em-workflow"]
+        self.expected = EXPECTED_AGY_ENTRIES["em-workflow"]
 
     def test_pin_matcher_accepts_the_unaltered_registry(self):
         # Positive control: without it, the rejections below could pass
         # because the renderer and the reader disagree about the shape.
-        self.assertTrue(codex_entries_match(_render_registry(self.expected), self.expected))
+        self.assertTrue(agy_entries_match(_render_registry(self.expected), self.expected))
 
     def test_pin_matcher_rejects_a_registry_where_one_effort_differs(self):
-        forged = dict(self.expected, security=("gpt-6.2-astra", "high"))
-        self.assertFalse(codex_entries_match(_render_registry(forged), self.expected))
+        forged = dict(self.expected, security=("gemini-4-carbon", "low"))
+        self.assertFalse(agy_entries_match(_render_registry(forged), self.expected))
 
     def test_pin_matcher_rejects_a_registry_where_one_model_differs(self):
-        forged = dict(self.expected, spec=("gpt-6.2-astra", "xhigh"))
-        self.assertFalse(codex_entries_match(_render_registry(forged), self.expected))
+        forged = dict(self.expected, spec=("gemini-4-carbon", "high"))
+        self.assertFalse(agy_entries_match(_render_registry(forged), self.expected))
 
     def test_pin_matcher_rejects_a_codex_entry_without_effort(self):
-        forged = dict(self.expected, license=("gpt-6.2-sol", None))
-        self.assertFalse(codex_entries_match(_render_registry(forged), self.expected))
+        forged = dict(self.expected, license=("gemini-4-neon", None))
+        self.assertFalse(agy_entries_match(_render_registry(forged), self.expected))
 
     def test_pin_matcher_rejects_a_codex_entry_without_model(self):
         forged = dict(self.expected, comprehensive=(None, "high"))
-        self.assertFalse(codex_entries_match(_render_registry(forged), self.expected))
+        self.assertFalse(agy_entries_match(_render_registry(forged), self.expected))
 
     def test_pin_matcher_rejects_a_registry_missing_a_perspective(self):
         forged = {p: v for p, v in self.expected.items() if p != "license"}
-        self.assertFalse(codex_entries_match(_render_registry(forged), self.expected))
+        self.assertFalse(agy_entries_match(_render_registry(forged), self.expected))
 
     def test_pin_matcher_rejects_effort_written_before_model(self):
         text = _render_registry(self.expected).replace(
-            "{harness: codex, model: gpt-6.2-sol, effort: low}",
-            "{harness: codex, effort: low, model: gpt-6.2-sol}",
+            "{harness: agy, model: gemini-4-neon, effort: low}",
+            "{harness: agy, effort: low, model: gemini-4-neon}",
         )
         self.assertNotEqual(text, _render_registry(self.expected))
-        self.assertFalse(codex_entries_match(text, self.expected))
+        self.assertFalse(agy_entries_match(text, self.expected))
 
     def test_agreement_matcher_accepts_identical_shared_entries(self):
-        workflow = parse_codex_entries(_render_registry(EXPECTED_CODEX_ENTRIES["em-workflow"]))
-        review = parse_codex_entries(_render_registry(EXPECTED_CODEX_ENTRIES["em-review"]))
+        workflow = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-workflow"]))
+        review = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-review"]))
         self.assertTrue(shared_perspectives_agree(workflow, review))
 
     def test_agreement_matcher_rejects_a_shared_perspective_whose_effort_differs(self):
-        workflow = parse_codex_entries(_render_registry(EXPECTED_CODEX_ENTRIES["em-workflow"]))
-        review = parse_codex_entries(
-            _render_registry(dict(EXPECTED_CODEX_ENTRIES["em-review"], spec=("gpt-6.2-sol", "high")))
+        workflow = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-workflow"]))
+        review = parse_agy_entries(
+            _render_registry(dict(EXPECTED_AGY_ENTRIES["em-review"], spec=("gemini-4-neon", "high")))
         )
         self.assertFalse(shared_perspectives_agree(workflow, review))
 
     def test_agreement_matcher_ignores_a_perspective_only_one_plugin_has(self):
-        workflow = parse_codex_entries(_render_registry(EXPECTED_CODEX_ENTRIES["em-workflow"]))
-        review = parse_codex_entries(_render_registry(EXPECTED_CODEX_ENTRIES["em-review"]))
+        workflow = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-workflow"]))
+        review = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-review"]))
         self.assertNotIn("license", review)
         self.assertIn("license", workflow)
         self.assertTrue(shared_perspectives_agree(workflow, review))

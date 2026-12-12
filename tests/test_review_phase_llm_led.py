@@ -317,7 +317,7 @@ class TestAC2PhaseR2bChainWalk(unittest.TestCase):
         table = (
             "| `skip_reason` | What it means | Advance to |\n"
             "|---|---|---|\n"
-            "| `rate_limited` | upstream congestion (Codex rate limit, "
+            "| `rate_limited` | upstream congestion (agy or Codex rate limit, "
             "Vertex 429) | the next entry in the chain |\n"
             "| `budget_exhausted` | the harness's own budget is spent "
             "(LiteLLM's monthly virtual-key cap) | the next entry of a "

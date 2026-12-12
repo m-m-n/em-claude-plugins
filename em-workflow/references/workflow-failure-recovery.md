@@ -4,7 +4,7 @@ Trigger conditions:
 - Any sub-agent returns with `is_error: true`
 - Any sub-agent output contains "Permission to use ... has been denied"
 - Any sub-agent output contains "skipped: true" unexpectedly
-- Any Codex second-opinion-agent fails to execute the wrapper script
+- Any agy or Codex second-opinion-agent fails to execute the wrapper script
 
 Pass to workflow-doctor:
 - `agent_ids`: The IDs of all failed/skipped agents

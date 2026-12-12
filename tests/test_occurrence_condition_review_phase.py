@@ -97,8 +97,9 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # finding, the line mapping of the held site and the skip of every merged
 # finding. The construction (the text before the `## Phase R5` heading) is
 # unchanged.
+# Refreshed when the agy harness was added.
 BASE_PREFIX_SHA256 = (
-    "6861c7f3b34472bc362566653cdb817fba387f08f1f84af48eededef05339747"
+    "a6ce8fb652e5c2d564fff98e80fbbcf018563d1b4cd335f734e37ce52ccf8c3d"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"

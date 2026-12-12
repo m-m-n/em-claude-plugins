@@ -21,7 +21,7 @@ operation, an unknown operation or a repeated key is invalid input.
 
   classify_results   members: results
       results   a list of objects with exactly `run_id` (non-empty string),
-                `origin` (`codex`, `litellm` or `claude`, the harness the
+                `origin` (`agy`, `codex`, `litellm` or `claude`, the harness the
                 orchestrator recorded at dispatch), `finding_count` (integer
                 of 0 or more) and `summary` (string).
       Output: {"results": [{"run_id", "status"}, ...]} in input order.
@@ -128,7 +128,7 @@ OPERATION_MEMBERS = {
     "coverage": ("perspectives", "passes", "perspective_runs"),
 }
 
-ORIGINS = frozenset({"codex", "litellm", "claude"})
+ORIGINS = frozenset({"agy", "codex", "litellm", "claude"})
 LITELLM_EMPTY_SUMMARIES = (
     "litellm model output truncated",
     "litellm returned non-JSON output",

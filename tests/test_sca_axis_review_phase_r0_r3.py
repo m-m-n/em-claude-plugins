@@ -83,8 +83,8 @@ PINNED_READ_ONLY_CONSTRAINT = """## Read-only Constraint
 - No `git commit`, `git checkout`, `git stash`, `git reset`, branch switches.
 - No formatter / linter runs that modify files.
 - No `Write` / `Edit` of project files.
-- No network calls except the cross-model harness invocation (codex wrapper /
-  `codex exec -p litellm`, each in its own reviewer only).
+- No network calls except the cross-model harness invocation (agy wrapper /
+  codex wrapper / `codex exec -p litellm`, each in its own reviewer only).
 - Allowed read-only git: `git diff`, `git diff HEAD`, `git rev-parse`,
   `git status --porcelain`, `git log`."""
 
@@ -517,7 +517,7 @@ class TestAC5Axis2RunIdentityAndDownstreamPath(unittest.TestCase):
             norm,
         )
         self.assertIn(
-            "differently from `source: codex` / `source: litellm` / "
+            "differently from `source: agy` / `source: codex` / `source: litellm` / "
             "`source: claude`, except for the manifest-part rule of the "
             '"`vulnerability` site identity" paragraph below.',
             norm,

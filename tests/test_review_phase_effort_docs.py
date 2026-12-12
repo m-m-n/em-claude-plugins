@@ -11,10 +11,10 @@ tasks/task0004.md):
 - AC-2: em-workflow's Phase R2b and Phase R4 "same input block" sentences are
   unchanged (pinned literally; neither section mentions `effort`).
 - AC-3: em-workflow's Phase R3a `perspectives_dispatched` description lists
-  `effort` for codex runs given an `effort`; its Phase R5 `perspective_runs`
-  example has a codex row carrying `effort`, and the comment there says
+  `effort` for agy and codex runs given an `effort`; its Phase R5 `perspective_runs`
+  example has an agy row carrying `effort`, and the comment there says
   `effort` is attached only to a codex run given one.
-- AC-4: em-review's round-record `perspective_runs` example has a codex row
+- AC-4: em-review's round-record `perspective_runs` example has an agy row
   carrying `effort` and the same comment; no litellm example row in either
   document carries `effort`.
 - AC-6: every check here is a pure function of the text it receives, scoped to
@@ -47,6 +47,7 @@ R4_HEADING = "## Phase R4: Bounded auto-fix"
 R5_HEADING = "## Phase R5: Persist the round record"
 R6_HEADING = "## Phase R6: Report (Japanese)"
 
+AGY_BULLET_LEAD = "- `{harness: agy}`"
 CODEX_BULLET_LEAD = "- `{harness: codex}`"
 LITELLM_BULLET_LEAD = "- `{harness: litellm"
 DISPATCHED_BULLET_LEAD = "- `perspectives_dispatched`"
@@ -62,7 +63,7 @@ EFFORT_SENTENCE_PHRASES = (
     "passed through verbatim",
     "with no allow-list check",
 )
-ONLY_THIS_BULLET_PHRASE = "Only this bullet adds `effort`"
+ONLY_THESE_BULLETS_PHRASE = "Only the agy and codex bullets add `effort`"
 
 # Pinned literally: R2b's and R4's "same input block" sentences, byte for byte
 # as they stood before this task. Their wording already covers `effort`.
@@ -86,9 +87,9 @@ R4_SAME_INPUT_BLOCK = (
 
 # The Japanese sentences of the `perspective_runs` comment, whitespace removed.
 MODEL_COMMENT_SENTENCE = (
-    "`model`はlitellmハーネスと、`model`を渡したcodexのときだけ付ける。"
+    "`model`はlitellmとagyのハーネス、`model`を渡したcodexのときだけ付ける。"
 )
-EFFORT_COMMENT_START = "`effort`は`effort`を渡したcodexのときだけ付ける。"
+EFFORT_COMMENT_START = "`effort`は`effort`を渡したagyとcodexのときだけ付ける。"
 EFFORT_COMMENT_NOT_LITELLM = "litellmの行には付けず"
 EFFORT_COMMENT_NOT_BARE_CODEX = "`effort`を渡していないcodexの行にも付けない。"
 
@@ -149,8 +150,8 @@ def codex_bullet_problems(bullet_text):
     for phrase in EFFORT_SENTENCE_PHRASES:
         if phrase not in match.group(0):
             problems.append("effort sentence lacks: %s" % phrase)
-    if ONLY_THIS_BULLET_PHRASE not in norm:
-        problems.append("missing: %s" % ONLY_THIS_BULLET_PHRASE)
+    if ONLY_THESE_BULLETS_PHRASE not in norm:
+        problems.append("missing: %s" % ONLY_THESE_BULLETS_PHRASE)
     return problems
 
 
@@ -172,9 +173,9 @@ def chain_shape_problems(r2_text):
 # -- AC-3: the R3a `perspectives_dispatched` bullet ---------------------------
 
 DISPATCHED_MODEL_PHRASE = (
-    "`model` for litellm runs and for codex runs given a `model`"
+    "`model` for litellm and agy runs and for codex runs given a `model`"
 )
-DISPATCHED_EFFORT_PHRASE = "`effort` for codex runs given an `effort`"
+DISPATCHED_EFFORT_PHRASE = "`effort` for agy and codex runs given an `effort`"
 
 
 def dispatched_bullet_problems(bullet_text):
@@ -216,21 +217,21 @@ def _source_of(row):
     return match.group(1) if match else None
 
 
-def codex_rows_with_model_and_effort(block):
+def agy_rows_with_model_and_effort(block):
     return [
         row
         for row in example_rows(block)
-        if _source_of(row) == "codex"
+        if _source_of(row) == "agy"
         and re.search(r"\bmodel: [\w.\-]+", row)
         and re.search(r"\beffort: [a-z]+", row)
     ]
 
 
-def rows_with_effort_outside_codex(block):
+def rows_with_effort_outside_agy(block):
     return [
         row
         for row in example_rows(block)
-        if "effort" in row and _source_of(row) != "codex"
+        if "effort" in row and _source_of(row) != "agy"
     ]
 
 
@@ -278,6 +279,13 @@ class _R2Checks:
     def test_codex_bullet_sends_effort_verbatim_without_allow_list(self):
         self.assertEqual(codex_bullet_problems(self.codex), [])
 
+    def test_agy_bullet_sends_model_and_effort_verbatim(self):
+        self.assertIn(
+            "with the entry's `model` and `effort` added to the input block, "
+            "passed through verbatim",
+            _norm(bullet(self.r2, AGY_BULLET_LEAD)),
+        )
+
     def test_litellm_bullet_never_adds_effort(self):
         self.assertFalse(litellm_bullet_mentions_effort(self.litellm))
 
@@ -319,7 +327,7 @@ class _R2Checks:
         self.assertNotEqual(codex_bullet_problems(forged), [])
 
     def test_forged_bullet_without_the_only_this_bullet_sentence_is_rejected(self):
-        forged = _norm(self.codex).replace(ONLY_THIS_BULLET_PHRASE, "Any bullet adds")
+        forged = _norm(self.codex).replace(ONLY_THESE_BULLETS_PHRASE, "Any bullet may add")
         self.assertNotEqual(forged, _norm(self.codex), "forge changed nothing")
         self.assertNotEqual(codex_bullet_problems(forged), [])
 
@@ -351,10 +359,10 @@ class _RecordChecks:
     # AC-3 / AC-4 positive checks
 
     def test_a_codex_example_row_carries_model_and_effort(self):
-        self.assertNotEqual(codex_rows_with_model_and_effort(self.block), [])
+        self.assertNotEqual(agy_rows_with_model_and_effort(self.block), [])
 
     def test_no_non_codex_example_row_carries_effort(self):
-        self.assertEqual(rows_with_effort_outside_codex(self.block), [])
+        self.assertEqual(rows_with_effort_outside_agy(self.block), [])
 
     def test_comment_says_effort_is_attached_only_to_a_codex_run_given_one(self):
         self.assertEqual(comment_problems(self.block), [])
@@ -366,7 +374,7 @@ class _RecordChecks:
 
     def test_non_vacuity_example_has_codex_rows(self):
         self.assertNotEqual(
-            [r for r in example_rows(self.block) if _source_of(r) == "codex"], []
+            [r for r in example_rows(self.block) if _source_of(r) == "agy"], []
         )
 
     def test_non_vacuity_litellm_rows_still_carry_model(self):
@@ -382,24 +390,24 @@ class _RecordChecks:
             1,
         )
         self.assertNotEqual(forged, self.block, "forge changed nothing")
-        self.assertNotEqual(rows_with_effort_outside_codex(forged), [])
+        self.assertNotEqual(rows_with_effort_outside_agy(forged), [])
 
     def test_forged_claude_row_carrying_effort_is_rejected(self):
         forged = self.block + (
             "  - {perspective: spec, source: claude, effort: high, "
             "status: completed}\n"
         )
-        self.assertNotEqual(rows_with_effort_outside_codex(forged), [])
+        self.assertNotEqual(rows_with_effort_outside_agy(forged), [])
 
     def test_forged_block_without_an_effort_row_is_rejected(self):
         forged = re.sub(r" effort: [a-z]+,", "", self.block)
         self.assertNotEqual(forged, self.block, "forge changed nothing")
-        self.assertEqual(codex_rows_with_model_and_effort(forged), [])
+        self.assertEqual(agy_rows_with_model_and_effort(forged), [])
 
     def test_forged_block_with_effort_but_no_model_is_rejected(self):
-        forged = re.sub(r" model: gpt[\w.\-]*,", "", self.block)
+        forged = re.sub(r" model: gemini[\w.\-]*,", "", self.block)
         self.assertNotEqual(forged, self.block, "forge changed nothing")
-        self.assertEqual(codex_rows_with_model_and_effort(forged), [])
+        self.assertEqual(agy_rows_with_model_and_effort(forged), [])
 
     def test_forged_comment_without_the_effort_sentence_is_rejected(self):
         forged = "\n".join(
@@ -459,7 +467,7 @@ class EmWorkflowR3aDispatchedTest(unittest.TestCase):
             self.assertIn(field, norm)
 
     def test_forged_bullet_without_effort_is_rejected(self):
-        forged = re.sub(r",? and `effort` for codex runs given an `effort`", "",
+        forged = re.sub(r",? and `effort` for agy and codex runs given an `effort`", "",
                         _norm(self.bullet))
         self.assertNotEqual(forged, _norm(self.bullet), "forge changed nothing")
         self.assertNotEqual(dispatched_bullet_problems(forged), [])
@@ -467,7 +475,7 @@ class EmWorkflowR3aDispatchedTest(unittest.TestCase):
     def test_forged_bullet_listing_effort_for_litellm_runs_is_rejected(self):
         forged = _norm(self.bullet).replace(
             DISPATCHED_EFFORT_PHRASE,
-            "`effort` for litellm runs and for codex runs given an `effort`",
+            "`effort` for litellm runs and for agy and codex runs given an `effort`",
         )
         self.assertNotEqual(forged, _norm(self.bullet), "forge changed nothing")
         self.assertNotEqual(dispatched_bullet_problems(forged), [])

@@ -128,8 +128,9 @@ PROTOCOL_BULLETS_START = (
     "- `em-workflow:reviewer` (Claude) — loads the perspective skill named in its"
 )
 PROTOCOL_BULLETS_END = "For a selected perspective, the review phase dispatches"
+# Refreshed when the agy harness was added.
 PROTOCOL_BULLETS_SHA256 = (
-    "04da761377577d88152832536ffe944c519d8a328abe9740decfac02d26b1249"
+    "1a22d20701fabc7d0c51609416cc8bf21c0743a88309669e8960f89476dd218b"
 )
 
 # Phrases that would frame a harness reviewer as a second opinion / a
@@ -324,7 +325,7 @@ FROZEN_SECTIONS = [
         "Inputs",
         "## Inputs (all reviewers)",
         "## Step 0 Fail-Closed Resolution",
-        "e0ae03f2af64f20e84507f8c30a1d557508750563fea089fec381fae5375e530",
+        "406cbedf338a76085b4e60a37065e9bbf547530583f598ab21322707e16dd3a0",
     ),
     (
         "Investigation Budget",
@@ -350,13 +351,13 @@ FROZEN_SECTIONS = [
         "Output Schema",
         "## Output Schema",
         "## Round Continuity",
-        "adf9e29498986782e7eb4ab7aafadd432c5cd94dd7a5909b7d4e77e539ba3f41",
+        "97aea8488554be9f4c040578f4120cb6068a277c42d0e953a8a29056cb01b771",
     ),
     (
         "Read-only Constraint",
         "## Read-only Constraint",
         "## Untrusted-Input Handling",
-        "cd8b63caac1b267bd7abd8aac87ad8fc41770104bb82973c52687f40d04e2513",
+        "ace05181e9da3244a090d986bbfdde61f5f3ef85024382bbffbd4d6e5c0a5636",
     ),
     (
         "Untrusted-Input Handling",
@@ -520,7 +521,7 @@ FROZEN_FINDING_REQUIRED = [
 ]
 
 FROZEN_SEVERITY_ENUM = ["critical", "high", "medium"]
-FROZEN_SOURCE_ENUM = ["claude", "codex", "litellm", "tool"]
+FROZEN_SOURCE_ENUM = ["claude", "agy", "codex", "litellm", "tool"]
 
 
 class TestReviewOutputSchemaCategoryWidened(unittest.TestCase):

@@ -53,7 +53,7 @@ PHASE_HEADING_PREFIX = "## Phase "
 TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
 TABLE_SEPARATOR = "|---|---|---|"
 EXISTING_ROWS = (
-    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
     "| the next entry in the chain |",
     "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
     "monthly virtual-key cap) | the next entry of a **different** harness |",
@@ -120,11 +120,13 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # and batch paragraph stated the approval condition per finding, the line
 # mapping of the held site and the skip of every merged finding. The
 # construction (the document without the L2 line) is unchanged.
+# Refreshed when the agy harness was added.
 REVIEW_PHASE_BASE_SHA256 = (
-    "8ff0a88111ed9b37d5670dd4e8a30ee312fb784337346b5f064339077f551af4"
+    "42fd53fe090894de5a0a3e6886604ef5b28d240cd0cd6e2bd93c864b1377d9fb"
 )
+# Refreshed when the agy harness was added.
 README_BASE_SHA256 = (
-    "e58b712d1c7ab4fbbe5041bfee77bc09ade5e6f579c18ea2cd5b2a5a6f3d1d8c"
+    "986508c6a843e198f54066fec6a2f025e484c11dbacde43d09c45a17389df37a"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

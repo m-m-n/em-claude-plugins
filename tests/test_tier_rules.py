@@ -167,8 +167,10 @@ class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
         self.assertIn("typesafe:typesafe-ai", self.text)
 
     def test_names_readonly_wrapper_as_the_route(self):
-        self.assertIn("run_codex_exec.sh", self.text)
-        self.assertIn("readonly", self.text)
+        self.assertIn('route: "em-workflow/scripts/run_agy_exec.py"', self.text)
+
+    def test_raw_agy_command_is_forbidden(self):
+        self.assertIn("the raw `agy` command is never invoked directly", self.text)
 
     def test_does_not_name_raw_subcommand_as_an_invocation_route(self):
         # The raw subcommand is written as two space-separated words

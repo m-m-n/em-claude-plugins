@@ -252,9 +252,12 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `description_plus_code` の 2 つの decision-basis 識別子は同ファイルの
    `decision_basis` 値であり、ここで新しい識別子を作らない。この呼び出し
    が使用可能かどうかの判定は下記 6. の定義に従う。
-3. **Codex 事前調査**: `${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh
-   readonly` による読み取り専用の事前調査を 1 回行う。2. の判定呼び出し
-   が使用可能かどうかにかかわらず必ず実行する — 使用不可であっても次の
+3. **Codex 事前調査**: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"`
+   による読み取り専用の事前調査を 1 回行う（「Codex 事前調査」はこの調査の
+   名前で、実行には agy を使う）。`--output-schema` に同じプラグインの
+   `references/pre-survey-output-schema.json` を渡し、この Bash 呼び出しの
+   timeout は 600000 ミリ秒にする。2. の判定呼び出しが
+   使用可能かどうかにかかわらず必ず実行する — 使用不可であっても次の
    no-work 停止に到達できるようにするため。求める事実の定義は
    `tier-rules.yaml` の `codex_output_schema` を参照する（ここでは書き
    写さない）。
