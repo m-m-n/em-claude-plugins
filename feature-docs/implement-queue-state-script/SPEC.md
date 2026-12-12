@@ -50,7 +50,7 @@ hook（queue_stop_guard.py）とスクリプトが同じ判定コードを通る
     - `journal_lines{}` は reset_set のうち journal event があるタスクについて、最後の failed event の 1 始まりの物理行を正規形の数字文字列で持つ。
 - **FR5:** resume_route。スクリプトは任意の CLI 引数 `--residual`、`--unresolved-liveness T`（繰り返し可）、`--unreceivable T`（繰り返し可）を受け取る。引数が無ければその事実は無いものとして扱う。`resume_route` は次のうち最初に当てはまる 1 つ。
     1. `--residual` がある、または `--unresolved-liveness` のタスクがある → `gate_rejected_terminal`
-    2. state が failed のタスクがあり、`--unreceivable` で渡された in_flight タスクが無い → `failure_handling`
+    2. state が failed のタスク、または workflow.yaml の status が failed のタスク（journal の最後の event が launched で state が in_flight のものを含む）があり、`--unreceivable` で渡された in_flight タスクが無い → `failure_handling`
     3. selectable が 1 件以上 → `launch`
     4. `--unreceivable` で渡された in_flight タスクがあり、selectable が 0 件 → `stop_unreceivable`
     5. 全タスクが merged → `phase_complete`
@@ -175,7 +175,7 @@ em-workflow/
 - [ ] TS-4: event が無く status merged → merged で、selectable に入らない。event が無く status failed → failed。event が無く status pending / in_progress → unlaunched。
 - [ ] TS-5: selectable: in_flight が 4 件で unlaunched が 5 件 → 昇順の 2 件。failed が 1 件でもあれば空。task0010 は task0009 の後に並ぶ（数値の昇順）。
 - [ ] TS-6: route-back: blocker の 4 種類それぞれが 1 件だけあるとき admissible=false で、blockers にその種類が出る。blocker が無いとき admissible=true。reset_set は state failed と status failed の和集合。journal_lines は event のある reset タスクだけを持つ。
-- [ ] TS-7: resume_route の分岐 1〜5 と none を 1 ケースずつ。分岐 2 の条件と --unreceivable の in_flight が同時にある → stop_unreceivable。引数が無い → 分岐 1・4 は当てはまらない。
+- [ ] TS-7: resume_route の分岐 1〜5 と none を 1 ケースずつ。分岐 2 の条件と --unreceivable の in_flight が同時にある → stop_unreceivable。journal の最後の event が launched で status が failed のタスクだけがある → failure_handling。引数が無い → 分岐 1・4 は当てはまらない。
 - [ ] TS-8: failed_kind: reason が orphaned / stale-launched → infra。それ以外の reason、set-aside-failed、最後の event が failed でない、event が無い → decision。infra の reason でも marker がある → decision で retry_allowed=false。phase 全体の値は、全件が infra のときだけ infra。
 - [ ] TS-9: retry_mode: reason が set-aside-failed → clean、それ以外 → same_worktree。retry_allowed: --batch 無しでは marker だけで決まる。--batch ありでは --retry-consumed T、journal の merged、marker のどれかで false。
 - [ ] TS-10: journal の行の数え方: CR、空行、壊れた行、未知の event、不正なタスク ID も行数に数えるが event にはならない。末尾に LF の無い最後の行も 1 行と数える。

@@ -67,7 +67,12 @@ artifacts:
   sha256: sha256:f40171d198defa20aa88a8ac13cea48c471ee3e71019671fe9d3aa8f7f75fd4f
   produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
-orchestrator_doc_edits: []
+orchestrator_doc_edits:
+- path: feature-docs/implement-queue-state-script/SPEC.md
+  sha256: sha256:818c4d3f25171caee17cb7254e70a5235ee2baf2a6a49f7f5259e61c34831509
+  reason: FR5 の分岐 2 と TS-7 を、現行の implement-phase.md の Resume 分岐 2（state failed または
+    workflow.yaml status failed）に合わせた。判定の結果を変えない制約のため。Codex 相談の回答 plan.resume-branch2-failed-status
+    による。
 patches:
 - patch_id: create-plan-run-0001-p0001
   status: rejected
