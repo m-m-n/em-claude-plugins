@@ -4,8 +4,8 @@ phase: create-plan
 status: dispatching
 generation: 1
 base_revision: 96c8da37d06d2daad970e7e3fe5c9992a212ff3c
-last_input_digest: sha256:74eb81e29fa2c51a72c276b2009e518562d3483ab147c78a762d1adf2a6344ab
-active_request_id: null
+last_input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
+active_request_id: create-plan-run-0002
 packets:
   create-plan-q0001:
     status: answered
@@ -50,6 +50,27 @@ worker_runs:
   - feature-docs/implement-queue-state-script/VERIFICATION.md
   - feature-docs/implement-queue-state-script/tasks/task0001.md
   - feature-docs/implement-queue-state-script/tasks/task0002.md
+- request_id: create-plan-run-0002
+  status: dispatched
+  input_digest: sha256:4eb92fcf215151dba5959f328532e6a08c28c284dec3fd0c187503b0846c302c
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/implement-queue-state-script/IMPLEMENTATION.md: sha256:1b96f518e6337565493bf5e4b62af5b70114e75cd6cd933c974359179771d254
+    feature-docs/implement-queue-state-script/REQUIREMENTS.md: sha256:ccc7cde795500ee789b7599c52ac25c3e9a10b87bb423942660bb318a57ec66b
+    feature-docs/implement-queue-state-script/SPEC.md: sha256:818c4d3f25171caee17cb7254e70a5235ee2baf2a6a49f7f5259e61c34831509
+    feature-docs/implement-queue-state-script/THREAT-MODEL.md: sha256:04ec713f135353d77ebe3be28061afcaf61f1f89889b081cdf91d035ab247144
+    feature-docs/implement-queue-state-script/VERIFICATION.md: sha256:d60d3e51d83ca3311adb7235658dd976e1239300eb3c58eb1d106fc32ca10212
+    feature-docs/implement-queue-state-script/tasks/task0001.md: sha256:f9ecd4a52d364ba5d4c1682cd698e5a18e86c725f812e82da9441cffd83e1b8b
+    feature-docs/implement-queue-state-script/tasks/task0002.md: sha256:f40171d198defa20aa88a8ac13cea48c471ee3e71019671fe9d3aa8f7f75fd4f
+    feature-docs/implement-queue-state-script/workflow.yaml: sha256:18ab38040e0e948efe8af5ff9c7ea6dc3c3f5732fa43a7d45e5087a2bdce71b5
 artifacts:
 - path: feature-docs/implement-queue-state-script/IMPLEMENTATION.md
   sha256: sha256:1b96f518e6337565493bf5e4b62af5b70114e75cd6cd933c974359179771d254
