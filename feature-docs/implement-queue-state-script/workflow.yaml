@@ -94,7 +94,7 @@ workflow:
   completed_at_commit: 78276bc7f54054a76a087178d00c0ebd87a878da
   base_commit: ee70da791326e2cb40688715173442761974b872
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
