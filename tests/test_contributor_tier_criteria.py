@@ -269,7 +269,7 @@ class TestSubstitutionExceptionInReviewPhaseDocs(unittest.TestCase):
 EM_REVIEW_EXPECTED_CHAINS = {
     "security": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
-        {"harness": "codex", "model": "gpt-6.3-astra", "effort": "xhigh"},
+        {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
         {"harness": "litellm", "model": "muse-spark"},
     ],
     "performance": [
