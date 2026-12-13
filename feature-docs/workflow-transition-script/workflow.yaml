@@ -240,7 +240,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: failed
+    status: merged
     branch: em-workflow/workflow-transition-script/task0003
     notes: null
   task0004:

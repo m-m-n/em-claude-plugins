@@ -213,3 +213,17 @@ records:
     task_id: task0001; path: tests/test_gate_option_vocabulary.py; failed check: identifier
     of the dropped acceptance criterion / requirement missing; the deviation stays an
     ordinary deviation (sha256 pin refreshed for validate-worker-output.py)'
+- question_id: implement.deviation-auto-addition
+  packet_id: null
+  answered_at: '2026-12-13T20:13:00+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: declined
+  normalized_answer: 'task0003 deviations (tests/test_rework_synthesis_contract.py,
+    tests/test_final_path_correction_docs.py, six test-docs records of earlier features)
+    declined for auto-addition: evidence part missing — no AC-n or requirement id named'
+  resolution_note: 'gate: implement wake-phase deviation auto-addition (no gate_id);
+    task_id: task0003; failed check: identifier of the dropped acceptance criterion
+    / requirement missing; the deviations stay ordinary deviations (pins retargeted
+    to the new wording, test IDs repointed to renamed tests)'
