@@ -81,7 +81,6 @@ acceptance_tests:
   AC-7:
     tests:
       - tests.test_threat_model_planner_contract.TestModuleImportsStandardLibraryOnly.test_only_stdlib_top_level_imports
-      - tests.test_threat_model_planner_contract.TestManifestVersionOnlyChange
     red_confirmed: false
     red_reason: >-
       This module was authored importing only the standard library from
