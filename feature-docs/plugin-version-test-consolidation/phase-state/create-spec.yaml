@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 5df66dbd090558f57e868ff29ef849d24d31df7b
-last_input_digest: sha256:a9bbf863dcef9a76ba573392547f4c5c2281bebf76ef65062fc43b540a7850fa
-active_request_id: create-spec-run-0002
+last_input_digest: sha256:85e37080831764099a89da28bca12f1c100fecda0fe1f02f845fa2c6da96db34
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -525,9 +525,9 @@ worker_runs:
     tests/test_write_rejection_implementer_docs.py: sha256:5841e81b15a8ca93f3ec683de3b46b82dcf75a314bb7bef8dc8448f00129ffbb
     tests/test_write_rejection_parent_docs.py: sha256:c06701841f3fb5d0cc27db0d2a3970206499d9cc30fc5e3d5d1d04598b6b69dc
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:a9bbf863dcef9a76ba573392547f4c5c2281bebf76ef65062fc43b540a7850fa
-  output_digest: null
+  output_digest: sha256:474450ad8e8a0b4ef3d3af62f35d4e83cbfb792adfd188d22ef48d2780a46ff7
   dispatch_digest_inputs:
     .claude-plugin/marketplace.json: sha256:725993bd98c36741b361e0a6f8581fd036005ef672902a1483a75f5137d21da1
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -1724,6 +1724,15 @@ worker_runs:
     tests/test_wrapper_fallback_doc_realignment.py: sha256:dd5f1df0fdcbcc76a43283cfcb1c77e452d3dd6eeadbbc07ff6b2c4bc884b925
     tests/test_write_rejection_implementer_docs.py: sha256:5841e81b15a8ca93f3ec683de3b46b82dcf75a314bb7bef8dc8448f00129ffbb
     tests/test_write_rejection_parent_docs.py: sha256:c06701841f3fb5d0cc27db0d2a3970206499d9cc30fc5e3d5d1d04598b6b69dc
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:85e37080831764099a89da28bca12f1c100fecda0fe1f02f845fa2c6da96db34
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
