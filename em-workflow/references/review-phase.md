@@ -75,7 +75,12 @@ Two execution contexts, one protocol:
    pathspec magic, so a changer-chosen name cannot act as an exclusion
    condition and hide another path's diff. The split-review commands use the
    same form. Reviewers run it verbatim and so see the diff of every deleted
-   path.
+   path. A deleted path's diff is the comparison of the baseline fixed at R0
+   (standalone: the content at HEAD) against empty content; the working tree
+   is not consulted again for it. If a reviewer's diff output shows an added
+   line (any content other than a deletion) at a deleted path, that content
+   is not review input: the reviewer ignores it and reports it as a signal
+   that the working tree changed after R0 validation.
 4. Locate SPEC.md: develop-駆動 → `{project_root}/feature-docs/{feature}/SPEC.md`
    — the committed copy inside the integration worktree is the canonical
    review input; absent ⇒ `spec_available = false`, the same flag the

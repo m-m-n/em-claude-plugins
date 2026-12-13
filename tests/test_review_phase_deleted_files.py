@@ -164,9 +164,9 @@ R0_STEP3 = (
         "build `diff_cmd_quoted` from the paths of both lists",
         "with the same `printf %q` quoting and the same command form for "
         "every path",
-        "develop-駆動 `git -C {project_root} diff {base_commit} -- <quoted "
-        "paths>`",
-        "standalone `git diff HEAD -- <quoted paths>`",
+        "develop-駆動 `git --literal-pathspecs -C {project_root} diff "
+        "{base_commit} -- <quoted paths>`",
+        "standalone `git --literal-pathspecs diff HEAD -- <quoted paths>`",
         "see the diff of every deleted path",
     ],
 )
