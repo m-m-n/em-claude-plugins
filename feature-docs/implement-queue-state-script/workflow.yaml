@@ -131,7 +131,8 @@ workflow:
   - TM-5
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: af0f85ee119ba5c0c1759b7a10807c06dc8c43f0
 tasks:
   task0001:
     title: queue-state script on a judgment module shared with the Stop hook
