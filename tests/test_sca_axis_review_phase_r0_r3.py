@@ -78,13 +78,16 @@ UNTRUSTED_INPUT_HEADING = "## Untrusted-Input Handling"
 # it read BEFORE this task's change (this task never edits review-protocol.md
 # -- NFR1 -- so this is also its expected content AFTER). Captured by direct
 # inspection of the file at task start.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR6): the
+# network-calls bullet no longer allows `codex exec -p litellm`; the agy
+# wrapper and the codex wrapper are the only calls left.
 PINNED_READ_ONLY_CONSTRAINT = """## Read-only Constraint
 
 - No `git commit`, `git checkout`, `git stash`, `git reset`, branch switches.
 - No formatter / linter runs that modify files.
 - No `Write` / `Edit` of project files.
 - No network calls except the cross-model harness invocation (agy wrapper /
-  codex wrapper / `codex exec -p litellm`, each in its own reviewer only).
+  codex wrapper, each in its own reviewer only).
 - Allowed read-only git: `git diff`, `git diff HEAD`, `git rev-parse`,
   `git status --porcelain`, `git log`."""
 
