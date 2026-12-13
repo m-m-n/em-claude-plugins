@@ -258,8 +258,10 @@ the budget.
 
 The evaluator never uses `Read` on a path in `deleted_files`. It inspects a
 deletion through the diff, by read-only git inspection (the Read-Only
-Constraint below forbids writes only). This does not change the read budget
-below.
+Constraint below forbids writes only). That git inspection runs with rename
+detection off, so the old path of a rename shows as a deletion. Content at a
+deleted path other than the deletion, or a missing deletion, is never used as
+evidence. This does not change the read budget below.
 
 ## Reproduction Verification
 

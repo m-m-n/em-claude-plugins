@@ -67,20 +67,25 @@ Two execution contexts, one protocol:
    never sanitized, and writes no round record. Then build `diff_cmd_quoted`
    from the paths of both lists, `changed_files` and `deleted_files`, with the
    same `printf %q` quoting and the same command form for every path:
-   develop-駆動 `git --literal-pathspecs -C {project_root} diff {base_commit} -- <quoted paths>`
+   develop-駆動 `git --literal-pathspecs -C {project_root} diff --no-renames {base_commit} -- <quoted paths>`
    (project_root = integration worktree, so the command resolves against it
    even though reviewers inherit the main session's cwd), standalone
-   `git --literal-pathspecs diff HEAD -- <quoted paths>`. `--literal-pathspecs`
-   makes Git treat every argument after `--` as the file name itself, never as
-   pathspec magic, so a changer-chosen name cannot act as an exclusion
-   condition and hide another path's diff. The split-review commands use the
-   same form. Reviewers run it verbatim and so see the diff of every deleted
-   path. A deleted path's diff is the comparison of the baseline fixed at R0
-   (standalone: the content at HEAD) against empty content; the working tree
-   is not consulted again for it. If a reviewer's diff output shows an added
-   line (any content other than a deletion) at a deleted path, that content
-   is not review input: the reviewer ignores it and reports it as a signal
-   that the working tree changed after R0 validation.
+   `git --literal-pathspecs diff --no-renames HEAD -- <quoted paths>`.
+   `--literal-pathspecs` makes Git treat every argument after `--` as the file
+   name itself, never as pathspec magic, so a changer-chosen name cannot act as
+   an exclusion condition and hide another path's diff. `--no-renames` turns
+   rename detection off, as in step 2, so the old path of a rename shows as a
+   deletion even when the new path is passed too; with renames on, Git would
+   pair the two paths and print no deletion for the old one. The split-review
+   commands use the same form, so they carry `--no-renames` as well. Reviewers
+   run it verbatim and so see the diff of every deleted path. The command
+   compares the baseline ({base_commit}, or HEAD in standalone) with the
+   working tree at the time the command runs, so the diff of a deleted path is
+   a deletion only while nothing exists at the path. What a reviewer does when
+   the diff of a deleted path is missing or holds content other than the
+   deletion is defined by review-protocol.md (Review Target Resolution), and
+   what the evaluator does by review-evaluation-contract.md (Independent
+   Inspection Duty); this step does not restate it.
 4. Locate SPEC.md: develop-駆動 → `{project_root}/feature-docs/{feature}/SPEC.md`
    — the committed copy inside the integration worktree is the canonical
    review input; absent ⇒ `spec_available = false`, the same flag the

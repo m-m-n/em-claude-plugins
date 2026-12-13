@@ -135,6 +135,11 @@ Resolve in this priority order:
    investigation budget — do not silently skip it. A path in `deleted_files`
    is reviewed as a deletion through the output of `diff_cmd_quoted`; it is
    never `Read`. The `Read` fallback above applies to `changed_files` only.
+   For a path in `deleted_files`, only the deletion that the output of
+   `diff_cmd_quoted` shows is review input. When that output shows no
+   deletion for the path, or shows any line for it other than a removed line,
+   the reviewer does not review that content, does not `Read` the path, and
+   states the path and what it observed in the `summary` of its output.
 2. **Whole-codebase mode** — when the directory is not a git repository, the
    diff command returned no content, or `review_mode == "whole-codebase"`:
    Read each path in `changed_files` within the investigation budget. This

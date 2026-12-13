@@ -102,8 +102,16 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # digest below is taken after Phase R0 steps 2 and 3, Phase R2, Phase R3a,
 # Phase R3b steps 1 and 7 and Phase R4 stated the `deleted_files` list. The
 # construction (the text before the `## Phase R5` heading) is unchanged.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): the prefix
+# digest below is taken after Phase R0 step 3 stated both review commands with
+# `--no-renames` and that the command compares the baseline with the working
+# tree at the time it runs, and cited review-protocol.md and
+# review-evaluation-contract.md for a deleted path whose diff is missing or
+# holds content other than the deletion. The digest also covers the edits
+# review round 1 made before the `## Phase R5` heading after the line above.
+# The construction (the text before the `## Phase R5` heading) is unchanged.
 BASE_PREFIX_SHA256 = (
-    "1a4bdfb5cece09775711af9bbe957cb6c9f46e9ef0140e277e828a0fb1076978"
+    "2ef24b9fd438cdbd498593aa930bcfc7266136e2746289d9bb979b3537b23e9b"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
