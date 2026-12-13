@@ -114,7 +114,7 @@ workflow:
   base_commit: 88d313347efe0173244e777b7522d8afc0ad9a04
   completed_at_commit: 73f8df7ff21ab908cc4be7a95d13ab0eddd70fde
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -287,6 +287,15 @@ review:
   rounds_completed: 0
   residual_critical_high: 0
   needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: workflow-transition.py CLI
