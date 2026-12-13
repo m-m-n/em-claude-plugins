@@ -20,7 +20,7 @@ bases:
       '1': 0.0
       '2': 0.34
       '3': 0.66
-  observed_at: '2026-12-13T14:05:00+09:00'
+  observed_at: '2026-12-13T22:13:28+09:00'
 - basis: description_plus_code
   score:
     type: score
@@ -39,7 +39,7 @@ bases:
       '1': 0.0
       '2': 0.08
       '3': 0.92
-  observed_at: '2026-12-13T14:20:00+09:00'
+  observed_at: '2026-12-13T22:18:45+09:00'
 pre_survey_estimate:
   files_expected:
   - .claude-plugin/marketplace.json
@@ -154,4 +154,4 @@ pre_survey_estimate:
   caller_and_dependency_count: 56
   changes_external_contract: true
   changes_behavior: true
-decided_at: '2026-12-13T14:20:30+09:00'
+decided_at: '2026-12-13T22:18:50+09:00'
