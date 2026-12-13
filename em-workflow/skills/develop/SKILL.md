@@ -657,14 +657,19 @@ worktree に移っただけ）。
 
 **exit-4 リカバリ**（commit-docs.sh の全呼び出し箇所で共通 — Step B のこの
 ドキュメントコミット、および下記の verify / retrospect フェーズのコミットを
-含む。ただし `em-workflow/references/implement-phase.md` Step I.2.c の
-route-back コミットは対象外 — 同ドキュメントが到達不能性の証明と非ゼロ
+含む。implement フェーズのコミット箇所は `workflow-transition.py` の op として実行し、
+同スクリプトがこの段落と同じ順序の有界のリカバリを自分で行う。ただし
+`em-workflow/references/implement-phase.md` Step I.2.c の
+route-back コミットは対象外で、`--on-exit4 stop` でそのリカバリから除外する — 同ドキュメントが到達不能性の証明と非ゼロ
 終了時の terminal を定義済み）: 戻り値 4（stale worktree — 並行する merge-task.sh がこの worktree の
-直近の refresh より後にブランチ ref を進めた）を受けたら、
-`git -C {integration worktree の絶対パス} reset --hard
-em-workflow/{feature}/integration` で最新 tip に refresh し、直前に書こう
-とした状態遷移（status 更新やドキュメント内容）を最新ツリーの上に
-re-derive して書き直し、`commit-docs.sh` を 1 回だけ再試行する。2 回目も
+直近の refresh より後にブランチ ref を進めた）を受けたら、まず
+`git -C {integration worktree の絶対パス} rev-parse
+em-workflow/{feature}/integration` でブランチ ref から tip を capture し直す。
+次に `git -C {integration worktree の絶対パス} reset --hard
+em-workflow/{feature}/integration` で、capture した SHA ではなくブランチ名を指定して
+最新 tip に refresh する。直前に書こうとした状態遷移（status 更新やドキュメント内容）は、
+最新ツリーの上に re-derive して書き直す。capture した tip を第 3 引数にして、
+`commit-docs.sh` を 1 回だけ再試行する。2 回目も
 exit 4 ならそこでフェーズを中断し、状況をユーザーに報告する（無限リトライ
 しない）。
 

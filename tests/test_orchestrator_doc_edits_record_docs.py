@@ -67,16 +67,36 @@ COMMIT_DISCIPLINE_START = (
     "workflow.yaml か feature-docs/ 配下のドキュメントを Write/Edit するたび"
 )
 
-# sha256 of the three Step B blocks that stay byte-identical, computed from the
-# base revision of this task. The exemption block is the two paragraphs from
-# its bold label to `のまま dispatch する。`; the other two are one paragraph
-# each, from their first words to the blank line that follows.
+# sha256 of the three Step B blocks that stay byte-identical. The exemption
+# block and the commit-discipline paragraph are computed from the base revision
+# of this task. The exemption block is the two paragraphs from its bold label to
+# `のまま dispatch する。`; the other two are one paragraph each, from their first
+# words to the blank line that follows. The exit-4 paragraph's pin was
+# recomputed by workflow-transition-script/task0004, which rewrote the
+# paragraph (it now cites `workflow-transition.py` and states the recovery
+# capture-first); it is the digest of that final text. The paragraph as it
+# stood before that task is kept below as `PRE_TASK0004_EXIT4_PARAGRAPH`, the
+# negative sample proving the digest no longer matches it.
 EXEMPTION_SHA256 = "ea23d4fc2e4083ee9452680cc47b7cde1a5f57406b1ba14d45fa8a0030afdecd"
 COMMIT_DISCIPLINE_SHA256 = (
     "154b5421a5dc0e9a9e9424de1cc4aec927e8c236bd295d6db949d637fd1e0638"
 )
 EXIT4_PARAGRAPH_SHA256 = (
-    "aff5e3908801fe6077ce5f0af45391b6e6c580d863b71d95c3e7ce41e551e287"
+    "a0ec1260391ff3a29c224b081c27ebe1e5cba0b95c16951b5dbd1a1f884d6987"
+)
+PRE_TASK0004_EXIT4_PARAGRAPH = (
+    '**exit-4 リカバリ**（commit-docs.sh の全呼び出し箇所で共通 — Step B のこの\n'
+    'ドキュメントコミット、および下記の verify / retrospect フェーズのコミットを\n'
+    '含む。ただし `em-workflow/references/implement-phase.md` Step I.2.c の\n'
+    'route-back コミットは対象外 — 同ドキュメントが到達不能性の証明と非ゼロ\n'
+    '終了時の terminal を定義済み）: 戻り値 4（stale worktree — 並行する merge-task.sh がこの worktree の\n'
+    '直近の refresh より後にブランチ ref を進めた）を受けたら、\n'
+    '`git -C {integration worktree の絶対パス} reset --hard\n'
+    'em-workflow/{feature}/integration` で最新 tip に refresh し、直前に書こう\n'
+    'とした状態遷移（status 更新やドキュメント内容）を最新ツリーの上に\n'
+    're-derive して書き直し、`commit-docs.sh` を 1 回だけ再試行する。2 回目も\n'
+    'exit 4 ならそこでフェーズを中断し、状況をユーザーに報告する（無限リトライ\n'
+    'しない）。'
 )
 
 # Wording that belongs to the digest owner's definition or procedure
@@ -1037,6 +1057,19 @@ class TestAC5UnchangedNeighbours(unittest.TestCase):
                 check_digest(block + " ", expected, "the edited block")
             with self.assertRaises(AssertionError):
                 check_digest(block[:-1], expected, "the shortened block")
+
+    def test_ac5_proof_the_pre_task0004_exit4_paragraph_fails_its_digest_check(self):
+        # The pin follows the rewritten paragraph; the paragraph as it stood
+        # before workflow-transition-script/task0004 (captured verbatim from
+        # that task's base revision) must no longer match it.
+        self.assertTrue(PRE_TASK0004_EXIT4_PARAGRAPH.startswith(EXIT4_LABEL))
+        self.assertTrue(PRE_TASK0004_EXIT4_PARAGRAPH.endswith(EXIT4_END))
+        with self.assertRaises(AssertionError):
+            check_digest(
+                PRE_TASK0004_EXIT4_PARAGRAPH,
+                EXIT4_PARAGRAPH_SHA256,
+                "the pre-task0004 exit-4 paragraph",
+            )
 
     def test_ac5_proof_the_block_finders_reject_a_document_without_the_block(self):
         with self.assertRaises(AssertionError):

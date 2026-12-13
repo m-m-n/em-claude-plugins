@@ -158,6 +158,41 @@ Every top-level field:
 Re-appearance of an ID is a **re-statement of the same entity**: if the new
 content matches, it is a no-op; if it diverges, it is a **protocol error**.
 
+The orchestrator applies the rules below by running `phase-state.py upsert`
+once for each record it writes:
+
+```bash
+python3 {phase_state_script} upsert --file {phase_state_file} --record {record_file}
+```
+
+`{phase_state_script}` is `${CLAUDE_PLUGIN_ROOT}/scripts/phase-state.py`,
+resolved the way `references/implement-phase.md` Step I.0 step 4 resolves its
+scripts. Each substituted value is escaped for the shell as one whole
+argument, and no placeholder is left on the line that runs.
+
+`{record_file}` is a JSON document that the orchestrator writes with the Write
+tool outside the integration worktree. The command line carries only its path,
+never an answer, report text or entry text. The document is an object with
+`kind` (`packet`, `answer`, `worker_run`, `artifact`, `patch` or
+`classification`), `key` (required for `packet`, its `packet_id`, and for
+`answer`, its `question_id`; absent for the other kinds), `index` (required
+for `classification`, its 0-based list position; absent for the other kinds)
+and `entry` (the entry exactly as stored; an `answer` entry may omit
+`question_id`, and when it carries one it equals `key`). Any other shape,
+including the kinds `spec_change` and `resolved_input_cache`, is a
+`protocol_error`.
+
+The script prints `{"result": "<result>"}` and exits 0. `<result>` is `noop`
+(the re-statement matches), `written` (the file now holds the record) or
+`protocol_error`, the protocol error this section defines, with the file
+untouched. A non-zero exit also leaves the file untouched.
+
+Before writing, the script validates the candidate phase-state with
+`validate-worker-output.py --kind phase-state`: it loads that validator by
+path and runs its `validate_phase_state` on the in-memory candidate. The
+validator owns the structural schema check; the identity and idempotency
+judgments of the rules below stay in `phase-state.py`.
+
 - `answers` is a map keyed by `question_id`. **Re-answering the same
   question is a protocol error, not an overwrite** — a changed answer
   requires a new question ID with `supersedes` pointing at the original.
@@ -267,22 +302,30 @@ it cannot, because worker output bodies are never retained (digest only).
 ### Phase-state exit-4 recovery
 
 Applies whenever the commit being retried is a phase-state write only (no
-worker artifact is at stake).
+worker artifact is at stake). It is capture-first: the tip is captured from
+the branch ref before the worktree is refreshed, and the retry commits against
+that captured tip.
 
-1. `git -C {integration worktree} reset --hard em-workflow/{feature}/integration` to refresh to the latest tip.
-2. Re-read the latest phase-state.
-3. Upsert the packet / answer / worker_run / artifact / patch that was
-   being written into the **re-read** phase-state, following the ID
-   uniqueness and idempotency rules above — never overwrite the whole
-   re-read phase-state with the in-memory (stale) copy.
+1. Capture the tip from the branch ref:
+   `git -C {integration worktree} rev-parse em-workflow/{feature}/integration`.
+   Never the worktree's own `HEAD`.
+2. Refresh the integration worktree by the branch name, not by the captured
+   SHA:
+   `git -C {integration worktree} reset --hard em-workflow/{feature}/integration`.
+3. Re-read the latest phase-state. Upsert each record that was being written
+   (a packet / answer / worker_run / artifact / patch / classification entry)
+   into the **re-read** phase-state through `phase-state.py upsert`,
+   following the ID uniqueness and idempotency rules above — never overwrite
+   the whole re-read phase-state with the in-memory (stale) copy.
 4. `resolved_input_cache` takes the **freshly re-read** value, never the
    in-memory one — an exit 4 means an external commit landed, which may
    have changed the candidates. This refresh is itself re-resolution
    trigger (3) above, so re-resolve before the next dispatch.
-5. Update `base_revision` to the post-refresh HEAD.
-6. Retry `commit-docs.sh` once.
-7. If the retry also returns exit 4, abort the phase and report to the
-   user, including the answer object that would otherwise be lost.
+5. Update `base_revision` to the captured tip from step 1.
+6. Retry `commit-docs.sh` once, with the captured tip as the third argument.
+7. If the retry also returns exit 4 (a second exit 4), or an upsert in step 3
+   returns `protocol_error`, abort the phase and report to the user,
+   including the answer object that would otherwise be lost.
 
 An answer received from `AskUserQuestion` MUST be written to phase-state
 immediately, before the next worker dispatch — otherwise a session
