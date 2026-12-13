@@ -160,6 +160,15 @@ def default_workflow(implement=None):
     )
 
 
+def merged_workflow(implement=None):
+    """A workflow.yaml whose every registered task is `merged`: the only form the
+    complete op admits (TM-5)."""
+    return render_workflow(
+        [render_task(tid, status="merged") for tid in ("task0001", "task0002", "task0003")],
+        implement=implement,
+    )
+
+
 def routeback_fixture(extra_task=None):
     """(workflow text, journal lines) of an admissible route back: task0001 and
     task0002 failed with a journal `failed` event (lines 2 and 4), task0003
@@ -216,6 +225,32 @@ if step.get("advance"):
     tree = run_git("rev-parse", tip + "^{tree}")
     new = run_git("commit-tree", tree, "-p", tip, "-m", "concurrent merge")
     run_git("update-ref", "refs/heads/" + branch, new, tip)
+if step.get("write_files"):
+    # A concurrent merge that also changed files: the branch ref advances with
+    # a commit holding the given contents (rel path -> text), built through a
+    # scratch index so the integration worktree and its index stay untouched.
+    branch = os.environ["BRANCH"]
+    tip = run_git("rev-parse", "refs/heads/" + branch)
+    scratch_index = os.environ["STUB_PLAN"] + ".index"
+    scratch_env = dict(os.environ, GIT_INDEX_FILE=scratch_index)
+
+    def run_scratch(*args, data=None):
+        return subprocess.run(
+            [git, "-C", wt, *args],
+            capture_output=True,
+            check=True,
+            env=scratch_env,
+            input=data,
+        ).stdout.decode().strip()
+
+    run_scratch("read-tree", tip)
+    for rel, text in step["write_files"].items():
+        blob = run_scratch("hash-object", "-w", "--stdin", data=text.encode("utf-8"))
+        run_scratch("update-index", "--add", "--cacheinfo", "100644," + blob + "," + rel)
+    tree = run_scratch("write-tree")
+    new = run_git("commit-tree", tree, "-p", tip, "-m", "concurrent rewrite")
+    run_git("update-ref", "refs/heads/" + branch, new, tip)
+    os.remove(scratch_index)
 for line in step.get("journal_append", []):
     with open(os.environ["JOURNAL"], "a") as fh:
         fh.write(line + "\n")
@@ -594,6 +629,37 @@ class TestArgumentValidation(Base):
             ("routeback input inside worktree", head("routeback", "--on-exit4", "stop", "--input", str(inside))),
             ("input symlink into worktree", head("wake", "--input", str(link))),
             ("input dotdot into worktree", head("wake", "--input", str(env.wt / ".." / "integration" / "inside.json"))),
+            # --retried and --retry-round (TS-32, TM-4)
+            ("retried without retry-round", head("launch", *launch, "--retried", "task0001")),
+            ("retry-round without retried", head("launch", *launch, "--retry-round", "1")),
+            ("retried outside tasks", head("launch", *launch, "--retried", "task0003", "--retry-round", "1")),
+            ("retried partly outside tasks", head("launch", *launch, "--retried", "task0001", "task0003", "--retry-round", "1")),
+            ("retried id off shape", head("launch", *launch, "--retried", "t1", "--retry-round", "1")),
+            ("retried id upper case", head("launch", *launch, "--retried", "Task0001", "--retry-round", "1")),
+            ("retried empty", head("launch", *launch, "--retried", "--retry-round", "1")),
+            ("retried without value last", head("launch", *launch, "--retry-round", "1", "--retried")),
+            ("retry-round negative", head("launch", *launch, "--retried", "task0001", "--retry-round=-1")),
+            ("retry-round text", head("launch", *launch, "--retried", "task0001", "--retry-round", "abc")),
+            ("retry-round decimal", head("launch", *launch, "--retried", "task0001", "--retry-round", "1.5")),
+            ("retry-round signed", head("launch", *launch, "--retried", "task0001", "--retry-round", "+1")),
+            ("retry-round empty", head("launch", *launch, "--retried", "task0001", "--retry-round", "")),
+            ("retry-round non-ascii digit", head("launch", *launch, "--retried", "task0001", "--retry-round", "١")),
+            ("retry-round trailing newline", head("launch", *launch, "--retried", "task0001", "--retry-round", "1\n")),
+            ("retry-round without value", head("launch", *launch, "--retried", "task0001", "--retry-round")),
+            ("abbreviated retry-round", head("launch", *launch, "--retried", "task0001", "--retry-r", "1")),
+            ("retried on start", head("start", "--retried", "task0001", "--retry-round", "1")),
+            ("retried on wake", head("wake", "--input", wake_input, "--retried", "task0001", "--retry-round", "1")),
+            ("retried on routeback", head("routeback", "--on-exit4", "stop", "--input", rb_input, "--retried", "task0001", "--retry-round", "1")),
+            ("retried on gate-rejected", head("gate-rejected", "--retried", "task0001", "--retry-round", "1")),
+            ("retried on abort", head("abort", "--retried", "task0001", "--retry-round", "1")),
+            ("retried on complete", head("complete", "--retried", "task0001", "--retry-round", "1")),
+            ("retried alone on start", head("start", "--retried", "task0001")),
+            ("retry-round alone on start", head("start", "--retry-round", "1")),
+            ("retry-round alone on wake", head("wake", "--input", wake_input, "--retry-round", "1")),
+            ("retry-round alone on routeback", head("routeback", "--on-exit4", "stop", "--input", rb_input, "--retry-round", "1")),
+            ("retry-round alone on abort", head("abort", "--retry-round", "1")),
+            ("retry-round alone on complete", head("complete", "--retry-round", "1")),
+            ("retry-round alone on gate-rejected", head("gate-rejected", "--retry-round", "1")),
         ]
 
     def test_every_violation_exits_2_with_empty_stdout_and_runs_no_git(self):
@@ -625,12 +691,31 @@ class TestArgumentValidation(Base):
         self.assertTrue(p.stderr.startswith("workflow-transition:"), p.stderr)
         self.assertEqual(env.git_log_lines(), [])
 
+    def test_valid_retry_arguments_are_accepted(self):
+        """--retried and --retry-round together on launch, with --retried a
+        subset of --tasks and the round a non-negative decimal integer."""
+        env = self.make_env()
+        launch = ["--tasks", "task0001", "task0002", "--selection-extent", "0", "--set-aside-failed"]
+        for retried, round_ in (
+            (["task0001"], "0"),
+            (["task0002", "task0001"], "7"),
+            (["task0001", "task0001"], "12"),
+            (["task0001", "task0002"], "007"),
+        ):
+            with self.subTest(retried=retried, round=round_):
+                p = env.run(*env.base("launch", *launch, "--retried", *retried, "--retry-round", round_))
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual(
+                    json.loads(p.stdout),
+                    {"committed": False, "commit": None, "retried": False, "stop_reason": None},
+                )
+
     def test_valid_arguments_are_not_rejected(self):
         env = self.make_env()
         doc = self.run_doc(env, "start")
         self.assertTrue(doc["committed"])
         for extra in ([], ["--on-exit4", "retry"]):
-            env2 = self.make_env()
+            env2 = self.make_env(merged_workflow())
             doc = self.run_doc(env2, "complete", *extra)
             self.assertTrue(doc["committed"])
 
@@ -678,7 +763,7 @@ class TestSequenceAndSuccess(Base):
         ]
         for op, extra in ops:
             with self.subTest(op=op, extra=extra):
-                env = self.make_env()
+                env = self.make_env(merged_workflow() if op == "complete" else None)
                 env.install_commit_docs_stub()
                 tip0 = env.tip()
                 doc = self.run_doc(env, op, *extra)
@@ -813,7 +898,7 @@ class TestExit4Retry(Base):
         self.assertEqual(sum(1 for l in lines if "reset" in l.split()), 2)
 
     def test_complete_records_the_tip_of_the_attempt_that_wrote_it(self):
-        flow = default_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
+        flow = merged_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
         # First attempt succeeds.
         env = self.make_env(flow)
         env.install_commit_docs_stub()
@@ -822,7 +907,7 @@ class TestExit4Retry(Base):
         calls = env.calls()
         self.assertEqual(
             env.show(WORKFLOW_REL),
-            default_workflow(
+            merged_workflow(
                 implement={"status": "completed", "base_commit": "c" * 40, "completed_at_commit": calls[0][2]}
             ),
         )
@@ -835,7 +920,7 @@ class TestExit4Retry(Base):
         self.assertNotEqual(calls[0][2], calls[1][2])
         self.assertEqual(
             env.show(WORKFLOW_REL),
-            default_workflow(
+            merged_workflow(
                 implement={"status": "completed", "base_commit": "c" * 40, "completed_at_commit": calls[1][2]}
             ),
         )
