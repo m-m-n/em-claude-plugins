@@ -563,8 +563,8 @@ RULE_SENTENCES = (
     "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` call "
     "(stdout or stderr) is saved to a file, that file is placed in the session scratchpad "
     "directory: the per-session scratchpad directory the harness provides.",
-    "This holds on every turn, on either harness entry, including the turns "
-    "after a mid-consultation move from `agy` to `litellm`.",
+    "This holds on every turn, on any harness entry, including the turns "
+    "after a mid-consultation move to a later entry.",
     "The file is never written under `{project_root}`, and the redirect "
     "target is never a path relative to the current directory.",
     "Saving the output stays optional: when nothing is saved, this rule "

@@ -130,8 +130,8 @@ CWD_RELATIVE_PROHIBITION_PHRASE = (
     "the redirect target is never a path relative to the current directory"
 )
 BOTH_HARNESS_ENTRIES_PHRASE = (
-    "on either harness entry, including the turns after a "
-    "mid-consultation move from `agy` to `litellm`"
+    "on any harness entry, including the turns after a "
+    "mid-consultation move to a later entry"
 )
 # The launch sentence of step 2. It was "Run this Bash tool call with a
 # timeout of 600000 milliseconds." until the wrapper calls moved to
@@ -232,7 +232,7 @@ def _states_project_root_and_cwd_prohibitions(region):
 
 def _rule_governs_both_harness_entries(region):
     """The rule sits outside the `litellm`-only sentence: it is stated after
-    the timeout sentence and says it holds on either harness entry."""
+    the timeout sentence and says it holds on any harness entry."""
     timeout_end = region.find(TIMEOUT_SENTENCE)
     rule_start = region.find(SAVED_OUTPUT_CONDITION_PHRASE)
     return (
@@ -1651,8 +1651,9 @@ class TestQuestionResolutionDoc(unittest.TestCase):
         )
         self.assertEqual(
             sorted(_shell_variable_tokens(region)),
-            # The agy entry has its own invocation line beside the litellm one.
-            sorted(_shell_variable_tokens(pre_fix_region) * 2),
+            # The agy and codex entries each have their own invocation line
+            # beside the litellm one.
+            sorted(_shell_variable_tokens(pre_fix_region) * 3),
         )
 
     def test_ac7_step2_retains_invocation_line_litellm_values_and_timeout(self):
@@ -2025,9 +2026,9 @@ class TestWrapperOutputPlacementMatchers(unittest.TestCase):
         rule = (
             "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` "
             "call (stdout or stderr) is saved to a file, that file is placed in the session scratchpad "
-            "directory. This holds on every turn, on either harness entry, "
-            "including the turns after a mid-consultation move from `agy` to "
-            "`litellm`. The file is never written under `{project_root}`, and "
+            "directory. This holds on every turn, on any harness entry, "
+            "including the turns after a mid-consultation move to a later "
+            "entry. The file is never written under `{project_root}`, and "
             "the redirect target is never a path relative to the current "
             "directory."
         )

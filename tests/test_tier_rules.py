@@ -166,8 +166,14 @@ class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
         self.assertNotIn("typesafe:typesafe-ai", forged2)
         self.assertIn("typesafe:typesafe-ai", self.text)
 
-    def test_names_readonly_wrapper_as_the_route(self):
-        self.assertIn('route: "em-workflow/scripts/run_agy_exec.py"', self.text)
+    def test_names_readonly_wrappers_as_the_routes_in_chain_order(self):
+        routes = [
+            '- "em-workflow/scripts/run_agy_exec.py"',
+            '- "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high"',
+            '- "em-workflow/scripts/run_codex_exec.sh readonly --litellm muse-spark"',
+        ]
+        positions = [self.text.index(r) for r in routes]
+        self.assertEqual(positions, sorted(positions))
 
     def test_raw_agy_command_is_forbidden(self):
         self.assertIn("the raw `agy` command is never invoked directly", self.text)

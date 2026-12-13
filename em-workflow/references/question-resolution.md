@@ -431,16 +431,18 @@ per-command approval fallback):
 
 "Codex consultation", `batch-codex-consultation` and `classifier: codex` name
 this route, and "Codex" in their rules means the harness that answers on it.
-No entry of the route uses Codex's own models.
 
-1. **Availability probe.** The consultation has two harness entries, tried
-   in this order — `agy`, then `litellm` with the model `muse-spark` —
+1. **Availability probe.** The consultation has three harness entries, tried
+   in this order — `agy`, then `codex` with the model `gpt-6.3-astra` at
+   effort `high`, then `litellm` with the model `muse-spark` —
    and one consultation runs entirely on the first of them that probes
    available. The chain exists to reach a harness that answers at all,
    never to place a second model beside an answer an entry already gave.
    Before the first turn:
    - `agy`:
      `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" && command -v python3 >/dev/null && command -v agy >/dev/null && echo available || echo unavailable`.
+   - `codex`:
+     `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" && command -v codex >/dev/null && echo available || echo unavailable`.
    - `litellm`:
      `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" && command -v codex >/dev/null && echo available || echo unavailable`
      must report `available` — this harness IS the Codex CLI — and both
@@ -463,7 +465,7 @@ No entry of the route uses Codex's own models.
      that printed one line (for example a single-line error message) still
      yields false. The value is fixed for the whole consultation: every
      `litellm` turn of that consultation uses it, including the turns after
-     a mid-consultation move from `agy` to `litellm`, and it is never
+     a mid-consultation move to `litellm` from an earlier entry, and it is never
      re-determined per turn.
    No entry available → skip straight to the Opus escalation below, which
    runs in Codex's place, without ever reaching Codex; if the escalation
@@ -473,7 +475,9 @@ No entry of the route uses Codex's own models.
    Task-dispatched agent — in read-only mode with the project root, on the
    entry step 1 selected:
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" -C "{project_root}" "$PROMPT"`
-   for the `agy` entry, and for the `litellm` entry
+   for the `agy` entry,
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -m gpt-6.3-astra --effort high -C "{project_root}" "$PROMPT"`
+   for the `codex` entry, and for the `litellm` entry
    `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -C "{project_root}" "$PROMPT"`
    with a `--litellm` flag inserted before `-C`, chosen by the
    `contributor_consented` value step 1 fixed for this consultation:
@@ -497,8 +501,8 @@ No entry of the route uses Codex's own models.
    When the output of a `run_agy_exec.py` or `run_codex_exec.sh` call (stdout
    or stderr) is saved to a file, that file is placed in the session scratchpad
    directory: the per-session scratchpad directory the harness provides.
-   This holds on every turn, on either harness entry, including the turns
-   after a mid-consultation move from `agy` to `litellm`. The file is
+   This holds on every turn, on any harness entry, including the turns
+   after a mid-consultation move to a later entry. The file is
    never written under `{project_root}`, and the redirect target is never
    a path relative to the current directory. Saving the output stays
    optional: when nothing is saved, this rule imposes nothing.
