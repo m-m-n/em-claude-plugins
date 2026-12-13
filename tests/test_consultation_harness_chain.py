@@ -496,16 +496,30 @@ class TestConsultationProcedureChain(unittest.TestCase):
         )
 
 
-class TestRegistriesAssignOnlyMuseSpark(unittest.TestCase):
-    """AC-8: the litellm half of every chain is `muse-spark`."""
+def _registry_litellm_problems(text):
+    """What a registry text still holds of the retired litellm harness:
+    a `{harness: litellm ...}` chain entry, or the model name `muse-spark`
+    anywhere (comments included)."""
+    problems = []
+    if re.search(r"\{harness:\s*litellm\b", text):
+        problems.append("litellm-chain-entry")
+    if "muse-spark" in text.lower():
+        problems.append("muse-spark-name")
+    return problems
 
-    def test_no_other_litellm_model_is_assigned(self):
-        pattern = re.compile(r"\{harness:\s*litellm,\s*model:\s*([\w.\-]+)\}")
+
+class TestRegistriesAssignOnlyMuseSpark(unittest.TestCase):
+    """AC-8, as rewritten by retire-muse-spark task0001 (FR1, FR2, FR9): no
+    chain of either registry names the harness `litellm` or the model
+    `muse-spark`. The class keeps its original identifier because the test
+    record of feature consult-litellm-contributor-tier names it; the
+    assertions below are the retired check turned into an absence check."""
+
+    def test_no_litellm_harness_and_no_muse_spark_survive_in_either_registry(self):
         for path in (EM_WORKFLOW_REVIEWERS, EM_REVIEW_REVIEWERS):
             text = path.read_text(encoding="utf-8")
-            models = set(pattern.findall(text))
             with self.subTest(registry=path.name, plugin=path.parent.parent.name):
-                self.assertEqual(models, {"muse-spark"})
+                self.assertEqual(_registry_litellm_problems(text), [])
 
     def test_no_retired_vertex_model_name_survives_anywhere_in_either_registry(
         self,
@@ -515,6 +529,28 @@ class TestRegistriesAssignOnlyMuseSpark(unittest.TestCase):
             for stale in ("vertex-glm", "vertex-deepseek", "deepseek"):
                 with self.subTest(plugin=path.parent.parent.name, name=stale):
                     self.assertNotIn(stale, text)
+
+    def test_the_check_reports_a_litellm_chain_entry(self):
+        forged = (
+            "    primary_chain:\n"
+            "      - {harness: agy, model: gemini-4-carbon, effort: high}\n"
+            "      - {harness: litellm, model: other-model}\n"
+        )
+        self.assertEqual(_registry_litellm_problems(forged), ["litellm-chain-entry"])
+
+    def test_the_check_reports_the_muse_spark_name_in_a_comment(self):
+        forged = "# of those, this registry assigns exactly one: Muse-Spark\n"
+        self.assertEqual(_registry_litellm_problems(forged), ["muse-spark-name"])
+
+    def test_the_check_reports_the_retired_chain_entry_as_both_problems(self):
+        forged = "      - {harness: litellm, model: muse-spark}\n"
+        self.assertEqual(
+            _registry_litellm_problems(forged), ["litellm-chain-entry", "muse-spark-name"]
+        )
+
+    def test_the_check_accepts_the_claude_chain_entry(self):
+        forged = "      - {harness: claude, model: fable}\n"
+        self.assertEqual(_registry_litellm_problems(forged), [])
 
 
 def _load_guard(path):
