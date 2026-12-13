@@ -1,25 +1,15 @@
 task_id: task0002
 # python3 -m unittest discover -s tests on the untouched worktree before any edit (Ran 20516 tests): the two failing tests below.
+# After the parent branch was merged in (it brought the tasks that delete tests.test_contributor_tier_criteria and the
+# other D1 modules) the same two tests are the inherited failures of the suite as the parent carries it.
 baseline_failures:
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
-# python3 -m unittest discover -s tests re-run after the implementation and this record (Ran 20554 tests, 22 failure entries):
-# the two baseline failures plus the ten tests of tests.test_contributor_tier_criteria below (20 entries with their
-# subtests). That module pins the Contributor-tier text this task removed from the review-phase.md files; the plan
-# (task0002.md, IMPLEMENTATION.md D1) leaves its deletion to another task and AC-7 excludes it from the comparison.
+# python3 -m unittest discover -s tests re-run after the parent was merged in and this record was updated
+# (Ran 20650 tests): only the two inherited failures remain.
 final_failures:
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
-  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_consent_is_the_only_condition
-  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_falls_back_to_standard_tier_without_consent
-  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_chain_never_edited_and_single_reading
-  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_muse_spark_selected_entry_trigger
-  - tests.test_contributor_tier_criteria.TestMechanicalConsentCheck.test_criteria_defer_to_the_r0_probe
-  - tests.test_contributor_tier_criteria.TestMechanicalConsentCheck.test_review_phase_probes_consent_in_r0
-  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_points_at_read_mapping_rule
-  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_recorded_next_to_prohibition
-  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_states_single_permitted_reading_not_free_choice
-  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_uses_the_r0_consent_value
 acceptance_tests:
   AC-1:
     tests:
