@@ -21,6 +21,11 @@ retired harness term. TestRetiredTermsAreGoneFromTheDocs reads all three
 documents and pairs every check with a forged document that brings the retired
 entry back.
 
+retire-muse-spark task0007 (FR11, D2): the classes that loaded and exercised the
+two plugins' guard script, with their path constant, loader and case table, are
+gone together with the guard; tests/test_hooks_registration.py pins that they
+stay gone.
+
 Per Test Notes: standard library only. The wrapper is exercised through a
 stubbed `codex` first on PATH that appends its argv to a JSON-lines log --
 the subprocess-harness pattern tests/test_codex_wrapper_single_invocation.py
@@ -28,8 +33,6 @@ already uses -- so the assertions are about the real launch, not about the
 script's text.
 """
 
-import importlib.machinery
-import importlib.util
 import json
 import os
 import re
@@ -39,7 +42,6 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
-from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = REPO_ROOT / "em-workflow" / "scripts" / "run_codex_exec.sh"
@@ -50,10 +52,6 @@ TIER_RULES = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
 DEVELOP_SKILL = REPO_ROOT / "em-workflow" / "skills" / "develop" / "SKILL.md"
 EM_WORKFLOW_REVIEWERS = REPO_ROOT / "em-workflow" / "references" / "reviewers.yaml"
 EM_REVIEW_REVIEWERS = REPO_ROOT / "em-review" / "references" / "reviewers.yaml"
-GUARD_PATHS = {
-    "em-workflow": REPO_ROOT / "em-workflow" / "hooks" / "muse_guard.py",
-    "em-review": REPO_ROOT / "em-review" / "hooks" / "muse_guard.py",
-}
 
 STUB_SOURCE = """#!/usr/bin/env python3
 import json
@@ -570,241 +568,6 @@ class TestRegistriesAssignOnlyMuseSpark(unittest.TestCase):
     def test_the_check_accepts_the_claude_chain_entry(self):
         forged = "      - {harness: claude, model: fable}\n"
         self.assertEqual(_registry_litellm_problems(forged), [])
-
-
-def _load_guard(path):
-    spec = importlib.util.spec_from_file_location(
-        f"muse_guard_{path.parent.parent.name.replace('-', '_')}", path
-    )
-    module = importlib.util.module_from_spec(spec)
-    # The module body runs with bytecode writing off, so the load leaves no
-    # `__pycache__` next to the hook; the caller's value is put back on every
-    # exit, a raising body included.
-    previous = sys.dont_write_bytecode
-    sys.dont_write_bytecode = True
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.dont_write_bytecode = previous
-    return module
-
-
-# Each row is (expected classification, label, command). The deny rows are
-# what AC-9 adds; the allow rows are the no-misfire floor the flag must not
-# erode -- a wrapper call on the Standard tier, and the pre-existing
-# commit-message / search-pattern shapes the guard has always let through.
-GUARD_CASES = [
-    (
-        True,
-        "wrapper, flag and value as separate tokens",
-        '"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly '
-        '--litellm muse-spark-contributor -C /x "p"',
-    ),
-    (
-        True,
-        "wrapper, --litellm=value in one token",
-        '/a/b/run_codex_exec.sh readonly --litellm=muse-spark-contributor "p"',
-    ),
-    (
-        True,
-        "wrapper behind a recognized wrapper word",
-        'timeout 600 /a/run_codex_exec.sh readonly '
-        '--litellm muse-spark-contributor "p"',
-    ),
-    (
-        True,
-        "wrapper inside a shell command string",
-        "bash -c '/a/run_codex_exec.sh readonly "
-        "--litellm muse-spark-contributor \"p\"'",
-    ),
-    (
-        True,
-        "bare codex on the contributor tier still classifies",
-        'codex exec -p litellm -m muse-spark-contributor "p"',
-    ),
-    (
-        False,
-        "wrapper on the Standard tier",
-        '"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly '
-        '--litellm muse-spark -C /x "p"',
-    ),
-    (
-        False,
-        "wrapper with no model selection at all",
-        '/a/run_codex_exec.sh readonly -C /x "p"',
-    ),
-    (
-        False,
-        "commit message that happens to be the tier name",
-        "git commit -m muse-spark-contributor",
-    ),
-    (
-        False,
-        "search pattern that happens to be the tier name",
-        "grep -m muse-spark-contributor file",
-    ),
-    (
-        False,
-        "the tier name as a plain argument to an unrelated command",
-        "echo --litellm muse-spark-contributor",
-    ),
-    (
-        False,
-        "-m is not the wrapper's own flag",
-        'run_codex_exec.sh readonly -m muse-spark-contributor "p"',
-    ),
-    (
-        False,
-        "--litellm is not codex's own flag",
-        'codex exec --litellm muse-spark-contributor "p"',
-    ),
-]
-
-
-class TestConsentGuardCoversTheWrapperFlag(unittest.TestCase):
-    """AC-9: `--litellm` is a model selection the consent guard sees."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.guards = {name: _load_guard(path) for name, path in GUARD_PATHS.items()}
-
-    def test_classification(self):
-        for expected, label, command in GUARD_CASES:
-            for plugin, guard in self.guards.items():
-                with self.subTest(plugin=plugin, case=label):
-                    self.assertEqual(
-                        guard.is_contributor_invocation(command),
-                        expected,
-                        f"{label}: {command}",
-                    )
-
-    def test_case_table_is_non_vacuous(self):
-        # Both verdicts are actually exercised, so a classifier stuck on one
-        # answer cannot pass the table above.
-        verdicts = {expected for expected, _label, _cmd in GUARD_CASES}
-        self.assertEqual(verdicts, {True, False})
-
-    def test_both_copies_carry_the_flag_name(self):
-        for name, path in GUARD_PATHS.items():
-            with self.subTest(plugin=name):
-                self.assertIn(
-                    '_LITELLM_FLAG_NAME = "--litellm"',
-                    path.read_text(encoding="utf-8"),
-                )
-
-
-class TestGuardLoadWritesNoBytecode(unittest.TestCase):
-    """AC-1, AC-2, AC-3 (hook-test-bytecode-suppression-others task0002; FR1,
-    FR2): `_load_guard` turns bytecode writing off only while the guard
-    module's body runs, for both plugins' `muse_guard.py`, and puts the
-    caller's value back on every exit.
-
-    Every test sets the starting value of `sys.dont_write_bytecode` itself: in a
-    whole run the inherited value is already True (tests/test_merge_ci_wait.py
-    sets it at import), and a test that inherited it would pass against a
-    loader that never restored the flag. The module execution step is replaced
-    for the duration of one load wherever a test needs to observe it or make it
-    raise, so a broken loader writes nothing under `em-workflow/hooks/` or
-    `em-review/hooks/` in those tests."""
-
-    def setUp(self):
-        # Registered first, so the value the test found comes back whether the
-        # test passes, fails or errors.
-        self.addCleanup(setattr, sys, "dont_write_bytecode", sys.dont_write_bytecode)
-
-    def load(self, name, starting, exec_step=None):
-        """`_load_guard` for one plugin's guard, with
-        `sys.dont_write_bytecode` set to `starting` just before the call. When
-        `exec_step` is given it replaces the module execution step for the
-        duration of the call and is handed the module."""
-        sys.dont_write_bytecode = starting
-        if exec_step is None:
-            return _load_guard(GUARD_PATHS[name])
-
-        def replaced(loader, module):
-            return exec_step(module)
-
-        with mock.patch.object(
-            importlib.machinery.SourceFileLoader, "exec_module", replaced
-        ):
-            return _load_guard(GUARD_PATHS[name])
-
-    @staticmethod
-    def cache_listing(directory):
-        """The entries of `directory` with their size and modification time;
-        empty when the directory does not exist."""
-        if not directory.is_dir():
-            return {}
-        listing = {}
-        for entry in directory.iterdir():
-            stat = entry.stat()
-            listing[entry.name] = (stat.st_size, stat.st_mtime_ns)
-        return listing
-
-    def test_ac1_flag_is_true_at_the_module_execution_step(self):
-        for name in GUARD_PATHS:
-            for starting in (False, True):
-                with self.subTest(copy=name, starting=starting):
-                    seen = []
-                    self.load(
-                        name, starting, lambda module: seen.append(sys.dont_write_bytecode)
-                    )
-                    self.assertEqual(seen, [True])
-
-    def test_ac1_flag_is_true_at_a_module_execution_step_that_raises(self):
-        def raising(module):
-            raise RuntimeError("guard body raised; flag=%r" % sys.dont_write_bytecode)
-
-        for name in GUARD_PATHS:
-            for starting in (False, True):
-                with self.subTest(copy=name, starting=starting):
-                    with self.assertRaises(RuntimeError) as caught:
-                        self.load(name, starting, raising)
-                    self.assertEqual(
-                        str(caught.exception), "guard body raised; flag=True"
-                    )
-
-    def test_ac1_a_real_load_adds_nothing_to_the_hooks_bytecode_cache(self):
-        # The starting value is off: the one case in which a loader that does
-        # not suppress writes a cache file next to the hook.
-        for name, path in GUARD_PATHS.items():
-            with self.subTest(copy=name):
-                cache_dir = path.parent / "__pycache__"
-                before = self.cache_listing(cache_dir)
-                self.load(name, False)
-                self.assertEqual(self.cache_listing(cache_dir), before)
-
-    def test_ac2_flag_holds_the_starting_value_after_the_load_returns(self):
-        for name in GUARD_PATHS:
-            for starting in (False, True):
-                with self.subTest(copy=name, starting=starting):
-                    self.load(name, starting)
-                    self.assertIs(sys.dont_write_bytecode, starting)
-
-    def test_ac2_the_load_still_returns_the_executed_guard_module(self):
-        for name, path in GUARD_PATHS.items():
-            for starting in (False, True):
-                with self.subTest(copy=name, starting=starting):
-                    module = self.load(name, starting)
-                    self.assertEqual(
-                        module.__name__, f"muse_guard_{name.replace('-', '_')}"
-                    )
-                    self.assertEqual(Path(module.__file__), path)
-                    self.assertTrue(callable(module.is_contributor_invocation))
-
-    def test_ac3_the_exception_propagates_and_the_flag_holds_the_starting_value(self):
-        for name in GUARD_PATHS:
-            for starting in (False, True):
-                with self.subTest(copy=name, starting=starting):
-                    failure = RuntimeError("guard body raised")
-
-                    def raising(module):
-                        raise failure
-
-                    with self.assertRaises(RuntimeError) as caught:
-                        self.load(name, starting, raising)
-                    self.assertIs(caught.exception, failure)
-                    self.assertIs(sys.dont_write_bytecode, starting)
 
 
 if __name__ == "__main__":

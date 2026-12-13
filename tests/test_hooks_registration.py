@@ -94,6 +94,17 @@ the PreToolUse `Write|Edit|MultiEdit` matcher, after
   ten entries. Renaming would orphan the `test-docs/**/*.tests.yaml` IDs that
   reference those names (FR14), so the names stay and the docstring carries
   the current count (`EXPECTED_BASH_ENTRY_COUNT`).
+
+Extended again by retire-muse-spark task0007 (FR8, FR11, NFR1, NFR4, AC-1 to
+AC-4): the `muse_guard.py` entry left the PreToolUse(Bash) array, so the pinned
+array shrank from ten entries back to nine and `EXPECTED_BASH_ENTRY_COUNT` is
+nine again (the class and method names keep the historical wording, as above).
+`muse_guard.py` itself, both plugins' `skills/contributor-consent/`,
+em-review's `hooks/hooks.json` and the three test modules that exercised them
+are gone, and no file under either plugin names the consent store.
+`TestMuseGuardAndContributorConsentAreRetired` pins those absences; each
+absence check is paired with a forged tree or config in which the retired item
+is put back, so the check is shown to fail on the input it guards against.
 """
 
 import importlib.util
@@ -393,12 +404,6 @@ EXPECTED_PRETOOLUSE_BASH_BEFORE_HEREDOC = [
     },
     {
         "type": "command",
-        "command": 'python3 "${CLAUDE_PLUGIN_ROOT}"/hooks/muse_guard.py',
-        "timeout": 15,
-        "statusMessage": "muse-spark-contributor の同意を検証中...",
-    },
-    {
-        "type": "command",
         "command": 'python3 "${CLAUDE_PLUGIN_ROOT}"/hooks/interpreter-mismatch-guard.py',
         "timeout": 15,
         "statusMessage": "シェルに渡すスクリプトの種類を検証中...",
@@ -431,22 +436,23 @@ EXPECTED_HEREDOC_GUARD_COMMAND = (
 )
 EXPECTED_HEREDOC_GUARD_TIMEOUT = 10
 
-# cross-repo-write-guard task0001 AC-1 (IMPLEMENTATION.md C1): the
-# PreToolUse(Bash) matcher holds ten entries -- the nine pinned above plus
+# cross-repo-write-guard task0001 AC-1 (IMPLEMENTATION.md C1), as shrunk by
+# retire-muse-spark task0007 AC-2 (IMPLEMENTATION.md C11): the
+# PreToolUse(Bash) matcher holds nine entries -- the eight pinned above plus
 # the heredoc-stdin-guard.py entry that stays last.
-EXPECTED_BASH_ENTRY_COUNT = 10
+EXPECTED_BASH_ENTRY_COUNT = 9
 CROSS_REPO_WRITE_GUARD = "cross-repo-write-guard.py"
 
 
 class TestPreToolUseBashArrayHasTheNineEntryOrderedShape(unittest.TestCase):
     """AC-8 (FR7, NFR3, NFR4) extended by loop-command-guard task0001 (FR9,
-    FR10, AC-6) and cross-repo-write-guard task0001 (FR1, FR14, AC-1): the
-    PreToolUse(Bash) matcher holds exactly ten entries
-    (`EXPECTED_BASH_ENTRY_COUNT`); the last invokes heredoc-stdin-guard.py in
-    the pinned invocation form with a 10-second timeout; the first nine
-    (including loop-command-guard.py, then cross-repo-write-guard.py, then
-    destructive-guard.py) are unchanged in order, command, timeout and
-    status message.
+    FR10, AC-6), cross-repo-write-guard task0001 (FR1, FR14, AC-1) and
+    retire-muse-spark task0007 (FR8, AC-2): the PreToolUse(Bash) matcher holds
+    exactly nine entries (`EXPECTED_BASH_ENTRY_COUNT`); the last invokes
+    heredoc-stdin-guard.py in the pinned invocation form with a 10-second
+    timeout; the first eight (including loop-command-guard.py, then
+    cross-repo-write-guard.py, then destructive-guard.py) are unchanged in
+    order, command, timeout and status message.
 
     The class and method names keep the historical "nine" wording on purpose
     (see the module docstring): the `test-docs` records reference them."""
@@ -465,7 +471,7 @@ class TestPreToolUseBashArrayHasTheNineEntryOrderedShape(unittest.TestCase):
         cls.entries = groups[0].get("hooks", [])
 
     def test_exactly_nine_entries(self):
-        # Name kept for test-docs ID stability; the pinned count is ten.
+        # Name kept for test-docs ID stability; the pinned count is nine.
         self.assertEqual(len(self.entries), EXPECTED_BASH_ENTRY_COUNT, self.entries)
 
     def test_entries_before_heredoc_guard_are_unchanged_verbatim(self):
@@ -995,6 +1001,302 @@ class TestHookLoadWritesNoBytecode(unittest.TestCase):
             os.path.realpath(os.path.join(self.tmpdir, self.PROBE_NAME)),
         )
         self.assertEqual(module.__name__, "_hook_under_test_" + self.PROBE_NAME)
+
+
+# retire-muse-spark task0007 (FR8, FR11, NFR1, NFR4): what the retirement of
+# `muse_guard.py` and the contributor-consent skill leaves behind. The paths
+# are repository-relative; every check below resolves them under a root that
+# the caller passes, so a forged tree can be handed to the same helper.
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PLUGIN_NAMES = ("em-workflow", "em-review")
+
+# AC-1: files and directories that no longer exist.
+RETIRED_PLUGIN_PATHS = (
+    "em-workflow/hooks/muse_guard.py",
+    "em-review/hooks/muse_guard.py",
+    "em-workflow/skills/contributor-consent",
+    "em-review/skills/contributor-consent",
+    "em-review/hooks/hooks.json",
+)
+
+# AC-4 (FR11, IMPLEMENTATION.md D1): the three test modules this task removes.
+RETIRED_TEST_MODULES = (
+    "test_muse_guard.py",
+    "test_muse_guard_registration.py",
+    "test_contributor_consent_skill.py",
+)
+
+# AC-2 (IMPLEMENTATION.md C11): the PreToolUse(Bash) declaration order.
+EXPECTED_BASH_SCRIPT_ORDER = [
+    "gitleaks-precommit.sh",
+    "kill-guard.py",
+    "bash_guard.py",
+    "failed-run-cleanup-guard.py",
+    "interpreter-mismatch-guard.py",
+    "loop-command-guard.py",
+    "cross-repo-write-guard.py",
+    "destructive-guard.py",
+    "heredoc-stdin-guard.py",
+]
+
+# AC-2: every group of em-workflow's hooks.json other than PreToolUse(Bash),
+# as (event, matcher, [(script, timeout), ...]) in declaration order. The
+# retirement leaves these exactly as they were.
+EXPECTED_OTHER_HOOK_GROUPS = [
+    (
+        "PreToolUse",
+        "Write|Edit|MultiEdit",
+        [
+            ("gitleaks-write-guard.sh", 30),
+            ("cross-repo-write-guard.py", 15),
+            ("doc-redaction-guard.py", 15),
+        ],
+    ),
+    ("PreToolUse", "Task|Agent", [("queue_launch_guard.py", 15)]),
+    ("PostToolUse", "Task|Agent", [("queue_agent_index.py", 15)]),
+    ("PostToolUse", "TaskStop", [("queue_taskstop_net.py", 15)]),
+    ("Stop", None, [("queue_stop_guard.py", 15)]),
+    ("SubagentStop", None, [("queue_failure_net.py", 15)]),
+]
+
+# AC-3 (TM-6): the consent store is never read, written or deleted by anything
+# the plugins or the tests ship. The name is held in one constant so this
+# module is the single place in `tests/` that spells it.
+CONSENT_STORE_NAME = "muse-consent.json"
+
+
+def retired_paths_present(root):
+    """The members of RETIRED_PLUGIN_PATHS that exist under `root`."""
+    return [rel for rel in RETIRED_PLUGIN_PATHS if (Path(root) / rel).exists()]
+
+
+def bash_script_names(config):
+    """The script file names of the one PreToolUse(Bash) group of `config`,
+    in declaration order."""
+    groups = [
+        g
+        for g in config.get("hooks", {}).get("PreToolUse", [])
+        if g.get("matcher") == "Bash"
+    ]
+    assert len(groups) == 1, f"expected one PreToolUse(Bash) group, found {len(groups)}"
+    return [h.get("command", "").rsplit("/", 1)[-1] for h in groups[0].get("hooks", [])]
+
+
+def other_hook_groups(config):
+    """Every group of `config` except PreToolUse(Bash), as the tuples of
+    EXPECTED_OTHER_HOOK_GROUPS."""
+    result = []
+    for event, groups in config.get("hooks", {}).items():
+        for group in groups:
+            if event == "PreToolUse" and group.get("matcher") == "Bash":
+                continue
+            scripts = [
+                (h.get("command", "").rsplit("/", 1)[-1], h.get("timeout"))
+                for h in group.get("hooks", [])
+            ]
+            result.append((event, group.get("matcher"), scripts))
+    return result
+
+
+def files_naming(root, word, skip_file=None):
+    """Repository-relative paths of the files under `root` whose bytes contain
+    `word`. `__pycache__` directories are skipped (they hold generated
+    bytecode, not shipped text), and `skip_file` (an absolute path) is left
+    out."""
+    needle = word.encode("utf-8")
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+        for name in filenames:
+            path = Path(dirpath) / name
+            if skip_file is not None and path.resolve() == Path(skip_file).resolve():
+                continue
+            if needle in path.read_bytes():
+                found.append(str(path.relative_to(root)))
+    return sorted(found)
+
+
+# AC-4: the names tests/test_consultation_harness_chain.py defined to load and
+# exercise the guard, in the order they are reported.
+_GUARD_LOADER_NAMES = (
+    "GUARD_CASES",
+    "GUARD_PATHS",
+    "TestConsentGuardCoversTheWrapperFlag",
+    "TestGuardLoadWritesNoBytecode",
+    "_load_guard",
+)
+_MUSE_GUARD_PATH_RE = re.compile(r"[\"']muse_guard\.py[\"']")
+
+
+def muse_guard_loader_leftovers(text):
+    """What of the guard loader `text` (the source of a test module) still
+    carries: the retired names, a quoted `muse_guard.py` path, and the
+    importlib call that loaded it. The bare word `muse_guard` inside a list of
+    retired terms is none of these."""
+    found = [name for name in _GUARD_LOADER_NAMES if name in text]
+    if _MUSE_GUARD_PATH_RE.search(text):
+        found.append("muse_guard.py path")
+    if "spec_from_file_location" in text:
+        found.append("spec_from_file_location")
+    return found
+
+
+class TestMuseGuardAndContributorConsentAreRetired(unittest.TestCase):
+    """retire-muse-spark task0007 AC-1 to AC-4: the guard, the consent skill,
+    em-review's hooks.json and their tests are gone; em-workflow's
+    PreToolUse(Bash) array is the nine scripts of C11 and nothing else in
+    hooks.json moved; no file names the consent store."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.config = json.loads(HOOKS_JSON_PATH.read_text())
+
+    # AC-1
+    def test_ac1_the_retired_files_and_directories_do_not_exist(self):
+        self.assertEqual(retired_paths_present(REPO_ROOT), [])
+
+    def test_ac1_the_existence_check_reports_every_retired_path_put_back(self):
+        with tempfile.TemporaryDirectory() as root:
+            for rel in RETIRED_PLUGIN_PATHS:
+                target = Path(root) / rel
+                if rel.endswith("contributor-consent"):
+                    (target / "SKILL.md").parent.mkdir(parents=True)
+                    (target / "SKILL.md").write_text("x")
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("x")
+            self.assertEqual(
+                retired_paths_present(root), list(RETIRED_PLUGIN_PATHS)
+            )
+
+    def test_ac1_the_existence_check_accepts_a_tree_without_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "em-review" / "skills" / "multi-review").mkdir(parents=True)
+            self.assertEqual(retired_paths_present(root), [])
+
+    # AC-2
+    def test_ac2_hooks_json_has_no_muse_guard_word_or_entry(self):
+        text = HOOKS_JSON_PATH.read_text()
+        self.assertNotIn("muse", text.lower())
+        self.assertEqual(
+            find_matching_hook_entries(self.config, "PreToolUse", "Bash", "muse_guard.py"),
+            [],
+        )
+
+    def test_ac2_the_bash_group_declares_the_c11_nine_scripts_in_order(self):
+        self.assertEqual(bash_script_names(self.config), EXPECTED_BASH_SCRIPT_ORDER)
+        self.assertEqual(len(EXPECTED_BASH_SCRIPT_ORDER), EXPECTED_BASH_ENTRY_COUNT)
+
+    def test_ac2_every_other_group_keeps_its_matcher_scripts_and_timeouts(self):
+        self.assertEqual(other_hook_groups(self.config), EXPECTED_OTHER_HOOK_GROUPS)
+
+    def test_ac2_the_order_check_fails_when_the_muse_guard_entry_is_put_back(self):
+        forged = json.loads(HOOKS_JSON_PATH.read_text())
+        group = [
+            g for g in forged["hooks"]["PreToolUse"] if g.get("matcher") == "Bash"
+        ][0]
+        group["hooks"].insert(
+            4,
+            {
+                "type": "command",
+                "command": 'python3 "${CLAUDE_PLUGIN_ROOT}"/hooks/muse_guard.py',
+                "timeout": 15,
+            },
+        )
+        self.assertNotEqual(bash_script_names(forged), EXPECTED_BASH_SCRIPT_ORDER)
+        self.assertTrue(
+            find_matching_hook_entries(forged, "PreToolUse", "Bash", "muse_guard.py")
+        )
+
+    def test_ac2_the_other_groups_check_fails_when_a_timeout_changes(self):
+        forged = json.loads(HOOKS_JSON_PATH.read_text())
+        forged["hooks"]["Stop"][0]["hooks"][0]["timeout"] = 99
+        self.assertNotEqual(other_hook_groups(forged), EXPECTED_OTHER_HOOK_GROUPS)
+
+    # AC-3
+    def test_ac3_no_plugin_file_names_the_consent_store(self):
+        for name in PLUGIN_NAMES:
+            with self.subTest(plugin=name):
+                self.assertEqual(
+                    files_naming(REPO_ROOT / name, CONSENT_STORE_NAME), []
+                )
+
+    def test_ac3_no_test_module_other_than_this_one_names_the_consent_store(self):
+        self.assertEqual(
+            files_naming(
+                REPO_ROOT / "tests", CONSENT_STORE_NAME, skip_file=__file__
+            ),
+            [],
+        )
+
+    def test_ac3_the_scan_reports_a_nested_file_that_names_the_store(self):
+        with tempfile.TemporaryDirectory() as root:
+            nested = Path(root) / "hooks" / "deep"
+            nested.mkdir(parents=True)
+            (nested / "guard.py").write_text(f'PATH = "~/x/{CONSENT_STORE_NAME}"\n')
+            (Path(root) / "clean.md").write_text("nothing here\n")
+            self.assertEqual(
+                files_naming(root, CONSENT_STORE_NAME), ["hooks/deep/guard.py"]
+            )
+
+    def test_ac3_the_scan_skips_bytecode_caches_and_the_named_file(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "__pycache__").mkdir()
+            (Path(root) / "__pycache__" / "x.pyc").write_bytes(
+                CONSENT_STORE_NAME.encode("utf-8")
+            )
+            skipped = Path(root) / "skipped.py"
+            skipped.write_text(CONSENT_STORE_NAME)
+            self.assertEqual(
+                files_naming(root, CONSENT_STORE_NAME, skip_file=skipped), []
+            )
+            self.assertEqual(files_naming(root, CONSENT_STORE_NAME), ["skipped.py"])
+
+    # AC-4
+    def test_ac4_the_retired_test_modules_do_not_exist(self):
+        present = [
+            name
+            for name in RETIRED_TEST_MODULES
+            if (REPO_ROOT / "tests" / name).exists()
+        ]
+        self.assertEqual(present, [])
+
+    def test_ac4_the_harness_chain_test_does_not_load_a_muse_guard(self):
+        text = (REPO_ROOT / "tests" / "test_consultation_harness_chain.py").read_text()
+        self.assertEqual(muse_guard_loader_leftovers(text), [])
+
+    def test_ac4_the_leftover_check_reports_a_loader_put_back(self):
+        forged = (
+            'GUARD_PATHS = {"em-workflow": ROOT / "hooks" / "muse_guard.py"}\n'
+            "def _load_guard(path):\n"
+            "    spec = importlib.util.spec_from_file_location('g', path)\n"
+        )
+        self.assertEqual(
+            muse_guard_loader_leftovers(forged),
+            ["GUARD_PATHS", "_load_guard", "muse_guard.py path", "spec_from_file_location"],
+        )
+
+    def test_ac4_the_leftover_check_reports_the_retired_classes_put_back(self):
+        forged = (
+            "class TestConsentGuardCoversTheWrapperFlag(unittest.TestCase):\n"
+            "    pass\n"
+            "class TestGuardLoadWritesNoBytecode(unittest.TestCase):\n"
+            "    pass\n"
+            "GUARD_CASES = []\n"
+        )
+        self.assertEqual(
+            muse_guard_loader_leftovers(forged),
+            [
+                "GUARD_CASES",
+                "TestConsentGuardCoversTheWrapperFlag",
+                "TestGuardLoadWritesNoBytecode",
+            ],
+        )
+
+    def test_ac4_the_leftover_check_accepts_the_retired_term_list_entry(self):
+        # tests/test_consultation_harness_chain.py keeps the bare word in its
+        # list of retired terms; that is an absence check, not a loader.
+        self.assertEqual(muse_guard_loader_leftovers('RETIRED = ("muse_guard",)\n'), [])
 
 
 if __name__ == "__main__":
