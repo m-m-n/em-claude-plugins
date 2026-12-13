@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 8d904b15a8b296b641611c6da63a7c68091a30b0
 last_input_digest: sha256:633d65ee205952d9cce5717d1e5f7860b4895f803d67321c361b8e029923b568
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -14,9 +14,18 @@ worker_runs:
   input_digest: sha256:bba94e46fbb09d760a0412ef99b7d6aee65a35c4b9a0521a8ea8736ce1c3b9f7
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:633d65ee205952d9cce5717d1e5f7860b4895f803d67321c361b8e029923b568
-artifacts: []
+  self_write_set:
+  - feature-docs/review-deleted-paths/REQUIREMENTS.md
+  - feature-docs/review-deleted-paths/SPEC.md
+artifacts:
+- path: feature-docs/review-deleted-paths/REQUIREMENTS.md
+  sha256: sha256:b7e329a7820b66fed7017313365d312e5640b8ae211ef43896b95ce213156d47
+  produced_by: create-spec-run-0002
+- path: feature-docs/review-deleted-paths/SPEC.md
+  sha256: sha256:2e2b00a2c7c30f7ac9c0550454e478283de234172ccd0c04bde65766d62eeac5
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
