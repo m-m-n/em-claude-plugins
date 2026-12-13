@@ -190,7 +190,7 @@ tasks:
     - FR4
     - FR5
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/review-deleted-paths/task0003
     notes: null
 review:
