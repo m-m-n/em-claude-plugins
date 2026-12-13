@@ -92,7 +92,7 @@ existing primitive calls a new script.
 
   | Token | When | Writes left in the worktree |
   |---|---|---|
-  | `second_exit4` | The retry's commit also exits 4 | The re-applied write, uncommitted (FR6) |
+  | `second_exit4` | The retry's commit also exits 4 | The re-applied write, uncommitted (FR6, D3) |
   | `unexpected_commit_exit` | `--on-exit4 stop` and commit-docs.sh exits non-zero | The write, uncommitted |
   | `commit_failed` | `--on-exit4 retry` and commit-docs.sh exits 1, 2 or 3, or prints no recognizable result line | The write, uncommitted |
   | `queue_state_failed` | queue-state.py exits non-zero or prints no parseable document | None |
@@ -156,7 +156,9 @@ this way and replays no earlier diff.
   `docs({feature}): implement wake phase reconcile`.
   - Status `failed`: every task whose state is `failed`, and every listed
     task with `merge_verified` false or `report` `failed` / `malformed`.
-  - Status `merged`: every other listed task with `merge_verified` true.
+  - Status `merged`: every other listed task with `merge_verified` true. A
+    listed task with `merge_verified` true and `report` `failed` or
+    `malformed` is therefore written `failed` (D6).
   - A task whose status already equals the derived value gets no status
     write.
   - Each admitted path not already in the task's `files` is appended to
@@ -271,22 +273,39 @@ this way and replays no earlier diff.
 - Affected: task0001 (implements), task0004 (prose states the split).
 
 ### D2: Re-statement scope follows SPEC FR7 literally
-A diverging re-statement of a packet or a patch (a `status` change
-included) gives `protocol_error`. FR7 grants `written` only for:
-- a new identity;
-- a permitted worker_runs transition;
-- the one-time `self_write_set`;
-- a new classification position.
-
-The phase-state exit-4 recovery prose treats a `protocol_error` from the
-upsert as the recovery's stop-and-report terminal. Affected: task0001,
-task0004.
+- A diverging re-statement of a packet or a patch, a `status` change
+  included, gives `protocol_error`.
+- FR7 grants `written` only for:
+  - a new identity;
+  - a permitted worker_runs transition;
+  - the one-time `self_write_set`;
+  - a new classification position.
+- worker_runs is the only kind whose `status` changes through the upsert,
+  as phase-state.md's ID uniqueness and idempotency section states. A packet
+  or patch status change is not available through the upsert.
+- The phase-state exit-4 recovery prose treats a `protocol_error` from the
+  upsert as the recovery's stop-and-report terminal.
+- Affected: task0001, task0004.
 
 ### D3: No reset or discard beyond the fixed sequence (FR6)
-The script refreshes only at step 2 of each attempt. On every stop after the
-write, the written files stay uncommitted in the worktree. The develop Step
-A resume refresh discards them, as it does today. Only the abort leftover is
-load-bearing for resume. Affected: task0002, task0003.
+- The script refreshes only at step 2 of each attempt.
+- On every op, a stop after the write (`second_exit4`,
+  `unexpected_commit_exit` or `commit_failed`) leaves the written files
+  uncommitted in the worktree. The develop Step A resume refresh discards
+  them, as it does today. Only the abort leftover is load-bearing for
+  resume.
+- implement-phase.md's Branch and Worktree Model is corrected to state this
+  behavior:
+  - its abort terminal-commit exception bullet no longer says that no other
+    exit-4 call site leaves uncommitted state;
+  - it states that an op that stops at its second exit 4 leaves its
+    re-applied write uncommitted, and that the other stops after the write
+    leave their write the same way.
+- The correction changes the description only. FR6's retry and stop steps
+  are unchanged, and no op gains a reset or discard step.
+- The bullet keeps its name, because commit-docs.sh's RECOVERY CONTRACT
+  header refers to it by that name and stays byte-identical (NFR5).
+- Affected: task0002 (behavior and its tests), task0003 (wording).
 
 ### D4: Capture-first is the only form
 - Every commit site the prose keeps outside the scripts is written
@@ -305,6 +324,12 @@ load-bearing for resume. Affected: task0002, task0003.
   excluded site, stays byte-identical.
 - Affected: task0002, task0003, task0004.
 
+### D6: Wake writes `failed` over `merged`
+- When a listed wake task has `merge_verified` true and `report` `failed`
+  or `malformed`, the wake op writes status `failed`, not `merged`
+  (fail-closed).
+- Affected: task0002.
+
 ## Risk Assessment
 | Risk | Likelihood | Impact | Mitigation |
 |------|-----------|--------|------------|
@@ -316,13 +341,4 @@ load-bearing for resume. Affected: task0002, task0003.
 | Rewriting a phase-state file through PyYAML changes its formatting | Medium | Low | phase-state is not under NFR2's byte rule. Key order is preserved and content is validated before the write |
 
 ## Open Questions
-- [ ] The Branch & Worktree Model says no exit-4 call site other than the
-  abort leaves uncommitted state. Under D3, a `second_exit4` stop of any op
-  leaves its re-applied write uncommitted, as the current sites already do
-  in practice. task0003 keeps the sentence unchanged (NFR1). Whether to
-  correct it is left to the user.
-- [ ] D2 makes a packet or patch `status` change impossible through the
-  upsert. If the orchestrator needs one, that is a new requirement.
-- [ ] Where a wake task is both verified merged and reported failed or
-  malformed, C5 writes `failed` (fail-closed). The current prose names both
-  sets without stating a precedence.
+None.

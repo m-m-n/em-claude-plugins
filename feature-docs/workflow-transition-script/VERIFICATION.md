@@ -16,19 +16,19 @@
   has at least one automated test, except TS-26, which is an inspection.
 
 ### Test Scenarios from SPEC.md
-TS-1 to TS-16 are SPEC.md's scenarios. TS-17 to TS-27 are derived from the
+TS-1 to TS-16 are SPEC.md's scenarios. TS-17 to TS-28 are derived from the
 plan for requirements that SPEC.md gives no scenario.
 
 | ID | Scenario | Expected Result | Test Type |
 |----|----------|-----------------|-----------|
-| TS-1 | phase-state upsert: new ID, same ID with equal content, diverging content, worker_runs transitions, `self_write_set` once, re-answer, Nth classification entry, candidate rejected by `validate_phase_state` | `written` / `noop` / `protocol_error` as SPEC.md states. `noop` and `protocol_error` leave the file bytes unchanged | Unit |
+| TS-1 | phase-state upsert: new ID, same ID with equal content, diverging content (a packet or patch `status` change included), worker_runs transitions, `self_write_set` once, re-answer, Nth classification entry, candidate rejected by `validate_phase_state` | `written` / `noop` / `protocol_error` as SPEC.md states. `noop` and `protocol_error` leave the file bytes unchanged | Unit |
 | TS-2 | First commit exits 0 | `committed` true, `retried` false, `stop_reason` null, `commit` equals the branch's new HEAD | Integration |
 | TS-3 | One exit 4 (the branch advanced between capture and commit lock) | Re-capture, refresh and re-derive, then a successful retry. `retried` true | Integration |
-| TS-4 | Two exit 4 | `stop_reason` `second_exit4`. On abort, the terminal write stays uncommitted in the worktree and no reset runs | Integration |
+| TS-4 | Two exit 4 | `stop_reason` `second_exit4`, and no reset runs. The re-applied write stays uncommitted in the worktree and off the branch: on abort the terminal write, and on a non-abort op that op's write | Integration |
 | TS-5 | routeback commit exits 4, 1, 2 or 3 | No retry, `stop_reason` `unexpected_commit_exit`, worktree and branches untouched | Integration |
 | TS-6 | launch: in_progress, failed and set-aside-failed parts | One commit holding all three parts. The set-aside part gets no branch. An empty set gives `committed` false and `commit` null, and commit-docs.sh is not run | Integration |
 | TS-7 | launch retry | A task that failed between the attempts moves to the failed part. An empty re-derived set makes no retry commit | Integration |
-| TS-8 | wake | merged and failed statuses, files append that skips listed paths, and the notes marker, all in one commit | Integration |
+| TS-8 | wake | merged and failed statuses, files append that skips listed paths, and the notes marker, all in one commit. A task verified merged but reported failed or malformed is written failed | Integration |
 | TS-9 | routeback | `reset_set` and `journal_lines` come from queue-state. The record is unquoted. A task with no journal event gets no record. When not admissible after the refresh, nothing is written and the result is `routeback_not_admissible` | Integration |
 | TS-10 | gate-rejected and abort kinds | gate-rejected writes `failed` + `decision`. abort without `--failed-kind` uses `abort_failed_kind` (`infra` when every reset task is orphaned or stale-launched). With `--failed-kind decision` it writes `decision` | Integration |
 | TS-11 | start | `base_commit` is written only when absent. `failed_kind` is cleared after a prior `failed` | Integration |
@@ -48,6 +48,7 @@ plan for requirements that SPEC.md gives no scenario.
 | TS-25 | commit-docs.sh unchanged | The existing RECOVERY CONTRACT byte pin passes, and the file equals base_commit | Unit |
 | TS-26 | No plugin version change | `em-workflow/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` show no version change against base_commit | Inspection |
 | TS-27 | Test-first and whole suite | Each task's test record shows its new or updated tests failing before the implementation or prose edit. The whole suite shows no new failure against base_commit | Integration |
+| TS-28 | implement-phase.md uncommitted-state wording | The abort terminal-commit exception bullet no longer says that no other exit-4 call site leaves uncommitted state or that it covers exactly the abort stop. It states that an op stopping at its second exit 4 leaves its re-applied write uncommitted and off the branch, that a stop on another non-zero commit-docs.sh exit after the write does the same, and that develop Step A's resume-entry refresh discards the leftover. The bullet keeps its name and its abort re-derivation text, and no reset or discard step is added | Doc test |
 
 ## Code Quality Verification
 - Format: none configured (`format_command` is empty).
@@ -69,7 +70,7 @@ plan for requirements that SPEC.md gives no scenario.
 | SC-1 | All functional requirements implemented and tested | Functional Requirements Coverage below |
 | SC-2 | All test scenarios pass | `python3 -m unittest discover -s tests` |
 | SC-3 | Security requirements satisfied | Performance / Security Verification below |
-| SC-4 | Documentation complete | TS-21, TS-22, TS-23 |
+| SC-4 | Documentation complete | TS-21, TS-22, TS-23, TS-28 |
 | SC-5 | Code review completed | review phase result |
 
 ### Functional Requirements Coverage
@@ -80,13 +81,13 @@ plan for requirements that SPEC.md gives no scenario.
 | FR3 | task0002 | TS-6, TS-7, TS-8, TS-9, TS-10, TS-11, TS-12 |
 | FR4 | task0002 | TS-2, TS-3, TS-4, TS-6, TS-16 |
 | FR5 | task0002, task0003, task0004 | TS-5, TS-14, TS-21, TS-22 |
-| FR6 | task0002, task0003 | TS-4, TS-21 |
+| FR6 | task0002, task0003 | TS-4, TS-21, TS-28 |
 | FR7 | task0001 | TS-1, TS-18 |
 | FR8 | task0001 | TS-1, TS-17 |
-| FR9 | task0003, task0004 | TS-21, TS-22 |
+| FR9 | task0003, task0004 | TS-21, TS-22, TS-28 |
 | FR10 | task0004 | TS-23 |
 | FR11 | task0001, task0002, task0003, task0004 | TS-27 |
-| NFR1 | task0002, task0003, task0004 | TS-9, TS-10, TS-11, TS-12, TS-21 |
+| NFR1 | task0002, task0003, task0004 | TS-9, TS-10, TS-11, TS-12, TS-21, TS-28 |
 | NFR2 | task0002 | TS-13 |
 | NFR3 | task0001, task0002, task0003, task0004 | TS-18, TS-19, TS-21, TS-22 |
 | NFR4 | task0001, task0002, task0003, task0004 | TS-24 |
@@ -142,7 +143,7 @@ tests: None).
 |----------|-------|-----------|-----|--------|
 | Unit (scripts) | 4 (TS-1, TS-17, TS-18, TS-25) | 4 | 0 | 0 |
 | Integration (scripts) | 18 (TS-2 to TS-16, TS-19, TS-20, TS-24) | 18 | 0 | 0 |
-| Doc tests (prose) | 3 (TS-21, TS-22, TS-23) | 3 | 0 | 0 |
+| Doc tests (prose) | 4 (TS-21, TS-22, TS-23, TS-28) | 4 | 0 | 0 |
 | Process and constraints | 2 (TS-26, TS-27) | 1 | 0 | 1 |
 | Manual read-through | 1 | 0 | 0 | 1 |
 | Security (TM-1 to TM-8) | 8 | 8 | 0 | 0 |
