@@ -303,8 +303,8 @@ def split_lines(text):
 
 # --- the line editor -------------------------------------------------------------------
 
-WORKFLOW_KEY_RE = re.compile(r"workflow:[ \t]*")
-STEP_ITEM_RE = re.compile(r"( *)-( +)id:[ \t]+(\S+)[ \t]*")
+WORKFLOW_KEY_RE = re.compile(r"workflow:[ \t]*(?:#.*)?")
+STEP_ITEM_RE = re.compile(r"( *)-( +)id:[ \t]+([^\s#\"'{\[][^\s#]*)(?:[ \t]+#.*)?[ \t]*")
 LIST_ITEM_RE = re.compile(r"( *)-( +)(.*\S)[ \t]*")
 EMPTY_FLOW_RE = re.compile(r"\[\s*\]")
 NULL_WORDS = ("", "null", "~", "Null", "NULL")
@@ -369,7 +369,17 @@ class Editor:
         if not items:
             raise EditError("no workflow step")
         boundary = items[0][1]
-        starts = [item for item in items if item[1] == boundary]
+        starts = []
+        for index in range(start + 1, end):
+            line = lines[index]
+            if body[index] or indent_of(line) != boundary:
+                continue
+            if not line[boundary:].startswith("-"):
+                continue
+            match = STEP_ITEM_RE.fullmatch(line.rstrip("\n"))
+            if not match or len(match.group(1)) != boundary:
+                raise EditError("unreadable workflow step")
+            starts.append((index, boundary, len(match.group(2)), match.group(3)))
         found = [item for item in starts if item[3] == step_id]
         if len(found) != 1:
             raise EditError("step not found or ambiguous")

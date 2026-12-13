@@ -837,6 +837,36 @@ class TestBytePreservation(OpsBase):
         self.assertEqual(core.task_statuses_from_lines(lines), {"task0001": "merged", "task0002": "failed"})
         self.assertEqual(core.task_notes_markers_from_lines(lines), {"task0001"})
 
+    def test_start_reads_step_lines_with_trailing_comments(self):
+        text = (ODD.replace("workflow:\n", "workflow:   # steps\n")
+                .replace("- id: implement\n", "- id: implement   # parallel implementation\n")
+                .replace("- id: review\n", "- id: review   # dynamic review\n"))
+        env = self.make_env(text, [tw.ev("task0001", "launched"), tw.ev("task0002", "launched")])
+        env.install_commit_docs_stub()
+        tip0 = env.tip()
+        doc = self.run_doc(env, "start")
+        self.assertTrue(doc["committed"], doc)
+        expected = text.replace(
+            "  # comment inside the entry\n  status: pending\n# comment after the entry\n",
+            "  # comment inside the entry\n  status: in_progress\n  base_commit: %s\n# comment after the entry\n" % tip0,
+        )
+        self.assertNotEqual(expected, text)
+        self.assertEqual(env.show_bytes(tw.WORKFLOW_REL), expected.encode("utf-8"))
+
+    def test_a_step_item_of_another_form_stops_with_write_failed(self):
+        for label, line in (
+            ("quoted id", '- id: "review"\n'),
+            ("flow mapping", "- {id: review, status: pending}\n"),
+        ):
+            with self.subTest(form=label):
+                text = ODD.replace("- id: review\n  status: pending\n", line + ("  status: pending\n" if "{" not in line else ""))
+                env = self.make_env(text, [tw.ev("task0001", "launched"), tw.ev("task0002", "launched")])
+                env.install_commit_docs_stub()
+                tip0 = env.tip()
+                doc = self.run_doc(env, "start")
+                self.assert_stop(doc, "write_failed")
+                self.assert_nothing_written(env, tip0)
+
     def test_a_crlf_workflow_is_refused_with_nothing_written(self):
         text = tw.default_workflow().replace("\n", "\r\n")
         env = self.make_env(text)
