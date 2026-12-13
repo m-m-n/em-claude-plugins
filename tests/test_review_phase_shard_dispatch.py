@@ -148,9 +148,12 @@ MEASURE_PHRASES = [
 
 SPLIT_ANCHOR = "Dispatch per shard."
 
+# Refreshed by task0002 of review-deleted-paths (FR4): the unsplit dispatch
+# carries the round's full `changed_files`, `deleted_files` and
+# `diff_cmd_quoted`.
 SPLIT_PHRASES = [
     "When `split` is false, dispatch exactly as above",
-    "the round's full `changed_files` and `diff_cmd_quoted`",
+    "the round's full `changed_files`, `deleted_files` and `diff_cmd_quoted`",
     "run_ids below unchanged",
     "When `split` is true, each non-spec perspective is dispatched once per "
     "index in `dispatched_shards`",
@@ -262,25 +265,34 @@ class TestAC1PhaseR2MeasurementAndDispatch(unittest.TestCase):
 # AC-2: the shard input block
 # ---------------------------------------------------------------------------
 
+# Refreshed by task0002 of review-deleted-paths (FR4): a shard dispatch splits
+# the shard's paths between `deleted_files` and `changed_files`, builds
+# `diff_cmd_quoted` from all of the shard's paths, and is expressed only through
+# the three fields.
 SHARD_INPUT_PHRASES = [
     "A shard dispatch carries the same input block",
-    "`changed_files` is that shard's paths",
+    "the shard's paths that belong to the round's `deleted_files` go to "
+    "`deleted_files`, the rest to `changed_files`",
     "normalized to project_root-based absolute paths as above",
-    "`diff_cmd_quoted` is built from those same paths",
+    "`diff_cmd_quoted` is built from all of the shard's paths",
     "each an element of the Phase R0 step 3 validated set",
     "the same `printf %q` quoting",
     "the same command form Phase R0 step 3 uses",
     "No input field is added",
-    "a shard is expressed only through `changed_files` and `diff_cmd_quoted`",
+    "a shard is expressed only through `changed_files`, `deleted_files` and "
+    "`diff_cmd_quoted`",
 ]
 
 # The input block's field list as Phase R2 stated it before this feature: the
 # reviewers' inputs do not change (NFR5).
+# Refreshed by task0002 of review-deleted-paths (FR4): the field list gained
+# `deleted_files` directly after `changed_files`.
 INPUT_BLOCK_FIELDS_SENTENCE = (
     "same review-protocol input block (perspective, perspective_skill = "
     "`em-workflow:` + registry `claude_skill` (e.g. "
     "`em-workflow:review-security`), review_mode, protocol_path, "
-    "schema_path, changed_files, diff_cmd_quoted, spec_path when perspective "
+    "schema_path, changed_files, deleted_files, diff_cmd_quoted, spec_path "
+    "when perspective "
     "== spec, project_license when perspective == license (develop-駆動: "
     "workflow.yaml `project.license`; standalone: detect from "
     "`{project_root}/LICENSE*`, `none` when absent), project_root, "

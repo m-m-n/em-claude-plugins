@@ -114,11 +114,14 @@ FORBIDDEN_OLD_LITERALS = [
 
 # IMPLEMENTATION.md Shared Components "Evaluator input block": every field
 # name that must appear (as an exact backtick-quoted token) inside Phase R3a.
+# Refreshed by task0002 of review-deleted-paths (FR5): the evaluator input
+# gained `deleted_files` directly after `changed_files`.
 EVALUATOR_INPUT_FIELDS = [
     "evaluation_contract_path",
     "project_root",
     "review_mode",
     "changed_files",
+    "deleted_files",
     "round",
     "cross_validation",
     "perspectives_dispatched",

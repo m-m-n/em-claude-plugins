@@ -1,0 +1,131 @@
+task_id: task0002
+# python3 -m unittest discover -s tests run before any edit: 20516 tests, two failures (records
+# that name tests which no longer exist in tests/test_codex_wrapper_timeout_alignment.py).
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# python3 -m unittest discover -s tests re-run after the implementation: only the two baseline failures remain.
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC1PhaseR0Step2.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestAC1PhaseR0Step2.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestAC1PhaseR0Step2.test_every_command_form_carries_its_diff_options
+      - tests.test_review_phase_deleted_files.TestAC1PhaseR0Step2.test_forged_step_2_with_renames_left_on_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC1PhaseR0Step2.test_forged_untracked_files_in_deleted_files_is_rejected
+    red_confirmed: true
+    red_reason: >
+      Run against the unchanged review-phase.md, test_shipped_document_states_every_pinned_phrase
+      failed (pinned phrases of Phase R0 step 2 missing: both develop-driven commands with
+      --no-renames and --diff-filter=D, the standalone forms, the untracked-files rule, the
+      feature-docs exclusion on both lists, the two-list size gates, the empty list in
+      whole-codebase mode). test_every_command_form_carries_its_diff_options and both forged-text
+      tests failed too.
+  AC-2:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC2PhaseR0Step3.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestAC2PhaseR0Step3.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestAC2PhaseR0Step3.test_the_regular_file_requirement_stays_on_changed_files_only
+      - tests.test_review_phase_deleted_files.TestAC2PhaseR0Step3.test_forged_deleted_path_that_may_exist_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC2PhaseR0Step3.test_forged_sanitizing_of_a_violating_deleted_path_is_rejected
+    red_confirmed: true
+    red_reason: >
+      Run against the unchanged review-phase.md, test_shipped_document_states_every_pinned_phrase
+      failed (the deleted-path checks, the abort without sanitizing or a round record, and the
+      diff_cmd_quoted built from both lists were absent from Phase R0 step 3) and the two forged-text
+      tests failed. test_the_regular_file_requirement_stays_on_changed_files_only passed before the
+      change by design: it pins that the regular-file requirement stays on changed_files only, as
+      the base text already had it; no red state occurred for that test.
+  AC-3:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC3PhaseR2.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestAC3PhaseR2.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestAC3PhaseR2.test_deleted_files_follows_changed_files_directly_in_the_block
+      - tests.test_review_phase_deleted_files.TestAC3PhaseR2.test_forged_block_with_deleted_files_after_diff_cmd_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC3PhaseR2.test_forged_shard_with_the_whole_shard_in_changed_files_is_rejected
+      - tests.test_review_phase_shard_dispatch.TestAC1PhaseR2MeasurementAndDispatch.test_unsplit_and_split_dispatch_are_stated
+      - tests.test_review_phase_shard_dispatch.TestAC1PhaseR2MeasurementAndDispatch.test_every_split_dispatch_phrase_is_load_bearing
+      - tests.test_review_phase_shard_dispatch.TestAC2ShardInputBlock.test_shard_dispatch_input_block_is_stated
+      - tests.test_review_phase_shard_dispatch.TestAC2ShardInputBlock.test_every_shard_input_phrase_is_load_bearing
+      - tests.test_review_phase_shard_dispatch.TestAC2ShardInputBlock.test_reviewer_input_field_list_is_unchanged
+    red_confirmed: true
+    red_reason: >
+      Run against the unchanged review-phase.md, TestAC3PhaseR2.test_shipped_document_states_every_pinned_phrase
+      failed in all three sections (measurement paragraph, reviewer input block, per-shard dispatch)
+      and test_deleted_files_follows_changed_files_directly_in_the_block failed. The refreshed pins
+      of test_review_phase_shard_dispatch (the unsplit dispatch phrase, the shard input phrases and
+      the input-block field sentence) also failed against the unchanged document, because it lacks
+      deleted_files.
+  AC-4:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC4PhaseR3a.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestAC4PhaseR3a.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestAC4PhaseR3a.test_forged_evaluator_input_without_deleted_files_is_rejected
+      - tests.test_review_phase_llm_led.TestAC3PhaseR3aAndEvaluatorAgent.test_every_evaluator_input_field_name_present
+    red_confirmed: true
+    red_reason: >
+      Run against the unchanged review-phase.md, TestAC4PhaseR3a.test_shipped_document_states_every_pinned_phrase
+      failed (the evaluator input list and the normalization sentence lacked deleted_files), and
+      test_review_phase_llm_led's test_every_evaluator_input_field_name_present failed with
+      deleted_files added to its field list.
+  AC-5:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_step_1_names_the_orchestrator_list_not_agent_output
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_forged_step_1_that_trusts_the_agent_for_deletion_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_forged_step_1_without_the_lexical_check_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_forged_step_7_that_caps_a_deleted_path_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC5PhaseR3bAndR4Gate.test_forged_candidate_gate_that_admits_deleted_paths_is_rejected
+      - tests.test_vulnerability_composite_file_rules.TestPointers.test_step1_keeps_its_pinned_phrase_and_both_checks
+      - tests.test_review_dismissal_report_match.TestFileRuleWording.test_the_shipped_document_states_every_sentence_at_its_place
+    red_confirmed: true
+    red_reason: >
+      Run against the unchanged review-phase.md, TestAC5PhaseR3bAndR4Gate.test_shipped_document_states_every_pinned_phrase
+      failed in the step 1, step 7 and candidate-gate sections (the deleted_files exemption, the
+      orchestrator-held list, the step 7 neither-list cap and the never-a-candidate sentence were
+      absent), and the step 1, step 7 and orchestrator-list tests failed. The candidate gate
+      itself (file in changed_files) is unchanged, so test_forged_candidate_gate_that_admits_deleted_paths_is_rejected
+      passed before the change (it fails the forged copy on the then-missing sentence); the two
+      existing tests of test_vulnerability_composite_file_rules and test_review_dismissal_report_match
+      listed here pass before and after: they detect the step 1 pointer sentence and its position
+      right after "(reject missing)."; no red state occurred for them.
+  AC-6:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC6ReReviewAndRecord.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestAC6ReReviewAndRecord.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestAC6ReReviewAndRecord.test_scope_of_the_record_example_holds_deleted_files_after_changed
+      - tests.test_review_phase_deleted_files.TestAC6ReReviewAndRecord.test_forged_scope_with_deleted_files_before_changed_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC6ReReviewAndRecord.test_forged_scope_without_deleted_files_is_rejected
+      - tests.test_review_phase_deleted_files.TestAC6ReReviewAndRecord.test_forged_re_review_without_deleted_files_is_rejected
+      - tests.test_review_phase_coverage_record.TestAC2PhaseR4PerLoopShards.test_each_productive_loop_rebuilds_shards_and_records_its_pass
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+    red_confirmed: true
+    red_reason: >
+      Run against the unchanged review-phase.md, TestAC6ReReviewAndRecord.test_scope_of_the_record_example_holds_deleted_files_after_changed
+      failed (the scope keys ended at changed_files), test_shipped_document_states_every_pinned_phrase
+      failed (no deleted_files in the re-review sentence, no always-written statement), and the
+      refreshed pins in test_review_phase_coverage_record (re-review sentence) and
+      test_occurrence_condition_review_phase (record example keys, now 87) failed against the
+      unchanged document.
+  AC-7:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC7RefreshedPinsAreMarked.test_every_refreshed_test_module_carries_the_refresh_comment
+      - tests.test_review_phase_deleted_files.TestAC7RefreshedPinsAreMarked.test_the_sections_are_cut_from_a_non_trivial_document
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+    red_confirmed: true
+    red_reason: >
+      Run before the pins were refreshed, test_every_refreshed_test_module_carries_the_refresh_comment
+      failed for the six refreshed test modules (no "Refreshed by task0002 of review-deleted-paths"
+      comment). With the edited review-phase.md and the old digests, the three digest pins
+      (test_text_before_the_r5_heading_equals_the_base, test_removing_the_l2_line_restores_the_base_commit_content,
+      test_review_phase_md_unchanged) failed; with the refreshed digests they fail against the
+      unchanged document. test_the_sections_are_cut_from_a_non_trivial_document passed before the
+      change by design (a non-vacuity guard on the sections that already exist); no red state
+      occurred for that test. The broken-copy check of every pinned phrase is the
+      test_every_pinned_phrase_is_load_bearing test of AC-1 to AC-6.

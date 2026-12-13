@@ -26,29 +26,47 @@ Two execution contexts, one protocol:
    - `rules_path` = references/review-rules.yaml
    - `evaluation_contract_path` = references/review-evaluation-contract.md
    Abort loudly if any is missing.
-2. Determine `review_mode` + `changed_files`:
-   - develop-駆動: `changed_files = git -C {project_root} diff --name-only
-     {base_commit} HEAD`; `review_mode = "diff"`. Exclude
-     `feature-docs/{feature}/**` (docs are not review targets).
-   - standalone: `changed_files` = `git diff HEAD --name-only` merged with
-     `git ls-files --others --exclude-standard` (untracked files); non-empty
+2. Determine `review_mode`, `changed_files` and `deleted_files`.
+   `deleted_files` holds the paths the diff reports as deleted; `changed_files`
+   holds the other paths of the diff, the ones that exist in the reviewed tree:
+   - develop-駆動: `deleted_files = git -C {project_root} diff --name-only
+     --no-renames --diff-filter=D {base_commit} HEAD`; `changed_files = git -C
+     {project_root} diff --name-only --no-renames {base_commit} HEAD` minus
+     `deleted_files`; `review_mode = "diff"`. Exclude
+     `feature-docs/{feature}/**` (docs are not review targets) from both lists.
+   - standalone: `deleted_files = git diff --name-only --no-renames
+     --diff-filter=D HEAD`; `changed_files = git diff --name-only --no-renames
+     HEAD` minus `deleted_files`, merged with
+     `git ls-files --others --exclude-standard` (untracked files; they always
+     go to `changed_files`, never to `deleted_files`); either list non-empty
      ⇒ diff mode; both empty / non-git ⇒ whole-codebase mode (enumerate via
-     Glob; apply the size gates: hard abort > 5000 files or > 500k
-     lines; AskUserQuestion > 200 files or > 20k lines). Before selecting
-     `review_mode` or building `diff_cmd_quoted`, apply the SAME size gates
-     (hard abort > 5000 files or > 500k lines; AskUserQuestion > 200 files or
-     > 20k lines) to this merged changed_files list itself, regardless of
+     Glob; `deleted_files` is empty; apply the size gates: hard abort > 5000
+     files or > 500k lines; AskUserQuestion > 200 files or > 20k lines).
+     Before selecting `review_mode` or building `diff_cmd_quoted`, apply the
+     SAME size gates (hard abort > 5000 files or > 500k lines; AskUserQuestion
+     > 200 files or > 20k lines) to the two lists together — the merged
+     `changed_files` list and `deleted_files` counted as one — regardless of
      tracked vs. untracked origin. Untracked entries never appear in `git
      diff` output, so reviewers must Read them directly.
-3. **Validate every path** (reject leading `-`, newline, CR, NUL; reject
-   symlinks via `lstat` — never `stat` —, require a regular file, and require
-   `realpath` to stay under project_root — same containment/symlink treatment
-   step 4 applies to spec_path; abort on violation, never sanitize) and build
-   `diff_cmd_quoted` with `printf %q`:
+3. **Validate every path** of `changed_files` (reject leading `-`, newline, CR,
+   NUL; reject symlinks via `lstat` — never `stat` —, require a regular file,
+   and require `realpath` to stay under project_root — same
+   containment/symlink treatment step 4 applies to spec_path; abort on
+   violation, never sanitize). Each path of `deleted_files` gets the same
+   character rejection (leading `-`, newline, CR, NUL); in place of the
+   regular-file requirement, nothing exists at the path under project_root —
+   checked with `lstat`, never `stat`, so a symlink is never followed and a
+   dangling symlink counts as existing — and its `realpath` must stay under
+   project_root; a deleted path is never required to be a regular file. A
+   violation in either list aborts the review phase before any dispatch, is
+   never sanitized, and writes no round record. Then build `diff_cmd_quoted`
+   from the paths of both lists, `changed_files` and `deleted_files`, with the
+   same `printf %q` quoting and the same command form for every path:
    develop-駆動 `git -C {project_root} diff {base_commit} -- <quoted paths>`
    (project_root = integration worktree, so the command resolves against it
    even though reviewers inherit the main session's cwd), standalone
-   `git diff HEAD -- <quoted paths>`. Reviewers run it verbatim.
+   `git diff HEAD -- <quoted paths>`. Reviewers run it verbatim and so see the
+   diff of every deleted path.
 4. Locate SPEC.md: develop-駆動 → `{project_root}/feature-docs/{feature}/SPEC.md`
    — the committed copy inside the integration worktree is the canonical
    review input; absent ⇒ `spec_available = false`, the same flag the
@@ -178,7 +196,9 @@ keep it in-context for the round record.
 the orchestrator builds the `review-shards` input from Phase R0's values:
 `project_root`, `review_mode`, `diff_base` (develop-駆動: `base_commit`;
 standalone: `HEAD`; whole-codebase: null), `changed_files` exactly as Phase R0
-step 3 validated them (project-relative), and `perspective_count` — the number
+step 3 validated them (project-relative), `deleted_files` exactly as that step
+validated them (project-relative; an empty list when nothing is deleted), and
+`perspective_count` — the number
 of perspectives this phase dispatches through Task this round (`spec` counts
 when it is dispatched; a `requires_spec` perspective skipped for lack of a SPEC
 and axis 2 `vulnerability` do not count). The orchestrator writes that document
@@ -249,33 +269,39 @@ Every dispatch — primary harness reviewer or Claude fallback — carries the
 same review-protocol input block (perspective, perspective_skill =
 `em-workflow:` + registry `claude_skill` (e.g. `em-workflow:review-security`),
 review_mode, protocol_path, schema_path, changed_files,
-diff_cmd_quoted, spec_path when perspective == spec, project_license when
-perspective == license (develop-駆動: workflow.yaml `project.license`;
-standalone: detect from `{project_root}/LICENSE*`, `none` when absent),
-project_root, round_context).
+deleted_files, diff_cmd_quoted, spec_path when perspective == spec,
+project_license when perspective == license (develop-駆動: workflow.yaml
+`project.license`; standalone: detect from `{project_root}/LICENSE*`, `none`
+when absent), project_root, round_context).
 The security perspective's input block additionally carries
 `threat_model_path` when Phase R0 set it; no other perspective's block
 carries it, normalized to a project_root-based absolute path under the
 same rule as `spec_path`.
-Normalize `changed_files` and `spec_path` to **project_root-based absolute
-paths** before interpolating them into the block — reviewers inherit the
-main session's cwd, and in develop-駆動 mode the reviewed code exists ONLY
-in the integration worktree at project_root, so relative paths (or Reads
-resolved against the reviewer's own cwd) would hit the wrong tree.
+Normalize `changed_files`, `deleted_files` and `spec_path` to
+**project_root-based absolute paths** before interpolating them into the block
+— reviewers inherit the main session's cwd, and in develop-駆動 mode the
+reviewed code exists ONLY in the integration worktree at project_root, so
+relative paths (or Reads resolved against the reviewer's own cwd) would hit the
+wrong tree. What a reviewer or the evaluator does with a path in
+`deleted_files` is defined by `protocol_path` and `evaluation_contract_path`;
+this document does not restate it.
 
 **Dispatch per shard.** When `split` is false, dispatch exactly as above: the
-round's full `changed_files` and `diff_cmd_quoted`, and the run_ids below
-unchanged. When `split` is true, each non-spec perspective is dispatched once
-per index in `dispatched_shards`, each through the chain pick above. A shard
-dispatch carries the same input block, except that `changed_files` is that
-shard's paths, normalized to project_root-based absolute paths as above, and
-`diff_cmd_quoted` is built from those same paths, each an element of the Phase
-R0 step 3 validated set, with the same `printf %q` quoting and the same command
-form Phase R0 step 3 uses for this run. No input field is added: a shard is
-expressed only through `changed_files` and `diff_cmd_quoted`. Shards listed in
-`excess_shards` are not dispatched; Phase R5 discloses them. `spec` is
-dispatched once, on the full diff, in both cases (Phase R2b states its rescue
-runs).
+round's full `changed_files`, `deleted_files` and `diff_cmd_quoted`, and the
+run_ids below unchanged. When `split` is true, each non-spec perspective is
+dispatched once per index in `dispatched_shards`, each through the chain pick
+above. A shard dispatch carries the same input block, except that the shard's
+paths are split between the two lists: the shard's paths that belong to the
+round's `deleted_files` go to `deleted_files`, the rest to `changed_files`,
+each list normalized to project_root-based absolute paths as above, and
+`diff_cmd_quoted` is built from all of the shard's paths, each an element of
+the Phase R0 step 3 validated set, with the same `printf %q` quoting and the
+same command form Phase R0 step 3 uses for this run. No input field is added:
+a shard is expressed only through `changed_files`, `deleted_files` and
+`diff_cmd_quoted`. Shards listed in `excess_shards` are not dispatched; Phase
+R5 discloses them. `spec` is dispatched once, on the full diff, in both cases
+(Phase R2b states its rescue runs), and receives both full lists,
+`changed_files` and `deleted_files`.
 
 Record per run (per perspective, and per shard when the round is split): the
 run `run_id`, unique within this round and assigned by the orchestrator in the
@@ -555,7 +581,7 @@ R3b's evaluator-failure degradation).
 
 - `evaluation_contract_path` — resolved in Phase R0 alongside the other SSOT
   paths, under the same fail-closed rule.
-- `project_root`, `review_mode`, `changed_files`, `round`.
+- `project_root`, `review_mode`, `changed_files`, `deleted_files`, `round`.
 - `cross_validation` — Phase R1's value; it marks the round high-intensity
   for the evaluator and no longer adds a dispatch of its own.
 - `round_context`.
@@ -585,10 +611,10 @@ listed in `unreviewed_perspectives`: there is no reviewer output to
 corroborate. The duty still applies to a perspective listed in
 `partially_reviewed_perspectives`.
 
-`changed_files` and `spec_path` are normalized to project_root-based
-absolute paths exactly as for reviewers (Phase R2). Every run's verbatim
-output is tagged with the `run_id` the orchestrator itself assigned when
-dispatching it. The evaluator returns one object; Phase R3b defines how the
+`changed_files`, `deleted_files` and `spec_path` are normalized to
+project_root-based absolute paths exactly as for reviewers (Phase R2). Every
+run's verbatim output is tagged with the `run_id` the orchestrator itself
+assigned when dispatching it. The evaluator returns one object; Phase R3b defines how the
 orchestrator processes it.
 
 Axis 2's run enters this input exactly like a Task-dispatched perspective's
@@ -609,7 +635,11 @@ in this order:
 1. `file` lexical check: reject absolute paths, `..` segments, NUL. Then the
    existence check under project_root (reject missing). For a composite `file`
    value both checks read its manifest part, as the "`vulnerability` site
-   identity" paragraph below defines it.
+   identity" paragraph below defines it. The existence check does not drop a
+   finding, or a `dismissed_sites` entry, whose `file` is in the round's
+   `deleted_files` — the list the orchestrator itself enumerated in Phase R0,
+   never a value read from agent output — and the lexical check still applies
+   to every `file`.
 2. `severity` ∈ {critical, high, medium} else drop.
 3. `category` must equal the dispatched perspective of the finding's source
    run(s) — the evaluator-supplied `sources` ids looked up against
@@ -652,8 +682,9 @@ in this order:
    `claude:evaluator`.
 7. Confidence = the evaluator's value, then the two mechanical corrections,
    in that order: `+15` (cap 100) when ≥ 2 perspectives flag the same site;
-   hard cap `50` for a finding outside `changed_files`. These are the ONLY
-   confidence arithmetic the orchestrator performs.
+   hard cap `50` for a finding whose `file` is in neither `changed_files` nor
+   `deleted_files`. These are the ONLY confidence arithmetic the orchestrator
+   performs.
 
 Dedupe within category by `same_site` (whole-codebase mode: `(file,
 category)` + title-token overlap ≥ 50%). Merge: richest description, union
@@ -938,7 +969,9 @@ excludes it too. A finding left `unresolved` with a `resolution_reason`
 beginning `unverified` by that verification or by the rescue-run finding rule
 (Phase R3b, "Rescue-run findings") is excluded from the candidate gate and from
 the residual critical/high count. In the `file ∈ changed_files` condition,
-`changed_files` is the round's full list, not the paths of one shard.
+`changed_files` is the round's full list, not the paths of one shard. A finding
+whose `file` is in `deleted_files` is therefore never a candidate: it counts in
+the residual critical/high count like any finding left unfixed.
 
 Approval condition: a finding or group is forced into the needs-judgment path
 below when at least one of the findings it is made of, each judged before
@@ -1156,8 +1189,9 @@ nothing, ever.
 
 Re-review shards and pass record: before each productive loop's re-review, the
 orchestrator runs review-shards again (the Phase R2 step, cited here and not
-restated) with the same `diff_base`, `changed_files` and `perspective_count` as
-the round's Phase R2 run, so that the shards are rebuilt from the current diff.
+restated) with the same `diff_base`, `changed_files`, `deleted_files` and
+`perspective_count` as the round's Phase R2 run, so that the shards are rebuilt
+from the current diff.
 It applies the cap again for that loop, and dispatches the re-review per shard
 under the Phase R2b rules per shard, spec order and rescue runs included. A
 non-zero exit of that run aborts the review phase before the re-review is
@@ -1269,6 +1303,7 @@ scope:
   base_commit: {sha}        # diff base (develop: implement base_commit)
   head_commit: {sha}        # HEAD at review time
   changed_files: [...]
+  deleted_files: [...]      # always written; [] when the round has no deleted path
 plan:
   floor: [...]
   discretionary:
@@ -1355,6 +1390,11 @@ triage_filing:               # present and empty when this round's disposition w
   listing_dropped_count: 0     # task-listing entries the script dropped item-wise
   unattempted_packages: []     # failed package + later packages never attempted, in processing order
 ```
+
+The round record's `scope` carries `deleted_files` directly after
+`changed_files`: the round's `deleted_files` list exactly as Phase R0 step 3
+validated it (project-relative), always written, as an empty list when the
+round has no deleted path.
 
 `perspective_runs` entries gain a `role` field: `primary` (a `primary_chain`
 entry ran for that perspective), `fallback` (the entry's `source` is

@@ -544,8 +544,11 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # paragraph stated the approval condition per finding, the line mapping of the
 # held site and the skip of every merged finding.
 # Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): Phase R0
+# steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and 7, Phase R4 and
+# Phase R5 stated the `deleted_files` list.
 REVIEW_PHASE_SHA256 = (
-    "7fbce5771105bc9f59387ea8b7f4c86640ca3d37205f769c19ad1b83f8394955"
+    "fcac69e84ebb14cc72316ff6c2fed6f2b147ccb5a185e1ef706deec2e54ce890"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"
