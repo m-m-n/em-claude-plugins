@@ -284,9 +284,15 @@ tasks:
     notes: null
 review:
   status: pending
-  rounds_completed: 0
-  residual_critical_high: 0
-  needs_rework: false
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  residual_critical_high: 22
+  needs_rework: true
   plan:
     floor:
     - comprehensive
