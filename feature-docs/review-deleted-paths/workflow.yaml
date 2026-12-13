@@ -135,7 +135,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-deleted-paths/task0001
     notes: null
   task0002:
     title: review-phase.md carries deleted_files from Phase R0 to the round record
@@ -165,7 +166,8 @@ tasks:
     - FR7
     - NFR1
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-deleted-paths/task0002
     notes: null
   task0003:
     title: Reviewer and evaluator contracts define deleted_files
@@ -188,7 +190,8 @@ tasks:
     - FR4
     - FR5
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/review-deleted-paths/task0003
     notes: null
 review:
   status: pending
