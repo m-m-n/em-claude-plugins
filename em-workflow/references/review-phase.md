@@ -28,7 +28,12 @@ Two execution contexts, one protocol:
    Abort loudly if any is missing.
 2. Determine `review_mode`, `changed_files` and `deleted_files`.
    `deleted_files` holds the paths the diff reports as deleted; `changed_files`
-   holds the other paths of the diff, the ones that exist in the reviewed tree:
+   holds the other paths of the diff, the ones that exist in the reviewed tree.
+   Every path enumeration below (each `git diff --name-only` command and `git
+   ls-files --others --exclude-standard`) MUST add `-z` and split the output on
+   NUL, so the original path names (e.g. non-ASCII paths, which `core.quotePath`
+   would otherwise quote with octal escapes) are used as-is for the step 3
+   validation, the list subtraction and the size-gate counts:
    - develop-駆動: `deleted_files = git -C {project_root} diff --name-only
      --no-renames --diff-filter=D {base_commit} HEAD`; `changed_files = git -C
      {project_root} diff --name-only --no-renames {base_commit} HEAD` minus
@@ -62,11 +67,15 @@ Two execution contexts, one protocol:
    never sanitized, and writes no round record. Then build `diff_cmd_quoted`
    from the paths of both lists, `changed_files` and `deleted_files`, with the
    same `printf %q` quoting and the same command form for every path:
-   develop-駆動 `git -C {project_root} diff {base_commit} -- <quoted paths>`
+   develop-駆動 `git --literal-pathspecs -C {project_root} diff {base_commit} -- <quoted paths>`
    (project_root = integration worktree, so the command resolves against it
    even though reviewers inherit the main session's cwd), standalone
-   `git diff HEAD -- <quoted paths>`. Reviewers run it verbatim and so see the
-   diff of every deleted path.
+   `git --literal-pathspecs diff HEAD -- <quoted paths>`. `--literal-pathspecs`
+   makes Git treat every argument after `--` as the file name itself, never as
+   pathspec magic, so a changer-chosen name cannot act as an exclusion
+   condition and hide another path's diff. The split-review commands use the
+   same form. Reviewers run it verbatim and so see the diff of every deleted
+   path.
 4. Locate SPEC.md: develop-駆動 → `{project_root}/feature-docs/{feature}/SPEC.md`
    — the committed copy inside the integration worktree is the canonical
    review input; absent ⇒ `spec_available = false`, the same flag the
