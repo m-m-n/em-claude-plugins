@@ -669,11 +669,16 @@ class TestSequenceAndSuccess(Base):
                 doc = self.run_doc(env, op, *extra)
                 self.assertTrue(doc["committed"])
                 head, lines = self.log_split(env)
-                capture = [i for i, l in enumerate(head) if "rev-parse" in l.split()]
+                capture = [i for i, l in enumerate(head)
+                           if "rev-parse" in l.split() and "--verify" in l.split()]
+                checks = [i for i, l in enumerate(head)
+                          if "--show-toplevel" in l.split() or "symbolic-ref" in l.split()]
                 reset = [i for i, l in enumerate(head) if "reset" in l.split()]
                 self.assertEqual(len(capture), 1, head)
+                self.assertEqual(len(checks), 2, head)
                 self.assertEqual(len(reset), 1, head)
                 self.assertLess(capture[0], reset[0])
+                self.assertLess(max(checks), reset[0])
                 cap_tokens = head[capture[0]].split()
                 self.assertTrue(
                     any(BRANCH in t for t in cap_tokens), "capture reads the branch ref"

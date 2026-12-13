@@ -889,6 +889,43 @@ class TestBytePreservation(OpsBase):
         )
 
 
+# --- the integration worktree is checked before any reset -------------------------------
+
+
+class TestWorktreeCheckBeforeReset(OpsBase):
+    def head_of(self, env, cwd):
+        return env.git(cwd, "rev-parse", "HEAD").strip()
+
+    def test_a_plain_directory_at_the_worktree_path_stops_before_any_reset(self):
+        env = self.make_env(tw.default_workflow())
+        env.install_commit_docs_stub()
+        workflow_text = env.show(tw.WORKFLOW_REL)
+        env.git(env.root, "worktree", "remove", "--force", str(env.wt))
+        (env.wt / tw.WORKFLOW_REL).parent.mkdir(parents=True)
+        (env.wt / tw.WORKFLOW_REL).write_text(workflow_text)
+        (env.root / "README.md").write_text("uncommitted user work\n")
+        main_head = self.head_of(env, env.root)
+        doc = self.run_doc(env, "start")
+        self.assert_stop(doc, "git_failed")
+        self.assertEqual((env.root / "README.md").read_text(), "uncommitted user work\n")
+        self.assertEqual(self.head_of(env, env.root), main_head)
+        self.assertEqual(env.git(env.root, "symbolic-ref", "HEAD").strip(), "refs/heads/main")
+        self.assertEqual(env.calls(), [])
+
+    def test_a_worktree_on_another_branch_stops_before_any_reset(self):
+        env = self.make_env(tw.default_workflow())
+        env.install_commit_docs_stub()
+        env.git(env.wt, "switch", "-q", "-c", "other")
+        (env.wt / "scratch.txt").write_text("keep\n")
+        env.git(env.wt, "add", "scratch.txt")
+        other_head = self.head_of(env, env.wt)
+        doc = self.run_doc(env, "start")
+        self.assert_stop(doc, "git_failed")
+        self.assertEqual(self.head_of(env, env.wt), other_head)
+        self.assertEqual(env.git(env.wt, "status", "--porcelain"), "A  scratch.txt")
+        self.assertEqual(env.calls(), [])
+
+
 # --- write_failed -----------------------------------------------------------------------
 
 

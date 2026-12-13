@@ -942,6 +942,19 @@ class Context:
 
 
 def capture(ctx):
+    # A reset must never reach a repository other than the integration
+    # worktree: the path has to be its own working tree top level, on the
+    # integration branch, before anything is reset.
+    top = run_child(["git", "-C", ctx.wt, "rev-parse", "--show-toplevel"])
+    if top is None or top.returncode != 0:
+        raise Stop("git_failed")
+    if os.path.realpath(decode_output(top.stdout).strip()) != os.path.realpath(ctx.wt):
+        raise Stop("git_failed")
+    head = run_child(["git", "-C", ctx.wt, "symbolic-ref", "--quiet", "HEAD"])
+    if head is None or head.returncode != 0:
+        raise Stop("git_failed")
+    if decode_output(head.stdout).strip() != "refs/heads/" + ctx.branch:
+        raise Stop("git_failed")
     proc = run_child(
         ["git", "-C", ctx.wt, "rev-parse", "--verify", "--quiet", "refs/heads/%s^{commit}" % ctx.branch]
     )
