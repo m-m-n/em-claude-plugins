@@ -547,8 +547,14 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): Phase R0
 # steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and 7, Phase R4 and
 # Phase R5 stated the `deleted_files` list.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): Phase R0 step 3
+# states both review commands with `--no-renames` and that the command compares
+# the baseline with the working tree at the time it runs, and cites
+# review-protocol.md and review-evaluation-contract.md for a deleted path whose
+# diff is missing or holds content other than the deletion. The digest also
+# covers the edits review round 1 made to the document after the line above.
 REVIEW_PHASE_SHA256 = (
-    "fcac69e84ebb14cc72316ff6c2fed6f2b147ccb5a185e1ef706deec2e54ce890"
+    "5b40c2ea3250f9e52ef9670aa57c94944d021dc49f3defe0d78f8abe9825f79a"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

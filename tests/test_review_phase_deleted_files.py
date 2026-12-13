@@ -38,9 +38,30 @@ are not part of a pinned phrase, so text in one section cannot satisfy a check
 of another. A broken copy is the whole document with one pinned phrase removed
 inside its own section; the removal must hit, so a broken copy is never
 identical to the real text.
+
+Task0004 of review-deleted-paths adds, for Phase R0 step 3:
+
+- AC-1: both forms of the review command carry `--no-renames`, the split-review
+  commands carry it as well, and with renames off the old path of a rename shows
+  as a deletion; a copy without the option in either form fails (FR2).
+- AC-2 (TS-6): the two commands, taken from the document text and run in a
+  temporary git repository whose own configuration turns rename detection on
+  (isolated from the user's global git configuration), show the old path of an
+  unchanged rename as a deleted file whose lines are all removed lines; the same
+  commands without the option show a rename and no deletion (FR2).
+- AC-3: step 3 states that the command compares the baseline with the working
+  tree at the time it runs and cites the review protocol and the evaluation
+  contract for a deleted path whose diff is missing or holds content other than
+  the deletion, without restating that handling; a copy with the old claim
+  restored fails (FR2, TM-6).
+- AC-7: the four test modules whose digest pin task0004 refreshed carry the
+  refresh comment (NFR4).
 """
 
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -55,6 +76,14 @@ REFRESHED_TEST_MODULES = (
     "test_cyber_policy_refused_routing_em_workflow.py",
     "test_tier_record_schema_v2.py",
     "test_review_phase_llm_led.py",
+)
+
+REFRESH_MARKER_TASK4 = "Refreshed by task0004 of review-deleted-paths"
+REFRESHED_TEST_MODULES_TASK4 = (
+    "test_tier_record_schema_v2.py",
+    "test_occurrence_condition_review_phase.py",
+    "test_cyber_policy_refused_routing_em_workflow.py",
+    "test_cyber_policy_refused_skip_semantics.py",
 )
 
 
@@ -99,6 +128,31 @@ def _break(norm, start, end, phrase):
     part = norm[s:e]
     assert phrase in part, f"{phrase!r} is not in the section of {start!r}"
     return norm[:s] + part.replace(phrase, "", 1) + norm[e:]
+
+
+def _present(norm, start, end, phrases):
+    """The phrases that the section states; an empty section states none."""
+    part = _section(norm, start, end)
+    return [p for p in phrases if p in part]
+
+
+def _replace_in_section(norm, start, end, old, new):
+    """`norm` with `old` replaced once inside its own section. Fails loudly
+    when the replacement cannot apply."""
+    found = _bounds(norm, start, end)
+    assert found is not None, f"section {start!r} is not in the document"
+    s, e = found
+    part = norm[s:e]
+    assert old in part, f"{old!r} is not in the section of {start!r}"
+    return norm[:s] + part.replace(old, new, 1) + norm[e:]
+
+
+def _append_to_section(norm, start, end, text):
+    """`norm` with `text` added at the end of its section."""
+    found = _bounds(norm, start, end)
+    assert found is not None, f"section {start!r} is not in the document"
+    e = found[1]
+    return norm[:e] + text + " " + norm[e:]
 
 
 class _Doc:
@@ -164,11 +218,67 @@ R0_STEP3 = (
         "build `diff_cmd_quoted` from the paths of both lists",
         "with the same `printf %q` quoting and the same command form for "
         "every path",
-        "develop-駆動 `git --literal-pathspecs -C {project_root} diff "
-        "{base_commit} -- <quoted paths>`",
-        "standalone `git --literal-pathspecs diff HEAD -- <quoted paths>`",
         "see the diff of every deleted path",
     ],
+)
+
+# Task0004 (FR2): both forms of the review command turn rename detection off.
+# The two command pins that task0002 kept in R0_STEP3 moved here with the
+# option added.
+R0_STEP3_RENAMES = (
+    "Phase R0 step 3 commands with rename detection off",
+    R0_STEP3[1],
+    R0_STEP3[2],
+    [
+        "develop-駆動 `git --literal-pathspecs -C {project_root} diff "
+        "--no-renames {base_commit} -- <quoted paths>`",
+        "standalone `git --literal-pathspecs diff --no-renames HEAD -- "
+        "<quoted paths>`",
+        "`--no-renames` turns rename detection off",
+        "the old path of a rename shows as a deletion",
+        "The split-review commands use the same form, so they carry "
+        "`--no-renames` as well",
+    ],
+)
+
+# Task0004 (FR2, TM-6): what the command reads, and where the handling of a
+# deleted path whose diff is not a deletion is owned.
+R0_STEP3_WORKING_TREE = (
+    "Phase R0 step 3 working tree statement",
+    R0_STEP3[1],
+    R0_STEP3[2],
+    [
+        "compares the baseline ({base_commit}, or HEAD in standalone) with "
+        "the working tree at the time the command runs",
+        "the diff of a deleted path is a deletion only while nothing exists "
+        "at the path",
+        "when the diff of a deleted path is missing or holds content other "
+        "than the deletion",
+        "review-protocol.md (Review Target Resolution)",
+        "review-evaluation-contract.md (Independent Inspection Duty)",
+        "this step does not restate it",
+    ],
+)
+
+# Phrases step 3 must not state: the old claim that a deleted path's diff is
+# fixed at R0, and the reviewer handling that review-protocol.md and
+# review-evaluation-contract.md own.
+R0_STEP3_ABSENT = (
+    "fixed at R0",
+    "not consulted again",
+    "ignores it and reports it",
+    "added line",
+    "never `Read`",
+)
+
+# The claim of the base text, restored by the forged copy of AC-3.
+OLD_STEP3_CLAIM = (
+    "A deleted path's diff is the comparison of the baseline fixed at R0 "
+    "(standalone: the content at HEAD) against empty content; the working "
+    "tree is not consulted again for it. If a reviewer's diff output shows an "
+    "added line (any content other than a deletion) at a deleted path, that "
+    "content is not review input: the reviewer ignores it and reports it as a "
+    "signal that the working tree changed after R0 validation."
 )
 
 R2_MEASURE = (
@@ -554,6 +664,326 @@ class TestAC6ReReviewAndRecord(_SectionPins, unittest.TestCase):
         self.assertNotEqual(_missing(forged, *R4_REREVIEW[1:]), [])
 
 
+class TestTask0004AC1RenamesOff(_SectionPins, unittest.TestCase):
+    """AC-1: both forms of the review command carry `--no-renames`."""
+
+    SECTIONS = (R0_STEP3_RENAMES,)
+
+    def test_both_command_forms_carry_the_option(self):
+        for label in ("develop-駆動", "standalone"):
+            with self.subTest(command=label):
+                self.assertIn("--no-renames", _command_tokens(label))
+
+    def test_forged_develop_driven_command_without_the_option_is_rejected(
+        self,
+    ):
+        norm = _Doc.norm()
+        forged = _replace_in_section(
+            norm,
+            R0_STEP3_RENAMES[1],
+            R0_STEP3_RENAMES[2],
+            "diff --no-renames {base_commit} -- <quoted paths>",
+            "diff {base_commit} -- <quoted paths>",
+        )
+        self.assertNotEqual(forged, norm)
+        self.assertNotEqual(_missing(forged, *R0_STEP3_RENAMES[1:]), [])
+
+    def test_forged_standalone_command_without_the_option_is_rejected(self):
+        norm = _Doc.norm()
+        forged = _replace_in_section(
+            norm,
+            R0_STEP3_RENAMES[1],
+            R0_STEP3_RENAMES[2],
+            "diff --no-renames HEAD -- <quoted paths>",
+            "diff HEAD -- <quoted paths>",
+        )
+        self.assertNotEqual(forged, norm)
+        self.assertNotEqual(_missing(forged, *R0_STEP3_RENAMES[1:]), [])
+
+    def test_forged_split_review_commands_without_the_option_are_rejected(
+        self,
+    ):
+        norm = _Doc.norm()
+        forged = _replace_in_section(
+            norm,
+            R0_STEP3_RENAMES[1],
+            R0_STEP3_RENAMES[2],
+            "so they carry `--no-renames` as well",
+            "so nothing else changes",
+        )
+        self.assertNotEqual(forged, norm)
+        self.assertNotEqual(_missing(forged, *R0_STEP3_RENAMES[1:]), [])
+
+
+CALL_TIMEOUT_SECONDS = 60
+RENAMED_CONTENT = "alpha\nbeta\ngamma\n"
+OLD_PATH = "src/old.txt"
+NEW_PATH = "src/new.txt"
+
+
+class _TempRepo:
+    """A temporary git repository whose own configuration turns rename
+    detection on. A private home, no system configuration and no global
+    configuration keep the user's git settings out of the result."""
+
+    def __init__(self, test):
+        self._temp = tempfile.TemporaryDirectory()
+        test.addCleanup(self._temp.cleanup)
+        base = Path(self._temp.name).resolve()
+        self.root = base / "project"
+        self.root.mkdir()
+        self.elsewhere = base / "elsewhere"
+        self.elsewhere.mkdir()
+        home = base / "home"
+        home.mkdir()
+        self._environment = {
+            key: value
+            for key, value in os.environ.items()
+            if not key.startswith("GIT_")
+        }
+        self._environment.update(
+            {
+                "HOME": str(home),
+                "XDG_CONFIG_HOME": str(home / "xdg"),
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.invalid",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.invalid",
+            }
+        )
+        self.run(["git", "init", "-q"])
+        self.run(["git", "config", "diff.renames", "true"])
+        self.run(["git", "config", "commit.gpgsign", "false"])
+
+    def run(self, argv, cwd=None):
+        completed = subprocess.run(
+            argv,
+            cwd=self.root if cwd is None else cwd,
+            env=self._environment,
+            capture_output=True,
+            timeout=CALL_TIMEOUT_SECONDS,
+        )
+        if completed.returncode != 0:
+            raise AssertionError(
+                f"{argv!r} failed: {completed.stderr.decode('utf-8', 'replace')}"
+            )
+        return completed.stdout.decode("utf-8", errors="replace")
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit_all(self, message):
+        self.run(["git", "add", "-A"])
+        self.run(["git", "commit", "-q", "-m", message])
+        return self.run(["git", "rev-parse", "HEAD"]).strip()
+
+
+def _command_tokens(label):
+    """The tokens of the review command that the document states after
+    `label`, without the trailing `-- <quoted paths>`."""
+    part = _section(_Doc.norm(), R0_STEP3[1], R0_STEP3[2])
+    found = re.findall(
+        re.escape(label) + r" `(git [^`]*?) -- <quoted paths>`", part
+    )
+    assert len(found) == 1, f"expected one {label!r} command, got {found!r}"
+    return found[0].split(" ")
+
+
+def _argv(tokens, substitutions, paths, without_option=False):
+    """The command as an argument list: placeholders filled in, the option
+    optionally removed, and each path a separate argument after `--`."""
+    argv = [substitutions.get(token, token) for token in tokens]
+    if without_option:
+        argv = [token for token in argv if token != "--no-renames"]
+    for token in argv:
+        assert "{" not in token, f"unfilled placeholder in {token!r}"
+    return argv + ["--"] + list(paths)
+
+
+def _file_records(diff_text):
+    """The `diff --git` records of a diff, each a list of its lines."""
+    records = []
+    current = None
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            current = [line]
+            records.append(current)
+        elif current is not None:
+            current.append(line)
+    return records
+
+
+def _record_of(diff_text, path):
+    for record in _file_records(diff_text):
+        if record[0] == f"diff --git a/{path} b/{path}":
+            return record
+    return None
+
+
+def _hunk_lines(record):
+    """The lines of a record after its first hunk header, the `\\ No newline`
+    markers excluded."""
+    for index, line in enumerate(record):
+        if line.startswith("@@"):
+            return [l for l in record[index + 1:] if not l.startswith("\\")]
+    return []
+
+
+class TestTask0004AC2RenameBehaviour(unittest.TestCase):
+    """AC-2 (TS-6): the commands taken from the document, run on an unchanged
+    rename in a repository whose own configuration turns rename detection on."""
+
+    def assert_old_path_is_a_deletion(self, output, command):
+        record = _record_of(output, OLD_PATH)
+        self.assertIsNotNone(
+            record, f"{command!r} shows no record for {OLD_PATH}:\n{output}"
+        )
+        self.assertTrue(
+            any(line.startswith("deleted file mode ") for line in record),
+            f"{command!r} does not show {OLD_PATH} as a deleted file:\n{output}",
+        )
+        body = _hunk_lines(record)
+        self.assertTrue(body, f"{command!r} shows no removed lines:\n{output}")
+        self.assertTrue(
+            all(line.startswith("-") for line in body),
+            f"{command!r} shows a line that is not a removed line:\n{output}",
+        )
+
+    def assert_rename_and_no_deletion(self, output, command):
+        self.assertIn(f"rename from {OLD_PATH}", output, command)
+        self.assertIn(f"rename to {NEW_PATH}", output, command)
+        self.assertNotIn("deleted file mode", output, command)
+        self.assertIsNone(_record_of(output, OLD_PATH), command)
+
+    def develop_driven_repo(self):
+        repo = _TempRepo(self)
+        repo.write(OLD_PATH, RENAMED_CONTENT)
+        base_commit = repo.commit_all("base")
+        repo.run(["git", "mv", OLD_PATH, NEW_PATH])
+        repo.commit_all("rename without content change")
+        return repo, base_commit
+
+    def standalone_repo(self):
+        repo = _TempRepo(self)
+        repo.write(OLD_PATH, RENAMED_CONTENT)
+        repo.commit_all("base")
+        repo.run(["git", "mv", OLD_PATH, NEW_PATH])
+        return repo
+
+    def run_develop_driven(self, repo, base_commit, without_option):
+        argv = _argv(
+            _command_tokens("develop-駆動"),
+            {"{project_root}": str(repo.root), "{base_commit}": base_commit},
+            [OLD_PATH, NEW_PATH],
+            without_option=without_option,
+        )
+        # The command carries -C, so it runs from a directory outside the
+        # repository, as reviewers do.
+        return argv, repo.run(argv, cwd=repo.elsewhere)
+
+    def run_standalone(self, repo, without_option):
+        argv = _argv(
+            _command_tokens("standalone"),
+            {},
+            [OLD_PATH, NEW_PATH],
+            without_option=without_option,
+        )
+        return argv, repo.run(argv)
+
+    def test_develop_driven_command_shows_the_old_path_as_a_deletion(self):
+        repo, base_commit = self.develop_driven_repo()
+        argv, output = self.run_develop_driven(repo, base_commit, False)
+        self.assert_old_path_is_a_deletion(output, argv)
+
+    def test_develop_driven_command_without_the_option_shows_a_rename(self):
+        repo, base_commit = self.develop_driven_repo()
+        argv, output = self.run_develop_driven(repo, base_commit, True)
+        self.assert_rename_and_no_deletion(output, argv)
+
+    def test_standalone_command_shows_the_old_path_as_a_deletion(self):
+        repo = self.standalone_repo()
+        argv, output = self.run_standalone(repo, False)
+        self.assert_old_path_is_a_deletion(output, argv)
+
+    def test_standalone_command_without_the_option_shows_a_rename(self):
+        repo = self.standalone_repo()
+        argv, output = self.run_standalone(repo, True)
+        self.assert_rename_and_no_deletion(output, argv)
+
+    def test_the_commands_come_from_the_document_text(self):
+        self.assertEqual(
+            _command_tokens("develop-駆動")[:2],
+            ["git", "--literal-pathspecs"],
+        )
+        self.assertEqual(
+            _command_tokens("standalone")[:2], ["git", "--literal-pathspecs"]
+        )
+
+
+class TestTask0004AC3WorkingTreeStatement(_SectionPins, unittest.TestCase):
+    """AC-3: step 3 states what the command reads and cites the owners of the
+    handling of a deleted path whose diff is not a deletion."""
+
+    SECTIONS = (R0_STEP3_WORKING_TREE,)
+
+    def test_the_shipped_step_does_not_state_the_old_claim_or_the_handling(
+        self,
+    ):
+        self.assertEqual(
+            _present(
+                _Doc.norm(),
+                R0_STEP3_RENAMES[1],
+                R0_STEP3_RENAMES[2],
+                R0_STEP3_ABSENT,
+            ),
+            [],
+        )
+
+    def test_every_absent_phrase_is_detected_when_it_is_restored(self):
+        norm = _Doc.norm()
+        for phrase in R0_STEP3_ABSENT:
+            with self.subTest(phrase=phrase):
+                forged = _append_to_section(
+                    norm, R0_STEP3[1], R0_STEP3[2], phrase
+                )
+                self.assertNotEqual(forged, norm)
+                self.assertEqual(
+                    _present(forged, R0_STEP3[1], R0_STEP3[2], R0_STEP3_ABSENT),
+                    [phrase],
+                )
+
+    def test_forged_step_with_the_old_claim_restored_is_rejected(self):
+        norm = _Doc.norm()
+        forged = _append_to_section(
+            norm, R0_STEP3[1], R0_STEP3[2], OLD_STEP3_CLAIM
+        )
+        self.assertNotEqual(forged, norm)
+        restored = [p for p in R0_STEP3_ABSENT if p in OLD_STEP3_CLAIM]
+        self.assertEqual(len(restored), 4)
+        self.assertEqual(
+            _present(forged, R0_STEP3[1], R0_STEP3[2], R0_STEP3_ABSENT),
+            restored,
+        )
+
+    def test_forged_step_that_drops_the_citation_of_the_protocol_is_rejected(
+        self,
+    ):
+        norm = _Doc.norm()
+        forged = _replace_in_section(
+            norm,
+            R0_STEP3_WORKING_TREE[1],
+            R0_STEP3_WORKING_TREE[2],
+            "review-protocol.md (Review Target Resolution)",
+            "the protocol",
+        )
+        self.assertNotEqual(forged, norm)
+        self.assertNotEqual(_missing(forged, *R0_STEP3_WORKING_TREE[1:]), [])
+
+
 class TestAC7RefreshedPinsAreMarked(unittest.TestCase):
     def test_every_refreshed_test_module_carries_the_refresh_comment(self):
         for name in REFRESHED_TEST_MODULES:
@@ -563,11 +993,23 @@ class TestAC7RefreshedPinsAreMarked(unittest.TestCase):
                 )
                 self.assertIn("# " + REFRESH_MARKER, text)
 
+    def test_every_module_refreshed_by_task0004_carries_the_refresh_comment(
+        self,
+    ):
+        for name in REFRESHED_TEST_MODULES_TASK4:
+            with self.subTest(module=name):
+                text = (REPO_ROOT / "tests" / name).read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn("# " + REFRESH_MARKER_TASK4, text)
+
     def test_the_sections_are_cut_from_a_non_trivial_document(self):
         self.assertGreater(len(_Doc.norm()), 50000)
         for label, start, end, phrases in (
             R0_STEP2,
             R0_STEP3,
+            R0_STEP3_RENAMES,
+            R0_STEP3_WORKING_TREE,
             R2_MEASURE,
             R2_INPUT_BLOCK,
             R2_SHARD,

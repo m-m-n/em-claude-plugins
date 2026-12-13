@@ -24,6 +24,21 @@ Covers the task0003 Acceptance Criteria
   pinned phrase a copy of the document with that phrase broken fails the
   check.
 
+Task0004 of review-deleted-paths adds two more pinned groups (FR4, FR5, TM-6):
+
+- AC-4: the protocol's Review Target Resolution, diff mode, states that for a
+  path in `deleted_files` only the deletion shown by `diff_cmd_quoted` is review
+  input, and that when the output shows no deletion for the path or any line
+  for it other than a removed line, the reviewer does not review that content,
+  does not `Read` the path and states the path and what it observed in the
+  `summary` of its output.
+- AC-5: the evaluation contract's Independent Inspection Duty states that the
+  evaluator's read-only git inspection of a deletion runs with rename detection
+  off and that content at a deleted path other than the deletion, or a missing
+  deletion, is never used as evidence.
+- AC-6: each of those phrases has a check that a copy of the document with the
+  phrase broken fails.
+
 Sections are cut by their headings. Phrase checks compare whitespace-normalized
 text; the bullet-order checks compare the positions of the bullets within the
 section, not their full text. Every check is a function of the document text,
@@ -42,6 +57,8 @@ CONTRACT_PATH = REPO_ROOT / "em-workflow" / "references" / "review-evaluation-co
 INPUTS = "## Inputs (all reviewers)"
 STEP0 = "## Step 0 Fail-Closed Resolution"
 TARGET = "## Review Target Resolution"
+DIFF_MODE = "1. **Diff mode**"
+WHOLE_CODEBASE_MODE = "2. **Whole-codebase mode**"
 PATH_LIST = "## Path-List Validation (orchestrator-owned)"
 BUDGET = "## Investigation Budget"
 INPUT_BLOCK = "## Input Block"
@@ -70,6 +87,18 @@ PROTOCOL_TARGET_PHRASES = (
     "a path in `deleted_files` is never `Read`",
 )
 
+# Task0004: what a reviewer does when the diff of a deleted path is missing or
+# holds content other than the deletion.
+PROTOCOL_DELETED_DIFF_PHRASES = (
+    "only the deletion that the output of `diff_cmd_quoted` shows is review "
+    "input",
+    "shows no deletion for the path, or shows any line for it other than a "
+    "removed line",
+    "does not review that content",
+    "does not `Read` the path",
+    "states the path and what it observed in the `summary` of its output",
+)
+
 PROTOCOL_PATH_LIST_PHRASES = (
     "`deleted_files` is validated by the orchestrator as well",
     "the same character rejection",
@@ -89,6 +118,15 @@ CONTRACT_DUTY_PHRASES = (
     "never uses `Read` on a path in `deleted_files`",
     "inspects a deletion through the diff, by read-only git inspection",
     "the Read-Only Constraint below forbids writes only",
+)
+
+# Task0004: how the evaluator inspects a deletion and what it never uses as
+# evidence.
+CONTRACT_DUTY_DELETION_PHRASES = (
+    "That git inspection runs with rename detection off",
+    "the old path of a rename shows as a deletion",
+    "Content at a deleted path other than the deletion, or a missing "
+    "deletion, is never used as evidence",
 )
 
 # ---------------------------------------------------------------------------
@@ -220,6 +258,15 @@ def check_protocol_review_target(text):
     _assert_phrases(section, PROTOCOL_TARGET_PHRASES, "AC-2 (Review Target Resolution)")
 
 
+def check_protocol_deleted_diff(text):
+    """AC-4 (task0004): the handling of a deleted path whose diff is missing or
+    holds content other than the deletion, in the diff mode item."""
+    section = _slice(text, DIFF_MODE, WHOLE_CODEBASE_MODE)
+    _assert_phrases(
+        section, PROTOCOL_DELETED_DIFF_PHRASES, "AC-4 (Review Target Resolution, diff mode)"
+    )
+
+
 def check_protocol_path_list(text):
     """AC-3."""
     section = _slice(text, PATH_LIST, BUDGET)
@@ -238,6 +285,15 @@ def check_contract_duty(text):
     """AC-4 (Independent Inspection Duty)."""
     section = _slice(text, DUTY, REPRODUCTION)
     _assert_phrases(section, CONTRACT_DUTY_PHRASES, "AC-4 (Independent Inspection Duty)")
+
+
+def check_contract_duty_deletion(text):
+    """AC-5 (task0004): the evaluator inspects a deletion with rename detection
+    off and never uses content other than the deletion as evidence."""
+    section = _slice(text, DUTY, REPRODUCTION)
+    _assert_phrases(
+        section, CONTRACT_DUTY_DELETION_PHRASES, "AC-5 (Independent Inspection Duty)"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -348,6 +404,48 @@ class TestContractDutyAC4(_DocumentChecks, unittest.TestCase):
 
     def check(self, text):
         check_contract_duty(text)
+
+
+class TestProtocolDeletedDiffAC4(_DocumentChecks, unittest.TestCase):
+    """AC-4 (task0004): only the deletion shown by `diff_cmd_quoted` is review
+    input for a deleted path."""
+
+    PATH = PROTOCOL_PATH
+    PHRASES = PROTOCOL_DELETED_DIFF_PHRASES
+
+    def check(self, text):
+        check_protocol_deleted_diff(text)
+
+    def test_the_statement_is_in_the_diff_mode_item_not_the_whole_codebase_item(
+        self,
+    ):
+        whole = _slice(self.text, WHOLE_CODEBASE_MODE, PATH_LIST)
+        for phrase in self.PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, _norm(whole))
+
+    def test_the_read_fallbacks_stay_limited_to_changed_files(self):
+        section = _norm(_slice(self.text, TARGET, PATH_LIST))
+        self.assertIn("The `Read` fallback above applies to `changed_files` only", section)
+        self.assertIn("This `Read` applies to `changed_files` only", section)
+
+
+class TestContractDutyDeletionAC5(_DocumentChecks, unittest.TestCase):
+    """AC-5 (task0004): the evaluator's git inspection of a deletion runs with
+    rename detection off; other content is never evidence."""
+
+    PATH = CONTRACT_PATH
+    PHRASES = CONTRACT_DUTY_DELETION_PHRASES
+
+    def check(self, text):
+        check_contract_duty_deletion(text)
+
+    def test_the_never_read_sentence_is_unchanged(self):
+        section = _norm(_slice(self.text, DUTY, REPRODUCTION))
+        self.assertIn(
+            "The evaluator never uses `Read` on a path in `deleted_files`.",
+            section,
+        )
 
 
 class TestBrokenCopyHelper(unittest.TestCase):
