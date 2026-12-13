@@ -179,7 +179,10 @@ class TestHarnessVocabulary(unittest.TestCase):
             with self.subTest(plugin=plugin):
                 text = read(plugin, "references", "review-protocol.md")
                 self.assertIn(f"`{plugin}:agy-reviewer`", text)
-                self.assertIn("claude|agy|codex|litellm", text)
+                # Refreshed by retire-muse-spark task0003 (FR6): the source
+                # list of the output example ends at `codex`; `litellm` is gone.
+                self.assertIn('"source": "claude|agy|codex"\n', text)
+                self.assertNotIn("litellm", text)
 
 
 class TestNonReviewRoutes(unittest.TestCase):

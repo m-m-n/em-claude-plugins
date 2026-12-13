@@ -30,6 +30,15 @@ FR2, FR9): both protocols gained the retryable `skip_reason`
 em-review four), the new bullet's skip object is pinned verbatim, and each
 new pin is paired with forged texts the matcher rejects.
 
+Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR7): both
+protocols dropped the retryable `skip_reason` values `contributor_consent_missing`
+and `review_data_too_large`, so each holds the same four retryable values
+(`harness_unavailable`, `cyber_policy_refused`, `rate_limited`,
+`budget_exhausted`) and the same non-retryable statement for
+`scratchpad_unavailable`. The pins of the removed bullets are replaced by
+matchers that reject a retired value anywhere in the Skip Semantics, and the
+set forgeries now add a retired value or drop a kept one.
+
 All checks are text inspection over whitespace-normalized text. Order checks
 compare positions inside the Step 6 section, which runs from the Step 6
 heading to the end of the file.
@@ -101,40 +110,26 @@ SKIP_REASON_RE = re.compile(r'skip_reason"?:\s*"([a-z_]+)"')
 # `cyber_policy_refused`, so em-workflow's retryable set holds six values and
 # em-review's holds five. The new bullet itself is pinned by
 # tests/test_cyber_policy_refused_skip_semantics.py.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR7): both
+# protocols hold the same four values.
 EM_WORKFLOW_RETRYABLE = {
     "harness_unavailable",
     "cyber_policy_refused",
     "rate_limited",
     "budget_exhausted",
-    "contributor_consent_missing",
-    "review_data_too_large",
 }
 EM_REVIEW_RETRYABLE = {
     "harness_unavailable",
     "cyber_policy_refused",
     "rate_limited",
     "budget_exhausted",
-    "contributor_consent_missing",
 }
 
-# The skip object of the contributor-tier deny, exactly as both protocols
-# carry it (muse-guard-deny-recovery SPEC.md FR1 / FR2).
-CONTRIBUTOR_CONSENT_OBJECT = (
-    '{"findings": [], "summary": "skipped: contributor consent missing", '
-    '"skipped": true, "skip_reason": "contributor_consent_missing", '
-    '"source": "<source>"}'
-)
-CONTRIBUTOR_CONSENT_VALUE = "contributor_consent_missing"
-# Role-split points the new bullet states (IMPLEMENTATION.md Shared
-# Components, "Role split after the deny").
-CONTRIBUTOR_CONSENT_BULLET_PHRASES = (
-    "`muse-spark-contributor`",
-    "muse_guard",
-    "returns this object and ends",
-    "does not retry the same entry as plain `muse-spark`",
-    "does not record or re-judge consent",
-    "does not choose another model or chain entry",
-    "the orchestrator selects the next entry",
+# The two values that left the vocabulary (retire-muse-spark FR7). Neither is
+# a retryable value any more, and no Skip Semantics bullet may name them.
+RETIRED_SKIP_VALUES = ("contributor_consent_missing", "review_data_too_large")
+FOUR_VALUE_NON_RETRYABLE_STATEMENT = (
+    "`scratchpad_unavailable`, like every value outside the four above, is NOT retryable"
 )
 
 
@@ -353,89 +348,54 @@ def _assert_retryable_set(text, label, expected, count_word):
     return bullets, end
 
 
-def assert_em_workflow_retryable_set(text, label):
-    """AC-4: five retryable values including `review_data_too_large` and
-    `contributor_consent_missing`; `scratchpad_unavailable` stays
-    non-retryable."""
-    # Refreshed by security-review-cyber-policy-refusal task0003 (FR4): the
-    # set holds six values (`cyber_policy_refused` joined), so the statement
-    # says "six" and the non-retryable statement is measured against "six".
-    bullets, end = _assert_retryable_set(
-        text, label, EM_WORKFLOW_RETRYABLE, "six"
-    )
+def _assert_four_value_retryable_set(text, label, expected):
+    bullets, end = _assert_retryable_set(text, label, expected, "four")
     after = " ".join(bullets[end + 1 :])
-    if "`scratchpad_unavailable`, like every value outside the six above, is NOT retryable" not in after:
+    if FOUR_VALUE_NON_RETRYABLE_STATEMENT not in after:
         raise AssertionError(
             f"{label}: `scratchpad_unavailable` is not stated non-retryable "
-            "against the six-value set"
+            "against the four-value set"
         )
-    if "review_data_too_large" in after:
+    if 'skip_reason: "scratchpad_unavailable"' not in " ".join(bullets):
         raise AssertionError(
-            f"{label}: `review_data_too_large` appears after the retryable-set "
-            "statement"
+            f"{label}: the `scratchpad_unavailable` bullet is missing"
         )
+    return bullets, end
+
+
+def assert_em_workflow_retryable_set(text, label):
+    """AC-4: four retryable values; `scratchpad_unavailable` stays
+    non-retryable."""
+    # Refreshed by retire-muse-spark task0003 (FR7): `review_data_too_large`
+    # and `contributor_consent_missing` left the set, so it holds four values
+    # and the non-retryable statement is measured against "four".
+    _assert_four_value_retryable_set(text, label, EM_WORKFLOW_RETRYABLE)
+    assert_no_retired_skip_reason(text, label)
 
 
 def assert_em_review_retryable_set(text, label):
-    """AC-5: exactly four retryable values (including
-    `contributor_consent_missing`); `scratchpad_unavailable` and
-    `review_data_too_large` stay non-retryable."""
-    # Refreshed by security-review-cyber-policy-refusal task0003 (FR4): the
-    # set holds five values (`cyber_policy_refused` joined), so the statement
-    # says "five" and the non-retryable statement is measured against "five".
-    bullets, end = _assert_retryable_set(text, label, EM_REVIEW_RETRYABLE, "five")
-    after = " ".join(bullets[end + 1 :])
-    if "These last two are NOT retryable, like every value outside the five above" not in after:
-        raise AssertionError(
-            f"{label}: the non-retryable statement for the last two values is missing"
-        )
-    for value in ("scratchpad_unavailable", "review_data_too_large"):
-        if f'skip_reason: "{value}"' not in after:
-            raise AssertionError(
-                f"{label}: {value} is not listed after the retryable-set statement"
-            )
+    """AC-5: the same four retryable values; `scratchpad_unavailable` stays
+    non-retryable."""
+    # Refreshed by retire-muse-spark task0003 (FR7): em-review's set equals
+    # em-workflow's, and `review_data_too_large` is no longer a value at all.
+    _assert_four_value_retryable_set(text, label, EM_REVIEW_RETRYABLE)
+    assert_no_retired_skip_reason(text, label)
 
 
-def assert_contributor_consent_bullet(text, label):
-    """FR1 / FR2 / AC-3: the Skip Semantics list carries exactly one top-level
-    bullet for the contributor-tier deny. The bullet holds the skip object
-    verbatim and states the role split. It sits inside the retryable group:
-    after the `harness_unavailable` bullet and before the bullet holding the
-    retryable-set statement."""
+def assert_no_retired_skip_reason(text, label):
+    """FR7: no Skip Semantics bullet names `contributor_consent_missing` or
+    `review_data_too_large`, inside or outside the retryable group."""
     bullets = _top_level_bullets(_skip_semantics_section(text))
-    own = [i for i, b in enumerate(bullets) if CONTRIBUTOR_CONSENT_VALUE in b]
-    if len(own) != 1:
-        raise AssertionError(
-            f"{label}: expected exactly one Skip Semantics bullet naming "
-            f"{CONTRIBUTOR_CONSENT_VALUE!r}, found {len(own)}"
-        )
-    index = own[0]
-    bullet = bullets[index]
-    if CONTRIBUTOR_CONSENT_OBJECT not in bullet:
-        raise AssertionError(
-            f"{label}: the contributor-consent bullet does not carry the skip "
-            "object verbatim"
-        )
-    for phrase in CONTRIBUTOR_CONSENT_BULLET_PHRASES:
-        if phrase not in bullet:
+    for value in RETIRED_SKIP_VALUES:
+        named = [i for i, b in enumerate(bullets) if value in b]
+        if named:
             raise AssertionError(
-                f"{label}: the contributor-consent bullet does not state "
-                f"{phrase!r}"
+                f"{label}: Skip Semantics bullet(s) {named} still name {value!r}"
             )
-    start = next(
-        (i for i, b in enumerate(bullets) if '"skip_reason": "harness_unavailable"' in b),
-        None,
-    )
-    statement = next(
-        (i for i, b in enumerate(bullets) if RETRYABLE_STATEMENT_RE.search(b)), None
-    )
-    if start is None or statement is None:
-        raise AssertionError(f"{label}: retryable group anchors not found")
-    if not (start < index < statement):
-        raise AssertionError(
-            f"{label}: the contributor-consent bullet is not between the "
-            "`harness_unavailable` bullet and the retryable-set statement"
-        )
+    section = _skip_semantics_section(text)
+    for value in RETIRED_SKIP_VALUES:
+        if value in section:
+            raise AssertionError(f"{label}: the Skip Semantics still names {value!r}")
 
 
 SHARD_TERMS_RE = re.compile(r"shard|dispatch[\s-]+cap", re.I)
@@ -524,12 +484,15 @@ class TestEmWorkflowProtocolSkipSemantics(unittest.TestCase):
         )
 
     def test_ac4_four_retryable_values_with_scratchpad_non_retryable(self):
-        # Name kept for records that cite it; the set is five values since
-        # muse-guard-deny-recovery task0002 (FR1).
+        # Name kept for records that cite it; the set is four values again
+        # since retire-muse-spark task0003 (FR7).
         assert_em_workflow_retryable_set(self.text, "AC-4 em-workflow")
 
     def test_fr1_contributor_consent_bullet_in_retryable_group(self):
-        assert_contributor_consent_bullet(self.text, "FR1 em-workflow")
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): the contributor-consent bullet is gone, so this now
+        # pins that no retired value is named in the Skip Semantics.
+        assert_no_retired_skip_reason(self.text, "FR1 em-workflow")
 
 
 class TestEmReviewProtocolSkipSemantics(unittest.TestCase):
@@ -546,11 +509,15 @@ class TestEmReviewProtocolSkipSemantics(unittest.TestCase):
 
     def test_ac5_three_retryable_values_with_review_data_too_large_non_retryable(self):
         # Name kept for records that cite it; the set is four values since
-        # muse-guard-deny-recovery task0002 (FR2).
+        # retire-muse-spark task0003 (FR7), and `review_data_too_large` is no
+        # longer a value at all.
         assert_em_review_retryable_set(self.text, "AC-5 em-review")
 
     def test_fr2_contributor_consent_bullet_in_retryable_group(self):
-        assert_contributor_consent_bullet(self.text, "FR2 em-review")
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): the contributor-consent bullet is gone, so this now
+        # pins that no retired value is named in the Skip Semantics.
+        assert_no_retired_skip_reason(self.text, "FR2 em-review")
 
     def test_ac5_no_em_review_file_mentions_shards_or_a_dispatch_cap(self):
         files = _em_review_text_files()
@@ -611,52 +578,62 @@ def _move_timeout_rule_last(text):
     return head + "".join(lines[:first] + lines[second:] + lines[first:second])
 
 
-def _contributor_consent_bullet_lines(text):
-    """(lines of the file, start index, end index) of the top-level
-    Skip Semantics bullet naming `contributor_consent_missing`; the end is
-    the next top-level bullet, the next heading, or the end of the file."""
-    lines = text.splitlines(keepends=True)
+def _retired_bullet_lines(value):
+    return [
+        "- **A harness reviewer (agy / codex)** whose call was refused:\n",
+        '  `{"findings": [], "summary": "skipped: forged", "skipped": true, '
+        f'"skip_reason": "{value}", "source": "<source>"}}`\n',
+    ]
+
+
+def _skip_semantics_bullet_starts(lines):
     section_start = next(
         i for i, line in enumerate(lines) if line.startswith(SKIP_SEMANTICS_HEADING)
     )
-    starts = [
+    return [
+        i for i in range(section_start + 1, len(lines)) if lines[i].startswith("- ")
+    ]
+
+
+def _add_retired_bullet_in_group(text, value):
+    """A forged protocol text with a bullet naming `value` inside the
+    retryable group, directly before the bullet holding the retryable-set
+    statement."""
+    lines = text.splitlines(keepends=True)
+    statement = next(
         i
-        for i in range(section_start + 1, len(lines))
-        if lines[i].startswith("- ")
-    ]
-    for start in starts:
-        end = start + 1
-        while (
-            end < len(lines)
-            and not lines[end].startswith("- ")
-            and not lines[end].startswith("## ")
-        ):
-            end += 1
-        if any(CONTRIBUTOR_CONSENT_VALUE in line for line in lines[start:end]):
-            return lines, start, end
-    raise AssertionError("no contributor-consent bullet in the Skip Semantics")
-
-
-def _remove_contributor_consent_bullet(text):
-    """A forged protocol text without the contributor-consent bullet."""
-    lines, start, end = _contributor_consent_bullet_lines(text)
-    return "".join(lines[:start] + lines[end:])
-
-
-def _move_contributor_consent_bullet_first(text):
-    """A forged protocol text whose contributor-consent bullet sits right
-    after the `no_spec` bullet, before the `harness_unavailable` bullet."""
-    lines, start, end = _contributor_consent_bullet_lines(text)
-    bullet = lines[start:end]
-    rest = lines[:start] + lines[end:]
-    section_start = next(
-        i for i, line in enumerate(rest) if line.startswith(SKIP_SEMANTICS_HEADING)
+        for i in _skip_semantics_bullet_starts(lines)
+        if RETRYABLE_STATEMENT_RE.search(
+            _normalize("".join(lines[i : _bullet_end(lines, i)]))
+        )
     )
-    bullet_starts = [
-        i for i in range(section_start, len(rest)) if rest[i].startswith("- ")
-    ]
-    insert_at = bullet_starts[1]  # before the second bullet (harness_unavailable)
-    return "".join(rest[:insert_at] + bullet + rest[insert_at:])
+    return "".join(lines[:statement] + _retired_bullet_lines(value) + lines[statement:])
+
+
+def _bullet_end(lines, start):
+    end = start + 1
+    while (
+        end < len(lines)
+        and not lines[end].startswith("- ")
+        and not lines[end].startswith("## ")
+    ):
+        end += 1
+    return end
+
+
+def _add_retired_bullet_after_group(text, value):
+    """A forged protocol text with a bullet naming `value` right after the
+    bullet holding the retryable-set statement, outside the retryable group."""
+    lines = text.splitlines(keepends=True)
+    statement = next(
+        i
+        for i in _skip_semantics_bullet_starts(lines)
+        if RETRYABLE_STATEMENT_RE.search(
+            _normalize("".join(lines[i : _bullet_end(lines, i)]))
+        )
+    )
+    end = _bullet_end(lines, statement)
+    return "".join(lines[:end] + _retired_bullet_lines(value) + lines[end:])
 
 
 class TestMatchersRejectForgedTexts(unittest.TestCase):
@@ -745,149 +722,103 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                     "forged rate-limit rule",
                 )
 
+    def _forged_four_value_set_cases(self, real, count_word_text):
+        """The forged texts every four-value matcher must reject: a changed
+        count word, a changed non-retryable count, a kept value dropped, a
+        retired value added (inside the group, and outside it), and a retired
+        value added with a count word that agrees with it."""
+        cases = [
+            (
+                "forged count word",
+                _replace_flexible(
+                    real,
+                    "These four `skip_reason` values",
+                    f"These {count_word_text} `skip_reason` values",
+                ),
+            ),
+            (
+                "forged non-retryable statement count word",
+                _replace_flexible(
+                    real, "outside the four above", f"outside the {count_word_text} above"
+                ),
+            ),
+            (
+                "forged set without budget_exhausted",
+                real.replace(
+                    '"skip_reason": "budget_exhausted"', '"skip_reason": "other_reason"'
+                ),
+            ),
+        ]
+        for value in RETIRED_SKIP_VALUES:
+            cases.append(
+                (
+                    f"forged set with {value} added",
+                    _add_retired_bullet_in_group(real, value),
+                )
+            )
+            cases.append(
+                (
+                    f"forged set with {value} added and a matching count word",
+                    _replace_flexible(
+                        _add_retired_bullet_in_group(real, value),
+                        "These four `skip_reason` values",
+                        "These five `skip_reason` values",
+                    ),
+                )
+            )
+            cases.append(
+                (
+                    f"forged text with {value} added outside the group",
+                    _add_retired_bullet_after_group(real, value),
+                )
+            )
+        return cases
+
     def test_three_value_em_workflow_retryable_set_is_rejected(self):
-        # Name kept for records that cite it. The em-workflow set is six
-        # values (security-review-cyber-policy-refusal task0003); the
-        # em-review text is a real five-value text. The forged count word and
-        # non-retryable count therefore move from six to five.
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): the em-workflow set is four values; the forgeries
+        # move the count word to five, drop a kept value or add a retired one.
         real = self.protocols["em-workflow"]
-        _assert_rejects(
-            assert_em_workflow_retryable_set,
-            real,
-            self.protocols["em-review"],
-            "forged five-value set (em-review text)",
-        )
-        forged_count = _replace_flexible(
-            real,
-            "These six `skip_reason` values",
-            "These five `skip_reason` values",
-        )
-        _assert_rejects(
-            assert_em_workflow_retryable_set, real, forged_count, "forged count word"
-        )
-        forged_non_retryable = _replace_flexible(
-            real, "outside the six above", "outside the five above"
-        )
-        _assert_rejects(
-            assert_em_workflow_retryable_set,
-            real,
-            forged_non_retryable,
-            "forged non-retryable statement count word",
-        )
-        _assert_rejects(
-            assert_em_workflow_retryable_set,
-            real,
-            _remove_contributor_consent_bullet(real),
-            "forged set without contributor_consent_missing",
-        )
-        forged_values = _replace_flexible(
-            real,
-            '`skip_reason: "review_data_too_large"`',
-            '`skip_reason: "other_reason"`',
-        )
-        _assert_rejects(
-            assert_em_workflow_retryable_set,
-            real,
-            forged_values,
-            "forged value set without review_data_too_large",
-        )
+        for label, forged in self._forged_four_value_set_cases(real, "five"):
+            with self.subTest(forged=label):
+                _assert_rejects(assert_em_workflow_retryable_set, real, forged, label)
 
     def test_four_value_em_review_retryable_set_is_rejected(self):
-        # Name kept for records that cite it. The em-review set is five
-        # values (security-review-cyber-policy-refusal task0003); the
-        # em-workflow text is a real six-value text. The forged count word and
-        # non-retryable count therefore move from five to four.
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): the em-review set is the same four values; the
+        # forgeries move the count word to five, drop a kept value or add a
+        # retired one.
         real = self.protocols["em-review"]
-        _assert_rejects(
-            assert_em_review_retryable_set,
-            real,
-            self.protocols["em-workflow"],
-            "forged six-value set (em-workflow text)",
-        )
-        forged_count = _replace_flexible(
-            real,
-            "These five `skip_reason` values",
-            "These four `skip_reason` values",
-        )
-        _assert_rejects(
-            assert_em_review_retryable_set, real, forged_count, "forged count word"
-        )
-        forged_non_retryable = _replace_flexible(
-            real, "outside the five above", "outside the four above"
-        )
-        _assert_rejects(
-            assert_em_review_retryable_set,
-            real,
-            forged_non_retryable,
-            "forged non-retryable statement count word",
-        )
-        _assert_rejects(
-            assert_em_review_retryable_set,
-            real,
-            _remove_contributor_consent_bullet(real),
-            "forged set without contributor_consent_missing",
-        )
+        for label, forged in self._forged_four_value_set_cases(real, "five"):
+            with self.subTest(forged=label):
+                _assert_rejects(assert_em_review_retryable_set, real, forged, label)
 
     def test_contributor_consent_bullet_forgeries_are_rejected(self):
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): the contributor-consent bullet is gone, so the
+        # forgeries add a bullet that names a retired value, in the retryable
+        # group and after it; the no-retired-value matcher rejects both.
         matchers = {
             "em-workflow": assert_em_workflow_retryable_set,
             "em-review": assert_em_review_retryable_set,
         }
         for plugin, real in self.protocols.items():
-            with self.subTest(plugin=plugin):
-                label = f"forged contributor-consent bullet ({plugin})"
-                _assert_rejects(
-                    assert_contributor_consent_bullet,
-                    real,
-                    _remove_contributor_consent_bullet(real),
-                    f"{label} removed",
-                )
-                _assert_rejects(
-                    assert_contributor_consent_bullet,
-                    real,
-                    real.replace(
-                        CONTRIBUTOR_CONSENT_OBJECT,
-                        CONTRIBUTOR_CONSENT_OBJECT.replace(
-                            '"skipped": true', '"skipped": false'
-                        ),
-                    ),
-                    f"{label} object altered",
-                )
-                _assert_rejects(
-                    assert_contributor_consent_bullet,
-                    real,
-                    _replace_flexible(
-                        real,
-                        "does not retry the same entry as plain `muse-spark`",
-                        "retries the same entry as plain `muse-spark`",
-                    ),
-                    f"{label} retry allowed",
-                )
-                _assert_rejects(
-                    assert_contributor_consent_bullet,
-                    real,
-                    _replace_flexible(
-                        real,
-                        "does not choose another model or chain entry",
-                        "chooses another model or chain entry",
-                    ),
-                    f"{label} reviewer chooses next entry",
-                )
-                _assert_rejects(
-                    assert_contributor_consent_bullet,
-                    real,
-                    _move_contributor_consent_bullet_first(real),
-                    f"{label} placed before harness_unavailable",
-                )
-                # Each plugin's retryable matcher also rejects the other
-                # plugin's text (count word and value set differ).
-                other = next(p for p in self.protocols if p != plugin)
-                _assert_rejects(
-                    matchers[plugin],
-                    real,
-                    self.protocols[other],
-                    f"{label} other plugin's text",
-                )
+            for value in RETIRED_SKIP_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    label = f"forged {value} bullet ({plugin})"
+                    for where, forged in (
+                        ("in the group", _add_retired_bullet_in_group(real, value)),
+                        ("after the group", _add_retired_bullet_after_group(real, value)),
+                    ):
+                        _assert_rejects(
+                            assert_no_retired_skip_reason,
+                            real,
+                            forged,
+                            f"{label} {where}",
+                        )
+                        _assert_rejects(
+                            matchers[plugin], real, forged, f"{label} {where}"
+                        )
 
     def test_protocol_without_timeout_and_non_json_cases_is_rejected(self):
         for plugin, text in self.protocols.items():
