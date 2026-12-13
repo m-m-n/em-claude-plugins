@@ -102,11 +102,11 @@ workflow:
   status: completed
   completed_at_commit: 356c43176dedb4c89973db904a8eb955fa1d6954
 - id: implement
-  status: completed
+  status: pending
   base_commit: f0fbdf35950d708ccd49d18f4c59d5e3631e79b2
   completed_at_commit: bf165d8bd449c6cbb179e8ba632928e23e141d2c
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
   result: null
@@ -194,6 +194,39 @@ tasks:
     status: merged
     branch: em-workflow/review-deleted-paths/task0003
     notes: null
+  task0004:
+    title: The review diff shows every deleted path as a deletion, and agents handle
+      a deleted path whose diff is not a deletion
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-protocol.md
+    - em-workflow/references/review-evaluation-contract.md
+    - tests/test_review_phase_deleted_files.py
+    - tests/test_review_deleted_files_reviewer_inputs.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    skills: []
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - FR4
+    - FR5
+    - NFR4
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - ef7cbb47d6a19901
+      - bd5c4ad35c9a8df6
+      - aad3957739d7c5b7
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -233,8 +266,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0002
+    - task0004
     tests:
     - TS-5
+    - TS-6
   FR3:
     title: review-shards.py が削除パスを受け付ける
     status: ok
@@ -255,6 +290,7 @@ requirements:
     tasks:
     - task0002
     - task0003
+    - task0004
     tests:
     - TS-5
   FR5:
@@ -265,6 +301,7 @@ requirements:
     tasks:
     - task0002
     - task0003
+    - task0004
     tests:
     - TS-5
   FR6:
@@ -324,14 +361,16 @@ requirements:
     - task0001
     - task0002
     - task0003
+    - task0004
     tests:
     - TS-1
     - TS-2
     - TS-3
     - TS-4
     - TS-5
+    - TS-6
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}
