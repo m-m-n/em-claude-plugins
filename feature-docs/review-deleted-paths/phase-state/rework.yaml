@@ -1,0 +1,36 @@
+schema_version: 1
+feature: review-deleted-paths
+phase: rework
+status: in_progress
+generation: 1
+base_revision: 2753a7781dce5a23c6e11df80f1ec806042f73a4
+last_input_digest: sha256:42cbc1fbf4de6d4586c5c5488437514b818db2f2c2f6ddde787c9a2dda529fb3
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:42cbc1fbf4de6d4586c5c5488437514b818db2f2c2f6ddde787c9a2dda529fb3
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/review-deleted-paths/IMPLEMENTATION.md: sha256:745555374d8e34157b063861a15a02b3748b462c1cf7c34d6f3c91551a70b96c
+    feature-docs/review-deleted-paths/SPEC.md: sha256:2e2b00a2c7c30f7ac9c0550454e478283de234172ccd0c04bde65766d62eeac5
+    feature-docs/review-deleted-paths/VERIFICATION.md: sha256:23f477b37a9d58fb51ce1f47c7c337719c51c25ef13475ff16d4b08a286ec4d9
+    feature-docs/review-deleted-paths/tasks/task0001.md: sha256:5f58e27ba2be325a9a594266263337d19bba4239803790fc82e0193b1360b4bf
+    feature-docs/review-deleted-paths/tasks/task0002.md: sha256:10b59e4a0244ed9f79180bb430d3c55576046b12e11da40b1745e9bc8fd2c6fc
+    feature-docs/review-deleted-paths/tasks/task0003.md: sha256:6306ad7daf9e3e304c9d6376a7e2fcb71a6bc99eaef702694002888215bdd758
+    feature-docs/review-deleted-paths/workflow.yaml: sha256:8da8257d6b6bb04c945621686cd45a7404d77b573d034b8d160a955a104e8912
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
