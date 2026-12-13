@@ -5,14 +5,56 @@ status: dispatching
 generation: 1
 base_revision: 598dfd605fb0e51ef22c58faf626d2db2ae18c89
 last_input_digest: sha256:65863ff15b67dd37687765a66954e011f8436bab9e5c8c5c620ec9f21d7609cd
-active_request_id: create-plan-run-0001
-packets: {}
-answers: {}
+active_request_id: null
+packets:
+  create-plan-q0001:
+    status: answered
+    issued_at: '2026-12-13T19:05:00+09:00'
+    questions:
+    - question_id: plan.exit4-uncommitted-wording
+      status: answered
+    - question_id: plan.upsert-status-change
+      status: answered
+    - question_id: plan.wake-merged-vs-failed-report
+      status: answered
+answers:
+  plan.exit4-uncommitted-wording:
+    packet_id: create-plan-q0001
+    answered_at: '2026-12-13T19:05:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a2_correct_wording
+    freeform: null
+    normalized_answer: Branch & Worktree Model の「abort 以外の exit-4 呼び出し箇所は未コミットの状態を残さない」という一文を、2
+      回目の exit 4 で止まる op は書き込みを未コミットで残す、という実際の挙動に合わせて直す。NFR1 が守るのは書き込みの意味であり、説明を挙動に合わせても
+      FR6 の再試行・停止手順は変わらない。Codex 相談で選択（planner の未解決点 1）。
+  plan.upsert-status-change:
+    packet_id: create-plan-q0001
+    answered_at: '2026-12-13T19:05:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - b1_protocol_error
+    freeform: null
+    normalized_answer: phase-state.py upsert は、packet / patch の同じ ID で status を含む内容が食い違えば
+      protocol_error を返す（計画どおり）。status の変更を許す例外は worker_runs に限る（phase-state.md の
+      ID uniqueness and idempotency）。Codex 相談で選択（planner の未解決点 2）。
+  plan.wake-merged-vs-failed-report:
+    packet_id: create-plan-q0001
+    answered_at: '2026-12-13T19:05:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - c1_failed_wins
+    freeform: null
+    normalized_answer: wake で、マージは確認できたが報告が failed / malformed のタスクは failed を書く（fail-closed、計画どおり）。祖先確認だけでは実作業の取り込みを保証できない。Codex
+      相談で選択（planner の未解決点 3）。
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:65863ff15b67dd37687765a66954e011f8436bab9e5c8c5c620ec9f21d7609cd
-  output_digest: null
+  output_digest: sha256:e5be1fe1f317fff2c79b0d709886f5b0c8ba4d036406dd05a4353a487fe48b89
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -25,10 +67,43 @@ worker_runs:
     feature-docs/workflow-transition-script/REQUIREMENTS.md: sha256:1dc71cee19113021569ba866e56f3ac98b2cc7c7b6378b0d98c28139450091df
     feature-docs/workflow-transition-script/SPEC.md: sha256:ae79872c8b1c72cbe2843084831f048e9972758307abbae7785ed7781d64d397
     feature-docs/workflow-transition-script/workflow.yaml: sha256:3c7303d8942d46d8aa379fa110767abebec6d37ac87a4d2c3865c7c5a31ead71
-artifacts: []
+  self_write_set:
+  - feature-docs/workflow-transition-script/IMPLEMENTATION.md
+  - feature-docs/workflow-transition-script/THREAT-MODEL.md
+  - feature-docs/workflow-transition-script/VERIFICATION.md
+  - feature-docs/workflow-transition-script/tasks/task0001.md
+  - feature-docs/workflow-transition-script/tasks/task0002.md
+  - feature-docs/workflow-transition-script/tasks/task0003.md
+  - feature-docs/workflow-transition-script/tasks/task0004.md
+artifacts:
+- path: feature-docs/workflow-transition-script/IMPLEMENTATION.md
+  sha256: sha256:f76720cb2de3709542a5e01424e961db86c65709f644bd9129b81d96a4be0b3c
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-transition-script/VERIFICATION.md
+  sha256: sha256:1af1030b1d0d69513afb27c71ba071c2d10ee0f8fe76fe82ea4aa6a38885cf46
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-transition-script/THREAT-MODEL.md
+  sha256: sha256:c847771480f42bf1da2d5da17372f6125da0c12a9cef3bffe324258e1ca6fa94
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-transition-script/tasks/task0001.md
+  sha256: sha256:f9bdede0bbb7e7d7c0cb02990b85e154a1d0d0ce2aabf0dd05a3ffa364d3c7a3
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-transition-script/tasks/task0002.md
+  sha256: sha256:82a79f71c2e7dcd25e4d4e023932a05c874cf854c18d9df2ea53509fa71c2cbc
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-transition-script/tasks/task0003.md
+  sha256: sha256:53916a92447a0003b33b5c13347e63fb68ce5784f55ee49d9435acfe1f7b62aa
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-transition-script/tasks/task0004.md
+  sha256: sha256:85c9734999beea12f5e31810f53aff5f7a91b30bddaecf16979131f3fdd0c3a8
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: create-plan-p0001
+  status: rejected
+  base_input_digest: sha256:65863ff15b67dd37687765a66954e011f8436bab9e5c8c5c620ec9f21d7609cd
+  base_workflow_blob: f132131c54a10efe93e165dd6e57899b1f9b111a
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}

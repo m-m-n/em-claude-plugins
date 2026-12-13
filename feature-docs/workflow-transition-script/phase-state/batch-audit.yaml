@@ -9,7 +9,12 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D1); codex_consulted: true; opus_escalation: false; verdict adopt; reason: The task explicitly targets implement-phase.md:298-321 (Step I.1) as one of the seven commit sites to replace (matching SITES in tests/test_tip_capture_idiom_uniformity.py:191-199 and implement-phase.md:836-844), so adding `start` is required to avoid leaving Step I.1 as duplicated prose.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D1); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: The task explicitly targets implement-phase.md:298-321
+    (Step I.1) as one of the seven commit sites to replace (matching SITES in tests/test_tip_capture_idiom_uniformity.py:191-199
+    and implement-phase.md:836-844), so adding `start` is required to avoid leaving
+    Step I.1 as duplicated prose.'
 - question_id: create-spec.codex-consultation-d2
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
@@ -18,16 +23,39 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D2); codex_consulted: true; opus_escalation: false; verdict adopt; reason: Requiring --project-root matches scripts/queue-state.py:123-124 and implement-phase.md:353-354, whereas deriving root via git from cwd fails or returns the linked worktree path whenever cwd is inside a worktree (implement-phase.md:658-664, cleanup-task.py:51-53).'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D2); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: Requiring --project-root matches scripts/queue-state.py:123-124
+    and implement-phase.md:353-354, whereas deriving root via git from cwd fails or
+    returns the linked worktree path whenever cwd is inside a worktree (implement-phase.md:658-664,
+    cleanup-task.py:51-53).'
 - question_id: create-spec.codex-consultation-d3
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
   source: batch-codex-consultation
   answer_mode: freeform
   selected_option_ids: []
-  freeform: Keep --input FILE over CLI args (requiring the file to live outside the integration worktree, per SKILL.md:1131-1132), and extend wake's JSON payload to also carry step-1 ancestor/liveness verification outcomes (since queue-state.py runs no git commands) and batch-mode declined-deviation batch-audit.yaml entries so workflow-transition.py writes and replays them atomically across reset --hard and exit-4 retries.
-  normalized_answer: 'change: Keep --input FILE over CLI args (requiring the file to live outside the integration worktree, per SKILL.md:1131-1132), and extend wake''s JSON payload to also carry step-1 ancestor/liveness verification outcomes (since queue-state.py runs no git commands) and batch-mode declined-deviation batch-audit.yaml entries so workflow-transition.py writes and replays them atomically across reset --hard and exit-4 retries.'
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D3); codex_consulted: true; opus_escalation: false; verdict change; reason: A JSON --input FILE is clearly better than CLI args (matching resolve-verified-findings.py --mapping and self-write-digest.py and avoiding quoting/heredoc issues for freeform notes/rejection_text), but wake''s listed payload omits batch-mode declined-deviation batch-audit.yaml records (implement-phase.md:1267-1274, phase-state.md:509-512) and step-1 ancestor/liveness verification outcomes for report-less Resume unrecorded_merged tasks (implement-phase.md:1117-1121,1825-1855), which git reset --hard would wipe or fail to classify.'
+  freeform: Keep --input FILE over CLI args (requiring the file to live outside the
+    integration worktree, per SKILL.md:1131-1132), and extend wake's JSON payload
+    to also carry step-1 ancestor/liveness verification outcomes (since queue-state.py
+    runs no git commands) and batch-mode declined-deviation batch-audit.yaml entries
+    so workflow-transition.py writes and replays them atomically across reset --hard
+    and exit-4 retries.
+  normalized_answer: 'change: Keep --input FILE over CLI args (requiring the file
+    to live outside the integration worktree, per SKILL.md:1131-1132), and extend
+    wake''s JSON payload to also carry step-1 ancestor/liveness verification outcomes
+    (since queue-state.py runs no git commands) and batch-mode declined-deviation
+    batch-audit.yaml entries so workflow-transition.py writes and replays them atomically
+    across reset --hard and exit-4 retries.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D3); codex_consulted: true; opus_escalation:
+    false; verdict change; reason: A JSON --input FILE is clearly better than CLI
+    args (matching resolve-verified-findings.py --mapping and self-write-digest.py
+    and avoiding quoting/heredoc issues for freeform notes/rejection_text), but wake''s
+    listed payload omits batch-mode declined-deviation batch-audit.yaml records (implement-phase.md:1267-1274,
+    phase-state.md:509-512) and step-1 ancestor/liveness verification outcomes for
+    report-less Resume unrecorded_merged tasks (implement-phase.md:1117-1121,1825-1855),
+    which git reset --hard would wipe or fail to classify.'
 - question_id: create-spec.codex-consultation-d4
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
@@ -36,7 +64,13 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D4); codex_consulted: true; opus_escalation: false; verdict adopt; reason: Accepting --failed-kind only on abort with fallback to queue-state.py failure_policy.abort_failed_kind (queue-state.py:233-239) covers both ordinary I.2.c aborts and the three unconditional-decision Step I.2.a abort paths (implement-phase.md:536-537,595-601,619-620), while hardcoding decision on gate-rejected matches implement-phase.md:1482-1484.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D4); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: Accepting --failed-kind only on abort with fallback
+    to queue-state.py failure_policy.abort_failed_kind (queue-state.py:233-239) covers
+    both ordinary I.2.c aborts and the three unconditional-decision Step I.2.a abort
+    paths (implement-phase.md:536-537,595-601,619-620), while hardcoding decision
+    on gate-rejected matches implement-phase.md:1482-1484.'
 - question_id: create-spec.codex-consultation-d5
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
@@ -45,7 +79,13 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D5); codex_consulted: true; opus_escalation: false; verdict adopt; reason: Re-running queue-state.py on the post-refresh integration worktree ensures routeback.admissible, reset_set, and journal_lines reflect the exact tree being mutated (implement-phase.md:362-364) and failing closed with stop_reason routeback_not_admissible prevents violating replace_all preconditions (implement-phase.md:1416-1421).'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D5); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: Re-running queue-state.py on the post-refresh integration
+    worktree ensures routeback.admissible, reset_set, and journal_lines reflect the
+    exact tree being mutated (implement-phase.md:362-364) and failing closed with
+    stop_reason routeback_not_admissible prevents violating replace_all preconditions
+    (implement-phase.md:1416-1421).'
 - question_id: create-spec.codex-consultation-d6
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
@@ -54,7 +94,14 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D6); codex_consulted: true; opus_escalation: false; verdict adopt; reason: A JSON file path for --record matches the repo''s script convention (validate-worker-output.py, self-write-digest.py, resolve-verified-findings.py), (path, produced_by) is required because one run produces multiple paths while later runs append new entries for the same path (spec-writer-contract.md:187-194, artifact-digest.md:138-142), and classification''s positional identity is directly defined in phase-state.md:175-184.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D6); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: A JSON file path for --record matches the repo''s
+    script convention (validate-worker-output.py, self-write-digest.py, resolve-verified-findings.py),
+    (path, produced_by) is required because one run produces multiple paths while
+    later runs append new entries for the same path (spec-writer-contract.md:187-194,
+    artifact-digest.md:138-142), and classification''s positional identity is directly
+    defined in phase-state.md:175-184.'
 - question_id: create-spec.codex-consultation-d7
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
@@ -63,16 +110,43 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D7); codex_consulted: true; opus_escalation: false; verdict adopt; reason: Step B, verify, and retrospect commits write heterogeneous multi-file artifacts (SPEC.md/REQUIREMENTS.md, retrospect.yaml, reviews/roundN.yaml via resolve-verified-findings.py, workflow patches, orchestrator_doc_edits) unrelated to queue-state.py, so a generic op could not re-derive them after reset --hard without replaying stale diffs; updating only SKILL.md:658-669''s exit-4 wording keeps scope clean while preserving sentences pinned by test_implement_routeback_gate.py:1956-1965.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D7); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: Step B, verify, and retrospect commits write heterogeneous
+    multi-file artifacts (SPEC.md/REQUIREMENTS.md, retrospect.yaml, reviews/roundN.yaml
+    via resolve-verified-findings.py, workflow patches, orchestrator_doc_edits) unrelated
+    to queue-state.py, so a generic op could not re-derive them after reset --hard
+    without replaying stale diffs; updating only SKILL.md:658-669''s exit-4 wording
+    keeps scope clean while preserving sentences pinned by test_implement_routeback_gate.py:1956-1965.'
 - question_id: create-spec.codex-consultation-d8
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
   source: batch-codex-consultation
   answer_mode: freeform
   selected_option_ids: []
-  freeform: 'Keep structural validation in validate-worker-output.py --kind phase-state and identity/idempotency judgement in scripts/phase-state.py (loaded via sibling importlib.util with dont_write_bytecode), but run validate_phase_state on the in-memory candidate BEFORE writing to disk and fix validate_phase_state (validate-worker-output.py:4122-4126) so map-keyed answers[question_id] inherits question_id from the map key when omitted and permits packet_id: null for orchestrator-opened gates per references/phase-state.md:57-65,142,425-429.'
-  normalized_answer: 'change: Keep structural validation in validate-worker-output.py --kind phase-state and identity/idempotency judgement in scripts/phase-state.py (loaded via sibling importlib.util with dont_write_bytecode), but run validate_phase_state on the in-memory candidate BEFORE writing to disk and fix validate_phase_state (validate-worker-output.py:4122-4126) so map-keyed answers[question_id] inherits question_id from the map key when omitted and permits packet_id: null for orchestrator-opened gates per references/phase-state.md:57-65,142,425-429.'
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D8); codex_consulted: true; opus_escalation: false; verdict change; reason: Keeping structural schema validation in validate-worker-output.py --kind phase-state (pinned by check-plugin-invariants.py:602-665 and test_validate_worker_output.py) and importing it as a sibling (like report-name-entry.py:58-65) beats moving all validation into phase-state.py, but calling validate_phase_state unmodified rejects phase-state.md:57-65''s own answers schema and 258/621 real feature phase-state files in this repo (762 ''question_id is required'' and 233 ''packet_id is required'' errors at validate-worker-output.py:1426-1429,4122-4126), and validation must run pre-write rather than after mutating disk.'
+  freeform: 'Keep structural validation in validate-worker-output.py --kind phase-state
+    and identity/idempotency judgement in scripts/phase-state.py (loaded via sibling
+    importlib.util with dont_write_bytecode), but run validate_phase_state on the
+    in-memory candidate BEFORE writing to disk and fix validate_phase_state (validate-worker-output.py:4122-4126)
+    so map-keyed answers[question_id] inherits question_id from the map key when omitted
+    and permits packet_id: null for orchestrator-opened gates per references/phase-state.md:57-65,142,425-429.'
+  normalized_answer: 'change: Keep structural validation in validate-worker-output.py
+    --kind phase-state and identity/idempotency judgement in scripts/phase-state.py
+    (loaded via sibling importlib.util with dont_write_bytecode), but run validate_phase_state
+    on the in-memory candidate BEFORE writing to disk and fix validate_phase_state
+    (validate-worker-output.py:4122-4126) so map-keyed answers[question_id] inherits
+    question_id from the map key when omitted and permits packet_id: null for orchestrator-opened
+    gates per references/phase-state.md:57-65,142,425-429.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D8); codex_consulted: true; opus_escalation:
+    false; verdict change; reason: Keeping structural schema validation in validate-worker-output.py
+    --kind phase-state (pinned by check-plugin-invariants.py:602-665 and test_validate_worker_output.py)
+    and importing it as a sibling (like report-name-entry.py:58-65) beats moving all
+    validation into phase-state.py, but calling validate_phase_state unmodified rejects
+    phase-state.md:57-65''s own answers schema and 258/621 real feature phase-state
+    files in this repo (762 ''question_id is required'' and 233 ''packet_id is required''
+    errors at validate-worker-output.py:1426-1429,4122-4126), and validation must
+    run pre-write rather than after mutating disk.'
 - question_id: create-spec.codex-consultation-d9
   packet_id: null
   answered_at: '2026-12-13T18:13:38+09:00'
@@ -81,4 +155,48 @@ records:
   selected_option_ids: []
   freeform: adopt proposed option
   normalized_answer: adopt proposed option
-  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption review, Codex consulted on analyst assumption D9); codex_consulted: true; opus_escalation: false; verdict adopt; reason: Expressing the carve-out as --on-exit4 retry|stop satisfies the AC to represent route-back''s exit-4 behavior as an argument while fail-closed op cross-validation (like journal-append-failed.py:88-90) prevents accidental retry on routeback and prevents bypassing commit-docs.sh:41-56''s mandatory recovery contract on the other six ops.'
+  resolution_note: 'gate: create-spec requirement-clarification (autonomous assumption
+    review, Codex consulted on analyst assumption D9); codex_consulted: true; opus_escalation:
+    false; verdict adopt; reason: Expressing the carve-out as --on-exit4 retry|stop
+    satisfies the AC to represent route-back''s exit-4 behavior as an argument while
+    fail-closed op cross-validation (like journal-append-failed.py:88-90) prevents
+    accidental retry on routeback and prevents bypassing commit-docs.sh:41-56''s mandatory
+    recovery contract on the other six ops.'
+- question_id: plan.exit4-uncommitted-wording
+  packet_id: create-plan-q0001
+  answered_at: '2026-12-13T19:05:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a2_correct_wording
+  freeform: null
+  normalized_answer: Branch & Worktree Model の「abort 以外の exit-4 呼び出し箇所は未コミットの状態を残さない」という一文を、2
+    回目の exit 4 で止まる op は書き込みを未コミットで残す、という実際の挙動に合わせて直す。NFR1 が守るのは書き込みの意味であり、説明を挙動に合わせても
+    FR6 の再試行・停止手順は変わらない。Codex 相談で選択（planner の未解決点 1）。
+  resolution_note: 'gate: create-plan planner open item (autonomous fail-closed-route
+    resolution); codex_consulted: true; opus_escalation: false; chosen: a2_correct_wording'
+- question_id: plan.upsert-status-change
+  packet_id: create-plan-q0001
+  answered_at: '2026-12-13T19:05:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - b1_protocol_error
+  freeform: null
+  normalized_answer: phase-state.py upsert は、packet / patch の同じ ID で status を含む内容が食い違えば
+    protocol_error を返す（計画どおり）。status の変更を許す例外は worker_runs に限る（phase-state.md の ID
+    uniqueness and idempotency）。Codex 相談で選択（planner の未解決点 2）。
+  resolution_note: 'gate: create-plan planner open item (autonomous fail-closed-route
+    resolution); codex_consulted: true; opus_escalation: false; chosen: b1_protocol_error'
+- question_id: plan.wake-merged-vs-failed-report
+  packet_id: create-plan-q0001
+  answered_at: '2026-12-13T19:05:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - c1_failed_wins
+  freeform: null
+  normalized_answer: wake で、マージは確認できたが報告が failed / malformed のタスクは failed を書く（fail-closed、計画どおり）。祖先確認だけでは実作業の取り込みを保証できない。Codex
+    相談で選択（planner の未解決点 3）。
+  resolution_note: 'gate: create-plan planner open item (autonomous fail-closed-route
+    resolution); codex_consulted: true; opus_escalation: false; chosen: c1_failed_wins'
