@@ -1,12 +1,12 @@
-"""Tests for task0003 (feature-docs/large-diff-review-coverage): the result
-classification and coverage determination script
-`em-workflow/scripts/review-coverage.py`.
+"""Tests for task0003 (feature-docs/large-diff-review-coverage): the
+coverage determination script `em-workflow/scripts/review-coverage.py`.
 
-The script has two operations. `classify_results` decides which schema-valid
-litellm results count as failed (D6). `coverage` computes
+The script has one operation. `coverage` computes
 `unreviewed_perspectives` and `partially_reviewed_perspectives` (D5) from
 run_ids (D1), run statuses and the shard manifests of the passes (D3, D8).
-Neither operation reads diff text. The tests build manifests by hand in the
+It reads no diff text. Any other operation, `classify_results` included, is
+invalid input: exit 2 with an empty stdout (task0006 of
+feature-docs/retire-muse-spark). The tests build manifests by hand in the
 review-shards output shape; review-shards itself is never run here.
 
 The hyphenated script is loaded by file path for the in-process checks
@@ -18,8 +18,6 @@ is loaded on first use.
 Covers task0003 Acceptance Criteria
 (feature-docs/large-diff-review-coverage/tasks/task0003.md):
 
-- AC-1 (FR3, TM-5; TS-2): the failed decision and input order
-  (TestClassifyResults, TestClassifyResultsRejectsInvalidInput).
 - AC-2 (FR8; TS-6): the run_id grammar, duplicates and ignored rows
   (TestRunIdGrammar, TestDuplicateRunIds, TestIgnoredRows).
 - AC-3 (FR9, FR4; TS-6, TS-5): shard-level replacement and the
@@ -33,6 +31,19 @@ Covers task0003 Acceptance Criteria
   constraint (TestOutputShape, TestPathRules, TestRowKeysAreIgnored,
   TestDeterminism, TestInputDocumentChecks, TestCoverageInputChecks,
   TestCommandLineContract, TestStandardLibraryOnly).
+
+Covers task0006 Acceptance Criteria
+(feature-docs/retire-muse-spark/tasks/task0006.md):
+
+- AC-1 (FR6, TM-5; TS-4): a classify_results input, even one with the shape
+  the old operation read, exits 2 with an empty stdout
+  (TestClassifyResultsIsRejected).
+- AC-2 (TS-4): any other unknown operation does the same
+  (TestUnknownOperationsAreRejected).
+- AC-3 (TS-4, NFR4): the existing coverage cases above pass with their
+  output unchanged.
+- AC-4 (FR6): the script, its docstring and its USAGE name none of the
+  retired identifiers (TestRetiredNamesAreGoneFromTheScript).
 """
 
 import ast
@@ -164,6 +175,7 @@ def run_child_doc(document, env=None):
 
 
 def item(run_id="security#0", origin="litellm", count=0, summary=TRUNCATED):
+    """One result in the shape the retired `classify_results` operation read."""
     return {
         "run_id": run_id,
         "origin": origin,
@@ -173,13 +185,8 @@ def item(run_id="security#0", origin="litellm", count=0, summary=TRUNCATED):
 
 
 def classify_doc(results):
+    """An input document of the retired `classify_results` operation."""
     return {"operation": "classify_results", "results": results}
-
-
-def classify(results):
-    outcome = run_doc(classify_doc(results))
-    assert outcome.code == 0, outcome.stderr
-    return outcome.data()
 
 
 def manifest(*shards, cap=None):
@@ -283,149 +290,96 @@ class RejectionMixin:
         )
 
 
-# ====================================================== AC-1: classification
+# ======================================== task0006: only `coverage` is accepted
 
-
-CLASSIFICATION_CASES = [
-    ("litellm, zero findings, truncated summary", "litellm", 0, TRUNCATED, "failed"),
-    ("litellm, zero findings, non-JSON summary", "litellm", 0, NON_JSON, "failed"),
-    ("codex with the truncated summary", "codex", 0, TRUNCATED, "completed"),
-    ("codex with the non-JSON summary", "codex", 0, NON_JSON, "completed"),
-    ("claude with the truncated summary", "claude", 0, TRUNCATED, "completed"),
-    ("claude with the non-JSON summary", "claude", 0, NON_JSON, "completed"),
-    ("litellm, one finding, truncated", "litellm", 1, TRUNCATED, "completed"),
-    ("litellm, many findings, non-JSON", "litellm", 7, NON_JSON, "completed"),
-    ("litellm, zero findings, empty summary", "litellm", 0, "", "completed"),
-    ("litellm, zero findings, ordinary summary", "litellm", 0, "no issues", "completed"),
-    ("trailing space", "litellm", 0, TRUNCATED + " ", "completed"),
-    ("leading space", "litellm", 0, " " + TRUNCATED, "completed"),
-    ("trailing newline", "litellm", 0, TRUNCATED + "\n", "completed"),
-    ("leading tab", "litellm", 0, "\t" + NON_JSON, "completed"),
-    ("trailing carriage return", "litellm", 0, NON_JSON + "\r", "completed"),
-    ("upper case", "litellm", 0, TRUNCATED.upper(), "completed"),
-    ("capitalized", "litellm", 0, "Litellm model output truncated", "completed"),
-    ("title case non-JSON", "litellm", 0, "litellm returned non-json output", "completed"),
-    ("added prefix", "litellm", 0, "error: " + TRUNCATED, "completed"),
-    ("added suffix", "litellm", 0, TRUNCATED + " (retry)", "completed"),
-    ("added period", "litellm", 0, NON_JSON + ".", "completed"),
-    ("a prefix of the fixed string", "litellm", 0, TRUNCATED[:-1], "completed"),
-    ("a suffix of the fixed string", "litellm", 0, NON_JSON[1:], "completed"),
-    ("both fixed strings joined", "litellm", 0, TRUNCATED + NON_JSON, "completed"),
-    ("no-break space inside", "litellm", 0, "litellm model output truncated", "completed"),
-    ("zero-width space appended", "litellm", 0, NON_JSON + "​", "completed"),
-    ("full-width letters", "litellm", 0, "ｌｉｔｅｌｌｍ ｍｏｄｅｌ ｏｕｔｐｕｔ ｔｒｕｎｃａｔｅｄ", "completed"),
+# Results in the shape the retired operation read: every origin the old
+# operation took, with and without findings, and the two summaries it used to
+# turn into `failed`.
+RETIRED_RESULTS = [
+    item("security#0", "litellm", 0, TRUNCATED),
+    item("security#1", "litellm", 0, NON_JSON),
+    item("performance#0", "codex", 0, TRUNCATED),
+    item("architecture#0", "claude", 2, "two findings"),
+    item("spec#0", "agy", 0, ""),
 ]
 
 
-class TestClassifyResults(unittest.TestCase):
-    """AC-1 (FR3, TM-5; TS-2)."""
+class TestClassifyResultsIsRejected(RejectionMixin, unittest.TestCase):
+    """task0006 AC-1 (TM-5; TS-4): the retired operation is invalid input."""
 
-    def test_status_follows_origin_findings_and_exact_summary(self):
-        results = [
-            item(f"case{index}#0", origin, count, summary)
-            for index, (_, origin, count, summary, _) in enumerate(CLASSIFICATION_CASES)
-        ]
-        statuses = {r["run_id"]: r["status"] for r in classify(results)["results"]}
-        for index, (label, _, _, _, want) in enumerate(CLASSIFICATION_CASES):
-            with self.subTest(label):
-                self.assertEqual(statuses[f"case{index}#0"], want)
-
-    def test_failed_is_exactly_the_two_litellm_cases(self):
-        results = [
-            item(f"case{index}#0", origin, count, summary)
-            for index, (_, origin, count, summary, _) in enumerate(CLASSIFICATION_CASES)
-        ]
-        failed = [r["run_id"] for r in classify(results)["results"] if r["status"] == "failed"]
-        self.assertEqual(failed, ["case0#0", "case1#0"])
-
-    def test_every_origin_with_every_count_and_summary_is_classified_alone(self):
-        for origin in ("codex", "litellm", "claude"):
-            for count in (0, 1, 2):
-                for summary in (TRUNCATED, NON_JSON, "other"):
-                    want = (
-                        "failed"
-                        if origin == "litellm" and count == 0 and summary != "other"
-                        else "completed"
-                    )
-                    with self.subTest(origin=origin, count=count, summary=summary):
-                        got = classify([item("x#0", origin, count, summary)])
-                        self.assertEqual(got, {"results": [{"run_id": "x#0", "status": want}]})
-
-    def test_results_come_back_in_input_order(self):
-        run_ids = ["zeta#0", "alpha@s2#1", "mid#loop1.fallback", "alpha@s1#0", "beta#2"]
-        results = [
-            item(run_id, "litellm" if index % 2 == 0 else "codex", 0, TRUNCATED)
-            for index, run_id in enumerate(run_ids)
-        ]
-        got = classify(results)["results"]
-        self.assertEqual([r["run_id"] for r in got], run_ids)
-        self.assertEqual(
-            [r["status"] for r in got],
-            ["failed", "completed", "failed", "completed", "failed"],
-        )
-
-    def test_an_empty_list_gives_an_empty_list(self):
-        self.assertEqual(classify([]), {"results": []})
-
-    def test_output_holds_only_run_id_and_status_and_never_echoes_the_summary(self):
-        sentinel = "SENTINEL-summary-text-9f3a"
-        outcome = run_doc(classify_doc([item("x#0", "claude", 2, sentinel)]))
-        self.assertEqual(outcome.code, 0)
-        self.assertEqual(list(outcome.data()), ["results"])
-        self.assertEqual(list(outcome.data()["results"][0]), ["run_id", "status"])
-        self.assertNotIn(sentinel.encode("utf-8"), outcome.stdout)
-
-
-BAD_CLASSIFY_ITEMS = [
-    ("missing run_id", {"origin": "codex", "finding_count": 0, "summary": ""}),
-    ("missing origin", {"run_id": "x#0", "finding_count": 0, "summary": ""}),
-    ("missing finding_count", {"run_id": "x#0", "origin": "codex", "summary": ""}),
-    ("missing summary", {"run_id": "x#0", "origin": "codex", "finding_count": 0}),
-    ("extra key", dict(item("x#0", "codex", 0, ""), source="litellm")),
-    ("extra key skip_reason", dict(item("x#0", "codex", 0, ""), skip_reason="x")),
-    ("run_id not a string", item(5)),
-    ("run_id empty", item("")),
-    ("origin unknown", item("x#0", "vertex")),
-    ("origin upper case", item("x#0", "LiteLLM")),
-    ("origin empty", item("x#0", "")),
-    ("origin null", item("x#0", None)),
-    ("origin number", item("x#0", 5)),
-    ("count true", item("x#0", "codex", True)),
-    ("count false", item("x#0", "codex", False)),
-    ("count negative", item("x#0", "codex", -1)),
-    ("count float", item("x#0", "codex", 1.5)),
-    ("count float zero", item("x#0", "litellm", 0.0)),
-    ("count string", item("x#0", "codex", "0")),
-    ("count null", item("x#0", "codex", None)),
-    ("summary null", item("x#0", "codex", 0, None)),
-    ("summary number", item("x#0", "codex", 0, 5)),
-    ("summary list", item("x#0", "codex", 0, [])),
-    ("item is a list", ["x#0", "codex", 0, ""]),
-    ("item is a string", "x#0"),
-    ("item is null", None),
-]
-
-
-class TestClassifyResultsRejectsInvalidInput(RejectionMixin, unittest.TestCase):
-    """AC-1: invalid items exit 2 with a stderr message and empty stdout."""
-
-    def test_each_invalid_item_exits_2(self):
-        for label, bad in BAD_CLASSIFY_ITEMS:
-            with self.subTest(label):
-                self.assert_rejected(run_doc(classify_doc([item("ok#0"), bad])), label)
-
-    def test_one_invalid_item_rejects_the_whole_call(self):
-        outcome = run_doc(classify_doc([item("a#0", "codex", 0, "fine"), item("b#0", "bogus")]))
+    def test_a_well_formed_input_exits_2_with_an_empty_stdout_as_a_child_process(self):
+        outcome = run_child_doc(classify_doc(RETIRED_RESULTS))
         self.assert_rejected(outcome)
 
-    def test_results_that_is_not_a_list_exits_2(self):
-        for bad in (None, {}, "x", 5, {"run_id": "x#0"}):
-            with self.subTest(repr(bad)):
-                self.assert_rejected(run_doc(classify_doc(bad)))
+    def test_a_well_formed_input_exits_2_with_an_empty_stdout_in_process(self):
+        self.assert_rejected(run_doc(classify_doc(RETIRED_RESULTS)))
 
-    def test_a_missing_or_extra_document_member_exits_2(self):
-        self.assert_rejected(run_doc({"operation": "classify_results"}))
-        self.assert_rejected(run_doc(dict(classify_doc([]), perspectives=[])))
+    def test_an_empty_results_list_is_rejected_too(self):
+        self.assert_rejected(run_child_doc(classify_doc([])))
+
+    def test_every_origin_count_and_summary_of_the_old_cases_is_rejected(self):
+        for origin in ("agy", "codex", "litellm", "claude"):
+            for count in (0, 1, 7):
+                for summary in (TRUNCATED, NON_JSON, "", "other"):
+                    with self.subTest(origin=origin, count=count, summary=summary):
+                        got = run_doc(classify_doc([item("x#0", origin, count, summary)]))
+                        self.assert_rejected(got)
+
+    def test_stderr_names_the_rejected_operation_and_the_accepted_one(self):
+        outcome = run_child_doc(classify_doc(RETIRED_RESULTS))
+        self.assert_rejected(outcome)
+        self.assertIn("classify_results", outcome.stderr)
+        self.assertIn("coverage", outcome.stderr)
+
+
+class TestUnknownOperationsAreRejected(RejectionMixin, unittest.TestCase):
+    """task0006 AC-2 (TS-4): `coverage` is the only operation the script knows."""
+
+    UNKNOWN = (
+        "classify",
+        "classify_result",
+        "classify_results ",
+        " classify_results",
+        "Classify_Results",
+        "CLASSIFY_RESULTS",
+        "COVERAGE",
+        "Coverage",
+        "coverage ",
+        " coverage",
+        "coverages",
+        "cover",
+        "nope",
+        "",
+        None,
+        0,
+        5,
+        True,
+        ["coverage"],
+        {"operation": "coverage"},
+    )
+
+    def valid_coverage(self):
+        return coverage_doc(["security"], loop_zero_only(unsplit_three()), [row("security#0")])
+
+    def test_the_valid_baseline_is_accepted(self):
+        outcome = run_child_doc(self.valid_coverage())
+        self.assertEqual(outcome.code, 0, outcome.stderr)
+
+    def test_each_unknown_operation_exits_2_with_an_empty_stdout(self):
+        for operation in self.UNKNOWN:
+            with self.subTest(operation=repr(operation)):
+                doc = dict(self.valid_coverage(), operation=operation)
+                self.assert_rejected(run_doc(doc), repr(operation))
+
+    def test_an_unknown_operation_exits_2_as_a_child_process(self):
+        for operation in ("nope", "classify", "COVERAGE"):
+            with self.subTest(operation=operation):
+                doc = dict(self.valid_coverage(), operation=operation)
+                self.assert_rejected(run_child_doc(doc), operation)
+
+    def test_a_missing_operation_exits_2_with_an_empty_stdout(self):
+        doc = {k: v for k, v in self.valid_coverage().items() if k != "operation"}
+        self.assert_rejected(run_child_doc(doc))
 
 
 # ====================================================== AC-2: run_id grammar
@@ -1599,14 +1553,9 @@ class TestDeterminism(unittest.TestCase):
                 shard["paths"].reverse()
         self.assertEqual(run_doc(shuffled).stdout, run_doc(doc).stdout)
 
-    def test_classification_is_byte_identical_too(self):
-        doc = classify_doc([item("a#0"), item("b#0", "codex", 0, NON_JSON)])
-        self.assertEqual(run_doc(doc).stdout, run_doc(doc).stdout)
-        self.assertEqual(run_child_doc(doc).stdout, run_doc(doc).stdout)
-
 
 class TestInputDocumentChecks(RejectionMixin, unittest.TestCase):
-    """The document-level checks shared by both operations."""
+    """The document-level checks of the `coverage` operation."""
 
     def test_an_unknown_or_missing_operation_exits_2(self):
         for operation in (None, "", "classify", "COVERAGE", 5, ["coverage"]):
@@ -1614,10 +1563,9 @@ class TestInputDocumentChecks(RejectionMixin, unittest.TestCase):
                 self.assert_rejected(run_doc({"operation": operation, "results": []}))
         self.assert_rejected(run_doc({"results": []}))
 
-    def test_a_member_of_the_other_operation_exits_2(self):
+    def test_a_member_that_coverage_does_not_list_exits_2(self):
         doc = coverage_doc(["security"], loop_zero_only(unsplit_three()), [])
         self.assert_rejected(run_doc(dict(doc, results=[])))
-        self.assert_rejected(run_doc(dict(classify_doc([]), passes=[])))
 
     def test_a_missing_member_exits_2(self):
         doc = coverage_doc(["security"], loop_zero_only(unsplit_three()), [])
@@ -1636,21 +1584,38 @@ class TestInputDocumentChecks(RejectionMixin, unittest.TestCase):
                 self.assert_rejected(run_bytes(raw))
 
     def test_invalid_utf8_exits_2(self):
-        self.assert_rejected(run_bytes(b'{"operation": "classify_results", "results": [], "x": "\xff"}'))
+        outcome = run_bytes(b'{"operation": "coverage", "perspectives": ["\xff"], "passes": [], "perspective_runs": []}')
+        self.assert_rejected(outcome)
+        self.assertIn("not valid UTF-8", outcome.stderr)
 
     def test_non_finite_numbers_exit_2(self):
-        raw = b'{"operation": "classify_results", "results": [{"run_id": "x#0", "origin": "codex", "finding_count": NaN, "summary": ""}]}'
-        self.assert_rejected(run_bytes(raw))
-        raw = raw.replace(b"NaN", b"Infinity")
-        self.assert_rejected(run_bytes(raw))
+        raw = (
+            b'{"operation": "coverage", "perspectives": [], "passes": [{"loop": NaN,'
+            b' "fixed_files": [], "manifest": {}}], "perspective_runs": []}'
+        )
+        outcome = run_bytes(raw)
+        self.assert_rejected(outcome)
+        self.assertIn("NaN", outcome.stderr)
+        outcome = run_bytes(raw.replace(b"NaN", b"Infinity"))
+        self.assert_rejected(outcome)
+        self.assertIn("Infinity", outcome.stderr)
 
     def test_a_repeated_key_exits_2(self):
-        raw = b'{"operation": "classify_results", "results": [], "results": []}'
-        self.assert_rejected(run_bytes(raw))
+        raw = b'{"operation": "coverage", "perspectives": [], "passes": [], "perspective_runs": [], "perspectives": []}'
+        outcome = run_bytes(raw)
+        self.assert_rejected(outcome)
+        self.assertIn("is repeated", outcome.stderr)
 
     def test_deep_nesting_exits_2_instead_of_crashing(self):
-        raw = b'{"operation": "classify_results", "results": ' + b"[" * 100000 + b"]" * 100000 + b"}"
-        self.assert_rejected(run_bytes(raw))
+        raw = (
+            b'{"operation": "coverage", "perspectives": '
+            + b"[" * 100000
+            + b"]" * 100000
+            + b', "passes": [], "perspective_runs": []}'
+        )
+        outcome = run_bytes(raw)
+        self.assert_rejected(outcome)
+        self.assertIn("not valid JSON", outcome.stderr)
 
 
 class TestCoverageInputChecks(RejectionMixin, unittest.TestCase):
@@ -1846,20 +1811,19 @@ class TestCommandLineContract(RejectionMixin, unittest.TestCase):
         self.assertEqual(outcome.stderr, "")
         self.assertEqual(outcome.data(), run_doc(mixed_round()).data())
 
-    def test_the_classification_runs_as_a_child_process(self):
-        outcome = run_child_doc(classify_doc([item("a#0"), item("b#0", "claude")]))
-        self.assertEqual(outcome.code, 0, outcome.stderr)
-        self.assertEqual(
-            outcome.data(),
-            {"results": [{"run_id": "a#0", "status": "failed"}, {"run_id": "b#0", "status": "completed"}]},
-        )
-
     def test_any_argument_count_but_one_is_a_usage_error(self):
         for args in ([], ["one", "two"], ["a", "b", "c"]):
             with self.subTest(args):
                 outcome = run_child(args)
                 self.assert_rejected(outcome)
                 self.assertIn("usage: python3 review-coverage.py", outcome.stderr)
+
+    def test_the_usage_text_names_coverage_as_the_only_operation(self):
+        outcome = run_child([])
+        self.assert_rejected(outcome)
+        self.assertIn("coverage", outcome.stderr)
+        self.assertNotIn("classify_results", outcome.stderr)
+        self.assertNotIn("litellm", outcome.stderr.lower())
 
     def test_an_argument_beginning_with_a_dash_is_a_file_name(self):
         for name in ("-h", "--help", "-x.json"):
@@ -1972,6 +1936,44 @@ class TestStandardLibraryOnly(unittest.TestCase):
                     mode = node.args[1].value
                 modes.append(mode)
         self.assertEqual(modes, ["rb"])
+
+
+# ----------------------------------------------- the retired names are gone ----
+
+RETIRED_NAMES = ("classify_results", "ORIGINS", "LITELLM_EMPTY_SUMMARIES")
+
+
+def retired_names_in(text):
+    """The retired names `text` holds: the three identifiers exactly, and the
+    word litellm in any letter case."""
+    found = [name for name in RETIRED_NAMES if name in text]
+    if "litellm" in text.lower():
+        found.append("litellm")
+    return found
+
+
+class TestRetiredNamesAreGoneFromTheScript(unittest.TestCase):
+    """task0006 AC-4 (FR6): nothing of the retired operation is left in the
+    script body, its docstring or its USAGE."""
+
+    def test_the_script_text_holds_none_of_the_retired_names(self):
+        self.assertEqual(retired_names_in(SCRIPT.read_text(encoding="utf-8")), [])
+
+    def test_the_docstring_and_the_usage_hold_none_of_the_retired_names(self):
+        module = script_module()
+        self.assertEqual(retired_names_in(module.__doc__), [])
+        self.assertEqual(retired_names_in(module.USAGE), [])
+
+    def test_the_name_checker_flags_each_retired_name(self):
+        for name in RETIRED_NAMES:
+            with self.subTest(name):
+                self.assertIn(name, retired_names_in(f"value = {name}\n"))
+        for text in ("litellm", "LiteLLM", "a LITELLM b", "x_litellm_y"):
+            with self.subTest(text):
+                self.assertEqual(retired_names_in(text), ["litellm"])
+
+    def test_the_name_checker_passes_a_text_without_them(self):
+        self.assertEqual(retired_names_in("the origin of a result\ncoverage only\n"), [])
 
 
 if __name__ == "__main__":
