@@ -410,6 +410,21 @@ class TestCommitSemanticsWordingAndExit4Recovery(unittest.TestCase):
         )
         self.assertIn("無限リトライ\nしない", self.text)
 
+    def test_exit4_recovery_is_capture_first_and_cites_the_transition_script(self):
+        # workflow-transition-script/task0004 (FR5, FR9): the retained loop is
+        # capture, refresh, re-derive, retry with the captured tip; implement
+        # commit sites run through workflow-transition.py and the route-back
+        # commit is excluded by `--on-exit4 stop`.
+        start = self.text.index("**exit-4 リカバリ**（")
+        paragraph = " ".join(self.text[start : self.text.index("\n\n", start)].split())
+        self.assertIn("`workflow-transition.py`", paragraph)
+        self.assertIn("`--on-exit4 stop`", paragraph)
+        capture = paragraph.index("rev-parse em-workflow/{feature}/integration")
+        refresh = paragraph.index("reset --hard em-workflow/{feature}/integration")
+        retry = paragraph.index("第 3 引数にして")
+        self.assertLess(capture, refresh)
+        self.assertLess(refresh, retry)
+
 
 class TestRetainedElementsSurviveTheRewrite(unittest.TestCase):
     """Test Notes: the retained elements (Step 0 gate, approval gate, exit-4

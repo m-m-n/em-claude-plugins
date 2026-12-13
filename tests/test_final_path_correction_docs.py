@@ -105,7 +105,19 @@ OLD_ROUTEBACK_TAIL = (
 )
 
 RESTORATION_LABEL = "**Failed-entry restoration.**"
+# workflow-transition-script/task0004: the paragraph also names the script op
+# the orchestrator writes the record through, and "Scripts" became "Other
+# scripts" because that op is itself a script.
 WRITER_SENTENCE = (
+    "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's "
+    "route-back write set, and it writes the record through "
+    "`scripts/workflow-transition.py --op routeback`. A reset task with no "
+    "journal event gets no record. Other scripts, hooks and worker patches "
+    "never write it."
+)
+# The Writer paragraph before workflow-transition-script/task0004 (verbatim,
+# from that task's base revision): the negative sample for WRITER_SENTENCE.
+PRE_TASK0004_WRITER_SENTENCE = (
     "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's "
     "route-back write set. A reset task with no journal event gets no record. "
     "Scripts, hooks and worker patches never write it."
@@ -964,6 +976,11 @@ class TestSchemaFailedEntryRestorationAndMarker(unittest.TestCase):
         flat = _norm(self.record)
         self.assertIn(_norm(WRITER_SENTENCE), flat)
         self.assertIn(_norm(LIFECYCLE_SENTENCE), flat)
+
+    def test_pre_task0004_writer_sentence_is_gone(self):
+        flat = _norm(self.record)
+        self.assertNotIn(_norm(PRE_TASK0004_WRITER_SENTENCE), flat)
+        self.assertNotIn(_norm(PRE_TASK0004_WRITER_SENTENCE), _norm(WRITER_SENTENCE))
 
     def test_restoration_paragraph_sits_after_the_pinned_ones(self):
         flat = _norm(self.record)

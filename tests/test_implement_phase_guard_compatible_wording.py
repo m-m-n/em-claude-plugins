@@ -264,6 +264,14 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
             "### Consecutive retry limit",
         )
         self.assertIn("reset --hard em-workflow/{feature}/integration", phase_state_section)
+        # workflow-transition-script/task0004: the recovery is capture-first,
+        # so the branch-ref capture precedes the refresh at this site.
+        flat = _normalize_ws(phase_state_section)
+        self.assertIn("rev-parse em-workflow/{feature}/integration", flat)
+        self.assertLess(
+            flat.index("rev-parse em-workflow/{feature}/integration"),
+            flat.index("reset --hard em-workflow/{feature}/integration"),
+        )
 
     def test_develop_skill_step_a_and_exit4_contain_the_literal(self):
         text = _read(DEVELOP_SKILL_PATH)
@@ -273,6 +281,11 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
             _slice(text, "**exit-4 リカバリ**", "**batch: verify の cap 到達")
         )
         self.assertIn(self.REFRESH_LITERAL, exit4_section)
+        # workflow-transition-script/task0004: capture first, then refresh.
+        self.assertLess(
+            exit4_section.index("rev-parse em-workflow/{feature}/integration"),
+            exit4_section.index("reset --hard em-workflow/{feature}/integration"),
+        )
 
     def test_create_spec_stale_handling_contains_the_literal(self):
         text = _read(CREATE_SPEC_PHASE_PATH)

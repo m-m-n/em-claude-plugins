@@ -1950,6 +1950,19 @@ class TestExit4CarveOutStatedInAllThreeSSOTs(unittest.TestCase):
         self.assertIn("Step I.2.c", paragraph)
         self.assertIn("route-back", paragraph)
 
+    def test_skill_paragraph_names_the_route_back_exclusion_as_on_exit4_stop(self):
+        # workflow-transition-script/task0004 (FR5, D5): the carve-out is
+        # carried out by the `--on-exit4 stop` argument of the transition
+        # script, and the other implement-phase commit sites run through the
+        # script's own bounded recovery.
+        paragraph = self.skill_paragraph
+        self.assertIn("`workflow-transition.py`", paragraph)
+        self.assertIn("`--on-exit4 stop`", paragraph)
+        self.assertLess(
+            paragraph.index("route-back コミットは対象外"),
+            paragraph.index("`--on-exit4 stop`"),
+        )
+
     def test_old_skill_unscoped_closing_phrase_absent(self):
         self.assertNotIn(OLD_SKILL_EXIT4_UNSCOPED_PHRASE, self.skill_text)
 

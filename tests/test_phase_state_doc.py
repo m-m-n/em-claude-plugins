@@ -316,6 +316,52 @@ class TestExit4RecoveryProcedures(unittest.TestCase):
         self.assertGreaterEqual(len(numbers), 5, "expected a multi-step sequence")
         self.assertEqual(numbers, sorted(numbers))
 
+    def test_phase_state_recovery_is_capture_first(self):
+        # workflow-transition-script/task0004 (FR9): the recovery captures the
+        # tip from the branch ref before it refreshes by branch name, sets
+        # `base_revision` to the captured tip, and retries commit-docs.sh once
+        # with it. No "post-refresh HEAD" wording remains.
+        idx = self.text.index("### Phase-state exit-4 recovery")
+        end = self.text.index("### Artifact-commit exit-4 recovery")
+        section = " ".join(self.text[idx:end].split())
+        capture = section.index("rev-parse em-workflow/{feature}/integration")
+        refresh = section.index("reset --hard em-workflow/{feature}/integration")
+        base_revision = section.index("Update `base_revision` to the captured tip")
+        retry = section.index(
+            "Retry `commit-docs.sh` once, with the captured tip as the third argument"
+        )
+        self.assertLess(capture, refresh)
+        self.assertLess(refresh, base_revision)
+        self.assertLess(base_revision, retry)
+        self.assertNotIn("post-refresh", section.lower())
+
+    def test_phase_state_recovery_reapplies_records_through_the_upsert_script(self):
+        idx = self.text.index("### Phase-state exit-4 recovery")
+        end = self.text.index("### Artifact-commit exit-4 recovery")
+        section = " ".join(self.text[idx:end].split())
+        self.assertEqual(section.count("`phase-state.py upsert`"), 1)
+        last_step = section.index("7. If the retry also returns exit 4")
+        self.assertIn("`protocol_error`", section[last_step:])
+        self.assertIn("abort the phase", section[last_step:])
+
+    def test_idempotency_rules_are_applied_through_the_upsert_script(self):
+        start = self.text.index("## ID uniqueness and idempotency")
+        end = self.text.index("### worker_runs[].status transitions")
+        section = self.text[start:end]
+        self.assertIn("`phase-state.py upsert`", section)
+        self.assertIn(
+            "`validate-worker-output.py --kind phase-state`", section.replace("\n", " ")
+        )
+        # The rules stay this section's own: every rule bullet is still there.
+        for bullet in (
+            "- `answers` is a map keyed by `question_id`.",
+            "- Appending to `artifacts` / `patches`:",
+            "- `worker_runs` follows the same rule",
+            "- `spec_change` is **not** subject",
+            "- `classification` has no per-entry ID",
+        ):
+            self.assertIn(bullet, section)
+
     def test_artifact_commit_recovery_orders_record_before_redispatch(self):
         idx = self.text.index("### Artifact-commit exit-4 recovery")
         end = self.text.index("### Consecutive retry limit")

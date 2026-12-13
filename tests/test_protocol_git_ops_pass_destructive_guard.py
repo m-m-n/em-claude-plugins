@@ -462,7 +462,9 @@ def _phase_state_sites():
             PHASE_STATE_PATH,
             "### Phase-state exit-4 recovery",
             "### Artifact-commit exit-4 recovery",
-            "reset",
+            # workflow-transition-script/task0004: capture-first, so the site
+            # holds the branch-ref capture and the refresh.
+            ("rev-parse", "reset"),
         ),
         SiteSpec(
             "Artifact-commit exit-4 recovery",
@@ -488,7 +490,9 @@ def _develop_skill_sites():
             DEVELOP_SKILL_PATH,
             "**exit-4 リカバリ**",
             "**batch: verify の cap 到達",
-            "reset",
+            # workflow-transition-script/task0004: capture-first, so the site
+            # holds the branch-ref capture and the refresh.
+            ("rev-parse", "reset"),
         ),
     ]
 
