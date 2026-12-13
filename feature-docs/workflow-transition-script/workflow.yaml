@@ -407,6 +407,8 @@ tasks:
     - tests/test_prelaunch_inprogress_launch_order.py
     - tests/test_implement_routeback_gate.py
     - tests/test_routeback_record_carve_out.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_stale_launched_doc_contract.py
     skills: []
     domains:
     - input-handling
@@ -418,7 +420,7 @@ tasks:
     - NFR1
     - NFR3
     - FR11
-    status: in_progress
+    status: merged
     branch: em-workflow/workflow-transition-script/task0008
     notes: null
     provenance:
