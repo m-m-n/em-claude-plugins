@@ -253,10 +253,9 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `decision_basis` 値であり、ここで新しい識別子を作らない。この呼び出し
    が使用可能かどうかの判定は下記 6. の定義に従う。
 3. **Codex 事前調査**: 読み取り専用の事前調査を 1 回行う（「Codex 事前調査」は
-   この調査の名前）。ハーネスは agy → codex → litellm の順に試し、各エントリの
+   この調査の名前）。ハーネスは agy → codex の順に試し、各エントリの
    モデルと effort は `tier-rules.yaml` の `codex_output_schema` の
-   `invocation.routes` に従う。各エントリの使用可否の判定、
-   呼び出し形、litellm の contributor tier の読み替えは、
+   `invocation.routes` に従う。各エントリの使用可否の判定と呼び出し形は、
    `references/question-resolution.md` の Codex consultation procedure の step 1（Availability probe）と step 2（Wrapper invocation）に従う。
    agy のエントリは `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"`
    で呼ぶ。どのエントリでも `--output-schema` に同じプラグインの

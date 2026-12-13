@@ -36,7 +36,6 @@ acceptance_tests:
       - tests.test_em_review_r2b_contributor_consent.TestAC3WordingConstraints.test_budget_rule_stays_verbatim
       - tests.test_em_review_r2b_contributor_consent.TestAC3WordingConstraints.test_exhaustion_rule_is_unchanged
       - tests.test_codex_reviewer_skip_handling
-      - tests.test_contributor_tier_criteria
       - tests.test_muse_consent_no_new_questions
       - tests.test_reproduction_review_phase_em_review
     red_confirmed: false

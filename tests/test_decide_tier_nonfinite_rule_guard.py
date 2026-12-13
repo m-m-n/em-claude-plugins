@@ -580,8 +580,10 @@ def non_comment_digest(text):
 # revision (c9fd636f1484c699c493548e5e67137b31bb2571).
 # Refreshed when the agy harness was added, and again when the pre-survey
 # gained the codex and litellm entries.
+# Refreshed again by retire-muse-spark (FR5) when the pre-survey dropped the
+# litellm route (feature-docs/retire-muse-spark/tasks/task0005.md).
 BASE_NON_COMMENT_DIGEST = (
-    "a38d5ad55a616b7b58f96b23a7a1a0ead68c846fcc4b9389146602a9d156555f"
+    "0003606fc0222720c748992c6c115da71403aa2722551f0e248564978f247147"
 )
 
 
