@@ -24,8 +24,10 @@ Usage (long options only, prefix abbreviation disabled):
       --on-exit4 retry|stop    (default retry; routeback requires stop and
                                 every other op rejects stop)
 
-The integration worktree is P/.claude/worktrees/em-workflow/F/integration and
-the branch is the literal em-workflow/F/integration. The sibling scripts
+P is made absolute once, before the first git command, so no child process's
+cwd changes the meaning of any argument. The integration worktree is
+P/.claude/worktrees/em-workflow/F/integration and the branch is the literal
+em-workflow/F/integration. The sibling scripts
 queue-state.py and commit-docs.sh and the common module
 ../hooks/queue_state_core.py are located from this file's own location only.
 
@@ -44,11 +46,20 @@ Per attempt (at most two):
      the report-name-write-rejected marker; complete stops with
      complete_not_admissible, writing nothing, when a registered task's status
      is not merged; wake writes `merged` for a report-less task only when its
-     liveness_resolved is true;
+     liveness_resolved is true.
+     Every read and write goes through directory handles opened below the
+     integration worktree without following a symbolic link (feature-docs, F,
+     phase-state), so a link at any of those components is a write_failed stop
+     before anything is written. An attempt whose edits leave workflow.yaml
+     byte-identical and that has no audit record to write writes nothing and
+     ends without running commit-docs.sh;
   6. run commit-docs.sh with the integration worktree, the subject and the tip
      captured in step 1 of this attempt.
 Exit 4 of commit-docs.sh starts the second attempt (retry mode); a second exit 4
 is a stop. This script never resets or discards the worktree outside step 2.
+The one thing it removes is the phase-state/batch-audit.yaml that the run
+itself created: before the retry, and when the run ends without a commit, and
+only while the file still holds the bytes the run wrote.
 
 Exit codes:
   0  stdout holds exactly one JSON document with the four keys committed,
@@ -206,8 +217,18 @@ def argument_error():
     sys.exit(2)
 
 
+def absolute_root(path):
+    """`path` as an absolute path, joined to the cwd of this process when it is
+    relative. Only empty and `.` components are dropped: a `..` is kept, so the
+    meaning of the path does not depend on a link the lexical form would hide."""
+    if not os.path.isabs(path):
+        path = os.path.join(os.getcwd(), path)
+    return os.sep + os.sep.join(part for part in path.split(os.sep) if part not in ("", "."))
+
+
 def parse_arguments(argv):
     args = build_parser().parse_args(argv)
+    args.project_root = absolute_root(args.project_root)
     launch_values = (args.tasks, args.selection_extent, args.set_aside_failed)
     if args.op == "launch":
         if any(value is None for value in launch_values):
@@ -283,6 +304,58 @@ def run_child(argv, cwd=None):
 
 def decode_output(data):
     return data.decode("utf-8", errors="replace")
+
+
+# --- directory handles below the integration worktree ----------------------------------
+
+DOCS_DIR = "feature-docs"
+STATE_DIR = "phase-state"
+WORKFLOW_NAME = "workflow.yaml"
+AUDIT_NAME = "batch-audit.yaml"
+_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+_FILE_FLAGS = os.O_NOFOLLOW
+
+
+def open_below(parent_fd, name):
+    """The handle of directory `name` of the directory `parent_fd`, opened
+    without following a symbolic link. OSError when it is a link, is not a
+    directory or cannot be opened; FileNotFoundError when it is absent."""
+    return os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
+
+
+def open_feature_dir(wt, feature):
+    """The handle of feature-docs/{feature} of the integration worktree `wt`.
+    `wt` itself is the directory the capture verified as its own top level, so
+    it is opened as given; every component below it is opened without
+    following a symbolic link. OSError on a link at any of them."""
+    current = os.open(wt, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for name in (DOCS_DIR, feature):
+            below = open_below(current, name)
+            os.close(current)
+            current = below
+    except OSError:
+        os.close(current)
+        raise
+    return current
+
+
+def read_below(dir_fd, name):
+    """The bytes of file `name` of the directory `dir_fd`, opened without
+    following a symbolic link."""
+    handle = os.open(name, os.O_RDONLY | _FILE_FLAGS, dir_fd=dir_fd)
+    with os.fdopen(handle, "rb") as stream:
+        return stream.read()
+
+
+def write_below(dir_fd, name, data):
+    """Write `data` to file `name` of the directory `dir_fd` (created when it
+    is absent, truncated otherwise), without following a symbolic link."""
+    handle = os.open(
+        name, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | _FILE_FLAGS, 0o666, dir_fd=dir_fd
+    )
+    with os.fdopen(handle, "wb") as stream:
+        stream.write(data)
 
 
 # --- value formatting -----------------------------------------------------------------
@@ -960,16 +1033,11 @@ class Context:
         here = os.path.dirname(os.path.abspath(__file__))
         self.queue_state = os.path.join(here, "queue-state.py")
         self.commit_docs = os.path.join(here, "commit-docs.sh")
-        self.workflow_path = os.path.join(
-            self.wt, "feature-docs", args.feature, "workflow.yaml"
-        )
-        self.audit_path = os.path.join(
-            self.wt, "feature-docs", args.feature, "phase-state", "batch-audit.yaml"
-        )
+        self.workflow_path = os.path.join(self.wt, DOCS_DIR, args.feature, WORKFLOW_NAME)
         self.stop_mode = args.on_exit4 == "stop"
         self.input = None
         self.retried = False
-        self.created_audit = None  # (path, bytes) of an audit file this run created
+        self.created_audit = None  # the bytes of a batch-audit.yaml this run created
 
     def sort(self, tasks):
         return sorted(set(tasks), key=self.core.task_sort_key)
@@ -1004,24 +1072,34 @@ def refresh(ctx):
     proc = run_child(["git", "-C", ctx.wt, "reset", "--hard", "refs/heads/" + ctx.branch, "--"])
     if proc is None or proc.returncode != 0:
         raise Stop("git_failed")
-    if ctx.created_audit is not None:
-        # An audit file the first attempt created is untracked, so the reset
-        # leaves it. It is removed only while it is still byte-for-byte what
-        # that attempt wrote.
-        path, data = ctx.created_audit
-        ctx.created_audit = None
+    # An audit file the first attempt created is untracked, so the reset
+    # leaves it.
+    remove_created_audit(ctx)
+
+
+def remove_created_audit(ctx):
+    """Remove the phase-state/batch-audit.yaml that this run created, only while
+    it is still byte-for-byte what the run wrote, through directory handles that
+    follow no symbolic link. A file the run did not create, or that someone
+    changed since, is never touched."""
+    data, ctx.created_audit = ctx.created_audit, None
+    if data is None:
+        return
+    try:
+        feature_fd = open_feature_dir(ctx.wt, ctx.feature)
+    except OSError:
+        return
+    try:
+        state_fd = open_below(feature_fd, STATE_DIR)
         try:
-            cur = ctx.wt
-            for part in os.path.relpath(path, ctx.wt).split(os.sep):
-                cur = os.path.join(cur, part)
-                if os.path.islink(cur):
-                    raise OSError("symlink in audit path")
-            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as handle:
-                same = handle.read() == data
-            if same:
-                os.remove(path)
-        except OSError:
-            pass
+            if read_below(state_fd, AUDIT_NAME) == data:
+                os.unlink(AUDIT_NAME, dir_fd=state_fd)
+        finally:
+            os.close(state_fd)
+    except OSError:
+        pass
+    finally:
+        os.close(feature_fd)
 
 
 def run_queue_state(ctx):
@@ -1039,20 +1117,19 @@ def run_queue_state(ctx):
     return document
 
 
-def read_workflow(ctx):
+def read_workflow(feature_fd):
     try:
-        with open(ctx.workflow_path, "rb") as handle:
-            data = handle.read()
+        data = read_below(feature_fd, WORKFLOW_NAME)
     except OSError:
         raise Stop("write_failed")
     return data.decode("utf-8", errors="surrogateescape")
 
 
-def derive(ctx, document, tip):
+def derive(ctx, document, tip, feature_fd):
     """The write set of this attempt (C5), from the refreshed workflow.yaml, the
     queue-state document, the op arguments and the input."""
     core, args = ctx.core, ctx.args
-    text = read_workflow(ctx)
+    text = read_workflow(feature_fd)
     lines = split_lines(text)
     editor = Editor(core, lines)
     registered = set(core.task_ids_from_lines(lines))
@@ -1238,79 +1315,91 @@ def verify_edited(core, old_lines, new_lines, edits):
         raise EditError("marker lost")
 
 
-def apply_plan(ctx, plan):
+def _encode(text):
+    return text.encode("utf-8", errors="surrogateescape")
+
+
+def apply_plan(ctx, plan, feature_fd):
     """Write the plan: every edit in memory first, the files only when all of
-    them applied."""
+    them applied. The files are reached only through `feature_fd` (the handle of
+    feature-docs/{feature}) and, for the audit file, through the phase-state
+    handle opened the same way below it, so a symbolic link at any component is a
+    write_failed stop before anything is written.
+
+    The result is False when the attempt changes nothing: workflow.yaml stays
+    byte-identical and there is no audit record to write. Then nothing is
+    written, and the caller does not run commit-docs.sh."""
     core = ctx.core
     new_text = plan.text
+    audit_old, audit_new = None, None
+    state_fd = None
     try:
-        if plan.edits:
-            if "\r" in plan.text:
-                raise EditError("carriage return")
-            old_lines = split_lines(plan.text)
-            editor = Editor(core, old_lines)
-            for edit in plan.edits:
-                if edit[0] == "set":
-                    editor.set_key(edit[1], edit[2], edit[3])
+        try:
+            if plan.edits:
+                if "\r" in plan.text:
+                    raise EditError("carriage return")
+                old_lines = split_lines(plan.text)
+                editor = Editor(core, old_lines)
+                for edit in plan.edits:
+                    if edit[0] == "set":
+                        editor.set_key(edit[1], edit[2], edit[3])
+                    else:
+                        editor.append_files(edit[1], edit[2])
+                verify_edited(core, old_lines, editor.lines, plan.edits)
+                new_text = "".join(editor.lines)
+            if plan.audit:
+                try:
+                    state_fd = open_below(feature_fd, STATE_DIR)
+                except FileNotFoundError:
+                    state_fd = None
+                if state_fd is not None:
+                    try:
+                        audit_old = read_below(state_fd, AUDIT_NAME)
+                    except FileNotFoundError:
+                        audit_old = None
+                if audit_old is None:
+                    audit_new = new_audit_text(ctx.feature, plan.audit)
                 else:
-                    editor.append_files(edit[1], edit[2])
-            verify_edited(core, old_lines, editor.lines, plan.edits)
-            new_text = "".join(editor.lines)
-        audit_old, audit_new = None, None
-        if plan.audit:
-            audit_rel = os.path.relpath(ctx.audit_path, ctx.wt)
-            if audit_rel == os.pardir or audit_rel.startswith(os.pardir + os.sep):
-                raise Stop("write_failed")
-            audit_cur = ctx.wt
-            for audit_part in audit_rel.split(os.sep):
-                audit_cur = os.path.join(audit_cur, audit_part)
-                if os.path.islink(audit_cur):
-                    raise Stop("write_failed")
-            try:
-                with os.fdopen(os.open(ctx.audit_path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as handle:
-                    audit_old = handle.read()
-            except FileNotFoundError:
-                audit_old = None
-            if audit_old is None:
-                audit_new = new_audit_text(ctx.feature, plan.audit)
-            else:
-                audit_new = append_audit_text(
-                    core, audit_old.decode("utf-8", errors="surrogateescape"), plan.audit
-                )
-    except (EditError, OSError):
-        raise Stop("write_failed")
-    writes = []
-    if new_text != plan.text:
-        data = plan.text.encode("utf-8", errors="surrogateescape")
-        writes.append((ctx.workflow_path, new_text.encode("utf-8", errors="surrogateescape"), data))
-    if audit_new is not None:
-        writes.append((ctx.audit_path, audit_new.encode("utf-8", errors="surrogateescape"), audit_old))
-    done = []
-    try:
-        for path, data, old in writes:
-            done.append((path, old))
-            if old is None:
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-            with os.fdopen(
-                os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o666), "wb"
-            ) as handle:
-                handle.write(data)
-    except OSError:
-        for path, old in reversed(done):
-            try:
-                if old is None:
-                    os.remove(path)
-                else:
-                    with os.fdopen(
-                        os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o666), "wb"
-                    ) as handle:
-                        handle.write(old)
-            except OSError:
-                pass
-        raise Stop("write_failed")
-    for path, data, old in writes:
-        if path == ctx.audit_path and old is None:
-            ctx.created_audit = (path, data)
+                    audit_new = append_audit_text(
+                        core, audit_old.decode("utf-8", errors="surrogateescape"), plan.audit
+                    )
+        except (EditError, OSError):
+            raise Stop("write_failed")
+        workflow_changed = new_text != plan.text
+        if not workflow_changed and audit_new is None:
+            return False
+        try:
+            if audit_new is not None and state_fd is None:
+                os.mkdir(STATE_DIR, 0o777, dir_fd=feature_fd)
+                state_fd = open_below(feature_fd, STATE_DIR)
+        except OSError:
+            raise Stop("write_failed")
+        writes = []
+        if workflow_changed:
+            writes.append((feature_fd, WORKFLOW_NAME, _encode(new_text), _encode(plan.text)))
+        if audit_new is not None:
+            writes.append((state_fd, AUDIT_NAME, _encode(audit_new), audit_old))
+        done = []
+        try:
+            for fd, name, data, old in writes:
+                done.append((fd, name, old))
+                write_below(fd, name, data)
+        except OSError:
+            for fd, name, old in reversed(done):
+                try:
+                    if old is None:
+                        os.unlink(name, dir_fd=fd)
+                    else:
+                        write_below(fd, name, old)
+                except OSError:
+                    pass
+            raise Stop("write_failed")
+        if audit_new is not None and audit_old is None:
+            ctx.created_audit = _encode(audit_new)
+        return True
+    finally:
+        if state_fd is not None:
+            os.close(state_fd)
 
 
 def commit(ctx, subject, tip):
@@ -1405,10 +1494,16 @@ def verify_registered_at_tip(ctx, tip):
 def attempt(ctx):
     tip = capture_and_refresh(ctx)
     document = run_queue_state(ctx)
-    plan = derive(ctx, document, tip)
-    if plan.empty:
-        return ("noop", None)
-    apply_plan(ctx, plan)
+    try:
+        feature_fd = open_feature_dir(ctx.wt, ctx.feature)
+    except OSError:
+        raise Stop("write_failed")
+    try:
+        plan = derive(ctx, document, tip, feature_fd)
+        if plan.empty or not apply_plan(ctx, plan, feature_fd):
+            return ("noop", None)
+    finally:
+        os.close(feature_fd)
     return commit(ctx, plan.subject, tip)
 
 
@@ -1436,11 +1531,18 @@ def execute(ctx):
                     continue
                 raise Stop("second_exit4")
             if kind == "committed":
+                # The audit file this run created is tracked now.
+                ctx.created_audit = None
                 return result(True, sha, ctx.retried, None)
             return result(False, None, ctx.retried, None)
     except Stop as stop:
         sys.stderr.write("%s: stopped: %s\n" % (PROG, stop.reason))
         return result(False, None, ctx.retried, stop.reason)
+    finally:
+        # Whatever ended the run without a commit, the audit file it created is
+        # untracked: nothing else discards it, and a stale record of this run
+        # must not reach a later commit (D3).
+        remove_created_audit(ctx)
     raise AssertionError("unreachable")
 
 

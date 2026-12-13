@@ -36,6 +36,15 @@ Coverage (task0002 acceptance criteria):
 - AC-7 (TM-3): TestOutputDiscipline.
 - AC-8 (NFR2): TestOutputDiscipline.test_script_imports_standard_library_only.
 
+Coverage (task0007 acceptance criteria, rework round 1):
+
+- AC-1 (TS-34, FR4): TestNoChangeAttempts (the start and retry cases; the
+  per-op and wake cases are in tests/test_workflow_transition_ops.py).
+- AC-2 (TS-35, FR1, FR2): TestRelativeProjectRoot.
+- AC-3 (TS-36, NFR2): TestLinkFreePaths (the phase-state case is in
+  tests/test_workflow_transition_ops.py, which builds wake inputs).
+- AC-4 (TS-37, FR3, FR6): in tests/test_workflow_transition_ops.py.
+
 The per-op write sets and the byte-preservation tests are in
 tests/test_workflow_transition_ops.py, which reuses the fixture helpers of this
 module (a same-directory sibling). Standard library only.
@@ -251,6 +260,14 @@ if step.get("write_files"):
     new = run_git("commit-tree", tree, "-p", tip, "-m", "concurrent rewrite")
     run_git("update-ref", "refs/heads/" + branch, new, tip)
     os.remove(scratch_index)
+if step.get("commit_worktree"):
+    # A concurrent writer that commits exactly what the script just wrote.
+    run_git("add", "-A", "--", "feature-docs")
+    run_git("commit", "-q", "-m", "concurrent same write")
+for rel, text in step.get("append", {}).items():
+    # Someone else changes a file after the script wrote it.
+    with open(os.path.join(wt, rel), "a") as fh:
+        fh.write(text)
 for line in step.get("journal_append", []):
     with open(os.environ["JOURNAL"], "a") as fh:
         fh.write(line + "\n")
@@ -417,6 +434,15 @@ class Env:
 
     def commits_since(self, base):
         return int(self.git(self.root, "rev-list", "--count", "%s..%s" % (base, BRANCH)))
+
+    def in_branch(self, rel, ref=BRANCH):
+        """True when `rel` is a path of the tree at `ref`."""
+        p = subprocess.run(
+            [REAL_GIT, "-C", str(self.root), "cat-file", "-e", "%s:%s" % (ref, rel)],
+            capture_output=True,
+            env=self.env,
+        )
+        return p.returncode == 0
 
     def is_ancestor(self, older, newer):
         p = subprocess.run(
@@ -1110,6 +1136,178 @@ class TestOutputDiscipline(Base):
     def test_script_does_not_import_yaml(self):
         text = SCRIPT_SRC.read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?m)^\s*(import|from)\s+yaml\b")
+
+
+# --- task0007 AC-1 (TS-34): an attempt that changes nothing commits nothing -----------
+
+
+class TestNoChangeAttempts(Base):
+    """AC-1 (FR4): an attempt whose edits leave workflow.yaml byte-identical
+    and that writes no audit record writes nothing, does not run
+    commit-docs.sh, and ends with committed false, commit null and
+    stop_reason null."""
+
+    DRAFT_REL = "feature-docs/feat/draft.md"
+
+    def test_start_on_a_started_phase_commits_nothing(self):
+        env = self.make_env(
+            default_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
+        )
+        env.install_commit_docs_stub()
+        env.write_wt(self.DRAFT_REL, "an unrelated draft\n")
+        tip0 = env.tip()
+        doc = self.run_doc(env, "start")
+        self.assertEqual(
+            doc, {"committed": False, "commit": None, "retried": False, "stop_reason": None}
+        )
+        self.assertEqual(env.calls(), [])
+        self.assertEqual(env.tip(), tip0)
+        self.assertEqual(env.status(), "?? " + self.DRAFT_REL)
+        self.assertFalse(env.in_branch(self.DRAFT_REL))
+
+    def test_a_retry_attempt_that_changes_nothing_ends_without_a_commit(self):
+        flow = default_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
+        env = self.make_env(flow)
+        # The first commit attempt reports exit 4 after a concurrent writer
+        # committed exactly the write the script made. The retry re-derives
+        # the same write on top of it and finds nothing left to change.
+        env.install_commit_docs_stub([{"commit_worktree": True, "exit": 4}])
+        tip0 = env.tip()
+        doc = self.run_doc(env, "gate-rejected")
+        self.assertEqual(
+            doc, {"committed": False, "commit": None, "retried": True, "stop_reason": None}
+        )
+        self.assertEqual(len(env.calls()), 1)
+        self.assertEqual(env.commits_since(tip0), 1)
+        self.assertEqual(
+            env.show(WORKFLOW_REL),
+            default_workflow(
+                implement={
+                    "status": "failed",
+                    "base_commit": "c" * 40,
+                    "failed_kind": "decision",
+                }
+            ),
+        )
+
+
+# --- task0007 AC-2 (TS-35): a relative project root ----------------------------------
+
+
+class TestRelativeProjectRoot(Base):
+    """AC-2 (FR1, FR2): `--project-root .` run from the project root behaves
+    like the absolute path, and commit-docs.sh receives the absolute
+    integration worktree path."""
+
+    def scenarios(self):
+        launch_tasks = [render_task("task0001")]
+        complete_workflow = merged_workflow(
+            implement={"status": "in_progress", "base_commit": "c" * 40}
+        )
+        return [
+            ("start", default_workflow(), [], []),
+            (
+                "launch",
+                render_workflow(launch_tasks),
+                [ev("task0001", "launched")],
+                ["--tasks", "task0001", "--selection-extent", "0", "--set-aside-failed"],
+            ),
+            ("complete", complete_workflow, [], []),
+        ]
+
+    def run_with_root(self, workflow, journal, op, extra, root_argument):
+        env = self.make_env(workflow, journal)
+        env.install_commit_docs_stub()
+        argv = ["--op", op, "--feature", FEATURE, "--project-root", root_argument(env), *extra]
+        p = env.run(*argv, cwd=env.root)
+        self.assertEqual(p.returncode, 0, "stderr: %r" % p.stderr)
+        doc = json.loads(p.stdout)
+        self.assertEqual(list(doc), RESULT_KEYS)
+        return env, doc
+
+    def test_a_dot_root_gives_the_result_of_the_absolute_root(self):
+        for op, workflow, journal, extra in self.scenarios():
+            with self.subTest(op=op):
+                env_abs, doc_abs = self.run_with_root(workflow, journal, op, extra, lambda e: str(e.root))
+                env_rel, doc_rel = self.run_with_root(workflow, journal, op, extra, lambda e: ".")
+                for env, doc in ((env_abs, doc_abs), (env_rel, doc_rel)):
+                    self.assertEqual(
+                        doc,
+                        {"committed": True, "commit": env.tip(), "retried": False, "stop_reason": None},
+                    )
+                self.assertEqual(env_rel.subject(doc_rel["commit"]), env_abs.subject(doc_abs["commit"]))
+                self.assertEqual(
+                    env_rel.changed_files(doc_rel["commit"]), env_abs.changed_files(doc_abs["commit"])
+                )
+
+    def test_commit_docs_receives_the_absolute_integration_worktree_path(self):
+        for op, workflow, journal, extra in self.scenarios():
+            with self.subTest(op=op):
+                env, doc = self.run_with_root(workflow, journal, op, extra, lambda e: ".")
+                calls = env.calls()
+                self.assertEqual(len(calls), 1, calls)
+                self.assertTrue(os.path.isabs(calls[0][0]), calls[0][0])
+                self.assertEqual(os.path.realpath(calls[0][0]), os.path.realpath(str(env.wt)))
+
+
+# --- task0007 AC-3 (TS-36): no symbolic link between the worktree and the files -------
+
+
+def snapshot(path):
+    """{relative path: bytes} of every file at or below `path`; a link below
+    `path` is not followed."""
+    path = str(path)
+    if os.path.isfile(path):
+        return {"": Path(path).read_bytes()}
+    out = {}
+    for dirpath, _, filenames in os.walk(path):
+        for name in filenames:
+            full = os.path.join(dirpath, name)
+            out[os.path.relpath(full, path)] = Path(full).read_bytes()
+    return out
+
+
+class TestLinkFreePaths(Base):
+    """AC-3 (NFR2): a symbolic link at feature-docs, feature-docs/{feature} or
+    workflow.yaml of the integration worktree stops the op with write_failed;
+    the link target's bytes and the branch stay as they were. The link is
+    committed, so the refresh at the start of the attempt keeps it."""
+
+    COMPONENTS = ("feature-docs", "feature-docs/feat", "workflow.yaml")
+
+    def linked_env(self, component):
+        env = self.make_env()
+        env.install_commit_docs_stub()
+        outside = env.tmp / "outside"
+        docs = env.wt / "feature-docs"
+        if component == "feature-docs":
+            shutil.move(str(docs), str(outside))
+            docs.symlink_to(outside)
+        elif component == "feature-docs/feat":
+            shutil.move(str(docs / "feat"), str(outside))
+            (docs / "feat").symlink_to(outside)
+        else:
+            outside.mkdir()
+            shutil.move(str(docs / "feat" / "workflow.yaml"), str(outside / "workflow.yaml"))
+            (docs / "feat" / "workflow.yaml").symlink_to(outside / "workflow.yaml")
+        env.git(env.wt, "add", "-A", "feature-docs")
+        env.git(env.wt, "commit", "-q", "-m", "docs: link")
+        return env, outside
+
+    def test_a_link_component_stops_the_op_with_write_failed(self):
+        for component in self.COMPONENTS:
+            for op in ("start", "gate-rejected"):
+                with self.subTest(component=component, op=op):
+                    env, outside = self.linked_env(component)
+                    tip0 = env.tip()
+                    before = snapshot(outside)
+                    self.assertTrue(before)
+                    doc = self.run_doc(env, op)
+                    self.assert_stop(doc, "write_failed")
+                    self.assertEqual(snapshot(outside), before)
+                    self.assertEqual(env.tip(), tip0)
+                    self.assertEqual(env.calls(), [])
+                    self.assertEqual(env.status(), "")
 
 
 if __name__ == "__main__":

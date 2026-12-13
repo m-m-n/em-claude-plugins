@@ -1,7 +1,11 @@
 task_id: task0007
 # Inherited red: two test-docs records name tests of
 # tests.test_codex_wrapper_timeout_alignment that no longer exist. Neither
-# touches a file this task edits.
+# touches a file this task edits. The baseline was taken again after the
+# parent side was adopted (task0006 merged into the parent): the inherited set
+# is the same two records. That run also failed this task's own new tests, as
+# expected while the adoption had dropped the implementation; they are not
+# inherited and are not listed.
 baseline_failures:
   - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
   - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
