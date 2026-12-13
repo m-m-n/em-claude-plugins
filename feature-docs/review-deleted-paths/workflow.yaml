@@ -1,0 +1,181 @@
+schema_version: 1
+feature: review-deleted-paths
+created: '2026-12-13'
+base_branch: main
+goal: |
+  # em-workflow review: 統合差分に削除ファイルがあると Phase R0 と review-shards の検証で review フェーズが中断する
+
+  種別: バグ
+
+  ## 現象
+  develop の review フェーズは、統合差分に削除ファイルが 1 件でもあると開始できずに中断する。Phase R0 手順 3 が変更パスを全件「実在する通常ファイル」として検証し、違反時は中断と定めている。`review-shards.py` も同じ検査で、存在しないパスを `is not a regular file` 等で拒否する。
+
+  ## 再現手順
+  1. ファイルの削除を含む feature を develop で implement まで進める（例: plugin-version-test-consolidation。統合差分 131 件のうち 35 件が削除）
+  2. review フェーズに入る
+  3. `git diff --name-only {base_commit} HEAD` に削除パスが含まれ、Phase R0 手順 3 の検証、または `review-shards.py` の入力検査で中断する
+
+  ## 期待する挙動
+  削除ファイルを含む差分でも review フェーズが走り、削除そのものもレビュー対象として扱われる（例: 検証は実在するパスに限り、削除パスは別の一覧としてレビュアーと round 記録に渡す）。
+
+  ## 完了の定義
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所
+  - `em-workflow/references/review-phase.md` Phase R0 手順 2〜3、Phase R2 の review-shards 手順
+  - `em-workflow/scripts/review-shards.py` の `_check_files_on_disk`
+
+  ## 実害・発生条件
+  ファイル削除を含む feature は review 以降に進めない。
+parent_branch: em-workflow/review-deleted-paths/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.07
+      '2': 0.91
+      '3': 0.02
+  at: '2026-12-13T20:14:41+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: b002343c62cee0b35abea2e9863cd76b0c5228be
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI がない。変更はプロトコル文書と Python スクリプトだけ。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: f0fbdf35950d708ccd49d18f4c59d5e3631e79b2
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: Phase R0 で変更パスと削除パスを分ける
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 削除パスの検証
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: review-shards.py が削除パスを受け付ける
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: レビュアー入力に deleted_files を加える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: evaluator 入力に deleted_files を加える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: round 記録と Phase R4 の再レビュー
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: 削除パスに対する finding を残す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 既存の fail-closed 動作を保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: review-shards.py は標準ライブラリだけで動き、存在しないパスを開かずシンボリックリンクをたどらない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: review-coverage.py の manifest 契約を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: TDD で進め、バージョンは手で上げない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
