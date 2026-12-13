@@ -52,6 +52,7 @@ Only the Python standard library is imported.
 """
 
 import argparse
+import fcntl
 import importlib.util
 import json
 import os
@@ -1263,9 +1264,36 @@ def commit(ctx, subject, tip):
     raise Stop(failure)
 
 
+def capture_and_refresh(ctx):
+    """capture and refresh under the exclusive flock of em-workflow-merge.lock
+    (the lock merge-task.sh and commit-docs.sh share), so a merge cannot move
+    the branch between the reset's read and write. The lock is released before
+    commit-docs.sh runs, which takes it itself."""
+    common = run_child(["git", "-C", ctx.wt, "rev-parse", "--git-common-dir"])
+    if common is None or common.returncode != 0:
+        raise Stop("git_failed")
+    common_dir = decode_output(common.stdout).strip()
+    if common_dir == "":
+        raise Stop("git_failed")
+    lock_path = os.path.join(ctx.wt, common_dir, "em-workflow-merge.lock")
+    try:
+        handle = open(lock_path, "a")
+    except OSError:
+        raise Stop("git_failed")
+    try:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        except OSError:
+            raise Stop("git_failed")
+        tip = capture(ctx)
+        refresh(ctx)
+        return tip
+    finally:
+        handle.close()
+
+
 def attempt(ctx):
-    tip = capture(ctx)
-    refresh(ctx)
+    tip = capture_and_refresh(ctx)
     document = run_queue_state(ctx)
     plan = derive(ctx, document, tip)
     if plan.empty:
