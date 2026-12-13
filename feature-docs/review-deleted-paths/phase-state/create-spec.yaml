@@ -3,15 +3,19 @@ feature: review-deleted-paths
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 79ad31d86c129b325fc28e6700372e87f760aa91
-last_input_digest: sha256:bba94e46fbb09d760a0412ef99b7d6aee65a35c4b9a0521a8ea8736ce1c3b9f7
-active_request_id: create-spec-run-0001
+base_revision: 8d904b15a8b296b641611c6da63a7c68091a30b0
+last_input_digest: sha256:633d65ee205952d9cce5717d1e5f7860b4895f803d67321c361b8e029923b568
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:bba94e46fbb09d760a0412ef99b7d6aee65a35c4b9a0521a8ea8736ce1c3b9f7
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:bba94e46fbb09d760a0412ef99b7d6aee65a35c4b9a0521a8ea8736ce1c3b9f7
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:633d65ee205952d9cce5717d1e5f7860b4895f803d67321c361b8e029923b568
 artifacts: []
 patches: []
 progress_fingerprint: null
