@@ -127,8 +127,14 @@ NON_RETRYABLE_STATEMENTS = {
 # not to report and the exemptions, with the new bullet removed and the count
 # words restored. Only the em-workflow value changed; the em-review protocol is
 # untouched.
+# Refreshed by task0003 of review-deleted-paths (FR4): the em-workflow value is
+# now the digest of the protocol as it stands after the Inputs section gained
+# the `deleted_files` bullet, Review Target Resolution gained the never-Read
+# rule for a deleted path and Path-List Validation named `deleted_files`, with
+# the new bullet removed and the count words restored. The em-review protocol
+# is untouched.
 BASE_SHA256 = {
-    "em-workflow": "865a283a839e02836475d67635257ea952fbe01839f22802169412955469546a",
+    "em-workflow": "273465d4be9c22a71b534f3f354d5541ecee39c25bb5a9d01199ad720c527e9c",
     "em-review": "0f9c7f80e79327794c703d365d5afeb91bf7d8dd13e778c9645d65c2553b763c",
 }
 

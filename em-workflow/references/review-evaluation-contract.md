@@ -42,6 +42,10 @@ The orchestrator hands the evaluator, in its prompt:
 - `review_mode` — `"diff"` or `"whole-codebase"`, echoing the value the
   round's reviewers received.
 - `changed_files` — the path list under review this round.
+- `deleted_files` — the paths the round's diff reports as deleted, as
+  `project_root`-based absolute paths; always present, an empty list when
+  nothing is deleted. A deleted path is never `Read` (see the Independent
+  Inspection Duty below).
 - `round` — this round's number.
 - `cross_validation` — boolean; marks the round as high-intensity per
   `references/review-rules.yaml`'s `cross_validation` rule. It has no
@@ -251,6 +255,11 @@ The duty still applies to a perspective listed in
 `partially_reviewed_perspectives`: that perspective is inspected like any
 other, and its unreviewed files may be among those the evaluator reads within
 the budget.
+
+The evaluator never uses `Read` on a path in `deleted_files`. It inspects a
+deletion through the diff, by read-only git inspection (the Read-Only
+Constraint below forbids writes only). This does not change the read budget
+below.
 
 ## Reproduction Verification
 
