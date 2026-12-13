@@ -2,8 +2,22 @@ schema_version: 1
 feature: retire-muse-spark
 created: '2026-12-13'
 base_branch: main
-goal: "# muse-spark / LiteLLM の利用をやめ、レビューの chain を組み替える\n\n対象は em-workflow と em-review の両方。\n\n1. レビューの primary_chain（em-workflow）と cross_validation chain（em-review）から litellm/muse-spark を外し、3段目を次のようにする。4段目は既存の Claude reviewer（opus）のまま。\n   - security / architecture / comprehensive: agy/gemini-4-carbon → codex/gpt-6.x-astra（今の値のまま）→ Claude reviewer を model fable で起動\n   - performance / spec / license: agy/gemini-4-neon → codex/gpt-6.2-sol（今の値のまま）→ agy/claude-opus-5-5（effort は performance・spec が high、license が low）\n   - em-review では Claude reviewer（opus）は今までどおり毎回動き、3段目の Fable / agy-Opus はクロスバリデーションとして動く。\n2. 同じ chain に agy が 2 回出るため、chain をたどる規則を直す。1段目で agy 自体が使えない（harness_unavailable / budget_exhausted）と分かったら、3段目の agy エントリは呼ばずに次へ進む。rate_limited のときの扱いもこの前提で整合させる。\n3. 無人実行の相談（references/question-resolution.md）と実装前の調査（references/tier-rules.yaml、skills/develop/SKILL.md）から litellm/muse-spark を外す。\n4. litellm を呼ぶ道を消す。run_codex_exec.sh の --litellm、出力スキーマ・source の語彙・review-coverage.py などの litellm\
-  \ 部分。\n5. muse_guard.py、contributor-consent スキル、hooks.json の登録、関連テストを em-workflow と em-review の両方から消す。~/.claude/em-workflow/muse-consent.json には触らない。\n6. vertex-review と codex-harness に触れている説明（plugin.json の description、skills/review/SKILL.md、両方の README など）を書き直す。\n\nagy で使える Claude のモデルは claude-opus-5-5-{low,medium,high} と claude-sonnet-5-5-{low,medium,high}。Fable は agy に無い。\n"
+goal: |
+  # muse-spark / LiteLLM の利用をやめ、レビューの chain を組み替える
+
+  対象は em-workflow と em-review の両方。
+
+  1. レビューの primary_chain（em-workflow）と cross_validation chain（em-review）から litellm/muse-spark を外し、3段目を次のようにする。4段目は既存の Claude reviewer（opus）のまま。
+     - security / architecture / comprehensive: agy/gemini-4-carbon → codex/gpt-6.x-astra（今の値のまま）→ Claude reviewer を model fable で起動
+     - performance / spec / license: agy/gemini-4-neon → codex/gpt-6.2-sol（今の値のまま）→ agy/claude-opus-5-5（effort は performance・spec が high、license が low）
+     - em-review では Claude reviewer（opus）は今までどおり毎回動き、3段目の Fable / agy-Opus はクロスバリデーションとして動く。
+  2. 同じ chain に agy が 2 回出るため、chain をたどる規則を直す。1段目で agy 自体が使えない（harness_unavailable / budget_exhausted）と分かったら、3段目の agy エントリは呼ばずに次へ進む。rate_limited のときの扱いもこの前提で整合させる。
+  3. 無人実行の相談（references/question-resolution.md）と実装前の調査（references/tier-rules.yaml、skills/develop/SKILL.md）から litellm/muse-spark を外す。
+  4. litellm を呼ぶ道を消す。run_codex_exec.sh の --litellm、出力スキーマ・source の語彙・review-coverage.py などの litellm 部分。
+  5. muse_guard.py、contributor-consent スキル、hooks.json の登録、関連テストを em-workflow と em-review の両方から消す。~/.claude/em-workflow/muse-consent.json には触らない。
+  6. vertex-review と codex-harness に触れている説明（plugin.json の description、skills/review/SKILL.md、両方の README など）を書き直す。
+
+  agy で使える Claude のモデルは claude-opus-5-5-{low,medium,high} と claude-sonnet-5-5-{low,medium,high}。Fable は agy に無い。
 parent_branch: em-workflow/retire-muse-spark/integration
 tier: full
 tier_decision:
