@@ -547,8 +547,10 @@ PERSPECTIVE = re.compile(r"^\s+- perspective: (\w+)\s*$")
 
 
 def parse_agy_entries(text):
-    """Maps perspective -> (model, effort) for the agy entry of each
-    perspective in a reviewers.yaml text. A key the entry omits reads as
+    """Maps perspective -> (model, effort) for the front agy entry of each
+    perspective in a reviewers.yaml text -- the first agy entry of its chain.
+    A chain may hold a second agy entry later on (the `claude-opus-5-5` entry
+    in the third place); that one is not read. A key the entry omits reads as
     None. An agy line that does not follow the one-line flow form in the
     registry's key order is not read at all, so its perspective is missing
     from the result."""
@@ -561,7 +563,7 @@ def parse_agy_entries(text):
             continue
         m = CHAIN_ENTRY.match(line)
         if m and current and m.group(1) == "agy":
-            entries[current] = (m.group(2), m.group(3))
+            entries.setdefault(current, (m.group(2), m.group(3)))
     return entries
 
 
@@ -589,6 +591,10 @@ def shared_perspectives_agree(entries_a, entries_b):
 # agy entry now names a model and an effort. The values are the FR2 table
 # as literals, written out per plugin and not read back from the registries.
 # em-review has no license perspective, and its comprehensive chain is empty.
+#
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0001.md (FR2): the
+# em-review comprehensive chain now holds three entries, so em-review lists
+# the comprehensive agy entry too and the two plugins share five perspectives.
 EXPECTED_AGY_ENTRIES = {
     "em-workflow": {
         "security": ("gemini-4-carbon", "high"),
@@ -603,10 +609,11 @@ EXPECTED_AGY_ENTRIES = {
         "performance": ("gemini-4-neon", "xhigh"),
         "architecture": ("gemini-4-carbon", "high"),
         "spec": ("gemini-4-neon", "xhigh"),
+        "comprehensive": ("gemini-4-carbon", "high"),
     },
 }
 
-SHARED_PERSPECTIVES = {"security", "performance", "architecture", "spec"}
+SHARED_PERSPECTIVES = {"security", "performance", "architecture", "spec", "comprehensive"}
 
 
 class CodexEntryModelEffortPinTest(unittest.TestCase):
@@ -620,7 +627,7 @@ class CodexEntryModelEffortPinTest(unittest.TestCase):
     def test_both_plugins_give_the_same_model_and_effort_per_shared_perspective(self):
         workflow = _agy_entries("em-workflow")
         review = _agy_entries("em-review")
-        # Guards against a vacuous pass: the overlap is exactly the four
+        # Guards against a vacuous pass: the overlap is exactly the five
         # perspectives both plugins carry.
         self.assertEqual(workflow.keys() & review.keys(), SHARED_PERSPECTIVES)
         self.assertTrue(shared_perspectives_agree(workflow, review))
@@ -641,7 +648,7 @@ def _render_registry(entries):
             f"  - perspective: {perspective}",
             "    primary_chain:",
             "      - {" + ", ".join(parts) + "}",
-            "      - {harness: litellm, model: muse-spark}",
+            "      - {harness: claude, model: fable}",
         ]
     return "\n".join(lines) + "\n"
 
@@ -685,6 +692,18 @@ class CodexEntryMatchersRejectForgedRegistryTest(unittest.TestCase):
         )
         self.assertNotEqual(text, _render_registry(self.expected))
         self.assertFalse(agy_entries_match(text, self.expected))
+
+    def test_reader_keeps_the_front_agy_entry_when_a_chain_holds_a_second_one(self):
+        # retire-muse-spark task0001: the third entry of some chains is an agy
+        # `claude-opus-5-5` entry; the pin is about the front entry only.
+        text = _render_registry({"performance": ("gemini-4-neon", "xhigh")}).replace(
+            "      - {harness: claude, model: fable}",
+            "      - {harness: agy, model: claude-opus-5-5, effort: high}",
+        )
+        self.assertIn("claude-opus-5-5", text)
+        self.assertEqual(
+            parse_agy_entries(text), {"performance": ("gemini-4-neon", "xhigh")}
+        )
 
     def test_agreement_matcher_accepts_identical_shared_entries(self):
         workflow = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-workflow"]))
