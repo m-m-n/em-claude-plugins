@@ -280,8 +280,9 @@ tasks:
     - FR11
     - NFR1
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/retire-muse-spark/task0007
   task0008:
     title: 利用者向けの説明と manifest を新しい chain に合わせ、major を上げる
     plan: tasks/task0008.md
@@ -325,8 +326,9 @@ tasks:
     - FR11
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/retire-muse-spark/task0008
 review:
   status: pending
   rounds_completed: 0
