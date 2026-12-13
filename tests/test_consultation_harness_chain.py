@@ -167,63 +167,53 @@ def _flag_value(argv, flag):
     return None
 
 
-class TestWrapperLitellmFlag(unittest.TestCase):
-    """AC-1 through AC-4: the wrapper's own launch."""
+class TestWrapperHasNoLitellmFlag(unittest.TestCase):
+    """The wrapper's own launch (retire-muse-spark task0004, FR6, TM-1, TM-2):
+    `--litellm` is an unknown flag, the default path is the only path, and the
+    chain lives in the consultation procedure, never inside the wrapper."""
 
-    def test_litellm_expands_to_profile_and_model(self):
+    def test_litellm_is_an_unknown_flag_and_launches_nothing(self):
         proc, launches = _run_wrapper("readonly", "--litellm", "muse-spark", "hi")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(launches), 1)
-        argv = launches[0]
-        self.assertEqual(_flag_value(argv, "-p"), "litellm")
-        self.assertEqual(_flag_value(argv, "-m"), "muse-spark")
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.stderr, "ERROR: Unknown flag '--litellm'\n")
+        self.assertEqual(launches, [])
 
-    def test_model_value_passes_through_verbatim(self):
-        # AC-1: the wrapper never defaults, rewrites or tier-maps the name.
-        proc, launches = _run_wrapper(
-            "readonly", "--litellm", "some-other-model", "hi"
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(_flag_value(launches[0], "-m"), "some-other-model")
-
-    def test_litellm_path_drops_ignore_user_config(self):
-        # AC-2: --ignore-user-config suppresses the `-p litellm` profile
-        # layering, so it must not reach the launch on this path.
-        _proc, launches = _run_wrapper("readonly", "--litellm", "muse-spark", "hi")
-        self.assertNotIn("--ignore-user-config", launches[0])
+    def test_litellm_without_a_model_is_the_same_unknown_flag(self):
+        proc, launches = _run_wrapper("readonly", "--litellm")
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.stderr, "ERROR: Unknown flag '--litellm'\n")
+        self.assertEqual(launches, [])
 
     def test_default_path_keeps_ignore_user_config_and_names_no_model(self):
-        # AC-2, the other half: the pre-existing path is untouched.
         _proc, launches = _run_wrapper("readonly", "hi")
         argv = launches[0]
         self.assertIn("--ignore-user-config", argv)
-        self.assertNotIn("-p", argv)
+        self.assertIn("--ignore-rules", argv)
+        self.assertIsNone(_flag_value(argv, "-p"))
         self.assertNotIn("-m", argv)
 
-    def test_litellm_composes_with_workdir_flag(self):
+    def test_model_value_passes_through_verbatim(self):
+        # The wrapper never defaults, rewrites or tier-maps the name.
+        proc, launches = _run_wrapper("readonly", "-m", "some-other-model", "hi")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(_flag_value(launches[0], "-m"), "some-other-model")
+        self.assertIn("--ignore-user-config", launches[0])
+
+    def test_model_composes_with_workdir_flag(self):
         _proc, launches = _run_wrapper(
-            "readonly", "--litellm", "muse-spark", "-C", "/tmp", "hi"
+            "readonly", "-m", "some-other-model", "-C", "/tmp", "hi"
         )
         argv = launches[0]
         self.assertEqual(_flag_value(argv, "-C"), "/tmp")
-        self.assertEqual(_flag_value(argv, "-m"), "muse-spark")
+        self.assertEqual(_flag_value(argv, "-m"), "some-other-model")
 
-    def test_litellm_without_model_is_a_usage_error(self):
-        # AC-3
-        proc, launches = _run_wrapper("readonly", "--litellm")
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("--litellm requires a model argument", proc.stderr)
-        self.assertEqual(launches, [])
-
-    def test_usage_message_advertises_the_flag(self):
-        # AC-3: a flag the script accepts is named where it tells the caller
-        # what it accepts.
+    def test_usage_message_does_not_advertise_the_flag(self):
         proc, _launches = _run_wrapper("readonly")
-        self.assertIn("--litellm", proc.stderr)
+        self.assertIn("Usage:", proc.stderr)
+        self.assertNotIn("--litellm", proc.stderr)
 
-    def test_exactly_one_launch_on_the_litellm_path(self):
-        # AC-4: no chain inside the wrapper.
-        _proc, launches = _run_wrapper("readonly", "--litellm", "muse-spark", "hi")
+    def test_exactly_one_launch_on_the_default_path(self):
+        _proc, launches = _run_wrapper("readonly", "hi")
         self.assertEqual(len(launches), 1)
 
 

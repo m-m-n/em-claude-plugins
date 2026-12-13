@@ -12,8 +12,10 @@ Covers task0002 Acceptance Criteria:
   executed the way Codex 0.160.0 executes it (through a POSIX shell), runs
   `python3` on the absolute path of
   em-workflow/scripts/codex-hook-interactive-guard.py in the tree under test.
-- AC-2 (FR2, FR4): the same for `--litellm MODEL`, plus `-p litellm -m MODEL`
-  as four adjacent argv elements and no `--ignore-user-config`.
+- AC-2 (FR2, FR4): superseded by retire-muse-spark task0004 (FR6, TM-1,
+  TM-2): `--litellm` is an unknown flag in both wrappers, and every launch of
+  both wrappers carries `--ignore-user-config` and `--ignore-rules` whatever
+  the mode and the other flags (TestEveryLaunchIgnoresTheUserConfig).
 - AC-3 (FR3, FR4): the same for em-review's wrapper, with the command naming
   em-review/scripts/codex-hook-interactive-guard.py.
 - AC-4 (TM-3): a copy of a plugin's scripts directory under a path with a
@@ -53,8 +55,8 @@ Codex Stop hook on every launch path, with the wrapper's own process ID as
 the single argument (the TM-2 anchor). Stop-hook tests are named `*_stop_*`
 and map to that task's Acceptance Criteria:
 
-- Stop AC-1 (FR1, FR2, TM-2): on em-workflow default, em-workflow --litellm
-  and em-review, readonly and readwrite, the recorded argv holds exactly one
+- Stop AC-1 (FR1, FR2, TM-2): on em-workflow and em-review, readonly and
+  readwrite, the recorded argv holds exactly one
   `-c` value starting with `hooks.Stop=`. It parses as TOML into one group
   with no matcher and exactly one command hook, and the command, executed
   through sh, bash (and zsh when present), runs `python3` with exactly two
@@ -69,29 +71,30 @@ and map to that task's Acceptance Criteria:
   names (a space and a single quote; every shell/TOML metacharacter).
 - Stop AC-4 (FR6): the PreToolUse registration checks still hold on every
   launch path, next to the Stop registration.
-- Stop AC-5 (NFR3): one bypass flag, the prompt last, `-p litellm -m MODEL`
-  adjacent, isolation flags and overrides intact (the rest of the wrapper
-  contract is pinned by the classes above).
+- Stop AC-5 (NFR3): one bypass flag, the prompt last, `-m MODEL` adjacent,
+  isolation flags and overrides intact (the rest of the wrapper contract is
+  pinned by the classes above).
 - Stop AC-6 (NFR4): the same harness (stub `codex` first on PATH, isolated
   HOME), standard-library imports only. The Stop hook is never executed and
   its file is never required (IMPLEMENTATION.md D3): `python3` is replaced by
   a recorder when a recorded command is run.
 
 The module also covers the cache isolation of the harness of
-feature-docs/wrapper-args-test-xdg-cache-isolation/tasks/task0001.md. The
-harness removes the caller's `XDG_CACHE_HOME` before it starts the wrapper, so
-a `--litellm` launch never creates `em-workflow` in the caller's cache
-directory:
+feature-docs/wrapper-args-test-xdg-cache-isolation/tasks/task0001.md, as
+narrowed by retire-muse-spark task0004 (FR6): the wrapper has no launch home
+any more, so no launch creates an entry in the cache directory. The harness
+removes the caller's `XDG_CACHE_HOME` before it starts the wrapper:
 
 - FR1: `_run_wrapper_pid` drops `XDG_CACHE_HOME` next to `CODEX_HOME` and
   `CODEX_OTLP_ENDPOINT`, before `extra_env` is applied.
-- FR2: `TestHarnessKeepsOutOfTheCallersCache` points the test process's
-  `XDG_CACHE_HOME` at a test-owned empty directory and checks, per mode, that
-  the directory is unchanged after a `--litellm` launch.
-- FR3: `TestCacheLeakIsDetectedWhenTheHarnessHandsTheCacheOver` hands such a
-  directory to the wrapper through `extra_env` and checks that the same
-  checker catches the `em-workflow` entry the launch writes there;
+- FR2: `TestHarnessKeepsOutOfTheCallersCache` hands a test-owned empty
+  cache directory to the wrapper through `extra_env` and checks, per wrapper
+  and mode, that the directory is unchanged after a launch;
   `TestCacheLeakCheckerDetectsRegressions` pins the checker's own behavior.
+- FR3: the stub codex records the `XDG_CACHE_HOME` it sees, so the same class
+  also shows that a cache directory given through `extra_env` reaches the
+  launch (the override is applied after the harness's removal) and that a
+  launch without one sees none.
 """
 
 import ast
@@ -126,9 +129,12 @@ MODES = ("readonly", "readwrite")
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0001.md
 # (FR3): both usage lines now carry `[--effort LEVEL]` right after
 # `[-m MODEL]`.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0004.md (FR6): the
+# em-workflow usage line no longer carries `[--litellm MODEL]`, so the two
+# usage lines are now identical.
 WORKFLOW_USAGE = (
     'Usage: run_codex_exec.sh <readonly|readwrite> [-C DIR] '
-    '[--output-schema F] [-m MODEL] [--effort LEVEL] [--litellm MODEL] "prompt"'
+    '[--output-schema F] [-m MODEL] [--effort LEVEL] "prompt"'
 )
 REVIEW_USAGE = (
     'Usage: run_codex_exec.sh <readonly|readwrite> [-C DIR] '
@@ -136,12 +142,11 @@ REVIEW_USAGE = (
 )
 
 # Launch paths: (label, plugin scripts dir, wrapper-specific args placed
-# between the mode and the prompt, whether the launch carries
-# --ignore-user-config today).
-DEFAULT_PATH = ("workflow-default", WORKFLOW_SCRIPTS_DIR, [], True)
-LITELLM_PATH = ("workflow-litellm", WORKFLOW_SCRIPTS_DIR, ["--litellm", MODEL], False)
-REVIEW_PATH = ("review", REVIEW_SCRIPTS_DIR, [], True)
-ALL_PATHS = (DEFAULT_PATH, LITELLM_PATH, REVIEW_PATH)
+# between the mode and the prompt). Every launch carries
+# --ignore-user-config.
+DEFAULT_PATH = ("workflow-default", WORKFLOW_SCRIPTS_DIR, [])
+REVIEW_PATH = ("review", REVIEW_SCRIPTS_DIR, [])
+ALL_PATHS = (DEFAULT_PATH, REVIEW_PATH)
 
 # The stub codex records its argv, its HOME and its ancestor process IDs
 # (nearest first, read from /proc where it exists) as one JSON line and
@@ -170,6 +175,7 @@ with open(os.environ["CODEX_STUB_LOG"], "a", encoding="utf-8") as fh:
     fh.write(json.dumps({
         "argv": sys.argv[1:],
         "home": os.environ.get("HOME"),
+        "xdg_cache_home": os.environ.get("XDG_CACHE_HOME"),
         "ancestors": ancestors(),
     }) + "\\n")
 print("STUB_ANSWER: ok")
@@ -217,9 +223,8 @@ def _read_log(log_path):
 def _run_wrapper_pid(wrapper_path, wrapper_args, extra_env=None, cwd=None, timeout=30):
     """Runs a wrapper as a subprocess with a stub `codex` first on PATH and
     an isolated HOME (AC-7). The caller's `XDG_CACHE_HOME` is removed along
-    with `CODEX_HOME` and `CODEX_OTLP_ENDPOINT`, so the wrapper's `--litellm`
-    launch home is placed under the isolated HOME, inside this run's own
-    temporary directory, and never in the caller's cache directory; an
+    with `CODEX_HOME` and `CODEX_OTLP_ENDPOINT`, so nothing a wrapper writes
+    under a cache directory can land in the caller's own; an
     `XDG_CACHE_HOME` named in `extra_env` is applied after the removals and
     still reaches the wrapper. Returns (CompletedProcess, list of recorded
     launches, process ID of the wrapper). The wrapper is started directly
@@ -512,7 +517,7 @@ class TestHookRegistrationOnEveryLaunch(unittest.TestCase):
     every launch path in both modes."""
 
     def _check(self, launch_path, mode):
-        label, scripts_dir, path_args, _ = launch_path
+        label, scripts_dir, path_args = launch_path
         wrapper = scripts_dir / WRAPPER_NAME
         argv = _launch_argv(wrapper, mode, path_args)
         command = _assert_hook_registered(argv, str(scripts_dir / HOOK_NAME))
@@ -526,16 +531,6 @@ class TestHookRegistrationOnEveryLaunch(unittest.TestCase):
     def test_ac1_workflow_default_path_readwrite(self):
         self._check(DEFAULT_PATH, "readwrite")
 
-    def test_ac2_workflow_litellm_path_readonly(self):
-        argv = self._check(LITELLM_PATH, "readonly")
-        self.assertTrue(_find_adjacent(argv, ["-p", "litellm", "-m", MODEL]))
-        self.assertNotIn("--ignore-user-config", argv)
-
-    def test_ac2_workflow_litellm_path_readwrite(self):
-        argv = self._check(LITELLM_PATH, "readwrite")
-        self.assertTrue(_find_adjacent(argv, ["-p", "litellm", "-m", MODEL]))
-        self.assertNotIn("--ignore-user-config", argv)
-
     def test_ac3_review_readonly(self):
         self._check(REVIEW_PATH, "readonly")
 
@@ -546,7 +541,7 @@ class TestHookRegistrationOnEveryLaunch(unittest.TestCase):
         # _run_wrapper starts every wrapper in a fresh temporary directory;
         # here the caller instead stands inside another plugin's directory.
         for launch_path in ALL_PATHS:
-            label, scripts_dir, path_args, _ = launch_path
+            label, scripts_dir, path_args = launch_path
             with self.subTest(path=label):
                 other = REVIEW_SCRIPTS_DIR if scripts_dir == WORKFLOW_SCRIPTS_DIR else WORKFLOW_SCRIPTS_DIR
                 proc, launches = _run_wrapper(
@@ -562,7 +557,7 @@ class TestHookRegistrationOnEveryLaunch(unittest.TestCase):
 
     def test_each_plugin_references_only_its_own_hook_copy(self):
         for launch_path in ALL_PATHS:
-            label, scripts_dir, path_args, _ = launch_path
+            label, scripts_dir, path_args = launch_path
             with self.subTest(path=label):
                 argv = _launch_argv(scripts_dir / WRAPPER_NAME, "readonly", path_args)
                 other = REVIEW_SCRIPTS_DIR if scripts_dir == WORKFLOW_SCRIPTS_DIR else WORKFLOW_SCRIPTS_DIR
@@ -579,7 +574,7 @@ class TestHookPathSurvivesHostilePlugins(unittest.TestCase):
         return _copy_plugin_scripts(scripts_dir, root, dir_name)
 
     def _check_copy(self, launch_path, dir_name):
-        label, scripts_dir, path_args, _ = launch_path
+        label, scripts_dir, path_args = launch_path
         with tempfile.TemporaryDirectory() as root_s:
             # realpath: the wrapper reports the directory it was started
             # from, and the comparison below is about the name, not about
@@ -613,19 +608,16 @@ class TestConfigIsolationIsPreserved(unittest.TestCase):
     overrides are intact."""
 
     def test_bypass_flag_only_alongside_the_launchs_isolation_flags(self):
-        for label, scripts_dir, path_args, has_ignore_user_config in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             for mode in MODES:
                 with self.subTest(path=label, mode=mode):
                     argv = _launch_argv(scripts_dir / WRAPPER_NAME, mode, path_args)
                     self.assertIn(BYPASS_FLAG, argv)
                     self.assertIn("--ignore-rules", argv)
-                    if has_ignore_user_config:
-                        self.assertIn("--ignore-user-config", argv)
-                    else:
-                        self.assertNotIn("--ignore-user-config", argv)
+                    self.assertIn("--ignore-user-config", argv)
 
     def test_reasoning_effort_override_is_still_present_in_readonly(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             with self.subTest(path=label):
                 argv = _launch_argv(scripts_dir / WRAPPER_NAME, "readonly", path_args)
                 self.assertTrue(
@@ -634,7 +626,7 @@ class TestConfigIsolationIsPreserved(unittest.TestCase):
 
     def test_otel_overrides_are_still_present_next_to_the_hook(self):
         endpoint = "http://127.0.0.1:4318/v1/logs"
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             for mode in MODES:
                 with self.subTest(path=label, mode=mode):
                     argv = _launch_argv(
@@ -657,24 +649,25 @@ class TestConfigIsolationIsPreserved(unittest.TestCase):
                     )
                     _assert_hook_registered(argv, str(scripts_dir / HOOK_NAME))
 
-    def test_litellm_profile_words_stay_adjacent_with_every_extra_flag(self):
-        # The hook arguments must never land between `-p litellm -m MODEL`,
-        # whatever other optional flags and overrides are in play.
-        for mode in MODES:
-            with self.subTest(mode=mode):
-                argv = _launch_argv(
-                    WORKFLOW_SCRIPTS_DIR / WRAPPER_NAME,
-                    mode,
-                    ["-C", "/tmp/somewhere", "--output-schema", "schema.json",
-                     "--litellm", MODEL],
-                    extra_env={"CODEX_OTLP_ENDPOINT": "http://127.0.0.1:4318/v1/logs"},
-                )
-                self.assertTrue(_find_adjacent(argv, ["-p", "litellm", "-m", MODEL]), argv)
-                self.assertNotIn("--ignore-user-config", argv)
-                self.assertIn(BYPASS_FLAG, argv)
+    def test_model_words_stay_adjacent_with_every_extra_flag(self):
+        # The hook arguments must never land between `-m MODEL`, whatever
+        # other optional flags and overrides are in play.
+        for label, scripts_dir, _ in ALL_PATHS:
+            for mode in MODES:
+                with self.subTest(path=label, mode=mode):
+                    argv = _launch_argv(
+                        scripts_dir / WRAPPER_NAME,
+                        mode,
+                        ["-C", "/tmp/somewhere", "--output-schema", "schema.json",
+                         "-m", MODEL],
+                        extra_env={"CODEX_OTLP_ENDPOINT": "http://127.0.0.1:4318/v1/logs"},
+                    )
+                    self.assertTrue(_find_adjacent(argv, ["-m", MODEL]), argv)
+                    self.assertIn("--ignore-user-config", argv)
+                    self.assertIn(BYPASS_FLAG, argv)
 
     def test_the_prompt_is_still_the_last_argument(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             with self.subTest(path=label):
                 argv = _launch_argv(
                     scripts_dir / WRAPPER_NAME, "readwrite", path_args, prompt="PROMPT-TEXT"
@@ -682,12 +675,53 @@ class TestConfigIsolationIsPreserved(unittest.TestCase):
                 self.assertEqual(argv[-1], "PROMPT-TEXT")
 
 
+class TestEveryLaunchIgnoresTheUserConfig(unittest.TestCase):
+    """retire-muse-spark task0004 AC-2 (TM-1, TS-3): whatever the mode and
+    whichever of `-m`, `--effort`, `-C` and `--output-schema` the caller
+    passes, the recorded argv of both wrappers carries `--ignore-user-config`
+    and `--ignore-rules` and names no profile."""
+
+    FLAG_SETS = (
+        ("no flags", []),
+        ("-m", ["-m", MODEL]),
+        ("--effort", ["--effort", "high"]),
+        ("-C", ["-C", "/tmp/work-here"]),
+        ("--output-schema", ["--output-schema", "schema.json"]),
+        ("-m and --effort", ["-m", MODEL, "--effort", "low"]),
+        (
+            "all four",
+            ["-C", "/tmp/work-here", "--output-schema", "schema.json",
+             "-m", MODEL, "--effort", "high"],
+        ),
+    )
+
+    def test_ignore_flags_are_on_every_launch_and_no_profile_is_named(self):
+        for label, scripts_dir, _ in ALL_PATHS:
+            for mode in MODES:
+                for flags_label, flags in self.FLAG_SETS:
+                    with self.subTest(path=label, mode=mode, flags=flags_label):
+                        argv = _launch_argv(scripts_dir / WRAPPER_NAME, mode, flags)
+                        self.assertIn("--ignore-user-config", argv)
+                        self.assertIn("--ignore-rules", argv)
+                        self.assertNotIn("-p", argv)
+                        self.assertFalse(
+                            [element for element in argv if "litellm" in element.lower()],
+                            argv,
+                        )
+
+    def test_the_flag_table_exercises_every_flag(self):
+        # Guards the table above against drifting into a vacuous pass.
+        used = {flag for _, flags in self.FLAG_SETS for flag in flags}
+        for flag in ("-m", "--effort", "-C", "--output-schema"):
+            self.assertIn(flag, used)
+
+
 class TestWrapperContractIsUnchanged(unittest.TestCase):
     """AC-6 (NFR3): the launch count, the usage surface and the text-level
     pins hold on their own in this module."""
 
     def test_every_wrapper_run_invokes_the_stub_exactly_once(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             for mode in MODES:
                 with self.subTest(path=label, mode=mode):
                     proc, launches = _run_wrapper(
@@ -737,16 +771,20 @@ class TestWrapperContractIsUnchanged(unittest.TestCase):
                 )
                 self.assertEqual(launches, [])
 
-    def test_litellm_is_still_not_accepted_by_the_em_review_wrapper(self):
-        proc, launches = _run_wrapper(
-            REVIEW_SCRIPTS_DIR / WRAPPER_NAME, ["readonly", "--litellm", MODEL, "prompt"]
-        )
-        self.assertEqual(proc.returncode, 1)
-        self.assertEqual(proc.stderr.strip(), "ERROR: Unknown flag '--litellm'")
-        self.assertEqual(launches, [])
+    def test_litellm_is_not_accepted_by_either_wrapper(self):
+        # retire-muse-spark task0004 AC-1: em-workflow's wrapper now refuses
+        # `--litellm` the way em-review's always has.
+        for scripts_dir in (WORKFLOW_SCRIPTS_DIR, REVIEW_SCRIPTS_DIR):
+            with self.subTest(wrapper=str(scripts_dir)):
+                proc, launches = _run_wrapper(
+                    scripts_dir / WRAPPER_NAME, ["readonly", "--litellm", MODEL, "prompt"]
+                )
+                self.assertEqual(proc.returncode, 1)
+                self.assertEqual(proc.stderr.strip(), "ERROR: Unknown flag '--litellm'")
+                self.assertEqual(launches, [])
 
     def test_accepted_flags_still_reach_the_launch(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             with self.subTest(path=label):
                 argv = _launch_argv(
                     scripts_dir / WRAPPER_NAME,
@@ -771,7 +809,7 @@ class TestStopHookRegistrationOnEveryLaunch(unittest.TestCase):
     own process ID as its anchor, reaches every launch path in both modes."""
 
     def _check(self, launch_path, mode):
-        label, scripts_dir, path_args, _ = launch_path
+        label, scripts_dir, path_args = launch_path
         record, pid = _launch_record(scripts_dir / WRAPPER_NAME, mode, path_args)
         command = _assert_stop_registered(
             record["argv"], str(scripts_dir / STOP_HOOK_NAME), pid
@@ -786,12 +824,6 @@ class TestStopHookRegistrationOnEveryLaunch(unittest.TestCase):
     def test_stop_ac1_workflow_default_path_readwrite(self):
         self._check(DEFAULT_PATH, "readwrite")
 
-    def test_stop_ac1_workflow_litellm_path_readonly(self):
-        self._check(LITELLM_PATH, "readonly")
-
-    def test_stop_ac1_workflow_litellm_path_readwrite(self):
-        self._check(LITELLM_PATH, "readwrite")
-
     def test_stop_ac1_review_readonly(self):
         self._check(REVIEW_PATH, "readonly")
 
@@ -803,7 +835,7 @@ class TestStopHookRegistrationOnEveryLaunch(unittest.TestCase):
         # S1 precondition: the anchor is alive and an ancestor of whatever
         # the launch starts (the stub stands where Codex, and so the hook's
         # ancestry, would be). A subshell's process ID would not be.
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             for mode in MODES:
                 with self.subTest(path=label, mode=mode):
                     record, pid = _launch_record(
@@ -835,7 +867,7 @@ class TestStopHookPathFollowsTheWrapper(unittest.TestCase):
         return REVIEW_SCRIPTS_DIR if scripts_dir == WORKFLOW_SCRIPTS_DIR else WORKFLOW_SCRIPTS_DIR
 
     def test_stop_ac2_path_does_not_depend_on_the_callers_working_directory(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             with self.subTest(path=label):
                 proc, launches, pid = _run_wrapper_pid(
                     scripts_dir / WRAPPER_NAME,
@@ -849,7 +881,7 @@ class TestStopHookPathFollowsTheWrapper(unittest.TestCase):
                 )
 
     def test_stop_ac2_each_plugin_names_only_its_own_directory(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             with self.subTest(path=label):
                 argv = _launch_argv(scripts_dir / WRAPPER_NAME, "readonly", path_args)
                 values = _stop_c_values(argv)
@@ -858,7 +890,7 @@ class TestStopHookPathFollowsTheWrapper(unittest.TestCase):
                 self.assertNotIn(str(self._other(scripts_dir)), values[0])
 
     def test_stop_ac2_a_scripts_copy_without_the_hook_file_still_launches_once(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             with self.subTest(path=label):
                 with tempfile.TemporaryDirectory() as root_s:
                     root = os.path.realpath(root_s)
@@ -882,7 +914,7 @@ class TestStopHookPathSurvivesHostilePlugins(unittest.TestCase):
     that passes exactly the copied hook path and the wrapper's process ID."""
 
     def _check_copy(self, launch_path, dir_name):
-        label, scripts_dir, path_args, _ = launch_path
+        label, scripts_dir, path_args = launch_path
         with tempfile.TemporaryDirectory() as root_s:
             root = os.path.realpath(root_s)
             copied_scripts = _copy_plugin_scripts(scripts_dir, root, dir_name)
@@ -913,7 +945,7 @@ class TestStopRegistrationLeavesTheLaunchContractAlone(unittest.TestCase):
     or the launch's other arguments."""
 
     def test_stop_ac4_both_registrations_and_one_bypass_flag_on_every_launch(self):
-        for label, scripts_dir, path_args, _ in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             for mode in MODES:
                 with self.subTest(path=label, mode=mode):
                     record, pid = _launch_record(scripts_dir / WRAPPER_NAME, mode, path_args)
@@ -926,20 +958,20 @@ class TestStopRegistrationLeavesTheLaunchContractAlone(unittest.TestCase):
                     _assert_stop_registered(argv, str(scripts_dir / STOP_HOOK_NAME), pid)
                     self.assertEqual(argv.count(BYPASS_FLAG), 1)
 
-    def test_stop_ac5_stop_value_stays_out_of_the_profile_words_and_before_the_prompt(self):
+    def test_stop_ac5_stop_value_stays_out_of_the_model_words_and_before_the_prompt(self):
         for mode in MODES:
             with self.subTest(mode=mode):
                 record, _ = _launch_record(
                     WORKFLOW_SCRIPTS_DIR / WRAPPER_NAME,
                     mode,
                     ["-C", "/tmp/somewhere", "--output-schema", "schema.json",
-                     "--litellm", MODEL],
+                     "-m", MODEL],
                     extra_env={"CODEX_OTLP_ENDPOINT": "http://127.0.0.1:4318/v1/logs"},
                     prompt="PROMPT-TEXT",
                 )
                 argv = record["argv"]
-                self.assertTrue(_find_adjacent(argv, ["-p", "litellm", "-m", MODEL]), argv)
-                self.assertNotIn("--ignore-user-config", argv)
+                self.assertTrue(_find_adjacent(argv, ["-m", MODEL]), argv)
+                self.assertIn("--ignore-user-config", argv)
                 self.assertTrue(argv[-1].endswith("PROMPT-TEXT"), argv[-1])
                 stop_values = _stop_c_values(argv)
                 self.assertEqual(len(stop_values), 1, argv)
@@ -947,7 +979,7 @@ class TestStopRegistrationLeavesTheLaunchContractAlone(unittest.TestCase):
 
     def test_stop_ac5_isolation_flags_and_overrides_survive_next_to_the_stop_value(self):
         endpoint = "http://127.0.0.1:4318/v1/logs"
-        for label, scripts_dir, path_args, has_ignore_user_config in ALL_PATHS:
+        for label, scripts_dir, path_args in ALL_PATHS:
             for mode in MODES:
                 with self.subTest(path=label, mode=mode):
                     record, pid = _launch_record(
@@ -960,7 +992,7 @@ class TestStopRegistrationLeavesTheLaunchContractAlone(unittest.TestCase):
                     argv = record["argv"]
                     _assert_stop_registered(argv, str(scripts_dir / STOP_HOOK_NAME), pid)
                     self.assertIn("--ignore-rules", argv)
-                    self.assertEqual("--ignore-user-config" in argv, has_ignore_user_config)
+                    self.assertIn("--ignore-user-config", argv)
                     self.assertTrue(_find_adjacent(argv, ["-c", 'otel.environment="local"']))
                     if mode == "readonly":
                         self.assertTrue(
@@ -1004,64 +1036,58 @@ class TestHarnessNeverReachesRealCodex(unittest.TestCase):
 
 
 class TestHarnessKeepsOutOfTheCallersCache(unittest.TestCase):
-    """FR2: a `--litellm` launch through the harness creates nothing in the
-    cache directory the test process names with `XDG_CACHE_HOME`. The
-    directory is test-owned and absolute, so a leak lands there and never in
-    the real cache."""
+    """FR2: a launch creates nothing in the cache directory a test-owned,
+    absolute `XDG_CACHE_HOME` names. The directory is handed to the wrapper
+    through `extra_env` (which is applied after the harness's own removal of
+    `XDG_CACHE_HOME`), so a wrapper that put a launch home or anything else
+    there would be caught, and a leak never lands in the real cache."""
 
     def _new_cache_dir(self):
-        # A fresh, empty directory per launch: the wrapper leaves its
-        # `em-workflow` directory behind, so a reused directory would hide a
-        # leak from the next snapshot.
         cache_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.assertTrue(cache_dir.is_absolute(), cache_dir)
         self.assertEqual(_cache_snapshot(cache_dir), set())
         return cache_dir
 
-    def test_fr2_litellm_launch_leaves_the_callers_cache_directory_untouched(self):
-        wrapper = LITELLM_PATH[1] / WRAPPER_NAME
-        for mode in MODES:
-            with self.subTest(mode=mode):
-                cache_dir = self._new_cache_dir()
-                with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(cache_dir)}):
+    def test_fr2_launch_leaves_the_callers_cache_directory_untouched(self):
+        for label, scripts_dir, path_args in ALL_PATHS:
+            for mode in MODES:
+                with self.subTest(path=label, mode=mode):
+                    cache_dir = self._new_cache_dir()
                     before = _cache_snapshot(cache_dir)
                     proc, launches, _ = _run_wrapper_pid(
-                        wrapper, [mode, *LITELLM_PATH[2], "do the thing"]
+                        scripts_dir / WRAPPER_NAME,
+                        [mode, *path_args, "do the thing"],
+                        extra_env={"XDG_CACHE_HOME": str(cache_dir)},
                     )
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertEqual(len(launches), 1, launches)
-                _assert_cache_unchanged(cache_dir, before)
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertEqual(len(launches), 1, launches)
+                    _assert_cache_unchanged(cache_dir, before)
 
-
-class TestCacheLeakIsDetectedWhenTheHarnessHandsTheCacheOver(unittest.TestCase):
-    """FR3, non-vacuity of the test above: handing the same kind of directory
-    to the wrapper as `XDG_CACHE_HOME` through `extra_env` (what the harness
-    passed on its own before FR1) makes the launch write `em-workflow` there,
-    and the checker catches it against the pre-launch snapshot. The override
-    also shows that `extra_env` is applied after the harness's own removal of
-    `XDG_CACHE_HOME`."""
-
-    def test_fr3_a_cache_directory_given_through_extra_env_is_written_and_detected(self):
-        wrapper = LITELLM_PATH[1] / WRAPPER_NAME
-        for mode in MODES:
-            with self.subTest(mode=mode):
-                cache_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
-                self.assertTrue(cache_dir.is_absolute(), cache_dir)
-                before = _cache_snapshot(cache_dir)
-                self.assertEqual(before, set())
-                proc, launches, _ = _run_wrapper_pid(
-                    wrapper,
-                    [mode, *LITELLM_PATH[2], "do the thing"],
+    def test_fr3_a_cache_directory_given_through_extra_env_reaches_the_launch(self):
+        # Non-vacuity of the test above: the directory it watches is the one
+        # the launch sees, so a wrapper write there would be caught.
+        for label, scripts_dir, path_args in ALL_PATHS:
+            with self.subTest(path=label):
+                cache_dir = self._new_cache_dir()
+                _, launches, _ = _run_wrapper_pid(
+                    scripts_dir / WRAPPER_NAME,
+                    ["readonly", *path_args, "do the thing"],
                     extra_env={"XDG_CACHE_HOME": str(cache_dir)},
                 )
-                # The launch itself succeeded, so the failure below can only
-                # come from the cache write.
-                self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertEqual(len(launches), 1, launches)
-                self.assertTrue((cache_dir / "em-workflow").is_dir())
-                with self.assertRaises(AssertionError) as caught:
-                    _assert_cache_unchanged(cache_dir, before)
-                self.assertIn("em-workflow", str(caught.exception))
+                self.assertEqual(launches[0]["xdg_cache_home"], str(cache_dir))
+
+    def test_fr1_a_launch_without_extra_env_sees_no_cache_directory(self):
+        # The harness removes the caller's XDG_CACHE_HOME before the launch.
+        for label, scripts_dir, path_args in ALL_PATHS:
+            with self.subTest(path=label):
+                with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": "/nonexistent/cache"}):
+                    _, launches, _ = _run_wrapper_pid(
+                        scripts_dir / WRAPPER_NAME,
+                        ["readonly", *path_args, "do the thing"],
+                    )
+                self.assertEqual(len(launches), 1, launches)
+                self.assertIsNone(launches[0]["xdg_cache_home"])
 
 
 class TestCheckerDetectsRegressions(unittest.TestCase):
@@ -1123,10 +1149,10 @@ class TestCheckerDetectsRegressions(unittest.TestCase):
             _assert_hook_registered(self._good_argv(), "scripts/" + HOOK_NAME)
 
     def test_adjacency_matcher_accepts_adjacent_and_rejects_scattered(self):
-        words = ["-p", "litellm", "-m", MODEL]
+        words = ["-s", "read-only", "-m", MODEL]
         self.assertTrue(_find_adjacent(["a", *words, "b"], words))
-        self.assertFalse(_find_adjacent(["-p", "litellm", "-c", "x", "-m", MODEL], words))
-        self.assertFalse(_find_adjacent(["-m", MODEL, "-p", "litellm"], words))
+        self.assertFalse(_find_adjacent(["-s", "read-only", "-c", "x", "-m", MODEL], words))
+        self.assertFalse(_find_adjacent(["-m", MODEL, "-s", "read-only"], words))
 
     def test_adjacency_matcher_refuses_an_empty_sequence(self):
         with self.assertRaises(ValueError):
