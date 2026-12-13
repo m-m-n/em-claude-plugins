@@ -1505,8 +1505,16 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # `find_non_canonical_scenario_id_cells`). `find_hyphenless_scenario_ids`
     # is unchanged. PINNED_VALIDATOR_TEST_LINE below is unaffected and still
     # asserted. Same rationale: refresh, don't remove.
+    #
+    # Refreshed again by workflow-transition-script/task0001 (FR8):
+    # `validate_phase_state` reads an answers entry's missing `question_id`
+    # from its map key and passes `allow_null_packet_id` to `validate_answer`,
+    # which accepts `packet_id: null` only for that caller; `--kind answers`
+    # still requires `question_id` and `packet_id`.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "eaafd2808fd9796b4a34bfa8590f8eca8a4cbc4f7106fe7872280e7b422585aa"
+        "9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-
