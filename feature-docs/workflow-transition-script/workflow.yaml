@@ -298,7 +298,7 @@ tasks:
     - FR7
     - FR8
     - FR11
-    status: in_progress
+    status: merged
     branch: em-workflow/workflow-transition-script/task0005
     notes: null
     provenance:
@@ -464,7 +464,7 @@ tasks:
     - FR9
     - NFR4
     - FR11
-    status: in_progress
+    status: failed
     branch: em-workflow/workflow-transition-script/task0009
     notes: null
     provenance:
