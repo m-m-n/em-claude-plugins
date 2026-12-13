@@ -135,7 +135,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/review-deleted-paths/task0001
     notes: null
   task0002:
