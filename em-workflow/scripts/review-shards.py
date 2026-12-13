@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Review input measurement, shard split and dispatch cap (em-workflow plugin,
 task0002 of feature-docs/large-diff-review-coverage; FR5, FR6, FR7, FR18,
-NFR1, NFR3, NFR4, NFR6).
+NFR1, NFR3, NFR4, NFR6; the `deleted_files` member is task0001 of
+feature-docs/review-deleted-paths, FR1, FR3, NFR1 to NFR4).
 
 The review phase runs this script before it dispatches reviewers. It measures
-the review input of every changed file in characters, splits the input into
-file-level shards when the total exceeds 200,000 characters, and applies the
-per-perspective shard cap. It returns only paths, character counts and shard
-composition: diff text is counted and never printed.
+the review input of every changed file and every deleted file in characters,
+splits the input into file-level shards when the total exceeds 200,000
+characters, and applies the per-perspective shard cap. It returns only paths,
+character counts and shard composition: diff text is counted and never
+printed.
 
 CLI contract:
     python3 review-shards.py INPUT_DOCUMENT
@@ -15,7 +17,8 @@ CLI contract:
   no options: the argument is a file name even when it begins with `-`. Any
   other argument count is a usage error.
 
-Input document: one UTF-8 JSON object with exactly these five members.
+Input document: one UTF-8 JSON object with exactly these six members. A
+missing member and an unknown member are both failures.
   project_root       absolute path of an existing directory (the reviewed
                      tree)
   review_mode        `diff` or `whole-codebase`
@@ -29,10 +32,23 @@ Input document: one UTF-8 JSON object with exactly these five members.
                      its real path must be inside project_root. Every path
                      is checked before any file is read and before `git`
                      runs, so a FIFO is never opened.
+  deleted_files      a list of project-relative, `/`-separated path strings
+                     that the diff reports as deleted. Each path follows the
+                     same lexical rules as a changed_files path, and the list
+                     holds no duplicate and no path of changed_files. In
+                     whole-codebase mode the list must be empty. Each path,
+                     checked without following symlinks, must be reported as
+                     not existing (ENOENT): a regular file, a directory, a
+                     symlink (dangling or not), a FIFO and any other result or
+                     error are failures. The real path of each path must be
+                     inside project_root. Every path is checked before any
+                     file is read and before `git` runs, and a deleted path is
+                     never opened.
   perspective_count  an integer from 1 to 24 (the number of perspectives the
                      review phase dispatches through Task this round)
 
-Measurement, per file in path (code point) order:
+Measurement, per file in path (code point) order over changed_files and
+deleted_files together:
   whole-codebase    the character count of the file content; `git` is not
                     run.
   diff              the character count of `git diff` text for that one
@@ -42,6 +58,13 @@ Measurement, per file in path (code point) order:
                     repository has no commit yet, the file content is
                     counted. Any other `git` failure is a failure of the
                     script.
+  deleted path    the character count of the `git diff` text for that one path
+                  against diff_base, through the same `git` run and options as
+                  a changed path (diff mode only). Empty diff text is a
+                  failure: the content-count fallback of changed paths never
+                  applies to a deleted path. A non-empty deleted_files with
+                  diff_base `HEAD` in a repository with no commit is a
+                  failure.
   Characters are counted after decoding bytes as UTF-8 with invalid bytes
   replaced. `git` runs on project_root with an argument list and no shell,
   `--` before the path, literal pathspecs, and external diff, text
@@ -70,8 +93,9 @@ Output:
     shard_cap          floor(24 / perspective_count)
     dispatched_shards  shard indexes, ascending
     excess_shards      shard indexes, ascending
-  Paths are project-relative. The output depends only on the set of paths,
-  not on their order in changed_files.
+  Paths are project-relative. A deleted path enters files, shards, the split
+  and the cap exactly as a changed path does; the output depends only on the
+  set of paths, not on their order in changed_files or deleted_files.
 
 Exit codes:
     0   success
@@ -80,8 +104,9 @@ Exit codes:
         unexpected failure; a message on stderr and nothing on stdout
 
 Isolation: standard library only. The script reads its input document, the
-files named in it and, in diff mode, runs `git rev-parse`, `git symbolic-ref`
-and `git diff` on project_root with every GIT_* variable removed from the
+files named in changed_files (a deleted path is only examined with `lstat`,
+never opened) and, in diff mode, runs `git rev-parse`, `git symbolic-ref` and
+`git diff` on project_root with every GIT_* variable removed from the
 environment. It writes no file and changes no file, object, ref or setting of
 the repository (git may refresh the stat data cached in its index, as for any
 `git diff`). No message names diff text or file content.
@@ -101,7 +126,10 @@ PROGRAM = "review-shards"
 USAGE = (
     "usage: python3 review-shards.py INPUT_DOCUMENT\n"
     "  INPUT_DOCUMENT is the path of one UTF-8 JSON object with the members\n"
-    "  project_root, review_mode, diff_base, changed_files, perspective_count.\n"
+    "  project_root, review_mode, diff_base, changed_files, deleted_files,\n"
+    "  perspective_count. A deleted_files path must not exist on disk and is\n"
+    "  measured by its deletion diff; the list must be empty in whole-codebase\n"
+    "  mode.\n"
     "  Prints one JSON object with limit, total_chars, split, files, shards,\n"
     "  shard_cap, dispatched_shards, excess_shards.\n"
     "  Exit codes: 0 success, 2 usage error, invalid input or failure.\n"
@@ -117,6 +145,7 @@ MEMBERS = (
     "review_mode",
     "diff_base",
     "changed_files",
+    "deleted_files",
     "perspective_count",
 )
 REVIEW_MODES = ("diff", "whole-codebase")
@@ -276,22 +305,34 @@ def _path_problem(path):
     return None
 
 
-def _check_changed_files(value):
+def _check_path_list(name, value):
+    """A list of unique, lexically valid path strings (`name` is the member
+    that holds it)."""
     if not isinstance(value, list):
-        raise InputError(f"changed_files must be a list, got {_describe(value)}")
+        raise InputError(f"{name} must be a list, got {_describe(value)}")
     seen = set()
     for path in value:
         if not isinstance(path, str):
-            raise InputError(
-                f"changed_files must hold strings, got {_describe(path)}"
-            )
+            raise InputError(f"{name} must hold strings, got {_describe(path)}")
         problem = _path_problem(path)
         if problem is not None:
-            raise InputError(f"changed_files path {_show(path)} {problem}")
+            raise InputError(f"{name} path {_show(path)} {problem}")
         if path in seen:
-            raise InputError(f"changed_files holds a duplicate: {_show(path)}")
+            raise InputError(f"{name} holds a duplicate: {_show(path)}")
         seen.add(path)
     return value
+
+
+def _check_deleted_files(value, review_mode, changed_files):
+    deleted_files = _check_path_list("deleted_files", value)
+    if deleted_files and review_mode == "whole-codebase":
+        raise InputError("deleted_files must be empty in whole-codebase mode")
+    both = set(deleted_files) & set(changed_files)
+    if both:
+        raise InputError(
+            f"deleted_files path {_show(min(both))} is also in changed_files"
+        )
+    return deleted_files
 
 
 def _check_perspective_count(value):
@@ -334,9 +375,33 @@ def _check_files_on_disk(project_root, paths):
             )
 
 
+def _check_deleted_files_on_disk(project_root, paths):
+    """Every path, checked without following symlinks, is reported as not
+    existing, and its real path is inside project_root. Nothing is opened:
+    a regular file, a directory, a symlink, a FIFO and any other result or
+    error are refused."""
+    real_root = os.path.realpath(project_root)
+    for path in paths:
+        full = os.path.join(project_root, path)
+        try:
+            os.lstat(full)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            raise InputError(
+                f"deleted_files path {_show(path)} cannot be examined"
+            ) from None
+        else:
+            raise InputError(f"deleted_files path {_show(path)} exists")
+        if not _inside(os.path.realpath(full), real_root):
+            raise InputError(
+                f"deleted_files path {_show(path)} is not inside project_root"
+            )
+
+
 def _validate_document(document):
     """Check the whole document and every path before any read or `git` run;
-    returns the five members."""
+    returns the six members."""
     for name in MEMBERS:
         if name not in document:
             raise InputError(f"the member {name} is missing")
@@ -346,10 +411,21 @@ def _validate_document(document):
     project_root = _check_project_root(document["project_root"])
     review_mode = _check_review_mode(document["review_mode"])
     diff_base = _check_diff_base(document["diff_base"], review_mode)
-    changed_files = _check_changed_files(document["changed_files"])
+    changed_files = _check_path_list("changed_files", document["changed_files"])
+    deleted_files = _check_deleted_files(
+        document["deleted_files"], review_mode, changed_files
+    )
     perspective_count = _check_perspective_count(document["perspective_count"])
     _check_files_on_disk(project_root, changed_files)
-    return project_root, review_mode, diff_base, changed_files, perspective_count
+    _check_deleted_files_on_disk(project_root, deleted_files)
+    return (
+        project_root,
+        review_mode,
+        diff_base,
+        changed_files,
+        deleted_files,
+        perspective_count,
+    )
 
 
 # ----------------------------------------------------------- measurement ----
@@ -468,28 +544,47 @@ def count_diff(project_root, diff_base, path):
     return count
 
 
-def measure(project_root, review_mode, diff_base, paths):
-    """The character count of every path, as a list of (path, chars) in
-    path order."""
-    ordered = sorted(paths)
+def count_deleted(project_root, diff_base, path):
+    """The character count of the deletion diff of one deleted path. Empty
+    diff text is a failure: the content is never counted instead, and the path
+    is never opened."""
+    chars = count_diff(project_root, diff_base, path)
+    if chars == 0:
+        raise InputError(f"the diff of deleted_files path {_show(path)} is empty")
+    return chars
+
+
+def measure(project_root, review_mode, diff_base, paths, deleted_paths=()):
+    """The character count of every changed and deleted path, as a list of
+    (path, chars) in path order."""
     no_commit = None
+
+    def repository_has_no_commit():
+        nonlocal no_commit
+        if no_commit is None:
+            no_commit = diff_base == "HEAD" and _repository_has_no_commit(
+                project_root
+            )
+        return no_commit
+
+    if deleted_paths and repository_has_no_commit():
+        raise InputError(
+            "deleted_files cannot be measured: the repository has no commit"
+        )
     counts = []
-    for path in ordered:
+    for path in sorted(paths):
         if review_mode == "whole-codebase":
             chars = count_content(project_root, path)
+        elif repository_has_no_commit():
+            chars = count_content(project_root, path)
         else:
-            if no_commit is None:
-                no_commit = diff_base == "HEAD" and _repository_has_no_commit(
-                    project_root
-                )
-            if no_commit:
+            chars = count_diff(project_root, diff_base, path)
+            if chars == 0:
                 chars = count_content(project_root, path)
-            else:
-                chars = count_diff(project_root, diff_base, path)
-                if chars == 0:
-                    chars = count_content(project_root, path)
         counts.append((path, chars))
-    return counts
+    for path in sorted(deleted_paths):
+        counts.append((path, count_deleted(project_root, diff_base, path)))
+    return sorted(counts, key=lambda pair: pair[0])
 
 
 # ------------------------------------------------------- split and cap ----
@@ -566,9 +661,12 @@ def main(argv=None):
             review_mode,
             diff_base,
             changed_files,
+            deleted_files,
             perspective_count,
         ) = _validate_document(document)
-        counts = measure(project_root, review_mode, diff_base, changed_files)
+        counts = measure(
+            project_root, review_mode, diff_base, changed_files, deleted_files
+        )
         result = build_result(counts, perspective_count)
         output = (
             json.dumps(
