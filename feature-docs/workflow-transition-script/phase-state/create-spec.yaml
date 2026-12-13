@@ -1,0 +1,20 @@
+schema_version: 1
+feature: workflow-transition-script
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 18de424c6f73f7bcd3a2db78f5956079b8b29ecd
+last_input_digest: sha256:47406101034c35f29b128c4480677df07b88769078d66fe2d9189e1e83bf40d1
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:47406101034c35f29b128c4480677df07b88769078d66fe2d9189e1e83bf40d1
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
