@@ -20,6 +20,16 @@ diverging one answers `protocol_error`, and the validator CLI accepts the file.
 
 The child process runs with the inherited bytecode setting cleared, so a
 `__pycache__` written by a loaded sibling module would show up (AC-5).
+
+The classes named TestTask5AC<n>... cover AC-1 to AC-4 of
+feature-docs/workflow-transition-script/tasks/task0005.md (FR7, FR8, FR11;
+TS-29, TS-30; TM-6, TM-7): a pre-change `classification` mapping kept as entry 0
+with the append after it (AC-1), a phase-state file that repeats a mapping key
+(AC-2), the whole-candidate validation that also precedes `noop` (AC-3), and the
+link-free `{root}/feature-docs/{feature}/phase-state/{name}.yaml` path with the
+write kept inside the checked directory (AC-4). Every fixture lives at that path
+shape. A result that rewrites the file is read back through a child interpreter
+(`LOAD_STATE_SNIPPET`), so this module still imports the standard library only.
 """
 
 import copy
@@ -249,6 +259,15 @@ def child_environment(**extra):
     return env
 
 
+# Reads a YAML file as JSON in a child interpreter: the script writes its
+# result with PyYAML, and this module imports the standard library only.
+LOAD_STATE_SNIPPET = (
+    "import json, sys, yaml\n"
+    "with open(sys.argv[1], encoding='utf-8') as handle:\n"
+    "    print(json.dumps(yaml.safe_load(handle)))\n"
+)
+
+
 def list_tree(root):
     found = []
     for directory, subdirectories, files in os.walk(root):
@@ -267,8 +286,10 @@ class UpsertCase(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
-        self.state_dir = self.tmp / "phase-state"
-        self.state_dir.mkdir()
+        # The trusted root is self.tmp; the phase-state file sits at
+        # {root}/feature-docs/{feature}/phase-state/{name}.yaml.
+        self.state_dir = self.tmp / "feature-docs" / "example" / "phase-state"
+        self.state_dir.mkdir(parents=True)
         self.phase_file = self.state_dir / "create-plan.yaml"
         self.record_file = self.tmp / "record.json"
 
@@ -324,6 +345,14 @@ class UpsertCase(unittest.TestCase):
         else:
             self.assertEqual(self.phase_file.read_bytes(), before, note)
         self.assertEqual(os.listdir(self.state_dir), [self.phase_file.name], note)
+
+    def load_state(self):
+        completed = subprocess.run(
+            [sys.executable, "-B", "-c", LOAD_STATE_SNIPPET, str(self.phase_file)],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+            env=child_environment())
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        return json.loads(completed.stdout)
 
     def assertValidatorAccepts(self, note=""):
         completed = subprocess.run(
@@ -663,13 +692,6 @@ class TestAC3Classification(UpsertCase):
                 with self.subTest(length=length, index=beyond):
                     self.write_state(self.classification_document(length))
                     self.expect(PROTOCOL_ERROR, self.record(beyond))
-
-    def test_a_legacy_mapping_in_place_of_the_list_is_protocol_error(self):
-        document = base_document()
-        document["classification"] = classification_entry()
-        self.write_state(document)
-        self.expect(PROTOCOL_ERROR, self.record(0))
-        self.expect(PROTOCOL_ERROR, self.record(1))
 
 
 # ---------------------------------------------------------------------------
@@ -1068,6 +1090,347 @@ class TestAC5NoSideEffectsOrEcho(UpsertCase):
         # The same runs against the real script leave em-workflow/scripts/ as it was.
         self.run_four_outcomes()
         self.assertEqual(list_tree(SCRIPTS_DIR), real_before)
+
+
+
+# ---------------------------------------------------------------------------
+# task0005 AC-1: a pre-change `classification` mapping (TS-29, FR7)
+# ---------------------------------------------------------------------------
+
+
+class TestTask5AC1PreChangeClassification(UpsertCase):
+    def pre_change_document(self):
+        document = base_document()
+        document["classification"] = classification_entry()
+        return document
+
+    def record(self, index, **over):
+        return {"kind": "classification", "index": index,
+                "entry": classification_entry(evidence_ids=[f"FR{index}"], **over)}
+
+    def test_a_record_at_index_1_is_appended_after_the_stored_mapping(self):
+        self.write_state(self.pre_change_document())
+        record = self.record(1)
+        self.expect(WRITTEN, record)
+        self.assertEqual(
+            self.load_state()["classification"], [classification_entry(), record["entry"]])
+        self.assertValidatorAccepts()
+        # The appended entry is now an ordinary list position.
+        self.expect(NOOP, record)
+        self.expect(NOOP, {"kind": "classification", "index": 0, "entry": classification_entry()})
+
+    def test_a_record_at_index_0_equal_to_the_stored_mapping_is_noop(self):
+        self.write_state(self.pre_change_document())
+        self.expect(NOOP, {"kind": "classification", "index": 0, "entry": classification_entry()})
+
+    def test_a_different_record_at_index_0_is_protocol_error(self):
+        self.write_state(self.pre_change_document())
+        self.expect(PROTOCOL_ERROR, self.record(0))
+        self.expect(PROTOCOL_ERROR, self.record(0, decision="stop", reason="r"))
+
+    def test_an_index_of_2_or_more_is_protocol_error(self):
+        self.write_state(self.pre_change_document())
+        for index in (2, 3, 99):
+            with self.subTest(index=index):
+                self.expect(PROTOCOL_ERROR, self.record(index))
+
+    def test_another_kind_is_written_and_the_mapping_stays_entry_0(self):
+        for spec in SPECS:
+            if spec.kind == "classification":
+                continue
+            with self.subTest(kind=spec.label):
+                self.write_state(self.pre_change_document())
+                self.expect(WRITTEN, spec.record(), spec.label)
+                stored = self.load_state()["classification"]
+                self.assertEqual(stored, [classification_entry()], spec.label)
+                self.assertValidatorAccepts(spec.label)
+                self.expect(NOOP, spec.record(), spec.label)
+
+    def test_a_record_of_another_kind_that_changes_nothing_leaves_the_mapping_as_it_is(self):
+        document = self.pre_change_document()
+        document["patches"].append(patch_entry())
+        self.write_state(document)
+        self.expect(NOOP, {"kind": "patch", "entry": patch_entry()})
+
+    def test_a_stored_mapping_the_validator_rejects_is_protocol_error(self):
+        # The mapping is carried as entry 0 unchanged, so it is judged as an
+        # entry of the list: a pre-change entry without a classifier is not
+        # silently repaired, and nothing is appended after it.
+        document = base_document()
+        document["classification"] = {"verdict": "goal_not_met"}
+        self.write_state(document)
+        self.expect(PROTOCOL_ERROR, self.record(1))
+        self.expect(PROTOCOL_ERROR, {"kind": "patch", "entry": patch_entry()})
+
+
+# ---------------------------------------------------------------------------
+# task0005 AC-2: a phase-state file that repeats a mapping key (TS-30, TM-6, TM-7)
+# ---------------------------------------------------------------------------
+
+
+def repeated_key_documents():
+    """label -> (the plain text, the text with one key repeated). The JSON text
+    is YAML flow syntax, so each text is read by the script's YAML load. The
+    repeated key carries the same value as the first one, which is the case a
+    last-one-wins load cannot tell apart from a document without the repeat."""
+    document = base_document()
+    document["answers"] = {QUESTION_ID: answer_entry()}
+    document["patches"] = [patch_entry()]
+    document["last_error"] = ECHO
+    plain = json.dumps(document, indent=2) + "\n"
+
+    def repeat(needle, replacement):
+        assert plain.count(needle) == 1, needle
+        return plain.replace(needle, replacement, 1)
+
+    feature_line = f'  "feature": {json.dumps(document["feature"])},\n'
+    patch_line = '      "patch_id": "create-plan-p0001",\n'
+    answer_line = '      "source": "user",\n'
+    answer_key = f'    "{QUESTION_ID}": {{\n'
+    echo_line = f'  "last_error": "{ECHO}",\n'
+    return {
+        "top level": (plain, repeat(feature_line, feature_line + feature_line)),
+        "inside answers (the map)": (
+            plain, repeat(answer_key, f'    "{QUESTION_ID}": null,\n' + answer_key)),
+        "inside answers (an entry)": (plain, repeat(answer_line, answer_line + answer_line)),
+        "inside a list entry": (plain, repeat(patch_line, patch_line + patch_line)),
+        "a repeated key whose value is the echo marker": (
+            plain, repeat(echo_line, echo_line + echo_line)),
+    }
+
+
+REPEATED_KEY_BLOCK_YAML = "schema_version: 1\nfeature: example\nfeature: example\n"
+
+REPEATED_KEY_RECORDS = (
+    ("a new patch, which would be written", {"kind": "patch", "entry": patch_entry(patch_id="create-plan-p0002")}),
+    ("the stored patch, which would be noop", {"kind": "patch", "entry": patch_entry()}),
+    ("a diverging patch, which would be protocol_error",
+     {"kind": "patch", "entry": patch_entry(base_workflow_blob="0123abc")}),
+    ("a record of a deviating shape", {"kind": "banana", "entry": {}}),
+)
+
+
+class TestTask5AC2RepeatedKeys(UpsertCase):
+    def test_the_plain_text_without_a_repeat_is_read_normally(self):
+        # Control: the text builder itself produces a document the script accepts.
+        for label, (plain, repeated) in repeated_key_documents().items():
+            with self.subTest(case=label):
+                self.assertNotEqual(plain, repeated)
+                self.write_state_text(plain)
+                self.expect(NOOP, {"kind": "patch", "entry": patch_entry()}, label)
+
+    def test_a_repeated_key_exits_1_whatever_the_record(self):
+        texts = {label: repeated for label, (_, repeated) in repeated_key_documents().items()}
+        texts["block-style top level"] = REPEATED_KEY_BLOCK_YAML
+        for label, text in texts.items():
+            for record_label, record in REPEATED_KEY_RECORDS:
+                with self.subTest(case=label, record=record_label):
+                    self.write_state_text(text)
+                    before = self.phase_file.read_bytes()
+                    completed = self.run_upsert(record)
+                    self.assertExit1WithNothingChanged(completed, label)
+                    self.assertEqual(self.phase_file.read_bytes(), before, label)
+                    self.assertEqual(os.listdir(self.state_dir), [self.phase_file.name], label)
+
+
+# ---------------------------------------------------------------------------
+# task0005 AC-3: the whole candidate is validated before any result (TS-30, TM-6, FR8)
+# ---------------------------------------------------------------------------
+
+
+class TestTask5AC3ValidationBeforeNoop(UpsertCase):
+    def faulty_seeded_document(self, spec):
+        document = spec.seeded()
+        document["patches"].append(patch_entry(patch_id="create-plan-p0099", status="bogus"))
+        return document
+
+    def test_a_record_matching_its_stored_entry_is_protocol_error_when_the_file_is_invalid(self):
+        for spec in SPECS:
+            with self.subTest(kind=spec.label):
+                self.write_state(self.faulty_seeded_document(spec))
+                self.expect(PROTOCOL_ERROR, spec.record(), spec.label)
+
+    def test_the_same_record_is_noop_once_the_fault_is_gone(self):
+        # Control: the fault in the stored content is the only difference.
+        for spec in SPECS:
+            with self.subTest(kind=spec.label):
+                self.write_state(spec.seeded())
+                self.expect(NOOP, spec.record(), spec.label)
+
+    def test_an_invalid_stored_entry_is_protocol_error_when_the_record_restates_it(self):
+        document = base_document()
+        document["patches"].append(patch_entry(status="bogus"))
+        self.write_state(document)
+        self.expect(PROTOCOL_ERROR, {"kind": "patch", "entry": patch_entry(status="bogus")})
+
+
+# ---------------------------------------------------------------------------
+# task0005 AC-4: the link-free path (TS-30)
+# ---------------------------------------------------------------------------
+
+
+class TestTask5AC4LinkFreePath(UpsertCase):
+    FEATURES = ("example", "feature-docs")
+    LINK_AT = ("feature-docs", "feature", "phase-state", "file")
+    copies = 0
+
+    def build_tree(self, root, feature):
+        """{root}/feature-docs/{feature}/phase-state/create-plan.yaml holding a
+        valid document; returns the file."""
+        directory = root / "feature-docs" / feature / "phase-state"
+        directory.mkdir(parents=True)
+        target = directory / "create-plan.yaml"
+        target.write_text(json.dumps(base_document(), indent=2) + "\n", encoding="utf-8")
+        return target
+
+    def linked_tree(self, name, feature, link_at):
+        """A tree under {tmp}/{name}-root with a symbolic link at `link_at`
+        pointing into a real tree {tmp}/{name}-real. Returns (the --file path
+        through the link, the real file the link leads to, the tree root)."""
+        real = self.tmp / f"{name}-real"
+        real_file = self.build_tree(real, feature)
+        real_docs = real / "feature-docs"
+        real_feature = real_docs / feature
+        real_state = real_feature / "phase-state"
+        root = self.tmp / f"{name}-root"
+        docs = root / "feature-docs"
+        root.mkdir()
+        if link_at == "feature-docs":
+            docs.symlink_to(real_docs)
+        else:
+            docs.mkdir()
+            if link_at == "feature":
+                (docs / feature).symlink_to(real_feature)
+            else:
+                (docs / feature).mkdir()
+                if link_at == "phase-state":
+                    (docs / feature / "phase-state").symlink_to(real_state)
+                else:
+                    (docs / feature / "phase-state").mkdir()
+                    (docs / feature / "phase-state" / "create-plan.yaml").symlink_to(real_file)
+        return docs / feature / "phase-state" / "create-plan.yaml", real_file, root
+
+    def run_on(self, path, record=None):
+        self.write_record(record if record is not None else {"kind": "patch", "entry": patch_entry()})
+        return self.command("upsert", "--file", str(path), "--record", str(self.record_file))
+
+    def test_a_plain_path_is_written_for_both_feature_names(self):
+        # Control: the record of the link cases is written on a link-free path.
+        for feature in self.FEATURES:
+            with self.subTest(feature=feature):
+                root = self.tmp / f"plain-{feature}"
+                target = self.build_tree(root, feature)
+                completed = self.run_on(target)
+                self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+                self.assertEqual(json.loads(completed.stdout), {"result": WRITTEN})
+                self.assertEqual(os.listdir(target.parent), [target.name])
+
+    def test_a_symbolic_link_at_any_component_exits_1_and_the_target_is_unchanged(self):
+        for feature in self.FEATURES:
+            for link_at in self.LINK_AT:
+                with self.subTest(feature=feature, link_at=link_at):
+                    path, real_file, root = self.linked_tree(f"{feature}-{link_at}", feature, link_at)
+                    target_bytes = real_file.read_bytes()
+                    tree_before = list_tree(root)
+                    real_before = list_tree(real_file.parents[3])
+                    completed = self.run_on(path)
+                    self.assertExit1WithNothingChanged(completed, f"{feature}/{link_at}")
+                    self.assertEqual(real_file.read_bytes(), target_bytes)
+                    self.assertEqual(list_tree(real_file.parents[3]), real_before)
+                    self.assertEqual(list_tree(root), tree_before)
+
+    def test_a_link_at_the_outer_feature_docs_is_found_when_the_feature_is_named_feature_docs(self):
+        path, real_file, root = self.linked_tree("named", "feature-docs", "feature-docs")
+        self.assertTrue((root / "feature-docs").is_symlink())
+        self.assertEqual(path.parent.parent.name, "feature-docs")
+        target_bytes = real_file.read_bytes()
+        completed = self.run_on(path)
+        self.assertExit1WithNothingChanged(completed)
+        self.assertEqual(real_file.read_bytes(), target_bytes)
+        self.assertEqual(os.listdir(real_file.parent), [real_file.name])
+
+    def test_a_path_off_the_shape_exits_1_and_the_file_is_unchanged(self):
+        cases = {
+            "no feature-docs level": self.tmp / "phase-state" / "create-plan.yaml",
+            "no feature level": self.tmp / "feature-docs" / "phase-state" / "create-plan.yaml",
+            "the directory is not named phase-state":
+                self.tmp / "feature-docs" / "example" / "states" / "create-plan.yaml",
+            "an extra level above phase-state":
+                self.tmp / "feature-docs" / "example" / "extra" / "phase-state" / "create-plan.yaml",
+            "an extra level below phase-state":
+                self.tmp / "feature-docs" / "example" / "phase-state" / "nested" / "create-plan.yaml",
+            "the file is not a .yaml file":
+                self.tmp / "feature-docs" / "example" / "phase-state" / "create-plan.json",
+            "the file name is only the suffix":
+                self.tmp / "feature-docs" / "example" / "phase-state" / ".yaml",
+            "feature-docs is a deeper directory name":
+                self.tmp / "other" / "feature-docs-x" / "example" / "phase-state" / "create-plan.yaml",
+        }
+        for label, path in cases.items():
+            with self.subTest(case=label):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(base_document(), indent=2) + "\n", encoding="utf-8")
+                before = path.read_bytes()
+                listing = sorted(os.listdir(path.parent))
+                completed = self.run_on(path)
+                self.assertExit1WithNothingChanged(completed, label)
+                self.assertEqual(path.read_bytes(), before, label)
+                self.assertEqual(sorted(os.listdir(path.parent)), listing, label)
+
+    def test_a_directory_in_place_of_the_file_exits_1(self):
+        path = self.state_dir / "create-plan.yaml"
+        path.mkdir()
+        completed = self.run_on(path)
+        self.assertExit1WithNothingChanged(completed)
+        self.assertEqual(os.listdir(self.state_dir), [path.name])
+
+    def test_the_root_is_trusted_and_may_itself_be_reached_through_a_link(self):
+        real_root = self.tmp / "real-root"
+        target = self.build_tree(real_root, "example")
+        (self.tmp / "root-link").symlink_to(real_root)
+        completed = self.run_on(self.tmp / "root-link" / "feature-docs" / "example" / "phase-state" / target.name)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertEqual(json.loads(completed.stdout), {"result": WRITTEN})
+
+    def test_a_written_upsert_leaves_no_temporary_file_in_the_phase_state_directory(self):
+        self.write_state(base_document())
+        self.assertEqual(self.upsert({"kind": "patch", "entry": patch_entry()}), WRITTEN)
+        self.assertEqual(os.listdir(self.state_dir), [self.phase_file.name])
+
+    def test_a_component_swapped_after_the_check_cannot_redirect_the_write(self):
+        decoy = self.tmp / "decoy"
+        decoy.mkdir()
+        decoy_file = decoy / self.phase_file.name
+        decoy_file.write_text(json.dumps(base_document(), indent=2) + "\n", encoding="utf-8")
+        decoy_bytes = decoy_file.read_bytes()
+        parked = self.tmp / "parked"
+        # A sibling validator that, when asked to judge the candidate, parks the
+        # real phase-state directory and puts a link to the decoy in its place:
+        # a swap between the path check and the write, made deterministic.
+        scripts = self.tmp / "plugin-swap" / "scripts"
+        scripts.mkdir(parents=True)
+        shutil.copy2(SCRIPT, scripts / SCRIPT.name)
+        (scripts / VALIDATOR.name).write_text(
+            "import os\n"
+            "def validate_phase_state(data):\n"
+            f"    os.rename({str(self.state_dir)!r}, {str(parked)!r})\n"
+            f"    os.symlink({str(decoy)!r}, {str(self.state_dir)!r})\n"
+            "    return []\n",
+            encoding="utf-8")
+        self.write_state(base_document())
+        before = self.phase_file.read_bytes()
+        self.write_record({"kind": "patch", "entry": patch_entry()})
+        completed = self.command(
+            "upsert", "--file", str(self.phase_file), "--record", str(self.record_file),
+            script=scripts / SCRIPT.name)
+        self.assertTrue(self.state_dir.is_symlink(), "the swap did not happen")
+        self.assertEqual(decoy_file.read_bytes(), decoy_bytes)
+        self.assertEqual(os.listdir(decoy), [decoy_file.name])
+        # The write stayed in the directory that was checked.
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertEqual(json.loads(completed.stdout), {"result": WRITTEN})
+        self.assertEqual(os.listdir(parked), [self.phase_file.name])
+        self.assertNotEqual((parked / self.phase_file.name).read_bytes(), before)
 
 
 if __name__ == "__main__":

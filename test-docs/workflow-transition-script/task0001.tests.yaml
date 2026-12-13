@@ -57,11 +57,15 @@ acceptance_tests:
       - tests.test_phase_state_upsert.TestAC3Classification.test_the_same_entry_at_an_existing_index_is_noop
       - tests.test_phase_state_upsert.TestAC3Classification.test_a_different_entry_at_an_existing_index_is_protocol_error
       - tests.test_phase_state_upsert.TestAC3Classification.test_an_index_beyond_the_list_length_is_protocol_error
-      - tests.test_phase_state_upsert.TestAC3Classification.test_a_legacy_mapping_in_place_of_the_list_is_protocol_error
     red_confirmed: true
     red_reason: >-
       All 14 tests failed in setUp with AssertionError: False is not true : the
       script under test does not exist: em-workflow/scripts/phase-state.py.
+      The 14th, test_a_legacy_mapping_in_place_of_the_list_is_protocol_error,
+      stated the contract that a pre-change classification mapping is a
+      protocol error; workflow-transition-script task0005 replaced that
+      contract with the TestTask5AC1PreChangeClassification cases and the id is
+      no longer listed here.
   AC-4:
     tests:
       - tests.test_phase_state_upsert.TestAC4ProtocolErrors.test_a_candidate_that_validate_phase_state_rejects_is_protocol_error

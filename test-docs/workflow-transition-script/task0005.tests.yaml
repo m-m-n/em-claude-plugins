@@ -1,0 +1,129 @@
+task_id: task0005
+baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 20797 tests, FAILED (failures=2, skipped=1), both in the tests.yaml record check, neither related to this task
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:                # re-executed after implementation and the record: python3 -m unittest discover -s tests -> Ran 20817 tests, FAILED (failures=2, skipped=1); the same two as the baseline
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_a_record_at_index_1_is_appended_after_the_stored_mapping
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_a_record_at_index_0_equal_to_the_stored_mapping_is_noop
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_a_different_record_at_index_0_is_protocol_error
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_an_index_of_2_or_more_is_protocol_error
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_another_kind_is_written_and_the_mapping_stays_entry_0
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_a_record_of_another_kind_that_changes_nothing_leaves_the_mapping_as_it_is
+      - tests.test_phase_state_upsert.TestTask5AC1PreChangeClassification.test_a_stored_mapping_the_validator_rejects_is_protocol_error
+    red_confirmed: true
+    red_reason: >-
+      Run against the script before the change (the old contract answered
+      protocol_error for every classification record on a stored mapping):
+      test_a_record_at_index_1_is_appended_after_the_stored_mapping failed
+      with AssertionError 'protocol_error' != 'written';
+      test_a_record_at_index_0_equal_to_the_stored_mapping_is_noop failed with
+      'protocol_error' != 'noop'; the six subtests of
+      test_another_kind_is_written_and_the_mapping_stays_entry_0 (packet, both
+      answer forms, worker_run, artifact, patch) each failed with
+      'protocol_error' != 'written'. The protocol_error halves of the
+      criterion (a different index-0 record, an index of 2 or more) and the
+      no-change case passed before the change, because the old contract also
+      answered protocol_error or noop there; those three tests pin that the new
+      behavior keeps them, and no red was observed for them.
+  AC-2:
+    tests:
+      - tests.test_phase_state_upsert.TestTask5AC2RepeatedKeys.test_a_repeated_key_exits_1_whatever_the_record
+      - tests.test_phase_state_upsert.TestTask5AC2RepeatedKeys.test_the_plain_text_without_a_repeat_is_read_normally
+    red_confirmed: true
+    red_reason: >-
+      Run against the script before the change, all 24 subtests of
+      test_a_repeated_key_exits_1_whatever_the_record failed with
+      AssertionError 0 != 1 (exit 0 where exit 1 is required; the result
+      document was noop, written or protocol_error): repeated key at the top
+      level, in the answers map, inside an answer entry, inside a list entry,
+      with the echo marker as the repeated value, and in block-style YAML, each
+      against four records. test_the_plain_text_without_a_repeat_is_read_normally
+      is the control that the same texts without the repeat are accepted; it
+      passed before the change, as a control must.
+  AC-3:
+    tests:
+      - tests.test_phase_state_upsert.TestTask5AC3ValidationBeforeNoop.test_a_record_matching_its_stored_entry_is_protocol_error_when_the_file_is_invalid
+      - tests.test_phase_state_upsert.TestTask5AC3ValidationBeforeNoop.test_an_invalid_stored_entry_is_protocol_error_when_the_record_restates_it
+      - tests.test_phase_state_upsert.TestTask5AC3ValidationBeforeNoop.test_the_same_record_is_noop_once_the_fault_is_gone
+    red_confirmed: true
+    red_reason: >-
+      Run against the script before the change, the seven subtests of
+      test_a_record_matching_its_stored_entry_is_protocol_error_when_the_file_is_invalid
+      (packet, both answer forms, worker_run, artifact, patch, classification)
+      and test_an_invalid_stored_entry_is_protocol_error_when_the_record_restates_it
+      each failed with AssertionError 'noop' != 'protocol_error'.
+      test_the_same_record_is_noop_once_the_fault_is_gone is the control that
+      the fault in the stored content is the only difference; it passed before
+      the change.
+  AC-4:
+    tests:
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_symbolic_link_at_any_component_exits_1_and_the_target_is_unchanged
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_link_at_the_outer_feature_docs_is_found_when_the_feature_is_named_feature_docs
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_path_off_the_shape_exits_1_and_the_file_is_unchanged
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_written_upsert_leaves_no_temporary_file_in_the_phase_state_directory
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_component_swapped_after_the_check_cannot_redirect_the_write
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_plain_path_is_written_for_both_feature_names
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_a_directory_in_place_of_the_file_exits_1
+      - tests.test_phase_state_upsert.TestTask5AC4LinkFreePath.test_the_root_is_trusted_and_may_itself_be_reached_through_a_link
+    red_confirmed: true
+    red_reason: >-
+      Run against the script before the change: the eight subtests of
+      test_a_path_off_the_shape_exits_1_and_the_file_is_unchanged each failed
+      with AssertionError 0 != 1 (the result document was written);
+      test_a_link_at_the_outer_feature_docs_is_found_when_the_feature_is_named_feature_docs
+      failed with 0 != 1, and so did the (feature-docs, feature-docs) subtest
+      of test_a_symbolic_link_at_any_component_exits_1_and_the_target_is_unchanged
+      (the old upward search stopped at the inner directory named
+      feature-docs and never looked at the outer one);
+      test_a_component_swapped_after_the_check_cannot_redirect_the_write
+      failed with AssertionError on the decoy file bytes (the old path-based
+      replace followed the swapped link and rewrote the decoy file). The link
+      subtests at the other positions, the no-temporary-file test, the plain
+      path control, the directory-in-place-of-file test and the trusted-root
+      test passed before the change: the old walk already found those links
+      and left no temporary file, and the others are controls.
+  AC-5:
+    tests:
+      - tests.test_phase_state_upsert.TestAC1EveryKind
+      - tests.test_phase_state_upsert.TestAC2WorkerRunTransitions
+      - tests.test_phase_state_upsert.TestAC3SelfWriteSet
+      - tests.test_phase_state_upsert.TestAC3Classification
+      - tests.test_phase_state_upsert.TestAC4ProtocolErrors
+      - tests.test_phase_state_upsert.TestAC4ValidatorLoad
+      - tests.test_phase_state_upsert.TestAC5SafeLoadAndReadFailures
+      - tests.test_phase_state_upsert.TestAC5Arguments
+      - tests.test_phase_state_upsert.TestAC5NoSideEffectsOrEcho
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing classes of
+      tests.test_phase_state_upsert (task0001 AC-1 to AC-5, now with their
+      fixtures at the {root}/feature-docs/{feature}/phase-state path shape)
+      detect the kept behavior (idempotency per kind, worker_runs transitions,
+      self_write_set, protocol errors, the exit codes, the safe load, argument
+      handling and the absence of echo, git calls and bytecode); no red state
+      occurred for this change. The one removed test of that module,
+      test_a_legacy_mapping_in_place_of_the_list_is_protocol_error, stated the
+      old pre-change-mapping contract that AC-1 replaces.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check can be made to fail for this criterion: it states the
+      order of work (the tests of AC-1 to AC-4 written first and observed
+      failing, recorded in the red_reason of each of those criteria) and the
+      result of the whole suite compared with base_commit (the
+      baseline_failures and final_failures of this record, from two runs of
+      python3 -m unittest discover -s tests). The search of the test directory
+      for tests reading the changed files, by repository-relative path
+      (em-workflow/scripts/phase-state.py) and by file name (phase-state.py),
+      found tests/test_phase_state_upsert.py, which is the module this task
+      edits, and four document tests (test_phase_state_doc,
+      test_self_write_digest_docs, test_phase_state_transition_script_docs,
+      test_phase_state_schema_compatibility) that quote the phrase
+      `phase-state.py upsert` in the prose documents and do not read the
+      script; none of them has a check that fails on a process criterion.
