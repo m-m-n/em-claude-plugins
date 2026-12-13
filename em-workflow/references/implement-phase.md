@@ -69,13 +69,28 @@ document is written; this phase never creates them itself.
   implementers run, and the branch is never checked out in the user's main
   working tree. **After every wake-phase reconcile that merges/cleans up
   tasks, refresh the integration worktree**:
-  `git -C {integration_worktree} reset --hard em-workflow/{feature}/integration`
+  `python3 {refresh_script} --feature {feature} --project-root {project_root}`
   (safe: the integration worktree never carries uncommitted state across
   turns — every workflow.yaml / document write, in every phase, is followed
-  by a `commit-docs.sh` commit in the same step; NFR2). The reset target of
-  every such refresh is always written as the literal branch name
-  `em-workflow/{feature}/integration` — never a shell variable, a captured
-  SHA, `HEAD`, a `refs/heads/`-prefixed name, or an omitted target.
+  by a `commit-docs.sh` commit in the same step; NFR2).
+  - The script (`scripts/integration-refresh.py`; IMPLEMENTATION.md C8)
+    captures the tip from the full ref
+    `refs/heads/em-workflow/{feature}/integration` and resets the integration
+    worktree to that ref while it holds the shared merge lock, so the refresh
+    never races a `merge-task.sh` ref advance; the orchestrator itself runs no
+    `reset` on the integration worktree. `{refresh_script}` is the whole path
+    of `integration-refresh.py`, resolved per Step I.0 step 4 the way
+    `{transition_script}` is, and every substituted value is escaped for the
+    shell as one whole argument, as the transition script's call states. When
+    the script cannot be resolved, nothing is invoked, no other location (a
+    path relative to the current directory included) is tried, and the phase
+    stops with a report naming the call site.
+  - The result: on exit 0 the script prints one JSON document holding `tip`
+    and `stop_reason` (IMPLEMENTATION.md C8), and the orchestrator reads the
+    document, not only the exit status. A null `stop_reason` lets the phase
+    continue; a non-null `stop_reason`, and exit 1 or 2 (which print no
+    document), stop the phase with a report naming the call site. The
+    document's values are data: no text of it is copied into a command.
 - **exit-4 recovery** (bounded; performed by the transition script at every
   implement-phase commit site it runs EXCEPT Step I.2.c's route-back commit
   (carved out below) — for example, Step I.1's baseline commit, Step
@@ -87,9 +102,9 @@ document is written; this phase never creates them itself.
   `merge-task.sh` advanced the branch ref
   between that call site's last refresh and its commit attempt. Recovery, as
   the script performs it:
-  RE-CAPTURE the tip from the branch ref (`git -C {integration_worktree}
-  rev-parse em-workflow/{feature}/integration`), refresh the integration
-  worktree again (the `reset --hard` above, against the branch name), use the
+  RE-CAPTURE the tip from the branch ref (the full ref
+  `refs/heads/em-workflow/{feature}/integration`), refresh the integration
+  worktree again (against that same full ref), use the
   fresh value as `commit-docs.sh`'s third argument on the retry, re-apply the SAME
   intended state transition on top of the refreshed tree — re-derived from
   source (the recorded base_commit, or the journal/report facts), never a
@@ -124,13 +139,20 @@ document is written; this phase never creates them itself.
 - **abort terminal-commit exception**: An op that stops at its second exit 4
   leaves its re-applied write uncommitted in the integration worktree and not
   on the branch (`stop_reason` `second_exit4`); the script performs no reset
-  or discard after the write (IMPLEMENTATION.md D3). A stop on another
-  non-zero `commit-docs.sh` exit after the write leaves its write the same
-  way (`unexpected_commit_exit`, `commit_failed`). These stops are the
+  or discard of tracked state after the write (IMPLEMENTATION.md D3). A stop
+  on another non-zero `commit-docs.sh` exit after the write leaves its write
+  the same way (`unexpected_commit_exit`, `commit_failed`). These stops are the
   exceptions to the claim above that the integration worktree never carries
-  uncommitted state across turns. The leftover of any of these stops is
-  discarded by the resume-entry refresh in `skills/develop/SKILL.md` Step A
-  — cited here, not restated. Of these stops, the abort stop is the one whose
+  uncommitted state across turns. One leftover is not discarded by that
+  refresh: `feature-docs/{feature}/phase-state/batch-audit.yaml` that a
+  stopped wake created in its own run is untracked, so Step A's refresh
+  leaves it in place. The wake op therefore removes that file before it
+  returns, only while the file is still byte-identical to what the op wrote
+  and without following a symbolic link, so no stale audit record of a stopped
+  wake reaches a later commit. The tracked leftover of any of these stops
+  (workflow.yaml, and an audit file that existed before the run) is discarded
+  by the resume-entry refresh in `skills/develop/SKILL.md` Step A — cited
+  here, not restated. Of these stops, the abort stop is the one whose
   resumed handling this bullet defines: when the batch second-failure
   abort's Step I.2.c abort-phase terminal status commit hits a second exit
   4, the re-applied terminal status write (`implement: failed`, with its
@@ -825,7 +847,8 @@ launch-state commit:
 - **set-aside-failed part**: a task selected in this entry whose set-aside
   failed and whose set-aside failure record outcome (the set-aside paragraph
   above) was `appended`. It is written `tasks.{T}.status = failed`, with no
-  `tasks.{T}.branch` and no `tasks.{T}.notes`, in the same write set and the
+  `tasks.{T}.branch` and no `tasks.{T}.notes` (the batch retry record below
+  excepted), in the same write set and the
   same launch-state commit, it is never written `in_progress`, and it is
   never left `pending`. A set-aside failure whose record outcome was any
   other, or whose helper exited non-zero, is recorded in the phase report and
@@ -882,6 +905,29 @@ tip as the third argument of `commit-docs.sh`, the `expected_base_tip`
 the phase" counter there is counted per commit attempt, i.e. per entry into
 the op, not per task named in the commit).
 
+**Batch retry record**: a launch that dispatches the batch automatic retry
+of I.2.c's Batch mode paragraph (cited, not restated) adds two arguments to
+the call above, always together (IMPLEMENTATION.md C1, C5):
+
+```bash
+python3 {transition_script} --op launch --feature {feature} --project-root {project_root} --tasks {tasks} --selection-extent {selection_extent} --set-aside-failed {set_aside_failed} --retried {retried} --retry-round {retry_round}
+```
+
+`--retried` carries the tasks of `--tasks` that this launch dispatches as the
+batch automatic retry, one task ID per argument; `--retry-round` carries the
+performed count of the infra auto-resume record, a decimal integer read when
+the retry is dispatched (the Retry after an infra auto-resume paragraph of
+I.2.c, cited, not restated). A launch that dispatches no batch retry passes
+neither. For each retried task in any of the three parts the op sets
+`tasks.{T}.notes` to the retry-consumed record `retry-consumed: round R`, `R`
+being the `--retry-round` value in decimal, in the same write and the same
+launch-state commit as the part's write (the set-aside-failed part's
+status-only write included); a retried task in none of the three parts gets no
+record. I.2.c defines the record and how it is read. The orchestrator writes no
+`tasks.{T}.notes` itself for this record. A retried task whose `notes` begins
+with `report-name-write-rejected:` is never overwritten: the op writes nothing
+and stops with `input_invalid`.
+
 Capture precedes refresh, and refresh always targets the branch NAME,
 deliberately, guaranteeing two invariants, and the op orders its steps that
 way. First, the target is the branch name, never a SHA taken earlier: a
@@ -927,7 +973,9 @@ and the failed part are re-derived by the same rule, so a task that reached
 `failed` between the first attempt and the retry moves from the in_progress
 part to the failed part, and the set-aside-failed part keeps the tasks whose
 record outcome was `appended`, the helper not being invoked again (an empty
-re-derived write set means no retry commit). A second exit 4 ends in
+re-derived write set means no retry commit); the batch retry record is
+re-derived with the parts from the same `--retried` and `--retry-round`. A
+second exit 4 ends in
 `stop_reason` `second_exit4`, and the phase stops with a report naming the
 call site (Step I.2.a's launch-state commit) and the tasks in the write set;
 the stop keeps the journal's launch records and the tasks' worktrees and
@@ -1262,14 +1310,29 @@ Triggered whenever a launched implementer's `Task()` call returns.
    differs from the launched task's ID is a malformed report for the launched
    task, and no other task's entry is touched by it. Its `tasks` object
    holds an entry for each registered task that a report or step 1 names,
-   with four keys: `report` (`merged`, `failed`, `malformed` for a missing or
+   with five keys: `report` (`merged`, `failed`, `malformed` for a missing or
    malformed report, or `none` for a task listed only for its step-1
    result), `merge_verified` (step 1's ancestor-check result for a task
    whose journal or report claims `merged`, and null when that check did not
-   run for the task), `admitted_paths` (the deviation paths admitted under
+   run for the task), `liveness_resolved` (see the next paragraph),
+   `admitted_paths` (the deviation paths admitted under
    the Deviation auto-addition rule below) and `write_rejection` (null, or
    the report's `path` and `rejection_text` when the orchestrator honored the
-   field under Honoring `write_rejection` below). Its `audit_records` holds,
+   field under Honoring `write_rejection` below). `liveness_resolved` is a
+   boolean or null, set as follows. For an entry whose `report` is `none` (a
+   report-less task, such as the unrecorded merged task of the Resume
+   paragraph at the end of Step I.2) it is true only when both conditions of
+   that paragraph hold: the task branch tip carries at least one commit
+   beyond its creation point on integration, and a positive end signal for
+   that launch of the original implementer was observed. It is false
+   otherwise, and null when the ancestor check did not run for the task. For
+   every entry that has a report (`report` is not `none`) it is null.
+   `merge_verified` keeps its meaning: it stays the ancestor-check result.
+   The op writes `merged` for a report-less task only when `merge_verified`
+   and `liveness_resolved` are both true, so a task with unresolved liveness
+   stays unrecorded and keeps reaching the gate-rejected terminal through
+   `--unresolved-liveness` (the Resume paragraph at the end of Step I.2). Its
+   `audit_records` holds,
    in a `--batch` run, the decline audit records of the Batch mode paragraph
    below, and is empty otherwise. The orchestrator writes the document with
    the Write tool to a path outside the integration worktree — never inside
@@ -1278,8 +1341,10 @@ Triggered whenever a launched implementer's `Task()` call returns.
    travels in the file and never appears on a command line.
 
    The op then writes, set `tasks.{T}.status = merged` for every task
-   verified merged, `= failed` for every task whose step 1 reconciled state
-   is `failed` or whose report is `failed`/malformed, and, for each admitted
+   verified merged (a report-less task only with `merge_verified` and
+   `liveness_resolved` both true, as above), `= failed` for every task whose
+   step 1 reconciled state is `failed` or whose report is `failed`/malformed,
+   and, for each admitted
    deviation (the Deviation auto-addition rule below), an append to that
    same task's `files`, and, for each honored `write_rejection` (the
    Write-rejection marker below), the marker in that same task's
@@ -1660,8 +1725,15 @@ automatic resume (`skills/develop/SKILL.md`, the auto-resume block),
 which resumes the phase below its cap and stops at the cap. The external
 service cuts a follow-up task only when the run stops.
 Route-back-to-planning is never
-taken automatically. Track the retry-consumed state per task in
-`tasks.{T}.notes`.
+taken automatically. The retry-consumed state is tracked per task in
+`tasks.{T}.notes`, and the launch op writes it: the launch of a batch
+automatic retry (Step I.2.a's Batch retry record) passes `--retried` with the
+retried tasks and `--retry-round` with the performed count read when the retry
+is dispatched, and the op writes the retry-consumed record
+`retry-consumed: round R` into each retried task's `notes` in the launch
+commit. The orchestrator writes no `tasks.{T}.notes` itself for this record.
+The Retry after an infra auto-resume paragraph below defines the record and
+how it is read.
 
 **Same-cause write rejection**: a failed task whose `tasks.{T}.notes`
 begins with the marker that Step I.2.b step 3 writes
@@ -1672,11 +1744,13 @@ reports `retry_allowed` false for such a task.
 - In-flight tasks drain as before.
 - Interactive: **retry** is not offered for a task whose `retry_allowed`
   is false; the other options are offered as before.
-- Batch: such a task consumes no retry. When no retry remains to dispatch
-  and nothing is in flight, the abort phase runs; its single write adds no
-  task status or notes write set, so the marker stays in `notes`. The stop
-  binds as `references/batch-terminal-line.md`'s `## Stop point coverage`
-  states.
+- Batch: such a task consumes no retry, so no launch passes it in
+  `--retried` and no retry-consumed record is written over the marker (a launch
+  that did pass it would stop with `input_invalid`, the marker kept). When no
+  retry remains to dispatch and nothing is in flight, the abort phase runs; its
+  single write adds no task status or notes write set, so the marker stays in
+  `notes`. The stop binds as `references/batch-terminal-line.md`'s
+  `## Stop point coverage` states.
 - On a resume after an interruption, the marker is read from committed
   `notes`, so no automatic retry runs for that task.
 - The stop report carries the target path, the rejection text and the
@@ -1710,14 +1784,25 @@ mode` paragraph above, which it cites by name: its auto-selected
 **retry**, and its tracking of the retry-consumed state per task in
 `tasks.{T}.notes`, which feeds `--retry-consumed`.
 
-- The record names the round. The retry-consumed record that the batch
-  retry tracks in `tasks.{T}.notes` names the infra auto-resume round in
-  which the retry was dispatched. That round is the performed count of the
+- The record names the round. The retry-consumed record is the literal
+  `retry-consumed: round R` in `tasks.{T}.notes`, `R` being the round in
+  decimal. The launch op writes it, from the `--retried` and `--retry-round`
+  arguments of the launch of the batch retry (Step I.2.a's Batch retry
+  record); the orchestrator writes no `tasks.{T}.notes` itself for this
+  record. It names the infra auto-resume round in which the retry was
+  dispatched. That round is the performed count of the
   infra auto-resume record in the batch block of workflow.yaml, read when
-  the retry is dispatched. `references/workflow-schema.md` owns that
+  the retry is dispatched and passed as `--retry-round`.
+  `references/workflow-schema.md` owns that
   record's key, its meaning and its unset reading, and none of them is
   restated here. The round lives inside the existing `notes` value, and no
   new workflow.yaml key appears.
+- Reading the record. The orchestrator reads a task's `notes` value in this
+  order: a value beginning with `report-name-write-rejected:` is checked first
+  and is never a record, whatever follows it; a value beginning with
+  `retry-consumed:` is a record whose round is the decimal after `round `
+  (a record that names no round is read as count zero, as the Counting
+  bullet below states); any other value is no record.
 - Counting. The round rule decides when the orchestrator passes
   `--retry-consumed T`: it reads each failed task's
   `failure_policy.tasks.{T}.failed_kind` from a script run made without
@@ -1735,7 +1820,8 @@ mode` paragraph above, which it cites by name: its auto-selected
   nobody edits `tasks.{T}.notes` by hand. The auto-resume does not reset
   `tasks.{T}.status`: the task is reached through this phase's own
   reconcile and failure handling (Step I.2.b and this section).
-- The marker wins in every round. The marker check comes first: a `notes`
+- The marker wins in every round. The marker check comes first (the Reading
+  the record bullet above): a `notes`
   value beginning with `report-name-write-rejected:` is never read as a
   retry-consumed record, whatever text follows the marker. That task gets
   no automatic retry in any round. This route never removes, rewrites or
@@ -1946,7 +2032,12 @@ the task branch tip carries at least one commit beyond its creation point
 on integration. The ancestor check alone does not prove real work was
 merged: when the tip carries no commit beyond that creation point, the task
 is not set `merged` on this report-less path and is treated as unresolved
-liveness below. The
+liveness below. In the wake input of I.2.b step 3 such a task's entry has
+`report` `none`, and the wake op writes it `merged` only when `merge_verified`
+and `liveness_resolved` are both true: `merge_verified` is the ancestor-check
+result, and `liveness_resolved` is true only when the tip carries a commit
+beyond the creation point and a positive end signal for that launch was
+observed (both stated here). The
 report's changed-file scope (deviation admission) cannot be verified on
 this path, and that is stated, not inferred. Each task newly confirmed
 `merged` this way then gets I.2.b step 4's worktree and branch cleanup
@@ -1963,7 +2054,9 @@ unresolved liveness.
 An unrecorded merged task has unresolved liveness when that liveness
 determination judges its original implementer still running, or cannot
 judge it ended. Such a task is not set `merged` in this entry, and cleanup
-does not run for it: its worktree and branch are kept. The entry selects
+does not run for it: its entry in the wake input has `liveness_resolved`
+false, so the wake op writes no status for it and it stays unrecorded; its
+worktree and branch are kept. The entry selects
 nothing and does not enter Step I.3; it takes the existing gate-rejected
 terminal, and the report names the task. Its completion is left to a later
 entry. I.2.c's existing cause enumeration for that terminal already names
@@ -2036,7 +2129,14 @@ name the same commit on every attempt.
 
 A null `stop_reason` completes the phase. A non-null `stop_reason`, and exit
 1 or 2, stop the phase with a report naming Step I.3's implement-completed
-commit; nothing is retried or rolled back by the orchestrator.
+commit; nothing is retried or rolled back by the orchestrator. The call
+passes no `--on-exit4`, so the `stop_reason` tokens it can return are
+`second_exit4`, `commit_failed`, `queue_state_failed`, `git_failed`,
+`write_failed` and `complete_not_admissible`, and each of them stops the phase
+with that report. `complete_not_admissible` means a registered task's status in
+the refreshed workflow.yaml is not `merged`: the op wrote nothing, the phase is
+not completed, and the report names Step I.3's implement-completed commit and
+that a registered task is not `merged`.
 
 There is no other way to complete this phase — a non-merged task always
 resolves via retry, route-back-to-planning, or abort (I.2.c). Report overall

@@ -297,7 +297,10 @@ ROUTEBACK_CLEANUP_ANCHOR = "Only once the result's `committed` is true"
 # queue state script's output, so its bytes are pinned by digest.
 # workflow-transition-script/task0003 rewrote its abort sentence to name the
 # `abort` op, so the digest is recomputed over the same slice.
-BATCH_MODE_PARAGRAPH_SHA256 = "33bfa202653cc619d2d9b8fbcb4417e712bf1fbac94c1a85f12b6b3aa10a10ce"
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the launch op writes the retry-consumed record; the orchestrator writes no
+# `notes` for it), so the digest is recomputed over the same slice again.
+BATCH_MODE_PARAGRAPH_SHA256 = "30ef9f1dd75ed3471ff03f8ac5cb4225abcdc21a72088bad1889af34106d5053"
 
 # implement-queue-state-script/task0002: the reset target set is the script's
 # `routeback.reset_set` (case table of task0001).

@@ -359,7 +359,10 @@ ABORT_BULLET_END = "There is NO skip option"
 # pinned by their sha256 digest instead of a literal.
 # workflow-transition-script/task0003 rewrote its abort sentence to name the
 # `abort` op, so the digest is recomputed over the same slice.
-BATCH_PARAGRAPH_SHA256 = "15a271642dabc13e02f5cd1b6057633fccb9539d536b062732157d4ed55ce273"
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the launch op writes the retry-consumed record; the orchestrator writes no
+# `notes` for it), so the digest is recomputed over the same slice again.
+BATCH_PARAGRAPH_SHA256 = "3f5afac3b8998bc2200d89db7656c75f5b9134a8d6a5952d0873f36f33f62a18"
 
 
 class TestAbortBulletAttributesBothReasons(unittest.TestCase):

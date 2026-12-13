@@ -59,6 +59,14 @@ git command does (`CLAUDE_BATCH` removed and set). The former reset sites stay
 checked as negative proofs: the per-site check run over their regions for kind
 `reset` fails, naming the site.
 
+Later change (workflow-transition-script/task0008): the Branch & Worktree
+Model's wake-phase refresh is one invocation of the locked refresh script
+(`python3 {refresh_script} --feature {feature} --project-root {project_root}`),
+so the site "Branch & Worktree Model refresh" now yields an invocation of kind
+`refresh_script` and no `reset`; the launch site also holds the call line that
+carries `--retried` and `--retry-round`, whose placeholders expand to sample
+values. Both kinds of invocation run through the guard like a git command does.
+
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
@@ -103,6 +111,7 @@ SAMPLE_ROOT = "/home/user"
 SAMPLE_FEATURE = "some-feature"
 SAMPLE_TASK = "task0001"
 SAMPLE_N = "2"
+SAMPLE_TASK_SECOND = "task0002"
 SAMPLE_WT_ROOT = f"{SAMPLE_ROOT}/.claude/worktrees/em-workflow/{SAMPLE_FEATURE}"
 SAMPLE_INTEGRATION_WT = f"{SAMPLE_WT_ROOT}/integration"
 
@@ -223,8 +232,12 @@ def _classify_kind(raw_command):
     if tokens[0] == "python3":
         # workflow-transition-script/task0003: the kind of an op invocation
         # is `transition_op:<op>`, the op being the word after `--op`.
+        # workflow-transition-script/task0008: an invocation of the locked
+        # refresh script has the kind `refresh_script`.
         try:
             words = shlex.split(raw_command)
+            if words[1].endswith("/integration-refresh.py"):
+                return "refresh_script"
             return "transition_op:" + words[words.index("--op") + 1]
         except (ValueError, IndexError):
             return "transition_op:"
@@ -259,24 +272,34 @@ SAMPLE_TRANSITION_SCRIPT = (
     f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
     "/scripts/workflow-transition.py"
 )
+SAMPLE_REFRESH_SCRIPT = (
+    f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
+    "/scripts/integration-refresh.py"
+)
 _OP_PLACEHOLDER_VALUES = {
     "{transition_script}": f"'{SAMPLE_TRANSITION_SCRIPT}'",
+    "{refresh_script}": f"'{SAMPLE_REFRESH_SCRIPT}'",
     "{project_root}": f"'{SAMPLE_ROOT}/project'",
     "{tasks}": "'task0001' 'task0002'",
     "{selection_extent}": "7",
     "{set_aside_failed}": "'task0002'",
+    "{retried}": "'task0002'",
+    "{retry_round}": "1",
     "{input_file}": "'/tmp/wake-input.json'",
     "{op}": "start",
 }
 OP_INVOCATION_PREFIX = "python3 {transition_script} "
+REFRESH_INVOCATION_PREFIX = "python3 {refresh_script} "
 
 
 def _is_candidate(command):
-    """A git command, or one `python3 {transition_script}` invocation."""
+    """A git command, one `python3 {transition_script}` invocation, or one
+    `python3 {refresh_script}` invocation."""
     return (
         command == "git"
         or command.startswith("git ")
         or command.startswith(OP_INVOCATION_PREFIX)
+        or command.startswith(REFRESH_INVOCATION_PREFIX)
     )
 
 
@@ -437,7 +460,9 @@ def _implement_phase_sites(text):
             IMPLEMENT_PHASE_PATH,
             "## Branch & Worktree Model",
             "## Step I.0",
-            "reset",
+            # workflow-transition-script/task0008: the refresh is the locked
+            # refresh script's invocation, not a hand-written `git reset`.
+            "refresh_script",
         ),
     ] + _op_sites(text) + [
         # merged-task-branch-cleanup/task0001: the two former exclusions.
@@ -973,6 +998,60 @@ class TestOpDrivenSites(unittest.TestCase):
                         words[words.index("--project-root") + 1],
                         f"{SAMPLE_ROOT}/project",
                     )
+
+    def test_the_model_refresh_site_yields_the_refresh_script_invocation(self):
+        # workflow-transition-script/task0008 (AC-5): the wake-phase refresh is
+        # one `python3 {refresh_script}` invocation; it expands to the script
+        # run by python3 with the feature and the project root, and passes the
+        # guard with `CLAUDE_BATCH` removed and set.
+        spec = self.sites["Branch & Worktree Model refresh"]
+        self.assertEqual(spec.kinds, ("refresh_script",))
+        refreshes = [
+            expanded
+            for _raw, expanded, kind in _verify_site(spec, text=self.text)
+            if kind == "refresh_script"
+        ]
+        self.assertEqual(len(refreshes), 1)
+        self.assertEqual(
+            shlex.split(refreshes[0]),
+            [
+                "python3",
+                SAMPLE_REFRESH_SCRIPT,
+                "--feature",
+                SAMPLE_FEATURE,
+                "--project-root",
+                f"{SAMPLE_ROOT}/project",
+            ],
+        )
+
+    def test_the_model_refresh_site_no_longer_yields_a_reset(self):
+        spec = self.sites["Branch & Worktree Model refresh"]
+        reset_spec = SiteSpec(
+            spec.name,
+            spec.path,
+            spec.start_anchor,
+            spec.end_anchor,
+            "reset",
+        )
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(reset_spec, text=self.text)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("zero extracted commands of kind 'reset'", str(ctx.exception))
+
+    def test_the_launch_site_holds_the_call_line_with_retried_and_retry_round(self):
+        spec = self.sites["I.2.a launch op"]
+        launches = [
+            shlex.split(expanded)
+            for _raw, expanded, kind in _verify_site(spec, text=self.text)
+            if kind == "transition_op:launch"
+        ]
+        with_retry = [words for words in launches if "--retried" in words]
+        self.assertEqual(len(with_retry), 1)
+        words = with_retry[0]
+        self.assertEqual(words[words.index("--retried") + 1], SAMPLE_TASK_SECOND)
+        self.assertEqual(words[words.index("--retry-round") + 1], "1")
+        for words in launches:
+            self.assertEqual("--retried" in words, "--retry-round" in words)
 
     def test_the_kind_of_an_invocation_is_the_op_after_the_op_flag(self):
         for op in ("start", "launch", "wake", "routeback", "gate-rejected", "abort", "complete"):

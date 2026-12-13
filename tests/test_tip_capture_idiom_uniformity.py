@@ -29,6 +29,14 @@ in the Branch & Worktree Model. The commit-docs.sh classes (TS-3, TS-4) and the
 exit-4 recovery bullet class (TS-2) are unchanged, and the verbatim pre-change
 samples (TS-7) stay as pre-change samples.
 
+Later change (workflow-transition-script/task0008): the Branch & Worktree
+Model's wake-phase refresh is one invocation of the locked refresh script, and
+the exit-4 recovery bullet names the full ref
+`refs/heads/em-workflow/{feature}/integration` for its capture and refresh, so
+`test_model_states_the_refresh_command_against_the_branch_name` and
+`test_refresh_targets_branch_name` pin those two statements instead of the
+former `reset --hard` line and the "against the branch name" wording.
+
 This module reads only `em-workflow/references/implement-phase.md` and
 `em-workflow/scripts/commit-docs.sh`. It does not import from, and is not
 imported by, any other test module.
@@ -278,8 +286,18 @@ class TestRefreshCommandLivesInTheBranchAndWorktreeModel(unittest.TestCase):
         cls.text = _read()
 
     def test_model_states_the_refresh_command_against_the_branch_name(self):
+        # workflow-transition-script/task0008 (C8): the refresh is one
+        # invocation of the locked refresh script, which captures from and
+        # resets to the full ref `refs/heads/{BRANCH_REF}`; the model no
+        # longer spells a `reset --hard` against the branch name.
         section = _normalize_ws(_branch_worktree_model_section(self.text))
-        self.assertIn(f"reset --hard {BRANCH_REF}", section)
+        self.assertIn(
+            "`python3 {refresh_script} --feature {feature} --project-root "
+            "{project_root}`",
+            section,
+        )
+        self.assertIn(f"refs/heads/{BRANCH_REF}", section)
+        self.assertNotIn("reset --hard", section)
 
     def test_no_site_restates_a_refresh_command(self):
         for label, _var, slicer, _op in SITES:
@@ -325,9 +343,16 @@ class TestExit4RecoveryBulletStatesRecaptureBeforeRefresh(unittest.TestCase):
         self.assertLess(recapture_idx, refresh_idx)
 
     def test_refresh_targets_branch_name(self):
+        # workflow-transition-script/task0008: the exit-4 bullet's description
+        # of the script names the full ref for the capture and the refresh.
         idx = self.section.index("refresh the integration worktree again")
         window = self.section[idx : idx + 120]
-        self.assertIn("against the branch name", window)
+        self.assertIn("against that same full ref", window)
+        recapture = self.section.index("RE-CAPTURE the tip from the branch ref")
+        self.assertIn(
+            f"the full ref `refs/heads/{BRANCH_REF}`",
+            self.section[recapture : recapture + 140],
+        )
 
 
 # --- commit-docs.sh prose (TS-3). New/old wording constants are each read

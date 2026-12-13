@@ -405,8 +405,12 @@ class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
     PINNED = (
         "After the drain, auto-select **retry** for a task only when its "
         "`failure_policy.tasks.{T}.retry_allowed` is true",
-        "Route-back-to-planning is never taken automatically. Track the retry-consumed "
-        "state per task in `tasks.{T}.notes`.",
+        # workflow-transition-script/task0008: the retry-consumed state is
+        # written by the launch op, so the sentence after the route-back one
+        # states where the state lives instead of telling the orchestrator to
+        # track it.
+        "Route-back-to-planning is never taken automatically. The retry-consumed "
+        "state is tracked per task in `tasks.{T}.notes`, and the launch op writes it",
         "There is NO skip option: a task is either merged, retried, or re-planned",
     )
 

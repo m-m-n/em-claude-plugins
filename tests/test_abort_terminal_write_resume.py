@@ -44,6 +44,12 @@ across turns" scoping and the discard pointer; the phrases "exactly this
 stop" and "no other exit-4 call site leaves uncommitted state" are pinned
 absent.
 
+Refined by workflow-transition-script/task0008 (IMPLEMENTATION.md D3, rework
+round 1): the script resets or discards no tracked state after the write, and
+the bullet no longer claims that Step A's refresh discards every post-stop
+write. It states that the wake op removes the untracked audit file a stopped
+wake created, and that Step A's refresh discards the tracked leftover.
+
 This module reads only `em-workflow/references/implement-phase.md`,
 `em-workflow/skills/develop/SKILL.md` and `em-workflow/scripts/commit-docs.sh`.
 It does not import from, and is not imported by, any other test module
@@ -179,8 +185,12 @@ class TestImplementPhaseAbortExceptionNamedAndScoped(unittest.TestCase):
             "`commit_failed`)",
             self.section,
         )
+        # workflow-transition-script/task0008 (D3 rework): the script resets
+        # or discards no tracked state after the write; it removes only an
+        # untracked audit file that the stopped run itself created.
         self.assertIn(
-            "the script performs no reset or discard after the write",
+            "the script performs no reset or discard of tracked state after "
+            "the write",
             self.section,
         )
         self.assertIn(
@@ -191,9 +201,19 @@ class TestImplementPhaseAbortExceptionNamedAndScoped(unittest.TestCase):
 
     def test_points_to_develop_skill_step_a_for_the_discard(self):
         self.assertIn("`skills/develop/SKILL.md` Step A", self.section)
+        # workflow-transition-script/task0008 (D3 rework): Step A's refresh
+        # discards the tracked leftover; an untracked audit file that a
+        # stopped wake created is removed by the op itself, so the discard is
+        # no longer claimed for every post-stop write.
         self.assertIn(
-            "The leftover of any of these stops is discarded by the "
+            "The tracked leftover of any of these stops (workflow.yaml, and an "
+            "audit file that existed before the run) is discarded by the "
             "resume-entry refresh in `skills/develop/SKILL.md` Step A",
+            self.section,
+        )
+        self.assertNotIn(
+            "The leftover of any of these stops is discarded by the "
+            "resume-entry refresh",
             self.section,
         )
 
