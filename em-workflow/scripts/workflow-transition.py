@@ -968,7 +968,7 @@ def capture(ctx):
 
 
 def refresh(ctx):
-    proc = run_child(["git", "-C", ctx.wt, "reset", "--hard", ctx.branch, "--"])
+    proc = run_child(["git", "-C", ctx.wt, "reset", "--hard", "refs/heads/" + ctx.branch, "--"])
     if proc is None or proc.returncode != 0:
         raise Stop("git_failed")
     if ctx.created_audit is not None:
@@ -1286,10 +1286,39 @@ def capture_and_refresh(ctx):
         except OSError:
             raise Stop("git_failed")
         tip = capture(ctx)
+        verify_registered_at_tip(ctx, tip)
         refresh(ctx)
         return tip
     finally:
         handle.close()
+
+
+def referenced_tasks(ctx):
+    """The task ids the op's arguments or input refer to."""
+    op = ctx.args.op
+    if op == "launch":
+        return list(ctx.args.tasks)
+    if op in ("wake", "routeback"):
+        return list(ctx.input["tasks"])
+    return []
+
+
+def verify_registered_at_tip(ctx, tip):
+    """Before the reset, read the captured tip's workflow.yaml (read-only) and
+    stop with input_invalid when a referenced task is not registered there, so
+    a rejected input leaves uncommitted work in the worktree untouched."""
+    wanted = referenced_tasks(ctx)
+    if not wanted:
+        return
+    relative = os.path.relpath(ctx.workflow_path, ctx.wt)
+    proc = run_child(["git", "-C", ctx.wt, "show", "%s:%s" % (tip, relative.replace(os.sep, "/"))])
+    if proc is None or proc.returncode != 0:
+        raise Stop("write_failed")
+    text = proc.stdout.decode("utf-8", errors="surrogateescape")
+    registered = set(ctx.core.task_ids_from_lines(split_lines(text)))
+    for task in wanted:
+        if task not in registered:
+            raise Stop("input_invalid")
 
 
 def attempt(ctx):

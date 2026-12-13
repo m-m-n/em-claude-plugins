@@ -1256,7 +1256,11 @@ Triggered whenever a launched implementer's `Task()` call returns.
    "deviations": [...], "notes", "write_rejection": null|{"path",
    "rejection_text"}}` (malformed/missing report → treat as
    `failed`) — and build the wake input document (IMPLEMENTATION.md C3) from
-   the reports, step 1's results and the rules below. Its `tasks` object
+   the reports, step 1's results and the rules below. Each report is keyed
+   by the task ID the orchestrator assigned to that `Task()` call at launch,
+   never by the `task_id` the report states; a report whose `task_id`
+   differs from the launched task's ID is a malformed report for the launched
+   task, and no other task's entry is touched by it. Its `tasks` object
    holds an entry for each registered task that a report or step 1 names,
    with four keys: `report` (`merged`, `failed`, `malformed` for a missing or
    malformed report, or `none` for a task listed only for its step-1

@@ -388,6 +388,18 @@ def check_existing_rules_kept(section, base_section=None):
         )
 
 
+OUTPUT_DIGEST_NEEDLES = (
+    "`output_digest` may be added once, from absent or null to a value",
+    "only in the same upsert that moves the run from `dispatched` to a "
+    "returned status",
+    "after that it never changes",
+)
+
+
+def check_output_digest_rule(section):
+    _holds_all(section, OUTPUT_DIGEST_NEEDLES, "the idempotency section")
+
+
 class TestIdempotencySectionCitesUpsert(unittest.TestCase):
     """AC-1 (TS-22)."""
 
@@ -400,6 +412,16 @@ class TestIdempotencySectionCitesUpsert(unittest.TestCase):
 
     def test_ac1_every_existing_rule_is_kept(self):
         check_existing_rules_kept(self.section)
+
+    def test_ac1_the_output_digest_may_be_added_once_on_the_returned_upsert(self):
+        check_output_digest_rule(self.section)
+
+    def test_ac1_proof_each_missing_output_digest_clause_fails(self):
+        for needle in OUTPUT_DIGEST_NEEDLES:
+            with self.subTest(needle=needle):
+                forged = _without(self.section, needle)
+                with self.assertRaises(AssertionError):
+                    check_output_digest_rule(forged)
 
     def test_ac1_the_script_validates_with_the_phase_state_kind_before_writing(self):
         flat = _flat(self.section)

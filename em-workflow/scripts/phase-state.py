@@ -162,6 +162,12 @@ def read_record(path):
 def read_phase_state(path):
     if yaml is None:
         raise ReadFailure("PyYAML is required but cannot be imported", path)
+    try:
+        is_link = os.path.islink(path)
+    except (OSError, ValueError):
+        is_link = True
+    if is_link:
+        raise ReadFailure("cannot read the phase-state file", path)
     text = read_text(path, "phase-state")
     try:
         # safe_load constructs plain data only: a language-object tag is
@@ -171,7 +177,29 @@ def read_phase_state(path):
         raise ReadFailure("the phase-state file is not safe YAML", path)
     if not isinstance(document, dict):
         raise ReadFailure("the phase-state file is not a YAML mapping", path)
+    if has_shared_container(document):
+        raise ReadFailure("the phase-state file shares a mapping or list by alias", path)
     return document
+
+
+def has_shared_container(document):
+    """True when a dict or list is reachable from more than one place (a YAML
+    alias or merge key). Containers are tracked by id()."""
+    seen = set()
+    pending = [document]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            children = list(node.keys()) + list(node.values())
+        elif isinstance(node, list):
+            children = node
+        else:
+            continue
+        if id(node) in seen:
+            return True
+        seen.add(id(node))
+        pending.extend(children)
+    return False
 
 
 # ---------------------------------------------------------------------------

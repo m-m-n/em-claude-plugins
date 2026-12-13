@@ -218,7 +218,10 @@ judgments of the rules below stay in `phase-state.py`.
   change**: its `status` field, along the transitions below, and the
   one-time addition of `self_write_set` (absent, then written once; a
   second write with a different value is a protocol error). Any other
-  field differing is a protocol error.
+  field differing is a protocol error. In addition, `output_digest` may
+  be added once, from absent or null to a value, only in the same upsert
+  that moves the run from `dispatched` to a returned status; after that
+  it never changes.
 - `spec_change` is **not** subject to this content-invariance rule: each
   occurrence of rework's spec-change transition replaces the record wholesale
   (see the `spec_change` row above), which is expected overwrite behavior,
@@ -338,6 +341,12 @@ that captured tip.
    transition is still permitted. If the re-read `status` already equals the
    target, there is nothing to do. If the transition is not permitted from the
    re-read `status`, it is the same terminal as a `protocol_error` in step 7.
+   A top-level `stale_redispatch_count` change that was being written
+   (the increment of the Artifact-commit exit-4 recovery's step 2, or the
+   reset to `0` of its step 6) is likewise not upserted: re-derive it from the
+   re-read value (increment it by 1, or set it to `0`) and re-apply it
+   directly on the re-read file, in the same commit as the records it was
+   written with, so that `discarded_stale` and the counter stay in one commit.
 4. `resolved_input_cache` takes the **freshly re-read** value, never the
    in-memory one — an exit 4 means an external commit landed, which may
    have changed the candidates. This refresh is itself re-resolution

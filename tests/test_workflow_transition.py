@@ -273,6 +273,21 @@ class Env:
         self.bin.mkdir()
         self.env = dict(os.environ)
         self.env.pop("PYTHONDONTWRITEBYTECODE", None)
+        for name in (
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_INDEX_FILE",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_COMMON_DIR",
+            "GIT_PREFIX",
+            "GIT_NAMESPACE",
+            "GIT_CEILING_DIRECTORIES",
+            "GIT_CONFIG",
+            "GIT_CONFIG_PARAMETERS",
+            "GIT_CONFIG_COUNT",
+        ):
+            self.env.pop(name, None)
         self.env.update(
             {
                 "HOME": str(home),
@@ -686,7 +701,8 @@ class TestSequenceAndSuccess(Base):
                 self.assertNotIn("HEAD", cap_tokens)
                 reset_tokens = head[reset[0]].split()
                 self.assertIn("--hard", reset_tokens)
-                self.assertIn(BRANCH, reset_tokens)
+                self.assertIn("refs/heads/" + BRANCH, reset_tokens)
+                self.assertNotIn(BRANCH, reset_tokens)
                 self.assertFalse(
                     any(SHA_RE.match(t) for t in reset_tokens),
                     "the refresh targets the branch name, never a SHA",
