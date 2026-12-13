@@ -218,7 +218,7 @@ tasks:
     - FR4
     - FR5
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
@@ -227,6 +227,7 @@ tasks:
       - bd5c4ad35c9a8df6
       - aad3957739d7c5b7
       review_round: 1
+    branch: em-workflow/review-deleted-paths/task0004
 review:
   status: pending
   rounds_completed: 1
