@@ -218,7 +218,7 @@ tasks:
     - FR4
     - FR5
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     provenance:
       source: review
