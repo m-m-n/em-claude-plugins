@@ -582,6 +582,10 @@ R3b's evaluator-failure degradation).
 - `evaluation_contract_path` — resolved in Phase R0 alongside the other SSOT
   paths, under the same fail-closed rule.
 - `project_root`, `review_mode`, `changed_files`, `deleted_files`, `round`.
+- `diff_cmd_quoted` — the round-wide command assembled in Phase R0 step 3
+  from both `changed_files` and `deleted_files`, the same string Phase R2
+  hands the reviewers. The evaluator inspects deletions by the output of
+  this command, not by running its own diff against `HEAD`.
 - `cross_validation` — Phase R1's value; it marks the round high-intensity
   for the evaluator and no longer adds a dispatch of its own.
 - `round_context`.
