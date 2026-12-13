@@ -1,7 +1,7 @@
 schema_version: 1
 feature: workflow-transition-script
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 18de424c6f73f7bcd3a2db78f5956079b8b29ecd
 last_input_digest: sha256:b7e0948606ab64189492283549eef09b747c30b5d01f7d94b2bf51d5aa90b25a

@@ -1,0 +1,234 @@
+schema_version: 1
+feature: workflow-transition-script
+created: '2026-12-13'
+base_branch: main
+goal: |
+  # em-workflow develop: 状態の書き込みと commit の再試行を 1 本のスクリプトにまとめる
+
+  ## やりたいこと
+
+  「先端の capture → refresh → workflow.yaml / phase-state の書き込み → commit-docs.sh → exit 4 なら 1 回だけ再試行」の手順を 1 本のスクリプトにまとめ、散文で 7 箇所以上に書かれている同じ手順を置き換える。
+
+  ## 背景・なぜ
+
+  同じ commit 手順が `references/implement-phase.md` の `:33-113`、`:298-321`、`:829-913`、`:1212-1246`、`:1487-1609`、`:2016-2045` に繰り返し書かれている。`:870-880` には「古い書き方と新しい書き方が移行途中で混在している」とある。
+
+  `references/phase-state.md:155-351` の冪等な upsert と exit 4 の回復も同じ形で、`skills/develop/SKILL.md:650-661` 付近に同じ内容がある。
+
+  ## 受け入れ条件 / 完了の定義
+
+  - [ ] `scripts/workflow-transition.py --op launch|wake|routeback|gate-rejected|abort|complete --feature F [--tasks ...] [--failed-kind ...]` が、capture・refresh・workflow.yaml の更新・commit・exit 4 時の取り直しと 1 回の再試行までを行い、`{committed, commit, retried, stop_reason}` を返す
+  - [ ] 書き込む内容は queue-state.py の出力から作る
+  - [ ] route-back の commit だけ exit 4 を想定外として扱う点（`:64-85`）を引数で表す
+  - [ ] `scripts/phase-state.py upsert --file F --record J` が `{result: noop|written|protocol_error}` を返す（ID が一致すれば何もしない、食い違えば protocol_error）
+  - [ ] 上記の区間と phase-state.md の該当箇所を、スクリプトの呼び出しに置き換える。移行途中の 2 つの書き方は、capture を先に行う形に揃う
+  - [ ] 今の散文が定めるケースを先にテストに落とし、失敗を確かめてから実装する
+
+  ## スコープ外
+
+  状態の判定（queue-state.py）。
+
+  ## 制約・前提
+
+  - 書き込み内容の意味を変えない。`references/workflow-schema.md` と食い違わせない
+  - phase-state の検証は `validate-worker-output.py` にもある。どちらに寄せたかを計画に書く
+
+  ## 追加指示（起動時）
+
+  - 実装が終わったら integration ブランチを remote に push し、base_branch に向けて gh pr create で Pull Request を作る。integration ブランチはローカルと remote の両方に残す（base_branch へ自動マージしない）
+  - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+  - その相談内容を Notion に記録する
+parent_branch: em-workflow/workflow-transition-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.53
+      '3': 0.46
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.67
+      '3': 0.33
+  at: '2026-12-13T17:58:15+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: a42e58f1e1c9013babbf371d3e1df9f3abcb21ce
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: No visual or UI change; scripts and protocol documents only.
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: workflow-transition.py CLI
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Fixed transition sequence
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Per-op write sets (unchanged semantics, unchanged commit subjects)
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Result document
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Route-back exit-4-unexpected expressed as an argument
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Abort terminal-commit exception preserved
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: phase-state.py upsert
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Validation ownership
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: Prose replacement
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: workflow-schema.md consistency
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: Test-first
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 書き込み内容の意味
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: workflow.yaml の行単位の編集
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 信頼できないテキストの受け渡し
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: ガードとの両立
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: commit-docs.sh を変えない
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: version
+    status: confirmed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
