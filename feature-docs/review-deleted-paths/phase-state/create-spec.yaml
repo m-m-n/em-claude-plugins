@@ -1,9 +1,9 @@
 schema_version: 1
 feature: review-deleted-paths
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 8d904b15a8b296b641611c6da63a7c68091a30b0
+base_revision: 30d82add9ab66d2415da6007dd21661ccd6a3b7c
 last_input_digest: sha256:633d65ee205952d9cce5717d1e5f7860b4895f803d67321c361b8e029923b568
 active_request_id: null
 packets: {}
