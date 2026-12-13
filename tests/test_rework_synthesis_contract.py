@@ -308,9 +308,10 @@ class TestImplementPhaseReworkPrecondition(unittest.TestCase):
         precondition_idx = self.text.index(
             "require at least one task in `tasks` whose\n   `status == pending`"
         )
+        # implement-queue-state-script/task0002: the launch selection is the
+        # queue state script's `selectable` list.
         launch_selection_idx = self.text.index(
-            "Select\nunlaunched tasks (no journal event yet and "
-            "`status != merged`, ascending"
+            "Selection: launch the tasks of `selectable`"
         )
         self.assertLess(
             precondition_idx,

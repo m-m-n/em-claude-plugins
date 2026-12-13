@@ -108,32 +108,24 @@ I0_ALL_MERGED_PHRASES = (
 # --- Routing order (AC-2). ---
 
 ROUTING_INTRO_PHRASE = (
-    "After the reconcile one routing order applies to the entry, and this "
-    "paragraph is the one place it is stated; the first matching branch "
-    "applies"
+    "After the reconcile, run the queue state script again and route the "
+    "entry by its `resume_route`; this paragraph is the one place the "
+    "routes are acted on"
 )
+# implement-queue-state-script/task0002: the routing order is the script's
+# `resume_route` (case table of task0001, QR-10); the paragraph now holds one
+# action for each of the six routes, in the order the script applies them.
 ROUTING_BRANCH_ANCHORS = (
-    "A Residual outcome, or any task with unresolved liveness, takes the "
-    "existing gate-rejected terminal: nothing is selected and Step I.3 is not "
-    "entered.",
-    "Otherwise, any task whose reconciled state is `failed`, or whose "
-    "workflow.yaml status is `failed`, sends the entry to I.2.c's failure "
-    "handling, whether or not anything is launchable. No `pending` task is "
-    "selected in this entry; selection resumes only as I.2.c allows. This "
-    "branch does not apply when some task is still in-flight whose completion "
-    "notification the current process cannot receive (it holds no "
-    "outstanding `Task()` for it); branch 4 applies instead.",
-    "Otherwise, any `pending` task goes to normal selection and launch, only "
-    "when the selection (after free slots, per I.2.a's selection rules) is at "
-    "least one.",
-    "Otherwise, any task remains in-flight whose completion notification the "
-    "current process cannot receive (for example, one whose implementer a "
-    "separate process is judged to still be running) while the current "
-    "process holds no outstanding `Task()` and the selection would be zero: "
-    "Step I.3 is not entered, and the turn takes the stop branch instead of "
-    "waiting for a wake that will not arrive.",
-    "Otherwise, when every task is `merged`, the phase proceeds to I.3 in the "
-    "same turn.",
+    "- `gate_rejected_terminal`: the existing gate-rejected terminal. Nothing "
+    "is selected and Step I.3 is not entered.",
+    "- `failure_handling`: I.2.c's failure handling, whether or not anything "
+    "is launchable. No `pending` task is selected in this entry; selection "
+    "resumes only as I.2.c allows.",
+    "- `launch`: launch `selectable` (Step I.2.a).",
+    "- `stop_unreceivable`: Step I.3 is not entered, and the turn takes the "
+    "stop branch instead of waiting for a wake that will not arrive.",
+    "- `phase_complete`: the phase proceeds to Step I.3 in the same turn.",
+    "- `none`: wait for the outstanding `Task()` notifications.",
 )
 NO_PENDING_SELECTED_PHRASE = "No `pending` task is selected in this entry"
 # The sentence the live document replaced: it names no precedence.
@@ -167,18 +159,29 @@ OLD_CLEANUP_DEFERRED_CLAUSE = "cleanup is deferred"
 
 # --- Failed in workflow.yaml, merged in the journal (AC-4). ---
 
+# implement-queue-state-script/task0004: the Resume sentence on an already
+# `failed` task no longer sends it to I.2.c's failure handling
+# unconditionally. It follows the script's `resume_route`, and the stop route
+# comes first when an unreceivable in-flight task exists. The first phrase
+# pins that routing sentence in place of the old "and goes to I.2.c's failure
+# handling" clause.
 FAILED_PLUS_MERGED_PHRASES = (
-    "When its journal's last event is `merged`, a batch run selects no "
-    "automatic retry for it",
-    "Other failed tasks keep their single retry of `implement.failed-task`",
+    "Where it goes next follows `resume_route` in the routing paragraph "
+    "below: `failure_handling` sends it to I.2.c's failure handling, and "
+    "`stop_unreceivable` comes before failure handling when an unreceivable "
+    "in-flight task exists",
+    "Whether a batch run selects an automatic retry for it is read from its "
+    "`failure_policy.tasks.{T}.retry_allowed`, as I.2.c states",
     "When no retry remains to dispatch and nothing is in flight, the abort "
-    "phase runs",
+    "phase runs and writes `failure_policy.abort_failed_kind`",
     "`references/batch-terminal-line.md`'s `## Stop point coverage` states",
     "Interactive handling is unchanged.",
 )
+# The part of the sentence that both the pre-change sample and the live text
+# carry (the live text ends it after "`merged`").
 FAILED_PLUS_MERGED_NOT_RE_SET_PHRASE = (
     "A task whose workflow.yaml status is already `failed` is not re-set to "
-    "`merged` and goes to I.2.c's failure handling."
+    "`merged`"
 )
 RECONCILE_FAILED_EXCEPTION_PHRASE = (
     "save a task that is `failed` in workflow.yaml while its journal last "
@@ -192,8 +195,7 @@ RESUME_UNCHANGED_ANCHORS = (
     "rebuilds state from four sources, never from memory",
     "the wake-phase reconcile (I.2.b) is what re-derives in-flight/failed/"
     "merged classification",
-    "A task whose workflow.yaml status is already `failed` is not re-set to "
-    "`merged` and goes to I.2.c's failure handling.",
+    FAILED_PLUS_MERGED_NOT_RE_SET_PHRASE,
     "A task whose journal's last event is `merged` and whose ancestor check "
     "succeeds is set `merged` without a report",
     "A turn never ends with no outstanding `Task()` and no task to launch",
@@ -480,6 +482,8 @@ class TestScenarioMixedPendingAndFailed(unittest.TestCase):
         cls.step_i0 = _step_i0(text)
 
     def test_ac2_resume_paragraph_states_the_five_branches_in_order(self):
+        # Kept under its id (earlier records name it); it now proves the six
+        # routes of `resume_route`.
         self.assertTrue(_states_routing_order(self.resume))
 
     def test_ac2_failed_entry_selects_no_pending_task(self):
@@ -846,43 +850,34 @@ class TestScenarioFailedPlusJournalMergedInBatch(unittest.TestCase):
             _states_failed_plus_journal_merged_batch_rule(self.resume)
         )
 
-    def test_ac4_the_reason_is_the_launch_guard_denial(self):
+    def test_ac4_failed_kind_is_read_from_the_script_output(self):
         text = _normalize_ws(self.resume)
         self.assertIn(
-            "because the launch guard denies a launch whose journal last "
-            "event is `merged` (the launch guard bullet above, cited, not "
-            "restated)",
-            text,
-        )
-
-    def test_ac4_failed_kind_follows_the_i2c_rule(self):
-        text = _normalize_ws(self.resume)
-        self.assertIn(
-            "its `failed_kind` follows I.2.c's existing rule, which gives "
-            "`decision` for a task whose last event is not `failed`",
+            "the abort phase runs and writes "
+            "`failure_policy.abort_failed_kind`",
             text,
         )
 
     def test_ac4_reconcile_paragraph_failed_route_cites_the_exception(self):
         self.assertTrue(_reconcile_names_failed_exception(self.reconcile))
 
-    def test_ac4_the_exception_is_stated_in_the_resume_paragraph_only(self):
+    def test_ac4_the_reading_is_stated_in_the_resume_paragraph_only(self):
         text = _normalize_ws(_read())
         self.assertEqual(
             text.count(
-                "When its journal's last event is `merged`, a batch run "
-                "selects no automatic retry for it"
+                "Whether a batch run selects an automatic retry for it is "
+                "read from its `failure_policy.tasks.{T}.retry_allowed`"
             ),
             1,
         )
 
-    def test_ac4_i2c_batch_paragraph_is_not_edited(self):
-        # The batch retry sentence of I.2.c stays as written; the exception
-        # lives in the Resume paragraph.
+    def test_ac4_i2c_batch_paragraph_reads_retry_allowed(self):
+        # The exception for a journal `merged` task is the script's
+        # `retry_allowed`; I.2.c's Batch mode paragraph reads the same field.
         text = _normalize_ws(_read())
         self.assertIn(
-            "auto-select **retry** ONCE per task (kept worktree, I.2.a resume "
-            "guard). A task that fails a second time → **abort phase**",
+            "auto-select **retry** for a task only when its "
+            "`failure_policy.tasks.{T}.retry_allowed` is true",
             text,
         )
 
@@ -923,9 +918,8 @@ class TestFailedPlusJournalMergedMatcherCanFail(unittest.TestCase):
     def test_rejects_a_paragraph_where_the_task_gets_the_single_retry(self):
         text = _normalize_ws(self.live)
         forged = text.replace(
-            "a batch run selects no automatic retry for it",
-            "a batch run selects the single retry of "
-            "`implement.failed-task` for it",
+            "is read from its `failure_policy.tasks.{T}.retry_allowed`",
+            "is the single retry of `implement.failed-task`",
         )
         self.assertNotEqual(forged, text)
         self.assertFalse(_states_failed_plus_journal_merged_batch_rule(forged))

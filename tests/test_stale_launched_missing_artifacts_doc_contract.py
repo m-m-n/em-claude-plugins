@@ -309,8 +309,10 @@ DESIGN_RETAINED_LITERALS = (
     "the allowed-but-never-started state, since I.2.a creates both "
     "artifacts before the launch call that records `launched`",
     "when the Agent index lookup is unresolvable or ambiguous, the "
-    "journal is unchanged, the task stays in-flight, the route-back gate "
-    "blocks, and the phase takes the existing gate-rejected terminal",
+    "journal is unchanged, the task stays in-flight, `routeback.admissible` "
+    "is false (the script lists the task as an `in_flight` entry of "
+    "`routeback.blockers`), and the phase takes the existing gate-rejected "
+    "terminal",
     "This recovery runs during this wake-phase reconcile step, hence "
     "before I.2.c's user-facing menu is offered",
     "reaches the normal failed handling in I.2.c, where retry and "

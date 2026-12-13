@@ -195,12 +195,18 @@ def _assert_same_cause_paragraph(test, paragraph_text):
     test.assertIn(MARKER, normalized)
     # AC-3
     test.assertIn("In-flight tasks drain as before", normalized)
-    test.assertIn("Interactive: **retry** is not offered for that task", normalized)
-    test.assertIn("Batch: no automatic retry is consumed for that task", normalized)
-    test.assertIn("Other failed tasks keep their single retry", normalized)
+    # implement-queue-state-script/task0002: the suppression is the queue
+    # state script's `retry_allowed` for the marked task, not a restated rule.
+    test.assertIn(
+        "Interactive: **retry** is not offered for a task whose "
+        "`retry_allowed` is false",
+        normalized,
+    )
+    test.assertIn("Batch: such a task consumes no retry", normalized)
     test.assertIn(
         "When no retry remains to dispatch and nothing is in flight, the "
-        "abort phase runs with `failed_kind` valued `decision`",
+        "abort phase runs; its single write adds no task status or notes "
+        "write set",
         normalized,
     )
     # AC-4
@@ -397,8 +403,8 @@ class TestAC5StopBinding(unittest.TestCase):
 
 class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
     PINNED = (
-        "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a "
-        "resume guard). A task that fails a second time",
+        "After the drain, auto-select **retry** for a task only when its "
+        "`failure_policy.tasks.{T}.retry_allowed` is true",
         "Route-back-to-planning is never taken automatically. Track the retry-consumed "
         "state per task in `tasks.{T}.notes`.",
         "There is NO skip option: a task is either merged, retried, or re-planned",

@@ -24,7 +24,10 @@ Covers task0003 Acceptance Criteria
   enumeration itself is unchanged.
 - AC-5 (FR12): the abort-phase bullet attributes the external-cause
   `failed_kind` value to a journal `failed` event whose reason is
-  `orphaned` or `stale-launched`, while the batch-mode second-failure
+  `orphaned` or `stale-launched` (since
+  implement-queue-state-script/task0004 the bullet writes the queue state
+  script's `failure_policy.abort_failed_kind`, and the script owns that
+  attribution), while the batch-mode second-failure
   paragraph is byte-identical to the pinned text below (rewritten by
   orphaned-infra-resume/task0001: it classifies the kind over every task
   reconciled `failed` at abort time instead of writing the
@@ -45,6 +48,7 @@ line-wrap position matters).
 """
 
 import ast
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -331,56 +335,27 @@ class TestWorkflowSchemaWriterSetAdditiveAndUnchanged(unittest.TestCase):
 
 # --- AC-5: abort-phase bullet attribution + batch paragraph unchanged ----
 
+# implement-queue-state-script/task0004: the interactive abort-phase bullet no
+# longer states the per-task attribution of the two reasons; it writes the
+# value the queue state script reports as `failure_policy.abort_failed_kind`
+# (the case table of the script's own tests holds the attribution). The
+# bullet is read from its label up to the no-skip paragraph.
 ABORT_BOTH_REASONS_PHRASE = (
     "the failing task's failure originates from a journal `failed` event "
     "whose reason is `orphaned` or `stale-launched`"
 )
-
-# The batch-mode second-failure paragraph, captured verbatim. The stale-launched
-# task left it untouched; orphaned-infra-resume/task0001 then rewrote it (the
-# abort now classifies `failed_kind` over every task reconciled `failed` at
-# abort time instead of writing the decision-required value unconditionally),
-# so this literal now holds the new bytes -- the byte-identity assertion for
-# AC-5 reuses it rather than introducing a second copy elsewhere.
-# orphaned-infra-resume/task0005 then widened the classified set to the union
-# of the tasks reconciled `failed` and the tasks workflow.yaml reports as
-# `status: failed`, and added the sentence saying the two members can
-# diverge, so this literal holds the newest bytes.
-PRE_CHANGE_BATCH_PARAGRAPH = (
-    "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
-    "`implement.failed-task`): no AskUserQuestion —\n"
-    "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
-    "resume guard). A task that fails a second time → **abort phase**: refresh\n"
-    "the integration worktree, capture the tip, then set and commit the\n"
-    "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "following the abort-phase option's rule above, applied to the union of\n"
-    "every task whose Step I.2.b step 1 reconciled state is `failed` and\n"
-    "every task that workflow.yaml reports as `status: failed`, at the moment\n"
-    "the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,\n"
-    "no task status or notes write set, no worktree or branch cleanup — the\n"
-    "terminal status write and its own commit are the ONLY side effect), then\n"
-    "report and stop. The two members can diverge — Step I.2.b step 3 owns\n"
-    "workflow.yaml's own `failed` write, cited here not restated — as the\n"
-    "route-back write set above already uses the same union. The value is\n"
-    "`infra` only when each such task's failure\n"
-    "originates from a journal `failed` event whose reason is `orphaned` or\n"
-    "`stale-launched` and no such task's `notes` begins with\n"
-    "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
-    "least one such task with another reason, a last event other than\n"
-    "`failed`, or no journal event, or with `notes` beginning with\n"
-    "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
-    "value returns control via develop's stop condition 3, firing on the\n"
-    "next Step B iteration reading `implement: failed`; the run's stop is\n"
-    "bound as before, since `references/batch-terminal-line.md` already gives\n"
-    "`implement-second-failure` precedence over `stop-condition-3`. An\n"
-    "`infra` value is handled at that same iteration by the develop skill's\n"
-    "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
-    "which resumes the phase below its cap and stops at the cap. The external\n"
-    "service cuts a follow-up task only when the run stops.\n"
-    "Route-back-to-planning is never\n"
-    "taken automatically. Track the retry-consumed state per task in\n"
-    "`tasks.{T}.notes`."
+ABORT_SCRIPT_VALUE_PHRASE = (
+    "valued `failure_policy.abort_failed_kind` of a script run made at the "
+    "moment the abort runs"
 )
+ABORT_BULLET_START = "- **abort phase**"
+ABORT_BULLET_END = "There is NO skip option"
+
+# The batch-mode paragraph's byte pin. implement-queue-state-script/task0002
+# rewrote that paragraph to read the queue state script's output
+# (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new bytes are
+# pinned by their sha256 digest instead of a literal.
+BATCH_PARAGRAPH_SHA256 = "8941559895c19094bd9a251f04421331452f1487c7dfc60dfc388c86c235d6a1"
 
 
 class TestAbortBulletAttributesBothReasons(unittest.TestCase):
@@ -389,20 +364,41 @@ class TestAbortBulletAttributesBothReasons(unittest.TestCase):
         cls.i2c_raw = _i2c_section(_read_implement_phase())
         cls.i2c = _normalize_ws(cls.i2c_raw)
 
+    def _abort_bullet(self, text):
+        start = text.index(ABORT_BULLET_START)
+        return text[start:text.index(ABORT_BULLET_END, start)]
+
+    # The two tests below keep their names (test IDs are recorded elsewhere);
+    # their assertions now pin the script-valued abort of task0004.
     def test_abort_bullet_attributes_orphaned_or_stale_launched(self):
-        self.assertIn(ABORT_BOTH_REASONS_PHRASE, self.i2c)
+        bullet = self._abort_bullet(self.i2c)
+        self.assertIn(ABORT_SCRIPT_VALUE_PHRASE, bullet)
+        self.assertNotIn(ABORT_BOTH_REASONS_PHRASE, self.i2c)
 
     def test_negative_proof_stale_launched_disjunct_absent_when_removed(self):
-        forged = self.i2c.replace(" or `stale-launched`", "")
-        self.assertNotIn(ABORT_BOTH_REASONS_PHRASE, forged)
+        forged = self._abort_bullet(self.i2c).replace(
+            "`failure_policy.abort_failed_kind`", "`failed_kind`"
+        )
+        self.assertNotIn(ABORT_SCRIPT_VALUE_PHRASE, forged)
+        forged = self.i2c + (
+            " `infra` when " + ABORT_BOTH_REASONS_PHRASE + ", `decision` otherwise"
+        )
+        self.assertIn(ABORT_BOTH_REASONS_PHRASE, forged)
 
     def test_batch_paragraph_byte_identical_to_pre_change_text(self):
         actual = _batch_paragraph(self.i2c_raw)
-        self.assertEqual(actual, PRE_CHANGE_BATCH_PARAGRAPH)
+        self.assertEqual(
+            hashlib.sha256(actual.encode("utf-8")).hexdigest(),
+            BATCH_PARAGRAPH_SHA256,
+        )
 
     def test_negative_proof_batch_paragraph_mismatch_detected(self):
-        forged = PRE_CHANGE_BATCH_PARAGRAPH.replace("`decision`", "`infra`")
-        self.assertNotEqual(forged, PRE_CHANGE_BATCH_PARAGRAPH)
+        actual = _batch_paragraph(self.i2c_raw)
+        forged = actual.replace("`decision`", "`infra`") + " "
+        self.assertNotEqual(
+            hashlib.sha256(forged.encode("utf-8")).hexdigest(),
+            BATCH_PARAGRAPH_SHA256,
+        )
 
 
 # --- AC-8: module imports only the standard library ----------------------
@@ -412,7 +408,7 @@ class TestModuleImportsStdlibOnly(unittest.TestCase):
     def test_module_uses_only_standard_library_imports(self):
         source = Path(__file__).read_text(encoding="utf-8")
         tree = ast.parse(source)
-        allowed = {"ast", "re", "unittest", "pathlib"}
+        allowed = {"ast", "hashlib", "re", "unittest", "pathlib"}
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:

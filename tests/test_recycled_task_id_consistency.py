@@ -280,6 +280,7 @@ inline pre-change allocation-rule sample in `TestValidationDetectsRegressions`)
 describe historical text and stay unchanged.
 """
 
+import hashlib
 import importlib.util
 import re
 import unittest
@@ -313,55 +314,11 @@ STEP_I3_HEADING = "## Step I.3: Phase completion"
 # The removed, journal-only write-back phrasing (TS-1 / AC-1).
 OLD_JOURNAL_ONLY_PHRASE = "for every task whose last journal event is `failed`"
 
-# TS-9's byte-identical literal, copied here per the task plan rather than
-# imported from tests/test_implement_routeback_gate.py (that module is not
-# imported and not modified). Brought to the post-change text by
-# implement-failed-kind/task0002, then by orphaned-infra-resume/task0001:
-# the batch second-failure abort now writes `failed_kind` by the
-# abort-phase option's rule applied to every task reconciled `failed` at
-# abort time (`infra` only when each such task failed from a journal
-# `failed` event whose reason is `orphaned` or `stale-launched` and none
-# carries the write-rejection marker, `decision` otherwise), and routes
-# each value. orphaned-infra-resume/task0005 then widened the classified set
-# to the union of the tasks reconciled `failed` and the tasks workflow.yaml
-# reports as `status: failed`, and added the sentence saying the two members
-# can diverge, so this literal holds the new bytes.
-PRE_CHANGE_BATCH_MODE_PARAGRAPH = (
-    "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
-    "`implement.failed-task`): no AskUserQuestion —\n"
-    "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
-    "resume guard). A task that fails a second time → **abort phase**: refresh\n"
-    "the integration worktree, capture the tip, then set and commit the\n"
-    "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "following the abort-phase option's rule above, applied to the union of\n"
-    "every task whose Step I.2.b step 1 reconciled state is `failed` and\n"
-    "every task that workflow.yaml reports as `status: failed`, at the moment\n"
-    "the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,\n"
-    "no task status or notes write set, no worktree or branch cleanup — the\n"
-    "terminal status write and its own commit are the ONLY side effect), then\n"
-    "report and stop. The two members can diverge — Step I.2.b step 3 owns\n"
-    "workflow.yaml's own `failed` write, cited here not restated — as the\n"
-    "route-back write set above already uses the same union. The value is\n"
-    "`infra` only when each such task's failure\n"
-    "originates from a journal `failed` event whose reason is `orphaned` or\n"
-    "`stale-launched` and no such task's `notes` begins with\n"
-    "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
-    "least one such task with another reason, a last event other than\n"
-    "`failed`, or no journal event, or with `notes` beginning with\n"
-    "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
-    "value returns control via develop's stop condition 3, firing on the\n"
-    "next Step B iteration reading `implement: failed`; the run's stop is\n"
-    "bound as before, since `references/batch-terminal-line.md` already gives\n"
-    "`implement-second-failure` precedence over `stop-condition-3`. An\n"
-    "`infra` value is handled at that same iteration by the develop skill's\n"
-    "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
-    "which resumes the phase below its cap and stops at the cap. The external\n"
-    "service cuts a follow-up task only when the run stops.\n"
-    "Route-back-to-planning is never\n"
-    "taken automatically. Track the retry-consumed state per task in\n"
-    "`tasks.{T}.notes`.\n"
-    "\n"
-)
+# TS-9's byte pin on the batch-mode paragraph. implement-queue-state-script/
+# task0002 rewrote that paragraph to read the queue state script's output
+# (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new bytes are
+# pinned by their sha256 digest instead of a literal.
+BATCH_MODE_PARAGRAPH_SHA256 = "52607773b8918c492c00f90dc75381da015d6b4946b70225560f83dbbbfea27a"
 
 # --- task0003 (D8): module-level constants for the eight new-wording
 # matchers this task adds negative proofs for. Each constant is read by
@@ -376,7 +333,7 @@ RECONCILED_STATE_PHRASE = "step 1 reconciled state is `failed`"
 # route-back gate does not hold. The gate's second source (Step I.2.b's
 # last-event-per-task rule) is what a non-terminal journal last event
 # trips, so that case reaches this branch and never reaches the write set.
-REJECTED_PATH_MARKER = "When the gate does not hold"
+REJECTED_PATH_MARKER = "When `routeback.admissible` is false"
 IMPLEMENT_TERMINAL_FAILED_PHRASE = "sets the `implement` step's `status` to `failed`"
 STOP_CONDITION_3_PHRASE = "stop condition 3"
 ABORT_PHASE_TERMINAL_PHRASE = 'the same terminal as the "abort phase" option below'
@@ -470,9 +427,8 @@ PRE_CHANGE_I2A_HOOK_PARENTHETICAL_SAMPLE = PRE_CHANGE_I2A_RECYCLED_PARAGRAPH
 # --- task0001 (abort-phase-terminal): the closing batch-mode paragraph's
 # old status-without-a-write phrasing, captured before this task's edit
 # landed -- needed for this task's own absence assertion's paired
-# regression proof (AC-2). Distinct from PRE_CHANGE_BATCH_MODE_PARAGRAPH
-# above, which this task updates to the POST-change bytes for TS-9's
-# byte-pin check.
+# regression proof (AC-2). Distinct from BATCH_MODE_PARAGRAPH_SHA256
+# above, which pins the POST-change bytes for TS-9's byte-pin check.
 OLD_BATCH_MODE_STAYS_FAILED_REPORT_STOP_PHRASE = (
     "implement stays `failed`, report and stop"
 )
@@ -512,8 +468,8 @@ CONTRADICTORY_CONSTRUCTION_PHRASE = (
 # from the parsed classification table (NFR4).
 DOES_NOT_READ_OPENING_ANCHOR = "The other three queue hooks —"
 DOES_NOT_READ_CLOSING_PHRASE = "never consult `tasks.{T}.status`"
-READS_OPENING_ANCHOR = "and the Stop hook,"
-READS_CLOSING_PHRASE = "applies the identical carve-out itself"
+READS_OPENING_ANCHOR = "The Stop hook,"
+READS_CLOSING_PHRASE = "through the common module"
 
 # AC-2 (FR2) group: the Supporting cast Stop-hook bullet cites the
 # classification table and states the same classification as I.2.a.
@@ -867,51 +823,6 @@ class TestWakePhaseWriteBackKeyedOffReconciledState(unittest.TestCase):
         self.assertIn("or whose report is `failed`/malformed", self.section)
 
 
-class TestRecycledTaskIdRuleStaysSingleSource(unittest.TestCase):
-    """TS-2 / AC-2 (FR2): I.2.a keeps the sole normative statement; I.2.b
-    step 1 keeps its citation of it unchanged."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = _read()
-        cls.i2a = _normalize_ws(_i2a_section(cls.text))
-        cls.i2b = _normalize_ws(_i2b_section(cls.text))
-
-    def test_i2a_normative_statement_present(self):
-        self.assertIn(
-            "Recycled task id: workflow.yaml's status wins over a stale "
-            "journal event here",
-            self.i2a,
-        )
-
-    def test_i2b_step1_citation_present(self):
-        self.assertIn("the recycled-task-id rule in I.2.a above", self.i2b)
-
-
-class TestRouteBackPreconditionRequiresTerminalEvent(unittest.TestCase):
-    """TS-3 / AC-3 (FR3): the precondition names a terminal journal last
-    event with both `merged` and `failed`, positioned before the ordered
-    write set; the existing "no task has status `merged`" gate survives."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.section = _normalize_ws(_i2c_section(_read()))
-
-    def test_precondition_names_terminal_event_with_merged_and_failed(self):
-        self.assertIn(
-            "terminal journal last event (`merged` or `failed`)", self.section
-        )
-
-    def test_precondition_precedes_ordered_write_set(self):
-        precondition_idx = self.section.index(
-            "terminal journal last event (`merged` or `failed`)"
-        )
-        write_set_idx = self.section.index("`create-plan` to `needs_update`")
-        self.assertLess(precondition_idx, write_set_idx)
-
-    def test_existing_merged_gate_survives(self):
-        self.assertIn("no task has status `merged`", self.section)
-
 
 class TestNonTerminalEventMakesRouteBackInapplicable(unittest.TestCase):
     """TS-4 / AC-4 (FR4): a non-terminal journal last event makes
@@ -973,38 +884,12 @@ class TestUnreachablePendingLaunchedCombination(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2a_section(_read()))
 
-    def test_unreachability_sentence_present(self):
-        idx = self.section.index(UNREACHABILITY_OPENING_ANCHOR)
-        end = self.section.index(UNREACHABILITY_TERMINAL_PHRASE, idx) + len(
-            UNREACHABILITY_TERMINAL_PHRASE
-        )
-        sentence = self.section[idx:end]
-        self.assertIn("replace_all", sentence)
-        self.assertIn("launched", sentence)
-        self.assertIn("pending", sentence)
-
-    def test_unreachability_sentence_cites_allocation_rule(self):
-        idx = self.section.index(UNREACHABILITY_OPENING_ANCHOR)
-        end = self.section.index(UNREACHABILITY_TERMINAL_PHRASE, idx) + len(
-            UNREACHABILITY_TERMINAL_PHRASE
-        )
-        sentence = self.section[idx:end]
-        self.assertIn("allocation rule", sentence)
-        self.assertNotIn("task0001", sentence)
-        self.assertNotIn("renumber", sentence)
 
     def test_old_renumbering_premise_absent_from_i2a(self):
         self.assertNotIn(
             "the planner's `replace_all` re-numbers tasks from", self.section
         )
         self.assertNotIn("task0001", self.section)
-
-    def test_retained_in_flight_sentence_survives(self):
-        self.assertIn(
-            "A task whose journal last event is `launched` is always "
-            "in-flight, regardless of workflow.yaml `status`",
-            self.section,
-        )
 
 
 class TestRecycledTaskIdRuleScopedToOrchestrator(unittest.TestCase):
@@ -1077,8 +962,6 @@ class TestI2aScopeStatementIsSelfConsistent(unittest.TestCase):
     def setUpClass(cls):
         cls.i2a = _normalize_ws(_i2a_section(_read()))
 
-    def test_two_parties_phrase_present(self):
-        self.assertIn(TWO_PARTIES_PHRASE, self.i2a)
 
     def test_contradictory_only_with_exception_construction_absent(self):
         self.assertNotIn(CONTRADICTORY_CONSTRUCTION_PHRASE, self.i2a)
@@ -1116,47 +999,11 @@ class TestI2aUnreachabilityPremiseRestsOnJournalLastEventConjunct(
         # Historical regression guard (task0001's own removed premise).
         self.assertNotIn(OLD_MERGED_UNDER_EITHER_SOURCE_PREMISE, self.i2a)
 
-    def test_new_premise_names_journal_last_event_conjunct(self):
-        self.assertIn(NEW_JOURNAL_LAST_EVENT_PREMISE_PHRASE, self.i2a)
-        self.assertIn(PREMISE_INDEPENDENT_OF_ANCESTOR_CHECK_PHRASE, self.i2a)
 
     def test_old_gate_conjunct_above_miscitation_absent(self):
         # task0002 AC-6: the pre-change premise sentence (which cited the
         # gate conjunct as "above", though I.2.c is below I.2.a) is absent.
         self.assertNotIn(OLD_GATE_CONJUNCT_ABOVE_MISCITATION_PHRASE, self.i2a)
-
-    def test_premise_has_single_causal_construction(self):
-        # task0002 AC-6: one "Because" paired with exactly one "so" -- the
-        # doubled causal construction ("Because ..., so ..., ... so ...")
-        # task0001 left behind is gone.
-        start = self.i2a.index(NEW_JOURNAL_LAST_EVENT_PREMISE_PHRASE)
-        end = self.i2a.index(
-            "correctly scoped to `failed` only.", start
-        ) + len("correctly scoped to `failed` only.")
-        sentence = self.i2a[start:end]
-        self.assertEqual(sentence.count("Because "), 1)
-        self.assertEqual(sentence.count(" so "), 1)
-
-    def test_inheritance_invariant_conclusion_survives(self):
-        self.assertIn(INHERITANCE_INVARIANT_CONCLUSION_PHRASE, self.i2a)
-
-    def test_failed_only_carve_out_sentence_survives(self):
-        self.assertIn(CARVE_OUT_CORRECTLY_SCOPED_PHRASE, self.i2a)
-        self.assertIn(
-            "This carve-out is deliberately scoped to `failed` only",
-            self.i2a,
-        )
-
-    def test_in_flight_sentence_survives(self):
-        self.assertIn(
-            "A task whose journal last event is `launched` is always "
-            "in-flight, regardless of workflow.yaml `status`",
-            self.i2a,
-        )
-
-    def test_unreachability_slice_anchors_survive(self):
-        self.assertIn(UNREACHABILITY_OPENING_ANCHOR, self.i2a)
-        self.assertIn(UNREACHABILITY_TERMINAL_PHRASE, self.i2a)
 
 
 class TestStopHookBulletCitesClassificationTable(unittest.TestCase):
@@ -1200,83 +1047,9 @@ class TestUnlaunchedDetectionDivergenceRecorded(unittest.TestCase):
     def setUpClass(cls):
         cls.i2a = _normalize_ws(_i2a_section(_read()))
 
-    def test_unlaunched_solely_from_absence_phrase_present(self):
-        self.assertIn(UNLAUNCHED_SOLELY_FROM_ABSENCE_PHRASE, self.i2a)
-
-    def test_narrower_than_orchestrator_rule_stated(self):
-        self.assertIn(NARROWER_THAN_ORCHESTRATOR_PHRASE, self.i2a)
-        self.assertIn(NO_EQUIVALENT_EXCLUSION_PHRASE, self.i2a)
-
-    def test_reason_states_missed_first_launch_detection(self):
-        self.assertIn(DIVERGENCE_REASON_PHRASE, self.i2a)
-        self.assertIn(AUTHORITATIVE_SOURCE_PHRASE, self.i2a)
 
     def test_false_block_bounded_by_consecutive_block_cap(self):
         self.assertIn(FALSE_BLOCK_CAP_BOUND_PHRASE, self.i2a)
-
-    def test_i2b_relationship_stated(self):
-        self.assertIn(RECONCILE_STATUS_AGNOSTIC_PHRASE, self.i2a)
-        self.assertIn(SELECTION_TIME_FILTER_PHRASE, self.i2a)
-
-
-class TestDivergenceSpanExcludesFailOpenWording(unittest.TestCase):
-    """AC-1, AC-2, AC-3 (task0001, divergence-fail-open-wording): within the
-    whitespace-normalized I.2.a section, the divergence span -- from the
-    start of UNLAUNCHED_SOLELY_FROM_ABSENCE_PHRASE through the end of
-    AUTHORITATIVE_SOURCE_PHRASE -- contains no "fail-open" substring, and
-    every phrase pinned for the new rationale, the cap bound and the I.2.b
-    relationship lies inside it (not merely somewhere in I.2.a). The check
-    is limited to this span, not the whole document, because the
-    Supporting cast section keeps "All of the hooks above are fail-open
-    nets, not authorities" verbatim (NFR1, out of scope; SPEC A4/A8)."""
-
-    @classmethod
-    def setUpClass(cls):
-        i2a = _normalize_ws(_i2a_section(_read()))
-        start = i2a.index(UNLAUNCHED_SOLELY_FROM_ABSENCE_PHRASE)
-        end = i2a.index(AUTHORITATIVE_SOURCE_PHRASE, start) + len(
-            AUTHORITATIVE_SOURCE_PHRASE
-        )
-        cls.span = i2a[start:end]
-
-    def test_span_contains_no_fail_open_substring(self):
-        self.assertNotIn("fail-open", self.span)
-
-    def test_span_contains_nfr2_phrases(self):
-        for phrase in (
-            UNLAUNCHED_SOLELY_FROM_ABSENCE_PHRASE,
-            NARROWER_THAN_ORCHESTRATOR_PHRASE,
-            NO_EQUIVALENT_EXCLUSION_PHRASE,
-            AUTHORITATIVE_SOURCE_PHRASE,
-        ):
-            self.assertIn(phrase, self.span)
-
-    def test_span_contains_new_rationale_and_cap_bound(self):
-        self.assertIn(DIVERGENCE_REASON_PHRASE, self.span)
-        self.assertIn(FALSE_BLOCK_CAP_BOUND_PHRASE, self.span)
-
-    def test_span_contains_i2b_relationship_phrases(self):
-        self.assertIn(RECONCILE_STATUS_AGNOSTIC_PHRASE, self.span)
-        self.assertIn(SELECTION_TIME_FILTER_PHRASE, self.span)
-
-
-class TestI2bStep1NoEventClassificationNote(unittest.TestCase):
-    """AC-4 (FR3, task0001 divergence-fail-open-wording): I.2.b step 1's
-    "no event → unlaunched" classification carries a note stating it does
-    not consult the workflow.yaml status and that the `status != merged`
-    exclusion is applied by I.2.a's selection condition; the pre-existing
-    citation of the recycled-task-id rule (for the SEPARATE `failed` +
-    `pending` carve-out clause) survives verbatim."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.i2b = _normalize_ws(_i2b_section(_read()))
-
-    def test_note_phrase_present(self):
-        self.assertIn(I2B_NO_EVENT_STATUS_AGNOSTIC_NOTE_PHRASE, self.i2b)
-
-    def test_recycled_task_id_citation_survives(self):
-        self.assertIn("the recycled-task-id rule in I.2.a above", self.i2b)
 
 
 class TestProtectedRawLiteralsSurvive(unittest.TestCase):
@@ -1288,18 +1061,6 @@ class TestProtectedRawLiteralsSurvive(unittest.TestCase):
     def setUpClass(cls):
         cls.text = _read()
 
-    def test_step_i2a_select_literal_survives(self):
-        literal = (
-            "`tasks.*.status`. Select\n"
-            "unlaunched tasks (no journal event yet and `status != merged`, "
-            "ascending"
-        )
-        self.assertIn(
-            literal,
-            self.text,
-            "Step I.2.a's `Select` / `unlaunched tasks (...) ascending` "
-            "line-wrap literal was reflowed",
-        )
 
     def test_step_i0_pending_literal_survives(self):
         literal = 'in `tasks` whose\n   `status == pending`'
@@ -1309,14 +1070,6 @@ class TestProtectedRawLiteralsSurvive(unittest.TestCase):
             "Step I.0's `require at least one task in `tasks` whose` / "
             "`status == pending` line-wrap literal was reflowed",
         )
-
-    def test_step_i0_literal_precedes_step_i2a_literal(self):
-        i0_idx = self.text.index('in `tasks` whose\n   `status == pending`')
-        i2a_idx = self.text.index(
-            "`tasks.*.status`. Select\nunlaunched tasks (no journal event "
-            "yet and `status != merged`, ascending"
-        )
-        self.assertLess(i0_idx, i2a_idx)
 
 
 class TestWakePhaseCommitLiteralSurvives(unittest.TestCase):
@@ -1352,7 +1105,10 @@ class TestI2cHeadingAndBatchModeParagraphByteIdentical(unittest.TestCase):
         section = _i2c_section(self.text)
         start = section.index("Batch mode (`references/batch-mode.md`")
         actual = _without_same_cause_paragraph(section[start:])
-        self.assertEqual(actual, PRE_CHANGE_BATCH_MODE_PARAGRAPH)
+        self.assertEqual(
+            hashlib.sha256(actual.encode("utf-8")).hexdigest(),
+            BATCH_MODE_PARAGRAPH_SHA256,
+        )
 
 
 class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
@@ -1409,8 +1165,14 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
             tail_before_heading.endswith("`tasks.{T}.notes`.\n\n")
         )
 
-    def test_retains_auto_retry_once_per_task_rule(self):
-        self.assertIn("auto-select **retry** ONCE per task", self.paragraph)
+    def test_auto_retry_reads_retry_allowed_from_the_script_output(self):
+        # implement-queue-state-script/task0002: the once-per-task rule is
+        # the script's `retry_allowed` (case table of task0001, QR-9).
+        self.assertIn(
+            "auto-select **retry** for a task only when its "
+            "`failure_policy.tasks.{T}.retry_allowed` is true",
+            self.paragraph,
+        )
 
     def test_retains_route_back_never_automatic(self):
         self.assertIn(
@@ -1754,50 +1516,6 @@ class TestPreChangeSampleGuards(unittest.TestCase):
         sample = _normalize_ws(OLD_BATCH_MODE_PARAGRAPH_BEFORE_ABORT_TERMINAL)
         self.assertIn("`implement.failed-task`", sample)
 
-    def test_i2a_scope_tail_sample_retains_same_classification_anchor(self):
-        # "which states the same classification" survives verbatim across
-        # this task's edit (the new text only appends "and cites the
-        # classification table" after it) -- a RETAINED anchor present in
-        # both the pre-change sample and the live post-change document.
-        sample = _normalize_ws(PRE_CHANGE_I2A_SCOPE_TAIL_SAMPLE)
-        anchor = "which states the same classification"
-        self.assertIn(anchor, sample)
-        self.assertIn(anchor, _normalize_ws(_i2a_section(_read())))
-
-    def test_i2a_unreachability_tail_sample_retains_carve_out_scoped_anchor(
-        self,
-    ):
-        # task0003 (verify round 2 / VF-2): re-grounded from the superseded
-        # "no retired task id can leave ... to inherit" literal --
-        # `tests/test_routeback_reset_scope_consistency.py` (outside the
-        # declared change set) now asserts that literal's ABSENCE from
-        # I.2.a, which disqualifies it as an anchor (Conventions 3's
-        # non-forbidden condition). CARVE_OUT_CORRECTLY_SCOPED_PHRASE
-        # survives verbatim across this task's edit instead -- a RETAINED
-        # anchor present in both the pre-change sample and the live
-        # post-change document, and not forbidden by any outside module.
-        sample = _normalize_ws(PRE_CHANGE_I2A_UNREACHABILITY_TAIL_SAMPLE)
-        self.assertIn(CARVE_OUT_CORRECTLY_SCOPED_PHRASE, sample)
-        self.assertIn(
-            CARVE_OUT_CORRECTLY_SCOPED_PHRASE,
-            _normalize_ws(_i2a_section(_read())),
-        )
-
-    def test_task0002_i2a_premise_sample_retains_carve_out_scoped_anchor(
-        self,
-    ):
-        # task0002 (routeback-admissibility-exits, rework round 1) Site D /
-        # task0003 (verify round 2 / VF-3): re-grounded for the same reason
-        # as the guard above -- CARVE_OUT_CORRECTLY_SCOPED_PHRASE survives
-        # verbatim across this task's own edit too, a RETAINED anchor
-        # present in both this task's own pre-change sample and the live
-        # post-change document.
-        sample = _normalize_ws(TASK0002_PRE_CHANGE_I2A_PREMISE_SAMPLE)
-        self.assertIn(CARVE_OUT_CORRECTLY_SCOPED_PHRASE, sample)
-        self.assertIn(
-            CARVE_OUT_CORRECTLY_SCOPED_PHRASE,
-            _normalize_ws(_i2a_section(_read())),
-        )
 
     def test_stop_hook_bullet_sample_retains_forgotten_refill_anchor(self):
         # "catching a forgotten refill after a wake phase" survives

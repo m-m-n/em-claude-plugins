@@ -1,0 +1,291 @@
+schema_version: 1
+feature: implement-queue-state-script
+phase: create-spec
+status: completed
+generation: 1
+base_revision: a3f5d033200b99f83dd2178c3acd9bf9fd7e5653
+last_input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-12T22:19:29+09:00'
+    questions:
+    - question_id: requirement.resume-route-inputs
+      status: answered
+    - question_id: requirement.retry-consumed-record
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.resume-route-inputs:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-12T22:19:29+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - cli_facts
+    freeform: null
+    normalized_answer: 'Resume の分岐 1（Residual／liveness 未解決）と分岐 4（受け取れない in-flight）の事実は
+      orchestrator が任意の CLI 引数で渡す（例: --residual, --unresolved-liveness T, --unreceivable
+      T）。script は引数と journal・workflow.yaml から 5 分岐のどれか 1 つを返す。引数が無ければ事実は無いものとして扱う。仮定として記録。'
+  requirement.retry-consumed-record:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-12T22:19:29+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - pass_consumed
+    freeform: null
+    normalized_answer: 'orchestrator が tasks.{T}.notes の retry-consumed 記録と batch.infra_resume.rounds
+      を読み、消費済みのタスクを --retry-consumed T で渡す。script は notes の自由文を解釈せず、notes の記録書式も変えない（記録の書き込みはスコープ外）。marker（report-name-write-rejected:
+      の先頭一致）は script が読む。仮定として記録。'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-12T22:19:29+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: create-spec.design-step の batch policy decide_autonomously
+      により analyst の推奨（skip）を採用。UI が無い。
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:ef4052ca92856701dd44f797f21a182a2933bd5077a5ba3cd6c6d1eb90ded41f
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/hooks.json: sha256:f9cb781c13f4ea79bb8dcbc44da225f2fada57c8824ea211c6711d1d05e6c0dc
+    em-workflow/hooks/queue_agent_index.py: sha256:537b6ab7267b71c219b16a5aa839a18bd22701f1da4e5bb95e3227f481f71665
+    em-workflow/hooks/queue_stop_guard.py: sha256:e31add5e83005e81d08bae1f1316036288a6427fee34997400bb69cefc0bc58a
+    em-workflow/references/batch-mode.md: sha256:7701405d07a608acb897c0ca0869fbc3aca815ce27fc6d390638c8f8db952cf2
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/implement-phase.md: sha256:07c2428c7f072404430047d71229e4475a3be7340d2e504dd4ab2c8713f28b2a
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/scripts/journal-append-failed.py: sha256:ea61bc830322c9681e6667f58f8b8df3f8ce77578dfd33844f52d54d32f00627
+    em-workflow/skills/develop/SKILL.md: sha256:c2c229e941accb10d73b1ba432d257ee66ead6a29cf1133793f73b3bfdc7b219
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_abort_terminal_commit_precedence.py: sha256:a132a30ddc8c0db8eb2315b1aea15e841f52df7f6a51e7ad37bf53db7521bd1c
+    tests/test_abort_terminal_write_resume.py: sha256:5e88ba825f44cb5696b77e35d9b15553aac3a8063c01ed68e275980df9ed80db
+    tests/test_assignment_payload_untrusted_section.py: sha256:9a8623e17fbe586554e5352129f1f87e3360d5afce165458e0c962a488d6bcf7
+    tests/test_batch_policies.py: sha256:a25e53c5f38ea92aefe9d746ec88ee45273b2541b70a2c56b772ed0d89b50750
+    tests/test_batch_quiet_output_audit_persistence.py: sha256:f79ed79976b1d5d645b50914a287fc5a4787ee752edddb82ed9967ea3911eac7
+    tests/test_batch_quiet_output_audit_record_contract.py: sha256:ba5dd4ba45426ec6d5211c424f581c5c91151c7f4a9c3f387a8109d7ddb46e1c
+    tests/test_batch_quiet_output_discipline.py: sha256:002f62bd0fb7f569a17ad0618e5c55ec1761a7c8ac66fa062e81bec0793fb662
+    tests/test_batch_quiet_output_phase_wiring.py: sha256:5336212b7649b321a4d6ef8056e86bcb551410cc9a252c1749dd571f77928733
+    tests/test_batch_quiet_output_skill_wiring.py: sha256:e5d90e90ddf48c9f2fd7fb9fa0b87d32d1722d4203d3a96499336c33d4107e6e
+    tests/test_batch_stop_contract.py: sha256:9a4f2303c0470a517c1e2ccf7445390e41f96b3f1ed4539ac798c12b8d3d8d02
+    tests/test_batch_stop_contract_skill_wiring.py: sha256:928e71d5f1e1ddb2d6b2bc7c4af883b73977b73b1a9b545d161dcee0aaea552e
+    tests/test_canonical_worktree_path_docs.py: sha256:af37c13f6f898ac675abbf794fbb889a9f6727de838553e0dc0ba6c2b5e6490c
+    tests/test_change_set_derivation.py: sha256:34da1119b70bee08c6a5625b777454f430d196541999a9788f4f1cd6101b39b2
+    tests/test_check_plugin_invariants.py: sha256:e946d13cead51b678129735a4998644a766b4a009c7a0c57724acbec184213d9
+    tests/test_completion_tip_single_capture.py: sha256:911c800cc02428d39450239266797f7ade986f2df28c0f00374e169959a2ae29
+    tests/test_control_char_abort_stop_reason.py: sha256:9cb73ba2fca217febaf98fdec467d3243f2f992211b91077b565bde27722a625
+    tests/test_declared_change_set_invariants.py: sha256:5300396e2093cb5e197b8adbc838caeea16680f03815ec402b85beb2db0ac398
+    tests/test_develop_once_option.py: sha256:ef67b6cd769c5e416317bde6f7e8cc5ec0f0f023670c872d90cbcea88c127cb7
+    tests/test_develop_skill_rewiring.py: sha256:d6b5401e666f8de2196f999a6cf2baca9142392420165ff9750dc5bbc4540819
+    tests/test_deviation_auto_addition.py: sha256:732162e2a76042a58d44fd289467025f606b1a782d9fac69e189ff7a9f657024
+    tests/test_exit4_tip_argument_consistency.py: sha256:5178e5b7f49e04de7b6bf462e85a0681ee337dbea2afc651ae196f6ed9f2ad3e
+    tests/test_failed_kind_batch_docs.py: sha256:470a921461a28cb46d00716d6c39fccbe53c7df70d2be8e931232ad4fb8b63a1
+    tests/test_failed_kind_resume_reentry.py: sha256:1ea0b169f1e1e752d5cc10bd8e6f3c95996b261ac499c478676c5a5cae0387b4
+    tests/test_failed_kind_schema.py: sha256:33a8e8b6e11a7cf9cd1657683e49ed4669ce34ec4b0c546049120e6a028a5a62
+    tests/test_failed_kind_write_paths.py: sha256:ccd374cf8fe6640371e3eacd067893c846f593b6b2a6749f68767711c03a3a73
+    tests/test_final_path_correction_docs.py: sha256:e8bcdbcc149b374d0e01de8c4c1834e0b134bcddea2710e37092982dc64fb495
+    tests/test_hook_classification_pin.py: sha256:1f38bf7b6848d3c7d824761ee550ef59cfe9b1dd0022f96b853fa1dbfe1433f1
+    tests/test_hooks_registration.py: sha256:f75ae57426b63c489a43c5cee4968a428921ba4357768d22084dd084951627ed
+    tests/test_implement_phase_guard_compatible_wording.py: sha256:a163a746e4a82703029efca3e48732a9e24ef97fada4ef1fa1b2e1ffac143dda
+    tests/test_implement_phase_step4_cleanup_script.py: sha256:0d04b57feada7c48ff6a3beb02fe4a12dcfc87948929f1d234434e9cb3d46ba0
+    tests/test_implement_phase_task_set_aside_docs.py: sha256:469189ab5b1b061dc1f8cfcab6058848db619011749b0b3adbe2fa9286da77dd
+    tests/test_implement_routeback_gate.py: sha256:8018201b7f3f937798d6e5863cbef3e2a4f714e8714f7e86114fbcb19017b92b
+    tests/test_merge_unverified_exit_doc_contract.py: sha256:aa9fe671f59b396c2a6263981d748d9c6ecf0a80f929afadec1cc37825cfa9da
+    tests/test_muse_consent_no_new_questions.py: sha256:9850f3f8b7862f09d7d1115ecff5fbf54184a7b1dc9a355d5a904fda418c8d0c
+    tests/test_no_work_required_stop.py: sha256:862fba68796cac7c0fff62aeac4a6da794b67fb389ff225bb7b03dc2db35870f
+    tests/test_nonterminal_result_batch_mode.py: sha256:e50929e8d15b2a7175cd99e60b0131ae1257f51afd9ef42347ca6ceb372bca2e
+    tests/test_nonterminal_result_contract.py: sha256:a5de42f2d02d7987f236b5388e007c8ec88efbb1a4a74b5409c717dc4ed5d728
+    tests/test_nonterminal_result_implement_phase.py: sha256:d0cbc5ca362ea85805a4123a1175bbfa1ff3b363d0b1795cf0ba0ba397242d42
+    tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+    tests/test_orphan_recovery_plugin_root_path_doc_contract.py: sha256:470f560d9e55078b49faa4fbc954757755fd68cb95670b6ebb0ea8842acfd502
+    tests/test_orphaned_infra_resume_abort_classification.py: sha256:2c164d55470ace9070572e40c0c93a481f46708c60a42dcbcfe4d351aeed2e92
+    tests/test_orphaned_infra_resume_batch_docs.py: sha256:61a7f1267607f0783b0463cc77056a9cdab37545aab6a269e4800a2b3321a4b0
+    tests/test_orphaned_infra_resume_retry_round.py: sha256:669346da1262541e835d425d7cc170199f556f267bc77eef2423e39dacc20396
+    tests/test_orphaned_infra_resume_skill_block.py: sha256:2096b00144b227642e394f01e5c4e9a98a40cd82e4f521f925ae001ab4b02e17
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:5b6ebb8cdd560233cfdab2a041d4235ebf937b2b529645077a8d9f4c1d971f27
+    tests/test_partial_artifact_retry_resume_guard_doc_contract.py: sha256:ee89a5f90cf8b05e38e9fb6433ce173823927347111bb24e26bd9b6f3b4e1927
+    tests/test_prelaunch_failed_launch_state.py: sha256:5e39a8c9a438d042ba204c62ad179d118fa3a579b2fafbe81338feafb75c8b6d
+    tests/test_prelaunch_inprogress_launch_order.py: sha256:006c577985ecd73908a50ad2fbe086849230fd72d1b0c9fe36bed328c758c29d
+    tests/test_prelaunch_inprogress_pending_launched.py: sha256:1432dc7b2a8cd04e91a76ca0d98a1cc4cd19f8921d2e21a02804656e3e7ac5e9
+    tests/test_protocol_git_ops_pass_destructive_guard.py: sha256:b31d9b9457ecb2464efec9c1cfc7e7c695088f081d64e8c5c6fee7ab0e5c1bc4
+    tests/test_queue_agent_index.py: sha256:99a3b64ee671ac7a52fd691c53186b10ff50cd1f02d42826b99e4954ae878fa1
+    tests/test_queue_hook_status_read_pin.py: sha256:2742449d4791799fa36da6c06eb78f9f564d2d27359d857365968ff1ad9384b6
+    tests/test_queue_launch_guard.py: sha256:a43aef6c79028c094315b4d379fab8e3e901dadd8cf5ee813e454c95eefb6f60
+    tests/test_queue_stop_guard.py: sha256:8fb18f81fd1357dacaf21e9acfff09d22324affa7a708f8a3e221d68d624a057
+    tests/test_queue_stop_guard_routeback_record.py: sha256:38fbd7a9b585bb2c55bca712bc6d8f5e032734579f8bd4367fe0ae5c6a759453
+    tests/test_queue_stop_guard_task_status_direct_key.py: sha256:4b17cf0f965a9f52fb529127ef8d72299856f6234ac78e54091a421d49f9b8ae
+    tests/test_queue_stop_guard_task_status_key_exact_match.py: sha256:fcc5feeb489e7911c311305292744acf5f823c96f512892b38bf2693e860b542
+    tests/test_queue_taskstop_net.py: sha256:02bd172c4e0fd874b1aedb8dccb7dc83e16a1a1137554aa34f9a6a094df5e824
+    tests/test_recycled_task_id_consistency.py: sha256:37bd3cc23317d70bc6d03e473306b00c40efc745e80c5a95936782403513b91b
+    tests/test_recycled_task_id_contract_version_bump.py: sha256:e8a0713ef768f4bca14f5e6e3f6f39ffeb3d2394ff18d0b75515d9b1655f83f8
+    tests/test_recycled_task_id_version_bump.py: sha256:51e98537ed118ddb5d579dd8b3cd0e9522e2ab6fe29146b71db7ce494b6e20b1
+    tests/test_report_name_entry.py: sha256:8c8c92a6aff466ad16fcac3855f0f8d62d456f2a5e9c45399cb15fa67fe13b7e
+    tests/test_requirements_template_declared_change_set.py: sha256:b9919eab635da57d8aff3e4c7af3f8290ba4ea4c2daf4e19328790864f704f3e
+    tests/test_resume_launched_reconcile.py: sha256:1fd1387b1c5efa81c5f0c590c218a5ac2376eeedd342116e9ede9defdd12d227
+    tests/test_resume_merged_routing.py: sha256:4bc28e079b648dfc8cf62caa6fe879526b3fcaa790a76fd5cb3bd0c537cba07d
+    tests/test_review_implement_develop_lock_contracts.py: sha256:58a57bbf2168f1929878d54032234e541d1d3583aed770d63c35749ec3501320
+    tests/test_rework_docs_only_route_doc.py: sha256:bc75561aef8a9c6f95de1f6bd77b15c6509a3d516049e8fd549788feada3d4cf
+    tests/test_rework_synthesis_contract.py: sha256:96fc45998c5471153fcd4b5c2bd68d3174761a0f902efcef6e5fc9065bb724ac
+    tests/test_routeback_record_carve_out.py: sha256:975b5d7ee8a194b87688ab5ea9e150394de4e3df6d8e87cad64d45498daf9ea6
+    tests/test_routeback_record_schema_patch.py: sha256:4f79183faa76448f13875a8f85705c59c14487a5f72877bfef1d10d57a407f66
+    tests/test_routeback_reset_scope_consistency.py: sha256:830807cfdae58f6b4970c5b5deb2f2fe99dc53a8796c6d6b864d1646a7a088b9
+    tests/test_routeback_residual_connections_version_bump.py: sha256:b35a10ba34a759dd360fbf166e51c200296112676915088d57170b35fb92b3e4
+    tests/test_routeback_ssot_drift_agent_index.py: sha256:c49c0065a46fc43fa64a59472642dcbcf4bd5ecbda90e58c286353eccb59d8e3
+    tests/test_routeback_ssot_drift_i2b_retention.py: sha256:bc9b63f065295e3d2455eef1e57d0eca61f2a68031c74a0a2188f0bff7f1026e
+    tests/test_set_aside_failure_queue_state.py: sha256:9cd2346b5a2f673eb1b81cd7c1c42ec358305016a8af9377ef4fb9b0b7920a5b
+    tests/test_spec_change_implement_reentry.py: sha256:b095a62d979f6ffff16cbc9e9aa38182e5765471f523b1a828c81dc24df68039
+    tests/test_spec_change_invariant_scope.py: sha256:0172a380cba9c5371110136a59dc555d49f256f864d8a9c46b1e1e0c37decddd
+    tests/test_spec_template_declared_change_set.py: sha256:78ea553d2f3c2125e015e263d8a8d47cc38b9156797c7b43894cf9f067a4bfdc
+    tests/test_stale_launched_doc_contract.py: sha256:2e28ceca4ddc2e28f46b7500840a7ddb5a0b4c277c88631f0923ccb75dfd0097
+    tests/test_stale_launched_missing_artifacts_doc_contract.py: sha256:ef328cd14535a9ff462f70fd6751c39d080c60d65e4d4f60da11a35aae8d37ae
+    tests/test_structured_result_reporting_containment.py: sha256:463fadecde9ce1c223e6625235556d5e5a066d2acfefaf97eaf3bfc42ab2ae94
+    tests/test_subagentstop_failure_net_doc_contract.py: sha256:4b3b3c2aca305d2aadc47f0e044d756b547375682a1137b670765639332e5247
+    tests/test_task_id_allocation_ssot_comments.py: sha256:d65313372f2fd1495bf173c6217d4a5bff9109fdc50c45ddf8e96c4c2f472d53
+    tests/test_task_id_allocation_ssot_i2c.py: sha256:86ca7364ba2663dec855c363368d27318fbd2c2a7b1569ba13f4e55d4eb2a8c8
+    tests/test_task_set_aside_git.py: sha256:75b835bc41675af18bef56aa045f1ee6ea57b71bfbd5dd76afb6b091a4067e97
+    tests/test_tier_reduction_develop_loop.py: sha256:ec8c007b36280400cc17f495d614e187f99abae1c0b6b555ee809a9cf161a394
+    tests/test_tip_capture_idiom_uniformity.py: sha256:385a466dd03e3ad516a3b5ec5ff6023b60c42440f04fa3c0d790e69ddbd75ea1
+    tests/test_workflow_schema_journal_readers_doc_contract.py: sha256:fa6d5d9d096af4cc0fa1f6862f5eeb7d02a140ee230384bfc629e547a145ee05
+    tests/test_write_rejection_parent_docs.py: sha256:73c54e8c2973abcd632fe6f1aae901e55b86e8f77fbbf79062b95570b2f61780
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:93700ade71a1335c9144118f6cb7cf312b4694cfe6c716dd17e0316206a115a2
+  output_digest: sha256:7cc0ca3ffd4817f8acd8b3ff02764f90b9562c4887d7df85bfe8a66d93ec1075
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/hooks.json: sha256:f9cb781c13f4ea79bb8dcbc44da225f2fada57c8824ea211c6711d1d05e6c0dc
+    em-workflow/hooks/queue_agent_index.py: sha256:537b6ab7267b71c219b16a5aa839a18bd22701f1da4e5bb95e3227f481f71665
+    em-workflow/hooks/queue_stop_guard.py: sha256:e31add5e83005e81d08bae1f1316036288a6427fee34997400bb69cefc0bc58a
+    em-workflow/references/batch-mode.md: sha256:7701405d07a608acb897c0ca0869fbc3aca815ce27fc6d390638c8f8db952cf2
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/implement-phase.md: sha256:07c2428c7f072404430047d71229e4475a3be7340d2e504dd4ab2c8713f28b2a
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/scripts/journal-append-failed.py: sha256:ea61bc830322c9681e6667f58f8b8df3f8ce77578dfd33844f52d54d32f00627
+    em-workflow/skills/develop/SKILL.md: sha256:c2c229e941accb10d73b1ba432d257ee66ead6a29cf1133793f73b3bfdc7b219
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_abort_terminal_commit_precedence.py: sha256:a132a30ddc8c0db8eb2315b1aea15e841f52df7f6a51e7ad37bf53db7521bd1c
+    tests/test_abort_terminal_write_resume.py: sha256:5e88ba825f44cb5696b77e35d9b15553aac3a8063c01ed68e275980df9ed80db
+    tests/test_assignment_payload_untrusted_section.py: sha256:9a8623e17fbe586554e5352129f1f87e3360d5afce165458e0c962a488d6bcf7
+    tests/test_batch_policies.py: sha256:a25e53c5f38ea92aefe9d746ec88ee45273b2541b70a2c56b772ed0d89b50750
+    tests/test_batch_quiet_output_audit_persistence.py: sha256:f79ed79976b1d5d645b50914a287fc5a4787ee752edddb82ed9967ea3911eac7
+    tests/test_batch_quiet_output_audit_record_contract.py: sha256:ba5dd4ba45426ec6d5211c424f581c5c91151c7f4a9c3f387a8109d7ddb46e1c
+    tests/test_batch_quiet_output_discipline.py: sha256:002f62bd0fb7f569a17ad0618e5c55ec1761a7c8ac66fa062e81bec0793fb662
+    tests/test_batch_quiet_output_phase_wiring.py: sha256:5336212b7649b321a4d6ef8056e86bcb551410cc9a252c1749dd571f77928733
+    tests/test_batch_quiet_output_skill_wiring.py: sha256:e5d90e90ddf48c9f2fd7fb9fa0b87d32d1722d4203d3a96499336c33d4107e6e
+    tests/test_batch_stop_contract.py: sha256:9a4f2303c0470a517c1e2ccf7445390e41f96b3f1ed4539ac798c12b8d3d8d02
+    tests/test_batch_stop_contract_skill_wiring.py: sha256:928e71d5f1e1ddb2d6b2bc7c4af883b73977b73b1a9b545d161dcee0aaea552e
+    tests/test_canonical_worktree_path_docs.py: sha256:af37c13f6f898ac675abbf794fbb889a9f6727de838553e0dc0ba6c2b5e6490c
+    tests/test_change_set_derivation.py: sha256:34da1119b70bee08c6a5625b777454f430d196541999a9788f4f1cd6101b39b2
+    tests/test_check_plugin_invariants.py: sha256:e946d13cead51b678129735a4998644a766b4a009c7a0c57724acbec184213d9
+    tests/test_completion_tip_single_capture.py: sha256:911c800cc02428d39450239266797f7ade986f2df28c0f00374e169959a2ae29
+    tests/test_control_char_abort_stop_reason.py: sha256:9cb73ba2fca217febaf98fdec467d3243f2f992211b91077b565bde27722a625
+    tests/test_declared_change_set_invariants.py: sha256:5300396e2093cb5e197b8adbc838caeea16680f03815ec402b85beb2db0ac398
+    tests/test_develop_once_option.py: sha256:ef67b6cd769c5e416317bde6f7e8cc5ec0f0f023670c872d90cbcea88c127cb7
+    tests/test_develop_skill_rewiring.py: sha256:d6b5401e666f8de2196f999a6cf2baca9142392420165ff9750dc5bbc4540819
+    tests/test_deviation_auto_addition.py: sha256:732162e2a76042a58d44fd289467025f606b1a782d9fac69e189ff7a9f657024
+    tests/test_exit4_tip_argument_consistency.py: sha256:5178e5b7f49e04de7b6bf462e85a0681ee337dbea2afc651ae196f6ed9f2ad3e
+    tests/test_failed_kind_batch_docs.py: sha256:470a921461a28cb46d00716d6c39fccbe53c7df70d2be8e931232ad4fb8b63a1
+    tests/test_failed_kind_resume_reentry.py: sha256:1ea0b169f1e1e752d5cc10bd8e6f3c95996b261ac499c478676c5a5cae0387b4
+    tests/test_failed_kind_schema.py: sha256:33a8e8b6e11a7cf9cd1657683e49ed4669ce34ec4b0c546049120e6a028a5a62
+    tests/test_failed_kind_write_paths.py: sha256:ccd374cf8fe6640371e3eacd067893c846f593b6b2a6749f68767711c03a3a73
+    tests/test_final_path_correction_docs.py: sha256:e8bcdbcc149b374d0e01de8c4c1834e0b134bcddea2710e37092982dc64fb495
+    tests/test_hook_classification_pin.py: sha256:1f38bf7b6848d3c7d824761ee550ef59cfe9b1dd0022f96b853fa1dbfe1433f1
+    tests/test_hooks_registration.py: sha256:f75ae57426b63c489a43c5cee4968a428921ba4357768d22084dd084951627ed
+    tests/test_implement_phase_guard_compatible_wording.py: sha256:a163a746e4a82703029efca3e48732a9e24ef97fada4ef1fa1b2e1ffac143dda
+    tests/test_implement_phase_step4_cleanup_script.py: sha256:0d04b57feada7c48ff6a3beb02fe4a12dcfc87948929f1d234434e9cb3d46ba0
+    tests/test_implement_phase_task_set_aside_docs.py: sha256:469189ab5b1b061dc1f8cfcab6058848db619011749b0b3adbe2fa9286da77dd
+    tests/test_implement_routeback_gate.py: sha256:8018201b7f3f937798d6e5863cbef3e2a4f714e8714f7e86114fbcb19017b92b
+    tests/test_merge_unverified_exit_doc_contract.py: sha256:aa9fe671f59b396c2a6263981d748d9c6ecf0a80f929afadec1cc37825cfa9da
+    tests/test_muse_consent_no_new_questions.py: sha256:9850f3f8b7862f09d7d1115ecff5fbf54184a7b1dc9a355d5a904fda418c8d0c
+    tests/test_no_work_required_stop.py: sha256:862fba68796cac7c0fff62aeac4a6da794b67fb389ff225bb7b03dc2db35870f
+    tests/test_nonterminal_result_batch_mode.py: sha256:e50929e8d15b2a7175cd99e60b0131ae1257f51afd9ef42347ca6ceb372bca2e
+    tests/test_nonterminal_result_contract.py: sha256:a5de42f2d02d7987f236b5388e007c8ec88efbb1a4a74b5409c717dc4ed5d728
+    tests/test_nonterminal_result_implement_phase.py: sha256:d0cbc5ca362ea85805a4123a1175bbfa1ff3b363d0b1795cf0ba0ba397242d42
+    tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+    tests/test_orphan_recovery_plugin_root_path_doc_contract.py: sha256:470f560d9e55078b49faa4fbc954757755fd68cb95670b6ebb0ea8842acfd502
+    tests/test_orphaned_infra_resume_abort_classification.py: sha256:2c164d55470ace9070572e40c0c93a481f46708c60a42dcbcfe4d351aeed2e92
+    tests/test_orphaned_infra_resume_batch_docs.py: sha256:61a7f1267607f0783b0463cc77056a9cdab37545aab6a269e4800a2b3321a4b0
+    tests/test_orphaned_infra_resume_retry_round.py: sha256:669346da1262541e835d425d7cc170199f556f267bc77eef2423e39dacc20396
+    tests/test_orphaned_infra_resume_skill_block.py: sha256:2096b00144b227642e394f01e5c4e9a98a40cd82e4f521f925ae001ab4b02e17
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:5b6ebb8cdd560233cfdab2a041d4235ebf937b2b529645077a8d9f4c1d971f27
+    tests/test_partial_artifact_retry_resume_guard_doc_contract.py: sha256:ee89a5f90cf8b05e38e9fb6433ce173823927347111bb24e26bd9b6f3b4e1927
+    tests/test_prelaunch_failed_launch_state.py: sha256:5e39a8c9a438d042ba204c62ad179d118fa3a579b2fafbe81338feafb75c8b6d
+    tests/test_prelaunch_inprogress_launch_order.py: sha256:006c577985ecd73908a50ad2fbe086849230fd72d1b0c9fe36bed328c758c29d
+    tests/test_prelaunch_inprogress_pending_launched.py: sha256:1432dc7b2a8cd04e91a76ca0d98a1cc4cd19f8921d2e21a02804656e3e7ac5e9
+    tests/test_protocol_git_ops_pass_destructive_guard.py: sha256:b31d9b9457ecb2464efec9c1cfc7e7c695088f081d64e8c5c6fee7ab0e5c1bc4
+    tests/test_queue_agent_index.py: sha256:99a3b64ee671ac7a52fd691c53186b10ff50cd1f02d42826b99e4954ae878fa1
+    tests/test_queue_hook_status_read_pin.py: sha256:2742449d4791799fa36da6c06eb78f9f564d2d27359d857365968ff1ad9384b6
+    tests/test_queue_launch_guard.py: sha256:a43aef6c79028c094315b4d379fab8e3e901dadd8cf5ee813e454c95eefb6f60
+    tests/test_queue_stop_guard.py: sha256:8fb18f81fd1357dacaf21e9acfff09d22324affa7a708f8a3e221d68d624a057
+    tests/test_queue_stop_guard_routeback_record.py: sha256:38fbd7a9b585bb2c55bca712bc6d8f5e032734579f8bd4367fe0ae5c6a759453
+    tests/test_queue_stop_guard_task_status_direct_key.py: sha256:4b17cf0f965a9f52fb529127ef8d72299856f6234ac78e54091a421d49f9b8ae
+    tests/test_queue_stop_guard_task_status_key_exact_match.py: sha256:fcc5feeb489e7911c311305292744acf5f823c96f512892b38bf2693e860b542
+    tests/test_queue_taskstop_net.py: sha256:02bd172c4e0fd874b1aedb8dccb7dc83e16a1a1137554aa34f9a6a094df5e824
+    tests/test_recycled_task_id_consistency.py: sha256:37bd3cc23317d70bc6d03e473306b00c40efc745e80c5a95936782403513b91b
+    tests/test_recycled_task_id_contract_version_bump.py: sha256:e8a0713ef768f4bca14f5e6e3f6f39ffeb3d2394ff18d0b75515d9b1655f83f8
+    tests/test_recycled_task_id_version_bump.py: sha256:51e98537ed118ddb5d579dd8b3cd0e9522e2ab6fe29146b71db7ce494b6e20b1
+    tests/test_report_name_entry.py: sha256:8c8c92a6aff466ad16fcac3855f0f8d62d456f2a5e9c45399cb15fa67fe13b7e
+    tests/test_requirements_template_declared_change_set.py: sha256:b9919eab635da57d8aff3e4c7af3f8290ba4ea4c2daf4e19328790864f704f3e
+    tests/test_resume_launched_reconcile.py: sha256:1fd1387b1c5efa81c5f0c590c218a5ac2376eeedd342116e9ede9defdd12d227
+    tests/test_resume_merged_routing.py: sha256:4bc28e079b648dfc8cf62caa6fe879526b3fcaa790a76fd5cb3bd0c537cba07d
+    tests/test_review_implement_develop_lock_contracts.py: sha256:58a57bbf2168f1929878d54032234e541d1d3583aed770d63c35749ec3501320
+    tests/test_rework_docs_only_route_doc.py: sha256:bc75561aef8a9c6f95de1f6bd77b15c6509a3d516049e8fd549788feada3d4cf
+    tests/test_rework_synthesis_contract.py: sha256:96fc45998c5471153fcd4b5c2bd68d3174761a0f902efcef6e5fc9065bb724ac
+    tests/test_routeback_record_carve_out.py: sha256:975b5d7ee8a194b87688ab5ea9e150394de4e3df6d8e87cad64d45498daf9ea6
+    tests/test_routeback_record_schema_patch.py: sha256:4f79183faa76448f13875a8f85705c59c14487a5f72877bfef1d10d57a407f66
+    tests/test_routeback_reset_scope_consistency.py: sha256:830807cfdae58f6b4970c5b5deb2f2fe99dc53a8796c6d6b864d1646a7a088b9
+    tests/test_routeback_residual_connections_version_bump.py: sha256:b35a10ba34a759dd360fbf166e51c200296112676915088d57170b35fb92b3e4
+    tests/test_routeback_ssot_drift_agent_index.py: sha256:c49c0065a46fc43fa64a59472642dcbcf4bd5ecbda90e58c286353eccb59d8e3
+    tests/test_routeback_ssot_drift_i2b_retention.py: sha256:bc9b63f065295e3d2455eef1e57d0eca61f2a68031c74a0a2188f0bff7f1026e
+    tests/test_set_aside_failure_queue_state.py: sha256:9cd2346b5a2f673eb1b81cd7c1c42ec358305016a8af9377ef4fb9b0b7920a5b
+    tests/test_spec_change_implement_reentry.py: sha256:b095a62d979f6ffff16cbc9e9aa38182e5765471f523b1a828c81dc24df68039
+    tests/test_spec_change_invariant_scope.py: sha256:0172a380cba9c5371110136a59dc555d49f256f864d8a9c46b1e1e0c37decddd
+    tests/test_spec_template_declared_change_set.py: sha256:78ea553d2f3c2125e015e263d8a8d47cc38b9156797c7b43894cf9f067a4bfdc
+    tests/test_stale_launched_doc_contract.py: sha256:2e28ceca4ddc2e28f46b7500840a7ddb5a0b4c277c88631f0923ccb75dfd0097
+    tests/test_stale_launched_missing_artifacts_doc_contract.py: sha256:ef328cd14535a9ff462f70fd6751c39d080c60d65e4d4f60da11a35aae8d37ae
+    tests/test_structured_result_reporting_containment.py: sha256:463fadecde9ce1c223e6625235556d5e5a066d2acfefaf97eaf3bfc42ab2ae94
+    tests/test_subagentstop_failure_net_doc_contract.py: sha256:4b3b3c2aca305d2aadc47f0e044d756b547375682a1137b670765639332e5247
+    tests/test_task_id_allocation_ssot_comments.py: sha256:d65313372f2fd1495bf173c6217d4a5bff9109fdc50c45ddf8e96c4c2f472d53
+    tests/test_task_id_allocation_ssot_i2c.py: sha256:86ca7364ba2663dec855c363368d27318fbd2c2a7b1569ba13f4e55d4eb2a8c8
+    tests/test_task_set_aside_git.py: sha256:75b835bc41675af18bef56aa045f1ee6ea57b71bfbd5dd76afb6b091a4067e97
+    tests/test_tier_reduction_develop_loop.py: sha256:ec8c007b36280400cc17f495d614e187f99abae1c0b6b555ee809a9cf161a394
+    tests/test_tip_capture_idiom_uniformity.py: sha256:385a466dd03e3ad516a3b5ec5ff6023b60c42440f04fa3c0d790e69ddbd75ea1
+    tests/test_workflow_schema_journal_readers_doc_contract.py: sha256:fa6d5d9d096af4cc0fa1f6862f5eeb7d02a140ee230384bfc629e547a145ee05
+    tests/test_write_rejection_parent_docs.py: sha256:73c54e8c2973abcd632fe6f1aae901e55b86e8f77fbbf79062b95570b2f61780
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:2d22ebdb245ef094b4479aee35bb23c55a3a6216b63944ba3d23eaa138695463
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set: []
+artifacts:
+- path: feature-docs/implement-queue-state-script/REQUIREMENTS.md
+  sha256: sha256:ccc7cde795500ee789b7599c52ac25c3e9a10b87bb423942660bb318a57ec66b
+  produced_by: create-spec-run-0003
+- path: feature-docs/implement-queue-state-script/SPEC.md
+  sha256: sha256:2962e3b4b9ebb12f23d8936df3f55f7ac2b365959b079f7487d2045b672b9947
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  design_system_candidates:
+    generation_digest: sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+    resolved_at_generation: 1
+    paths: []
+    digests: {}
+    truncated: false
+last_error: null

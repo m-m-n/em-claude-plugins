@@ -43,8 +43,7 @@ acceptance_tests:
       divergence statement is wholly new appended text, absent before this
       task's edit.
   AC-4:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestRecycledTaskIdRuleStaysSingleSource.test_i2b_step1_citation_present
+    tests: []
     red_confirmed: true
     red_reason: >
       test_bullet_limits_equivalence_to_carveout_and_cites_i2a failed

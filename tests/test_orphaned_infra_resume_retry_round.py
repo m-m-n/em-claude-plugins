@@ -64,25 +64,29 @@ SUPPORTING_CAST_HEADING = "### Supporting cast: journal, hooks, resume"
 # below; the block itself is owned (and pinned) by
 # tests/test_implement_phase_task_set_aside_docs.py.
 SET_ASIDE_RETRY_LABEL = "**Retry of a set-aside failure**"
-SET_ASIDE_RETRY_LAST_BULLET_END = "`orphaned` nor `stale-launched`."
+SET_ASIDE_RETRY_LAST_BULLET_END = (
+    "`failure_policy.abort_failed_kind` of the output."
+)
 
-# The Same-cause block as it stands in the base revision, from its label to
-# the end of its last bullet. Captured verbatim; never paraphrase it.
+# The Same-cause block, from its label to the end of its last bullet.
+# Captured verbatim; never paraphrase it. implement-queue-state-script/
+# task0002 reworded it to read the queue state script's `retry_allowed`
+# instead of stating the judgment, so this holds those bytes.
 BASE_SAME_CAUSE_BLOCK = """\
 **Same-cause write rejection**: a failed task whose `tasks.{T}.notes`
 begins with the marker that Step I.2.b step 3 writes
 (`report-name-write-rejected:`) failed on a cause a retry cannot fix, so
-the handling above changes for that task only, as follows.
+the handling above changes for that task only, as follows. The script
+reports `retry_allowed` false for such a task.
 
 - In-flight tasks drain as before.
-- Interactive: **retry** is not offered for that task; the other options
-  are offered as before.
-- Batch: no automatic retry is consumed for that task. Other failed tasks
-  keep their single retry. When no retry remains to dispatch and nothing is
-  in flight, the abort phase runs with `failed_kind` valued `decision`; its
-  single write adds no task status or notes write set, so the marker stays
-  in `notes`. The stop binds as `references/batch-terminal-line.md`'s
-  `## Stop point coverage` states.
+- Interactive: **retry** is not offered for a task whose `retry_allowed`
+  is false; the other options are offered as before.
+- Batch: such a task consumes no retry. When no retry remains to dispatch
+  and nothing is in flight, the abort phase runs; its single write adds no
+  task status or notes write set, so the marker stays in `notes`. The stop
+  binds as `references/batch-terminal-line.md`'s `## Stop point coverage`
+  states.
 - On a resume after an interruption, the marker is read from committed
   `notes`, so no automatic retry runs for that task.
 - The stop report carries the target path, the rejection text and the
@@ -109,7 +113,7 @@ CITES_BATCH_PARAGRAPH = (
     "It qualifies two statements of the `Batch mode` paragraph above, which "
     "it cites by name"
 )
-CITES_RETRY_ONCE = 'its "auto-select **retry** ONCE per task"'
+CITES_RETRY_ONCE = "its auto-selected **retry**"
 CITES_TRACKING = (
     "its tracking of the retry-consumed state per task in `tasks.{T}.notes`"
 )
@@ -127,9 +131,11 @@ SCHEMA_CITATION = (
 NO_NEW_KEY = "no new workflow.yaml key appears"
 
 # AC-2
+# implement-queue-state-script/task0002: the externally caused kind is read
+# from the script's `failure_policy.tasks.{T}.failed_kind`, not restated.
 EXTERNALLY_CAUSED = (
-    "(the journal last event is `failed` with reason `orphaned` or "
-    "`stale-launched`, and `notes` does not begin with the marker)"
+    "it reads each failed task's `failure_policy.tasks.{T}.failed_kind` from "
+    "a script run made without `--retry-consumed`"
 )
 COUNTS_ONLY_CURRENT = (
     "the automatic retry counts as consumed only when the task's record "
@@ -203,7 +209,6 @@ FORBIDDEN_BACKTICKED_TOKENS = {
     "rounds",
     "cap",
     "batch",
-    "infra",
     "decision",
     "routeback_failed_journal_line",
 }

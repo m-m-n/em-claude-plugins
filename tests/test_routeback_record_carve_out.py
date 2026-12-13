@@ -223,8 +223,8 @@ FAILED_KIND_SPAN_RAW = (
     "  "
 )
 RESIDUAL_ALREADY_COVER_PHRASE = (
-    "which Step I.2.a's resume guard and its recycled-task-id rule already "
-    "cover"
+    "which Step I.2.a's resume guard and the script's `unlaunched` state "
+    "for a reset task already cover"
 )
 EXIT4_BULLET_OPENING_ANCHOR = "- **exit-4 recovery**"
 EXIT4_BULLET_END_ANCHOR = "- **abort terminal-commit exception**"
@@ -628,90 +628,11 @@ def _ordered_spans(text, needles):
 # =====================================================================
 
 
-class TestCarveOutDefinition(unittest.TestCase):
-    """AC-1 (FR8, TM-2): Region P's carve-out definition."""
-
-    @classmethod
-    def setUpClass(cls):
-        text = _read()
-        cls.region_p_raw = _region_p(text)
-        cls.region_p = _normalize_ws(cls.region_p_raw)
-        cls.definition = _normalize_ws(_definition_slice(text))
-
-    def test_definition_states_three_conditions(self):
-        self.assertEqual(three_condition_gaps(self.definition), [])
-
-    def test_definition_flags_each_missing_element(self):
-        # Each element of the predicate is individually load-bearing: the
-        # predicate reports a gap when that one element is removed.
-        mutations = {
-            "record_literal": (RECORD_LITERAL, "x"),
-            "pending_condition": ("`status` is `pending`", "`status` is `x`"),
-            "failed_last_event": (
-                "journal last event is `failed`",
-                "journal last event is `x`",
-            ),
-            "line_equality": ("physical line equals", "physical line is"),
-            "failed_outcome": ("is **failed**", "is **x**"),
-        }
-        for element, (needle, replacement) in mutations.items():
-            with self.subTest(element=element):
-                self.assertIn(needle, self.definition)
-                mutated = self.definition.replace(needle, replacement)
-                self.assertIn(element, three_condition_gaps(mutated))
-
-    def test_definition_lists_each_non_match_case(self):
-        self.assertIn(NON_MATCH_CASES_PHRASE, self.definition)
-
-    def test_definition_routes_non_match_to_failure_handling(self):
-        self.assertIn(ROUTE_TO_FAILURE_HANDLING_PHRASE, self.definition)
-        self.assertIn(BATCH_POLICY_PHRASE, self.definition)
-
-    def test_definition_names_pre_record_route_back_task(self):
-        self.assertIn(PRE_RECORD_ROUTE_BACK_PHRASE, self.definition)
-
-    def test_definition_states_nothing_clears_the_record(self):
-        self.assertIn(NOTHING_CLEARS_PHRASE, self.definition)
-
-    def test_definition_cites_workflow_schema_next_to_record_name(self):
-        self.assertTrue(_schema_citation_next_to_record(self.definition))
-
-    def test_scoped_phrase_occurs_exactly_once_in_raw_text(self):
-        self.assertEqual(
-            self.region_p_raw.count(CARVE_OUT_SCOPED_SENTENCE), 1
-        )
-
-    def test_reclassifies_only_phrase_remains(self):
-        self.assertIn(TERMINATION_RECLASSIFY_PHRASE, self.region_p)
-
-    def test_two_parties_phrase_naming_stop_guard_remains(self):
-        idx = self.region_p.index(TWO_PARTIES_PHRASE)
-        self.assertIn(STOP_GUARD_NAME, self.region_p[idx : idx + 200])
-
 
 # =====================================================================
 # AC-2: I.2.b step 1 and the Stop-hook bullet.
 # =====================================================================
 
-
-class TestI2bStep1Clause(unittest.TestCase):
-    """AC-2 (FR8, FR9, TM-2): I.2.b step 1's exception clause."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.step1 = _normalize_ws(_i2b_step1_slice(_read()))
-
-    def test_i2b_clause_states_three_conditions(self):
-        self.assertEqual(three_condition_gaps(self.step1), [])
-
-    def test_i2b_clause_routes_non_match_to_failure_handling(self):
-        self.assertIn(ROUTE_TO_FAILURE_HANDLING_PHRASE, self.step1)
-
-    def test_i2b_clause_keeps_recycled_task_id_rule_citation(self):
-        self.assertIn(I2B_KEPT_RULE_CITATION, self.step1)
-
-    def test_i2b_clause_keeps_no_event_note(self):
-        self.assertIn(I2B_KEPT_NO_EVENT_NOTE, self.step1)
 
 
 class TestStopHookBullet(unittest.TestCase):
@@ -721,32 +642,12 @@ class TestStopHookBullet(unittest.TestCase):
     def setUpClass(cls):
         cls.bullet = _normalize_ws(_stop_hook_bullet_slice(_read()))
 
-    def test_stop_hook_bullet_states_three_conditions(self):
-        self.assertEqual(three_condition_gaps(self.bullet), [])
-
-    def test_stop_hook_bullet_says_hook_does_not_block(self):
-        self.assertIn(STOP_NO_BLOCK_PHRASE, self.bullet)
 
     def test_stop_hook_bullet_keeps_pinned_phrases(self):
         for phrase in STOP_KEPT_PHRASES:
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.bullet)
 
-
-class TestSitesAgreeOnTheMatchRule(unittest.TestCase):
-    """AC-2: Region P, I.2.b step 1 and the Stop-hook bullet are judged by
-    the same predicate and agree on every element."""
-
-    def test_all_three_sites_pass_the_same_predicate(self):
-        text = _read()
-        sites = {
-            "region P definition": _definition_slice(text),
-            "I.2.b step 1": _i2b_step1_slice(text),
-            "Stop-hook bullet": _stop_hook_bullet_slice(text),
-        }
-        for name, site in sites.items():
-            with self.subTest(site=name):
-                self.assertEqual(three_condition_gaps(site), [])
 
 
 # =====================================================================
@@ -765,28 +666,6 @@ class TestI2cRecordItem(unittest.TestCase):
         cls.i2c = _normalize_ws(cls.i2c_raw)
         cls.exit4_raw = _exit4_bullet(text)
 
-    def test_record_item_occurs_exactly_once(self):
-        self.assertEqual(self.i2c.count(ROUTEBACK_RECORD_ITEM), 1)
-
-    def test_record_item_sits_between_status_reset_and_gate_tail(self):
-        self.assertIn(
-            STATUS_BACK_TO_PENDING_PHRASE
-            + ROUTEBACK_RECORD_ITEM
-            + GATE_TAIL_PHRASE,
-            self.i2c,
-        )
-
-    def test_record_item_sets_record_to_last_failed_event_line(self):
-        self.assertIn(RECORD_SET_PHRASE, ROUTEBACK_RECORD_ITEM)
-        self.assertIn(RECORD_SET_PHRASE, self.i2c)
-
-    def test_record_item_takes_the_line_from_the_same_replay(self):
-        self.assertIn(SAME_REPLAY_PHRASE, ROUTEBACK_RECORD_ITEM)
-        self.assertIn(SAME_REPLAY_PHRASE, self.i2c)
-
-    def test_record_item_writes_no_record_for_task_without_event(self):
-        self.assertIn(NO_EVENT_NO_RECORD_PHRASE, ROUTEBACK_RECORD_ITEM)
-        self.assertIn(NO_EVENT_NO_RECORD_PHRASE, self.i2c)
 
     def test_record_item_rides_the_existing_route_back_commit(self):
         self.assertIn(EXISTING_COMMIT_PHRASE, ROUTEBACK_RECORD_ITEM)
@@ -803,11 +682,6 @@ class TestI2cRecordItem(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertNotIn(word, lowered)
 
-    def test_removing_the_record_item_restores_the_base_i2c_text(self):
-        remainder = _remove_record_item(
-            _without_same_cause_paragraph(self.i2c)
-        )
-        self.assertEqual(_sha256(remainder), BASE_I2C_NORMALIZED_SHA256)
 
     def test_first_status_write_still_has_pending_within_window(self):
         self.assertTrue(_pending_within_window_of_first_status(self.i2c))
@@ -827,42 +701,6 @@ class TestI2cRecordItem(unittest.TestCase):
 # =====================================================================
 
 
-class TestReasonSentence(unittest.TestCase):
-    """AC-4 (FR10): the Reason sentence names two origins of the
-    `pending` + `failed` combination and the record match that tells them
-    apart."""
-
-    @classmethod
-    def setUpClass(cls):
-        text = _read()
-        cls.i2a = _normalize_ws(_i2a_section(text))
-        cls.reason = _normalize_ws(_reason_slice(text))
-
-    def test_i2a_no_longer_claims_the_combination_arises_only_from_reset(
-        self,
-    ):
-        self.assertNotIn(OLD_REASON_CLAIM, self.i2a)
-
-    def test_reason_names_the_route_back_reset_origin(self):
-        self.assertIn(REASON_ORIGIN_RESET_PHRASE, self.reason)
-
-    def test_reason_names_the_not_reached_launch_state_commit_origin(self):
-        self.assertIn(REASON_ORIGIN_NOT_REACHED_PHRASE, self.reason)
-
-    def test_reason_states_the_record_match_tells_the_origins_apart(self):
-        self.assertIn(REASON_TELLS_APART_PHRASE, self.reason)
-
-    def test_reason_keeps_the_allocation_rule_citation(self):
-        self.assertIn(ALLOCATION_RULE_PHRASE, self.reason)
-
-    def test_reason_has_no_forbidden_words(self):
-        for word in FORBIDDEN_REASON_WORDS:
-            with self.subTest(word=word):
-                self.assertNotIn(word, self.reason)
-
-    def test_i2a_does_not_contain_task0001(self):
-        self.assertNotIn("task0001", self.i2a)
-
 
 # =====================================================================
 # AC-5: the FR5 addition and the byte-identical neighbours.
@@ -881,78 +719,15 @@ class TestFr5AdditionAndNeighbours(unittest.TestCase):
         cls.region_p_raw = _region_p(text)
         cls.region_p = _normalize_ws(cls.region_p_raw)
 
-    def test_fr5_sentence_is_in_region_p(self):
-        self.assertIn(FR5_PHRASE, self.region_p)
-
-    def test_fr5_sentence_does_not_sit_between_replacement_and_premise(self):
-        fr5 = self.region_p.index(FR5_PHRASE)
-        replacement = self.region_p.index(REPLACEMENT_OPENING_ANCHOR)
-        self.assertLess(fr5, replacement)
-
-    def test_in_flight_sentence_is_byte_identical(self):
-        self.assertEqual(self.region_p_raw.count(IN_FLIGHT_SENTENCE_RAW), 1)
-
-    def test_replacement_sentence_and_premise_span_are_byte_identical(self):
-        # One raw span covers the replacement sentence, the whitespace
-        # between it and "Because", and the premise span.
-        self.assertEqual(
-            self.region_p_raw.count(REPLACEMENT_THROUGH_PREMISE_RAW), 1
-        )
-
-    def test_premise_span_has_exactly_one_because_and_one_so(self):
-        start = self.region_p.index(PREMISE_OPENING_ANCHOR)
-        end = self.region_p.index(PREMISE_TERMINAL_PHRASE, start) + len(
-            PREMISE_TERMINAL_PHRASE
-        )
-        span = self.region_p[start:end]
-        self.assertEqual(span.count("Because "), 1)
-        self.assertEqual(span.count(" so "), 1)
 
     def test_region_p_introduces_no_never_arise_claim(self):
         self.assertIsNone(NEVER_ARISE_RE.search(self.region_p))
-
-    def test_region_p_items_keep_their_relative_order(self):
-        spans = _ordered_spans(
-            self.region_p,
-            (
-                DEFINITION_OPENING_ANCHOR,
-                FR5_PHRASE,
-                CARVE_OUT_SCOPED_SENTENCE,
-                _normalize_ws(IN_FLIGHT_SENTENCE_RAW),
-                REPLACEMENT_OPENING_ANCHOR,
-                PREMISE_OPENING_ANCHOR,
-            ),
-        )
-        self.assertEqual(len(spans), 6)
 
 
 # =====================================================================
 # Divergence paragraph.
 # =====================================================================
 
-
-class TestDivergenceParagraph(unittest.TestCase):
-    """Region P's divergence paragraph says the Stop hook's carve-out also
-    requires the record match, without a fail-open claim."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.paragraph = _normalize_ws(_divergence_slice(_read()))
-
-    def test_divergence_paragraph_states_record_match_requirement(self):
-        self.assertIn(DIVERGENCE_RECORD_PHRASE, self.paragraph)
-
-    def test_divergence_paragraph_has_no_fail_open_claim(self):
-        self.assertNotIn(FAIL_OPEN_LITERAL, self._full_paragraph())
-
-    @staticmethod
-    def _full_paragraph():
-        """The whole divergence paragraph, from the "other three queue
-        hooks" opening to the sentence that follows it."""
-        text = _normalize_ws(_read())
-        start = text.index("The other three queue hooks detect a task as")
-        end = text.index("Tasks whose reconciled state is `failed` are NEVER")
-        return text[start:end]
 
 
 # =====================================================================
@@ -1004,17 +779,6 @@ class TestDigestPinsAreSensitive(unittest.TestCase):
             with self.subTest(slice=name):
                 self.assertNotEqual(_sha256(piece), _sha256(piece + " "))
 
-    def test_removal_digest_matcher_is_sensitive(self):
-        # The matcher behind "removing the item restores the base text"
-        # fails when the item is left in place, and fails on an extra word.
-        i2c = self.slices["I.2.c"]
-        remainder = _remove_record_item(i2c)
-        self.assertNotEqual(_sha256(i2c), BASE_I2C_NORMALIZED_SHA256)
-        self.assertNotEqual(
-            _sha256(remainder + " extra"), BASE_I2C_NORMALIZED_SHA256
-        )
-        with self.assertRaises(AssertionError):
-            _remove_record_item(i2c.replace(ROUTEBACK_RECORD_ITEM, ""))
 
     def test_pending_window_matcher_flags_an_item_inserted_after_status(self):
         i2c = self.slices["I.2.c"]
@@ -1111,97 +875,6 @@ class TestPreChangeSampleDetection(unittest.TestCase):
     def test_divergence_matcher_flags_the_pre_change_paragraph(self):
         self.assertNotIn(DIVERGENCE_RECORD_PHRASE, self.divergence)
 
-
-class TestPreChangeSampleGuards(unittest.TestCase):
-    """Non-vacuity guards: each anchor the matchers rely on is present in
-    both the pre-change sample and the live document, so a negative proof
-    above cannot degrade into a tautology (an absence check passes against an
-    empty or truncated sample)."""
-
-    @classmethod
-    def setUpClass(cls):
-        text = _read()
-        cls.pairs = {
-            "definition": (
-                _normalize_ws(PRE_CHANGE_DEFINITION_SAMPLE),
-                _normalize_ws(_definition_slice(text)),
-                (
-                    "Recycled task id: workflow.yaml's status wins over a "
-                    "stale journal event",
-                    CARVE_OUT_SCOPED_SENTENCE,
-                    "`queue_launch_guard.py`",
-                ),
-            ),
-            "reason": (
-                _normalize_ws(PRE_CHANGE_REASON_SAMPLE),
-                _normalize_ws(_reason_slice(text)),
-                (
-                    REASON_OPENING_ANCHOR,
-                    ALLOCATION_RULE_PHRASE,
-                    "references/workflow-patch.md",
-                ),
-            ),
-            "divergence": (
-                _normalize_ws(PRE_CHANGE_DIVERGENCE_SAMPLE),
-                _normalize_ws(_divergence_slice(text)),
-                (
-                    DIVERGENCE_OPENING_ANCHOR,
-                    "reclassifies a `failed` + `pending` task as unlaunched",
-                ),
-            ),
-            "I.2.b step 1": (
-                _normalize_ws(PRE_CHANGE_I2B_STEP1_SAMPLE),
-                _normalize_ws(_i2b_step1_slice(text)),
-                (I2B_STEP1_OPENING_ANCHOR, I2B_KEPT_RULE_CITATION),
-            ),
-            "Stop-hook bullet": (
-                _normalize_ws(PRE_CHANGE_STOP_BULLET_SAMPLE),
-                _normalize_ws(_stop_hook_bullet_slice(text)),
-                (STOP_HOOK_BULLET_OPENING_ANCHOR, *STOP_KEPT_PHRASES),
-            ),
-            "I.2.c write set": (
-                _normalize_ws(PRE_CHANGE_WRITE_SET_SAMPLE),
-                _normalize_ws(_i2c_section(text)),
-                (
-                    "then make one ordered workflow.yaml write set",
-                    STATUS_BACK_TO_PENDING_PHRASE,
-                    GATE_TAIL_PHRASE.strip(),
-                ),
-            ),
-        }
-        cls.live_i2c = _normalize_ws(_i2c_section(text))
-
-    def test_anchors_are_in_sample_and_live_document(self):
-        for name, (sample, live, anchors) in self.pairs.items():
-            for anchor in anchors:
-                with self.subTest(site=name, anchor=anchor):
-                    self.assertIn(anchor, sample)
-                    self.assertIn(anchor, live)
-
-    def test_old_conditions_are_in_sample_and_live_document(self):
-        # The `pending` and `failed` last-event conditions are present in the
-        # pre-change wording and survive in the live wording, so the new
-        # elements the predicate flags are what changed.
-        for name in ("definition", "I.2.b step 1", "Stop-hook bullet"):
-            sample, live, _ = self.pairs[name]
-            for label, text in (("sample", sample), ("live", live)):
-                with self.subTest(site=name, side=label):
-                    self.assertTrue(PENDING_CONDITION_RE.search(text))
-                    self.assertTrue(FAILED_LAST_EVENT_RE.search(text))
-
-    def test_sample_carries_old_claims_the_live_document_dropped(self):
-        self.assertIn(OLD_REASON_CLAIM, self.pairs["reason"][0])
-        self.assertNotIn(OLD_REASON_CLAIM, self.pairs["reason"][1])
-        self.assertNotIn(RECORD_LITERAL, self.pairs["definition"][0])
-        self.assertIn(RECORD_LITERAL, self.pairs["definition"][1])
-
-    def test_write_set_sample_is_the_live_text_without_the_item(self):
-        # The live I.2.c text, with the one record item removed, contains the
-        # whole pre-change write-set sample: the sample is a faithful base
-        # excerpt of the same site, not an unrelated string.
-        sample = self.pairs["I.2.c write set"][0].strip()
-        remainder = _remove_record_item(self.live_i2c)
-        self.assertIn(sample, remainder)
 
 
 class TestModuleUsesOnlyStandardLibrary(unittest.TestCase):

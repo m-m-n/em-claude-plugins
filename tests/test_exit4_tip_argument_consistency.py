@@ -478,7 +478,7 @@ class TestSixSiteCorrespondence(unittest.TestCase):
         start = self.text.index(I2C_HEADING)
         end = self.text.index("### Supporting cast", start)
         section = self.text[start:end]
-        rejected_idx = section.index("When the gate does not hold")
+        rejected_idx = section.index("When `routeback.admissible` is false")
         abort_idx = section.index("- **abort phase**", rejected_idx)
         rejected_section = section[rejected_idx:abort_idx]
         self.assertTrue(self._commit_docs_calls_with_third_arg(rejected_section))
@@ -498,7 +498,7 @@ class TestSixSiteCorrespondence(unittest.TestCase):
 
     def test_step_i2c_routeback_commit_has_no_tip_argument_carve_out(self):
         start = self.text.index(I2C_HEADING)
-        end = self.text.index("When the gate does not hold", start)
+        end = self.text.index("When `routeback.admissible` is false", start)
         routeback_section = self.text[start:end]
         self.assertIn("ROUTEBACK_TIP", routeback_section)
         # The carve-out: this call site is documented as unreachable for
@@ -590,7 +590,7 @@ class TestRegressionGuards(unittest.TestCase):
                 "### Supporting cast"
             )
         ]
-        rejected_idx = section.index("When the gate does not hold")
+        rejected_idx = section.index("When `routeback.admissible` is false")
         after_rejected = section[rejected_idx:]
         self.assertNotIn("ROUTEBACK_TIP", after_rejected)
 

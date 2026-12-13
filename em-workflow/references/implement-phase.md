@@ -341,116 +341,68 @@ reconciles on the next wake.
 
 ### I.2.a: Launch phase
 
-Determine the in-flight set and the unlaunched task set by replaying the
-journal (state derivation rule; never carry in-flight state across turns
-from memory) — read
-`{project_root}/.claude/worktrees/em-workflow/{feature}/journal.jsonl`
-line-by-line and reconcile with workflow.yaml `tasks.*.status`. Select
-unlaunched tasks (no journal event yet and `status != merged`, ascending
-task-id order) up to `min(6 - in_flight_count, count(unlaunched))`.
-Recycled task id: workflow.yaml's status wins over a stale journal event
-here, but only for the one `failed` event that I.2.c's route back to
-planning reset. A task counts as **unlaunched** under this carve-out only
-when all three hold: its workflow.yaml `status` is `pending`, its journal
-last event is `failed`, and that event's physical line equals its
-`tasks.{T}.routeback_failed_journal_line` record (`references/workflow-schema.md`
-defines the record, cited here and not restated). Otherwise a `pending` +
-`failed` task is **failed**: the match fails when the record is absent,
-`null`, not in canonical form, or names a different line, and the task goes
-to I.2.c's failure handling below (batch: `implement.failed-task` in
-`references/batch-policies.yaml`) instead of being selected here. That
-includes a task route-backed before this record existed, which carries none.
-Nothing clears the record: a re-launched task that fails again has its last
-`failed` event on a new line, so it no longer matches. A task whose
-launch-state commit was not reached and which later fails becomes
-`pending` + `failed` as well; its `failed` event does not match the record,
-so the carve-out does not apply and the task is **failed**.
-This carve-out is deliberately scoped to `failed` only, to stay
-consistent with `queue_launch_guard.py`, which reads only the journal's
-last event (never workflow.yaml) and allows a post-`failed` launch as the
-legitimate retry path. A task whose journal last event is `launched` is
-always in-flight, regardless of workflow.yaml `status` — never reinterpret
-it as unlaunched, since the launch guard would deny that launch. Reason:
-I.2.c's route back to planning is the only writer that resets a task's
-status to `pending`, and no re-planning pass ever re-issues a retired task
-id to a different task — `references/workflow-patch.md`'s re-planning
-task-id allocation rule (cited here, never restated) allocates every new
-id above the highest the feature has ever registered, so a task never
-inherits a different task's retired id. The `pending` + `failed`
-combination has two origins, each a task's own: I.2.c's own reset of the
-task's own prior `failed` status, and a launched task that failed without
-reaching Step I.2.a's launch-state commit below, whether through an
-interruption or after a second exit 4, which leaves its status `pending`.
-The record match tells the two origins apart: only the route-back reset
-matches it. Given I.2.c's route-back precondition below, which admits only
-tasks with a terminal journal last event, and the allocation rule's
-guarantee that a `replace_all` never re-issues a retired id, a task can
-only ever carry its OWN journal's terminal event — route-back alone
-therefore never produces workflow.yaml `status: pending` combined with
-journal last event `launched`; that combination arises between a task's
-launch and Step I.2.a's launch-state commit below, and also when that
-commit is not reached (an interruption, or a second exit 4). The
-in-flight rule stated just above governs that combination, cited here and
-not restated; the recycled-task-id carve-out above does not apply to it.
-Because Step I.2.c's route-back gate below blocks route-back
-whenever any task's journal last event is `merged` — read from the
-journal directly, independent of the ancestor check — that gate never
-admits route-back while such an event stands. No retired task id is ever
-re-issued, so a task whose workflow.yaml `status` is `pending` can never
-carry an inherited `merged` journal last event; the recycled-task-id
-carve-out above stays correctly scoped to `failed` only. The carve-out
-reclassifies only a task whose journal last event is `failed` and whose
-workflow.yaml `status` is `pending`, and its outcome cannot change a
-`merged` or a `launched` classification, so Step I.2.b step 1's `merged`
-and in-flight classifications below — the inputs Step I.2.c's gate below
-reads — never consult it, and the carve-out / gate / reconciled-state
-chain terminates there instead of closing back into a loop. The
-recycled-task-id carve-out above is applied by two parties: the
-orchestrator's own interpretation of the journal (this rule), and the Stop
-hook, `queue_stop_guard.py`, which reads `tasks.{T}.status` and applies the
-identical carve-out itself
-(see the Stop-hook bullet under 'Supporting cast: journal, hooks, resume'
-below, which states the same classification and cites the classification
-table). The other three queue hooks — `queue_launch_guard.py`,
-`queue_failure_net.py` and `queue_taskstop_net.py` — derive a task's state
-from the journal's last event alone and never consult `tasks.{T}.status`.
-The full per-hook classification is the hook classification table under
-'Supporting cast: journal, hooks, resume' below, which this paragraph and
-the Stop-hook bullet both cite as its source. The journal itself stays
-append-only (see Supporting cast below) — only the interpretation of its
-events is scoped by this rule.
+**Queue state script**: `scripts/queue-state.py` is read-only. It derives
+every task's state by replaying the journal against workflow.yaml, and its
+output is the only basis this phase has for task state, selection, the
+route-back gate, the failure policy and the resume route. The orchestrator
+never derives any of these by hand or from memory.
+- Running it: run it by its absolute path under the plugin root, resolved
+  the way Step I.0 step 4 resolves this phase's other scripts
+  (`${CLAUDE_PLUGIN_ROOT}/scripts/queue-state.py`). When that resolution
+  fails, run nothing and try no other location (the working directory and
+  the project tree included). Pass `--feature {feature}` and
+  `--project-root {project_root}`, plus the optional arguments this document
+  names where it calls for them: `--residual`, `--unresolved-liveness T`,
+  `--unreceivable T`, `--batch` and `--retry-consumed T` (each task-valued
+  argument is repeated once per task). The feature and every task id on the
+  command line have passed Step I.0 step 2's identifier gate first, and
+  every value is escaped for the shell as one whole argument, the same
+  discipline as Step I.2.b step 4's cleanup-script line.
+- When it is run: at every I.2.a entry, before selection; in I.2.b step 1;
+  when I.2.c handles a failure; at Resume, after the reconcile. It is run
+  again after any journal append or workflow.yaml write. An earlier output
+  is never reused.
+- What it prints (one JSON document on stdout): `tasks`, whose entry
+  `tasks.{T}.state` is `unlaunched`, `in_flight`, `merged`, `failed` or
+  `unrecorded_merged`, and whose entry `tasks.{T}.last_launched_line` is the
+  journal line of the task's last `launched` event (null when it has none);
+  `journal_line_count`, the number of journal lines the run replayed;
+  `selectable`; `routeback`; `resume_route`; and `failure_policy`. Each place
+  below names the field it reads.
+- Selection-time extent: the run made at an I.2.a entry before selection (the
+  run whose `selectable` the entry launches from) is that entry's
+  **selection-time replay**. Its `journal_line_count` is recorded for the
+  entry as the **selection-time extent**, once, and no later run of the same
+  entry replaces it. A task was launched after the selection-time replay
+  exactly when its `tasks.{T}.last_launched_line` in a later run of the same
+  entry is greater than that extent.
+- A non-zero exit: nothing is selected, launched or reset. The phase stops
+  and reports the exit status and the script's reason.
+- Selection: launch the tasks of `selectable`, in order. `selectable` is
+  empty while any task is `failed`, so a failure goes through I.2.c first.
 
-The other three queue hooks detect a task as **unlaunched** solely from the absence of
-any journal event for that task id — never from `tasks.{T}.status`.
-`queue_stop_guard.py` is the exception: as described above, it also reads
-`tasks.{T}.status` to apply the recycled-task-id carve-out that reclassifies
-a `failed` + `pending` task as unlaunched, and that carve-out also requires
-the record match. This is
-narrower than the orchestrator's own selection rule above, which
-additionally excludes any task whose `status` reads `merged`; the hooks
-carry no equivalent exclusion. This divergence is recorded, not fixed:
-treating a task with no journal event at all as unlaunched is what detects
-a missed first launch. As a result, `queue_stop_guard.py` can block the
-end of the turn (exit 2) naming a task whose workflow.yaml `status` reads
-`merged`; this false BLOCK is bounded by the consecutive-block cap (3),
-and once the cap is exceeded the hook emits a warning and lets the turn
-end. I.2.b step 1's reconcile also classifies a task with no journal
-event as unlaunched the same way, without consulting status for that
-no-event case; the `status != merged` exclusion takes effect as I.2.a's
-selection-time filter above instead, not inside I.2.b step 1's reconcile
-(I.2.b re-enters I.2.a here), and the orchestrator protocol above together
-with the I.2.a resume guard remain the authoritative source of task
-state.
-Tasks whose reconciled state is `failed` are NEVER selected here: a failure
-always routes through I.2.c's user decision first (FR1 — no automatic
-retry). Only after the user chooses "retry" is that task re-dispatched (on
-its kept worktree via the resume guard below); the launch guard then admits
-it because a post-`failed` launch is the legitimate retry path. For the
-ancestor-check-failed case, I.2.b step 1's ancestor-check branch (cited
-here, not restated) records a journal `failed` event, so the launch guard
-admits the retry; only when that invocation records nothing does the
-journal last event stay `merged`, and in that remaining case the launch
+A failure always routes through I.2.c's user decision first (FR1 — no
+automatic retry). Only after the user chooses "retry" is that task
+re-dispatched (on its kept worktree via the resume guard below); the launch
+guard then admits it because a post-`failed` launch is the legitimate retry
+path. For the ancestor-check-failed case, I.2.b step 1's ancestor-check
+branch (cited here, not restated) records a journal `failed` event, so the
+launch guard admits the retry; only when that invocation records nothing does
+the journal last event stay `merged`, and in that remaining case the launch
 guard denies the retry.
+
+The other three queue hooks — `queue_launch_guard.py`,
+`queue_failure_net.py` and `queue_taskstop_net.py` — derive a task's state
+from the journal's last event alone and never consult `tasks.{T}.status`. The
+hook classification table under 'Supporting cast: journal, hooks, resume'
+below is the source for which queue hooks read `tasks.{T}.status`. The Stop
+hook, `queue_stop_guard.py`, reads `tasks.{T}.status` and runs the same
+per-task judgment as the script, through the common module
+(`hooks/queue_state_core.py`). It has no `merged` exclusion, so it can block
+the end of the turn (exit 2) naming a task whose workflow.yaml `status` reads
+`merged`; this false BLOCK is bounded by the consecutive-block cap (3), and
+once the cap is exceeded the hook emits a warning and lets the turn end. The
+journal itself stays append-only (see Supporting cast below).
 
 **Resume reconcile**: on the entry into Step I.2.a from Step I.1 — a
 `/em-workflow:develop` re-entry mid-implement, in an interactive run and in a
@@ -577,12 +529,15 @@ worktree path step: no worktree is created and no implementer is
 launched for it, and the entry proceeds for the other selected tasks. In Step
 I.2.a, whether the failure is terminal is decided after the entry's launch
 loop. The failure is terminal when no task was launched in this entry (no
-`launched` event appended after the selection-time replay of the launch-state
-section below) and no task is in flight: the entry proceeds to the abort
-phase terminal of Step I.2.c (implement is set to `failed` with `failed_kind`
-set to `decision`), reports the task ID, the failed operation and git's
-message, and returns control to the user, and nothing is recorded in the
-journal; it does not wait for a completion notification that cannot arrive.
+`launched` event appended after the selection-time replay, that is, no task
+whose `tasks.{T}.last_launched_line` in a queue state script run made after
+the launch loop is greater than the entry's selection-time extent, as the
+launch-state section below states) and no task is in flight: the entry
+proceeds to the abort phase terminal of Step I.2.c (implement is set to
+`failed` with `failed_kind` set to `decision`), reports the task ID, the
+failed operation and git's message, and returns control to the user, and
+nothing is recorded in the journal; it does not wait for a completion
+notification that cannot arrive.
 Otherwise, when another task is launched in this entry or still running, the
 entry continues as above, and the failure is recorded so that the stop hook
 (`queue_stop_guard.py`), which reads only the journal and `tasks.{T}.status`
@@ -776,22 +731,30 @@ git toplevel is not the project root; a denied launch records no event.
 **Journal re-read and write set**: after the launch loop, and after the
 set-aside failure record of the set-aside paragraph above has been invoked
 for each task whose set-aside failed in this entry, re-read the latest
-journal (the same replay as at the top of this section, last event per
-task). The write set is the tasks selected in this entry whose journal last
-event is `launched` — the launches the journal confirms, the **in_progress
-part** — together with the failed launches of the **failed part** below and
-the recorded set-aside failures of the **set-aside-failed part** below.
+journal by running the queue state script again (the Queue state script
+paragraph above); the journal is never replayed by hand. Each selected
+task's journal last event is read from `tasks.{T}.state` of that output:
+`in_flight` for `launched`, `failed` for `failed`. A `launched` event for a
+task was appended after the selection-time replay exactly when
+`tasks.{T}.last_launched_line` of that output is greater than the entry's
+selection-time extent, the one the Queue state script paragraph records at
+this entry's selection. The write set is the tasks selected in this entry
+whose journal last event is `launched` — the launches the journal confirms,
+the **in_progress part** — together with the failed launches of the
+**failed part** below and the recorded set-aside failures of the
+**set-aside-failed part** below.
 All three parts go into the one write set of this entry and the same
 launch-state commit:
 
 - **in_progress part**: a selected task whose re-read journal last event is
   `launched`. It is written `in_progress`.
 - **failed part**: a selected task that meets two conditions. First, a
-  `launched` event for the task appears in the re-read journal after the
-  extent replayed at selection time (the **selection-time replay**, the
-  replay at the top of this section). Second, the re-read journal last
-  event is `failed`. Such a task launched in this entry and had already
-  failed by the time of the re-read. Its `tasks.{T}.status = failed` and
+  `launched` event for the task appears after the selection-time replay:
+  its `tasks.{T}.last_launched_line` in the re-read output is greater than
+  the entry's selection-time extent. Second, the re-read journal last
+  event is `failed`, read from `tasks.{T}.state` as above. Such a task
+  launched in this entry and had already failed by the time of the re-read.
+  Its `tasks.{T}.status = failed` and
   `tasks.{T}.branch` are written in the same write set and the same
   launch-state commit, it is never written `in_progress`, and it is never
   left `pending`.
@@ -806,8 +769,10 @@ launch-state commit:
 
 A selected task outside the write set is not written:
 
-- no `launched` appended after the selection-time replay → not in the write
-  set (the set-aside-failed part excepted); the task stays `pending` in
+- no `launched` appended after the selection-time replay (the task's
+  `last_launched_line` is null or not greater than the entry's
+  selection-time extent) → not in the write set (the set-aside-failed part
+  excepted); the task stays `pending` in
   workflow.yaml. This covers a task stopped at the approval gate, a task
   denied by the launch guard, a task whose `Task()` never issued, and a task
   that was already `pending` + `failed` at selection and did not launch this
@@ -897,7 +862,9 @@ that omission.
 **exit 4**: the bounded recovery is the Branch & Worktree Model's exit-4
 recovery, cited here and not restated. Applied to the launch-state commit:
 on the retry, the journal is re-read again after the re-capture and refresh,
-and the write set is re-derived the same way: the in_progress part and the
+by running the queue state script again against the same recorded
+selection-time extent (the retry takes no new selection-time extent), and
+the write set is re-derived the same way: the in_progress part and the
 failed part are re-derived by the same rule, so a task that reached `failed`
 between the first attempt and the retry moves from the in_progress part to
 the failed part, and the set-aside-failed part keeps the tasks whose record
@@ -922,20 +889,9 @@ run, this turn's final assistant message is the result
 
 Triggered whenever a launched implementer's `Task()` call returns.
 
-1. **Reconcile** — replay the journal (last-event-per-task rule: no event →
-   unlaunched — this no-event classification does not consult the
-   `workflow.yaml` status; the `status != merged` exclusion is applied by
-   I.2.a's selection condition, per the divergence discussion in I.2.a
-   above; `launched` → in-flight; `merged` → merged; `failed` →
-   failed — except that a task whose journal last event is `failed` AND
-   whose workflow.yaml `status` is `pending` AND whose last `failed`
-   event's physical line equals its
-   `tasks.{T}.routeback_failed_journal_line` record is unlaunched instead,
-   the recycled-task-id rule in I.2.a above (a `pending` + `failed` task
-   without that match stays failed and goes to I.2.c's failure handling);
-   a `launched` last event is always
-   in-flight regardless of workflow.yaml `status`) and cross-check against
-   git actual state, trust-but-verify:
+1. **Reconcile** — read each task's state from `tasks.{T}.state` of the
+   script run in this step (Step I.2.a's Queue state script paragraph)
+   and cross-check against git actual state, trust-but-verify:
    - Worktree/branch existence, PLUS live-agent absence, for tasks the
      journal claims are in-flight — the check FAILS when a task's journal
      last event is `launched` while the task worktree and the task branch
@@ -987,7 +943,8 @@ Triggered whenever a launched implementer's `Task()` call returns.
      unresolvable or ambiguous, in which case no stop-tool call occurs at
      all and that case alone falls through to the Residual case below.
      A failed check does not reclassify
-     the task by itself: the last-event rule owned by I.2.a above stays
+     the task by itself: the script's `tasks.{T}.state`, read as Step
+     I.2.a's Queue state script paragraph states, stays
      authoritative, cited here rather than restated. Effect of the
      failure: it triggers the recovery below and names the task in the
      phase report. Recovery: the wake phase resolves that task's recorded
@@ -1011,9 +968,10 @@ Triggered whenever a launched implementer's `Task()` call returns.
      Residual treatment described next, not the failed handling above.
      Residual: when the Agent index
      lookup is unresolvable or ambiguous, the journal is unchanged, the
-     task stays in-flight, the route-back gate blocks, and the phase
-     takes the existing gate-rejected terminal, with the task named in
-     the report. A second, independent condition also joins this same not-live
+     task stays in-flight, `routeback.admissible` is false (the script
+     lists the task as an `in_flight` entry of `routeback.blockers`), and
+     the phase takes the existing gate-rejected terminal, with the task
+     named in the report. A second, independent condition also joins this same not-live
      determination. All three conjuncts are required: the task's journal
      last event is `launched`; at least one of the task worktree and the
      task branch does not exist — covering the both-absent state, where
@@ -1418,62 +1376,12 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   resume guard).
 - **route back to planning** — a task that cannot be implemented as planned
   means the plan (or the spec behind it) is wrong; fix it upstream, not
-  here. This automatic re-entry applies only when the gate holds: no task
-  has status `merged`, and no task has status `in_progress` — both
-  re-read from workflow.yaml task statuses at this point, as an
-  independent check, not inferred from the drain above (which only
-  describes the normal case, not the admissibility test); a stale or
-  unretired `in_progress` entry left by a crashed implementer blocks this
-  path exactly as a `merged` task does. The `merged` half is likewise a
-  union of two independent sources, either of which blocks: workflow.yaml
-  reporting a task `merged`, OR Step I.2.b step 1's reconciled state
-  reporting a task `merged` (journal last event `merged`, verified by
-  `git merge-base --is-ancestor` as that step already requires) — cited
-  here as the owning rule, not restated. The `in_progress` half is a union
-  of two independent sources, either of which blocks: workflow.yaml
-  reporting a task `in_progress`, OR Step I.2.b's last-event-per-task
-  rule reporting a task in-flight (a `launched` last event, with the
-  recycled-task-id carve-out that step already defines) — cited here as
-  the owning rule, not restated. The second source is what makes the gate
-  admit route-back only when every task in the current plan whose journal
-  carries any event has a terminal journal last event (`merged` or
-  `failed`) — task ids are never re-issued
-  (`references/workflow-patch.md`'s 'Re-planning task-id allocation'
-  section, cited here, not restated), so no task ever carries another
-  task's journal terminal event: every terminal event a task has is its
-  own. A task with no journal event at all therefore has nothing to
-  inherit and never blocks route-back. A third conjunct blocks
-  independently of both halves above, closing a gap neither sees: whenever
-  the last-event-per-task replay alone reports any task's journal last
-  event as `merged`, route-back is inadmissible — this holds regardless of
-  the `git merge-base --is-ancestor` verification the `merged` half's
-  second source requires, so it blocks a task whose journal reports
-  `merged` even when that verification fails. The reason is one fact,
-  cited here from its owning bullet under 'Supporting cast: journal,
-  hooks, resume' below rather than restated: the launch guard denies a
-  launch whose journal last event is `merged`, so resetting a task whose
-  own last event is `merged` to `pending` would leave that task's own id
-  permanently unlaunchable. This narrows the
-  terminal journal last event named just above: of `merged` and `failed`,
-  only a task whose own last event is `failed` stays launchable after a
-  reset. This conjunct is
-  never narrowed to admit route-back for that state: no task's own
-  `merged` event is ever reset to `pending` through this phase's own write
-  set, which is what keeps the launch guard's denial from ever falling on
-  that same task's own relaunch.
-
-  Re-judgment under the owning rule: a task id is never re-issued, so none
-  of the following three countermeasures depends on id reuse — yet all
-  three remain necessary, each for a reason stated in terms of the task's
-  own id. `deny_already_merged` (`em-workflow/hooks/queue_launch_guard.py`)
-  prevents a second launch of the task's own merged id. The third conjunct
-  above blocks route-back for a task whose own last journal event is
-  `merged`, for the reason just stated. The recycled-task-id carve-out
-  (I.2.a) reclassifies a task's own `failed` status, once route-back has
-  returned it to `pending`, as unlaunched — the re-planning `replace_all`
-  carries that same id verbatim (`references/workflow-patch.md`'s
-  'Re-planning task-id allocation' section), so the carve-out is what lets
-  that same task relaunch.
+  here. Route back is offered, and its automatic re-entry runs, only when
+  `routeback.admissible` is true in the output of the queue state script run
+  for this failure handling. When it is false, `routeback.blockers` names the
+  tasks and the kinds (`status_merged`, `status_in_progress`, `in_flight`,
+  `journal_merged`) for the report. The reset task returns as `unlaunched` in
+  the script's output.
 
   When the ancestor verification fails for a task the journal (or its own
   report) claims `merged`, the task reaches the ordinary retry / route
@@ -1489,34 +1397,35 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   (`git -C "$WT_ROOT/integration" reset --hard
   em-workflow/{feature}/integration`),
   then make one ordered workflow.yaml write set over the reset target
-  set — the union of every task whose Step I.2.b step 1 reconciled
-  state is `failed` and every task that workflow.yaml reports as
-  `status: failed`: set `create-plan` to `needs_update`, set the
+  set — `routeback.reset_set` of the output of the run that admitted
+  the route back: set `create-plan` to `needs_update`, set the
   `implement` step back to `pending`, clear `failed_kind`
   (`references/workflow-schema.md`) back to null in that same write set —
   re-asserting the null value Step I.1's phase-start write already set on
   this entry, so this adds no extra write and no extra commit — record
   each such task's failure reason (the implementer's report `notes`) in
   `tasks.{T}.notes`, and set `tasks.{T}.status` back to `pending` for
-  every task in that set, and for each task in that set that has a journal
-  event, set `tasks.{T}.routeback_failed_journal_line` to the physical line
-  of that task's last `failed` event (the record is defined in
-  `references/workflow-schema.md`; the line comes from the same journal
-  replay used for the gate and the reset-set decision, a task with no
-  journal event gets no record, and the route-back commit below commits
-  this item with the rest of the write set, adding no new write and no
-  new commit) — the
+  every task in that set, and for each task in `routeback.journal_lines`,
+  set `tasks.{T}.routeback_failed_journal_line` to that task's value, as
+  an unquoted decimal integer, reading the output of the run that
+  admitted the route back (the record is defined in
+  `references/workflow-schema.md`; a task with no journal event is
+  absent from `routeback.journal_lines` and gets no record, and the
+  route-back commit below commits this item with the rest of the write
+  set, adding no new write and no new commit) — the
   gate above already established that no task is `merged` or
   `in_progress` at this point, so the result is that no task is left
   `merged` or `in_progress` or `failed`, which is exactly what makes the
   planner's `replace_planning` operation admissible on re-entry
   (`references/workflow-patch.md`'s `replace_all` permission
   conditions own the full condition set and the protocol-error rule —
-  not restated here). The two members can diverge — Step I.2.b step 3
+  not restated here). `routeback.reset_set` covers both a task whose
+  state is `failed` and a task whose workflow.yaml status is `failed`;
+  the two can diverge — Step I.2.b step 3
   owns workflow.yaml's own `failed` write, cited here not restated —
   and since the postcondition above and `references/workflow-patch.md`'s
   `replace_all` permission conditions and protocol-error rule are all
-  read off workflow.yaml's own statuses, covering both members is what
+  read off workflow.yaml's own statuses, covering both is what
   makes that postcondition true. Commit that write set next, BEFORE any cleanup:
   `commit-docs.sh "$WT_ROOT/integration"
   "docs({feature}): implement route back to planning" "$ROUTEBACK_TIP"`
@@ -1539,7 +1448,7 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   for every {T} just reset) — this order's one residual leftover state is the
   commit succeeding and the cleanup not yet running, i.e. stale
   worktrees for tasks now `pending`, which Step I.2.a's resume guard and
-  its recycled-task-id rule already cover. A set-aside that fails for one of
+  the script's `unlaunched` state for a reset task already cover. A set-aside that fails for one of
   those tasks stops at its failed operation as that paragraph states, is
   recorded in the report that ends this phase, with the task ID, the failed
   operation and git's message, and the set-aside of the other tasks just
@@ -1564,14 +1473,7 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   work the planner takes on is added as new tasks with fresh ids above the
   high-water mark, per that same section. When a requirement itself must
   be dropped, that change still routes through the normal SPEC.md update
-  path first. When the gate does not hold —
-  because a task has status `merged`, because Step I.2.b step 1's
-  reconciled state reports a task `merged` though workflow.yaml does
-  not, because a task has status `in_progress`, because Step I.2.b's
-  last-event-per-task rule reports a task in-flight, or because the
-  last-event-per-task replay alone reports a task's journal last event
-  as `merged` though Step I.2.b step 1's reconciled state does not
-  verify it — this automatic
+  path first. When `routeback.admissible` is false, this automatic
   re-entry does not apply:
   `create-plan` is NOT set to `needs_update`. The phase instead captures
   `TERMINAL_TIP=$(git -C "$WT_ROOT/integration" rev-parse
@@ -1594,12 +1496,10 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   rev-parse em-workflow/{feature}/integration)`, refresh the integration
   worktree (the same `reset --hard em-workflow/{feature}/integration` the
   rejected path above uses), set the `implement` step's `status` to
-  `failed` in workflow.yaml, together with `failed_kind` in that same single write —
-  `infra` when the failing task's failure originates from a journal
-  `failed` event whose reason is `orphaned` or `stale-launched` (the
-  orphaned-`launched` convergence paragraph above already establishes
-  this), `decision`
-  otherwise — the single write this path makes — and commit exactly
+  `failed` in workflow.yaml, together with `failed_kind` in that same
+  single write, valued `failure_policy.abort_failed_kind` of a script run
+  made at the moment the abort runs — the single write this path makes —
+  and commit exactly
   that write: `commit-docs.sh "$WT_ROOT/integration" "docs({feature}):
   implement phase aborted" "$ABORT_TIP"` (no `create-plan`
   `needs_update`, no task status or notes write set, no worktree or
@@ -1621,28 +1521,22 @@ unchanged. The **abort phase** branch below is a stop under
 its full output.
 
 Batch mode (`references/batch-mode.md`'s Non-packet gates table,
-`implement.failed-task`): no AskUserQuestion —
-after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a
-resume guard). A task that fails a second time → **abort phase**: refresh
-the integration worktree, capture the tip, then set and commit the
-`implement` step's `status` to `failed`, together with `failed_kind`
-following the abort-phase option's rule above, applied to the union of
-every task whose Step I.2.b step 1 reconciled state is `failed` and
-every task that workflow.yaml reports as `status: failed`, at the moment
-the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,
-no task status or notes write set, no worktree or branch cleanup — the
-terminal status write and its own commit are the ONLY side effect), then
-report and stop. The two members can diverge — Step I.2.b step 3 owns
-workflow.yaml's own `failed` write, cited here not restated — as the
-route-back write set above already uses the same union. The value is
-`infra` only when each such task's failure
-originates from a journal `failed` event whose reason is `orphaned` or
-`stale-launched` and no such task's `notes` begins with
-`report-name-write-rejected:`. Every other case writes `decision`: at
-least one such task with another reason, a last event other than
-`failed`, or no journal event, or with `notes` beginning with
-`report-name-write-rejected:`. No other signal is read. A `decision`
-value returns control via develop's stop condition 3, firing on the
+`implement.failed-task`): no AskUserQuestion — run the queue state script
+with `--batch`, and with `--retry-consumed T` for each failed task whose
+retry-consumed record in `tasks.{T}.notes` counts under the round rule of
+the Retry after an infra auto-resume paragraph below. After the drain,
+auto-select **retry** for a task only when its
+`failure_policy.tasks.{T}.retry_allowed` is true. The retry runs on the kept
+worktree (I.2.a resume guard) when its `retry_mode` is `same_worktree`, and as
+the Clean re-attempt of the I.2.a resume guard when it is `clean`. When no retry remains to dispatch and nothing is in flight,
+the abort phase runs: refresh the integration worktree, capture the tip, then
+set and commit the `implement` step's `status` to `failed`, together with
+`failed_kind` valued `failure_policy.abort_failed_kind` of a script run made
+at the moment the abort runs — via `commit-docs.sh` (no `create-plan`
+`needs_update`, no task status or notes write set, no worktree or branch
+cleanup — the terminal status write and its own commit are the ONLY side
+effect), then report and stop. A `decision` value returns control via
+develop's stop condition 3, firing on the
 next Step B iteration reading `implement: failed`; the run's stop is
 bound as before, since `references/batch-terminal-line.md` already gives
 `implement-second-failure` precedence over `stop-condition-3`. An
@@ -1657,17 +1551,17 @@ taken automatically. Track the retry-consumed state per task in
 **Same-cause write rejection**: a failed task whose `tasks.{T}.notes`
 begins with the marker that Step I.2.b step 3 writes
 (`report-name-write-rejected:`) failed on a cause a retry cannot fix, so
-the handling above changes for that task only, as follows.
+the handling above changes for that task only, as follows. The script
+reports `retry_allowed` false for such a task.
 
 - In-flight tasks drain as before.
-- Interactive: **retry** is not offered for that task; the other options
-  are offered as before.
-- Batch: no automatic retry is consumed for that task. Other failed tasks
-  keep their single retry. When no retry remains to dispatch and nothing is
-  in flight, the abort phase runs with `failed_kind` valued `decision`; its
-  single write adds no task status or notes write set, so the marker stays
-  in `notes`. The stop binds as `references/batch-terminal-line.md`'s
-  `## Stop point coverage` states.
+- Interactive: **retry** is not offered for a task whose `retry_allowed`
+  is false; the other options are offered as before.
+- Batch: such a task consumes no retry. When no retry remains to dispatch
+  and nothing is in flight, the abort phase runs; its single write adds no
+  task status or notes write set, so the marker stays in `notes`. The stop
+  binds as `references/batch-terminal-line.md`'s `## Stop point coverage`
+  states.
 - On a resume after an interruption, the marker is read from committed
   `notes`, so no automatic retry runs for that task.
 - The stop report carries the target path, the rejection text and the
@@ -1676,30 +1570,30 @@ the handling above changes for that task only, as follows.
   `## Final-path correction`; `skills/develop/SKILL.md` Step A.6).
 - Every failure without the marker is handled as before.
 
-**Retry of a set-aside failure**: a failed task whose journal last event is
-the set-aside failure record (a `failed` event with reason `set-aside-failed`,
-written by Step I.2.a's set-aside paragraph, cited here and not restated) has
-no kept implementer worktree to reuse, so its retry differs from the handling
-above for that task only, as follows.
+**Retry of a set-aside failure**: a failed task whose
+`failure_policy.tasks.{T}.retry_mode` is `clean` — its failure is the
+set-aside failure record (a `failed` event with reason `set-aside-failed`,
+written by Step I.2.a's set-aside paragraph, cited here and not restated) —
+has no kept implementer worktree to reuse, so its retry differs from the
+handling above for that task only, as follows.
 
-- The retry that the interactive **retry** option offers, and the single
-  automatic retry that Batch mode selects, is the Clean re-attempt bullet of
-  the I.2.a resume guard and never the same-worktree reuse: Step I.2.a's
-  set-aside paragraph runs again, which completes a partial set-aside, and the
-  task is re-created and launched only when that set-aside has no failure.
+- `retry_mode` `clean` selects the Clean re-attempt bullet of the I.2.a
+  resume guard, for the interactive **retry** option and for the batch retry
+  alike, and never the same-worktree reuse: Step I.2.a's set-aside paragraph
+  runs again, which completes a partial set-aside, and the task is
+  re-created and launched only when that set-aside has no failure.
 - A failure on that retry follows the terminal-or-not rule of the set-aside
   paragraph. When it is terminal, the abort phase terminal applies unchanged;
   otherwise it writes a new set-aside failure record and counts as the task's
   next failure under the rules of this section.
-- Route back to planning and abort are unchanged. The abort phase's
-  `failed_kind` for such a task is `decision`, because its reason is neither
-  `orphaned` nor `stale-launched`.
+- Route back to planning and abort are unchanged. The `failed_kind` the abort
+  phase writes is `failure_policy.abort_failed_kind` of the output.
 
 **Retry after an infra auto-resume**: this applies to batch runs only;
 interactive runs are unaffected. It qualifies two statements of the `Batch
-mode` paragraph above, which it cites by name: its "auto-select **retry**
-ONCE per task", and its tracking of the retry-consumed state per task in
-`tasks.{T}.notes`.
+mode` paragraph above, which it cites by name: its auto-selected
+**retry**, and its tracking of the retry-consumed state per task in
+`tasks.{T}.notes`, which feeds `--retry-consumed`.
 
 - The record names the round. The retry-consumed record that the batch
   retry tracks in `tasks.{T}.notes` names the infra auto-resume round in
@@ -1709,14 +1603,16 @@ ONCE per task", and its tracking of the retry-consumed state per task in
   record's key, its meaning and its unset reading, and none of them is
   restated here. The round lives inside the existing `notes` value, and no
   new workflow.yaml key appears.
-- Counting. For a failed task whose failure is externally caused (the
-  journal last event is `failed` with reason `orphaned` or
-  `stale-launched`, and `notes` does not begin with the marker), the
-  automatic retry counts as consumed only when the task's record names the
-  current performed count. A record naming an earlier count, or a record
-  written before this rule that names no round (read as count zero), is
-  not counted. For any other failed task, a record of any round counts, as
-  before.
+- Counting. The round rule decides when the orchestrator passes
+  `--retry-consumed T`: it reads each failed task's
+  `failure_policy.tasks.{T}.failed_kind` from a script run made without
+  `--retry-consumed`, applies the rule below to the task's record, and runs
+  the script again with `--retry-consumed T` for each task whose record
+  counts. For an `infra` task, the automatic retry counts as consumed only
+  when the task's record names the current performed count. A record naming
+  an earlier count, or a record written before this rule that names no round
+  (read as count zero), is not counted. For any other failed task, a record
+  of any round counts, as before.
 - Consequence. After an infra auto-resume (`skills/develop/SKILL.md`, the
   auto-resume block), the resumed phase dispatches one more automatic
   retry for each such task, on its kept worktree (I.2.a resume guard). It
@@ -1779,13 +1675,9 @@ Stop-hook bullet below cite it as this classification's source.
 | `em-workflow/hooks/queue_taskstop_net.py` | does not read `tasks.{T}.status` |
 
 - **Stop hook** (`queue_stop_guard.py`) — fires when the orchestrator's turn
-  ends. Replays the journal and workflow.yaml, applying the same
-  recycled-task-id carve-out as I.2.a above — a task is unlaunched only
-  when its workflow.yaml `status` reads `pending`, its journal last event
-  is `failed`, and that event's physical line equals its
-  `tasks.{T}.routeback_failed_journal_line` record; a `pending` + `failed`
-  task without that match is `failed`, and the hook does not block that
-  feature (exit 0). If refillable slots and
+  ends. Replays the journal and workflow.yaml, applying the same per-task
+  judgment as the queue-state script, through the common module
+  (`hooks/queue_state_core.py`). If refillable slots and
   unlaunched tasks exist and no task's reconciled state is `failed`, it
   BLOCKS (exit 2) naming the tasks to launch — catching a forgotten refill
   after a wake phase. Classification (hook classification table above):
@@ -1926,12 +1818,11 @@ I.2.a resume guard governs
 worktree re-creation exactly as before; the wake-phase reconcile (I.2.b) is
 what re-derives in-flight/failed/merged classification — before the turn
 ends, by I.2.a's **Resume reconcile** paragraph, when at least one task was
-left `launched` or at least one task is an unrecorded merged task. An
-unrecorded merged task is a task whose journal's last event is `merged`
-while workflow.yaml's status is not `merged`. The reconcile's targets
-include every such task: for each one whose workflow.yaml status is
-`pending` or `in_progress` it runs I.2.b step 1's ancestor check and steps
-2-3's state update before the turn ends. For such a task, the missing
+left `launched` or at least one task is an unrecorded merged task. The
+unrecorded merged tasks are the tasks whose `tasks.{T}.state` is
+`unrecorded_merged` in the script's output. The reconcile's targets
+include every such task: for each one it runs I.2.b step 1's ancestor
+check and steps 2-3's state update before the turn ends. For such a task, the missing
 completion report is not a `failed` basis: step 3's "malformed/missing
 report → treat as `failed`" does not apply, because no implementer returns
 a report on this path. A task whose journal's last event is `merged` and
@@ -1964,54 +1855,48 @@ entry. I.2.c's existing cause enumeration for that terminal already names
 this state (cited, not restated).
 
 A task whose workflow.yaml status is already `failed` is not re-set to
-`merged` and goes to I.2.c's failure handling. When its journal's last
-event is `merged`, a batch run selects no automatic retry for it, because
-the launch guard denies a launch whose journal last event is `merged` (the
-launch guard bullet above, cited, not restated). Other failed tasks keep
-their single retry of `implement.failed-task`. When no retry remains to
-dispatch and nothing is in flight, the abort phase runs: its `failed_kind`
-follows I.2.c's existing rule, which gives `decision` for a task whose last
-event is not `failed`, and the stop binds as
+`merged`. Where it goes next follows `resume_route` in the routing paragraph
+below: `failure_handling` sends it to I.2.c's failure handling, and
+`stop_unreceivable` comes before failure handling when an unreceivable
+in-flight task exists. Whether a batch run selects an automatic retry for
+it is read from its `failure_policy.tasks.{T}.retry_allowed`, as I.2.c
+states. When no retry
+remains to dispatch and nothing is in flight, the abort phase runs and
+writes `failure_policy.abort_failed_kind`, and the stop binds as
 `references/batch-terminal-line.md`'s `## Stop point coverage` states.
 Interactive handling is unchanged.
 
-After the reconcile one routing order applies to the entry, and this
-paragraph is the one place it is stated; the first matching branch applies:
+After the reconcile, run the queue state script again and route the entry by
+its `resume_route`; this paragraph is the one place the routes are acted on.
+Pass `--residual` when a Residual outcome occurred in this entry, pass
+`--unresolved-liveness T` for each task with unresolved liveness, and pass
+`--unreceivable T` for each in-flight task whose completion notification the
+current process cannot receive (it holds no outstanding `Task()` for it; for
+example, one whose implementer a separate process is judged to still be
+running). The six routes:
 
-1. A Residual outcome, or any task with unresolved liveness, takes the
-   existing gate-rejected terminal: nothing is selected and Step I.3 is not
-   entered. When the same entry also holds a task confirmed orphaned or
-   stale-launched (reconciled to `failed`), that task is recorded `failed`
-   (a state write only); no retry is launched in this entry, and its single
-   batch retry is left for a later entry. The terminal and any launch are
-   mutually exclusive in one entry. The unresolved-liveness task is not
-   affected and stays unrecorded. A later entry re-reaches this Resume
-   paragraph through the re-entry rule in Step I.2.a (a task whose journal
-   last event is `launched`, or an unrecorded merged task), cited, not
-   restated.
-2. Otherwise, any task whose reconciled state is `failed`, or whose
-   workflow.yaml status is `failed`, sends the entry to I.2.c's failure
-   handling, whether or not anything is launchable. No `pending` task is
-   selected in this entry; selection resumes only as I.2.c allows. This
-   branch does not apply when some task is still in-flight whose completion
-   notification the current process cannot receive (it holds no outstanding
-   `Task()` for it); branch 4 applies instead.
-3. Otherwise, any `pending` task goes to normal selection and launch, only
-   when the selection (after free slots, per I.2.a's selection rules) is at
-   least one.
-4. Otherwise, any task remains in-flight whose completion notification the
-   current process cannot receive (for example, one whose implementer a
-   separate process is judged to still be running) while the current process
-   holds no outstanding `Task()` and the selection would be zero: Step I.3
-   is not entered, and the turn takes the stop branch
-   instead of waiting for a wake that will not arrive. The result's
-   `reason` is derived from `references/batch-terminal-line.md`'s stop-point
-   table and fallback rule (cited, not restated).
-5. Otherwise, when every task is `merged`, the phase proceeds to I.3 in the
-   same turn.
+- `gate_rejected_terminal`: the existing gate-rejected terminal. Nothing is
+  selected and Step I.3 is not entered. When the same entry also holds a task
+  confirmed orphaned or stale-launched (reconciled to `failed`), that task is
+  recorded `failed` (a state write only); no launch happens in this entry, and
+  its single batch retry is left for a later entry. The terminal and any
+  launch are mutually exclusive in one entry. The unresolved-liveness task is
+  not affected and stays unrecorded. A later entry re-reaches this Resume
+  paragraph through the re-entry rule in Step I.2.a (a task whose journal last
+  event is `launched`, or an unrecorded merged task), cited, not restated.
+- `failure_handling`: I.2.c's failure handling, whether or not anything is
+  launchable. No `pending` task is selected in this entry; selection resumes
+  only as I.2.c allows.
+- `launch`: launch `selectable` (Step I.2.a).
+- `stop_unreceivable`: Step I.3 is not entered, and the turn takes the stop
+  branch instead of waiting for a wake that will not arrive. The result's
+  `reason` is derived from `references/batch-terminal-line.md`'s stop-point
+  table and fallback rule (cited, not restated).
+- `phase_complete`: the phase proceeds to Step I.3 in the same turn.
+- `none`: wait for the outstanding `Task()` notifications.
 
-A turn never ends with no outstanding `Task()` and no task to launch
-while a task remains in-flight: branch 4 stops it.
+A turn never ends with no outstanding `Task()` and no task to launch while a
+task remains in-flight: the `stop_unreceivable` route stops it.
 
 ## Step I.3: Phase completion
 

@@ -103,13 +103,17 @@ FAILED_PART_LABEL = "**failed part**"
 IN_PROGRESS_PART_DEFINITION = (
     "a selected task whose re-read journal last event is `launched`"
 )
+# implement-queue-state-script/task0004: the failed part no longer measures
+# "launched after the selection-time replay" by a hand comparison of replayed
+# extents. It compares the task's `last_launched_line` in the re-read script
+# output with the entry's recorded selection-time extent (the replay itself is
+# named, in bold, by the Queue state script paragraph).
 FAILED_PART_LAUNCHED_AFTER_REPLAY = (
-    "a `launched` event for the task appears in the re-read journal after "
-    "the extent replayed at selection time"
+    "a `launched` event for the task appears after the selection-time "
+    "replay: its `tasks.{T}.last_launched_line` in the re-read output is "
+    "greater than the entry's selection-time extent"
 )
-FAILED_PART_REPLAY_TERM = (
-    "the **selection-time replay**, the replay at the top of this section"
-)
+FAILED_PART_REPLAY_TERM = "after the selection-time replay"
 FAILED_PART_LAST_EVENT_FAILED = "the re-read journal last event is `failed`"
 FAILED_PART_WRITE_AND_COMMIT = (
     "`tasks.{T}.status = failed` and `tasks.{T}.branch` are written in the "

@@ -4,12 +4,7 @@ final_failures: []
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_gate_states_no_in_progress_task_conjunct
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_conjuncts_are_joined_in_one_sentence
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_conjuncts_are_read_from_workflow_yaml_task_statuses
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_gate_is_independent_of_the_drain
       - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_drain_not_presented_as_in_progress_justification
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_stale_in_progress_entry_blocks_like_a_merged_task
     red_confirmed: true
     red_reason: >-
       Before the edit, the section read "no task has status `merged` — the
@@ -36,8 +31,6 @@ acceptance_tests:
       task.
   AC-3:
     tests:
-      - tests.test_implement_routeback_gate.TestRejectedPathHasSingleGeneralizedTerminal.test_covers_the_merged_blocker
-      - tests.test_implement_routeback_gate.TestRejectedPathHasSingleGeneralizedTerminal.test_covers_the_in_progress_blocker
       - tests.test_implement_routeback_gate.TestRejectedPathHasSingleGeneralizedTerminal.test_create_plan_not_set_to_needs_update
       - tests.test_implement_routeback_gate.TestRejectedPathHasSingleGeneralizedTerminal.test_implement_is_written_to_failed_and_committed
       - tests.test_implement_routeback_gate.TestRejectedPathHasSingleGeneralizedTerminal.test_control_returns_via_stop_condition_3

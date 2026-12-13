@@ -20,7 +20,6 @@ acceptance_tests:
   AC-2:
     tests:
       - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_writes_decision_unconditionally
-      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_explicitly_overrides_orphaned_origin_case
       - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_cites_batch_terminal_line_for_unaffected_stop
     red_confirmed: true
     red_reason: >-

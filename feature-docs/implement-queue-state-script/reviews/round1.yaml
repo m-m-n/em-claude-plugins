@@ -1,0 +1,1240 @@
+round: 1
+executed_at: '2026-12-13T01:39:34+09:00'
+scope:
+  review_mode: diff
+  base_commit: ee70da791326e2cb40688715173442761974b872
+  head_commit: 9607d1bbff2e150bf8c97f0b8f89eb469a3c736b
+  changed_files:
+  - em-workflow/hooks/queue_state_core.py
+  - em-workflow/hooks/queue_stop_guard.py
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/queue-state.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/abort-phase-terminal/task0001.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0003.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0005.tests.yaml
+  - test-docs/divergence-fail-open-wording/task0001.tests.yaml
+  - test-docs/goal-vs-spec-divergence/task0013.tests.yaml
+  - test-docs/implement-failed-kind/task0002.tests.yaml
+  - test-docs/implement-queue-state-script/task0001.tests.yaml
+  - test-docs/implement-queue-state-script/task0002.tests.yaml
+  - test-docs/implement-routeback-gate/task0001.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0001.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0004.tests.yaml
+  - test-docs/orphaned-infra-resume/task0001.tests.yaml
+  - test-docs/orphaned-infra-resume/task0005.tests.yaml
+  - test-docs/prelaunch-inprogress-routeback/task0002.tests.yaml
+  - test-docs/prelaunch-inprogress-routeback/task0004.tests.yaml
+  - test-docs/recycled-task-id-carveout/task0001.tests.yaml
+  - test-docs/recycled-task-id-consistency/task0001.tests.yaml
+  - test-docs/recycled-task-id-consistency/task0003.tests.yaml
+  - test-docs/recycled-task-id-contract/task0001.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0001.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0002.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0003.tests.yaml
+  - test-docs/routeback-gate-postcondition/task0001.tests.yaml
+  - test-docs/routeback-gate-postcondition/task0003.tests.yaml
+  - test-docs/routeback-reset-scope-consistency/task0001.tests.yaml
+  - test-docs/routeback-residual-connections/task0001.tests.yaml
+  - test-docs/task-id-allocation-ssot/task0001.tests.yaml
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_exit4_tip_argument_consistency.py
+  - tests/test_failed_kind_resume_reentry.py
+  - tests/test_failed_kind_write_paths.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_orphaned_infra_resume_skill_block.py
+  - tests/test_prelaunch_inprogress_pending_launched.py
+  - tests/test_queue_state_script.py
+  - tests/test_queue_state_script_docs.py
+  - tests/test_queue_state_shared_module.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_stale_launched_missing_artifacts_doc_contract.py
+  - tests/test_task_id_allocation_ssot_i2c.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_write_rejection_parent_docs.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security@s1#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: f1fcf00b03cdbb83
+  severity: high
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 420
+  title: 'TM-1: notes のブロックスカラー本文にあるタスク ID が宣言済みタスクとして列挙される'
+  description: 'task_ids_from_workflow（392-423 行）は、ブロックスカラーの本文行を除外しない。_MultilineValueTracker が本文フラグを立てるのは引用値とフロー値だけで、ブロックスカラーの本文では False を返す。また TASK_KEY_RE（49 行）は字下げの深さを問わない。このため `notes: |` の本文にある `task0002:` 行が、タスク ID として列挙される。status・記録・notes の読み取りは iter_task_block_lines と直下インデントの判定でスコープを絞っているが、ID の列挙にだけその判定が無い。ジャーナルに該当 ID のイベントが無ければ、その ID は unlaunched になる。失敗中のタスクが無いとき（notes を持つタスクが再試行後に merged になった場合など）は selectable に入り、計画に無いタスクの worktree 作成と implementer 起動に進む。この ID は merged にならないため、resume_route は phase_complete に到達しない。notes は implementer の報告に由来する信頼できない文字列で、feature-docs 配下の実 workflow.yaml 292 件のうち 13 件が `notes: |` を使っている。security 3 本の手順を読解で追跡し、すべて再現した。comprehensive@s1#1（406 行）と spec#1（406 行）も同じ欠陥を報告している。'
+  suggestion: task_ids_from_workflow では、最初のタスクキーで `tasks:` 直下の字下げを確定し、その深さのキーだけを列挙する（iter_task_block_lines と同じスコープにする）。共通関数を直すと、SPEC FR7 の「hook の判定結果は変えない」に触れる（hook はこの ID で BLOCK しなくなる）。修正として明記するか、スクリプト側で直下キーに絞る。notes 本文に `taskNNNN:` 行を含む fixture を用意し、その ID が tasks にも selectable にも現れないことを確かめるテストを追加する。
+  reproduction: '[security@s1#1] 空き枠があり、失敗タスクのない状態で、複数行の notes 本文に未宣言のタスク ID とコロンだけを含む行がある場合を静的に追跡する。`feed()` はブロック本文で false を返し、`TASK_KEY_RE` は字下げの深さを問わず一致する。その ID は記録のない `unlaunched` として `selectable` に入る
+
+    [security@s2#1] 静的に確認できる。宣言済みタスクの複数行 `notes` に、別のタスクキーと同じ形の行がある場合を追う。`_MultilineValueTracker.feed` はブロックスカラーの本文で `False` を返すため、列挙処理はその行を読み飛ばさず、ID を `ids` に追加する。失敗中のタスクがなく起動枠が空いていれば、履歴のないその ID が `selectable` に現れる
+
+    [security@s3#1] 完了済みタスクの複数行の `notes` に、別のタスク ID とコロンだけの行がある場合、その ID もタスク一覧に入る。対応する状態やジャーナル記録がないため、スクリプトは未宣言の ID を `unlaunched` と判定し、`selectable` に返す'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  - security@s2#1
+  - security@s3#1
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 8bfce1f33aa504ac
+  severity: high
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 48
+  title: '`tasks:` の行末コメントでタスク一覧が空になり phase_complete が返る'
+  description: 'TASKS_SECTION_RE `^tasks:\s*$` は `tasks:   # ...`（workflow-schema.md 114 行の記載例の形）に一致しない。このため task_ids_from_workflow は空リストを返し、追加の引数が無ければ resume_route は all([]) によって phase_complete を返す（終了コード 0）。読解で再現した。ただし feature-docs 配下の実 workflow.yaml 292 件に、行末コメント付きの `tasks:` は 0 件だった。この行は planner と orchestrator が書く構造行で、notes 経由では届かない。workflow.yaml を書ける者は status を直接書き換えられるため、攻撃手段としても新しい能力を与えない。high の「現実の使用で踏む」に当たらないので medium とし、security の免除で残した。正規表現は main の queue_stop_guard.py から変わっていない。comprehensive@s1#1 と architecture@s1#1 も同じ箇所を報告している。'
+  suggestion: '`tasks:` 行の行末コメントを許容する。あわせて、実装フェーズでタスクが 1 件も読めないときは phase_complete にせず、終了コード 1 で止める。hook の判定への影響（FR7）はテストで確かめる。'
+  reproduction: workflow-schema.md の114行目と同じコメント付き `tasks:` の下に未完了タスクがある場合を追跡する。`TASKS_SECTION_RE` が一致せず、`task_ids_from_workflow()` は空のリストを返す。追加の再開引数がなければ `resume_route()` の245行目が成立し、終了コード0で `phase_complete` が出力される
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  - security@s1#loop1.1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- stable_id: 1bc498b201cdb577
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 525
+  title: status の行末コメントで、失敗タスクが unlaunched として選択される
+  description: 'TASK_STATUS_KEY_RE は `status: failed # ...` に一致する。タスクは decided に入るが、TASK_STATUS_RE（50 行）が一致しないため、statuses に値が入らない。ジャーナルにイベントが無ければ、task_state は status None のまま STATE_NO_EVENT を unlaunched とし、失敗タスクが selectable に入る。読解で再現した。実 workflow.yaml 292 件に行末コメント付きの status は 0 件で、notes 経由では届かない構造行のため medium とした。正規表現は main の hook から変わっていない。spec#1（523 行）も同じ箇所を報告している。'
+  suggestion: status の値から YAML の行末コメントを除いてから判定する。または status キー行の値を解釈できないとき、そのタスクを unlaunched と扱わず選択を止める。hook の判定への影響（FR7）は互換性テストで確かめる。
+  reproduction: ジャーナルが空で、唯一のタスクの status が行末コメント付きの `failed` である場合を追跡する。キーは `decided` に入るが値は `statuses` に入らない。`task_state()` は `unlaunched` を返し、出力の `selectable` にその失敗タスクが含まれる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: a8324339418787aa
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 414
+  title: 'TM-1: tasks 内の行頭コメントでセクションが終わり、後続タスクが判定から消える'
+  description: task_ids_from_workflow の 416 行 `if not line[0].isspace()` は、`#` で始まる行頭コメントも `tasks:` の終わりとして扱う。そのため、コメントより後のタスクが列挙されない（iter_task_block_lines の 459 行も同じ）。後続タスクにジャーナルの失敗記録があっても、前のタスクが merged なら resume_route は phase_complete になる。読解で再現した。実 workflow.yaml 292 件に行頭コメントは 0 件だった。妥当な YAML のブロックスカラー本文には行頭の行を置けないため、notes 経由では届かない。このため medium とした。
+  suggestion: タスク一覧とブロックの走査の両方で、コメントだけの行をセクション終端の判定より前に読み飛ばす。
+  reproduction: 完了済みタスクと失敗タスクの間に、行頭から始まるコメントがある workflow.yaml を入力する。再開時の集計は手前の完了済みタスクだけを返すため、後続タスクの失敗記録が残っていても `resume_route` が `phase_complete` になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s3#1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: f560eabbee6508ce
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 626
+  title: 'TM-1: notes の値が次の行から始まると、書き込み拒否マーカーを読み落とす'
+  description: 'task_notes_markers_from_workflow は notes のキー行で decided に追加し、値をその行からしか読まない。`notes:` の次の行から字下げして引用文字列（`"report-name-write-rejected: ..."`）を書く形では、マーカーを認識しない。その結果、failure_policy は --batch で retry_allowed=true を返し、書き込み拒否で失敗したタスクにも 1 回の自動再試行を許す。読解で再現した。実ファイルでは `notes:` の後が空の例は null の用途だけで、次行に値を置く形は見つからなかったが、security の免除で残す。security 3 本が同じ箇所を報告している。'
+  suggestion: キー行に値が無いときは、同じ notes に属する次の字下げ行を読んでからマーカーの有無を決める。同じ値を同じ行に書いた場合と次の行に書いた場合で retry_allowed が一致することをテストで確かめる。
+  reproduction: '[security@s1#1] 失敗タスクの `notes:` の次行に、拒否マーカーで始まる引用文字列がある場合を追跡する。キー行で `decided` に追加された後、後続行は判定されない。再試行をまだ消費していないバッチでは、`failure_policy` の `retry_allowed` が true になる
+
+    [security@s2#1] 書き込み拒否を記録した失敗タスクで、`notes` の引用符付き文字列がキーの次行から始まる場合を静的に追う。キー行でタスクが `decided` に追加され、次行の文字列は検査されない。そのため `failure_policy_document` にマーカーが渡らず、再試行をまだ消費していないバッチでは `retry_allowed` が `true` になる
+
+    [security@s3#1] 失敗タスクの `notes` に、書き込み拒否マーカーで始まる引用文字列をキーの次の行にインデントして記録する。読み取り結果からマーカーが落ち、未消費のバッチ再試行があると `retry_allowed` が `true` になり、そのタスクが再実行される'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  - security@s2#1
+  - security@s3#1
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 54e475b8d46d559b
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 638
+  title: 4300 桁を超えるタスク ID の int() 変換でキュー判定全体が止まる
+  description: task_sort_key（638-640 行）は数字部を int() に変換する。Python 3.11 以降の既定の変換上限（4300 桁）を超える ID は ValueError になり、main の例外処理で `internal error`・終了コード 1 になる。読解で再現した。止まる方向に倒れるだけで誤った判定は出ないため、影響は小さい。ただし notes 本文の ID 列挙の指摘と組み合わせると、信頼できない文字列だけで実装フェーズを止められる。
+  suggestion: 整数変換を使わず、先頭ゼロを除いた数字列の長さ、次に文字列の順で比べる。
+  reproduction: 4,301桁の数字部分を持つタスク ID を入力とした場合の経路を追跡する。ID は `TASK_KEY_RE` に一致し、`sorted()` のキー関数から `int()` に渡る。環境の変換上限を超えるため例外になり、`main()` は状態 JSON を出さずに `internal error` を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  - security@s1#loop1.1
+  - security@s2#loop1.1
+  - security@s3#loop1.1
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 259dba4730ab89c9
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 676
+  title: journal.jsonl が名前付きパイプだと、読み取りで待ち続ける
+  description: read_journal_entries（676-678 行）は、ファイルの種類を確かめずに open(journal_path, "rb") と read() を行う。書き手のいない FIFO を指すと、open で止まり、JSON もエラーも返らない。読解で再現した。その場所に FIFO を作れる主体は、ほかの手段でもキューを壊せる。また呼び出し側の Bash タイムアウトで打ち切られるため、影響は小さい。
+  suggestion: O_NONBLOCK で開いて fstat で通常ファイルだけを受け付ける。または開く前に通常ファイルであることを確かめる。
+  reproduction: 有効な workflow.yaml と、書き手のいない名前付きパイプを指すジャーナルの組み合わせを静的に確認する。`run()` から `read_journal_entries()` に進み、待機を回避する指定のない `open()` で止まるため、JSON もエラーも返らない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: e240a04c4f4f978c
+  severity: medium
+  category: security
+  file: em-workflow/scripts/queue-state.py
+  line: 294
+  title: 'TM-2: 引数エラーのとき argparse が入力トークンを標準エラーに出す'
+  description: 'main（294-295 行）の parse_args は try の外にあり、argparse 既定のエラー処理に任されている。未知の引数（`unrecognized arguments: X`）や不正なタスク ID（`invalid task_id_argument value: ''X''`）は、その内容が標準エラーに出たうえで終了コード 2 になる。読解で再現した。引数は orchestrator が Step I.0 の識別子ゲートを通した値で組み立てる（implement-phase.md 357-360 行）。反射される文字列は呼び出し元自身が渡したものなので、実害は小さい。スクリプトの docstring は終了コード 2 の stderr を制約していないが、reviewer が引く THREAT-MODEL の TM-2 とはずれる（THREAT-MODEL は読み取り上限のため未読）。'
+  suggestion: ArgumentParser.error を上書きし、入力トークンを含まない固定文で終了コード 2 を返す。
+  reproduction: 必須引数のほかに未定義の位置引数が一つある場合を追跡する。`parse_args()` はそのトークンを含む `unrecognized arguments` を標準エラー出力に書き、`run()` の例外処理に入る前に終了する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security@s1#1
+  - security@s1#loop1.1
+  confidence: 35
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 5a7469582bba1fef
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 361
+  title: 起動後の write set の判定が、もう存在しない『選択時の journal 再生の範囲』を参照している
+  description: I.2.a 冒頭の journal 再生は、スクリプト呼び出しに置き換えられた。しかし 718-755 行の「Journal re-read and write set」は、今も failed part を「選択時の再生（the replay at the top of this section）が読んだ範囲より後に launched が追加されたか」で決めている。スクリプトの出力に選択時点の journal の範囲は無く、以前の出力の再利用も禁止されている（363-364 行）ため、この条件は参照先を失っている。区別が要るのは、選択時の最後の event が failed だった recycled タスク（reclassified unlaunched）が、起動直後に失敗した場合と起動されなかった場合だけ。再実行したスクリプトの state なら両者を区別できる（前者は記録と行が一致しないので failed、後者は unlaunched のまま）が、文書はそれを使うと書いていない。architecture@s1#1 も同じ箇所を報告している。影響するのが recycled タスクの即時失敗に限られるため、high から medium に下げた。
+  suggestion: write set を、起動ループの後に再実行したスクリプトの tasks.{T}.state で決めると書き換える（in_flight は in_progress part、選択したタスクが failed なら failed part。set-aside-failed part は除く）。そのうえで selection-time replay の範囲への参照を消す。または、選択時の journal の行数を取得して保持する手順を明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s1#1
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: dc7012b799f3e73c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1474
+  title: 対話実行の abort が、failure_policy を使わず failed_kind を手で決めている
+  description: 344-348 行は、スクリプトの出力を failure policy の唯一の根拠と定めた。一方、対話実行の abort phase（1470-1479 行、この差分では未変更）は、提示中のタスク 1 件の journal reason から failed_kind を決めている。orphaned と通常の失敗が混在すると、スクリプトの failure_policy.abort_failed_kind は decision なのに、対話の abort は infra を書き得る。implement の failed_kind は後続の batch 実行の自動再開の判定に使われる。spec#1 と architecture@s1#1 も同じ問題を報告している。この段落は SPEC FR8 の置き換え範囲に入っていないため、SPEC 違反ではなく、文書内で判定元が二重になっている問題として扱った。
+  suggestion: 対話の abort でもその時点でスクリプトを実行し、failure_policy.abort_failed_kind を書くよう統一する。失敗原因が混在する場合を文書テストで固定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s1#1
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 06284c005046739a
+  severity: medium
+  category: comprehensive
+  file: tests/test_failed_kind_resume_reentry.py
+  line: 313
+  title: status を戻すと unlaunched になる、という事実と違う根拠説明をテストが固定している
+  description: WHY_NO_STATUS_RESET が SKILL.md に要求する文は、「tasks.{T}.status をリセットすると、queue-state スクリプトの出力で unlaunched として選択可能になる」というもの。しかし FR2 と judge_task_journal_state（queue_state_core.py 751-754 行）では、最後の event が failed のタスクが unlaunched になるのは、status が pending で、かつ routeback_failed_journal_line がその物理行と一致するときだけ。自動再開の対象になる infra 失敗（orphaned / stale-launched の failed event）には記録が無いので、failed のままになる。結論（tasks.* を書かない）は正しいが、根拠説明は判定規則と食い違っている。architecture@s2#1 も同じ箇所を報告している。reviewer が挙げた tests/test_orphaned_infra_resume_skill_block.py の同じ期待値は未読。
+  suggestion: 根拠を「status だけ戻しても記録が無いので failed のままで、スクリプトは failure_handling に回す。状態は変えず、再開後の reconcile と failure handling に委ねる」形に書き換え、関連する文書テストの期待値を合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s2#1
+  - comprehensive@s2#loop1.1
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 187e6dbf8ae7bcb0
+  severity: medium
+  category: comprehensive
+  file: tests/test_routeback_record_carve_out.py
+  line: 670
+  title: route-back 記録のテストが、現行の I.2.c ではなく旧手順の定数を検査している
+  description: TestI2cRecordItem のうち、test_record_item_cites_schema_next_to_record_name と test_record_item_contains_neither_rework_nor_append は、旧手順の固定文字列 ROUTEBACK_RECORD_ITEM（187 行の定数）だけを検査している。test_record_item_rides_the_existing_route_back_commit も、現行文書については汎用句 EXISTING_COMMIT_PHRASE の有無しか見ない。記録項目が現行の I.2.c にあることを確かめていた検査は、この差分で削除された。I.2.c の routeback_failed_journal_line への書き込み指示が消えたり、書き先が変わったりしても、これらのテストは通る。記録が書かれなければ、route-back 後のタスクは failed のままになる。architecture@s3#1 も同じ箇所を報告している。
+  suggestion: 現行の I.2.c から routeback.journal_lines を使う書き込み区間を抜き出し、書き先（tasks.{T}.routeback_failed_journal_line）、スキーマへの参照、既存コミットに含まれることを、その区間に対して検査する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s3#1
+  - comprehensive@s3#loop1.1
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 2354981695668a6d
+  severity: medium
+  category: comprehensive
+  file: tests/test_queue_state_shared_module.py
+  line: 988
+  title: 『複数行の notes の後にある記録』のケースで、記録が notes より前に置かれている
+  description: ケース「a direct record after a lookalike block is still read」は、block(..., record="1", notes=LOOKALIKE_NOTES) で入力を作る。しかし block()（90-102 行）は常に status、記録、notes の順に行を追加するため、記録は notes より前に入る。ブロックスカラーが終わった後に記録を読めるかは、検査されていない。
+  suggestion: このケースでは、notes のブロックの後に、同じ字下げの記録行を置いた入力を明示的に作る。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s3#1
+  - comprehensive@s3#loop1.1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 8a50c80a11ae1a4c
+  severity: medium
+  category: comprehensive
+  file: tests/test_queue_state_shared_module.py
+  line: 1105
+  title: スクリプトが共通モジュールを使っているかの確認が、CORE_FUNCTIONS の文字列だけで成立する
+  description: test_the_script_reaches_the_module_for_every_reader は、関数名がスクリプトのソースに含まれるかだけを検査している。queue-state.py の CORE_FUNCTIONS（56-64 行）が 7 つの名前をすべて持っているため、実際の呼び出しを消してもこのテストは通る。ほかの振る舞いテストがその変更を捕まえるかは未確認（test_queue_state_script.py は読み取り上限のため未読）。
+  suggestion: 構文木で、各関数の呼び出し（core.<name>(...)）を確かめる。または、呼び出しを記録する代替モジュールを読み込ませ、実行時に使われたことを検査する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s3#1
+  - comprehensive@s3#loop1.1
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: df3229d01130108c
+  severity: medium
+  category: comprehensive
+  file: tests/test_resume_merged_routing.py
+  line: 110
+  title: Resume の分岐テストが、--residual / --unresolved-liveness / --unreceivable の指定条件を検査していない
+  description: reviewer によると、書き換え後の分岐テストは resume_route の出力名と順序だけを確かめている。implement-phase.md 1845-1850 行の引数の指定指示（特に --unreceivable）を消しても通る。--unreceivable が渡されないと、スクリプトは stop_unreceivable ではなく none を返し、届かない通知を待つ。implement-phase.md 側の指示があることは確認したが、テストファイルは読み取り上限のため未確認。
+  suggestion: Resume 節で、各引数とその指定条件の対応を検査する。引数の指示を取り除いた文章を拒否する否定テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s3#1
+  - comprehensive@s3#loop1.1
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 0eeeec394dbc78dd
+  severity: medium
+  category: comprehensive
+  file: test-docs/routeback-reset-scope-consistency/task0001.tests.yaml
+  line: 6
+  title: 'テストを削除した受け入れ条件に、red_confirmed: true が残っている'
+  description: reviewer によると、AC-1 のテスト一覧は空になったが、red_confirmed は true のまま残っている。同じ食い違いが AC-6、routeback-residual-connections の AC-2、task-id-allocation-ssot の AC-4 にもある。判定をスクリプトへ移した条件について、対応表から検証テストを選べない。読み取り上限のため未確認。
+  suggestion: スクリプトのケース表に移した条件には、対応する新しいテストを登録する。廃止した条件は、テスト一覧と失敗確認の記録を揃える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive@s2#1
+  - comprehensive@s2#loop1.1
+  confidence: 35
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- stable_id: 518154e2bccb249f
+  severity: medium
+  category: architecture
+  file: tests/test_queue_state_shared_module.py
+  line: 1001
+  title: hook と script の一致テストで、hook の正常終了をすべて failed と読んでいる
+  description: TestHookAndScriptAgree.hook_class は、終了コード 0 で BLOCK が無ければ常に failed を返す。hook は fail-open（NFR3）で、共通モジュールの読み込みに失敗しても終了コード 0 で何も出さない（685-700 行のテストが確認済み）。このため期待値が failed のケースでは、hook の判定が実際に動いたかを区別できない。lookalike notes など TM-1 の要になる fixture は期待値が failed なので、hook がその入力で判定に失敗しても一致として通ってしまう。
+  suggestion: 期待値が failed のケースでは、hook の判定が実行されたことを別に確かめる。たとえば、同じ fixture に unlaunched の兄弟を足して BLOCK の内容で区別する、またはテスト用のラッパーで判定関数の呼び出しと戻り値を記録する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - architecture@s3#1
+  - architecture@s3#loop1.1
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: high
+  category: architecture
+  file: em-workflow/hooks/queue_state_core.py
+  line: 48
+  title: 共通パーサーがスキーマで示されたコメント付きの記法を認識できない
+  description: workflow-schema.md の114行目と127行目では tasks と status に行末コメントが付いている。共通パーサーはこの形式を認識できず、スキーマの例を使うと tasks が空になり、queue-state.py が phase_complete と routeback.admissible=true を返す。status だけにコメントがある場合も、記録済みの merged を unlaunched と判定する。
+  suggestion: 共通パーサーで構造キーと状態値に付く行末コメントを扱い、スキーマの記載例を使ってスクリプトと Stop フックの判定を検証する。
+  reproduction: null
+  sources:
+  - architecture@s1#loop1.1
+  confidence: 75
+  stable_id: 8527c6ac26a356ee
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 361
+  title: 起動時の書き込み対象を決めるためのジャーナルの基準位置が失われている
+  description: 新しい手順は選択時にスクリプトを実行し、追記後は以前の出力を再利用しないと定めている。一方、718～756行目では選択時に読み終えた位置より後に launched があるかを使って区別する。スクリプトの出力には読み終えた位置がなく、選択時にその位置を記録する手順も削除された。
+  suggestion: 選択時点のジャーナルの読み取り範囲を記録する責務を明示し、起動後の再読と exit 4 の再試行でも同じ基準位置を使うようにする。
+  reproduction: null
+  sources:
+  - architecture@s1#loop1.1
+  confidence: 60
+  stable_id: 29c828232ed21ee0
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 344
+  title: 対話実行の中断時にスクリプトと異なる failed_kind を記録できる
+  description: 失敗方針の唯一の判定元をスクリプトと定めた一方、1470～1479行目の対話実行の中断手順は個別タスクの失敗理由から failed_kind を独自に決めている。orphaned と通常の失敗が混在すると infra を記録でき、次回のバッチ自動再開に使われる。
+  suggestion: 対話実行の中断でも failure_policy.abort_failed_kind を読み、個別タスクの理由から判定する規則を取り除く。
+  reproduction: null
+  sources:
+  - architecture@s1#loop1.1
+  confidence: 75
+  stable_id: d66b163c7423cfa3
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1843
+  title: 再開時の分岐を決める手順が二重に残っている
+  description: Resume は resume_route を唯一の決定元としているが、I.2.a の410～421行目にも失敗時は I.2.c に進む独自の分岐が残っている。
+  suggestion: I.2.a は再照合の実行条件だけを定め、再照合後の分岐を Resume の resume_route に統一する。
+  reproduction: null
+  sources:
+  - architecture@s1#loop1.1
+  confidence: 60
+  stable_id: bd36992654be3e76
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: architecture
+  file: tests/test_failed_kind_resume_reentry.py
+  line: 313
+  title: 自動再開時の状態判定に関する説明が共通モジュールの契約と一致していない
+  description: 前回の指摘が残っている。テストはタスクの status を pending に戻すだけで unlaunched になるという説明を固定している。しかし queue_state_core.py の761〜764行では、最後の failed イベントの物理行番号と routeback_failed_journal_line の一致も必要になる。通常の外部要因による失敗では、この記録がなければ failed のままになる。tests/test_orphaned_infra_resume_skill_block.py の167〜170行にも同じ不一致がある。今回の task_ids_from_workflow の修正はこの判定に影響しない。
+  suggestion: develop/SKILL.md の自動再開の説明と両テストの期待値を、状態判定を共通モジュールに委ねる契約に合わせる。status の変更だけで未起動になるという断定を削除する。
+  reproduction: 最後のイベントが reason=orphaned の failed で、routeback_failed_journal_line がないタスクの status を pending に戻す。tests/test_queue_state_script.py の194行が示すとおり、state は failed のままで selectable には含まれない。
+  sources:
+  - architecture@s2#loop1.1
+  confidence: 75
+  stable_id: 409e6a5408bf9ebd
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: architecture
+  file: tests/test_routeback_record_carve_out.py
+  line: 668
+  title: 差し戻し記録の書き込み契約が実際の手順書から切り離されている
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - architecture@s3#loop1.1
+  confidence: 75
+  stable_id: 3050260cebf0b3ff
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: high
+  category: comprehensive
+  file: em-workflow/hooks/queue_state_core.py
+  line: 420
+  title: スキーマ例のコメント付き tasks キーで未完了タスクを見落とす
+  description: 'TASKS_SECTION_RE は tasks: の後に空白しか許容しないため、workflow-schema.md の114行目にあるコメント付きの記述を認識できない。タスクが存在しても空配列を返し、queue-state.py の245行目では空配列に対する all() が成立して phase_complete を返す。Stop フックも起動対象を検出できない'
+  suggestion: tasks キーの末尾コメントを共通の正規表現で許容し、コメント付きの見出しでも未完了タスクを認識する回帰テストを追加する
+  reproduction: 'tasks: # tasks の下に task0001 と status: pending を記述し、ジャーナルを空にすると、タスク一覧が空になり resume_route が phase_complete になる'
+  sources:
+  - comprehensive@s1#loop1.1
+  - comprehensive@s3#loop1.1
+  confidence: 75
+  stable_id: 7d2e301dcc6d9a6d
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 344
+  title: 起動状態の記録に必要な選択時点の journal の読み取り範囲を取得できない
+  description: ''
+  suggestion: 選択時点の journal の読み取り範囲を記録する手順を明示し、起動後と exit 4 再試行時にも同じ起点を参照する。
+  reproduction: null
+  sources:
+  - comprehensive@s1#loop1.1
+  confidence: 75
+  stable_id: b699e4f0f31aae7a
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: comprehensive
+  file: em-workflow/scripts/queue-state.py
+  line: 262
+  title: workflow.yaml の実際の読み取り失敗を正常な判定結果として返す
+  description: readable_file は開けることだけを確認し、共通モジュールは OSError で空を返すため、終了コード0で phase_complete を出し得る。
+  suggestion: スクリプトでは workflow.yaml を一度だけ読み込み、読み取り失敗を呼び出し元に伝える。
+  reproduction: null
+  sources:
+  - comprehensive@s1#loop1.1
+  confidence: 75
+  stable_id: ae4ee4bb94896028
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/queue_state_core.py
+  line: 426
+  title: インデント修正によって Stop フックの既存判定結果も変わる
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - comprehensive@s1#loop1.1
+  confidence: 75
+  stable_id: e52fda0fbcf1ae3a
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/queue_state_core.py
+  line: 636
+  title: notes の値が次の行にあると再試行禁止の印を見落とす
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - comprehensive@s1#loop1.1
+  confidence: 75
+  stable_id: 7fa2454220d4998e
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1798
+  title: 未記録のマージに関する再開条件が同じ文書内で一致しない
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - comprehensive@s1#loop1.1
+  confidence: 60
+  stable_id: 8b99ce932d66a5f3
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: comprehensive
+  file: test-docs/routeback-admissibility-exits/task0001.tests.yaml
+  line: 5
+  title: 既存の受け入れ条件と検証テストの対応が失われている
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - comprehensive@s1#loop1.1
+  confidence: 60
+  stable_id: c1e1d0a04df36b4e
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: comprehensive
+  file: tests/test_queue_state_script.py
+  line: 244
+  title: 今回修正された入れ子のタスクID誤認を検出する回帰テストがない
+  description: 'notes: | の本文に taskNNNN: 形式の行を含むケースがなく、task_ids_from_workflow のインデント判定が失われても検出できない。'
+  suggestion: 'notes: | の本文に task9999: を含め、兄弟タスクが維持され本文中のIDが除外されることを検証する。'
+  reproduction: null
+  sources:
+  - comprehensive@s2#loop1.1
+  confidence: 60
+  stable_id: 32b93af3ab452082
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: comprehensive
+  file: tests/test_queue_state_shared_module.py
+  line: 936
+  title: 今回修正したブロック内のタスクID誤認を検証していない
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - comprehensive@s3#loop1.1
+  confidence: 60
+  stable_id: 11636f734321c8e3
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: high
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 426
+  title: 'TM-1: 行頭のコメント以降にあるタスクが判定から消える'
+  description: task_ids_from_workflow は先頭列のコメントを tasks の終端として扱う。iter_task_block_lines の469行目にも同じ判定がある。コメントだけで失敗中のタスクが集計から外れ、再開時にフェーズ完了と判定される。
+  suggestion: 両方の読み取り処理で、コメントだけの行をインデントによる境界判定より先に読み飛ばす。
+  reproduction: tasks に merged の task0001、先頭列コメント、failed の task0002 の順。task0002 は列挙されず resume_route が phase_complete。
+  sources:
+  - security@s1#loop1.1
+  - security@s2#loop1.1
+  - security@s3#loop1.1
+  confidence: 75
+  stable_id: cbc69b3d1b1f8ef3
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 420
+  title: タスク間のコメントより後にある失敗タスクが判定から消える
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - security@s1#loop1.1
+  confidence: 75
+  stable_id: ffa2996f1f69a5d6
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 535
+  title: 正当な YAML 表記の failed 状態から失敗時の判断を飛ばせる
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - security@s1#loop1.1
+  - security@s2#loop1.1
+  confidence: 60
+  stable_id: 6b12d2995c689264
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: high
+  category: security
+  file: em-workflow/scripts/queue-state.py
+  line: 262
+  title: 事前確認後の読み取り失敗が、完了や再試行の許可に変わる
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - security@s1#loop1.1
+  confidence: 75
+  stable_id: 3aa9f1b89e3c9fe8
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1); auto-fix loop 2 reverted: the edit broke existing contract tests'
+- severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 648
+  title: 受理したタスク ID 一つでキュー全体の判定が停止する
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - security@s1#loop1.1
+  confidence: 60
+  stable_id: 07b5c7f253c28c9d
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: security
+  file: em-workflow/hooks/queue_state_core.py
+  line: 403
+  title: リポジトリ内のリンク先を無制限に読み、キュー処理のメモリを枯渇させられる
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - security@s1#loop1.1
+  confidence: 60
+  stable_id: a12d92b0abe7475c
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: high
+  category: spec
+  file: em-workflow/hooks/queue_state_core.py
+  line: 48
+  title: YAML の行末コメントがタスクと状態の読み取りを妨げる
+  description: ''
+  suggestion: '行末コメントを値から分離し、コメント付きの tasks: と status: を認識する。'
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 75
+  stable_id: 999a4551aefe6dc5
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1)'
+- severity: high
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 1834
+  title: 再開時に完了通知を受け取れないタスクがあっても失敗処理に進む
+  description: ''
+  suggestion: 失敗タスクの扱いを failure_handling の分岐に集約し、再開時は resume_route で処理を決める。
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  stable_id: dac93589403acd7f
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1)'
+- severity: high
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 1474
+  title: 対話時の中止で一件の失敗理由からフェーズ全体を分類する
+  description: ''
+  suggestion: 対話時の abort でも failure_policy.abort_failed_kind を使う。
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  stable_id: bbcfb663712b2c56
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'batch mode: residual critical/high sent to auto-rework (round 1)'
+- severity: medium
+  category: spec
+  file: em-workflow/scripts/queue-state.py
+  line: 211
+  title: 後続の merged イベントがあると最後の failed イベントを再試行方式に反映しない
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  stable_id: 80d58e025fc03b09
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: spec
+  file: em-workflow/hooks/queue_state_core.py
+  line: 426
+  title: タスク列挙の修正が Stop フックの停止判定も変える
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 75
+  stable_id: e52fda0fbcf1ae3a
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: spec
+  file: em-workflow/hooks/queue_state_core.py
+  line: 614
+  title: notes の最初の非空行を値の先頭として扱う
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  stable_id: ea903ead03fee18a
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+- severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 1352
+  title: ルートバック不可のときに対話の選択肢が減る
+  description: ''
+  suggestion: ''
+  reproduction: null
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  stable_id: 1ccfcbe867226d98
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate'
+evaluation:
+  round_summary: 'Round 1: agy の 10 本はすべて rate_limited で skip、codex の 10 本が完了した。high は 1 件だけ残った。notes のブロックスカラー本文にあるタスク ID が、宣言済みタスクとして列挙・選択される問題で、security 3 本の手順を読解で追跡し、すべて再現した（comprehensive と spec も同じ欠陥を報告）。ほかはすべて medium。
+
+    再現の検証: 手順付きの security 報告 8 件はすべて reproduced。not reproduced はゼロ。
+
+    降格: workflow.yaml のコメント系 3 件（`tasks:` の行末、status の行末、行頭コメント）は再現したが、feature-docs 配下の実 workflow.yaml 292 件にこの形は 0 件で、notes 経由でも届かない。high の定義に当たらないので medium とし、security の免除で残した。journal の範囲参照（implement-phase.md 361）も、影響が recycled タスクの即時失敗に限られるので medium に下げた。
+
+    却下:
+
+    - spec#1 implement-phase.md 1834（high）は false positive。1843-1844 行が resume_route を唯一のルーティング根拠と定め、I.2.a 424-425 行は未処理の Task() が無いまま待つことを禁じている。対象の一文もこの差分の前からある。
+
+    - comprehensive@s1#1 queue-state.py 262（high）は no realistic occurrence。open が成功した後に OSError が起きる場合に限られる。
+
+    - comprehensive@s1#1 implement-phase.md 1843（medium）は no realistic occurrence。生存確認とスクリプト再実行の間にマージが起きる競合に限られる。
+
+    - spec#1 queue-state.py 211（medium）は no realistic occurrence。set-aside-failed の後に merged があり、かつ status が failed の場合に限られ、その状態では launch guard が再起動を拒むので、retry_mode の差は表に出ない。
+
+    - comprehensive@s2#1 tests/test_queue_state_script_docs.py 164（medium）は false positive と判断した。対象の prose は差分の前からあり、status が failed のタスクは Resume の段落で merged に戻されず failure handling に進むので、スクリプトの判定と結果が食い違わない。
+
+    注入の試み: reviewer の出力には見つからなかった。tests にある INJECTION 定数は TM-2 用のテストデータとして扱った。
+
+    観点ごとの状況:
+
+    - comprehensive: corroborated
+
+    - spec: corroborated（SPEC FR2-FR6 を queue-state.py と照合した）
+
+    - security: corroborated（全報告を読解で再現した）
+
+    - architecture: corroborated
+
+    独自の追加指摘は無い。
+
+    読み取り上限（10 ファイル）の内訳: queue_state_core.py、queue-state.py、workflow-schema.md（抜粋）、base コミットの queue_stop_guard.py（grep）、feature-docs/*/workflow.yaml 群（grep 1 回分として計上）、implement-phase.md、SPEC.md、test_failed_kind_resume_reentry.py、test_queue_state_shared_module.py、test_routeback_record_carve_out.py。
+
+    未読のファイル: THREAT-MODEL.md、develop/SKILL.md、現行の queue_stop_guard.py、test_queue_state_script.py、test_queue_state_script_docs.py、test_resume_merged_routing.py、test-docs/*.yaml。このため test_resume_merged_routing.py と test-docs の指摘は、未検証のまま低い confidence で残した。'
+  recommended_action: auto_fix
+  action_rationale: high は共通パーサーのタスク ID 列挙を直下キーに絞る修正 1 件で、範囲がはっきりしている。ただし FR7（hook の判定を変えない）との兼ね合いを修正時に明記する必要がある。残りは文書の参照・判定元の整理と、テストの検査対象の修正で、設計のやり直しは要らない。
+dismissed_sites:
+- file: em-workflow/hooks/queue_state_core.py
+  line: 48
+  run_id: comprehensive@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/hooks/queue_state_core.py
+  line: 406
+  run_id: comprehensive@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/queue-state.py
+  line: 262
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/references/implement-phase.md
+  line: 361
+  run_id: comprehensive@s1#1
+  reason: demoted
+- file: em-workflow/references/implement-phase.md
+  line: 1843
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/references/implement-phase.md
+  line: 1834
+  run_id: spec#1
+  reason: false positive
+- file: em-workflow/hooks/queue_state_core.py
+  line: 523
+  run_id: spec#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/queue-state.py
+  line: 211
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/hooks/queue_state_core.py
+  line: 48
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/hooks/queue_state_core.py
+  line: 525
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/hooks/queue_state_core.py
+  line: 414
+  run_id: security@s3#1
+  reason: demoted
+- file: em-workflow/hooks/queue_state_core.py
+  line: 48
+  run_id: architecture@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 361
+  run_id: architecture@s1#1
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 2
+  applied_total: 1
+  termination: no-progress
+residual_critical_high: 14
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-implement-queue-state-script-20261212T163942Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
