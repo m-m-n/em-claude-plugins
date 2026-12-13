@@ -1,0 +1,127 @@
+task_id: task0007
+# Inherited red: two test-docs records name tests of
+# tests.test_codex_wrapper_timeout_alignment that no longer exist. Neither
+# touches a file this task edits. The baseline was taken again after the
+# parent side was adopted (task0006 merged into the parent): the inherited set
+# is the same two records. That run also failed this task's own new tests, as
+# expected while the adoption had dropped the implementation; they are not
+# inherited and are not listed.
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# Actually re-executed after the implementation and after this record was
+# written (python3 -m unittest discover -s tests).
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_workflow_transition.TestNoChangeAttempts.test_start_on_a_started_phase_commits_nothing
+      - tests.test_workflow_transition.TestNoChangeAttempts.test_a_retry_attempt_that_changes_nothing_ends_without_a_commit
+      - tests.test_workflow_transition_ops.TestNoChange.test_start_on_a_started_phase_with_a_base_commit
+      - tests.test_workflow_transition_ops.TestNoChange.test_launch_of_a_task_already_written_in_progress_with_its_branch
+      - tests.test_workflow_transition_ops.TestNoChange.test_gate_rejected_on_a_phase_already_failed_with_decision
+      - tests.test_workflow_transition_ops.TestNoChange.test_abort_on_a_phase_already_failed_with_the_given_kind
+      - tests.test_workflow_transition_ops.TestNoChange.test_wake_that_only_readmits_a_path_already_in_files
+      - tests.test_workflow_transition_ops.TestNoChange.test_wake_with_audit_records_still_commits_when_the_workflow_is_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified script, seven of the eight tests failed.
+      test_start_on_a_started_phase_commits_nothing and the per-op cases
+      (start, launch, gate-rejected, abort, wake) failed on the result
+      document: the script printed committed true with a commit SHA where
+      committed false, commit null was expected, because commit-docs.sh ran
+      and its add of feature-docs swept in the untracked draft file.
+      test_a_retry_attempt_that_changes_nothing_ends_without_a_commit failed
+      with "AssertionError: 2 != 1" on the number of commit-docs.sh calls.
+      test_wake_with_audit_records_still_commits_when_the_workflow_is_unchanged
+      passed before and after: it guards the boundary that an attempt with an
+      audit record to write is not a no-change attempt.
+  AC-2:
+    tests:
+      - tests.test_workflow_transition.TestRelativeProjectRoot.test_a_dot_root_gives_the_result_of_the_absolute_root
+      - tests.test_workflow_transition.TestRelativeProjectRoot.test_commit_docs_receives_the_absolute_integration_worktree_path
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified script with the project root as the cwd and
+      `--project-root .`, start, launch and complete each failed. The result
+      was committed false with stop_reason commit_failed instead of a commit,
+      and the first argument commit-docs.sh recorded was the relative
+      "./.claude/worktrees/em-workflow/feat/integration" ("AssertionError:
+      False is not true").
+  AC-3:
+    tests:
+      - tests.test_workflow_transition.TestLinkFreePaths.test_a_link_component_stops_the_op_with_write_failed
+      - tests.test_workflow_transition_ops.TestLinkedPhaseState.test_a_phase_state_link_stops_the_wake_before_anything_is_written
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified script, the subtests with a committed link
+      at feature-docs and at feature-docs/feat failed for both start and
+      gate-rejected: the result carried stop_reason null where write_failed
+      was expected. The subtests for a link at workflow.yaml and the wake
+      test for a link at phase-state passed before and after: the old code
+      already refused those two components, and they guard that refusal.
+  AC-4:
+    tests:
+      - tests.test_workflow_transition_ops.TestStoppedWakeAuditCleanup.test_a_second_exit4_removes_the_audit_file_the_run_created
+      - tests.test_workflow_transition_ops.TestStoppedWakeAuditCleanup.test_commit_failed_removes_the_audit_file_the_run_created
+      - tests.test_workflow_transition_ops.TestStoppedWakeAuditCleanup.test_a_file_changed_after_the_script_wrote_it_is_kept
+      - tests.test_workflow_transition_ops.TestStoppedWakeAuditCleanup.test_an_audit_file_that_existed_before_the_run_is_kept_with_its_append
+      - tests.test_workflow_transition_ops.TestStoppedWakeAuditCleanup.test_a_later_wake_after_the_resume_refresh_commits_no_record_of_the_stopped_run
+      - tests.test_workflow_transition_ops.TestWake.test_second_exit4_leaves_the_audit_file_uncommitted
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified script, the second_exit4 case failed with
+      "AssertionError: True is not false" (the created batch-audit.yaml was
+      still there), the commit_failed case failed the same way for each of
+      the exit codes 1, 2 and 3, and the later-wake case failed because the
+      later commit's batch-audit.yaml held the stopped run's record as well
+      as its own. The two keep cases (a file changed after the write, a file
+      that existed before the run) and the existing second_exit4 test, which
+      now starts from an audit file that existed before the run, passed
+      before and after: they guard that the removal touches nothing the run
+      did not create unchanged.
+  AC-5:
+    tests:
+      - tests.test_workflow_transition.TestArgumentValidation
+      - tests.test_workflow_transition.TestSequenceAndSuccess
+      - tests.test_workflow_transition.TestExit4Retry
+      - tests.test_workflow_transition.TestStopsLeaveStateAlone
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures
+      - tests.test_workflow_transition.TestOutputDiscipline
+      - tests.test_workflow_transition_ops.TestStart
+      - tests.test_workflow_transition_ops.TestLaunch
+      - tests.test_workflow_transition_ops.TestLaunchRetry
+      - tests.test_workflow_transition_ops.TestWake
+      - tests.test_workflow_transition_ops.TestRouteback
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete
+      - tests.test_workflow_transition_ops.TestBytePreservation
+      - tests.test_workflow_transition_ops.TestWorktreeCheckBeforeReset
+      - tests.test_workflow_transition_ops.TestWriteFailed
+      - tests.test_workflow_transition_ops.TestUntrustedText
+      - tests.test_workflow_transition_ops.TestInputValidation
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing classes listed
+      here detect the behavior this task must keep (argument validation, the
+      capture-first sequence, the exit-4 retry, the stops and the uncommitted
+      abort leftover after second_exit4, the per-op write sets, byte
+      preservation, input validation and untrusted text); no red state
+      occurred for this change. They passed before the change and pass after
+      it; the one existing test that asserted the superseded leftover of a
+      created audit file (TestWake.test_second_exit4_leaves_the_audit_file_uncommitted)
+      was moved to an audit file that existed before the run, listed under
+      AC-4.
+  AC-6:
+    tests:
+      - tests.test_workflow_transition
+      - tests.test_workflow_transition_ops
+    red_confirmed: true
+    red_reason: >-
+      The tests of AC-1 to AC-4 were written first and run against the
+      unmodified script: 22 failures (subtests included) across these two
+      modules, the causes recorded under AC-1 to AC-4. The no-new-failure
+      comparison with base_commit is the baseline_failures and
+      final_failures pair above, taken from two full runs of
+      python3 -m unittest discover -s tests.

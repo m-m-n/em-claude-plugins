@@ -660,6 +660,15 @@ def wake_input_doc(records=()):
     }
 
 
+def wake_input_for(entries, records=()):
+    """A wake input document over `entries` ({task id: wake_entry(...)}),
+    wrapped by wake_input_doc so that a change of the document's top-level
+    shape or of the entries reaches these cases through the builders."""
+    doc = wake_input_doc(records)
+    doc["tasks"] = dict(entries)
+    return doc
+
+
 class TestWake(OpsBase):
     def make_wake_env(self, audit_text=None):
         env = self.make_env(tw.render_workflow(render_tasks(wake_workflow()), implement=IMPLEMENT_IP), WAKE_JOURNAL)
@@ -785,13 +794,17 @@ class TestWake(OpsBase):
         self.assertEqual(env.show(tw.WORKFLOW_REL), self.expected_wake_workflow())
 
     def test_second_exit4_leaves_the_audit_file_uncommitted(self):
+        # An audit file that existed before the run keeps its uncommitted
+        # append (D3); the file a run itself created is removed instead
+        # (TestStoppedWakeAuditCleanup).
+        old = [audit_record(7, question_id="old.one")]
         records = [audit_record(1)]
-        env = self.make_wake_env()
+        env = self.make_wake_env(audit_file(old))
         env.install_commit_docs_stub([{"advance": True}, {"advance": True}])
         inp = env.write_input(wake_input_doc(records))
         doc = self.run_doc(env, "wake", "--input", inp)
         self.assert_stop(doc, "second_exit4", retried=True)
-        self.assertEqual(env.read_wt(tw.AUDIT_REL), audit_file(records))
+        self.assertEqual(env.read_wt(tw.AUDIT_REL), audit_file(old + records))
         self.assertEqual(env.read_wt(), self.expected_wake_workflow())
 
 
@@ -1981,6 +1994,195 @@ class TestInputValidation(OpsBase):
         inp = env.write_input(good_wake())
         doc = self.run_doc(env, "wake", "--input", inp)
         self.assertTrue(doc["committed"], doc)
+
+
+# --- task0007 AC-1 (TS-34): an attempt that changes nothing commits nothing -------------
+
+
+class TestNoChange(OpsBase):
+    """AC-1 (FR4): an op whose edits leave workflow.yaml byte-identical and
+    that writes no audit record gives committed false, commit null and
+    stop_reason null, without running commit-docs.sh. An untracked file
+    elsewhere under feature-docs/feat/ stays untracked and out of the branch."""
+
+    DRAFT = "feature-docs/feat/draft.md"
+
+    def env_with_draft(self, workflow, journal=()):
+        env = self.make_env(workflow, journal)
+        env.install_commit_docs_stub()
+        env.write_wt(self.DRAFT, "an unrelated draft\n")
+        return env
+
+    def assert_no_change(self, env, doc, tip0):
+        self.assertEqual(
+            doc, {"committed": False, "commit": None, "retried": False, "stop_reason": None}
+        )
+        self.assertEqual(env.calls(), [])
+        self.assertEqual(env.tip(), tip0)
+        self.assertEqual(env.status(), "?? " + self.DRAFT)
+        self.assertFalse(env.in_branch(self.DRAFT))
+
+    def test_start_on_a_started_phase_with_a_base_commit(self):
+        env = self.env_with_draft(tw.default_workflow(implement=IMPLEMENT_IP))
+        tip0 = env.tip()
+        self.assert_no_change(env, self.run_doc(env, "start"), tip0)
+
+    def test_launch_of_a_task_already_written_in_progress_with_its_branch(self):
+        tasks = [tw.render_task("task0003", status="in_progress", branch=B + "task0003")]
+        env = self.env_with_draft(
+            tw.render_workflow(tasks, implement=IMPLEMENT_IP), [tw.ev("task0003", "launched")]
+        )
+        tip0 = env.tip()
+        doc = self.run_doc(
+            env, "launch", "--tasks", "task0003", "--selection-extent", "0", "--set-aside-failed"
+        )
+        self.assert_no_change(env, doc, tip0)
+
+    def test_gate_rejected_on_a_phase_already_failed_with_decision(self):
+        implement = {"status": "failed", "base_commit": SHA_C, "failed_kind": "decision"}
+        env = self.env_with_draft(tw.default_workflow(implement=implement))
+        tip0 = env.tip()
+        self.assert_no_change(env, self.run_doc(env, "gate-rejected"), tip0)
+
+    def test_abort_on_a_phase_already_failed_with_the_given_kind(self):
+        implement = {"status": "failed", "base_commit": SHA_C, "failed_kind": "infra"}
+        env = self.env_with_draft(tw.default_workflow(implement=implement))
+        tip0 = env.tip()
+        doc = self.run_doc(env, "abort", "--failed-kind", "infra")
+        self.assert_no_change(env, doc, tip0)
+
+    def wake_readmit_env(self):
+        tasks = [tw.render_task("task0001", status="in_progress", files=("src/a.py",))]
+        return self.env_with_draft(
+            tw.render_workflow(tasks, implement=IMPLEMENT_IP), [tw.ev("task0001", "launched")]
+        )
+
+    def test_wake_that_only_readmits_a_path_already_in_files(self):
+        env = self.wake_readmit_env()
+        inp = env.write_input(
+            wake_input_for({"task0001": wake_entry("none", None, ["src/a.py"])})
+        )
+        tip0 = env.tip()
+        self.assert_no_change(env, self.run_doc(env, "wake", "--input", inp), tip0)
+
+    def test_wake_with_audit_records_still_commits_when_the_workflow_is_unchanged(self):
+        env = self.wake_readmit_env()
+        (env.wt / self.DRAFT).unlink()
+        records = [audit_record(1)]
+        inp = env.write_input(
+            wake_input_for({"task0001": wake_entry("none", None, ["src/a.py"])}, records)
+        )
+        tip0 = env.tip()
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement wake phase reconcile", [tw.AUDIT_REL]
+        )
+        self.assertEqual(env.show(tw.AUDIT_REL), audit_file(records))
+
+
+# --- task0007 AC-3 (TS-36): a linked phase-state directory --------------------------------
+
+
+class TestLinkedPhaseState(OpsBase):
+    """AC-3 (NFR2): a symbolic link at feature-docs/{feature}/phase-state
+    stops a wake that has audit records with write_failed before anything is
+    written."""
+
+    def test_a_phase_state_link_stops_the_wake_before_anything_is_written(self):
+        env = TestWake.make_wake_env(self)
+        outside = env.tmp / "outside-state"
+        outside.mkdir()
+        (env.wt / "feature-docs" / "feat" / "phase-state").symlink_to(outside)
+        inp = env.write_input(wake_input_doc([audit_record(1)]))
+        tip0 = env.tip()
+        before = env.read_wt()
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assert_stop(doc, "write_failed")
+        self.assertEqual(os.listdir(str(outside)), [])
+        self.assertEqual(env.read_wt(), before)
+        self.assertEqual(env.tip(), tip0)
+        self.assertEqual(env.calls(), [])
+
+
+# --- task0007 AC-4 (TS-37): a stopped wake leaves no audit file it created ------------------
+
+
+class TestStoppedWakeAuditCleanup(OpsBase):
+    """AC-4 (FR3, FR6, D3): when a wake stops after it created
+    phase-state/batch-audit.yaml, the file is removed before the result is
+    printed, only while its bytes are still what the script wrote. An audit
+    file that existed before the run keeps its uncommitted append, and the
+    tracked workflow.yaml leftover stays for develop Step A."""
+
+    TAMPER = "# changed after the script wrote it\n"
+
+    def make_wake_env(self, audit_text=None):
+        return TestWake.make_wake_env(self, audit_text)
+
+    def run_wake(self, env, records):
+        inp = env.write_input(wake_input_doc(records))
+        return self.run_doc(env, "wake", "--input", inp)
+
+    def test_a_second_exit4_removes_the_audit_file_the_run_created(self):
+        env = self.make_wake_env()
+        env.install_commit_docs_stub([{"advance": True}, {"advance": True}])
+        doc = self.run_wake(env, [audit_record(1)])
+        self.assert_stop(doc, "second_exit4", retried=True)
+        self.assertFalse(env.wt_exists(tw.AUDIT_REL))
+        self.assertEqual(env.status(), "M feature-docs/feat/workflow.yaml")
+
+    def test_commit_failed_removes_the_audit_file_the_run_created(self):
+        for code in (1, 2, 3):
+            with self.subTest(code=code):
+                env = self.make_wake_env()
+                env.install_commit_docs_stub([{"exit": code}])
+                doc = self.run_wake(env, [audit_record(1)])
+                self.assert_stop(doc, "commit_failed")
+                self.assertFalse(env.wt_exists(tw.AUDIT_REL))
+                self.assertEqual(env.status(), "M feature-docs/feat/workflow.yaml")
+
+    def test_a_file_changed_after_the_script_wrote_it_is_kept(self):
+        records = [audit_record(1)]
+        plans = (
+            ("commit_failed", [{"exit": 1, "append": {tw.AUDIT_REL: self.TAMPER}}]),
+            (
+                "second_exit4",
+                [{"advance": True}, {"advance": True, "append": {tw.AUDIT_REL: self.TAMPER}}],
+            ),
+        )
+        for reason, plan in plans:
+            with self.subTest(stop=reason):
+                env = self.make_wake_env()
+                env.install_commit_docs_stub(plan)
+                doc = self.run_wake(env, records)
+                self.assert_stop(doc, reason, retried=reason == "second_exit4")
+                self.assertEqual(env.read_wt(tw.AUDIT_REL), audit_file(records) + self.TAMPER)
+
+    def test_an_audit_file_that_existed_before_the_run_is_kept_with_its_append(self):
+        old = [audit_record(7, question_id="old.one")]
+        records = [audit_record(1)]
+        env = self.make_wake_env(audit_file(old))
+        env.install_commit_docs_stub([{"exit": 3}])
+        doc = self.run_wake(env, records)
+        self.assert_stop(doc, "commit_failed")
+        self.assertEqual(env.read_wt(tw.AUDIT_REL), audit_file(old + records))
+        self.assertEqual(
+            sorted(line.strip() for line in env.status().splitlines()),
+            ["M " + tw.AUDIT_REL, "M " + tw.WORKFLOW_REL],
+        )
+
+    def test_a_later_wake_after_the_resume_refresh_commits_no_record_of_the_stopped_run(self):
+        env = self.make_wake_env()
+        env.install_commit_docs_stub([{"exit": 1}])
+        stopped = self.run_wake(env, [audit_record(1)])
+        self.assert_stop(stopped, "commit_failed")
+        # develop Step A's resume refresh discards the tracked leftover.
+        env.git(env.wt, "reset", "--hard", "refs/heads/" + tw.BRANCH)
+        env.install_commit_docs_stub()
+        later = [audit_record(2)]
+        doc = self.run_wake(env, later)
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(env.show(tw.AUDIT_REL), audit_file(later))
 
 
 if __name__ == "__main__":
