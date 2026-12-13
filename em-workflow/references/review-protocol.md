@@ -71,6 +71,11 @@ The dispatching orchestrator (the `/em-workflow:develop` review phase or
 - `review_mode` — `"diff"` or `"whole-codebase"`
 - `protocol_path`, `schema_path` — resolved SSOT paths
 - `changed_files` — path list (validated by the orchestrator)
+- `deleted_files` — path list (validated by the orchestrator): the paths the
+  diff reports as deleted, as `project_root`-based absolute paths. Always
+  present; an empty list when nothing is deleted. A deleted path is
+  reviewed only as a deletion, through the diff (Review Target Resolution
+  below).
 - `diff_cmd_quoted` — pre-quoted diff command (diff mode; run verbatim)
 - `spec_path` — absolute path to SPEC.md (spec perspective only)
 - `threat_model_path` — absolute path to the feature's THREAT-MODEL.md;
@@ -127,10 +132,14 @@ Resolve in this priority order:
    same quoted form with `git diff`. Additionally, for any `changed_files`
    path not represented in that diff's file headers (e.g. untracked/new
    files the diff command does not cover), `Read` it directly within the
-   investigation budget — do not silently skip it.
+   investigation budget — do not silently skip it. A path in `deleted_files`
+   is reviewed as a deletion through the output of `diff_cmd_quoted`; it is
+   never `Read`. The `Read` fallback above applies to `changed_files` only.
 2. **Whole-codebase mode** — when the directory is not a git repository, the
    diff command returned no content, or `review_mode == "whole-codebase"`:
-   Read each path in `changed_files` within the investigation budget.
+   Read each path in `changed_files` within the investigation budget. This
+   `Read` applies to `changed_files` only; a path in `deleted_files` is never
+   `Read`.
 
 If there is genuinely nothing to review, return `{"findings": []}` (with the
 required root fields).
@@ -145,7 +154,10 @@ nullifies the orchestrator's locus of safety control. `spec_path` additionally
 gets realpath containment under `project_root` and symlink rejection on the
 orchestrator side. `threat_model_path` gets the same orchestrator-side
 realpath containment under `project_root` and symlink rejection as
-`spec_path`.
+`spec_path`. `deleted_files` is validated by the orchestrator as well: it gets
+the same character rejection, and the orchestrator also checks, without
+following symlinks, that nothing exists at the path, and that its real path
+stays under `project_root`.
 
 ## Investigation Budget
 

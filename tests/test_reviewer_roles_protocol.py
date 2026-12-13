@@ -246,6 +246,9 @@ INPUT_FIELD_NAMES = [
     "protocol_path",
     "schema_path",
     "changed_files",
+    # Refreshed by task0003 of review-deleted-paths (FR4): the Inputs section
+    # gained the `deleted_files` field directly after `changed_files`.
+    "deleted_files",
     "diff_cmd_quoted",
     "spec_path",
     "project_root",
@@ -322,10 +325,13 @@ FROZEN_SECTIONS = [
         # `model` item.
         # Refreshed by retrospect-direct-apply: the `lessons` item was
         # removed when feature-docs/LESSONS.md was retired.
+        # Refreshed by task0003 of review-deleted-paths (FR4): the Inputs
+        # section gained the `deleted_files` bullet directly after the
+        # `changed_files` bullet.
         "Inputs",
         "## Inputs (all reviewers)",
         "## Step 0 Fail-Closed Resolution",
-        "406cbedf338a76085b4e60a37065e9bbf547530583f598ab21322707e16dd3a0",
+        "238d19f9deb7ea907ec0cafcad9739b3f4b878e9b3957297019847050f27c870",
     ),
     (
         "Investigation Budget",
