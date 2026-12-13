@@ -98,8 +98,12 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # finding. The construction (the text before the `## Phase R5` heading) is
 # unchanged.
 # Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): the prefix
+# digest below is taken after Phase R0 steps 2 and 3, Phase R2, Phase R3a,
+# Phase R3b steps 1 and 7 and Phase R4 stated the `deleted_files` list. The
+# construction (the text before the `## Phase R5` heading) is unchanged.
 BASE_PREFIX_SHA256 = (
-    "a6ce8fb652e5c2d564fff98e80fbbcf018563d1b4cd335f734e37ce52ccf8c3d"
+    "1a4bdfb5cece09775711af9bbe957cb6c9f46e9ef0140e277e828a0fb1076978"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
@@ -118,9 +122,12 @@ BASE_BATCH_MODE_COUNT = 3
 # The keys of the record example of Phase R5, in order, at the base commit.
 # Refreshed by task0001 of review-dismissal-report-match (FR7): the
 # `dismissed_sites` entry gained the key `report_matched` after `reason`.
+# Refreshed by task0002 of review-deleted-paths (FR6): `scope` gained the key
+# `deleted_files` directly after `changed_files`.
 BASE_EXAMPLE_KEYS = (
     "round", "executed_at", "scope", "review_mode", "base_commit",
-    "head_commit", "changed_files", "plan", "floor", "discretionary",
+    "head_commit", "changed_files", "deleted_files", "plan", "floor",
+    "discretionary",
     "perspective", "reason", "cross_validation", "perspective_runs", "run_id",
     "perspective", "role", "source", "model", "effort", "status",
     "skip_reason", "run_id", "perspective", "role", "source", "model",
@@ -1066,7 +1073,7 @@ class TestAC5NothingElseChanges(unittest.TestCase):
         self.assertGreater(len(prefix_before_r5(self.text)), 50000)
         self.assertGreater(len(r6_section(self.text)), 1000)
         self.assertGreater(len(completion_gate(self.text)), 400)
-        self.assertEqual(len(BASE_EXAMPLE_KEYS), 86)
+        self.assertEqual(len(BASE_EXAMPLE_KEYS), 87)
 
 
 class TestAC5ForgedDocumentsAreRejected(unittest.TestCase):
