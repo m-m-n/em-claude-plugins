@@ -164,6 +164,17 @@ def read_phase_state(path):
         raise ReadFailure("PyYAML is required but cannot be imported", path)
     try:
         is_link = os.path.islink(path)
+        current = os.path.dirname(os.path.abspath(path))
+        while not is_link:
+            if os.path.islink(current):
+                is_link = True
+                break
+            if os.path.basename(current) == "feature-docs":
+                break
+            parent = os.path.dirname(current)
+            if parent == current:
+                break
+            current = parent
     except (OSError, ValueError):
         is_link = True
     if is_link:

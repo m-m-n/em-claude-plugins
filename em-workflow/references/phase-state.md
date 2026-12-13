@@ -347,6 +347,16 @@ that captured tip.
    re-read value (increment it by 1, or set it to `0`) and re-apply it
    directly on the re-read file, in the same commit as the records it was
    written with, so that `discarded_stale` and the counter stay in one commit.
+   Top-level phase-state fields that the original state transition was
+   changing together with the records (`status`, `active_request_id`,
+   `last_input_digest`) are likewise re-derived from the re-read file and
+   re-applied directly on it in the same commit as the records, so the
+   phase-level state and `worker_runs` stay consistent.
+   Each upsert call in this step must exit 0 with result
+   `written` or `noop` for recovery to continue. A non-zero exit (including a
+   read failure that prints no result JSON) is the same terminal as a
+   `protocol_error` in step 7: do not run the retry commit; report to the
+   user, carrying any answers that were being written.
 4. `resolved_input_cache` takes the **freshly re-read** value, never the
    in-memory one — an exit 4 means an external commit landed, which may
    have changed the candidates. This refresh is itself re-resolution

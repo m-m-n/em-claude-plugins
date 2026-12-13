@@ -978,7 +978,12 @@ def refresh(ctx):
         path, data = ctx.created_audit
         ctx.created_audit = None
         try:
-            with open(path, "rb") as handle:
+            cur = ctx.wt
+            for part in os.path.relpath(path, ctx.wt).split(os.sep):
+                cur = os.path.join(cur, part)
+                if os.path.islink(cur):
+                    raise OSError("symlink in audit path")
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as handle:
                 same = handle.read() == data
             if same:
                 os.remove(path)
@@ -1090,6 +1095,8 @@ def derive(ctx, document, tip):
                 if rejection is not None:
                     note = "%s %s %s" % (core.NOTES_MARKER, rejection["path"], rejection["rejection_text"])
                     edits.append(("set", task_target(task), "notes", quote(note)))
+            if not edits and not wake["audit_records"]:
+                return Plan("", [], text, empty=True)
             return Plan(subject("implement wake phase reconcile"), edits, text, audit=wake["audit_records"])
 
         if op == "routeback":
@@ -1200,8 +1207,16 @@ def apply_plan(ctx, plan):
             new_text = "".join(editor.lines)
         audit_old, audit_new = None, None
         if plan.audit:
+            audit_rel = os.path.relpath(ctx.audit_path, ctx.wt)
+            if audit_rel == os.pardir or audit_rel.startswith(os.pardir + os.sep):
+                raise Stop("write_failed")
+            audit_cur = ctx.wt
+            for audit_part in audit_rel.split(os.sep):
+                audit_cur = os.path.join(audit_cur, audit_part)
+                if os.path.islink(audit_cur):
+                    raise Stop("write_failed")
             try:
-                with open(ctx.audit_path, "rb") as handle:
+                with os.fdopen(os.open(ctx.audit_path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as handle:
                     audit_old = handle.read()
             except FileNotFoundError:
                 audit_old = None
@@ -1225,7 +1240,9 @@ def apply_plan(ctx, plan):
             done.append((path, old))
             if old is None:
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as handle:
+            with os.fdopen(
+                os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o666), "wb"
+            ) as handle:
                 handle.write(data)
     except OSError:
         for path, old in reversed(done):
@@ -1233,7 +1250,9 @@ def apply_plan(ctx, plan):
                 if old is None:
                     os.remove(path)
                 else:
-                    with open(path, "wb") as handle:
+                    with os.fdopen(
+                        os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o666), "wb"
+                    ) as handle:
                         handle.write(old)
             except OSError:
                 pass
@@ -1269,6 +1288,17 @@ def capture_and_refresh(ctx):
     (the lock merge-task.sh and commit-docs.sh share), so a merge cannot move
     the branch between the reset's read and write. The lock is released before
     commit-docs.sh runs, which takes it itself."""
+    # The worktree must belong to the --project-root repository.
+    own = run_child(
+        ["git", "-C", ctx.args.project_root, "rev-parse", "--path-format=absolute", "--git-common-dir"]
+    )
+    other = run_child(["git", "-C", ctx.wt, "rev-parse", "--path-format=absolute", "--git-common-dir"])
+    if own is None or own.returncode != 0 or other is None or other.returncode != 0:
+        raise Stop("git_failed")
+    if os.path.realpath(decode_output(own.stdout).strip()) != os.path.realpath(
+        decode_output(other.stdout).strip()
+    ):
+        raise Stop("git_failed")
     common = run_child(["git", "-C", ctx.wt, "rev-parse", "--git-common-dir"])
     if common is None or common.returncode != 0:
         raise Stop("git_failed")
