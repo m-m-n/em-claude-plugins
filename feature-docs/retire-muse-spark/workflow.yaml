@@ -1,0 +1,180 @@
+schema_version: 1
+feature: retire-muse-spark
+created: '2026-12-13'
+base_branch: main
+goal: "# muse-spark / LiteLLM の利用をやめ、レビューの chain を組み替える\n\n対象は em-workflow と em-review の両方。\n\n1. レビューの primary_chain（em-workflow）と cross_validation chain（em-review）から litellm/muse-spark を外し、3段目を次のようにする。4段目は既存の Claude reviewer（opus）のまま。\n   - security / architecture / comprehensive: agy/gemini-4-carbon → codex/gpt-6.x-astra（今の値のまま）→ Claude reviewer を model fable で起動\n   - performance / spec / license: agy/gemini-4-neon → codex/gpt-6.2-sol（今の値のまま）→ agy/claude-opus-5-5（effort は performance・spec が high、license が low）\n   - em-review では Claude reviewer（opus）は今までどおり毎回動き、3段目の Fable / agy-Opus はクロスバリデーションとして動く。\n2. 同じ chain に agy が 2 回出るため、chain をたどる規則を直す。1段目で agy 自体が使えない（harness_unavailable / budget_exhausted）と分かったら、3段目の agy エントリは呼ばずに次へ進む。rate_limited のときの扱いもこの前提で整合させる。\n3. 無人実行の相談（references/question-resolution.md）と実装前の調査（references/tier-rules.yaml、skills/develop/SKILL.md）から litellm/muse-spark を外す。\n4. litellm を呼ぶ道を消す。run_codex_exec.sh の --litellm、出力スキーマ・source の語彙・review-coverage.py などの litellm\
+  \ 部分。\n5. muse_guard.py、contributor-consent スキル、hooks.json の登録、関連テストを em-workflow と em-review の両方から消す。~/.claude/em-workflow/muse-consent.json には触らない。\n6. vertex-review と codex-harness に触れている説明（plugin.json の description、skills/review/SKILL.md、両方の README など）を書き直す。\n\nagy で使える Claude のモデルは claude-opus-5-5-{low,medium,high} と claude-sonnet-5-5-{low,medium,high}。Fable は agy に無い。\n"
+parent_branch: em-workflow/retire-muse-spark/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.34
+      '3': 0.66
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.08
+      '3': 0.92
+  at: '2026-12-13T22:18:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: d2285efb1aa533f9e743c721f41dbb36411d28d7
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI も画面も無い、プラグイン内の references、スクリプト、hook、テスト、説明文の変更だから（回答 design.step = skip）。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: em-workflow の primary_chain を組み替える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: em-review の cross_validation chain を組み替える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Claude(fable) を chain のエントリとして起動する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: agy が 2 回出る chain の walk 規則
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: 無人実行の相談と事前調査から litellm を外す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: litellm を呼ぶ経路を消す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: skip_reason の語彙を整理する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: muse_guard と contributor-consent を消す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: 説明文を書き直す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: version の major を上げる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: テストを今の挙動に合わせる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: muse-consent.json に触らない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: codex 起動でユーザー設定の trust と .codex hook を読まない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: version の変更は FR10 の位置だけ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: テストスイートが全部通る
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
