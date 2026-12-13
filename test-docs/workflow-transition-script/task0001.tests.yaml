@@ -2,7 +2,7 @@ task_id: task0001
 baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 20516 tests, FAILED (failures=2, skipped=1), both in the tests.yaml record check, neither related to this task
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
-final_failures:                # re-executed after implementation, the record and the pin refresh: python3 -m unittest discover -s tests -> Ran 20579 tests, FAILED (failures=2, skipped=1); the same two as the baseline
+final_failures:                # re-executed after implementation, the record and the pin refresh: python3 -m unittest discover -s tests -> Ran 20578 tests, FAILED (failures=2, skipped=1); the same two as the baseline
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
 acceptance_tests:
