@@ -280,7 +280,7 @@ tasks:
     - FR11
     - NFR1
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/retire-muse-spark/task0007
   task0008:
