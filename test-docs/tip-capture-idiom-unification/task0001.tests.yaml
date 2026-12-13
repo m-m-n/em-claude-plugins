@@ -4,11 +4,11 @@ final_failures: []
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_tip_capture_idiom_uniformity.TestPerSiteCaptureResolvesBranchRef.test_every_site_captures_from_the_branch_ref
-      - tests.test_tip_capture_idiom_uniformity.TestPerSiteCaptureNeverUsesWorktreeHead.test_no_site_captures_from_head
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteRunsItsOpThroughTheTransitionScript.test_every_site_invokes_its_op
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteKeepsNoHandWrittenCapture.test_no_site_resolves_the_worktree_head
       - tests.test_tip_capture_idiom_uniformity.TestPerSiteRefreshNeverTargetsCapturedValue.test_no_site_refreshes_to_its_own_captured_variable
-      - tests.test_tip_capture_idiom_uniformity.TestPerSiteExplicitRefreshTargetsBranchName.test_explicit_refresh_commands_target_the_branch_name
-      - tests.test_tip_capture_idiom_uniformity.TestPerSiteCapturePrecedesRefresh.test_capture_precedes_refresh_in_every_site
+      - tests.test_tip_capture_idiom_uniformity.TestRefreshCommandLivesInTheBranchAndWorktreeModel.test_model_states_the_refresh_command_against_the_branch_name
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteKeepsNoHandWrittenCapture.test_no_site_spells_a_capture_assignment
     red_confirmed: true
     red_reason: >-
       Stashed the implement-phase.md edit (restoring the pre-conversion
@@ -40,8 +40,8 @@ acceptance_tests:
       AC-1's per-site tests, which did go red.
   AC-3:
     tests:
-      - tests.test_tip_capture_idiom_uniformity.TestPerSiteCaptureResolvesBranchRef.test_every_site_captures_from_the_branch_ref
-      - tests.test_tip_capture_idiom_uniformity.TestPerSiteCapturePrecedesRefresh.test_capture_precedes_refresh_in_every_site
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteRunsItsOpThroughTheTransitionScript.test_every_site_invokes_its_op
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteKeepsNoHandWrittenCapture.test_no_site_spells_a_capture_assignment
       - tests.test_review_implement_develop_lock_contracts.TestImplementPhaseWakePhaseOrdering.test_wake_phase_refresh_precedes_workflow_yaml_edit_and_commit
       - tests.test_review_implement_develop_lock_contracts.TestImplementPhaseWakePhaseOrdering.test_wake_phase_commit_references_exit4_recovery
     red_confirmed: true
@@ -82,8 +82,8 @@ acceptance_tests:
   AC-5:
     tests:
       - tests.test_implement_routeback_gate.TestGateDecisionPrecedesAllSideEffects.test_admitted_path_order_gate_refresh_tip_writeset_commit_cleanup
-      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_tip_capture
-      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_order_refresh_before_tip_before_write_before_commit
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_no_hand_written_tip_capture
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_order_invocation_before_write_before_commit_subject
     red_confirmed: true
     red_reason: >-
       Stashed the implement-phase.md edit (keeping these three amended

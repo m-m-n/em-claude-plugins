@@ -11,7 +11,7 @@ acceptance_tests:
       - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_abort_bullet_writes_the_script_abort_failed_kind
       - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_abort_bullet_no_longer_names_the_per_task_reasons
       - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_per_task_abort_rule_sentence_is_gone_from_the_document
-      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_bullet_keeps_the_capture_the_refresh_and_the_single_write
+      - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_bullet_leaves_capture_and_refresh_to_the_op_and_keeps_the_single_write
       - tests.test_queue_state_script_docs.TestTask0004AC1InteractiveAbortValue.test_the_bullet_keeps_its_commit_and_stop_condition_3
     red_confirmed: true
     red_reason: >-

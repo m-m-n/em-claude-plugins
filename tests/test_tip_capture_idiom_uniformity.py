@@ -20,6 +20,15 @@ Covers task0001 Acceptance Criteria
   negative proof against a verbatim pre-change sample plus a non-vacuity
   guard (TestValidationDetectsRegressions).
 
+Later change (workflow-transition-script/task0003): the seven implement-phase
+sites no longer spell the capture, the refresh and the commit by hand; each runs
+its op through `workflow-transition.py`, which performs them capture-first. The
+per-site classes below therefore pin the op invocation at each site, the absence
+of any hand-written capture at it, and the general refresh description that stays
+in the Branch & Worktree Model. The commit-docs.sh classes (TS-3, TS-4) and the
+exit-4 recovery bullet class (TS-2) are unchanged, and the verbatim pre-change
+samples (TS-7) stay as pre-change samples.
+
 This module reads only `em-workflow/references/implement-phase.md` and
 `em-workflow/scripts/commit-docs.sh`. It does not import from, and is not
 imported by, any other test module.
@@ -181,56 +190,65 @@ def _recovery_contract_block(text):
 
 
 # --- The seven tip-carrying call sites (task0001.md Design table). Each
-# entry: (label, tip variable, section slicer, whether the site restates an
-# explicit `reset --hard <branch>` literal in its own text). Step I.2.c's
-# rejected path instead cross-references route-back's literal ("the same
-# `reset --hard` as above"), so it is excluded from the one positive check
-# that needs an in-site literal -- the captured-value negative guard below
-# still covers it directly. ---
+# entry: (label, tip variable the site used to capture, section slicer, the
+# transition script op that now performs the site). ---
 
 SITES = (
-    ("Step I.1 baseline commit", "BASE_COMMIT", _step_i1_section, True),
-    ("Step I.2.a launch", "LAUNCH_TIP", _i2a_section, True),
-    ("Step I.2.b wake reconcile", "RECONCILE_TIP", _i2b_section, True),
-    ("Step I.2.c route-back", "ROUTEBACK_TIP", _routeback_section, True),
-    ("Step I.2.c rejected path", "TERMINAL_TIP", _rejected_path_section, False),
-    ("Step I.2.c abort phase", "ABORT_TIP", _abort_phase_section, True),
-    ("Step I.3 completion", "COMPLETION_TIP", _step_i3_section, True),
+    ("Step I.1 baseline commit", "BASE_COMMIT", _step_i1_section, "start"),
+    ("Step I.2.a launch", "LAUNCH_TIP", _i2a_section, "launch"),
+    ("Step I.2.b wake reconcile", "RECONCILE_TIP", _i2b_section, "wake"),
+    ("Step I.2.c route-back", "ROUTEBACK_TIP", _routeback_section, "routeback"),
+    ("Step I.2.c rejected path", "TERMINAL_TIP", _rejected_path_section, "gate-rejected"),
+    ("Step I.2.c abort phase", "ABORT_TIP", _abort_phase_section, "abort"),
+    ("Step I.3 completion", "COMPLETION_TIP", _step_i3_section, "complete"),
 )
 
 
-class TestPerSiteCaptureResolvesBranchRef(unittest.TestCase):
-    """TS-1: every site's capture resolves the integration BRANCH REF."""
+class TestPerSiteRunsItsOpThroughTheTransitionScript(unittest.TestCase):
+    """TS-1 (task0003): every site runs its op through the transition script,
+    which captures from the integration BRANCH REF, refreshes by branch name
+    and commits capture-first (Branch & Worktree Model, Transition script
+    bullet)."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read()
 
-    def test_every_site_captures_from_the_branch_ref(self):
-        for label, var, slicer, _has_target in SITES:
+    def test_every_site_invokes_its_op(self):
+        for label, _var, slicer, op in SITES:
             with self.subTest(site=label):
                 section = _normalize_ws(slicer(self.text))
-                assignment = _capture_assignment(section, var)
-                self.assertIn(BRANCH_REF, assignment)
+                self.assertIn(
+                    f"python3 {{transition_script}} --op {op} --feature {{feature}} "
+                    "--project-root {project_root}",
+                    section,
+                )
 
 
-class TestPerSiteCaptureNeverUsesWorktreeHead(unittest.TestCase):
-    """TS-1: no site's capture assignment resolves the worktree HEAD -- the
-    defect the canonical idiom rules out (a linked worktree's HEAD is an
-    attached symref, read AT READ TIME, which can hand commit-docs.sh a tip
-    the working tree was never built on -- implement-phase.md's I.2.a
+class TestPerSiteKeepsNoHandWrittenCapture(unittest.TestCase):
+    """TS-1 (task0003): no site keeps a `VAR=$(git ... rev-parse ...)` capture
+    assignment, and none resolves the worktree HEAD -- the defect the
+    canonical idiom rules out (a linked worktree's HEAD is an attached
+    symref, read AT READ TIME, which can hand commit-docs.sh a tip the
+    working tree was never built on -- implement-phase.md's I.2.a
     rationale)."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read()
 
-    def test_no_site_captures_from_head(self):
-        for label, var, slicer, _has_target in SITES:
+    def test_no_site_spells_a_capture_assignment(self):
+        for label, var, slicer, _op in SITES:
             with self.subTest(site=label):
                 section = _normalize_ws(slicer(self.text))
-                assignment = _capture_assignment(section, var)
-                self.assertNotIn("rev-parse HEAD", assignment)
+                with self.assertRaises(AssertionError):
+                    _capture_assignment(section, var)
+
+    def test_no_site_resolves_the_worktree_head(self):
+        for label, _var, slicer, _op in SITES:
+            with self.subTest(site=label):
+                section = _normalize_ws(slicer(self.text))
+                self.assertNotIn("rev-parse HEAD", section)
 
 
 class TestPerSiteRefreshNeverTargetsCapturedValue(unittest.TestCase):
@@ -243,48 +261,47 @@ class TestPerSiteRefreshNeverTargetsCapturedValue(unittest.TestCase):
         cls.text = _read()
 
     def test_no_site_refreshes_to_its_own_captured_variable(self):
-        for label, var, slicer, _has_target in SITES:
+        for label, var, slicer, _op in SITES:
             with self.subTest(site=label):
                 section = _normalize_ws(slicer(self.text))
                 self.assertNotIn(f'reset --hard "${var}"', section)
                 self.assertNotIn(f"reset --hard ${var}", section)
 
 
-class TestPerSiteExplicitRefreshTargetsBranchName(unittest.TestCase):
-    """TS-1: every site that restates an explicit refresh command targets
-    the branch NAME. Step I.2.c's rejected path cross-references
-    route-back's literal instead of restating it ("the same `reset --hard`
-    as above"), so it is excluded here -- the captured-value negative guard
-    above still covers that site directly."""
+class TestRefreshCommandLivesInTheBranchAndWorktreeModel(unittest.TestCase):
+    """TS-1 (task0003): the one explicit refresh command is the general
+    refresh description of the Branch & Worktree Model, which targets the
+    branch NAME; no site restates a refresh command of its own."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read()
 
-    def test_explicit_refresh_commands_target_the_branch_name(self):
-        for label, var, slicer, has_target in SITES:
-            if not has_target:
-                continue
+    def test_model_states_the_refresh_command_against_the_branch_name(self):
+        section = _normalize_ws(_branch_worktree_model_section(self.text))
+        self.assertIn(f"reset --hard {BRANCH_REF}", section)
+
+    def test_no_site_restates_a_refresh_command(self):
+        for label, _var, slicer, _op in SITES:
             with self.subTest(site=label):
-                section = _normalize_ws(slicer(self.text))
-                self.assertIn(f"reset --hard {BRANCH_REF}", section)
+                self.assertNotIn("reset --hard", _normalize_ws(slicer(self.text)))
 
 
-class TestPerSiteCapturePrecedesRefresh(unittest.TestCase):
-    """TS-1: the capture position strictly precedes the refresh position
-    inside every site."""
+class TestLaunchSectionKeepsTheCaptureFirstReasoning(unittest.TestCase):
+    """TS-1 (task0003): the capture-first reasoning stays in Step I.2.a as the
+    reason the script orders its steps this way."""
 
     @classmethod
     def setUpClass(cls):
-        cls.text = _read()
+        cls.section = _normalize_ws(_i2a_section(_read()))
 
-    def test_capture_precedes_refresh_in_every_site(self):
-        for label, var, slicer, _has_target in SITES:
-            with self.subTest(site=label):
-                section = _normalize_ws(slicer(self.text))
-                capture_idx = section.index(f"{var}=$(git")
-                refresh_idx = section.index("reset --hard")
-                self.assertLess(capture_idx, refresh_idx)
+    def test_states_capture_precedes_refresh_and_the_branch_name_target(self):
+        for phrase in (
+            "Capture precedes refresh, and refresh always targets the branch NAME",
+            "the capture precedes the refresh",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.section)
 
 
 class TestExit4RecoveryBulletStatesRecaptureBeforeRefresh(unittest.TestCase):

@@ -30,6 +30,39 @@ document is written; this phase never creates them itself.
     run finishes)
   - `task0001/` … — per-task worktrees (created when a task is launched,
     removed after its merge)
+- **Transition script** (`scripts/workflow-transition.py`; IMPLEMENTATION.md
+  C1, C2 and C5): every state transition of this phase that writes
+  workflow.yaml and commits it — Step I.1's `start`, Step I.2.a's `launch`,
+  Step I.2.b step 2's `wake`, Step I.2.c's `routeback`, `gate-rejected` and
+  `abort`, and Step I.3's `complete` — is one invocation of this script. The
+  script captures the tip from the branch ref, refreshes the integration
+  worktree, runs the queue state script, writes and commits, in that fixed
+  order, and carries out the exit-4 recovery below; the orchestrator itself
+  captures, refreshes, edits and commits nothing at these sites.
+  - The call is `python3 {transition_script} --op {op} --feature {feature}
+    --project-root {project_root}` followed by the op's own arguments, which
+    each site names. `{transition_script}` is the whole path of
+    `workflow-transition.py`, resolved per Step I.0 step 4 the way
+    `cleanup-task.py` is, and every substituted value is escaped for the
+    shell as one whole argument, as Step I.2.b step 4's cleanup line states.
+    When the script cannot be resolved, nothing is invoked, no other location
+    (a path relative to the current directory included) is tried, and the
+    phase stops with a report naming the call site.
+  - The result: on exit 0 the script prints one JSON document holding
+    `committed`, `commit`, `retried` and `stop_reason` (IMPLEMENTATION.md
+    C2), and the orchestrator reads the document, not only the exit status.
+    A null `stop_reason` lets the phase continue; `committed` is false then
+    only when nothing needed committing (an empty launch write set, or state
+    already written). Every non-null `stop_reason` stops the phase with the
+    report that the call site states, and the orchestrator neither retries
+    nor rolls anything back. Exit 2 (an argument error) and exit 1 (an
+    internal failure) print no document and stop the phase with a report
+    naming the call site and the exit status. The document's values are
+    data: no text of it is copied into a command.
+  - Report-derived text never reaches a command line (NFR3, TM-8). An op
+    that needs it reads an input file (IMPLEMENTATION.md C3, C4) that the
+    orchestrator wrote with the Write tool to a path outside the integration
+    worktree, and only that path is passed.
 - `merge-task.sh` advances `refs/heads/em-workflow/{feature}/integration` via
   `update-ref` WITHOUT any checkout. This is only safe because the integration
   branch's own worktree is never used for uncommitted work while task
@@ -43,16 +76,17 @@ document is written; this phase never creates them itself.
   every such refresh is always written as the literal branch name
   `em-workflow/{feature}/integration` — never a shell variable, a captured
   SHA, `HEAD`, a `refs/heads/`-prefixed name, or an omitted target.
-- **exit-4 recovery** (bounded; applies to every `commit-docs.sh` call site
-  in the implement phase EXCEPT Step I.2.c's route-back commit (carved out
-  below) — for example, Step I.1's baseline commit, Step
+- **exit-4 recovery** (bounded; performed by the transition script at every
+  implement-phase commit site it runs EXCEPT Step I.2.c's route-back commit
+  (carved out below) — for example, Step I.1's baseline commit, Step
   I.2.a's launch-time task status / task branch write, Step I.2.b's
   wake-phase commit, Step I.2.c's rejected-path terminal status commit,
   Step I.2.c's abort-phase terminal status commit, and Step I.3's
   implement-completed / completed-commit write): exit 4
   means a concurrent
   `merge-task.sh` advanced the branch ref
-  between that call site's last refresh and its commit attempt. Recovery:
+  between that call site's last refresh and its commit attempt. Recovery, as
+  the script performs it:
   RE-CAPTURE the tip from the branch ref (`git -C {integration_worktree}
   rev-parse em-workflow/{feature}/integration`), refresh the integration
   worktree again (the `reset --hard` above, against the branch name), use the
@@ -60,12 +94,15 @@ document is written; this phase never creates them itself.
   intended state transition on top of the refreshed tree — re-derived from
   source (the recorded base_commit, or the journal/report facts), never a
   replay of a stale diff — and retry `commit-docs.sh` once. A second exit 4
-  stops the phase immediately with a report naming the call site and the
-  task(s) involved; never loop unbounded. The single carve-out is Step
+  ends the script's run with `stop_reason` `second_exit4`, and the phase
+  stops immediately with a report naming the call site and the task(s)
+  involved; never loop unbounded. The single carve-out is Step
   I.2.c's **route-back** commit — distinct from the rejected-path terminal
   status commit enumerated above, which IS bound by this bounded recovery —
-  unreachable for exit 4, tied to the widened I.2.c gate below. The
-  unreachability proof enumerates the paths able to advance
+  unreachable for exit 4, tied to the widened I.2.c gate below. That call
+  passes `--on-exit4 stop` (IMPLEMENTATION.md D5), so the script makes no
+  exit-4 retry there, and the proof that follows is the reason for the
+  argument. The unreachability proof enumerates the paths able to advance
   `refs/heads/em-workflow/{feature}/integration` during a develop run:
   `merge-task.sh`, run only by this feature's implementers against this
   integration branch, and the orchestrator's own `commit-docs.sh` calls
@@ -82,18 +119,23 @@ document is written; this phase never creates them itself.
   commit attempt. The residual assumption is that no process outside this
   develop run advances this ref; the route-back call site's own
   stop-with-report terminal (Step I.2.c below) covers the case where that
-  assumption fails and an unexpected non-zero exit occurs there anyway.
-- **abort terminal-commit exception**: when the batch second-failure
+  assumption fails and an unexpected non-zero exit occurs there anyway; the
+  script reports that exit as `stop_reason` `unexpected_commit_exit`.
+- **abort terminal-commit exception**: An op that stops at its second exit 4
+  leaves its re-applied write uncommitted in the integration worktree and not
+  on the branch (`stop_reason` `second_exit4`); the script performs no reset
+  or discard after the write (IMPLEMENTATION.md D3). A stop on another
+  non-zero `commit-docs.sh` exit after the write leaves its write the same
+  way (`unexpected_commit_exit`, `commit_failed`). These stops are the
+  exceptions to the claim above that the integration worktree never carries
+  uncommitted state across turns. The leftover of any of these stops is
+  discarded by the resume-entry refresh in `skills/develop/SKILL.md` Step A
+  — cited here, not restated. Of these stops, the abort stop is the one whose
+  resumed handling this bullet defines: when the batch second-failure
   abort's Step I.2.c abort-phase terminal status commit hits a second exit
   4, the re-applied terminal status write (`implement: failed`, with its
   accompanying kind field carrying the value Step I.2.c's batch
-  classification chose) stays uncommitted in the integration worktree and
-  is not on the branch. This is the one
-  exception to the claim above that the integration worktree never
-  carries uncommitted state across turns — it covers exactly this stop;
-  no other exit-4 call site leaves uncommitted state. The leftover is
-  discarded by the resume-entry refresh in `skills/develop/SKILL.md`
-  Step A — cited here, not restated. After that discard, the resumed
+  classification chose) is that leftover. After that discard, the resumed
   implement phase re-derives the abort only from committed facts: the
   committed task status, the retry-consumed marker in `tasks.{T}.notes`,
   and the journal (named above), and so re-derives the same value. It
@@ -297,28 +339,40 @@ user's choice; the develop completion merge tolerates exactly this diff. A
 
 ```bash
 WT_ROOT="$(git rev-parse --show-toplevel)/.claude/worktrees/em-workflow/{feature}"
-BASE_COMMIT=$(git -C "$WT_ROOT/integration" rev-parse em-workflow/{feature}/integration)
-git -C "$WT_ROOT/integration" reset --hard em-workflow/{feature}/integration
 ```
 
-`$BASE_COMMIT` is the integration branch's HEAD at implement start —
+Record the baseline with the `start` op (the Branch & Worktree Model's
+Transition script bullet states the call, the result and the stops;
+IMPLEMENTATION.md C1, C5):
+
+```bash
+python3 {transition_script} --op start --feature {feature} --project-root {project_root}
+```
+
+The op captures the integration branch's HEAD at implement start —
 everything create-spec, design, and create-plan already committed to it.
 `base_commit` は初回のみ記録する — resume/rework 再突入では絶対に上書きしない。
-Record in workflow.yaml: only when `workflow[implement].base_commit` is
-absent/unset, set `workflow[implement].base_commit = $BASE_COMMIT` (first
-implement entry for the feature); on resume (implement already
-`in_progress`) or rework re-entry (implement `pending` after review/verify
-sent it back) the existing `base_commit` value is preserved unchanged, per
+The op records `base_commit` on first entry only: only when
+`workflow[implement].base_commit` is absent/unset does it set
+`workflow[implement].base_commit` to the captured tip (first implement
+entry for the feature); on resume (implement already `in_progress`) or
+rework re-entry (implement `pending` after review/verify sent it back) the
+existing `base_commit` value is preserved unchanged, per
 `references/rework-task-synthesis.md` Section 10 point 3 / Section 11
-Invariant 5. In all cases set `implement` status to
+Invariant 5. In all cases the op sets `implement` status to
 `in_progress`; when this phase is entered with `implement`'s prior status
 `failed`, this same write also clears `failed_kind`
 (`references/workflow-schema.md`) back to null — the write set that
 carries the field's lifecycle clear on an entry from `failed` (cited
-above, not restated). Commit the update with
-`commit-docs.sh "$WT_ROOT/integration" "docs({feature}): implement phase start" "$BASE_COMMIT"`
-(the third argument is `expected_base_tip`; exit-4 recovery: Branch &
-Worktree Model above).
+above, not restated). The op commits the update as
+`docs({feature}): implement phase start`, with the captured tip as the
+third argument of `commit-docs.sh` (the `expected_base_tip`; exit-4
+recovery: Branch & Worktree Model above).
+
+A null `stop_reason` continues to Step I.2 (`committed` is false when the
+state was already written and there was nothing to commit). A non-null
+`stop_reason`, and exit 1 or 2, stop the phase with a report naming Step
+I.1's baseline commit.
 
 ## Step I.2: Task loop (work queue, background launch + wake-phase refill)
 
@@ -591,11 +645,14 @@ the same fail-closed discipline as Step I.0's identifier validation gate
 (never sanitize, never proceed), and it happens before the approval-gate
 paragraph below asks about any command.
 After the rejection, the phase takes the terminal handling of Step I.2.c's
-abort phase: capture the integration branch tip, refresh the integration
-worktree, make one write that sets the `implement` step's `status` to
-`failed` together with `failed_kind` valued `decision`, and commit exactly
-that write with `commit-docs.sh`, under the commit subject the abort phase
-gives (the invocation is cited from the abort phase, not restated here).
+abort phase, through its `abort` op with `--failed-kind decision` added (the
+invocation is cited from the abort phase, with that one argument):
+`python3 {transition_script} --op abort --feature {feature} --project-root {project_root} --failed-kind decision`.
+The op makes one write that sets the `implement` step's `status` to
+`failed` together with `failed_kind` valued `decision`, and commits exactly
+that write under the commit subject the abort phase gives. A non-null
+`stop_reason` of its result is handled as the abort phase handles it (cited
+there, not restated here).
 `failed_kind` is `decision` unconditionally on this path: no journal `failed`
 event exists here, so the abort phase's rule keyed on such an event does not
 apply, and the field stays owned by the `failed_kind` section of
@@ -616,9 +673,14 @@ fields; it reaches the payload only after this check passes. When the value
 of one or more selected tasks fails, the phase aborts with the terminal
 handling of the Control-character check above, cited and not restated here:
 report the IDs of the failing tasks, build no launch prompt for any selected
-task and launch no implementer, and make one write that sets the `implement`
-step's `status` to `failed` together with `failed_kind` valued `decision`,
-committed with `commit-docs.sh`. Nothing is repaired, stripped or replaced,
+task and launch no implementer, and run the `abort` op with
+`--failed-kind decision`, the one write the Control-character check above
+makes (the invocation is the same:
+`python3 {transition_script} --op abort --feature {feature} --project-root {project_root} --failed-kind decision`);
+the op sets the `implement` step's `status` to `failed` together with
+`failed_kind` valued `decision` and commits it, and a non-null `stop_reason`
+of its result is handled as the Control-character check above handles it.
+Nothing is repaired, stripped or replaced,
 and nothing falls back to `tasks/{T}.md`. Tasks launched by an earlier refill
 are not waited for, not cancelled and not rolled back. Control then returns
 to the user through develop's stop condition 3. A value is admitted only
@@ -730,9 +792,11 @@ git toplevel is not the project root; a denied launch records no event.
 
 **Journal re-read and write set**: after the launch loop, and after the
 set-aside failure record of the set-aside paragraph above has been invoked
-for each task whose set-aside failed in this entry, re-read the latest
-journal by running the queue state script again (the Queue state script
-paragraph above); the journal is never replayed by hand. Each selected
+for each task whose set-aside failed in this entry, the `launch` op below
+re-reads the latest journal by running the queue state script again, in
+every attempt (the Queue state script paragraph above); the journal is never
+replayed by hand, and no earlier run of the orchestrator's own is reused.
+Each selected
 task's journal last event is read from `tasks.{T}.state` of that output:
 `in_flight` for `launched`, `failed` for `failed`. A `launched` event for a
 task was appended after the selection-time replay exactly when
@@ -791,89 +855,85 @@ together.
 The launch-state write never sets or changes
 `tasks.{T}.routeback_failed_journal_line`.
 
-Write the launch state for the write set in this normative order — the
-capture precedes the refresh, the refresh precedes the write, and the
-write precedes the commit:
+Write the launch state with the `launch` op, run once per entry after the
+launch loop and the set-aside failure records above (IMPLEMENTATION.md C1,
+C5):
 
-1. **capture** the tip —
-   `LAUNCH_TIP=$(git -C {integration_worktree} rev-parse em-workflow/{feature}/integration)`
-2. **refresh** the integration worktree to the branch —
-   `git -C {integration_worktree} reset --hard em-workflow/{feature}/integration`
-3. **write**, on the worktree just refreshed, into workflow.yaml for every
-   task in the write set (not every selected task) — one write set, not one
-   per task: `tasks.{T}.status = in_progress` and `tasks.{T}.branch` for
-   each task of the in_progress part, `tasks.{T}.status = failed` and
-   `tasks.{T}.branch` for each task of the failed part, and
-   `tasks.{T}.status = failed` alone for each task of the set-aside-failed
-   part
-4. **commit** that single write set — the launch-state commit — with the
-   captured tip as the third argument —
-   `commit-docs.sh {integration_worktree} "docs({feature}): launch {T1},
-   {T2}, …"  "$LAUNCH_TIP"` (naming every task in the write set, all
-   three parts; the third argument is `expected_base_tip`; exit-4 recovery:
-   Branch & Worktree Model above — the "a second exit 4 stops the phase" counter
-   there is counted per commit attempt, i.e. per entry into this sequence,
-   not per task named in the commit)
+```bash
+python3 {transition_script} --op launch --feature {feature} --project-root {project_root} --tasks {tasks} --selection-extent {selection_extent} --set-aside-failed {set_aside_failed}
+```
+
+`--tasks` carries every task selected in this entry, one task ID per
+argument, and the op derives the write set from them; `--selection-extent`
+carries the entry's selection-time extent (the integer the Queue state script
+paragraph records); `--set-aside-failed` carries the tasks whose set-aside
+failure record outcome was `appended`, and no task ID when none was. All
+three are always passed. On the worktree it has just refreshed, the op
+writes into workflow.yaml for every task in the write set (not every
+selected task) — one write set, not one per task: `tasks.{T}.status =
+in_progress` and `tasks.{T}.branch` for each task of the in_progress part,
+`tasks.{T}.status = failed` and `tasks.{T}.branch` for each task of the
+failed part, and `tasks.{T}.status = failed` alone for each task of the
+set-aside-failed part. It commits that single write set — the launch-state
+commit — as `docs({feature}): launch {T1}, {T2}, …` (naming every task in the
+write set, all three parts, in ascending task ID order), with the captured
+tip as the third argument of `commit-docs.sh`, the `expected_base_tip`
+(exit-4 recovery: Branch & Worktree Model above — the "a second exit 4 stops
+the phase" counter there is counted per commit attempt, i.e. per entry into
+the op, not per task named in the commit).
 
 Capture precedes refresh, and refresh always targets the branch NAME,
-deliberately, guaranteeing two invariants. First, the refresh target is
-the branch name, never a captured SHA: a linked worktree's `HEAD` is an
-attached symref to the branch, so `git reset --hard <a captured SHA>`
-would move the BRANCH REF itself backward to that SHA, silently
-discarding any `merge-task.sh update-ref` that advanced the branch since
-the capture; `reset --hard em-workflow/{feature}/integration` moves the
-ref to where it already points and can never rewind it. Second, the
-capture precedes the refresh: if the branch advances in the window
-between the two, the refreshed tree holds the NEW (post-advance) tip
-while `$LAUNCH_TIP` holds the OLD one, so `commit-docs.sh`'s tip check
-is guaranteed to see the mismatch and exit 4 — entering the bounded
-exit-4 recovery — rather than silently committing a stale tree.
-Capturing afterwards with `rev-parse HEAD` would instead read the branch
-ref AT READ TIME, which could hand `commit-docs.sh` a tip the working
-tree was never built on and let the check pass while silently committing
-a stale tree.
+deliberately, guaranteeing two invariants, and the op orders its steps that
+way. First, the target is the branch name, never a SHA taken earlier: a
+linked worktree's `HEAD` is an attached symref to the branch, so a hard
+reset to a SHA would move the BRANCH REF itself backward to that SHA,
+silently discarding any `merge-task.sh update-ref` that advanced the branch
+since the SHA was taken; a hard reset to the branch name moves the ref to
+where it already points and can never rewind it. Second, the capture
+precedes the refresh: if the branch advances in the window between the two,
+the tree holds the NEW (post-advance) tip while the captured value holds the
+OLD one, so `commit-docs.sh`'s tip check is guaranteed to see the mismatch
+and exit 4 — entering the bounded exit-4 recovery — rather than silently
+committing a stale tree. Reading the tip from the worktree's HEAD afterwards
+would instead read the branch ref AT READ TIME, which could hand
+`commit-docs.sh` a tip the working tree was never built on and let the check
+pass while silently committing a stale tree.
 
-**Idiom split is transitional (NFR1)**: the four call sites that already
-pass a tip — Step I.1's baseline capture, Step I.2.b step 2's wake-phase
-capture, and Step I.2.c's two terminal-status captures — still refresh
-first and capture with `rev-parse HEAD`. The reasoning above
-supersedes that older idiom, but converting those four sites is out of
-scope here and is tracked as its own change; until it lands, the two
-shapes coexist by design. Read them as one mechanism mid-migration, not
-as a contradiction in this document, and write any NEW call site in the
-capture-first form above.
-
-**Refill (FR5)**: this sequence runs ONCE per entry into Step I.2.a —
-including the refill re-entry from Step I.2.b step 5 within the same
-turn — covering the write set of that entry with a single capture, a
-single refresh, one write set, and one commit (at most one write set and
-one commit per entry); a fresh `LAUNCH_TIP` is captured each time (i.e. on
-each such entry, not per task). `$RECONCILE_TIP` is never reused as this
-step's third argument: it is captured at Step I.2.b step 2, BEFORE Step
-I.2.b step 3's own commit advances the branch tip, so by the time the
-refill path re-enters Step I.2.a, `$RECONCILE_TIP` is already stale.
+**Refill (FR5)**: this op runs ONCE per entry into Step I.2.a — including
+the refill re-entry from Step I.2.b step 5 within the same turn — covering
+the write set of that entry with a single capture, a single refresh, one
+write set, and one commit (at most one write set and one commit per entry);
+the op captures a fresh tip on each such entry, not per task. The
+orchestrator passes no tip to any op, so no earlier capture can reach this
+entry's commit — the wake op's, taken at Step I.2.b step 2 BEFORE step 3's
+own commit advanced the branch tip, included.
 
 **Empty write set**: when the write set is empty — only when all three parts
 are empty, that is, no task is confirmed `launched`, no launched task has
 already failed at the re-read and no set-aside failure was recorded in this
-entry — the write and the commit are omitted, and the turn still ends after
-that omission.
+entry — the op writes nothing and runs no commit. In that case the result's
+`committed` is false, its `commit` is null and its `stop_reason` is null — an
+empty launch continues — and the turn still ends after that omission. When no
+task is selected in this entry, the op is not run at all, because `--tasks`
+takes one or more task IDs.
 
 **exit 4**: the bounded recovery is the Branch & Worktree Model's exit-4
-recovery, cited here and not restated. Applied to the launch-state commit:
-on the retry, the journal is re-read again after the re-capture and refresh,
-by running the queue state script again against the same recorded
-selection-time extent (the retry takes no new selection-time extent), and
-the write set is re-derived the same way: the in_progress part and the
-failed part are re-derived by the same rule, so a task that reached `failed`
-between the first attempt and the retry moves from the in_progress part to
-the failed part, and the set-aside-failed part keeps the tasks whose record
-outcome was `appended`, the helper not being invoked again (an empty
-re-derived write set means no retry commit). A second exit 4 stops the
-phase with a report naming the call site (Step I.2.a's launch-state commit)
-and the tasks in the write set; the stop keeps the journal's launch records
-and the tasks' worktrees and branches — nothing is deleted or rolled back.
-The in_progress-part tasks then read `pending` with journal last event
+recovery, which the script performs; cited here and not restated. Applied to
+the launch-state commit: on the retry, the script re-reads the journal again
+after the re-capture and refresh, by running the queue state script again
+with the same `--selection-extent` (the retry takes no new selection-time
+extent), and the write set is re-derived the same way: the in_progress part
+and the failed part are re-derived by the same rule, so a task that reached
+`failed` between the first attempt and the retry moves from the in_progress
+part to the failed part, and the set-aside-failed part keeps the tasks whose
+record outcome was `appended`, the helper not being invoked again (an empty
+re-derived write set means no retry commit). A second exit 4 ends in
+`stop_reason` `second_exit4`, and the phase stops with a report naming the
+call site (Step I.2.a's launch-state commit) and the tasks in the write set;
+the stop keeps the journal's launch records and the tasks' worktrees and
+branches — nothing is deleted or rolled back. Every other non-null
+`stop_reason` of this op stops the phase with the same report. The
+in_progress-part tasks then read `pending` with journal last event
 `launched` and are in-flight under the in-flight rule in the selection
 rules above (cited, not restated); a failed-part task and a
 set-aside-failed-part task each read `pending` with journal last event
@@ -1167,41 +1227,68 @@ Triggered whenever a launched implementer's `Task()` call returns.
      task's raw journal last event is still `merged` even though the
      reconciled state is `failed` — this is no longer the unconditional
      outcome of a failed ancestor check.
-2. Capture `RECONCILE_TIP=$(git -C {integration_worktree} rev-parse
-   em-workflow/{feature}/integration)`. **Refresh the integration worktree FIRST**
-   (Branch & Worktree Model):
-   `git -C {integration_worktree} reset --hard em-workflow/{feature}/integration`.
-   Any reconcile that observed a ref advance means a concurrent
-   `merge-task.sh` moved the branch tip via `update-ref` without touching
-   this worktree — refreshing before step 3's edit is what keeps that edit
-   built on the CURRENT tip instead of a stale one a later commit could lose
-   work against.
-3. **Update workflow.yaml, then commit**: collect each returning
+2. **Run the wake op** — the step whose op performs the capture and the
+   refresh. The op captures the tip from the branch ref, refreshes the
+   integration worktree (Branch & Worktree Model), makes step 3's write on
+   the tree just refreshed, and commits it as
+   `docs({feature}): implement wake phase reconcile`, with the captured tip
+   as the third argument of `commit-docs.sh` (IMPLEMENTATION.md C5). Any
+   reconcile that observed a ref advance means a concurrent `merge-task.sh`
+   moved the branch tip via `update-ref` without touching this worktree; the
+   op's own refresh before its write is what keeps that edit built on the
+   CURRENT tip instead of a stale one a later commit could lose work
+   against. The orchestrator builds the input file of step 3 first, then
+   runs the op once:
+
+   ```bash
+   python3 {transition_script} --op wake --feature {feature} --project-root {project_root} --input {input_file}
+   ```
+
+   A null `stop_reason` continues to step 4 (`committed` is false when the
+   wake needed no write). A non-null `stop_reason` stops the wake phase with
+   a report naming the task(s) involved rather than looping (exit-4
+   recovery: Branch & Worktree Model above; after `second_exit4` or
+   `commit_failed` the write stays uncommitted, as that model states).
+3. **Update workflow.yaml, then commit**: the update is made by step 2's op,
+   from the input file this step builds. Collect each returning
    implementer's completion report — `{"task_id", "status": "merged"|"failed",
    "merge_commit", "conflict_retries", "tests": "pass"|"fail",
    "deviations": [...], "notes", "write_rejection": null|{"path",
    "rejection_text"}}` (malformed/missing report → treat as
-   `failed`) — set `tasks.{T}.status = merged` for every task verified
-   merged, `= failed` for every task whose step 1 reconciled state is
-   `failed` or whose report is `failed`/malformed, and, for each admitted
+   `failed`) — and build the wake input document (IMPLEMENTATION.md C3) from
+   the reports, step 1's results and the rules below. Its `tasks` object
+   holds an entry for each registered task that a report or step 1 names,
+   with four keys: `report` (`merged`, `failed`, `malformed` for a missing or
+   malformed report, or `none` for a task listed only for its step-1
+   result), `merge_verified` (step 1's ancestor-check result for a task
+   whose journal or report claims `merged`, and null when that check did not
+   run for the task), `admitted_paths` (the deviation paths admitted under
+   the Deviation auto-addition rule below) and `write_rejection` (null, or
+   the report's `path` and `rejection_text` when the orchestrator honored the
+   field under Honoring `write_rejection` below). Its `audit_records` holds,
+   in a `--batch` run, the decline audit records of the Batch mode paragraph
+   below, and is empty otherwise. The orchestrator writes the document with
+   the Write tool to a path outside the integration worktree — never inside
+   it, never through a Bash heredoc — and passes only that path, as
+   `--input`. Report text — notes, deviations, rejection text — is data: it
+   travels in the file and never appears on a command line.
+
+   The op then writes, set `tasks.{T}.status = merged` for every task
+   verified merged, `= failed` for every task whose step 1 reconciled state
+   is `failed` or whose report is `failed`/malformed, and, for each admitted
    deviation (the Deviation auto-addition rule below), an append to that
    same task's `files`, and, for each honored `write_rejection` (the
    Write-rejection marker below), the marker in that same task's
-   `tasks.{T}.notes`. This step's enumeration of what it writes to
+   `tasks.{T}.notes`. This step's enumeration of what the wake writes to
    `workflow.yaml` is exactly these three: the `tasks.{T}.status` update,
    this `files` append and the `tasks.{T}.notes` marker — all performed by
-   the orchestrator, on the
-   worktree just refreshed in step 2, in the same commit as the status
-   update: never a second write, never a second commit, never a new patch
-   operation. The append is stated as an append: an existing entry is
-   never removed or rewritten by this rule, and re-admitting an already
-   listed path is a no-op. Then commit, with a single-line message
-   mode-independently (the `$RECONCILE_TIP` third argument is
-   `commit-docs.sh`'s `expected_base_tip` check value):
-   `commit-docs.sh {integration_worktree} "docs({feature}): implement wake
-   phase reconcile" "$RECONCILE_TIP"` (exit-4 recovery: Branch & Worktree
-   Model above — on a second exit 4, stop the wake phase with a report
-   naming the task(s) involved rather than looping).
+   the op, on the worktree it just refreshed in step 2, in the same commit as
+   the status update: never a second write, never a second commit, never a
+   new patch operation. The append is stated as an append: an existing entry
+   is never removed or rewritten by this rule, and re-admitting an already
+   listed path is a no-op. Then the op commits, with a single-line message
+   mode-independently (the captured tip is `commit-docs.sh`'s third argument,
+   its `expected_base_tip` check value).
 
    **Deviation auto-addition rule**: a reported deviation (the
    `deviations` entries in that same completion report — the completion
@@ -1391,14 +1478,24 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
 
   A task the journal
   reports in-flight whose worktree and branch are both gone is decided
-  elsewhere — Step I.2.b step 1's recovery, cited there, not here. Capture
-  `ROUTEBACK_TIP=$(git -C "$WT_ROOT/integration" rev-parse
-  em-workflow/{feature}/integration)`, refresh the integration worktree
-  (`git -C "$WT_ROOT/integration" reset --hard
-  em-workflow/{feature}/integration`),
-  then make one ordered workflow.yaml write set over the reset target
-  set — `routeback.reset_set` of the output of the run that admitted
-  the route back: set `create-plan` to `needs_update`, set the
+  elsewhere — Step I.2.b step 1's recovery, cited there, not here. Build the route-back
+  input file (IMPLEMENTATION.md C4): a JSON object with the one key `tasks`,
+  keyed by task ID, each value holding the one key `notes` — the
+  implementer's report `notes` for that task, a string or null. The
+  orchestrator writes it with the Write tool to a path outside the
+  integration worktree and passes only that path, together with
+  `--on-exit4 stop` (the carve-out of the Branch & Worktree Model's exit-4
+  recovery bullet above, IMPLEMENTATION.md D5):
+
+  ```bash
+  python3 {transition_script} --op routeback --feature {feature} --project-root {project_root} --input {input_file} --on-exit4 stop
+  ```
+
+  The op captures the tip, refreshes the integration worktree and runs the
+  queue state script itself, then makes one ordered workflow.yaml write set
+  over the reset target set — `routeback.reset_set` of the output of the run
+  that admitted the route back (the run the op makes after its refresh): set
+  `create-plan` to `needs_update`, set the
   `implement` step back to `pending`, clear `failed_kind`
   (`references/workflow-schema.md`) back to null in that same write set —
   re-asserting the null value Step I.1's phase-start write already set on
@@ -1426,14 +1523,16 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   and since the postcondition above and `references/workflow-patch.md`'s
   `replace_all` permission conditions and protocol-error rule are all
   read off workflow.yaml's own statuses, covering both is what
-  makes that postcondition true. Commit that write set next, BEFORE any cleanup:
-  `commit-docs.sh "$WT_ROOT/integration"
-  "docs({feature}): implement route back to planning" "$ROUTEBACK_TIP"`
-  (exit 4 cannot occur at this call site — see the Branch & Worktree
-  Model's exit-4 recovery bullet above for why; an unexpected non-zero
-  exit here stops the phase immediately with a report, at a point where
-  no worktree or branch has been set aside). Only once that commit
-  succeeds, clean up worktrees and branches for exactly the tasks the
+  makes that postcondition true. The op commits that write set next, BEFORE any
+  cleanup, as `docs({feature}): implement route back to planning` with the
+  captured tip (exit 4 cannot occur at this call site — see the Branch &
+  Worktree Model's exit-4 recovery bullet above for why; with
+  `--on-exit4 stop` an unexpected non-zero exit here ends in `stop_reason`
+  `unexpected_commit_exit`, and any non-null `stop_reason` stops the phase
+  immediately with a report, at a point where no worktree or branch has been
+  set aside; `routeback_not_admissible` is the one exception — the op wrote
+  nothing, and the phase takes the rejected path below). Only once the
+  result's `committed` is true, clean up worktrees and branches for exactly the tasks the
   write set just reset — neither workflow.yaml `status` nor Step I.2.b
   step 1's reconciled state reports any of these tasks `merged`, the two
   sources this cleanup step reads; a task whose reconciled state is
@@ -1475,16 +1574,22 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   be dropped, that change still routes through the normal SPEC.md update
   path first. When `routeback.admissible` is false, this automatic
   re-entry does not apply:
-  `create-plan` is NOT set to `needs_update`. The phase instead captures
-  `TERMINAL_TIP=$(git -C "$WT_ROOT/integration" rev-parse
-  em-workflow/{feature}/integration)`, refreshes the integration worktree
-  (the same `reset --hard` as above), sets the `implement` step's `status`
-  to `failed` in workflow.yaml, together with `failed_kind` valued `decision`
-  unconditionally — the blocker is a planning-side state (a `merged` or
-  in-flight task), so an automatic resume would meet the same gate again
-  — the single write this path makes — and commits exactly
-  that write: `commit-docs.sh "$WT_ROOT/integration" "docs({feature}):
-  implement route-back gate rejected" "$TERMINAL_TIP"`. There is no
+  `create-plan` is NOT set to `needs_update`. The phase instead runs the
+  `gate-rejected` op:
+
+  ```bash
+  python3 {transition_script} --op gate-rejected --feature {feature} --project-root {project_root}
+  ```
+
+  The op sets the `implement` step's `status` to `failed` in workflow.yaml,
+  together with `failed_kind` valued `decision` unconditionally — the blocker
+  is a planning-side state (a `merged` or in-flight task), so an automatic
+  resume would meet the same gate again — the single write this path makes —
+  and commits exactly that write as
+  `docs({feature}): implement route-back gate rejected`. A
+  `routeback_not_admissible` result of the route-back op above takes this same
+  path, and a non-null `stop_reason` of this op stops the phase with a report
+  naming this terminal. There is no
   route-back write set, no worktree/branch cleanup and no route-back
   commit on this path — the terminal status write and its own commit are
   the ONLY side effect. The phase then reports and returns control to
@@ -1492,19 +1597,23 @@ to the user with the implementer's notes and offer, via AskUserQuestion:
   iteration reading `implement: failed` — the same terminal as the
   "abort phase" option below. No retry loop, no alternative recovery
   route, and no degraded route back is offered for this path.
-- **abort phase** — capture `ABORT_TIP=$(git -C "$WT_ROOT/integration"
-  rev-parse em-workflow/{feature}/integration)`, refresh the integration
-  worktree (the same `reset --hard em-workflow/{feature}/integration` the
-  rejected path above uses), set the `implement` step's `status` to
-  `failed` in workflow.yaml, together with `failed_kind` in that same
-  single write, valued `failure_policy.abort_failed_kind` of a script run
-  made at the moment the abort runs — the single write this path makes —
-  and commit exactly
-  that write: `commit-docs.sh "$WT_ROOT/integration" "docs({feature}):
-  implement phase aborted" "$ABORT_TIP"` (no `create-plan`
-  `needs_update`, no task status or notes write set, no worktree or
-  branch cleanup — the terminal status write and its own commit are the
-  ONLY side effect). The phase then reports and returns control to the
+- **abort phase** — run the `abort` op:
+
+  ```bash
+  python3 {transition_script} --op abort --feature {feature} --project-root {project_root}
+  ```
+
+  The op sets the `implement` step's `status` to `failed` in workflow.yaml,
+  together with `failed_kind` in that same single write, valued
+  `failure_policy.abort_failed_kind` of the queue state script run it makes
+  at the moment the abort runs — the single write this path makes — and
+  commits exactly that write as `docs({feature}): implement phase aborted`
+  (no `create-plan` `needs_update`, no task status or notes write set, no
+  worktree or branch cleanup — the terminal status write and its own commit
+  are the ONLY side effect). A non-null `stop_reason` stops the phase with a
+  report naming this terminal; after `second_exit4` the write stays
+  uncommitted, as the Branch & Worktree Model's abort terminal-commit
+  exception states. The phase then reports and returns control to the
   user via develop's stop condition 3, which fires on the next Step B
   iteration reading `implement: failed`.
 
@@ -1529,13 +1638,15 @@ auto-select **retry** for a task only when its
 `failure_policy.tasks.{T}.retry_allowed` is true. The retry runs on the kept
 worktree (I.2.a resume guard) when its `retry_mode` is `same_worktree`, and as
 the Clean re-attempt of the I.2.a resume guard when it is `clean`. When no retry remains to dispatch and nothing is in flight,
-the abort phase runs: refresh the integration worktree, capture the tip, then
-set and commit the `implement` step's `status` to `failed`, together with
-`failed_kind` valued `failure_policy.abort_failed_kind` of a script run made
-at the moment the abort runs — via `commit-docs.sh` (no `create-plan`
-`needs_update`, no task status or notes write set, no worktree or branch
-cleanup — the terminal status write and its own commit are the ONLY side
-effect), then report and stop. A `decision` value returns control via
+the abort phase runs: the `abort` op of the abort phase option above,
+`python3 {transition_script} --op abort --feature {feature} --project-root {project_root}`
+with no `--failed-kind`, sets and commits the `implement` step's `status` to
+`failed`, together with `failed_kind` valued
+`failure_policy.abort_failed_kind` of a script run made at the moment the
+abort runs (no `create-plan` `needs_update`, no task status or notes write
+set, no worktree or branch cleanup — the terminal status write and its own
+commit are the ONLY side effect); a non-null `stop_reason` stops the phase
+with the same report, naming this terminal. Then report and stop. A `decision` value returns control via
 develop's stop condition 3, firing on the
 next Step B iteration reading `implement: failed`; the run's stop is
 bound as before, since `references/batch-terminal-line.md` already gives
@@ -1900,34 +2011,28 @@ task remains in-flight: the `stop_unreceivable` route stops it.
 
 ## Step I.3: Phase completion
 
-When every task is `merged`: set `implement` step `status = completed`,
-`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.
-Write and commit that status in this normative order — the capture precedes
-the refresh, the refresh precedes the write, and the write precedes the
-commit:
+When every task is `merged`, run the `complete` op:
 
-1. **capture** the tip —
-   `COMPLETION_TIP=$(git -C {integration_worktree} rev-parse em-workflow/{feature}/integration)`
-2. **refresh** the integration worktree to the branch —
-   `git -C {integration_worktree} reset --hard em-workflow/{feature}/integration`
-3. **write**, on the worktree just refreshed, the `implement` step's
-   `status = completed` and `completed_at_commit` set above — the
-   `completed_at_commit` value written is the value of `$COMPLETION_TIP`
-   captured in step 1, and the command substitution in this section's
-   opening sentence is not evaluated as a separate command; its value is
-   the one step 1 captured
-4. **commit** that write with the captured tip as the third argument —
-   `commit-docs.sh {integration_worktree} "docs({feature}): implement phase
-   completed" "$COMPLETION_TIP"` (the third argument is `expected_base_tip`;
-   exit-4 recovery: Branch & Worktree Model above)
+```bash
+python3 {transition_script} --op complete --feature {feature} --project-root {project_root}
+```
 
-`$COMPLETION_TIP` and the `completed_at_commit` value above are both
-derived from the same step-1 capture (step 3 binds them), so they denote
-the SAME commit. On an exit-4 retry (the Branch & Worktree Model's exit-4
-recovery), `completed_at_commit` is re-written with the freshly
-re-captured `$COMPLETION_TIP` — the same value passed as
-`commit-docs.sh`'s third argument on that retry — so the two values still
-name the same commit across retries.
+The op sets the `implement` step's `status = completed` and
+`completed_at_commit` to the tip it captured from the branch ref, and commits
+that write as `docs({feature}): implement phase completed`, with the captured
+tip as the third argument of `commit-docs.sh`, the `expected_base_tip`
+(IMPLEMENTATION.md C5; exit-4 recovery: Branch & Worktree Model above).
+
+The `completed_at_commit` value and that third argument are both the one
+captured tip (rule R2), so they denote the SAME commit. On an exit-4 retry
+(the Branch & Worktree Model's exit-4 recovery), the op re-writes
+`completed_at_commit` with the freshly re-captured tip — the same value passed
+as `commit-docs.sh`'s third argument on that retry — so the two values still
+name the same commit on every attempt.
+
+A null `stop_reason` completes the phase. A non-null `stop_reason`, and exit
+1 or 2, stop the phase with a report naming Step I.3's implement-completed
+commit; nothing is retried or rolled back by the orchestrator.
 
 There is no other way to complete this phase — a non-merged task always
 resolves via retry, route-back-to-planning, or abort (I.2.c). Report overall

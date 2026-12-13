@@ -287,10 +287,17 @@ MERGED_UNION_CITATION_PHRASE = "cited here as the owning rule, not restated"
 RETAINED_MERGED_LITERAL = "no task has status `merged`"
 RETAINED_IN_PROGRESS_LITERAL = "no task has status `in_progress`"
 
+# workflow-transition-script/task0003: the route-back commit and the cleanup
+# that follows it are stated by the op's sentences, in this order.
+ROUTEBACK_COMMIT_ANCHOR = "commits that write set next, BEFORE any cleanup"
+ROUTEBACK_CLEANUP_ANCHOR = "Only once the result's `committed` is true"
+
 # Site 2 / AC-2 (FR2): the write set's reset target set.
 # implement-queue-state-script/task0002: the batch-mode paragraph reads the
 # queue state script's output, so its bytes are pinned by digest.
-BATCH_MODE_PARAGRAPH_SHA256 = "52607773b8918c492c00f90dc75381da015d6b4946b70225560f83dbbbfea27a"
+# workflow-transition-script/task0003 rewrote its abort sentence to name the
+# `abort` op, so the digest is recomputed over the same slice.
+BATCH_MODE_PARAGRAPH_SHA256 = "33bfa202653cc619d2d9b8fbcb4417e712bf1fbac94c1a85f12b6b3aa10a10ce"
 
 # implement-queue-state-script/task0002: the reset target set is the script's
 # `routeback.reset_set` (case table of task0001).
@@ -587,7 +594,9 @@ class TestI2cCleanupTargetsConfirmedNotMerged(unittest.TestCase):
 
     def test_commit_docs_precedes_cleanup_precedes_end_of_phase(self):
         section = self.section
-        commit_idx = section.index("commit-docs.sh")
+        # workflow-transition-script/task0003: the commit is the route-back
+        # op's, stated as "commits that write set next, BEFORE any cleanup".
+        commit_idx = section.index(ROUTEBACK_COMMIT_ANCHOR)
         cleanup_idx = section.index(CLEANUP_WORKTREE_MOVE_LITERAL)
         report_idx = section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)
@@ -723,17 +732,18 @@ class TestRegressionGuards(unittest.TestCase):
 
 
     def test_step_i2b_commit_literal_survives(self):
-        literal = (
-            '`commit-docs.sh {integration_worktree} "docs({feature}): '
-            "implement wake\n"
-            '   phase reconcile" "$RECONCILE_TIP"`'
-        )
+        # workflow-transition-script/task0003: the I.2.b step 3 commit is
+        # the `wake` op's; its commit subject survives in I.2.b (the
+        # hand-written `commit-docs.sh` line and its `"$RECONCILE_TIP"` are
+        # gone).
+        start = self.text.index("### I.2.b: Wake phase")
+        end = self.text.index(I2C_HEADING, start)
+        section = _normalize_ws(self.text[start:end])
         self.assertIn(
-            literal,
-            self.text,
-            "Step I.2.b step 3's commit-docs.sh line-wrap literal was "
-            "reflowed",
+            "`docs({feature}): implement wake phase reconcile`", section
         )
+        self.assertIn("python3 {transition_script} --op wake", section)
+        self.assertNotIn("RECONCILE_TIP", section)
 
     def test_first_tasks_status_has_pending_within_60_chars(self):
         idx = self.section.index("tasks.{T}.status")
@@ -751,7 +761,7 @@ class TestRegressionGuards(unittest.TestCase):
             self.assertLess(self.section.index(token), cleanup_idx)
 
     def test_commit_precedes_cleanup_precedes_end_of_phase(self):
-        commit_idx = self.section.index("commit-docs.sh")
+        commit_idx = self.section.index(ROUTEBACK_COMMIT_ANCHOR)
         cleanup_idx = self.section.index(CLEANUP_WORKTREE_MOVE_LITERAL)
         report_idx = self.section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)
@@ -1116,7 +1126,7 @@ class TestTask0001I2cCleanupIsSourceQualified(unittest.TestCase):
         self.assertIn(GATE_REASON_PHRASE, self.section)
 
     def test_gate_reason_sits_inside_cleanup_sentence_slice(self):
-        start = self.section.index("Only once that commit")
+        start = self.section.index(ROUTEBACK_CLEANUP_ANCHOR)
         end = self.section.index(
             "this order's one residual leftover state"
         )

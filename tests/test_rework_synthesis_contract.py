@@ -293,13 +293,27 @@ class TestImplementPhaseReworkPrecondition(unittest.TestCase):
 
     def test_completed_at_commit_wording_is_unchanged(self):
         # task0004.md Design: "The completed_at_commit semantics are not
-        # changed." -- assert the existing Step I.3 sentence survives
-        # verbatim.
+        # changed." -- assert the Step I.3 statement of those semantics
+        # survives: the value written is the tip captured from the branch
+        # ref. workflow-transition-script/task0003 moved that write into the
+        # `complete` op, so the statement is now the op's, in this wording.
+        normalized = re.sub(r"\s+", " ", self.text)
+        self.assertIn("When every task is `merged`, run the `complete` op:", normalized)
         self.assertIn(
-            'When every task is `merged`: set `implement` step `status = completed`,\n'
-            '`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.',
-            self.text,
+            "The op sets the `implement` step's `status = completed` and "
+            "`completed_at_commit` to the tip it captured from the branch ref",
+            normalized,
         )
+
+    def test_completed_at_commit_pre_script_sentence_is_gone(self):
+        # The sentence the test above pinned before the `complete` op took
+        # over the write (kept verbatim as the pre-change sample): it must
+        # no longer be present, so the pin above cannot be satisfied by it.
+        pre_script = (
+            'When every task is `merged`: set `implement` step `status = completed`,\n'
+            '`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.'
+        )
+        self.assertNotIn(pre_script, self.text)
 
     def test_regression_precondition_stated_before_launch_selection(self):
         # The bug this task fixes: returning `implement` to `pending` with
