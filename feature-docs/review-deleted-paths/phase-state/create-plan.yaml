@@ -1,7 +1,7 @@
 schema_version: 1
 feature: review-deleted-paths
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: d0ff3a40742c563001f0ad7e49c73dd78568b016
 last_input_digest: sha256:0048e79dd93ebf4715f3877d1db2e56599bcb8534036414426b3603e5b33993a
@@ -10,7 +10,7 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:0048e79dd93ebf4715f3877d1db2e56599bcb8534036414426b3603e5b33993a
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
@@ -24,10 +24,40 @@ worker_runs:
     feature-docs/review-deleted-paths/REQUIREMENTS.md: sha256:b7e329a7820b66fed7017313365d312e5640b8ae211ef43896b95ce213156d47
     feature-docs/review-deleted-paths/SPEC.md: sha256:2e2b00a2c7c30f7ac9c0550454e478283de234172ccd0c04bde65766d62eeac5
     feature-docs/review-deleted-paths/workflow.yaml: sha256:d699031538fdf09c521253a0c69a2c422b3fc508135625711aa009426377e13a
-artifacts: []
+  output_digest: sha256:9253847c899e596611a51b56a1dfd375081c85eced96174d711adfacd4e72642
+  self_write_set:
+  - feature-docs/review-deleted-paths/IMPLEMENTATION.md
+  - feature-docs/review-deleted-paths/THREAT-MODEL.md
+  - feature-docs/review-deleted-paths/VERIFICATION.md
+  - feature-docs/review-deleted-paths/tasks/task0001.md
+  - feature-docs/review-deleted-paths/tasks/task0002.md
+  - feature-docs/review-deleted-paths/tasks/task0003.md
+artifacts:
+- path: feature-docs/review-deleted-paths/IMPLEMENTATION.md
+  sha256: sha256:745555374d8e34157b063861a15a02b3748b462c1cf7c34d6f3c91551a70b96c
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-deleted-paths/VERIFICATION.md
+  sha256: sha256:23f477b37a9d58fb51ce1f47c7c337719c51c25ef13475ff16d4b08a286ec4d9
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-deleted-paths/THREAT-MODEL.md
+  sha256: sha256:9e1429a6cac53cfc2a048f8171347029c4751e5ba88fbdeda709d9ca36dc14fa
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-deleted-paths/tasks/task0001.md
+  sha256: sha256:5f58e27ba2be325a9a594266263337d19bba4239803790fc82e0193b1360b4bf
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-deleted-paths/tasks/task0002.md
+  sha256: sha256:10b59e4a0244ed9f79180bb430d3c55576046b12e11da40b1745e9bc8fd2c6fc
+  produced_by: create-plan-run-0001
+- path: feature-docs/review-deleted-paths/tasks/task0003.md
+  sha256: sha256:6306ad7daf9e3e304c9d6376a7e2fcb71a6bc99eaef702694002888215bdd758
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: create-plan-run-0001-p0001
+  status: validated
+  base_input_digest: sha256:0048e79dd93ebf4715f3877d1db2e56599bcb8534036414426b3603e5b33993a
+  base_workflow_blob: 0e87d8c7442628ad02ceff7a7957421b8d57ba69
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
