@@ -68,7 +68,7 @@ workflow:
   status: completed
   completed_at_commit: 003d73d9d7c68c43de998e301ace8338fbbe9d96
 - id: implement
-  status: pending
+  status: in_progress
   base_commit: f07ad4658ed9cc095b7bea5a30bdd29358277ff9
   completed_at_commit: a5761467fc5cc467ffaf6edd4057053727e9272e
 - id: review
@@ -393,7 +393,7 @@ tasks:
     requirements:
     - FR11
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: verify
@@ -402,6 +402,7 @@ tasks:
       - FR11
       - NFR4
       review_round: null
+    branch: em-workflow/retire-muse-spark/task0009
 review:
   status: completed
   rounds_completed: 1
