@@ -369,6 +369,10 @@ class TestRefusals(unittest.TestCase):
 
     def test_ac3_a_path_that_is_not_its_own_top_level_is_refused_and_nothing_is_reset(self):
         project = Project(self, worktree=False)
+        # The project's own working tree is on the integration branch, so only
+        # the top-level check separates the plain directory below it from a
+        # worktree whose reset would reach the project's working tree.
+        project.git(project.root, "checkout", "-q", BRANCH)
         project.wt.mkdir(parents=True)
         (project.wt / "plain.txt").write_text("plain\n")
         edited = project.dirty(project.root)
