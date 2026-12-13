@@ -2,7 +2,22 @@ task_id: task0001
 baseline_failures:
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
   - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
-final_failures: []
+# Full run after the implementation (python3 -m unittest discover -s tests):
+# the two inherited failures above plus the six tests of
+# tests/test_contributor_tier_criteria.py below. That module reads the two
+# registries' contributor-tier header text and em-review's old chain pin, both
+# retired by this task; the module is deleted by task0005 (IMPLEMENTATION.md
+# D1), so its results are outside the baseline comparison of AC-6 and no other
+# test is newly red.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+  - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_chains_match_literal_pin
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_consent_is_the_only_condition
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_falls_back_to_standard_tier_without_consent
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_chain_never_edited_and_single_reading
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_muse_spark_selected_entry_trigger
+  - tests.test_contributor_tier_criteria.TestMechanicalConsentCheck.test_registry_names_the_consent_command
 acceptance_tests:
   AC-1:
     tests:
