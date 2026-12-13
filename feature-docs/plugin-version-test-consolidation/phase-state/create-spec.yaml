@@ -1,7 +1,7 @@
 schema_version: 1
 feature: plugin-version-test-consolidation
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 5df66dbd090558f57e868ff29ef849d24d31df7b
 last_input_digest: sha256:85e37080831764099a89da28bca12f1c100fecda0fe1f02f845fa2c6da96db34
