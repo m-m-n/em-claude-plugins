@@ -33,6 +33,17 @@ Covers task0002 Acceptance Criteria
   (IMPLEMENTATION.md Conventions: no task modifies an existing test
   module); this module's own new content never touches those regions.
 
+Corrected by workflow-transition-script/task0003 (IMPLEMENTATION.md AC-7,
+D3): the exception no longer covers "exactly this stop". Every op of the
+transition script that stops at its second exit 4 leaves its re-applied
+write uncommitted in the integration worktree and not on the branch, and a
+stop on another non-zero `commit-docs.sh` exit after the write leaves its
+write the same way; the abort stop is the one whose resumed handling the
+bullet defines. The bullet keeps its name, "never carries uncommitted state
+across turns" scoping and the discard pointer; the phrases "exactly this
+stop" and "no other exit-4 call site leaves uncommitted state" are pinned
+absent.
+
 This module reads only `em-workflow/references/implement-phase.md`,
 `em-workflow/skills/develop/SKILL.md` and `em-workflow/scripts/commit-docs.sh`.
 It does not import from, and is not imported by, any other test module
@@ -146,18 +157,45 @@ class TestImplementPhaseAbortExceptionNamedAndScoped(unittest.TestCase):
             self.section,
         )
         self.assertIn(
-            "stays uncommitted in the integration worktree", self.section
+            "An op that stops at its second exit 4 leaves its re-applied "
+            "write uncommitted in the integration worktree and not on the "
+            "branch (`stop_reason` `second_exit4`)",
+            self.section,
         )
-        self.assertIn("is not on the branch", self.section)
 
     def test_scopes_to_the_never_carries_uncommitted_state_claim(self):
         self.assertIn(
             "never carries uncommitted state across turns", self.section
         )
-        self.assertIn("exactly this stop", self.section)
+        # AC-7 / D3: the exception covers every stop that leaves an
+        # uncommitted write, not exactly the abort stop.
+        self.assertNotIn("exactly this stop", self.section)
+        self.assertNotIn(
+            "no other exit-4 call site leaves uncommitted state", self.section
+        )
+        self.assertIn(
+            "A stop on another non-zero `commit-docs.sh` exit after the "
+            "write leaves its write the same way (`unexpected_commit_exit`, "
+            "`commit_failed`)",
+            self.section,
+        )
+        self.assertIn(
+            "the script performs no reset or discard after the write",
+            self.section,
+        )
+        self.assertIn(
+            "Of these stops, the abort stop is the one whose resumed "
+            "handling this bullet defines",
+            self.section,
+        )
 
     def test_points_to_develop_skill_step_a_for_the_discard(self):
         self.assertIn("`skills/develop/SKILL.md` Step A", self.section)
+        self.assertIn(
+            "The leftover of any of these stops is discarded by the "
+            "resume-entry refresh in `skills/develop/SKILL.md` Step A",
+            self.section,
+        )
 
 
 # --- AC-2: re-derivation from committed facts only, no extra retry,

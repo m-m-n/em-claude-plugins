@@ -2254,9 +2254,14 @@ PP_ABORT_NEEDLES = (
     "report the IDs of the failing tasks",
     "build no launch prompt for any selected task",
     "launch no implementer",
-    "make one write that sets the `implement` step's `status` to `failed`",
+    # workflow-transition-script/task0003: the write and its commit are the
+    # `abort` op's, run with `--failed-kind decision`.
+    "run the `abort` op with `--failed-kind decision`",
+    "sets the `implement` step's `status` to `failed`",
     "`failed_kind` valued `decision`",
-    "committed with `commit-docs.sh`",
+    "and commits it",
+    "a non-null `stop_reason` of its result is handled as the "
+    "Control-character check above handles it",
     "Nothing is repaired, stripped or replaced",
     "nothing falls back to `tasks/{T}.md`",
     "Tasks launched by an earlier refill are not waited for, not cancelled and "
@@ -2306,9 +2311,17 @@ class TestPlanPathCheckAbort(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, flat)
 
-    def test_non_vacuity_the_control_check_paragraph_holds_the_cited_commands(self):
+    def test_non_vacuity_the_control_check_paragraph_holds_the_cited_op(self):
+        # The Control-character check paragraph holds the terminal handling
+        # that the plan-path paragraph cites: the `abort` op run with
+        # `--failed-kind decision`, committed under the abort phase's subject
+        # (workflow-transition-script/task0003; the hand-written capture and
+        # refresh are the op's now).
         flat = _norm(self.control)
-        for phrase in PP_RESTATED_COMMAND_PHRASES[:2]:
+        for phrase in (
+            "through its `abort` op with `--failed-kind decision`",
+            *PP_RESTATED_COMMAND_PHRASES[2:],
+        ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat)
 

@@ -344,9 +344,11 @@ ABORT_BOTH_REASONS_PHRASE = (
     "the failing task's failure originates from a journal `failed` event "
     "whose reason is `orphaned` or `stale-launched`"
 )
+# workflow-transition-script/task0003: the bullet runs the `abort` op, whose
+# own run of the queue state script supplies the value.
 ABORT_SCRIPT_VALUE_PHRASE = (
-    "valued `failure_policy.abort_failed_kind` of a script run made at the "
-    "moment the abort runs"
+    "valued `failure_policy.abort_failed_kind` of the queue state script run "
+    "it makes at the moment the abort runs"
 )
 ABORT_BULLET_START = "- **abort phase**"
 ABORT_BULLET_END = "There is NO skip option"
@@ -355,7 +357,9 @@ ABORT_BULLET_END = "There is NO skip option"
 # rewrote that paragraph to read the queue state script's output
 # (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new bytes are
 # pinned by their sha256 digest instead of a literal.
-BATCH_PARAGRAPH_SHA256 = "8941559895c19094bd9a251f04421331452f1487c7dfc60dfc388c86c235d6a1"
+# workflow-transition-script/task0003 rewrote its abort sentence to name the
+# `abort` op, so the digest is recomputed over the same slice.
+BATCH_PARAGRAPH_SHA256 = "15a271642dabc13e02f5cd1b6057633fccb9539d536b062732157d4ed55ce273"
 
 
 class TestAbortBulletAttributesBothReasons(unittest.TestCase):

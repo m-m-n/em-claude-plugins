@@ -227,7 +227,11 @@ STALE_LAUNCHED_CAVEAT_LABEL = "**Stale-`launched` caveat**"
 # queue state script's `tasks.{T}.state` and updated two citations of the
 # replaced text, so the digest and length hold the post-change slice.
 BASE_COMMIT = "550ea81bc85ed1a955093519905f30673dca2c52"
-I2B_THROUGH_STEP1_END = "2. Capture `RECONCILE_TIP="
+# workflow-transition-script/task0003 replaced step 2 (the hand-written
+# `RECONCILE_TIP` capture and refresh) with the `wake` op, so the slice's end
+# anchor is the new step 2 opening; the slice itself (heading through step 1)
+# is byte-identical, which the unchanged digest and length show.
+I2B_THROUGH_STEP1_END = "2. **Run the wake op**"
 I2B_THROUGH_STEP1_SHA256 = (
     "efba3dbe37bc94dec3539a165fac154ab351487a08ade51f1d2212213bb4ac8b"
 )

@@ -48,6 +48,17 @@ them by force, so
 - no extracted command carries a forced flag; a sample holding one of the
   four old forced forms fails the per-site check, naming the site.
 
+Later change (workflow-transition-script/task0003): the capture / refresh /
+write / commit procedures of Step I.1, Step I.2.a's launch state, Step I.2.b's
+wake, Step I.2.c's route-back, rejected path and abort, and Step I.3 are run by
+`python3 {transition_script} --op ...` invocations, so their `git reset` spans
+left the document. Those sites are now sites of the table whose kind is the
+invocation (`transition_op:<op>`): each must yield at least one invocation of
+the op it names, and every extracted invocation runs through the guard like a
+git command does (`CLAUDE_BATCH` removed and set). The former reset sites stay
+checked as negative proofs: the per-site check run over their regions for kind
+`reset` fails, naming the site.
+
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
@@ -174,7 +185,7 @@ def _extract_candidates(text):
 
     for m in _CODE_SPAN_RE.finditer(masked):
         raw = _normalize_candidate(m.group(1))
-        if raw == "git" or raw.startswith("git "):
+        if _is_candidate(raw):
             candidates.append((raw, m.start()))
 
     for m in _FENCE_RE.finditer(text):
@@ -198,7 +209,7 @@ def _extract_candidates(text):
                 pending_start = line_start
                 continue
             pending = None
-            if stripped == "git" or stripped.startswith("git "):
+            if _is_candidate(stripped):
                 candidates.append((stripped, line_start))
 
     candidates.sort(key=lambda c: c[1])
@@ -209,6 +220,14 @@ def _classify_kind(raw_command):
     """Rule 2: the kind is the git subcommand, found after skipping git's
     global options and their values."""
     tokens = raw_command.split()
+    if tokens[0] == "python3":
+        # workflow-transition-script/task0003: the kind of an op invocation
+        # is `transition_op:<op>`, the op being the word after `--op`.
+        try:
+            words = shlex.split(raw_command)
+            return "transition_op:" + words[words.index("--op") + 1]
+        except (ValueError, IndexError):
+            return "transition_op:"
     assert tokens[0] == "git"
     i = 1
     while i < len(tokens):
@@ -236,6 +255,31 @@ def _classify_kind(raw_command):
     return sub
 
 
+SAMPLE_TRANSITION_SCRIPT = (
+    f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
+    "/scripts/workflow-transition.py"
+)
+_OP_PLACEHOLDER_VALUES = {
+    "{transition_script}": f"'{SAMPLE_TRANSITION_SCRIPT}'",
+    "{project_root}": f"'{SAMPLE_ROOT}/project'",
+    "{tasks}": "'task0001' 'task0002'",
+    "{selection_extent}": "7",
+    "{set_aside_failed}": "'task0002'",
+    "{input_file}": "'/tmp/wake-input.json'",
+    "{op}": "start",
+}
+OP_INVOCATION_PREFIX = "python3 {transition_script} "
+
+
+def _is_candidate(command):
+    """A git command, or one `python3 {transition_script}` invocation."""
+    return (
+        command == "git"
+        or command.startswith("git ")
+        or command.startswith(OP_INVOCATION_PREFIX)
+    )
+
+
 def _expand_placeholders(raw_command):
     """Rule 5: every integration-worktree spelling present at in-scope
     sites, plus `{feature}`, `{T}` and the set-aside number `{n}`, using the
@@ -248,6 +292,10 @@ def _expand_placeholders(raw_command):
     text = text.replace("{feature}", SAMPLE_FEATURE)
     text = text.replace("{T}", SAMPLE_TASK)
     text = text.replace("{n}", SAMPLE_N)
+    # workflow-transition-script/task0003: the placeholders of the op
+    # invocation, each a single-quoted whole argument as the document states.
+    for placeholder, value in _OP_PLACEHOLDER_VALUES.items():
+        text = text.replace(placeholder, value)
     return text
 
 
@@ -377,16 +425,10 @@ def _implement_phase_sites(text):
     i2a_start, i2a_end = _slice(
         text, "### I.2.a: Launch phase", "### I.2.b: Wake phase"
     )
-    i2b_start, i2b_end = _slice(
-        text, "### I.2.b: Wake phase", "### I.2.c: Failed handling"
-    )
     i2c_start, i2c_end = _slice(
         text,
         "### I.2.c: Failed handling",
         "### Supporting cast: journal, hooks, resume",
-    )
-    i3_start, i3_end = _slice(
-        text, "## Step I.3: Phase completion", "## Failure containment"
     )
 
     return [
@@ -397,44 +439,7 @@ def _implement_phase_sites(text):
             "## Step I.0",
             "reset",
         ),
-        SiteSpec(
-            "Step I.1 refresh",
-            IMPLEMENT_PHASE_PATH,
-            "## Step I.1",
-            "## Step I.2",
-            "reset",
-        ),
-        SiteSpec(
-            "I.2.a step 2 refresh",
-            IMPLEMENT_PHASE_PATH,
-            "2. **refresh** the integration worktree to the branch",
-            "3. **write**,",
-            "reset",
-            search_start=i2a_start,
-        ),
-        SiteSpec(
-            "I.2.b step 2 refresh",
-            IMPLEMENT_PHASE_PATH,
-            "2. Capture `RECONCILE_TIP=",
-            "3. **Update workflow.yaml, then commit**",
-            "reset",
-            search_start=i2b_start,
-        ),
-        SiteSpec(
-            "I.2.c refresh",
-            IMPLEMENT_PHASE_PATH,
-            "### I.2.c: Failed handling",
-            "### Supporting cast: journal, hooks, resume",
-            "reset",
-        ),
-        SiteSpec(
-            "Step I.3 refresh",
-            IMPLEMENT_PHASE_PATH,
-            "2. **refresh** the integration worktree to the branch",
-            "3. **write**,",
-            "reset",
-            search_start=i3_start,
-        ),
+    ] + _op_sites(text) + [
         # merged-task-branch-cleanup/task0001: the two former exclusions.
         SiteSpec(
             CLEAN_REATTEMPT_SITE,
@@ -447,10 +452,98 @@ def _implement_phase_sites(text):
         SiteSpec(
             ROUTEBACK_CLEANUP_SITE,
             IMPLEMENT_PHASE_PATH,
-            "Only once that commit",
+            "result's `committed` is true, clean up",
             "every {T} just reset)",
             SET_ASIDE_KINDS,
             search_start=i2c_start,
+        ),
+    ]
+
+
+# workflow-transition-script/task0003: the sites whose procedures are the
+# transition script's. Each yields at least one invocation of its op(s).
+OP_SITE_NAMES = (
+    "Step I.1 start op",
+    "I.2.a launch op",
+    "I.2.a control-character terminal abort op",
+    "I.2.a plan-path terminal abort op",
+    "I.2.b wake op",
+    "I.2.c route-back, rejected path and abort ops",
+    "Step I.3 complete op",
+)
+# The former reset sites, each one the region of an op site above (the
+# regions are the ones the op invocations now stand in).
+FORMER_RESET_SITE_NAMES = (
+    "Step I.1 refresh",
+    "I.2.a step 2 refresh",
+    "I.2.b step 2 refresh",
+    "I.2.c refresh",
+    "Step I.3 refresh",
+)
+
+
+def _op_sites(text):
+    i2a_start = text.index("### I.2.a: Launch phase")
+    i2b_start = text.index("### I.2.b: Wake phase")
+    i2c_start = text.index("### I.2.c: Failed handling")
+    return [
+        SiteSpec(
+            "Step I.1 start op",
+            IMPLEMENT_PHASE_PATH,
+            "## Step I.1",
+            "## Step I.2",
+            "transition_op:start",
+        ),
+        SiteSpec(
+            "I.2.a launch op",
+            IMPLEMENT_PHASE_PATH,
+            "**Journal re-read and write set**",
+            "**End the turn**",
+            "transition_op:launch",
+            search_start=i2a_start,
+        ),
+        SiteSpec(
+            "I.2.a control-character terminal abort op",
+            IMPLEMENT_PHASE_PATH,
+            "**Control-character check**",
+            "**Plan-path check**",
+            "transition_op:abort",
+            search_start=i2a_start,
+        ),
+        SiteSpec(
+            "I.2.a plan-path terminal abort op",
+            IMPLEMENT_PHASE_PATH,
+            "**Plan-path check**",
+            "A value is admitted only",
+            "transition_op:abort",
+            search_start=i2a_start,
+        ),
+        SiteSpec(
+            "I.2.b wake op",
+            IMPLEMENT_PHASE_PATH,
+            "2. **Run the wake op**",
+            "3. **Update workflow.yaml, then commit**",
+            "transition_op:wake",
+            search_start=i2b_start,
+        ),
+        SiteSpec(
+            "I.2.c route-back, rejected path and abort ops",
+            IMPLEMENT_PHASE_PATH,
+            "### I.2.c: Failed handling",
+            "### Supporting cast: journal, hooks, resume",
+            (
+                "transition_op:routeback",
+                "transition_op:gate-rejected",
+                "transition_op:abort",
+            ),
+            search_start=i2c_start,
+        ),
+        SiteSpec(
+            "Step I.3 complete op",
+            IMPLEMENT_PHASE_PATH,
+            "## Step I.3: Phase completion",
+            "## Failure containment",
+            "transition_op:complete",
         ),
     ]
 
@@ -808,6 +901,177 @@ class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertIsNone(_forced_flag(_expand_placeholders(command)))
+
+
+# --- workflow-transition-script/task0003: the op-driven sites ---------------
+
+EXPECTED_OP_KINDS = {
+    "Step I.1 start op": ("transition_op:start",),
+    "I.2.a launch op": ("transition_op:launch",),
+    "I.2.a control-character terminal abort op": ("transition_op:abort",),
+    "I.2.a plan-path terminal abort op": ("transition_op:abort",),
+    "I.2.b wake op": ("transition_op:wake",),
+    "I.2.c route-back, rejected path and abort ops": (
+        "transition_op:routeback",
+        "transition_op:gate-rejected",
+        "transition_op:abort",
+    ),
+    "Step I.3 complete op": ("transition_op:complete",),
+}
+# Where each former reset site's region now sits: the op site whose region
+# holds the same procedure (the op invocation replaced the hand-written
+# refresh).
+FORMER_RESET_REGION_OF = {
+    "Step I.1 refresh": "Step I.1 start op",
+    "I.2.a step 2 refresh": "I.2.a launch op",
+    "I.2.b step 2 refresh": "I.2.b wake op",
+    "I.2.c refresh": "I.2.c route-back, rejected path and abort ops",
+    "Step I.3 refresh": "Step I.3 complete op",
+}
+
+
+class TestOpDrivenSites(unittest.TestCase):
+    """workflow-transition-script/task0003 (AC-5): the sites whose procedure
+    is an op invocation are sites of the table, each yields the invocation of
+    the op it names, each invocation expands to words with no placeholder left
+    and passes the guard with `CLAUDE_BATCH` removed and set."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(IMPLEMENT_PHASE_PATH)
+        cls.sites = {spec.name: spec for spec in _all_sites(cls.text)}
+
+    def test_the_op_sites_are_sites_of_the_table_with_their_ops(self):
+        self.assertEqual(set(OP_SITE_NAMES), set(EXPECTED_OP_KINDS))
+        for name, kinds in EXPECTED_OP_KINDS.items():
+            with self.subTest(site=name):
+                self.assertIn(name, self.sites)
+                self.assertEqual(self.sites[name].kinds, kinds)
+                self.assertEqual(self.sites[name].path, IMPLEMENT_PHASE_PATH)
+
+    def test_each_op_site_yields_an_invocation_of_every_op_it_names(self):
+        for name, kinds in EXPECTED_OP_KINDS.items():
+            with self.subTest(site=name):
+                results = _verify_site(self.sites[name], text=self.text)
+                got = {kind for _raw, _expanded, kind in results}
+                for kind in kinds:
+                    self.assertIn(kind, got)
+
+    def test_each_expanded_invocation_is_the_script_run_by_python3(self):
+        for name in OP_SITE_NAMES:
+            with self.subTest(site=name):
+                for raw, expanded, kind in _verify_site(
+                    self.sites[name], text=self.text
+                ):
+                    if not kind.startswith("transition_op:"):
+                        continue
+                    words = shlex.split(expanded)
+                    self.assertEqual(words[:2], ["python3", SAMPLE_TRANSITION_SCRIPT])
+                    self.assertEqual(words[2], "--op")
+                    self.assertEqual(kind, "transition_op:" + words[3])
+                    self.assertEqual(
+                        words[words.index("--project-root") + 1],
+                        f"{SAMPLE_ROOT}/project",
+                    )
+
+    def test_the_kind_of_an_invocation_is_the_op_after_the_op_flag(self):
+        for op in ("start", "launch", "wake", "routeback", "gate-rejected", "abort", "complete"):
+            with self.subTest(op=op):
+                command = _expand_placeholders(
+                    f"python3 {{transition_script}} --op {op} --feature {{feature}} "
+                    "--project-root {project_root}"
+                )
+                self.assertEqual(_classify_kind(command), f"transition_op:{op}")
+
+    def test_the_former_reset_sites_no_longer_yield_a_reset(self):
+        # The per-site check for kind `reset` over each region the hand-written
+        # refresh left fails, naming the site: the sites are not silently kept
+        # as vacuous passes.
+        for former, op_site in FORMER_RESET_REGION_OF.items():
+            with self.subTest(site=former):
+                op_spec = self.sites[op_site]
+                spec = SiteSpec(
+                    former,
+                    op_spec.path,
+                    op_spec.start_anchor,
+                    op_spec.end_anchor,
+                    "reset",
+                    search_start=op_spec.search_start,
+                )
+                with self.assertRaises(AssertionError) as ctx:
+                    _verify_site(spec, text=self.text)
+                self.assertIn(former, str(ctx.exception))
+                self.assertIn("zero extracted commands of kind 'reset'", str(ctx.exception))
+        self.assertEqual(set(FORMER_RESET_SITE_NAMES), set(FORMER_RESET_REGION_OF))
+        for former in FORMER_RESET_SITE_NAMES:
+            self.assertNotIn(former, self.sites)
+
+
+class TestOpSiteChecksAreNotVacuous(unittest.TestCase):
+    """Negative proofs of the op-site check: a missing op invocation, a wrong
+    op, a leftover placeholder and a guarded command each fail naming the
+    site."""
+
+    def _spec(self, name, kinds=("transition_op:start",)):
+        return SiteSpec(name, IMPLEMENT_PHASE_PATH, "START-ANCHOR", "END-ANCHOR", kinds)
+
+    START_CALL = (
+        "python3 {transition_script} --op start --feature {feature} "
+        "--project-root {project_root}"
+    )
+
+    def test_the_well_formed_sample_passes(self):
+        sample = f"START-ANCHOR\n```bash\n{self.START_CALL}\n```\nEND-ANCHOR"
+        results = _verify_site(self._spec("synthetic-op-site"), text=sample)
+        self.assertEqual([k for _r, _e, k in results], ["transition_op:start"])
+
+    def test_a_site_without_its_op_invocation_fails_naming_the_site(self):
+        sample = "START-ANCHOR\nonly prose, no invocation\nEND-ANCHOR"
+        spec = self._spec("synthetic-no-op-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("transition_op:start", str(ctx.exception))
+
+    def test_a_site_with_another_op_fails_naming_the_site(self):
+        sample = (
+            "START-ANCHOR\n`python3 {transition_script} --op complete "
+            "--feature {feature} --project-root {project_root}`\nEND-ANCHOR"
+        )
+        spec = self._spec("synthetic-wrong-op-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+
+    def test_an_unexpanded_placeholder_fails_naming_the_site(self):
+        sample = (
+            "START-ANCHOR\n`python3 {transition_script} --op start "
+            "--feature {feature} --project-root {unknown_root}`\nEND-ANCHOR"
+        )
+        spec = self._spec("synthetic-residue-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("unexpanded", str(ctx.exception))
+
+    def test_an_invocation_the_guard_asks_about_fails_naming_the_site(self):
+        sample = (
+            "START-ANCHOR\n```bash\n"
+            f"{self.START_CALL}; git commit --amend -m x\n"
+            "```\nEND-ANCHOR"
+        )
+        spec = self._spec("synthetic-guarded-op-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("failed the guard", str(ctx.exception))
+
+    def test_a_non_script_python3_span_is_not_extracted(self):
+        sample = "START-ANCHOR\n`python3 other.py --op start`\nEND-ANCHOR"
+        spec = self._spec("synthetic-other-python-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn("zero extracted commands", str(ctx.exception))
 
 
 class TestBothClaudeBatchVariantsAreExercised(unittest.TestCase):
