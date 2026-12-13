@@ -1,10 +1,13 @@
 task_id: task0004
-# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests: []
+    tests:
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_table_has_exactly_four_data_rows
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_old_rows_are_byte_identical_and_new_row_is_last
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_last_row_of_the_document_advances_to_the_next_entry_in_the_chain
+      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_table_matcher_passes_on_real_text
     red_confirmed: true
     red_reason: >-
       Run before the document edit: the Phase R2b table had five lines
@@ -15,7 +18,10 @@ acceptance_tests:
       failed with "'`harness_unavailable`' != '`contributor_consent_missing`'",
       and test_table_matcher_passes_on_real_text failed with "False is not true".
   AC-2:
-    tests: []
+    tests:
+      - tests.test_em_review_r2b_contributor_consent.TestAC2Note.test_each_note_point_is_stated
+      - tests.test_em_review_r2b_contributor_consent.TestAC2Note.test_note_sits_after_the_table
+      - tests.test_em_review_r2b_contributor_consent.TestAC2Note.test_note_matcher_passes_on_real_text
     red_confirmed: true
     red_reason: >-
       Run before the document edit: the R2b section carried none of the seven
@@ -26,8 +32,11 @@ acceptance_tests:
       test_note_matcher_passes_on_real_text failed with "False is not true".
   AC-3:
     tests:
+      - tests.test_em_review_r2b_contributor_consent.TestAC3WordingConstraints.test_no_shard_and_no_dispatch_cap_anywhere_in_the_file
+      - tests.test_em_review_r2b_contributor_consent.TestAC3WordingConstraints.test_budget_rule_stays_verbatim
+      - tests.test_em_review_r2b_contributor_consent.TestAC3WordingConstraints.test_exhaustion_rule_is_unchanged
       - tests.test_codex_reviewer_skip_handling
-      - tests.test_contributor_tier_criteria
+      - tests.test_muse_consent_no_new_questions
       - tests.test_reproduction_review_phase_em_review
     red_confirmed: false
     red_reason: >-
@@ -42,7 +51,16 @@ acceptance_tests:
       tests passed before the edit as well, since the file already had no
       shard or dispatch-cap wording and kept the budget and exhaustion rules).
   AC-4:
-    tests: []
+    tests:
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_three_row_table
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_changed_old_row
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_new_row_advancing_to_a_different_harness
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_new_row_not_last
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_fifth_row
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_note_matcher_rejects_each_dropped_point_phrase
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_note_matcher_rejects_note_placed_before_the_table
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_forged_texts_are_well_formed_otherwise
+      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_matchers_pass_on_real_text
     red_confirmed: true
     red_reason: >-
       Run before the document edit: test_matchers_pass_on_real_text failed with

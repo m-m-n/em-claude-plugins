@@ -1,0 +1,49 @@
+task_id: task0006
+baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 20516 tests, FAILED (failures=2, skipped=1), before any edit
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:                # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 20519 tests, FAILED (failures=2, skipped=1); the same two as the baseline
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_coverage.TestClassifyResultsIsRejected
+    red_confirmed: true
+    red_reason: "Run against the unchanged script, test_a_well_formed_input_exits_2_with_an_empty_stdout_as_a_child_process failed with AssertionError: 0 != 2 : : '' (the script classified the well-formed classify_results input and exited 0). In the same class test_a_well_formed_input_exits_2_with_an_empty_stdout_in_process, test_an_empty_results_list_is_rejected_too, test_stderr_names_the_rejected_operation_and_the_accepted_one and all 48 subtests of test_every_origin_count_and_summary_of_the_old_cases_is_rejected failed the same way."
+  AC-2:
+    tests:
+      - tests.test_review_coverage.TestUnknownOperationsAreRejected
+      - tests.test_review_coverage.TestInputDocumentChecks.test_an_unknown_or_missing_operation_exits_2
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_review_coverage.TestInputDocumentChecks.test_an_unknown_or_missing_operation_exits_2 detects an unknown or missing operation exiting 2 with an empty stdout; no red state occurred for this change. The cases of the new TestUnknownOperationsAreRejected class also passed against the unchanged script, because it already rejected every operation other than classify_results and coverage."
+  AC-3:
+    tests:
+      - tests.test_review_coverage.TestRunIdGrammar
+      - tests.test_review_coverage.TestDuplicateRunIds
+      - tests.test_review_coverage.TestIgnoredRows
+      - tests.test_review_coverage.TestShardLevelReplacement
+      - tests.test_review_coverage.TestUnreviewedPerspectives
+      - tests.test_review_coverage.TestPartiallyReviewedPerspectives
+      - tests.test_review_coverage.TestReasonTokens
+      - tests.test_review_coverage.TestPostFixInvalidation
+      - tests.test_review_coverage.TestSpecRescueRuns
+      - tests.test_review_coverage.TestOutputShape
+      - tests.test_review_coverage.TestPathRules
+      - tests.test_review_coverage.TestRowKeysAreIgnored
+      - tests.test_review_coverage.TestDeterminism
+      - tests.test_review_coverage.TestCoverageInputChecks
+      - tests.test_review_coverage.TestCommandLineContract
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing classes of tests.test_review_coverage listed here detect the coverage operation's validation, computation and output shape through the script itself; no red state occurred for this change, because the coverage cases were left unchanged and passed before and after."
+  AC-4:
+    tests:
+      - tests.test_review_coverage.TestRetiredNamesAreGoneFromTheScript
+      - tests.test_review_coverage.TestCommandLineContract.test_the_usage_text_names_coverage_as_the_only_operation
+    red_confirmed: true
+    red_reason: "Run against the unchanged script, TestRetiredNamesAreGoneFromTheScript.test_the_script_text_holds_none_of_the_retired_names failed with AssertionError: ['classify_results', 'ORIGINS', 'LITELLM_EMPTY_SUMMARIES', 'litellm'] != [], and test_the_docstring_and_the_usage_hold_none_of_the_retired_names failed because the docstring and USAGE named classify_results and litellm. test_the_usage_text_names_coverage_as_the_only_operation failed because the usage text on stderr still named classify_results."
+  AC-5:
+    tests:
+      - tests.test_review_coverage
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_review_coverage detects behavior changes of review-coverage.py; no red state occurred for this change, because AC-5 is the result of the whole python3 -m unittest discover -s tests run compared with the baseline of 4a, which no single test can fail first. Search of tests/ by path (em-workflow/scripts/review-coverage.py) and basename (review-coverage.py): tests/test_review_coverage.py reads and runs the script; tests/test_review_phase_coverage_record.py and tests/test_review_phase_shard_dispatch.py read the wording of review-phase.md, not the script; tests/test_bytecode_free_loads_other_scripts.py checks the loader attributes of test_review_coverage.py and runs probe files in a temporary directory, which does not count as coverage of the script."

@@ -101,8 +101,9 @@ tasks:
     - FR9
     - FR11
     - NFR4
-    status: pending
+    status: merged
     notes: null
+    branch: em-workflow/retire-muse-spark/task0001
   task0002:
     title: 両プラグインの review-phase.md から litellm を外し、Claude(fable) と walk の除外規則を入れる
     plan: tasks/task0002.md
@@ -142,8 +143,9 @@ tasks:
     - FR7
     - FR11
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/retire-muse-spark/task0002
   task0003:
     title: reviewer の契約（protocol、schema、reviewer.md、評価契約）から litellm を外す
     plan: tasks/task0003.md
@@ -176,8 +178,9 @@ tasks:
     - FR7
     - FR11
     - NFR4
-    status: pending
+    status: merged
     notes: null
+    branch: em-workflow/retire-muse-spark/task0003
   task0004:
     title: run_codex_exec.sh から litellm の経路を消す
     plan: tasks/task0004.md
@@ -201,8 +204,9 @@ tasks:
     - FR11
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/retire-muse-spark/task0004
   task0005:
     title: 無人実行の相談と事前調査の chain から litellm を外す
     plan: tasks/task0005.md
@@ -227,8 +231,9 @@ tasks:
     - FR5
     - FR11
     - NFR4
-    status: pending
+    status: merged
     notes: null
+    branch: em-workflow/retire-muse-spark/task0005
   task0006:
     title: review-coverage.py から classify_results を消す
     plan: tasks/task0006.md
@@ -245,8 +250,9 @@ tasks:
     - FR6
     - FR11
     - NFR4
-    status: pending
+    status: merged
     notes: null
+    branch: em-workflow/retire-muse-spark/task0006
   task0007:
     title: muse_guard と contributor-consent を消す
     plan: tasks/task0007.md

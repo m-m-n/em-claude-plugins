@@ -3,10 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_muse_spark_selected_entry_trigger
-      - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_consent_is_the_only_condition
-      - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_chain_never_edited_and_single_reading
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the reviewers.yaml/review-phase.md edits, none of the four
@@ -14,11 +11,7 @@ acceptance_tests:
       AssertionError (target phrase not found in the normalized document
       text) for all four documents in each of these tests.
   AC-2:
-    tests:
-      - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_recorded_next_to_prohibition
-      - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_points_at_read_mapping_rule
-      - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_states_single_permitted_reading_not_free_choice
-      - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_uses_the_r0_consent_value
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the review-phase.md edits, "Exception to the prohibition
@@ -35,8 +28,7 @@ acceptance_tests:
       at all; text.index() raised ValueError (heading not found) for every
       document in every one of these tests.
   AC-4:
-    tests:
-      - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_no_comparison_against_a_recorded_value
+    tests: []
     red_confirmed: true
     red_reason: >-
       The positive half (test_present_state_dispatch_time_phrasing_positive)
@@ -57,10 +49,6 @@ acceptance_tests:
       regression guards below.
   AC-5:
     tests:
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_chains_match_literal_pin
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_every_chain_non_empty_or_deliberately_empty
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_no_chain_entry_names_the_contributor_tier
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_workflow_registry_still_has_no_cross_validation_literal
       - tests.test_reviewers_primary_chains.TestReviewersYamlPerspectiveStructure.test_chains_match_pinned_contract
     red_confirmed: true
     red_reason: >-
