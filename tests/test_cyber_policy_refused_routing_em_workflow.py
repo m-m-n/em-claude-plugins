@@ -7,11 +7,15 @@ Covers the task0004 Acceptance Criteria
 (feature-docs/security-review-cyber-policy-refusal/tasks/task0004.md):
 
 - AC-1 (FR5): the Phase R2b retryable-reasons table of
-  em-workflow/references/review-phase.md has six data rows. The first five
-  are the pre-existing rows, byte-identical; the sixth and last is literal L2
+  em-workflow/references/review-phase.md has four data rows. The first three
+  are the pre-existing rows, byte-identical; the fourth and last is literal L2
   (`cyber_policy_refused`, advancing to `the next entry in the chain`). The
   header and the separator are the pre-existing lines. Table lines are
-  compared exactly, one by one.
+  compared exactly, one by one. (retire-muse-spark task0002, FR6: the rows
+  `review_data_too_large` and `contributor_consent_missing` were removed, the
+  wording of the other three rows no longer names Vertex, LiteLLM or the proxy,
+  and `rate_limited` advances to the next entry of a different harness; the
+  test names that records list keep the old counts in their names.)
 - AC-2 (FR5): review-phase.md with the L2 line removed equals its base-commit
   content byte for byte (a sha256 pin computed from the file at the base
   commit of this task).
@@ -53,18 +57,13 @@ PHASE_HEADING_PREFIX = "## Phase "
 TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
 TABLE_SEPARATOR = "|---|---|---|"
 EXISTING_ROWS = (
-    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
-    "| the next entry in the chain |",
-    "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
-    "monthly virtual-key cap) | the next entry of a **different** harness |",
-    "| `harness_unavailable` | the harness could not be reached at all (proxy "
-    "down, profile broken, wrapper missing) | the next entry of a "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit) "
+    "| the next entry of a **different** harness |",
+    "| `budget_exhausted` | the harness's own budget is spent "
+    "| the next entry of a **different** harness |",
+    "| `harness_unavailable` | the harness could not be reached at all "
+    "(wrapper missing, CLI unavailable) | the next entry of a "
     "**different** harness |",
-    "| `review_data_too_large` | the assembled prompt exceeds the model's "
-    "context | the next entry of a **different** harness |",
-    "| `contributor_consent_missing` | muse_guard denied the contributor "
-    "tier because the repository has no recorded consent | the next entry "
-    "in the chain |",
 )
 L2 = (
     "| `cyber_policy_refused` | Codex refused the review under OpenAI's "
@@ -120,9 +119,15 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # and batch paragraph stated the approval condition per finding, the line
 # mapping of the held site and the skip of every merged finding. The
 # construction (the document without the L2 line) is unchanged.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): the
+# review-phase digest below is the digest of the document without the L2
+# line, taken after Phase R0, Phase R2, Phase R2b, Phase R3 and the Phase R5
+# example stated the claude fable entry and no longer named litellm or the
+# contributor tier, and the table lost the rows only those harnesses could
+# return. The construction (the document without the L2 line) is unchanged.
 # Refreshed when the agy harness was added.
 REVIEW_PHASE_BASE_SHA256 = (
-    "42fd53fe090894de5a0a3e6886604ef5b28d240cd0cd6e2bd93c864b1377d9fb"
+    "c9f5f5c9e39fb18d1419a13362bf46d9c93e1e3f44819c6ee62316fcaa407415"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.
@@ -188,7 +193,7 @@ def _paragraph(text, anchor):
 
 
 def table_matches(text):
-    """AC-1: the table lines are exactly the header, the separator, the five
+    """AC-1: the table lines are exactly the header, the separator, the three
     existing rows and L2 as the last row."""
     return tuple(_table_lines(_r2b_section(text))) == EXPECTED_TABLE_LINES
 
@@ -249,12 +254,15 @@ class TestAC1RoutingTable(unittest.TestCase):
         cls.text = _Real.review_phase
 
     def test_table_has_six_data_rows_ending_with_l2(self):
-        # AC-1
+        # AC-1. The name is kept so the records that list it keep resolving;
+        # the table has four data rows since retire-muse-spark task0002.
         lines = _table_lines(_r2b_section(self.text))
-        self.assertEqual(len(lines), 2 + 6)
+        self.assertEqual(len(lines), 2 + 4)
         self.assertEqual(lines[-1], L2)
 
     def test_header_separator_and_five_existing_rows_are_unchanged(self):
+        # The name is kept so the records that list it keep resolving; there
+        # are three existing rows since retire-muse-spark task0002.
         # AC-1
         lines = _table_lines(_r2b_section(self.text))
         self.assertEqual(
@@ -332,7 +340,7 @@ class TestAC5MatchersRejectForgedTexts(unittest.TestCase):
         self.assertTrue(table_matches(self.text))
         self.assertTrue(review_phase_without_l2_is_base(self.text))
         forged = _forge(self.text, L2 + "\n", "")
-        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 5)
+        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 3)
         self.assertFalse(table_matches(forged))
         # The base text itself carries no L2 line, so the removal pin rejects
         # it: it needs the line to be present exactly once.
@@ -359,14 +367,14 @@ class TestAC5MatchersRejectForgedTexts(unittest.TestCase):
             consent_row + "\n" + L2,
             L2 + "\n" + consent_row,
         )
-        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 6)
+        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 4)
         self.assertFalse(table_matches(forged))
 
     def test_forged_l2_moved_to_the_first_data_row_is_rejected(self):
         self.assertTrue(table_matches(self.text))
         removed = _forge(self.text, L2 + "\n", "")
         forged = _forge(removed, EXISTING_ROWS[0], L2 + "\n" + EXISTING_ROWS[0])
-        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 6)
+        self.assertEqual(len(_table_lines(_r2b_section(forged))), 2 + 4)
         self.assertFalse(table_matches(forged))
 
     def test_forged_changed_existing_row_is_rejected(self):

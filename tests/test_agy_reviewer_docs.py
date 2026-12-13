@@ -155,7 +155,9 @@ class TestEmReviewRecordSample(unittest.TestCase):
         for perspective in ("security", "performance"):
             sources = re.findall(rf"perspective: {perspective}, source: (\w+)", block)
             walk = [s for s in sources if s != "claude"]
-            self.assertEqual(walk, ["agy", "litellm"][:len(walk)], perspective)
+            # litellm left the chain in retire-muse-spark task0002 (FR6); the
+            # claude fable row is filtered with every other claude source.
+            self.assertEqual(walk, ["agy", "codex"][:len(walk)], perspective)
 
 
 class TestHarnessVocabulary(unittest.TestCase):

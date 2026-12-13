@@ -285,11 +285,16 @@ class TestAC1R0NotionTaskDispatchProbe(unittest.TestCase):
         )
 
     def test_probe_placed_after_probe_litellm_before_load_prior_rounds(self):
-        idx_litellm = self.r0.index("Probe litellm")
+        # The name is kept so the records that list it keep resolving. The
+        # litellm probe step was removed by task0002 of retire-muse-spark
+        # (FR6); the notion-task-dispatch probe now follows the codex / agy
+        # probe step and still precedes the step that loads prior rounds.
+        idx_codex = self.r0.index("Probe codex")
         idx_ntd = self.r0.index("Probe notion-task-dispatch")
         idx_prior = self.r0.index("Load prior rounds")
-        self.assertLess(idx_litellm, idx_ntd)
+        self.assertLess(idx_codex, idx_ntd)
         self.assertLess(idx_ntd, idx_prior)
+        self.assertNotIn("Probe litellm", self.r0)
 
 
 # ---------------------------------------------------------------------------
@@ -517,7 +522,7 @@ class TestAC5Axis2RunIdentityAndDownstreamPath(unittest.TestCase):
             norm,
         )
         self.assertIn(
-            "differently from `source: agy` / `source: codex` / `source: litellm` / "
+            "differently from `source: agy` / `source: codex` / "
             "`source: claude`, except for the manifest-part rule of the "
             '"`vulnerability` site identity" paragraph below.',
             norm,

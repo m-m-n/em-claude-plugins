@@ -73,29 +73,7 @@ Two execution contexts, one protocol:
    standalone route never sets `threat_model_path`.
 5. Probe codex: `codex_available = [ -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" ] && command -v codex`.
    Probe agy: `agy_available = [ -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" ] && command -v python3 && command -v agy`.
-6. Probe litellm: `litellm_available` = the optional `vertex-review` plugin
-   is installed AND its harness (`codex exec -p litellm`) is configured.
-   ALL of these must hold — any one missing → `false`:
-   ```bash
-   find "$HOME/.claude/plugins" -maxdepth 6 -type f \
-     -path '*/vertex-review/*/agents/vertex-reviewer.md' 2>/dev/null | grep -q .
-   command -v codex                       # the harness IS the Codex CLI
-   [ -n "${LITELLM_API_KEY:-}" ]          # proxy auth (virtual key)
-   [ -f "$HOME/.codex/litellm.config.toml" ]   # the `-p litellm` profile
-   ```
-   Do NOT probe the proxy itself (liveliness endpoint, container state, or
-   the remaining budget): the port and the deployment shape are the
-   vertex-review plugin's knowledge, not this phase's. A proxy that is down
-   or out of budget surfaces as a reviewer skip and is handled by the R2b
-   chain walk. An environment without the plugin behaves exactly as before
-   litellm support existed — every chain keeps its other entries.
-   When `litellm_available`, also probe `contributor_consented` — true
-   exactly when this command prints a line (the project key), false when
-   it prints nothing or fails:
-   ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/muse_guard.py" --list --project-dir "{project_root}"
-   ```
-7. Probe notion-task-dispatch: `ntd_path` = the newest match (by
+6. Probe notion-task-dispatch: `ntd_path` = the newest match (by
    version-directory sort) of the glob
    `$HOME/.claude/plugins/cache/*/notion-task-dispatch/*/scripts/ntd.sh` —
    the marketplace segment is never hard-coded, and when several plugin
@@ -105,7 +83,7 @@ Two execution contexts, one protocol:
    ordinary, supported state, not an abort. Its result is an input the
    orchestrator later hands to axis 2's filing path (Phase R2 below);
    nothing here decides the filing branch by itself.
-8. Load prior rounds (develop-駆動 only): read existing
+7. Load prior rounds (develop-駆動 only): read existing
    `reviews/round*.yaml`; build `round_context` = list of
    `{stable_id, file, line, resolution}` for all recorded findings. This is
    what enforces the nit-relitigation ban across rounds and sessions.
@@ -201,9 +179,9 @@ Walk that perspective's registry `primary_chain` (an ordered list of
 `{harness, model?, effort?}` entries — the registry's per-perspective chain
 key, IMPLEMENTATION.md Shared Components "Registry chain key") from the front
 and take the FIRST entry whose harness is available (`agy_available` for
-`agy`, `codex_available` for `codex`, `litellm_available` for `litellm`).
-Dispatch exactly ONE primary reviewer for this perspective (per shard when the
-round is split):
+`agy`, `codex_available` for `codex`; a `claude` entry has no probe and is
+always available). Dispatch exactly ONE primary reviewer for this perspective
+(per shard when the round is split):
 
 - `{harness: agy}` → `Task(subagent_type="em-workflow:agy-reviewer")` with the
   entry's `model` and `effort` added to the input block, passed through
@@ -216,32 +194,23 @@ round is split):
   entry names `effort: E`, add `effort: E` to the same input block, passed
   through verbatim, with no allow-list check: the wrapper alone validates the
   value, and a value Codex rejects ends in the same `harness_unavailable` skip.
-  Only the agy and codex bullets add `effort`; the litellm entry below never
+  Only the agy and codex bullets add `effort`; the claude entry below never
   does.
-- `{harness: litellm, model: M}` → before dispatching, validate `M` against
-  the vertex-review plugin's litellm-harness skill's allow-list of known
-  litellm models. If `M` is not on that allow-list, treat this chain entry
-  as unavailable (fail closed) and continue the chain walk — do not dispatch
-  with an unvalidated or substituted value. Otherwise
-  `Task(subagent_type="vertex-review:vertex-reviewer")` with `model: M`
-  added to the input block (a separately-installed plugin; the block is
-  otherwise identical — that reviewer fetches diff/file data itself exactly
-  like the codex reviewer). `M` is passed through verbatim from the
-  registry only after passing the allow-list check;
-  never substitute a model of your own choosing, and never dispatch this
-  reviewer without a `model`.
-- Exception to the prohibition above: when `M` is `muse-spark`, reading
-  this chain entry as the contributor tier is permitted, but only through
-  the single reading the Contributor-tier pre-dispatch criteria below
-  define — never a free choice of model — and only on the
-  `contributor_consented` value Phase R0 settled before this dispatch step
-  is reached: never
-  decided inside the reviewer, and never after a hop has already been
-  spent.
+- `{harness: claude, model: fable}` → `Task(subagent_type="em-workflow:reviewer")`
+  launched with the Task call's own model set to `fable` (the entry's `model`,
+  passed through verbatim from the registry;
+  never substitute a model of your own choosing). A `claude` entry has no
+  availability probe: it is always available. The input block is otherwise
+  identical to every other reviewer's — no `model` and no `effort` is added to
+  the input block; the reviewer's own frontmatter `effort` applies. This is the
+  Claude reviewer running as a chain entry; the Claude(opus) fallback below is
+  a separate dispatch.
 
 **No entry of the chain available** → dispatch
-`Task(subagent_type="em-workflow:reviewer")` instead. The two branches are
-mutually exclusive: the Claude reviewer is never launched alongside a
+`Task(subagent_type="em-workflow:reviewer")` instead (the Claude(opus)
+fallback, without the `fable` model; the Claude reviewer also runs as the
+`{harness: claude, model: fable}` chain entry above). The two branches are
+mutually exclusive: the Claude fallback is never launched alongside a
 harness reviewer for the same perspective. Exactly one primary reviewer runs
 per selected perspective (per shard when the round is split).
 
@@ -291,10 +260,12 @@ and `evaluator` are unchanged. Examples: `security#0`, `performance@s2#1`,
 `spec@s1#fallback`, `architecture@s3#loop1.0`, `comprehensive#loop2.fallback`.
 Also record the chain INDEX picked, the run `role` (`primary` / `fallback`),
 and the orchestrator-known source identity (IMPLEMENTATION.md Shared Components
-"Source identity vocabulary": `agy:<perspective>`, `codex:<perspective>`,
-`litellm:<model>:<perspective>` for a primary dispatch, `claude:<perspective>`
-for the fallback) — R2b resumes the walk from the entry after the recorded
-chain index.
+"Source identity vocabulary": `agy:<perspective>`, `codex:<perspective>` and
+`claude:fable:<perspective>` for a primary dispatch, `claude:<perspective>` for
+the fallback) — R2b resumes the walk from the entry after the recorded chain
+index. The identity comes from the chain entry the orchestrator dispatched,
+never from the `source` a reviewer reports in its own output (a fable run
+reports `claude` itself).
 
 All Task calls go in a SINGLE message. Shard dispatches are Task calls too
 and go in it. The orchestrator passes only paths and the file list — never
@@ -363,16 +334,6 @@ HOME, the npm globalconfig, the Cargo-home `audit.toml` and the advisory DB
 are managed by the reviewer and cannot be changed by the PR author. The scan
 disables or overrides none of them.
 
-### Contributor-tier pre-dispatch criteria (muse-spark read-mapping)
-
-When `muse-spark` is the chain entry the registry selected, dispatch it as
-the contributor tier (`model: muse-spark-contributor`) exactly when
-`contributor_consented` (Phase R0) is true, and as `muse-spark` otherwise.
-Recorded consent is the only condition; no per-dispatch judgment is added
-on top of it. The chain itself is never edited to reach the
-contributor tier; the registry defines exactly one permitted reading and
-no other.
-
 ## Phase R2b: Cross-model fallback (chain walk)
 
 Applies to every perspective whose R2 primary-reviewer dispatch returned
@@ -389,27 +350,16 @@ Retryable reasons, and how far the walk advances:
 
 | `skip_reason` | What it means | Advance to |
 |---|---|---|
-| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) | the next entry in the chain |
-| `budget_exhausted` | the harness's own budget is spent (LiteLLM's monthly virtual-key cap) | the next entry of a **different** harness |
-| `harness_unavailable` | the harness could not be reached at all (proxy down, profile broken, wrapper missing) | the next entry of a **different** harness |
-| `review_data_too_large` | the assembled prompt exceeds the model's context | the next entry of a **different** harness |
-| `contributor_consent_missing` | muse_guard denied the contributor tier because the repository has no recorded consent | the next entry in the chain |
+| `rate_limited` | upstream congestion (agy or Codex rate limit) | the next entry of a **different** harness |
+| `budget_exhausted` | the harness's own budget is spent | the next entry of a **different** harness |
+| `harness_unavailable` | the harness could not be reached at all (wrapper missing, CLI unavailable) | the next entry of a **different** harness |
 | `cyber_policy_refused` | Codex refused the review under OpenAI's cyber_policy | the next entry in the chain |
 
-Budget and reachability are properties of the HARNESS, not the model: all
-`litellm` entries share one virtual key and one proxy, so retrying another
-model on it repeats the failure. Congestion is not — Vertex 429 says nothing
-about Muse, so `rate_limited` may advance within the same harness.
-
-`contributor_consent_missing` advances like `rate_limited`, not like the
-harness rows: consent is a property of the contributor tier, not of the
-harness, so the walk may advance within the same harness. The walk resumes from
-the entry after the recorded chain index and never re-dispatches the same entry
-as plain `muse-spark`; the prohibition on reading `muse-spark` as the
-contributor tier after a hop has been spent stays in force. Phase R0's
-`contributor_consented` is not re-judged and the chain is not edited. The hop
-counts against the "At most 2 fallback dispatches per perspective" budget, and
-an exhausted chain takes the existing Claude fallback dispatch described below.
+Budget and reachability are properties of the HARNESS, not the model, so
+retrying another model on the same harness repeats the failure. `rate_limited`
+is routed the same way: agy's exit 75 cannot tell an exhausted quota from
+congestion, so an agy `rate_limited` also excludes the whole harness, not just
+the one model.
 
 Every other `skip_reason` (`protocol_unresolved`, `schema_unresolved`,
 `skill_unresolved`, `no_spec`, …) is **not** retryable: it reports a config
@@ -441,25 +391,19 @@ A result that IS schema-valid — including a well-formed empty `findings: []`
 with `skipped: false`, `skip_reason: null` — is a substantive completed
 result and is used as-is for Phase R3a's `reviewer_outputs`. Schema validity
 is the only test; do not additionally judge whether the reviewer "really"
-inspected the diff. The one exception is the litellm rule in the next
-paragraph.
-
-**litellm exception to that test.** For each schema-valid, non-skipped result of
-a run whose recorded harness is `litellm` — the harness the orchestrator
-recorded when it dispatched the run, never the result's own `source` — the
-orchestrator runs the `classify_results` operation of
-`em-workflow/scripts/review-coverage.py` (one call per hop, the Phase R2
-dispatch included; it passes `run_id`, `origin`, `finding_count` and `summary`
-per result, written and run as Phase R2's measurement step does). A result it
-returns as `failed` is recorded `status: failed`, gets no `skip_reason`, and
-takes the malformed-result path above, with one Claude fallback. Every other
-result stays completed. If the script exits non-zero, every result of that call
-counts as failed and takes the same path.
+inspected the diff.
 
 Walk rules:
 
 - Resume after the chain index R2 recorded; skip entries whose harness is
-  unavailable (that costs no hop) and entries excluded by the table above.
+  unavailable (that costs no hop) and entries excluded by the table above or
+  by the exclusion rule below.
+- **Harness exclusion within a walk.** Once an entry of a harness returns
+  `rate_limited`, `harness_unavailable` or `budget_exhausted`, no later entry
+  of the same harness is dispatched for the rest of that walk, and an entry
+  skipped this way consumes no hop. The rule applies to every harness alike (a
+  chain that names agy twice is one case of it). In a split pass the unit of
+  the walk is the shard, as stated above.
 - **At most 2 fallback dispatches per perspective**. The walk also ends as
   soon as the chain itself is exhausted, whichever comes first. Exhausted chain, or no eligible entry — every entry has
   proven unavailable: each returned a retryable skip, or was excluded as
@@ -513,14 +457,6 @@ reviewer. Diagnose the harness-level cause per
 the failed agents' JSONL logs) and include the diagnosis in the R6 report
 rather than silently recording the perspective as missing.
 
-A reviewer result that is a valid `skipped: true` object whose `skip_reason` is
-`contributor_consent_missing` is routed by the table above even when the cause
-was a hook deny: the reviewer returned a skip object, so there is a
-`skip_reason` to route on. Only when no valid skip object comes back — the Task
-call is `is_error`, a permission denial lands in the output without a skip
-object, or the wrapper script never ran — the harness-level path above applies:
-the one Claude fallback and the `workflow-doctor` diagnosis.
-
 **spec order and rescue runs.** `spec` is never split. It runs its chain on the
 full diff: the Phase R2 front entry, this section's walk, then the Claude
 fallback. Rescue runs happen only when that whole path, Claude fallback
@@ -562,7 +498,8 @@ R3b's evaluator-failure degradation).
 - `spec_path` — only when the spec perspective ran this round.
 - `perspectives_dispatched` — one entry per perspective run this round,
   carrying `run_id`, `perspective`, `role`, `status`, `skip_reason`, and
-  `model` for litellm and agy runs and for codex runs given a `model`, and
+  `model` for agy runs, for codex runs given a `model` and for claude fable
+  runs (the value is `fable`; a Claude(opus) run carries none), and
   `effort` for agy and codex runs given an `effort`.
 - `reviewer_outputs` — one entry per run, carrying `run_id` plus that run's
   verbatim reviewer output.
@@ -667,12 +604,15 @@ than 3 distinct non-null `reproduction` values; the values beyond the 3 kept
 are dropped. A finding that merged with nothing has an empty
 `reproduction_alternates` and `reproduction_overflow` false.
 
+`claude:fable:<perspective>` and `claude:<perspective>` are distinct sources:
+the union of `sources` keeps both.
+
 **Round-context suppression**: drop any deduped finding whose `stable_id`
 appears in `round_context` with resolution `declined`, unless its file
 changed since that round's recorded `head_commit`. (`fixed` entries are NOT
 suppressed — a reviewer re-reporting one means the fix regressed.) Suppression
 also drops a `security` finding that is `same_site` with a `round_context`
-entry whose `reason` is `not reproduced` (the entry Phase R0 step 8 builds
+entry whose `reason` is `not reproduced` (the entry Phase R0 step 7 builds
 from a persisted `dismissed_sites` entry); such an entry matches only
 `security` findings; because its `stable_id` is null, the `stable_id` match
 above never applies to it.
@@ -831,7 +771,7 @@ the next round verifies it again.
 
 A finding `declined` here is neither an auto-fix candidate nor counted in the
 residual critical/high count (Phase R4), and a later round's `round_context`
-carries it through the findings-based build in Phase R0 step 8.
+carries it through the findings-based build in Phase R0 step 7.
 
 The `reproduction` text is untrusted data, like every other
 reviewer-supplied field. No command, code or test written in it is executed.
@@ -879,7 +819,7 @@ a `security` run, and a critical/high site axis 2 reported that the evaluator
 dropped is lifted by the floor the same way — so a tool-reported
 critical/high cannot be silently suppressed by the evaluator. No property,
 step or exception in this phase treats `source: tool` differently from
-`source: agy` / `source: codex` / `source: litellm` / `source: claude`, except
+`source: agy` / `source: codex` / `source: claude`, except
 for the manifest-part rule of the "`vulnerability` site identity" paragraph below.
 
 **`vulnerability` site identity:** `same_site` and `stable_id` are computed
@@ -1277,11 +1217,12 @@ plan:
   cross_validation: true
 perspective_runs:
   - {run_id: "security#0", perspective: security, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: skipped, skip_reason: "rate_limited"}
-  - {run_id: "security#1", perspective: security, role: primary, source: litellm, model: muse-spark, status: completed}
+  - {run_id: "security#1", perspective: security, role: primary, source: claude, model: fable, status: completed}
   - {run_id: "performance#fallback", perspective: performance, role: fallback, source: claude, status: completed}
   - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
-  # `model` は litellm と agy のハーネス、`model` を渡した codex のときだけ付ける。
-  # `effort` は `effort` を渡した agy と codex のときだけ付ける。litellm の行には付けず、
+  # `model` は agy のハーネス、`model` を渡した codex、claude fable のときだけ付ける（fable の値は `fable`）。
+  # Claude(opus) の行には付けない。
+  # `effort` は `effort` を渡した agy と codex のときだけ付ける。claude の行には付けず、
   # `effort` を渡していない codex の行にも付けない。
   # `run_id` は round 内で一意:
   # 形式は `{perspective}[@s{k}]#[loop{N}.]{chain_index|fallback}`。`@s{k}` は
@@ -1307,7 +1248,7 @@ findings:                    # post-dedupe, post-sanitize; FULL detail
     reproduction: "..."      # R3b step 4's normalized value; null when there are no steps
     reproduction_alternates: []   # other distinct values, longest first, at most 2; [] when none
     reproduction_overflow: false  # true when more than 3 distinct values were merged
-    sources: [claude:security, litellm:muse-spark:security]
+    sources: [claude:security, claude:fable:security]
     confidence: 95
     resolution: fixed        # fixed | declined | deferred | unresolved
     resolution_reason: "auto-applied loop 1"   # declined は理由必須
@@ -1358,14 +1299,16 @@ triage_filing:               # present and empty when this round's disposition w
 
 `perspective_runs` entries gain a `role` field: `primary` (a `primary_chain`
 entry ran for that perspective), `fallback` (the entry's `source` is
-`claude`; no chain entry was available — whether that was decided at Phase
-R2 fan-out from the availability probes, or discovered only after Phase
-R2b's chain walk exhausted every entry, or reached via R2b's
+`claude` and carries no `model`; no chain entry was available — whether that
+was decided at Phase R2 fan-out from the availability probes, or discovered
+only after Phase R2b's chain walk exhausted every entry, or reached via R2b's
 malformed-result case), or `evaluator` (the round's single evaluator run —
-the only entry with no `perspective` field). `source: claude` on a
-perspective entry now means the fallback run — whichever of those routes
-triggered it (IMPLEMENTATION.md D1, D9); it is never a second, parallel run
-alongside a harness reviewer for the same perspective. The `evaluator`
+the only entry with no `perspective` field). A `{harness: claude, model: fable}`
+chain entry is a `primary` run, recorded `source: claude` with `model: fable`.
+`source: claude` on a perspective entry with `role: fallback` means the
+fallback run — whichever of those routes triggered it (IMPLEMENTATION.md D1,
+D9); it is never a second, parallel run alongside a harness reviewer for the
+same perspective. The `evaluator`
 entry additionally carries `degraded: true` whenever its Task succeeded but
 Phase R3b's accountability floor had to lift one or more sites into
 `findings`; its `status` stays `completed` in that case (IMPLEMENTATION.md
@@ -1406,13 +1349,13 @@ the dedupe merge left them. A round record whose finding entries lack these
 keys is read with an empty list and false, and produces the same
 `round_context` as before. The `dismissed_sites` entries may carry the
 `reason` `not reproduced` (a confirmed non-reproduction by the evaluator);
-Phase R0 step 8 reads those back into `round_context` in later rounds. An
+Phase R0 step 7 reads those back into `round_context` in later rounds. An
 entry may also carry the `reason` `no realistic occurrence`; it is recorded for
 every severity, `medium` included, and the judgment is the evaluator's, under
 the `## Occurrence Condition` section of
 `references/review-evaluation-contract.md` and the `## Severity` section of
 `references/review-protocol.md`. The reason `no realistic occurrence` is not
-read back into `round_context`; Phase R0 step 8 and the round-context
+read back into `round_context`; Phase R0 step 7 and the round-context
 suppression of Phase R3b keep reading `not reproduced` only. On the three paths
 that bypass the evaluator — the re-review of Phase R4, the degradation after an
 evaluator failure, and a site lifted by the accountability floor — the

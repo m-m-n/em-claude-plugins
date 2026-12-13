@@ -1,4 +1,5 @@
 task_id: task0001
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []
 final_failures: []
 acceptance_tests:
@@ -102,7 +103,6 @@ acceptance_tests:
       - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_task0009_ac2_all_six_steps_present_in_order
       - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_task0009_ac3_store_is_reached_only_through_the_cli
       - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_task0009_ac5_valid_frontmatter_and_only_plugin_naming_differs
-      - tests.test_muse_consent_no_new_questions.TestExcludedFilesAreExactlyTheContributorConsentSkillDocs.test_excluded_set_is_exactly_the_two_contributor_consent_skill_docs
     red_confirmed: false
     red_reason: >-
       These checks existed before this task and were kept with their

@@ -1,0 +1,226 @@
+task_id: task0002
+# python3 -m unittest discover -s tests on the untouched worktree before any edit (Ran 20516 tests): the two failing tests below.
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# python3 -m unittest discover -s tests re-run after the implementation and this record (Ran 20554 tests, 22 failure entries):
+# the two baseline failures plus the ten tests of tests.test_contributor_tier_criteria below (20 entries with their
+# subtests). That module pins the Contributor-tier text this task removed from the review-phase.md files; the plan
+# (task0002.md, IMPLEMENTATION.md D1) leaves its deletion to another task and AC-7 excludes it from the comparison.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_consent_is_the_only_condition
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_falls_back_to_standard_tier_without_consent
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_chain_never_edited_and_single_reading
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_muse_spark_selected_entry_trigger
+  - tests.test_contributor_tier_criteria.TestMechanicalConsentCheck.test_criteria_defer_to_the_r0_probe
+  - tests.test_contributor_tier_criteria.TestMechanicalConsentCheck.test_review_phase_probes_consent_in_r0
+  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_points_at_read_mapping_rule
+  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_recorded_next_to_prohibition
+  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_states_single_permitted_reading_not_free_choice
+  - tests.test_contributor_tier_criteria.TestSubstitutionExceptionInReviewPhaseDocs.test_exception_uses_the_r0_consent_value
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_chain_pick_names_the_claude_entry_as_always_available
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_fable_bullet_dispatches_the_plugin_reviewer_with_model_fable
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_fable_bullet_sits_after_the_codex_bullet
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_bullet_for_the_other_plugin_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_bullet_not_marked_as_a_chain_entry_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_bullet_that_adds_effort_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_bullet_without_the_always_available_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_bullet_without_the_model_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_claude_entry_that_adds_effort_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_missing_bullet_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_negative_pick_without_the_always_available_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac1_only_agy_and_codex_add_effort
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_chain_pick_names_the_claude_entry_as_always_available
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_fable_bullet_dispatches_the_plugin_reviewer_with_model_fable
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_fable_bullet_sits_after_the_codex_bullet
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_bullet_for_the_other_plugin_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_bullet_not_marked_as_a_chain_entry_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_bullet_that_adds_effort_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_bullet_without_the_always_available_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_bullet_without_the_model_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_claude_entry_that_adds_effort_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_missing_bullet_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_negative_pick_without_the_always_available_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac1_only_agy_and_codex_add_effort
+      - tests.test_review_phase_llm_led.TestAC1PhaseR2PrimaryReviewerDispatch.test_codex_and_litellm_primary_dispatch_present
+      - tests.test_review_phase_llm_led.TestAC1PhaseR2PrimaryReviewerDispatch.test_claude_reviewer_dispatched_only_on_no_available_entry_branch
+      - tests.test_review_phase_effort_docs.EmWorkflowR2Test.test_litellm_bullet_never_adds_effort
+      - tests.test_review_phase_effort_docs.EmReviewR2Test.test_litellm_bullet_never_adds_effort
+      - tests.test_review_phase_effort_docs.EmWorkflowR2Test.test_non_vacuity_claude_bullet_still_names_the_fable_model
+      - tests.test_review_phase_effort_docs.EmReviewR2Test.test_non_vacuity_claude_bullet_still_names_the_fable_model
+      - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_vertex_reviewer_block_is_still_otherwise_identical
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged review-phase.md files after the tests were written: 20 of the 21 AC-1
+      tests of tests.test_review_phase_retire_litellm per plugin class failed (no bullet starting with
+      `{harness: claude, model: fable}`; the chain pick did not say a claude entry is always available;
+      the codex bullet did not say the claude entry never adds effort), tests.test_review_phase_llm_led
+      TestAC1PhaseR2PrimaryReviewerDispatch failed on test_codex_and_litellm_primary_dispatch_present (the
+      document still dispatched the vertex-review reviewer) and on
+      test_claude_reviewer_dispatched_only_on_no_available_entry_branch, and both
+      tests.test_review_phase_effort_docs R2 classes errored in setUpClass (bullet not found: `-
+      `{harness: claude, model: fable}``).
+  AC-2:
+    tests:
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_identity_is_tied_to_the_dispatched_entry_and_kept_apart
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_comment_that_drops_the_fable_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_dedupe_that_folds_the_sources_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_dedupe_without_the_fable_source_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_fable_row_with_effort_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_fable_row_without_model_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_identity_from_the_self_report_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_negative_identity_never_named_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac2_record_example_has_a_fable_row_with_the_model
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_identity_is_tied_to_the_dispatched_entry_and_kept_apart
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_comment_that_drops_the_fable_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_dedupe_that_folds_the_sources_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_dedupe_without_the_fable_source_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_fable_row_with_effort_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_fable_row_without_model_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_identity_from_the_self_report_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_negative_identity_never_named_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac2_record_example_has_a_fable_row_with_the_model
+      - tests.test_review_phase_effort_docs.EmWorkflowRecordTest.test_non_vacuity_example_has_claude_fable_rows
+      - tests.test_review_phase_effort_docs.EmReviewRecordTest.test_non_vacuity_example_has_claude_fable_rows
+      - tests.test_review_phase_effort_docs.EmWorkflowRecordTest.test_comment_says_effort_is_attached_only_to_a_codex_run_given_one
+      - tests.test_review_phase_effort_docs.EmReviewRecordTest.test_comment_says_effort_is_attached_only_to_a_codex_run_given_one
+      - tests.test_review_phase_effort_docs.EmWorkflowR3aDispatchedTest.test_lists_effort_for_codex_runs_given_an_effort
+      - tests.test_review_phase_llm_led.TestAC6PhaseR5RoleVocabulary.test_source_claude_now_means_fallback
+      - tests.test_agy_reviewer_docs.TestEmReviewRecordSample.test_every_walk_in_the_sample_follows_the_chain_order
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents:
+      test_ac2_identity_is_tied_to_the_dispatched_entry_and_kept_apart failed (the identity
+      `claude:fable:<perspective>` is not named), test_ac2_record_example_has_a_fable_row_with_the_model
+      failed (no `source: claude` row with `model: fable`), and the tests.test_review_phase_effort_docs
+      record classes failed on the comment sentence and example rows (EmWorkflowRecordTest and
+      EmReviewRecordTest 4 failures each, EmWorkflowR3aDispatchedTest 1 failure: `model` for claude fable
+      runs not listed). tests.test_review_phase_llm_led TestAC6PhaseR5RoleVocabulary and
+      tests.test_agy_reviewer_docs TestEmReviewRecordSample also failed against the old example.
+  AC-3:
+    tests:
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac3_each_clause_is_load_bearing
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac3_exclusion_names_no_single_harness_as_the_only_case
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac3_exclusion_rule_is_stated_once_for_every_harness
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac3_negative_missing_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac3_negative_rate_limited_without_the_exit_75_reason_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac3_negative_rule_for_one_reason_only_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac3_each_clause_is_load_bearing
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac3_exclusion_names_no_single_harness_as_the_only_case
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac3_exclusion_rule_is_stated_once_for_every_harness
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac3_negative_missing_rule_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac3_negative_rate_limited_without_the_exit_75_reason_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac3_negative_rule_for_one_reason_only_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents: the six AC-3 positive and negative tests per plugin class that
+      need the exclusion bullet failed (no bullet starting with `- **Harness exclusion within a walk.**`;
+      the exit 75 sentence is missing), including test_ac3_each_clause_is_load_bearing and
+      test_ac3_exclusion_rule_is_stated_once_for_every_harness.
+  AC-4:
+    tests:
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_negative_fifth_row_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_negative_missing_row_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_negative_old_exception_paragraph_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_negative_reordered_rows_are_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_no_exception_paragraph_of_the_old_result_classifier
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_rows_advance_as_the_walk_rules_say
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac4_table_has_exactly_the_four_retryable_rows
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_negative_fifth_row_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_negative_missing_row_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_negative_old_exception_paragraph_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_negative_reordered_rows_are_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_no_exception_paragraph_of_the_old_result_classifier
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_rows_advance_as_the_walk_rules_say
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac4_table_has_exactly_the_four_retryable_rows
+      - tests.test_review_phase_llm_led.TestAC2PhaseR2bChainWalk.test_exactly_three_retryable_skip_reasons_unchanged
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_has_four_rows_and_the_three_old_rows_are_unchanged
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_keeps_exactly_four_retryable_rows_by_count
+      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_litellm_exception_is_stated_with_the_recorded_harness
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC1RoutingTable.test_table_has_six_data_rows_ending_with_l2
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC1RoutingTable.test_header_separator_and_five_existing_rows_are_unchanged
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC1RoutingTable.test_table_has_exactly_five_data_rows
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC1RoutingTable.test_header_separator_and_old_rows_are_byte_identical
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents: test_ac4_table_has_exactly_the_four_retryable_rows failed
+      (table keys were six / five rows), test_ac4_rows_advance_as_the_walk_rules_say failed (rate_limited
+      advanced to the next entry in the chain) and
+      test_ac4_no_exception_paragraph_of_the_old_result_classifier failed on em-workflow (classify_results
+      and the litellm exception were present); tests.test_review_phase_shard_dispatch
+      TestAC5RoutingTableAndLitellmException failed 8 tests on the table rows, the row count and the
+      retired exception, and tests.test_review_phase_llm_led TestAC2PhaseR2bChainWalk failed on the table
+      literal; the cyber_policy_refused routing tests failed on the row count (3 failures per module in
+      TestAC1RoutingTable).
+  AC-5:
+    tests:
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_negative_a_restored_probe_step_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_negative_a_step_number_gap_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_negative_each_retired_term_is_detected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_negative_restored_litellm_dispatch_is_rejected
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_no_retired_term_occurs_anywhere
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_other_probes_are_kept
+      - tests.test_review_phase_retire_litellm.EmWorkflowReviewPhaseTest.test_ac5_phase_r0_steps_are_consecutive
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_negative_a_restored_probe_step_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_negative_a_step_number_gap_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_negative_each_retired_term_is_detected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_negative_restored_litellm_dispatch_is_rejected
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_no_retired_term_occurs_anywhere
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_other_probes_are_kept
+      - tests.test_review_phase_retire_litellm.EmReviewReviewPhaseTest.test_ac5_phase_r0_steps_are_consecutive
+      - tests.test_sca_axis_review_phase_r0_r3.TestAC1R0NotionTaskDispatchProbe.test_probe_placed_after_probe_litellm_before_load_prior_rounds
+      - tests.test_threat_model_review_phase.TestAC5StepNumberingAndOrderPreserved.test_exactly_eight_top_level_numbered_steps_in_order
+      - tests.test_threat_model_review_phase.TestAC5StepNumberingAndOrderPreserved.test_probe_order_litellm_before_ntd_before_prior_rounds
+      - tests.test_tier_spec_perspective.TestAC6NoTierConditionInEitherFile.test_non_vacuity_existing_contributor_tier_wording_survives_untouched
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents: test_ac5_no_retired_term_occurs_anywhere and
+      test_ac5_phase_r0_steps_are_consecutive failed in both plugin classes (litellm, vertex-review and
+      muse-spark occurred and Phase R0 had 8 / 9 steps), and tests.test_sca_axis_review_phase_r0_r3
+      TestAC1R0NotionTaskDispatchProbe failed on the probe order. tests.test_threat_model_review_phase and
+      tests.test_tier_spec_perspective were edited the same way but were not run against the unchanged
+      documents, so their individual red is not observed.
+  AC-6:
+    tests:
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_a_docstring_or_comment_mention_is_not_a_listing
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_every_pin_file_states_the_refresh_and_keeps_its_digest
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_negative_a_pin_file_without_the_comment_is_detected
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_negative_forged_path_listing_is_detected
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_negative_forged_sibling_list_is_detected
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_no_module_lists_a_deleted_module
+      - tests.test_review_phase_retire_litellm.RetiredModulesTest.test_ac6_the_two_modules_are_deleted
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC2ReviewPhaseBaseEquality.test_document_without_the_l2_line_equals_the_base_commit_bytes
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_vulnerability_composite_file_rules.TestByteIdenticalParts.test_each_part_equals_its_base_text
+      - tests.test_threat_model_review_phase.TestAC5SiblingSuitesPassUnmodified.test_each_sibling_suite_passes
+      - tests.test_reproduction_review_phase_workflow.TestAC6PinnedTextAndSiblingSuites.test_each_sibling_suite_passes_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Observed with the removed state put back for one run: with
+      tests/test_muse_consent_no_new_questions.py restored from the base commit,
+      test_ac6_the_two_modules_are_deleted failed (True is not false); with a temporary test module
+      listing tests.test_muse_consent_no_new_questions in a list literal,
+      test_ac6_no_module_lists_a_deleted_module failed (['test_muse_consent_no_new_questions'] != []).
+      Both temporary files were removed afterwards. The digest tests of the other IDs were not run red:
+      they fail only after the documents change and before their pin is recomputed, which was observed
+      (tests.test_tier_record_schema_v2 TestReviewDocumentsUntouched.test_review_phase_md_unchanged, the
+      two cyber_policy_refused base-equality tests, tests.test_occurrence_condition_review_phase
+      TestAC5NothingElseChanges and tests.test_vulnerability_composite_file_rules TestByteIdenticalParts
+      failed with the new documents and the old digests);
+      test_ac6_every_pin_file_states_the_refresh_and_keeps_its_digest was evaluated on the base text only
+      (no refresh comment there).
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the outcome of the full suite run (python3 -m unittest discover -s tests): no
+      failure beyond the baseline. It is a comparison of two whole-suite runs, so no single check can be
+      made to fail before the implementation. The baseline run had 2 failures (both record checks of other
+      features); the final run is recorded in final_failures.
