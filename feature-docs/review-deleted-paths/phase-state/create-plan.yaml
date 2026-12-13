@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-deleted-paths
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: d0ff3a40742c563001f0ad7e49c73dd78568b016
 last_input_digest: sha256:0048e79dd93ebf4715f3877d1db2e56599bcb8534036414426b3603e5b33993a
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -55,7 +55,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: create-plan-run-0001-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:0048e79dd93ebf4715f3877d1db2e56599bcb8534036414426b3603e5b33993a
   base_workflow_blob: 0e87d8c7442628ad02ceff7a7957421b8d57ba69
 progress_fingerprint: null
