@@ -75,7 +75,56 @@ workflow:
   status: completed
   completed_at_commit: d7b134b37192a95754016c710071b109a03eaf0f
 - id: verify
-  status: pending
+  status: failed
+  result: fail
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - AC7
+  - AC8
+  - AC9
+  - AC10
+  - FR1
+  - FR2
+  - FR3
+  - FR4
+  - FR5
+  - FR6
+  - FR7
+  - FR8
+  - FR9
+  - FR10
+  - NFR1
+  - NFR2
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  - TM-5
+  - TM-6
+  failed_items:
+  - id: AC11
+    category: spec
+    note: 'python3 -m unittest discover -s tests: 20560 tests, 2 failures (test_tests_yaml_id_resolution records test-docs/codex-interactive-guard-hook/task0003.tests.yaml and test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml name test IDs that no longer exist); exit code 1'
+  - id: FR11
+    category: spec
+    note: 'python3 -m unittest discover -s tests: 20560 tests, 2 failures (test_tests_yaml_id_resolution records test-docs/codex-interactive-guard-hook/task0003.tests.yaml and test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml name test IDs that no longer exist); exit code 1'
+  - id: NFR4
+    category: spec
+    note: 'python3 -m unittest discover -s tests: 20560 tests, 2 failures (test_tests_yaml_id_resolution records test-docs/codex-interactive-guard-hook/task0003.tests.yaml and test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml name test IDs that no longer exist); exit code 1'
 - id: retrospect
   status: pending
 tasks:
@@ -528,8 +577,11 @@ requirements:
 batch:
   review_rework_count: 0
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      AC11: 1
+      FR11: 1
+      NFR4: 1
   infra_resume:
     rounds: 0
     cap: 2
