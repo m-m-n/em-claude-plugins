@@ -503,7 +503,6 @@ class TestAC2WorkerRunTransitions(UpsertCase):
     def test_a_difference_in_another_field_is_protocol_error_even_on_an_allowed_transition(self):
         for label, over in (
             ("input_digest", {"input_digest": DIGEST_B}),
-            ("output_digest", {"output_digest": DIGEST_B}),
             ("a new field", {"dispatch_digest_inputs": {"feature-docs/example/SPEC.md": DIGEST_A}}),
         ):
             with self.subTest(field=label):
@@ -512,6 +511,33 @@ class TestAC2WorkerRunTransitions(UpsertCase):
                                              "entry": run_entry(status="completed", **over)})
                 # Without the status change the same difference is an error too.
                 self.expect(PROTOCOL_ERROR, {"kind": "worker_run", "entry": run_entry(**over)})
+
+    def test_output_digest_is_added_once_when_leaving_dispatched_for_a_returned_status(self):
+        for new in [s for s in RUN_STATUSES if s not in ("dispatched", "discarded_stale")]:
+            with self.subTest(new=new):
+                self.seed_run("dispatched")
+                record = {"kind": "worker_run",
+                          "entry": run_entry(status=new, output_digest=DIGEST_B)}
+                self.expect(WRITTEN, record)
+                self.expect(NOOP, record)
+                # Once stored, the digest never changes or goes away.
+                self.expect(PROTOCOL_ERROR, {"kind": "worker_run",
+                                             "entry": run_entry(status=new, output_digest=DIGEST_A)})
+                self.expect(PROTOCOL_ERROR, {"kind": "worker_run",
+                                             "entry": run_entry(status=new, output_digest=None)})
+
+    def test_output_digest_is_not_added_outside_the_return_transition(self):
+        cases = (
+            ("without a status change", "dispatched", "dispatched"),
+            ("dispatched to discarded_stale", "dispatched", "discarded_stale"),
+            ("completed to discarded_stale", "completed", "discarded_stale"),
+            ("restating completed", "completed", "completed"),
+        )
+        for label, old, new in cases:
+            with self.subTest(case=label):
+                self.seed_run(old)
+                self.expect(PROTOCOL_ERROR, {"kind": "worker_run",
+                                             "entry": run_entry(status=new, output_digest=DIGEST_B)})
 
     def test_a_field_missing_from_the_record_is_a_difference(self):
         self.seed_run("dispatched", dispatch_digest_inputs={"feature-docs/example/SPEC.md": DIGEST_A})
