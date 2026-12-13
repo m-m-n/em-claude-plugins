@@ -126,10 +126,20 @@ artifacts:
 - path: feature-docs/workflow-transition-script/tasks/task0004.md
   sha256: sha256:85c9734999beea12f5e31810f53aff5f7a91b30bddaecf16979131f3fdd0c3a8
   produced_by: create-plan-run-0001
-- path: feature-docs/workflow-transition-script/IMPLEMENTATION.md feature-docs/workflow-transition-script/VERIFICATION.md
-    feature-docs/workflow-transition-script/tasks/task0001.md feature-docs/workflow-transition-script/tasks/task0002.md
-    feature-docs/workflow-transition-script/tasks/task0003.md
-  sha256: null
+- path: feature-docs/workflow-transition-script/IMPLEMENTATION.md
+  sha256: sha256:8cc3131014ec3ca4bd40d49535afc5d3c04580d587d5f4f5b435da158d7d5e49
+  produced_by: create-plan-run-0002
+- path: feature-docs/workflow-transition-script/VERIFICATION.md
+  sha256: sha256:f106b8a2f02f8aec99859f3f77f8a51365e04e852afd42661cc5511900462931
+  produced_by: create-plan-run-0002
+- path: feature-docs/workflow-transition-script/tasks/task0001.md
+  sha256: sha256:2b9b8d518ad87a766374df9f692d7de114c85f5c1e981a526be1eb005640c3f9
+  produced_by: create-plan-run-0002
+- path: feature-docs/workflow-transition-script/tasks/task0002.md
+  sha256: sha256:11bc1110479d134c446d88fab253115879b13bc2549cfe21f0285c1517d0bc81
+  produced_by: create-plan-run-0002
+- path: feature-docs/workflow-transition-script/tasks/task0003.md
+  sha256: sha256:a63565407fc68a532aa774aa32064b0b266a7fac683206048fa85c495b4141c5
   produced_by: create-plan-run-0002
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
