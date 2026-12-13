@@ -1,11 +1,11 @@
 schema_version: 1
 feature: retire-muse-spark
 phase: rework
-status: in_progress
+status: completed
 generation: 1
 base_revision: 90d2c41adc5b242d6ff30279b1b46a8fde1b49d4
 last_input_digest: sha256:840f58796eb08757466ee653416dbdeb1af112a14df6cbc08c5702e349adcee6
-active_request_id: rework-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -33,7 +33,7 @@ worker_runs:
     feature-docs/retire-muse-spark/tasks/task0008.md: sha256:1e3f8e1709b6f420da97ffbb706e0658f7a2f60396084b5b8b6e8261452c5ba6
     feature-docs/retire-muse-spark/workflow.yaml: sha256:a7bb30f0ec56e5fc846458d51c2a14a5ef3cabead842096c3971f7af91bba65f
 - request_id: rework-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:840f58796eb08757466ee653416dbdeb1af112a14df6cbc08c5702e349adcee6
   output_digest: null
   dispatch_digest_inputs:
@@ -55,4 +55,17 @@ worker_runs:
     feature-docs/retire-muse-spark/tasks/task0007.md: sha256:06d044a7591b038c064d1cbf5911dec299ada0d30990adf62ce098ffa69b3abc
     feature-docs/retire-muse-spark/tasks/task0008.md: sha256:1e3f8e1709b6f420da97ffbb706e0658f7a2f60396084b5b8b6e8261452c5ba6
     feature-docs/retire-muse-spark/workflow.yaml: sha256:a7bb30f0ec56e5fc846458d51c2a14a5ef3cabead842096c3971f7af91bba65f
-artifacts: []
+  self_write_set:
+  - feature-docs/retire-muse-spark/IMPLEMENTATION.md
+  - feature-docs/retire-muse-spark/VERIFICATION.md
+  - feature-docs/retire-muse-spark/tasks/task0009.md
+artifacts:
+- path: feature-docs/retire-muse-spark/tasks/task0009.md
+  sha256: sha256:8692ac5457403b72d20a542367a35bcf313ee20c8387589dbb507dd1cc0ee207
+  produced_by: rework-run-0002
+- path: feature-docs/retire-muse-spark/VERIFICATION.md
+  sha256: sha256:f42ea63efa6979f2c60ad333869902457fd76f76da9950a4b04c03da8c6dc7cd
+  produced_by: rework-run-0002
+- path: feature-docs/retire-muse-spark/IMPLEMENTATION.md
+  sha256: sha256:56d43678cb44b9f0f6d703b407607a9b928e6efc611eee57e12c6d902d453413
+  produced_by: rework-run-0002

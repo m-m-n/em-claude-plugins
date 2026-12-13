@@ -25,6 +25,7 @@
 | TS-6 | 両方の review-output-schema.json の source enum と、両方の review-protocol.md の retryable の集合を読む | source enum に litellm が無く、litellm を名乗る出力は enum に合わない。retryable は rate_limited、budget_exhausted、harness_unavailable、cyber_policy_refused の 4 つで、件数の文も 4 を述べる | Unit |
 | TS-7 | question-resolution.md、tier-rules.yaml、develop/SKILL.md を読む | 相談と事前調査の chain が agy → codex（gpt-6.3-astra / high）で、どちらも使えなければ Opus escalation か使用不可に進む。tier-rules.yaml の routes は 2 本。litellm、muse-spark、contributor_consented、contributor tier の語が無い | Unit |
 | TS-8 | 両方の plugin.json と marketplace.json の version と description を読む | em-workflow と em-review の version が plugin.json と marketplace.json の同名エントリで一致し、major が base_commit の値より大きい（整数で比べる）。plugin-dev の version と marketplace.json の最上位の description は base と同じ。description に vertex-review、LiteLLM、Vertex、Muse が無い | Unit |
+| TS-9 | `python3 -m unittest tests.test_tests_yaml_id_resolution` を実行する | 失敗もエラーも無い。test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml と test-docs/codex-interactive-guard-hook/task0003.tests.yaml の record のテストも通り、2 つの記録が名指しするテスト ID がすべて解決できる | Unit |
 
 ## Code Quality Verification
 - Format: なし（workflow.yaml の format_command は空）
@@ -44,7 +45,7 @@
 | AC8 | review-coverage.py が classify_results を exit 2 で拒否し、coverage の出力は変わらない | TS-4 |
 | AC9 | plugin.json、marketplace.json、両方の README、skills/review、skills/multi-review に vertex-review、LiteLLM、Vertex、Muse が無い | TS-8 と、task0008 の文書テスト（README とスキル） |
 | AC10 | em-workflow と em-review の major が上がり、plugin.json と marketplace.json で同じ値 | TS-8 |
-| AC11 | `python3 -m unittest discover -s tests` が全部通る | Test Verification のコマンドを実行し、終了コード 0 を確かめる |
+| AC11 | `python3 -m unittest discover -s tests` が全部通る | Test Verification のコマンドを実行し、終了コード 0 を確かめる（TS-9 を含む） |
 
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
@@ -59,11 +60,11 @@
 | FR8 | task0007 | TS-5 |
 | FR9 | task0001, task0008 | TS-8、task0001 の registry のヘッダーのテスト |
 | FR10 | task0008 | TS-8 |
-| FR11 | task0001, task0002, task0003, task0004, task0005, task0006, task0007, task0008 | Test Verification のスイート全体の実行（TS-1〜TS-8 を含む） |
+| FR11 | task0001, task0002, task0003, task0004, task0005, task0006, task0007, task0008, task0009 | Test Verification のスイート全体の実行（TS-1〜TS-9 を含む） |
 | NFR1 | task0007 | TS-5、TM-6 |
 | NFR2 | task0004 | TS-3、TM-1 |
 | NFR3 | task0008 | TS-8、Manual Testing の version の差分の確認 |
-| NFR4 | task0001, task0002, task0003, task0004, task0005, task0006, task0007, task0008 | Test Verification のスイート全体の実行 |
+| NFR4 | task0001, task0002, task0003, task0004, task0005, task0006, task0007, task0008, task0009 | Test Verification のスイート全体の実行、TS-9 |
 
 ## E2E Testing
 既存の E2E テストは無い（workflow.yaml の e2e_test_command は空）。
@@ -86,7 +87,7 @@
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
 | Build | 0 | 0 | 0 | 0 |
-| Test Scenarios | 8 | 8 | 0 | 0 |
+| Test Scenarios | 9 | 9 | 0 | 0 |
 | Success Criteria | 11 | 11 | 0 | 0 |
 | Functional Requirements Coverage | 15 | 15 | 0 | 0 |
 | Manual Testing | 2 | 0 | 0 | 2 |

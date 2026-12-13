@@ -39,7 +39,7 @@ em-workflow と em-review のレビューと無人実行（相談・事前調査
 | C11: em-workflow の PreToolUse(Bash) の順 | hooks.json の宣言順 | gitleaks-precommit.sh、kill-guard.py、bash_guard.py、failed-run-cleanup-guard.py、interpreter-mismatch-guard.py、loop-command-guard.py、cross-repo-write-guard.py、destructive-guard.py、heredoc-stdin-guard.py の 9 本。今の順から muse_guard.py を抜いただけ | task0007, task0008 |
 
 ## Conventions
-- **SPEC が正**: chain の表（FR1、FR2）と仮定 A1–A6 は SPEC.md のとおりに書く。過去の feature-docs/ と test-docs/ の記録は書き換えない（A5）。
+- **SPEC が正**: chain の表（FR1、FR2）と仮定 A1–A6 は SPEC.md のとおりに書く。過去の feature-docs/ と test-docs/ の記録は書き換えない（A5）。例外は 1 つだけ: test-docs の記録の `acceptance_tests` が名指しするテスト ID が解決できず、スイートが落ちる（NFR4）ときは、その ID を今のテストの ID に置き換える。置き換えるのは ID だけで、記録のほかの文は変えない（task0009）。
 - **消す語を残さない**: 担当する文書・スクリプトに、litellm、muse-spark、Muse、Vertex、vertex-review、LiteLLM、contributor_consented、contributor tier、contributor_consent_missing、review_data_too_large を残さない。テストの中で「無いこと」を確かめるための文字列や、偽の入力に使う文字列は残してよい。
 - **テストの固定値の更新**: 担当する文書を意図して変えたため sha256 などの固定値が合わなくなったら、新しい本文から計算し直す。固定値やその検査は消さない。既存の「Refreshed by」コメントは消さずに残し、更新した理由（FR 番号）と自分のタスク計画のパスを書いたコメントを足す。
 - **version**: このリポジトリは version を GitHub Actions が上げる。version を変えるのは D4 の箇所だけで、担当は task0008。他のタスクは plugin.json と marketplace.json を触らない。
