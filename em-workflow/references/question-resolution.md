@@ -432,41 +432,16 @@ per-command approval fallback):
 "Codex consultation", `batch-codex-consultation` and `classifier: codex` name
 this route, and "Codex" in their rules means the harness that answers on it.
 
-1. **Availability probe.** The consultation has three harness entries, tried
+1. **Availability probe.** The consultation has two harness entries, tried
    in this order — `agy`, then `codex` with the model `gpt-6.3-astra` at
-   effort `high`, then `litellm` with the model `muse-spark` —
-   and one consultation runs entirely on the first of them that probes
-   available. The chain exists to reach a harness that answers at all,
-   never to place a second model beside an answer an entry already gave.
+   effort `high` — and one consultation runs entirely on the first of them
+   that probes available. The chain exists to reach a harness that answers at
+   all, never to place a second model beside an answer an entry already gave.
    Before the first turn:
    - `agy`:
      `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" && command -v python3 >/dev/null && command -v agy >/dev/null && echo available || echo unavailable`.
    - `codex`:
      `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" && command -v codex >/dev/null && echo available || echo unavailable`.
-   - `litellm`:
-     `test -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" && command -v codex >/dev/null && echo available || echo unavailable`
-     must report `available` — this harness IS the Codex CLI — and both
-     `[ -n "${LITELLM_API_KEY:-}" ]`
-     and `[ -f "${CODEX_HOME:-$HOME/.codex}/litellm.config.toml" ]` must
-     hold. The `vertex-review` plugin is deliberately NOT part of this
-     probe: here the wrapper reaches the proxy itself and no reviewer agent
-     is dispatched, which is what makes this probe narrower than the one
-     `references/review-phase.md` Phase R0 runs for reviewer fan-out.
-     Whether this entry is read as the contributor tier is owned by
-     `references/reviewers.yaml`'s contributor-tier pre-dispatch criteria
-     (cited, not restated); the model name written here is never edited to
-     reach that tier. Only when this entry is judged available, and before
-     the consultation's first turn, determine `contributor_consented` by
-     running
-     `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/muse_guard.py" --list --project-dir "{project_root}"`:
-     it is true when the command succeeds and prints one line, and false
-     when it prints nothing or fails (a non-zero exit, or the command cannot
-     run). A failure takes precedence over the one-line rule: a failed run
-     that printed one line (for example a single-line error message) still
-     yields false. The value is fixed for the whole consultation: every
-     `litellm` turn of that consultation uses it, including the turns after
-     a mid-consultation move to `litellm` from an earlier entry, and it is never
-     re-determined per turn.
    No entry available → skip straight to the Opus escalation below, which
    runs in Codex's place, without ever reaching Codex; if the escalation
    leaves a question undecided too, that question falls through to step 6
@@ -475,15 +450,9 @@ this route, and "Codex" in their rules means the harness that answers on it.
    Task-dispatched agent — in read-only mode with the project root, on the
    entry step 1 selected:
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" -C "{project_root}" "$PROMPT"`
-   for the `agy` entry,
+   for the `agy` entry, and
    `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -m gpt-6.3-astra --effort high -C "{project_root}" "$PROMPT"`
-   for the `codex` entry, and for the `litellm` entry
-   `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -C "{project_root}" "$PROMPT"`
-   with a `--litellm` flag inserted before `-C`, chosen by the
-   `contributor_consented` value step 1 fixed for this consultation:
-   `--litellm muse-spark-contributor` when it is true, which the wrapper expands to
-   `-p litellm -m muse-spark-contributor`, and `--litellm muse-spark` when
-   it is false, which the wrapper expands to `-p litellm -m muse-spark`.
+   for the `codex` entry.
    Run this Bash tool call with `run_in_background: true`. End the turn and
    wait for its task notification; do not read the output file, poll, or
    sleep before it arrives. Take the exit code from the notification, and
