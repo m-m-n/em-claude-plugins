@@ -145,8 +145,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR6
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0001
     notes: null
   task0002:
     title: workflow-transition.py
@@ -178,8 +178,8 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0002
     notes: null
   task0003:
     title: implement-phase.md invokes workflow-transition.py
@@ -240,8 +240,8 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0003
     notes: null
   task0004:
     title: phase-state.md, develop SKILL.md and workflow-schema.md cite the scripts
@@ -278,8 +278,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR6
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0004
     notes: null
 review:
   status: pending
