@@ -1,16 +1,106 @@
 schema_version: 1
 feature: retire-muse-spark
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 3846645e2e53000a499a8d37a57db515cae2bddd
 last_input_digest: sha256:a64d06cc22a4fa78e9406401114c1b3e496a30dc20ab43dab564383559214977
 active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-13T22:27:36+09:00'
+    questions:
+    - question_id: review.agy-rate-limited-third-entry
+      status: answered
+    - question_id: review.fable-source-identity
+      status: answered
+    - question_id: review.em-review-comprehensive-chain
+      status: answered
+    - question_id: review.review-data-too-large
+      status: answered
+    - question_id: review.classify-results-operation
+      status: answered
+    - question_id: release.version-bump
+      status: answered
+    - question_id: design.step
+      status: answered
+answers:
+  review.agy-rate-limited-third-entry:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - skip-third-agy
+    freeform: null
+    normalized_answer: agy の exit 75 は割り当て超過も含み、モデル単位の混雑と区別できないため 3 段目の agy も飛ばす
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.fable-source-identity:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - model-qualified
+    freeform: null
+    normalized_answer: Fable の実行は claude:fable:<perspective>、opus は claude:<perspective>
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.em-review-comprehensive-chain:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - add-chain
+    freeform: null
+    normalized_answer: em-review の comprehensive にも agy carbon/high → codex gpt-6.3-astra/high
+      → claude fable を足す
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.review-data-too-large:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - remove
+    freeform: null
+    normalized_answer: review_data_too_large を語彙・retryable 集合・文書・テストから消す
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.classify-results-operation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - remove-operation
+    freeform: null
+    normalized_answer: classify_results 操作ごと消す
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  release.version-bump:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - major-manual
+    freeform: null
+    normalized_answer: 両プラグインの major を手で上げる
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  design.step:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: 'design step はスキップ（decide_autonomously: analyst の推奨を採用）'
+    resolution_note: 'batch-policies.yaml create-spec.design-step: decide_autonomously
+      → analyst の推奨 skip'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:a64d06cc22a4fa78e9406401114c1b3e496a30dc20ab43dab564383559214977
   output_digest: null
   dispatch_digest_inputs:
