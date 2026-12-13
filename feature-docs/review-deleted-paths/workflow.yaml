@@ -106,7 +106,8 @@ workflow:
   base_commit: f0fbdf35950d708ccd49d18f4c59d5e3631e79b2
   completed_at_commit: f3211cda87412fa9220c904da87e24e9894a0bdf
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 3b03df4552914c2cfce7966a0affbaea7b667195
 - id: verify
   status: pending
   result: null
@@ -229,16 +230,16 @@ tasks:
       review_round: 1
     branch: em-workflow/review-deleted-paths/task0004
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   perspectives:
   - comprehensive
   - security
   - performance
   - architecture
   - spec
-  residual_critical_high: 3
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
