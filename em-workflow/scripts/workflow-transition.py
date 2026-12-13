@@ -1193,7 +1193,8 @@ def derive(ctx, document, tip, feature_fd):
                     raise Stop("input_invalid")
             statuses = core.task_statuses_from_lines(lines)
             derived = {}
-            for task in qs_failed_tasks(document):
+            journal_failed = set(qs_failed_tasks(document))
+            for task in journal_failed:
                 derived[task] = "failed"
             explicit_failed = set()
             for task in listed:
@@ -1206,6 +1207,12 @@ def derive(ctx, document, tip, feature_fd):
                 # A verified merge of this wake outranks a failed state that
                 # comes only from the stale status in workflow.yaml.
                 if task in explicit_failed or entry["merge_verified"] is not True:
+                    continue
+                # A failed journal state stays failed, and a report-less entry
+                # keeps the failed status already recorded.
+                if task in journal_failed:
+                    continue
+                if entry["report"] == "none" and statuses.get(task) == "failed":
                     continue
                 # A report-less merge needs a resolved liveness as well; without
                 # it the task gets no status write.
