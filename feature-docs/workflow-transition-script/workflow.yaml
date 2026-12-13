@@ -466,7 +466,7 @@ tasks:
     - FR9
     - NFR4
     - FR11
-    status: failed
+    status: merged
     branch: em-workflow/workflow-transition-script/task0009
     notes: null
     provenance:
