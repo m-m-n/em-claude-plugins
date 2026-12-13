@@ -200,3 +200,16 @@ records:
     相談で選択（planner の未解決点 3）。
   resolution_note: 'gate: create-plan planner open item (autonomous fail-closed-route
     resolution); codex_consulted: true; opus_escalation: false; chosen: c1_failed_wins'
+- question_id: implement.deviation-auto-addition
+  packet_id: null
+  answered_at: '2026-12-13T19:56:00+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: declined
+  normalized_answer: 'task0001 deviation tests/test_gate_option_vocabulary.py declined
+    for auto-addition: evidence part missing — no AC-n or requirement id named'
+  resolution_note: 'gate: implement wake-phase deviation auto-addition (no gate_id);
+    task_id: task0001; path: tests/test_gate_option_vocabulary.py; failed check: identifier
+    of the dropped acceptance criterion / requirement missing; the deviation stays an
+    ordinary deviation (sha256 pin refreshed for validate-worker-output.py)'

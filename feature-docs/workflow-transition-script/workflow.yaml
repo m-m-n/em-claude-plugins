@@ -145,7 +145,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR6
-    status: in_progress
+    status: merged
     branch: em-workflow/workflow-transition-script/task0001
     notes: null
   task0002:
