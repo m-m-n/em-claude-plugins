@@ -76,13 +76,36 @@ COMMIT_DISCIPLINE_START = (
 # paragraph (it now cites `workflow-transition.py` and states the recovery
 # capture-first); it is the digest of that final text. The paragraph as it
 # stood before that task is kept below as `PRE_TASK0004_EXIT4_PARAGRAPH`, the
-# negative sample proving the digest no longer matches it.
+# negative sample proving the digest no longer matches it. The pin was
+# recomputed again by workflow-transition-script/task0009, which replaced the
+# paragraph's hand-written capture and refresh with one invocation of the
+# integration-refresh script; the paragraph as it stood before that task is kept
+# below as `PRE_TASK0009_EXIT4_PARAGRAPH`.
 EXEMPTION_SHA256 = "ea23d4fc2e4083ee9452680cc47b7cde1a5f57406b1ba14d45fa8a0030afdecd"
 COMMIT_DISCIPLINE_SHA256 = (
     "154b5421a5dc0e9a9e9424de1cc4aec927e8c236bd295d6db949d637fd1e0638"
 )
 EXIT4_PARAGRAPH_SHA256 = (
-    "a0ec1260391ff3a29c224b081c27ebe1e5cba0b95c16951b5dbd1a1f884d6987"
+    "a2ee7e1362689ee29aa3bc51390406f7927ed48730e74500d668b46e8e0267d3"
+)
+PRE_TASK0009_EXIT4_PARAGRAPH = (
+    '**exit-4 リカバリ**（commit-docs.sh の全呼び出し箇所で共通 — Step B のこの\n'
+    'ドキュメントコミット、および下記の verify / retrospect フェーズのコミットを\n'
+    '含む。implement フェーズのコミット箇所は `workflow-transition.py` の op として実行し、\n'
+    '同スクリプトがこの段落と同じ順序の有界のリカバリを自分で行う。ただし\n'
+    '`em-workflow/references/implement-phase.md` Step I.2.c の\n'
+    'route-back コミットは対象外で、`--on-exit4 stop` でそのリカバリから除外する — 同ドキュメントが到達不能性の証明と非ゼロ\n'
+    '終了時の terminal を定義済み）: 戻り値 4（stale worktree — 並行する merge-task.sh がこの worktree の\n'
+    '直近の refresh より後にブランチ ref を進めた）を受けたら、まず\n'
+    '`git -C {integration worktree の絶対パス} rev-parse\n'
+    'em-workflow/{feature}/integration` でブランチ ref から tip を capture し直す。\n'
+    '次に `git -C {integration worktree の絶対パス} reset --hard\n'
+    'em-workflow/{feature}/integration` で、capture した SHA ではなくブランチ名を指定して\n'
+    '最新 tip に refresh する。直前に書こうとした状態遷移（status 更新やドキュメント内容）は、\n'
+    '最新ツリーの上に re-derive して書き直す。capture した tip を第 3 引数にして、\n'
+    '`commit-docs.sh` を 1 回だけ再試行する。2 回目も\n'
+    'exit 4 ならそこでフェーズを中断し、状況をユーザーに報告する（無限リトライ\n'
+    'しない）。'
 )
 PRE_TASK0004_EXIT4_PARAGRAPH = (
     '**exit-4 リカバリ**（commit-docs.sh の全呼び出し箇所で共通 — Step B のこの\n'
@@ -1069,6 +1092,22 @@ class TestAC5UnchangedNeighbours(unittest.TestCase):
                 PRE_TASK0004_EXIT4_PARAGRAPH,
                 EXIT4_PARAGRAPH_SHA256,
                 "the pre-task0004 exit-4 paragraph",
+            )
+
+    def test_ac5_proof_the_pre_task0009_exit4_paragraph_fails_its_digest_check(self):
+        # The pin follows the paragraph that invokes the integration-refresh
+        # script; the paragraph as it stood before
+        # workflow-transition-script/task0009 (captured verbatim from that
+        # task's base revision, with its hand-written `git rev-parse` and
+        # `git reset --hard`) must no longer match it.
+        self.assertTrue(PRE_TASK0009_EXIT4_PARAGRAPH.startswith(EXIT4_LABEL))
+        self.assertTrue(PRE_TASK0009_EXIT4_PARAGRAPH.endswith(EXIT4_END))
+        self.assertIn("reset --hard", PRE_TASK0009_EXIT4_PARAGRAPH)
+        with self.assertRaises(AssertionError):
+            check_digest(
+                PRE_TASK0009_EXIT4_PARAGRAPH,
+                EXIT4_PARAGRAPH_SHA256,
+                "the pre-task0009 exit-4 paragraph",
             )
 
     def test_ac5_proof_the_block_finders_reject_a_document_without_the_block(self):

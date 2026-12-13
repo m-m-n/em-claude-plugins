@@ -321,19 +321,32 @@ class TestExit4RecoveryProcedures(unittest.TestCase):
         # tip from the branch ref before it refreshes by branch name, sets
         # `base_revision` to the captured tip, and retries commit-docs.sh once
         # with it. No "post-refresh HEAD" wording remains.
+        # workflow-transition-script/task0009 (TS-40): the capture and the
+        # refresh are one `integration-refresh.py` invocation whose document's
+        # `tip` is the captured tip; the section holds no `git rev-parse` and
+        # no `git reset --hard` of its own.
         idx = self.text.index("### Phase-state exit-4 recovery")
         end = self.text.index("### Artifact-commit exit-4 recovery")
         section = " ".join(self.text[idx:end].split())
-        capture = section.index("rev-parse em-workflow/{feature}/integration")
-        refresh = section.index("reset --hard em-workflow/{feature}/integration")
+        invoke = section.index(
+            "`python3 {refresh_script} --feature {feature} --project-root "
+            "{project_root}`"
+        )
+        stop = section.index(
+            "it is the same terminal as a `protocol_error` in step 7: do not "
+            "run the retry commit"
+        )
         base_revision = section.index("Update `base_revision` to the captured tip")
         retry = section.index(
             "Retry `commit-docs.sh` once, with the captured tip as the third argument"
         )
-        self.assertLess(capture, refresh)
-        self.assertLess(refresh, base_revision)
+        self.assertLess(invoke, stop)
+        self.assertLess(stop, base_revision)
         self.assertLess(base_revision, retry)
+        self.assertIn("the `tip` of step 1's document", section)
         self.assertNotIn("post-refresh", section.lower())
+        self.assertNotIn("rev-parse", section)
+        self.assertNotRegex(section, r"reset\s+--hard")
 
     def test_phase_state_recovery_reapplies_records_through_the_upsert_script(self):
         idx = self.text.index("### Phase-state exit-4 recovery")

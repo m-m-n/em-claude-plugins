@@ -415,15 +415,23 @@ class TestCommitSemanticsWordingAndExit4Recovery(unittest.TestCase):
         # capture, refresh, re-derive, retry with the captured tip; implement
         # commit sites run through workflow-transition.py and the route-back
         # commit is excluded by `--on-exit4 stop`.
+        # workflow-transition-script/task0009 (FR9, TS-40): the capture and the
+        # refresh are one `integration-refresh.py` invocation, and the
+        # paragraph holds no `git rev-parse` and no `git reset --hard`.
         start = self.text.index("**exit-4 リカバリ**（")
         paragraph = " ".join(self.text[start : self.text.index("\n\n", start)].split())
         self.assertIn("`workflow-transition.py`", paragraph)
         self.assertIn("`--on-exit4 stop`", paragraph)
-        capture = paragraph.index("rev-parse em-workflow/{feature}/integration")
-        refresh = paragraph.index("reset --hard em-workflow/{feature}/integration")
+        invoke = paragraph.index(
+            "`python3 {refresh_script} --feature {feature} --project-root "
+            "{project_root}`"
+        )
+        stop = paragraph.index("`stop_reason` が null でない")
         retry = paragraph.index("第 3 引数にして")
-        self.assertLess(capture, refresh)
-        self.assertLess(refresh, retry)
+        self.assertLess(invoke, stop)
+        self.assertLess(stop, retry)
+        self.assertNotIn("rev-parse", paragraph)
+        self.assertNotRegex(paragraph, r"reset\s+--hard")
 
 
 class TestRetainedElementsSurviveTheRewrite(unittest.TestCase):

@@ -256,6 +256,16 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
 
     REFRESH_LITERAL = "em-workflow/{feature}/integration"
 
+    # workflow-transition-script/task0009 (TS-40): the three sites below no
+    # longer hold a `git ... reset --hard em-workflow/{feature}/integration`
+    # of their own. Each refreshes through one invocation of the
+    # integration-refresh script, which names the branch by `--feature
+    # {feature}` and resets to the full ref itself, so the literal that this
+    # class pins at the other files is the invocation.
+    REFRESH_INVOCATION = (
+        "python3 {refresh_script} --feature {feature} --project-root"
+    )
+
     def test_phase_state_exit4_recoveries_contain_the_literal(self):
         text = _read(PHASE_STATE_PATH)
         phase_state_section = _slice(
@@ -263,29 +273,25 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
             "### Phase-state exit-4 recovery",
             "### Consecutive retry limit",
         )
-        self.assertIn("reset --hard em-workflow/{feature}/integration", phase_state_section)
-        # workflow-transition-script/task0004: the recovery is capture-first,
-        # so the branch-ref capture precedes the refresh at this site.
         flat = _normalize_ws(phase_state_section)
-        self.assertIn("rev-parse em-workflow/{feature}/integration", flat)
-        self.assertLess(
-            flat.index("rev-parse em-workflow/{feature}/integration"),
-            flat.index("reset --hard em-workflow/{feature}/integration"),
-        )
+        # Both recoveries (the Phase-state one and the Artifact-commit one)
+        # refresh through the invocation; neither holds a capture or a reset
+        # of its own.
+        self.assertEqual(flat.count(self.REFRESH_INVOCATION), 2)
+        self.assertNotIn("rev-parse", flat)
+        self.assertNotIn("reset --hard", flat)
 
     def test_develop_skill_step_a_and_exit4_contain_the_literal(self):
         text = _read(DEVELOP_SKILL_PATH)
         step_a_section = _normalize_ws(_slice(text, "## Step A:", "\n### tier 決定\n"))
-        self.assertIn("reset --hard em-workflow/{feature}/integration", step_a_section)
+        self.assertIn(self.REFRESH_INVOCATION, step_a_section)
+        self.assertNotIn("reset --hard em-workflow/{feature}/integration", step_a_section)
         exit4_section = _normalize_ws(
             _slice(text, "**exit-4 リカバリ**", "**batch: verify の cap 到達")
         )
-        self.assertIn(self.REFRESH_LITERAL, exit4_section)
-        # workflow-transition-script/task0004: capture first, then refresh.
-        self.assertLess(
-            exit4_section.index("rev-parse em-workflow/{feature}/integration"),
-            exit4_section.index("reset --hard em-workflow/{feature}/integration"),
-        )
+        self.assertIn(self.REFRESH_INVOCATION, exit4_section)
+        self.assertNotIn("rev-parse", exit4_section)
+        self.assertNotIn("reset --hard", exit4_section)
 
     def test_create_spec_stale_handling_contains_the_literal(self):
         text = _read(CREATE_SPEC_PHASE_PATH)

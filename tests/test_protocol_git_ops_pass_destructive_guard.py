@@ -59,6 +59,17 @@ git command does (`CLAUDE_BATCH` removed and set). The former reset sites stay
 checked as negative proofs: the per-site check run over their regions for kind
 `reset` fails, naming the site.
 
+Later change (workflow-transition-script/task0009): the capture and the refresh
+of the exit-4 recoveries (phase-state.md's two, develop SKILL.md's exit-4
+paragraph) and of develop Step A's resume entry are one
+`python3 {refresh_script} --feature ... --project-root ...` invocation, so
+their `git rev-parse` and `git reset` spans left the documents. Those four
+sites are sites of the table whose kind is the invocation
+(`integration_refresh`): each must yield at least one invocation, every
+extracted invocation runs through the guard like a git command does
+(`CLAUDE_BATCH` removed and set), and the per-site check for kind `reset` or
+`rev-parse` over their regions fails, naming the site.
+
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
@@ -221,6 +232,12 @@ def _classify_kind(raw_command):
     global options and their values."""
     tokens = raw_command.split()
     if tokens[0] == "python3":
+        # workflow-transition-script/task0009: the integration-refresh script's
+        # invocation is of kind `integration_refresh`.
+        if len(tokens) > 1 and tokens[1].strip("'\"").endswith(
+            "/integration-refresh.py"
+        ):
+            return "integration_refresh"
         # workflow-transition-script/task0003: the kind of an op invocation
         # is `transition_op:<op>`, the op being the word after `--op`.
         try:
@@ -259,8 +276,13 @@ SAMPLE_TRANSITION_SCRIPT = (
     f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
     "/scripts/workflow-transition.py"
 )
+SAMPLE_REFRESH_SCRIPT = (
+    f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
+    "/scripts/integration-refresh.py"
+)
 _OP_PLACEHOLDER_VALUES = {
     "{transition_script}": f"'{SAMPLE_TRANSITION_SCRIPT}'",
+    "{refresh_script}": f"'{SAMPLE_REFRESH_SCRIPT}'",
     "{project_root}": f"'{SAMPLE_ROOT}/project'",
     "{tasks}": "'task0001' 'task0002'",
     "{selection_extent}": "7",
@@ -269,14 +291,17 @@ _OP_PLACEHOLDER_VALUES = {
     "{op}": "start",
 }
 OP_INVOCATION_PREFIX = "python3 {transition_script} "
+REFRESH_INVOCATION_PREFIX = "python3 {refresh_script} "
 
 
 def _is_candidate(command):
-    """A git command, or one `python3 {transition_script}` invocation."""
+    """A git command, or one `python3 {transition_script}` or
+    `python3 {refresh_script}` invocation."""
     return (
         command == "git"
         or command.startswith("git ")
         or command.startswith(OP_INVOCATION_PREFIX)
+        or command.startswith(REFRESH_INVOCATION_PREFIX)
     )
 
 
@@ -555,16 +580,16 @@ def _phase_state_sites():
             PHASE_STATE_PATH,
             "### Phase-state exit-4 recovery",
             "### Artifact-commit exit-4 recovery",
-            # workflow-transition-script/task0004: capture-first, so the site
-            # holds the branch-ref capture and the refresh.
-            ("rev-parse", "reset"),
+            # workflow-transition-script/task0009: the capture and the refresh
+            # are one integration-refresh invocation.
+            "integration_refresh",
         ),
         SiteSpec(
             "Artifact-commit exit-4 recovery",
             PHASE_STATE_PATH,
             "### Artifact-commit exit-4 recovery",
             "### Consecutive retry limit",
-            "reset",
+            "integration_refresh",
         ),
     ]
 
@@ -576,16 +601,16 @@ def _develop_skill_sites():
             DEVELOP_SKILL_PATH,
             "## Step A:",
             "\n### tier 決定\n",
-            "reset",
+            "integration_refresh",
         ),
         SiteSpec(
             "develop exit-4 recovery",
             DEVELOP_SKILL_PATH,
             "**exit-4 リカバリ**",
             "**batch: verify の cap 到達",
-            # workflow-transition-script/task0004: capture-first, so the site
-            # holds the branch-ref capture and the refresh.
-            ("rev-parse", "reset"),
+            # workflow-transition-script/task0009: the capture and the refresh
+            # are one integration-refresh invocation.
+            "integration_refresh",
         ),
     ]
 
@@ -1069,6 +1094,157 @@ class TestOpSiteChecksAreNotVacuous(unittest.TestCase):
     def test_a_non_script_python3_span_is_not_extracted(self):
         sample = "START-ANCHOR\n`python3 other.py --op start`\nEND-ANCHOR"
         spec = self._spec("synthetic-other-python-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn("zero extracted commands", str(ctx.exception))
+
+
+# --- workflow-transition-script/task0009: the refresh-script sites -----------
+
+REFRESH_SITE_NAMES = (
+    "Phase-state exit-4 recovery",
+    "Artifact-commit exit-4 recovery",
+    "develop Step A refresh",
+    "develop exit-4 recovery",
+)
+# The git commands each of those sites held before the invocation replaced
+# them: the kinds the per-site check must no longer find there.
+FORMER_GIT_KINDS_OF = {
+    "Phase-state exit-4 recovery": ("rev-parse", "reset"),
+    "Artifact-commit exit-4 recovery": ("reset",),
+    "develop Step A refresh": ("reset",),
+    "develop exit-4 recovery": ("rev-parse", "reset"),
+}
+
+
+class TestRefreshScriptSites(unittest.TestCase):
+    """AC-6 of workflow-transition-script/task0009 (TS-39, NFR4): the four
+    sites whose refresh is the integration-refresh script's invocation are
+    sites of the table, each yields the invocation, each invocation expands to
+    words with no placeholder left and passes the guard with `CLAUDE_BATCH`
+    removed and set, and none still yields the git command it replaced."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(IMPLEMENT_PHASE_PATH)
+        cls.sites = {spec.name: spec for spec in _all_sites(cls.text)}
+
+    def test_the_refresh_sites_are_sites_of_the_table_with_the_invocation_kind(self):
+        for name in REFRESH_SITE_NAMES:
+            with self.subTest(site=name):
+                self.assertIn(name, self.sites)
+                self.assertEqual(self.sites[name].kinds, ("integration_refresh",))
+
+    def test_each_refresh_site_yields_an_invocation_that_passes_the_guard(self):
+        for name in REFRESH_SITE_NAMES:
+            with self.subTest(site=name):
+                spec = self.sites[name]
+                results = _verify_site(spec, text=_read(spec.path))
+                kinds = [kind for _raw, _expanded, kind in results]
+                self.assertIn("integration_refresh", kinds)
+
+    def test_each_expanded_invocation_is_the_script_run_by_python3(self):
+        for name in REFRESH_SITE_NAMES:
+            with self.subTest(site=name):
+                spec = self.sites[name]
+                for _raw, expanded, kind in _verify_site(spec, text=_read(spec.path)):
+                    if kind != "integration_refresh":
+                        continue
+                    words = shlex.split(expanded)
+                    self.assertEqual(words[:2], ["python3", SAMPLE_REFRESH_SCRIPT])
+                    self.assertEqual(words[2:4], ["--feature", SAMPLE_FEATURE])
+                    self.assertEqual(words[4], "--project-root")
+                    # The Step A line passes the shell variable of Step A.
+                    self.assertIn(words[5], (f"{SAMPLE_ROOT}/project", "$PROJECT_ROOT"))
+                    self.assertEqual(len(words), 6)
+
+    def test_the_kind_of_an_invocation_is_integration_refresh(self):
+        command = _expand_placeholders(
+            "python3 {refresh_script} --feature {feature} --project-root {project_root}"
+        )
+        self.assertEqual(_classify_kind(command), "integration_refresh")
+
+    def test_the_former_git_commands_are_no_longer_yielded(self):
+        # The per-site check for the kind each site held before fails over its
+        # region, naming the site: the sites are not silently kept as vacuous
+        # passes of a git command that left the document.
+        for name, kinds in FORMER_GIT_KINDS_OF.items():
+            for kind in kinds:
+                with self.subTest(site=name, kind=kind):
+                    old = self.sites[name]
+                    spec = SiteSpec(
+                        name,
+                        old.path,
+                        old.start_anchor,
+                        old.end_anchor,
+                        kind,
+                        search_start=old.search_start,
+                    )
+                    with self.assertRaises(AssertionError) as ctx:
+                        _verify_site(spec, text=_read(spec.path))
+                    self.assertIn(name, str(ctx.exception))
+                    self.assertIn(
+                        "zero extracted commands of kind %r" % kind, str(ctx.exception)
+                    )
+
+
+class TestRefreshSiteChecksAreNotVacuous(unittest.TestCase):
+    """Negative proofs of the refresh-site check: a missing invocation, a
+    leftover placeholder, a guarded command and a git reset in place of the
+    invocation each fail naming the site."""
+
+    CALL = (
+        "python3 {refresh_script} --feature {feature} --project-root {project_root}"
+    )
+
+    def _spec(self, name):
+        return SiteSpec(
+            name, IMPLEMENT_PHASE_PATH, "START-ANCHOR", "END-ANCHOR",
+            "integration_refresh",
+        )
+
+    def test_the_well_formed_sample_passes(self):
+        sample = f"START-ANCHOR\n`{self.CALL}`\nEND-ANCHOR"
+        results = _verify_site(self._spec("synthetic-refresh-site"), text=sample)
+        self.assertEqual([k for _r, _e, k in results], ["integration_refresh"])
+
+    def test_a_site_with_a_git_reset_instead_fails_naming_the_site(self):
+        sample = (
+            "START-ANCHOR\n`git -C {integration worktree} reset --hard "
+            "em-workflow/{feature}/integration`\nEND-ANCHOR"
+        )
+        spec = self._spec("synthetic-reset-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("integration_refresh", str(ctx.exception))
+
+    def test_an_unexpanded_placeholder_fails_naming_the_site(self):
+        sample = (
+            "START-ANCHOR\n`python3 {refresh_script} --feature {feature} "
+            "--project-root {unknown_root}`\nEND-ANCHOR"
+        )
+        spec = self._spec("synthetic-refresh-residue-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("unexpanded", str(ctx.exception))
+
+    def test_an_invocation_the_guard_asks_about_fails_naming_the_site(self):
+        sample = (
+            "START-ANCHOR\n```bash\n"
+            f"{self.CALL}; git commit --amend -m x\n"
+            "```\nEND-ANCHOR"
+        )
+        spec = self._spec("synthetic-guarded-refresh-site")
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(spec.name, str(ctx.exception))
+        self.assertIn("failed the guard", str(ctx.exception))
+
+    def test_another_script_run_by_python3_is_not_extracted(self):
+        sample = "START-ANCHOR\n`python3 other.py --feature x`\nEND-ANCHOR"
+        spec = self._spec("synthetic-other-python-refresh-site")
         with self.assertRaises(AssertionError) as ctx:
             _verify_site(spec, text=sample)
         self.assertIn("zero extracted commands", str(ctx.exception))

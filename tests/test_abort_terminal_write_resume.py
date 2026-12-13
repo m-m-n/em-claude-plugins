@@ -74,7 +74,16 @@ SKILL_RESUME_BRANCH_END = (
 )
 
 HANDOFF_PHRASE = "そのまま Step A.5 → Step B へ進む"
-REFRESH_COMMAND_PHRASE = "reset --hard em-workflow/{feature}/integration"
+# workflow-transition-script/task0009 (TS-40): the resume-entry refresh is one
+# `integration-refresh.py` invocation instead of a `git reset --hard` with the
+# branch name; its failure stops the run before Step A.5.
+REFRESH_COMMAND_PHRASE = (
+    'python3 {refresh_script} --feature {feature} --project-root "$PROJECT_ROOT"'
+)
+REFRESH_STOP_PHRASE = (
+    "`stop_reason` が null でない、終了コードが 0 でない、または JSON が出ないときは、"
+    "そこで中断し、状況をユーザーに報告する"
+)
 
 
 def _read(path):
@@ -86,6 +95,13 @@ def _normalize_ws(text):
     single space, so a multi-word assertion never depends on where this
     task's prose happens to wrap a line."""
     return re.sub(r"\s+", " ", text)
+
+
+def _squash_ws(text):
+    """_normalize_ws, with the whitespace next to any non-ASCII character
+    dropped, so a Japanese phrase survives the document's hard line wrapping
+    inside it."""
+    return re.sub(r"\s*([^\x00-\x7f])\s*", r"\1", _normalize_ws(text))
 
 
 def _normalize_comment_block(text):
@@ -282,6 +298,19 @@ class TestSkillResumeRefresh(unittest.TestCase):
 
     def test_contains_the_refresh_command(self):
         self.assertIn(REFRESH_COMMAND_PHRASE, self.section)
+
+    def test_refresh_command_is_the_script_invocation_not_a_git_reset(self):
+        self.assertNotIn("reset --hard", self.section)
+        self.assertNotIn("rev-parse", self.section)
+
+    def test_refresh_failure_stops_before_the_step_a5_handoff(self):
+        section = _squash_ws(self.raw_section)
+        stop = _squash_ws(REFRESH_STOP_PHRASE)
+        self.assertIn(stop, section)
+        self.assertLess(
+            section.index(_squash_ws(REFRESH_COMMAND_PHRASE)), section.index(stop)
+        )
+        self.assertLess(section.index(stop), section.index(_squash_ws(HANDOFF_PHRASE)))
 
     def test_refresh_precedes_step_a5_handoff(self):
         # Non-vacuity: the hand-off phrase this task never touches is still

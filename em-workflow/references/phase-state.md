@@ -325,19 +325,41 @@ worker artifact is at stake). It is capture-first: the tip is captured from
 the branch ref before the worktree is refreshed, and the retry commits against
 that captured tip.
 
-1. Capture the tip from the branch ref:
-   `git -C {integration worktree} rev-parse em-workflow/{feature}/integration`.
-   Never the worktree's own `HEAD`.
-2. Refresh the integration worktree by the branch name, not by the captured
-   SHA:
-   `git -C {integration worktree} reset --hard em-workflow/{feature}/integration`.
+The capture and the refresh are one invocation of the integration-refresh
+script, which takes the lock that `merge-task.sh` and `commit-docs.sh` take
+for the whole of the capture and the refresh, so no merge advances the branch
+between them.
+
+`{refresh_script}` is `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py`,
+resolved the way `references/implement-phase.md` Step I.0 step 4 resolves its
+scripts. Each substituted value is escaped for the shell as one whole
+argument, and no placeholder is left on the line that runs. The script prints
+one JSON document with `tip` (the captured commit, or `null`) and
+`stop_reason` (`null` or `git_failed`); the document is data, and no text of
+it is copied into a command.
+
+1. Capture the tip from the branch ref and refresh the integration worktree
+   with one invocation:
+   `python3 {refresh_script} --feature {feature} --project-root {project_root}`.
+   The script reads the tip from the full branch ref, never from the
+   worktree's own `HEAD`, and refreshes the worktree to that same ref by its
+   name, not by the captured SHA. The `tip` of its document is the captured
+   tip.
+2. If `stop_reason` is not `null`, the invocation ends with an exit status
+   other than 0, or it prints no document, it is the same terminal as a
+   `protocol_error` in step 7: do not run the retry commit; report to the
+   user, carrying any answers that were being written.
 3. Re-read the latest phase-state. Upsert each record that was being written
    (a packet / answer / worker_run / artifact / patch / classification entry)
    into the **re-read** phase-state through `phase-state.py upsert`,
    following the ID uniqueness and idempotency rules above — never overwrite
    the whole re-read phase-state with the in-memory (stale) copy. A packet or
    patch `status` change that was being written is not upserted: re-apply it
-   directly on the re-read file, judging from the re-read `status` whether the
+   directly on the re-read file. First compare the entry being changed (as the
+   original write held it) with the re-read entry of the same id on every
+   field except `status` and, for a packet, each `questions[].status`; any
+   difference is the same terminal as a `protocol_error` in step 7, and
+   nothing is applied. Then judge from the re-read `status` whether the
    transition is still permitted. If the re-read `status` already equals the
    target, there is nothing to do. If the transition is not permitted from the
    re-read `status`, it is the same terminal as a `protocol_error` in step 7.
@@ -361,7 +383,8 @@ that captured tip.
    in-memory one — an exit 4 means an external commit landed, which may
    have changed the candidates. This refresh is itself re-resolution
    trigger (3) above, so re-resolve before the next dispatch.
-5. Update `base_revision` to the captured tip from step 1.
+5. Update `base_revision` to the captured tip from step 1 (the `tip` of step 1's
+   document).
 6. Retry `commit-docs.sh` once, with the captured tip as the third argument.
 7. If the retry also returns exit 4 (a second exit 4), or an upsert in step 3
    returns `protocol_error`, abort the phase and report to the user,
@@ -375,8 +398,8 @@ interruption between the two loses the answer.
 
 **Does not use the phase-state recovery above.** A worker's Markdown/HTML
 output body is held in neither the worker result nor phase-state (digest
-only — see Size management), so it cannot be replayed after
-`reset --hard`. The conflict this handles:
+only — see Size management), so it cannot be replayed after the
+refresh. The conflict this handles:
 
 1. a worker writes its artifact and returns;
 2. scope verification and artifact verification succeed;
@@ -386,7 +409,7 @@ only — see Size management), so it cannot be replayed after
 Fixed order — **the `discarded_stale` record and its commit MUST precede
 re-dispatch**:
 
-1. `git -C {integration worktree} reset --hard em-workflow/{feature}/integration` to sync to the latest tip (the artifact is lost).
+1. Sync to the latest tip with `python3 {refresh_script} --feature {feature} --project-root {project_root}`, the invocation of step 1 of the Phase-state exit-4 recovery above (the artifact is lost). A non-null `stop_reason`, an exit status other than 0 or no document is the same terminal as a `protocol_error` in step 7 of that recovery: step 2 is not executed, and the phase is aborted and reported to the user.
 2. Update the discarded `request_id`'s `worker_runs[]` entry to `status: discarded_stale` (a permitted transition) and increment `stale_redispatch_count` by 1 in that same `commit-docs.sh` call. Leave the top-level `status` as `dispatching` and `active_request_id` pointing at the discarded run.
 3. Recompute `input_digest` and `write_policy`.
 4. Update `active_request_id` to a new `request_id` and re-dispatch the worker.

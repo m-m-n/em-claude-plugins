@@ -40,6 +40,26 @@ captured from that revision, never reconstructed. Each is used twice: as the
 text the unchanged parts must still equal, and as the negative proof that
 the new-wording matchers fail on the pre-change text.
 
+Later change (workflow-transition-script/task0009, rework round 1; TS-40,
+TS-39, NFR4): the capture and the refresh of the four recoveries that stay in
+prose are one `integration-refresh.py` invocation (IMPLEMENTATION.md C8), so
+the checks of AC-2 and AC-3 above follow the invocation instead of a
+hand-written `git rev-parse` and `git reset`, and these are added:
+
+- AC-4 of task0009: the Phase-state exit-4 recovery and the Artifact-commit
+  exit-4 recovery invoke the script, hold no `git reset` and no capture of
+  their own, set `base_revision` to the `tip` of its document, and the direct
+  re-application of a packet or patch `status` change first compares the other
+  fields of the entry and ends in the `protocol_error` terminal on a
+  difference (TestRefreshScriptInTheTwoPhaseStateRecoveries).
+- AC-5 of task0009: the SKILL.md exit-4 paragraph and the Step A resume-entry
+  refresh invoke the script and hold no `git reset` and no capture of their
+  own, and the route-back carve-out sentence of the exit-4 paragraph is
+  unchanged (TestRefreshScriptInTheTwoSkillSites).
+- AC-6 of task0009: every invocation line of the edited regions, the new ones
+  included, gets neither `ask` nor `deny` from the two guards with
+  `CLAUDE_BATCH` removed and set (TestUntrustedTextAndGuards).
+
 This module reads the three documents and runs the two guard scripts as
 child processes. It imports only the standard library and does not import
 from, and is not imported by, any other test module.
@@ -70,7 +90,13 @@ IDEMPOTENCY_START = "\n## ID uniqueness and idempotency\n"
 IDEMPOTENCY_END = "\n### worker_runs[].status transitions\n"
 RECOVERY_START = "\n### Phase-state exit-4 recovery\n"
 RECOVERY_END = "\n### Artifact-commit exit-4 recovery\n"
+ARTIFACT_RECOVERY_START = RECOVERY_END
+ARTIFACT_RECOVERY_END = "\n### Consecutive retry limit\n"
 SKILL_EXIT4_LABEL = "**exit-4 リカバリ**（"
+SKILL_RESUME_BRANCH_START = "   - **存在する**（通常の再開）:"
+SKILL_RESUME_BRANCH_END = (
+    "   - **存在しない**（ブランチ + worktree だけが作られ、create-spec が"
+)
 SCHEMA_SECTION_START = "\n## `routeback_failed_journal_line`\n"
 SCHEMA_SECTION_END = "\n## `tasks.{T}.notes` marker\n"
 
@@ -92,6 +118,9 @@ SAMPLE_PLACEHOLDERS = {
         "/phase-state/create-spec.yaml"
     ),
     "{record_file}": f"{SAMPLE_ROOT}/.cache/em-workflow/record-0001.json",
+    "{refresh_script}": f"{SAMPLE_PLUGIN_ROOT}/scripts/integration-refresh.py",
+    "{feature}": SAMPLE_FEATURE,
+    "{project_root}": f"{SAMPLE_ROOT}/project",
 }
 
 # ---------------------------------------------------------------------------
@@ -232,6 +261,142 @@ BASE_FAILED_ENTRY_RESTORATION = (
 
 
 # ---------------------------------------------------------------------------
+# Pre-task0009 samples (verbatim, from the base revision of
+# workflow-transition-script/task0009, captured with `git show` and never
+# reconstructed): the text the new matchers must reject, and the text the
+# unchanged parts must still equal.
+# ---------------------------------------------------------------------------
+
+PRE_TASK0009_PHASE_STATE_RECOVERY = (
+    '### Phase-state exit-4 recovery\n'
+    '\n'
+    'Applies whenever the commit being retried is a phase-state write only (no\n'
+    'worker artifact is at stake). It is capture-first: the tip is captured from\n'
+    'the branch ref before the worktree is refreshed, and the retry commits against\n'
+    'that captured tip.\n'
+    '\n'
+    '1. Capture the tip from the branch ref:\n'
+    '   `git -C {integration worktree} rev-parse em-workflow/{feature}/integration`.\n'
+    "   Never the worktree's own `HEAD`.\n"
+    '2. Refresh the integration worktree by the branch name, not by the captured\n'
+    '   SHA:\n'
+    '   `git -C {integration worktree} reset --hard em-workflow/{feature}/integration`.\n'
+    '3. Re-read the latest phase-state. Upsert each record that was being written\n'
+    '   (a packet / answer / worker_run / artifact / patch / classification entry)\n'
+    '   into the **re-read** phase-state through `phase-state.py upsert`,\n'
+    '   following the ID uniqueness and idempotency rules above — never overwrite\n'
+    '   the whole re-read phase-state with the in-memory (stale) copy. A packet or\n'
+    '   patch `status` change that was being written is not upserted: re-apply it\n'
+    '   directly on the re-read file, judging from the re-read `status` whether the\n'
+    '   transition is still permitted. If the re-read `status` already equals the\n'
+    '   target, there is nothing to do. If the transition is not permitted from the\n'
+    '   re-read `status`, it is the same terminal as a `protocol_error` in step 7.\n'
+    '   A top-level `stale_redispatch_count` change that was being written\n'
+    "   (the increment of the Artifact-commit exit-4 recovery's step 2, or the\n"
+    '   reset to `0` of its step 6) is likewise not upserted: re-derive it from the\n'
+    '   re-read value (increment it by 1, or set it to `0`) and re-apply it\n'
+    '   directly on the re-read file, in the same commit as the records it was\n'
+    '   written with, so that `discarded_stale` and the counter stay in one commit.\n'
+    '   Top-level phase-state fields that the original state transition was\n'
+    '   changing together with the records (`status`, `active_request_id`,\n'
+    '   `last_input_digest`) are likewise re-derived from the re-read file and\n'
+    '   re-applied directly on it in the same commit as the records, so the\n'
+    '   phase-level state and `worker_runs` stay consistent.\n'
+    '   Each upsert call in this step must exit 0 with result\n'
+    '   `written` or `noop` for recovery to continue. A non-zero exit (including a\n'
+    '   read failure that prints no result JSON) is the same terminal as a\n'
+    '   `protocol_error` in step 7: do not run the retry commit; report to the\n'
+    '   user, carrying any answers that were being written.\n'
+    '4. `resolved_input_cache` takes the **freshly re-read** value, never the\n'
+    '   in-memory one — an exit 4 means an external commit landed, which may\n'
+    '   have changed the candidates. This refresh is itself re-resolution\n'
+    '   trigger (3) above, so re-resolve before the next dispatch.\n'
+    '5. Update `base_revision` to the captured tip from step 1.\n'
+    '6. Retry `commit-docs.sh` once, with the captured tip as the third argument.\n'
+    '7. If the retry also returns exit 4 (a second exit 4), or an upsert in step 3\n'
+    '   returns `protocol_error`, abort the phase and report to the user,\n'
+    '   including the answer object that would otherwise be lost.\n'
+    '\n'
+    'An answer received from `AskUserQuestion` MUST be written to phase-state\n'
+    'immediately, before the next worker dispatch — otherwise a session\n'
+    'interruption between the two loses the answer.'
+)
+
+PRE_TASK0009_ARTIFACT_RECOVERY = (
+    '### Artifact-commit exit-4 recovery\n'
+    '\n'
+    "**Does not use the phase-state recovery above.** A worker's Markdown/HTML\n"
+    'output body is held in neither the worker result nor phase-state (digest\n'
+    'only — see Size management), so it cannot be replayed after\n'
+    '`reset --hard`. The conflict this handles:\n'
+    '\n'
+    '1. a worker writes its artifact and returns;\n'
+    '2. scope verification and artifact verification succeed;\n'
+    '3. a concurrent `merge-task.sh` advances the integration branch;\n'
+    '4. the `commit-docs.sh` call committing the artifact returns exit 4.\n'
+    '\n'
+    'Fixed order — **the `discarded_stale` record and its commit MUST precede\n'
+    're-dispatch**:\n'
+    '\n'
+    '1. `git -C {integration worktree} reset --hard em-workflow/{feature}/integration` to sync to the latest tip (the artifact is lost).\n'
+    "2. Update the discarded `request_id`'s `worker_runs[]` entry to `status: discarded_stale` (a permitted transition) and increment `stale_redispatch_count` by 1 in that same `commit-docs.sh` call. Leave the top-level `status` as `dispatching` and `active_request_id` pointing at the discarded run.\n"
+    '3. Recompute `input_digest` and `write_policy`.\n'
+    '4. Update `active_request_id` to a new `request_id` and re-dispatch the worker.\n'
+    '5. Verify and commit the new artifact as usual.\n'
+    '6. Once the artifact commit succeeds, reset `stale_redispatch_count` to `0` in a **later, separate** phase-state commit — never combined with the artifact commit itself.\n'
+    '\n'
+    'Step 2 MUST NOT be reordered after the re-dispatch in step 4:\n'
+    '`commit-docs.sh` stages entire directories (`feature-docs`,\n'
+    '`design-system` — `scripts/commit-docs.sh:147`), so a phase-state commit\n'
+    "made after re-dispatch would sweep in the new worker's **unverified**\n"
+    'artifact alongside the `discarded_stale` record.\n'
+    '\n'
+    "If step 2's own commit returns exit 4, follow the Phase-state exit-4\n"
+    'recovery above (one retry) for that commit.\n'
+    '\n'
+    'Falling back to staging the artifact in a temp location and re-applying it\n'
+    'onto the fresh tip is not used — it would require a second round of\n'
+    "conflict verification and leaves the worker's judgment based on stale\n"
+    'input.'
+)
+
+PRE_TASK0009_SKILL_EXIT4_PARAGRAPH = (
+    '**exit-4 リカバリ**（commit-docs.sh の全呼び出し箇所で共通 — Step B のこの\n'
+    'ドキュメントコミット、および下記の verify / retrospect フェーズのコミットを\n'
+    '含む。implement フェーズのコミット箇所は `workflow-transition.py` の op として実行し、\n'
+    '同スクリプトがこの段落と同じ順序の有界のリカバリを自分で行う。ただし\n'
+    '`em-workflow/references/implement-phase.md` Step I.2.c の\n'
+    'route-back コミットは対象外で、`--on-exit4 stop` でそのリカバリから除外する — 同ドキュメントが到達不能性の証明と非ゼロ\n'
+    '終了時の terminal を定義済み）: 戻り値 4（stale worktree — 並行する merge-task.sh がこの worktree の\n'
+    '直近の refresh より後にブランチ ref を進めた）を受けたら、まず\n'
+    '`git -C {integration worktree の絶対パス} rev-parse\n'
+    'em-workflow/{feature}/integration` でブランチ ref から tip を capture し直す。\n'
+    '次に `git -C {integration worktree の絶対パス} reset --hard\n'
+    'em-workflow/{feature}/integration` で、capture した SHA ではなくブランチ名を指定して\n'
+    '最新 tip に refresh する。直前に書こうとした状態遷移（status 更新やドキュメント内容）は、\n'
+    '最新ツリーの上に re-derive して書き直す。capture した tip を第 3 引数にして、\n'
+    '`commit-docs.sh` を 1 回だけ再試行する。2 回目も\n'
+    'exit 4 ならそこでフェーズを中断し、状況をユーザーに報告する（無限リトライ\n'
+    'しない）。'
+)
+
+PRE_TASK0009_SKILL_RESUME_BRANCH = (
+    '   - **存在する**（通常の再開）: Step A.5 → Step B へ進む前に、この\n'
+    '     integration worktree を\n'
+    '     `git -C {integration worktree の絶対パス} reset --hard\n'
+    '     em-workflow/{feature}/integration` で refresh する。この refresh は\n'
+    '     abort terminal-commit exception\n'
+    '     （`em-workflow/references/implement-phase.md` Branch & Worktree\n'
+    '     Model）が残しうる未コミットの terminal status write を破棄するため\n'
+    '     のもので、この分岐を通るたびに、対話 / batch を問わず無条件で行う\n'
+    '     （その停止を検出したかどうかにはゲートしない）。Step A.5 が何かを\n'
+    '     読み書きするより前、かつ Step B が workflow.yaml を読むより前に行う。\n'
+    '     破棄するのは追跡対象ファイルの未コミット変更のみで、untracked\n'
+    '     ファイルは残る。refresh の後、そのまま Step A.5 → Step B へ進む'
+)
+
+
+# ---------------------------------------------------------------------------
 # Helpers.
 # ---------------------------------------------------------------------------
 
@@ -291,6 +456,20 @@ def idempotency_section(text):
 
 def recovery_section(text):
     return _slice(text, RECOVERY_START, RECOVERY_END)
+
+
+def artifact_recovery_section(text):
+    return _slice(text, ARTIFACT_RECOVERY_START, ARTIFACT_RECOVERY_END)
+
+
+def skill_resume_branch(text):
+    _require(
+        text.count(SKILL_RESUME_BRANCH_START) == 1,
+        "expected one %r" % SKILL_RESUME_BRANCH_START,
+    )
+    start = text.index(SKILL_RESUME_BRANCH_START)
+    _require(SKILL_RESUME_BRANCH_END in text[start:], "the resume branch has no end")
+    return text[start : text.index(SKILL_RESUME_BRANCH_END, start)]
 
 
 def skill_exit4_paragraph(text):
@@ -463,9 +642,32 @@ class TestIdempotencySectionCitesUpsert(unittest.TestCase):
 
 # ---------------------------------------------------------------------------
 # AC-2: the phase-state exit-4 recovery is capture-first.
+#
+# Later change (workflow-transition-script/task0009): the capture and the
+# refresh are one `integration-refresh.py` invocation, so the checks follow
+# that invocation, the stop on its failure, the upsert, `base_revision`, the
+# retry and the abort, and no step runs `git reset` or captures with its own
+# `git rev-parse`.
 # ---------------------------------------------------------------------------
 
-RECOVERY_BRANCH = "em-workflow/{feature}/integration"
+REFRESH_INVOCATION = (
+    "python3 {refresh_script} --feature {feature} --project-root {project_root}"
+)
+STEP_A_REFRESH_INVOCATION = (
+    'python3 {refresh_script} --feature {feature} --project-root "$PROJECT_ROOT"'
+)
+# What a procedure step must not hold: a hand-written refresh or capture.
+OWN_REFRESH_OR_CAPTURE = re.compile(
+    r"rev-parse|reset\s+--hard|git\s+(?:-C\s+\S+\s+)?reset\b"
+)
+
+
+def _holds_no_own_refresh_or_capture(text, what):
+    found = OWN_REFRESH_OR_CAPTURE.search(_flat(text))
+    _require(
+        found is None,
+        "%s holds the hand-written %r" % (what, found.group(0) if found else None),
+    )
 
 
 def check_recovery_is_capture_first(section):
@@ -481,21 +683,27 @@ def check_recovery_is_capture_first(section):
         _require(found, "no step %s" % what)
         return found[0]
 
-    capture = position(
-        lambda t: "rev-parse " + RECOVERY_BRANCH in t and "branch ref" in t,
-        "captures the tip from the branch ref",
+    invoke = position(
+        lambda t: REFRESH_INVOCATION in t and "branch ref" in t and "`tip`" in t,
+        "captures the tip and refreshes the worktree with one "
+        "integration-refresh invocation",
     )
-    refresh = position(
-        lambda t: "reset --hard " + RECOVERY_BRANCH in t and "branch name" in t,
-        "refreshes the worktree by the branch name",
+    stop = position(
+        lambda t: "`stop_reason`" in t
+        and "exit status other than 0" in t
+        and "no document" in t
+        and "`protocol_error` in step 7" in t,
+        "stops when the invocation fails",
     )
     upsert = position(
         lambda t: "`phase-state.py upsert`" in t and "re-read" in t,
         "re-applies the records through the upsert script",
     )
     base_revision = position(
-        lambda t: "`base_revision`" in t and "captured tip" in t,
-        "sets base_revision to the captured tip",
+        lambda t: "`base_revision`" in t
+        and "captured tip" in t
+        and "`tip` of step 1's document" in t,
+        "sets base_revision to the tip of the invocation's document",
     )
     retry = position(
         lambda t: "`commit-docs.sh` once" in t
@@ -510,8 +718,8 @@ def check_recovery_is_capture_first(section):
         "aborts and reports on a second exit 4 or a protocol_error",
     )
     _require(
-        capture < refresh < upsert < base_revision < retry < abort,
-        "the steps are not in capture, refresh, upsert, base_revision, retry, "
+        invoke < stop < upsert < base_revision < retry < abort,
+        "the steps are not in invocation, stop, upsert, base_revision, retry, "
         "abort order",
     )
     _require(abort == len(steps) - 1, "the abort step is not the last step")
@@ -519,6 +727,7 @@ def check_recovery_is_capture_first(section):
         "post-refresh" not in section.lower(),
         "the section still carries post-refresh wording",
     )
+    _holds_no_own_refresh_or_capture(section, "the recovery")
 
 
 class TestPhaseStateExit4RecoveryIsCaptureFirst(unittest.TestCase):
@@ -551,14 +760,20 @@ class TestPhaseStateExit4RecoveryIsCaptureFirst(unittest.TestCase):
         with self.assertRaises(AssertionError):
             check_recovery_is_capture_first(BASE_PHASE_STATE_RECOVERY)
 
+    def test_ac2_proof_the_pre_task0009_recovery_fails_the_matcher(self):
+        # The recovery as it stood before the integration-refresh invocation:
+        # a hand-written capture and refresh.
+        with self.assertRaises(AssertionError):
+            check_recovery_is_capture_first(PRE_TASK0009_PHASE_STATE_RECOVERY)
+        self.assertIn("rev-parse", PRE_TASK0009_PHASE_STATE_RECOVERY)
+        self.assertIn("reset --hard", PRE_TASK0009_PHASE_STATE_RECOVERY)
+
     def test_ac2_proof_the_base_recovery_carries_the_post_refresh_wording(self):
         self.assertIn("post-refresh HEAD", BASE_PHASE_STATE_RECOVERY)
 
-    def test_ac2_proof_a_refresh_before_the_capture_fails(self):
+    def test_ac2_proof_a_stop_before_the_invocation_fails(self):
         steps = _steps(self.section)
-        forged_lines = []
-        for number, text in steps:
-            forged_lines.append("%d. %s" % (number, text))
+        forged_lines = ["%d. %s" % (number, text) for number, text in steps]
         swapped = list(forged_lines)
         swapped[0], swapped[1] = (
             "1. " + steps[1][1],
@@ -580,6 +795,34 @@ class TestPhaseStateExit4RecoveryIsCaptureFirst(unittest.TestCase):
                 self.section + "\nUpdate `base_revision` to the post-refresh HEAD.\n"
             )
 
+    def test_ac2_proof_a_hand_written_refresh_or_capture_fails(self):
+        for forged_text in (
+            "`git -C {integration worktree} reset --hard em-workflow/{feature}/integration`",
+            "`git -C {integration worktree} rev-parse em-workflow/{feature}/integration`",
+            "`git reset --hard`",
+        ):
+            with self.subTest(text=forged_text):
+                forged = self.section.replace("`HEAD`", "`HEAD` (" + forged_text + ")", 1)
+                self.assertNotEqual(forged, self.section)
+                with self.assertRaises(AssertionError):
+                    check_recovery_is_capture_first(forged)
+
+    def test_ac2_proof_a_missing_stop_clause_fails(self):
+        forged = re.sub(
+            r"exit\s+status\s+other\s+than\s+0", "exit status", self.section, count=1
+        )
+        self.assertNotEqual(forged, self.section)
+        with self.assertRaises(AssertionError):
+            check_recovery_is_capture_first(forged)
+
+    def test_ac2_proof_a_base_revision_without_the_document_tip_fails(self):
+        forged = re.sub(
+            r"`tip`\s+of\s+step\s+1's\s+document", "tip of step 1", self.section
+        )
+        self.assertNotEqual(forged, self.section)
+        with self.assertRaises(AssertionError):
+            check_recovery_is_capture_first(forged)
+
 
 # ---------------------------------------------------------------------------
 # AC-3: the develop SKILL.md exit-4 paragraph.
@@ -591,17 +834,26 @@ SKILL_EXIT4_NEEDLES = (
     "`--on-exit4 stop`",
     "route-back コミットは対象外",
     "到達不能性の証明",
-    "でブランチ ref から tip を capture し直す",
-    "capture した SHA ではなくブランチ名を指定して",
+    # workflow-transition-script/task0009: the capture and the refresh are one
+    # integration-refresh invocation whose `tip` is the retry's third argument.
+    "`python3 {refresh_script} --feature {feature} --project-root {project_root}` "
+    "を 1 回実行して",
+    "ブランチ ref から tip を capture し、integration worktree をその tip に refresh する",
+    "`{refresh_script}` は `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py` "
+    "を解決した絶対パス",
+    "出力の JSON の `tip` が capture した tip",
+    "`stop_reason` が null でない、終了コードが 0 でない、または JSON が出ないときは、"
+    "そこでフェーズを中断し、状況をユーザーに報告する",
     "最新ツリーの上に re-derive して書き直す",
     "capture した tip を第 3 引数にして",
     "`commit-docs.sh` を 1 回だけ再試行する。2 回目も exit 4 ならそこでフェーズを中断し、"
     "状況をユーザーに報告する（無限リトライしない）。",
 )
-# The order the recovery is stated in: capture, refresh, re-derive, retry.
+# The order the recovery is stated in: invocation, stop on its failure,
+# re-derive, retry.
 SKILL_EXIT4_ORDER = (
-    "rev-parse em-workflow/{feature}/integration",
-    "reset --hard em-workflow/{feature}/integration",
+    "python3 {refresh_script} --feature {feature} --project-root {project_root}",
+    "`stop_reason` が null でない",
     "re-derive して書き直す",
     "第 3 引数にして",
     "1 回だけ再試行する",
@@ -611,7 +863,15 @@ SKILL_EXIT4_ABSENT = (
     "最新 tip に refresh し、直前に書こう",
     # The pre-carve-out phrase task0001 (exit4-recovery-scope) removed.
     "含む）: 戻り値 4",
+    # The hand-written capture and refresh task0009 replaced.
+    "でブランチ ref から tip を capture し直す",
+    "capture した SHA ではなくブランチ名を指定して",
 )
+# The sentence up to the exit-4 trigger, which task0009 leaves as it was: the
+# implement-phase carve-out and the route-back `--on-exit4 stop` exclusion.
+SKILL_EXIT4_CARVE_OUT = PRE_TASK0009_SKILL_EXIT4_PARAGRAPH[
+    : PRE_TASK0009_SKILL_EXIT4_PARAGRAPH.index("を受けたら、") + len("を受けたら、")
+]
 
 
 def check_skill_exit4(paragraph):
@@ -627,9 +887,10 @@ def check_skill_exit4(paragraph):
         positions.append(flat.index(_norm(needle)))
     _require(
         positions == sorted(positions) and len(set(positions)) == len(positions),
-        "the exit-4 paragraph is not in capture, refresh, re-derive, retry order",
+        "the exit-4 paragraph is not in invocation, stop, re-derive, retry order",
     )
     _holds_none(paragraph, SKILL_EXIT4_ABSENT, "the exit-4 paragraph")
+    _holds_no_own_refresh_or_capture(paragraph, "the exit-4 paragraph")
 
 
 class TestSkillExit4ParagraphCitesTheTransitionScript(unittest.TestCase):
@@ -662,6 +923,16 @@ class TestSkillExit4ParagraphCitesTheTransitionScript(unittest.TestCase):
         self.assertIn(_norm(SKILL_EXIT4_ABSENT[0]), flat)
         self.assertNotIn("rev-parse", flat)
 
+    def test_ac3_proof_the_pre_task0009_paragraph_fails_the_matcher(self):
+        # The paragraph with its hand-written capture and refresh.
+        with self.assertRaises(AssertionError):
+            check_skill_exit4(PRE_TASK0009_SKILL_EXIT4_PARAGRAPH)
+        flat = _norm(PRE_TASK0009_SKILL_EXIT4_PARAGRAPH)
+        for needle in SKILL_EXIT4_ABSENT[2:]:
+            self.assertIn(_norm(needle), flat)
+        self.assertIn("rev-parse", flat)
+        self.assertIn("reset --hard", flat)
+
     def test_ac3_proof_each_missing_element_fails(self):
         for needle in SKILL_EXIT4_NEEDLES:
             with self.subTest(needle=needle):
@@ -670,20 +941,34 @@ class TestSkillExit4ParagraphCitesTheTransitionScript(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     check_skill_exit4(forged)
 
-    def test_ac3_proof_a_refresh_before_the_capture_fails(self):
-        flat = self.paragraph
-        capture = "rev-parse"
-        refresh = "reset --hard"
-        forged = flat.replace(capture, "@@", 1).replace(refresh, capture, 1).replace(
-            "@@", refresh, 1
+    def test_ac3_proof_a_stop_after_the_re_derive_fails(self):
+        stop = "`stop_reason` が null でない"
+        re_derive = "re-derive して書き直す"
+        self.assertEqual(self.paragraph.count(stop), 1)
+        self.assertEqual(self.paragraph.count(re_derive), 1)
+        forged = (
+            self.paragraph.replace(stop, "@@", 1)
+            .replace(re_derive, stop, 1)
+            .replace("@@", re_derive, 1)
         )
-        self.assertNotEqual(forged, flat)
+        self.assertNotEqual(forged, self.paragraph)
         with self.assertRaises(AssertionError):
             check_skill_exit4(forged)
 
+    def test_ac3_proof_a_hand_written_refresh_or_capture_fails(self):
+        for forged_text in (
+            "`git -C {integration worktree の絶対パス} reset --hard em-workflow/{feature}/integration`",
+            "`git -C {integration worktree の絶対パス} rev-parse em-workflow/{feature}/integration`",
+        ):
+            with self.subTest(text=forged_text):
+                forged = self.paragraph.replace("まず", "まず" + forged_text, 1)
+                self.assertNotEqual(forged, self.paragraph)
+                with self.assertRaises(AssertionError):
+                    check_skill_exit4(forged)
+
     def test_ac3_proof_reintroduced_refresh_only_wording_fails(self):
         forged = self.paragraph.replace(
-            "最新 tip に refresh する", "最新 tip に refresh し、直前に書こう", 1
+            "その tip に refresh する", "最新 tip に refresh し、直前に書こう", 1
         )
         self.assertNotEqual(forged, self.paragraph)
         with self.assertRaises(AssertionError):
@@ -943,6 +1228,13 @@ def edited_regions(phase_state_text, skill_text):
         ("phase-state.md idempotency section", idempotency_section(phase_state_text)),
         ("phase-state.md exit-4 recovery", recovery_section(phase_state_text)),
         ("SKILL.md exit-4 paragraph", skill_exit4_paragraph(skill_text)),
+        # workflow-transition-script/task0009: the other two recoveries that
+        # invoke the refresh script.
+        (
+            "phase-state.md artifact-commit exit-4 recovery",
+            artifact_recovery_section(phase_state_text),
+        ),
+        ("SKILL.md Step A resume-entry refresh", skill_resume_branch(skill_text)),
     )
 
 
@@ -978,6 +1270,32 @@ class TestUntrustedTextAndGuards(unittest.TestCase):
             "--record {record_file}",
             found,
         )
+
+    def test_ac6_each_refresh_site_carries_its_refresh_invocation_line(self):
+        # workflow-transition-script/task0009 (TS-39, NFR4): the invocation line
+        # of every site that invokes the refresh script is among the lines the
+        # two checks below run through both guards.
+        expected = {
+            "phase-state.md exit-4 recovery": REFRESH_INVOCATION,
+            "SKILL.md exit-4 paragraph": REFRESH_INVOCATION,
+            "phase-state.md artifact-commit exit-4 recovery": REFRESH_INVOCATION,
+            "SKILL.md Step A resume-entry refresh": STEP_A_REFRESH_INVOCATION,
+        }
+        regions = dict(self.regions)
+        for name, line in expected.items():
+            with self.subTest(region=name):
+                self.assertIn(line, invocation_lines(regions[name]))
+
+    def test_ac6_the_refresh_invocation_lines_expand_to_the_script_run_by_python3(self):
+        for line in (REFRESH_INVOCATION, STEP_A_REFRESH_INVOCATION):
+            with self.subTest(line=line):
+                words = shlex.split(expand_invocation(line))
+                self.assertEqual(words[0], "python3")
+                self.assertEqual(
+                    words[1], f"{SAMPLE_PLUGIN_ROOT}/scripts/integration-refresh.py"
+                )
+                self.assertEqual(words[2:4], ["--feature", SAMPLE_FEATURE])
+                self.assertEqual(words[4], "--project-root")
 
     def test_ac5_every_invocation_line_uses_the_python3_form(self):
         for name, region in self.regions:
@@ -1055,6 +1373,267 @@ class TestUntrustedTextAndGuards(unittest.TestCase):
         )
         with self.assertRaises(AssertionError):
             check_guards_pass(command)
+
+
+# ---------------------------------------------------------------------------
+# AC-4 and AC-5 of task0009: the refresh script in the four recoveries.
+# ---------------------------------------------------------------------------
+
+REFRESH_SCRIPT_NEEDLES = (
+    "`{refresh_script}` is `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py`",
+    "resolved the way `references/implement-phase.md` Step I.0 step 4 resolves "
+    "its scripts",
+    "Each substituted value is escaped for the shell as one whole argument",
+    "no placeholder is left on the line that runs",
+    "The script prints one JSON document with `tip`",
+    "no text of it is copied into a command",
+)
+STATUS_REAPPLICATION_NEEDLES = (
+    "A packet or patch `status` change that was being written is not upserted: "
+    "re-apply it directly on the re-read file.",
+    "compare the entry being changed (as the original write held it) with the "
+    "re-read entry of the same id on every field except `status` and, for a "
+    "packet, each `questions[].status`",
+    "any difference is the same terminal as a `protocol_error` in step 7, and "
+    "nothing is applied",
+    "Then judge from the re-read `status` whether the transition is still "
+    "permitted.",
+    "If the re-read `status` already equals the target, there is nothing to do.",
+    "If the transition is not permitted from the re-read `status`, it is the "
+    "same terminal as a `protocol_error` in step 7.",
+)
+ARTIFACT_STOP_NEEDLES = (
+    "`stop_reason`",
+    "exit status other than 0",
+    "no document",
+    "the same terminal as a `protocol_error` in step 7",
+)
+
+
+def check_status_reapplication(section):
+    steps = dict(_steps(section))
+    _require(3 in steps, "the recovery has no step 3")
+    step = steps[3]
+    _holds_all(step, STATUS_REAPPLICATION_NEEDLES, "step 3 of the recovery")
+    flat = _norm(step)
+    _require(
+        flat.index(_norm("compare the entry being changed"))
+        < flat.index(_norm("Then judge from the re-read `status`")),
+        "the field comparison does not come before the permitted-transition judgment",
+    )
+
+
+def _artifact_steps(section):
+    """The numbered steps of the section's "Fixed order" list: the section
+    holds an earlier list of the four conflict conditions, so the steps start
+    at the last item numbered 1."""
+    steps = _steps(section)
+    firsts = [i for i, (number, _) in enumerate(steps) if number == 1]
+    _require(firsts, "the section has no numbered list")
+    return steps[firsts[-1] :]
+
+
+def check_artifact_recovery(section):
+    steps = _artifact_steps(section)
+    _require(len(steps) >= 5, "expected at least five numbered steps")
+    _require(steps[0][0] == 1, "the first step is not step 1")
+    first = steps[0][1]
+    _require(
+        REFRESH_INVOCATION in first,
+        "step 1 does not invoke the integration-refresh script",
+    )
+    for needle in ARTIFACT_STOP_NEEDLES:
+        _require(needle in first, "step 1 lacks %r" % needle)
+    record = [
+        number
+        for number, text in steps
+        if "discarded_stale" in text and "stale_redispatch_count" in text
+    ]
+    _require(record and record[0] > 1, "the discarded_stale record does not follow step 1")
+    _holds_no_own_refresh_or_capture(section, "the artifact-commit recovery")
+
+
+class TestRefreshScriptInTheTwoPhaseStateRecoveries(unittest.TestCase):
+    """AC-4 of task0009 (TS-40, FR9)."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read(PHASE_STATE_PATH)
+        cls.recovery = recovery_section(text)
+        cls.artifact = artifact_recovery_section(text)
+
+    def test_ac4_the_phase_state_recovery_invokes_the_script_and_runs_no_git_reset(self):
+        check_recovery_is_capture_first(self.recovery)
+
+    def test_ac4_the_script_is_resolved_and_escaped_like_the_other_scripts(self):
+        _holds_all(self.recovery, REFRESH_SCRIPT_NEEDLES, "the Phase-state exit-4 recovery")
+
+    def test_ac4_base_revision_is_set_to_the_tip_of_the_invocation_document(self):
+        steps = dict(_steps(self.recovery))
+        self.assertIn("`tip` of step 1's document", steps[5])
+        self.assertIn("`base_revision`", steps[5])
+
+    def test_ac4_the_status_reapplication_compares_the_other_fields_first(self):
+        check_status_reapplication(self.recovery)
+
+    def test_ac4_the_artifact_commit_recovery_invokes_the_script_first(self):
+        check_artifact_recovery(self.artifact)
+
+    def test_ac4_the_artifact_commit_recovery_keeps_its_record_before_redispatch_order(self):
+        steps = dict(_artifact_steps(self.artifact))
+        self.assertIn("discarded_stale", steps[2])
+        self.assertIn("`stale_redispatch_count`", steps[2])
+        self.assertIn("re-dispatch the worker", steps[4])
+
+    def test_ac4_neither_recovery_runs_git_reset_or_captures_with_its_own_rev_parse(self):
+        for name, section in (("phase-state", self.recovery), ("artifact", self.artifact)):
+            with self.subTest(recovery=name):
+                _holds_no_own_refresh_or_capture(section, name)
+
+    # -- negative proofs ------------------------------------------------
+
+    def test_ac4_proof_the_pre_task0009_status_reapplication_fails_the_matcher(self):
+        with self.assertRaises(AssertionError):
+            check_status_reapplication(PRE_TASK0009_PHASE_STATE_RECOVERY)
+
+    def test_ac4_proof_each_missing_status_reapplication_clause_fails(self):
+        for needle in STATUS_REAPPLICATION_NEEDLES:
+            with self.subTest(needle=needle):
+                pattern = r"\s+".join(re.escape(word) for word in needle.split())
+                forged = re.sub(pattern, "", self.recovery, count=1)
+                self.assertNotEqual(forged, self.recovery)
+                with self.assertRaises(AssertionError):
+                    check_status_reapplication(forged)
+
+    def test_ac4_proof_the_comparison_after_the_judgment_fails(self):
+        compare = "compare the entry being changed"
+        judge = "Then judge from the re-read `status`"
+        flat_steps = _steps(self.recovery)
+        step3 = dict(flat_steps)[3]
+        forged_step = (
+            step3.replace(compare, "@@", 1).replace(judge, compare, 1).replace("@@", judge, 1)
+        )
+        self.assertNotEqual(forged_step, step3)
+        forged = "\n".join(
+            "%d. %s" % (number, forged_step if number == 3 else text)
+            for number, text in flat_steps
+        )
+        with self.assertRaises(AssertionError):
+            check_status_reapplication(forged)
+
+    def test_ac4_proof_the_pre_task0009_artifact_recovery_fails_the_matcher(self):
+        with self.assertRaises(AssertionError):
+            check_artifact_recovery(PRE_TASK0009_ARTIFACT_RECOVERY)
+        self.assertIn("reset --hard", PRE_TASK0009_ARTIFACT_RECOVERY)
+
+    def test_ac4_proof_an_artifact_recovery_without_its_stop_clause_fails(self):
+        for needle in ARTIFACT_STOP_NEEDLES:
+            with self.subTest(needle=needle):
+                pattern = r"\s+".join(re.escape(word) for word in needle.split())
+                steps = _artifact_steps(self.artifact)
+                first = re.sub(pattern, "", steps[0][1], count=1)
+                self.assertNotEqual(first, steps[0][1])
+                forged = "\n".join(
+                    "%d. %s" % (number, first if number == 1 else text)
+                    for number, text in steps
+                )
+                with self.assertRaises(AssertionError):
+                    check_artifact_recovery(forged)
+
+    def test_ac4_proof_a_hand_written_refresh_in_the_artifact_recovery_fails(self):
+        forged = self.artifact.replace(
+            "(the artifact is lost)",
+            "(`git -C {integration worktree} reset --hard x`; the artifact is lost)",
+            1,
+        )
+        self.assertNotEqual(forged, self.artifact)
+        with self.assertRaises(AssertionError):
+            check_artifact_recovery(forged)
+
+
+RESUME_BRANCH_NEEDLES = (
+    "`{refresh_script}` は `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py` "
+    "を解決した絶対パス",
+    "`stop_reason` が null でない、終了コードが 0 でない、または JSON が出ないときは、"
+    "そこで中断し、状況をユーザーに報告する",
+    "abort terminal-commit exception",
+    "この分岐を通るたびに、対話 / batch を問わず無条件で行う",
+    "その停止を検出したかどうかにはゲートしない",
+    "Step A.5 が何かを読み書きするより前、かつ Step B が workflow.yaml を読むより前に行う",
+    "破棄するのは追跡対象ファイルの未コミット変更のみで、untracked ファイルは残る",
+    "そのまま Step A.5 → Step B へ進む",
+)
+
+
+def check_resume_branch(branch):
+    _holds_all(branch, (STEP_A_REFRESH_INVOCATION,), "the resume branch")
+    _holds_all(branch, RESUME_BRANCH_NEEDLES, "the resume branch")
+    flat = _norm(branch)
+    positions = [
+        flat.index(_norm(needle))
+        for needle in (
+            STEP_A_REFRESH_INVOCATION,
+            "`stop_reason` が null でない",
+            "abort terminal-commit exception",
+            "Step A.5 が何かを読み書きするより前",
+            "そのまま Step A.5 → Step B へ進む",
+        )
+    ]
+    _require(
+        positions == sorted(positions) and len(set(positions)) == len(positions),
+        "the resume branch is not in invocation, stop, purpose, order, hand-off order",
+    )
+    _holds_no_own_refresh_or_capture(branch, "the resume branch")
+
+
+class TestRefreshScriptInTheTwoSkillSites(unittest.TestCase):
+    """AC-5 of task0009 (TS-40, FR9)."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read(DEVELOP_SKILL_PATH)
+        cls.paragraph = skill_exit4_paragraph(text)
+        cls.branch = skill_resume_branch(text)
+
+    def test_ac5_the_exit4_paragraph_invokes_the_script_and_holds_no_git_reset(self):
+        check_skill_exit4(self.paragraph)
+
+    def test_ac5_the_route_back_carve_out_sentence_is_unchanged(self):
+        self.assertIn("`--on-exit4 stop`", SKILL_EXIT4_CARVE_OUT)
+        self.assertIn("route-back コミットは対象外", SKILL_EXIT4_CARVE_OUT)
+        self.assertTrue(self.paragraph.startswith(SKILL_EXIT4_CARVE_OUT))
+
+    def test_ac5_the_resume_entry_refresh_invokes_the_script_and_holds_no_git_reset(self):
+        check_resume_branch(self.branch)
+
+    # -- negative proofs ------------------------------------------------
+
+    def test_ac5_proof_the_pre_task0009_resume_branch_fails_the_matcher(self):
+        with self.assertRaises(AssertionError):
+            check_resume_branch(PRE_TASK0009_SKILL_RESUME_BRANCH)
+        self.assertIn("reset --hard", _flat(PRE_TASK0009_SKILL_RESUME_BRANCH))
+
+    def test_ac5_proof_each_missing_resume_branch_element_fails(self):
+        for needle in (STEP_A_REFRESH_INVOCATION,) + RESUME_BRANCH_NEEDLES:
+            with self.subTest(needle=needle):
+                forged = _without(self.branch, needle)
+                with self.assertRaises(AssertionError):
+                    check_resume_branch(forged)
+
+    def test_ac5_proof_a_hand_written_refresh_in_the_resume_branch_fails(self):
+        forged = self.branch.replace(
+            "で refresh する",
+            "で refresh する（`git -C {integration worktree の絶対パス} reset --hard x`）",
+            1,
+        )
+        self.assertNotEqual(forged, self.branch)
+        with self.assertRaises(AssertionError):
+            check_resume_branch(forged)
+
+    def test_ac5_proof_a_changed_carve_out_sentence_fails(self):
+        forged = self.paragraph.replace("`--on-exit4 stop`", "`--on-exit4 retry`", 1)
+        self.assertNotEqual(forged, self.paragraph)
+        self.assertFalse(forged.startswith(SKILL_EXIT4_CARVE_OUT))
 
 
 # ---------------------------------------------------------------------------
