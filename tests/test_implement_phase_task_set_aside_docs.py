@@ -1478,9 +1478,11 @@ LAUNCH_STATE_STATEMENTS = (
     "**set-aside-failed part**: a task selected in this entry whose "
     "set-aside failed and whose set-aside failure record outcome (the "
     "set-aside paragraph above) was `appended`",
+    # workflow-transition-script/task0008: the batch retry record is the one
+    # `notes` write a retried set-aside-failed task gets.
     "It is written `tasks.{T}.status = failed`, with no `tasks.{T}.branch` "
-    "and no `tasks.{T}.notes`, in the same write set and the same "
-    "launch-state commit",
+    "and no `tasks.{T}.notes` (the batch retry record below excepted), in "
+    "the same write set and the same launch-state commit",
     "A set-aside failure whose record outcome was any other, or whose helper "
     "exited non-zero, is recorded in the phase report and its task is not "
     "written",
@@ -2241,7 +2243,9 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
             "condition 3, firing on the next Step B iteration reading "
             "`implement: failed`",
             "Route-back-to-planning is never taken automatically.",
-            "Track the retry-consumed state per task in `tasks.{T}.notes`",
+            # workflow-transition-script/task0008: the launch op writes the
+            # retry-consumed record; the paragraph still says where it lives.
+            "The retry-consumed state is tracked per task in `tasks.{T}.notes`",
         ):
             with self.subTest(kept=kept):
                 self.assertIn(kept, batch)
@@ -2480,13 +2484,18 @@ class TestTask0005BaseExcerptGuards(unittest.TestCase):
     def test_retry_excerpt(self):
         base = _normalize_ws(BASE_I2C_RETRY_TEXT)
         self.assertTrue(base.startswith("- **retry**"))
-        for anchor in (
-            "Route-back-to-planning is never taken automatically",
-            "Track the retry-consumed state per task in `tasks.{T}.notes`",
-        ):
-            with self.subTest(anchor=anchor):
-                self.assertIn(anchor, base)
-                self.assertIn(anchor, self.live)
+        self.assertIn("Route-back-to-planning is never taken automatically", base)
+        self.assertIn("Route-back-to-planning is never taken automatically", self.live)
+        # workflow-transition-script/task0008: the base excerpt holds the old
+        # last sentence; the live document states the launch op writes it.
+        self.assertIn("Track the retry-consumed state per task in `tasks.{T}.notes`", base)
+        self.assertNotIn(
+            "Track the retry-consumed state per task in `tasks.{T}.notes`", self.live
+        )
+        self.assertIn(
+            "The retry-consumed state is tracked per task in `tasks.{T}.notes`",
+            self.live,
+        )
 
     def test_journal_bullet_and_stale_caveat_excerpts(self):
         bullet = _normalize_ws(BASE_JOURNAL_BULLET)

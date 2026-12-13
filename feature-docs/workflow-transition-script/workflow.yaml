@@ -298,7 +298,8 @@ tasks:
     - FR7
     - FR8
     - FR11
-    status: pending
+    status: merged
+    branch: em-workflow/workflow-transition-script/task0005
     notes: null
     provenance:
       source: review
@@ -328,7 +329,8 @@ tasks:
     - NFR1
     - NFR3
     - FR11
-    status: pending
+    status: merged
+    branch: em-workflow/workflow-transition-script/task0006
     notes: null
     provenance:
       source: review
@@ -365,7 +367,8 @@ tasks:
     - FR6
     - NFR2
     - FR11
-    status: pending
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0007
     notes: null
     provenance:
       source: review
@@ -404,6 +407,8 @@ tasks:
     - tests/test_prelaunch_inprogress_launch_order.py
     - tests/test_implement_routeback_gate.py
     - tests/test_routeback_record_carve_out.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_stale_launched_doc_contract.py
     skills: []
     domains:
     - input-handling
@@ -415,7 +420,8 @@ tasks:
     - NFR1
     - NFR3
     - FR11
-    status: pending
+    status: merged
+    branch: em-workflow/workflow-transition-script/task0008
     notes: null
     provenance:
       source: review
@@ -460,7 +466,8 @@ tasks:
     - FR9
     - NFR4
     - FR11
-    status: pending
+    status: failed
+    branch: em-workflow/workflow-transition-script/task0009
     notes: null
     provenance:
       source: review

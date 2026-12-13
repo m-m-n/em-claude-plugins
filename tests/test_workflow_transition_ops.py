@@ -16,6 +16,18 @@ Coverage (task0002 acceptance criteria):
 - AC-7 (TS-13, TS-19, TM-1, TM-2, TM-3): TestBytePreservation,
   TestUntrustedText, TestInputValidation, TestWriteFailed.
 
+Coverage (task0006 acceptance criteria, rework round 1):
+
+- AC-1 (TS-31): TestWakeReportLessLiveness.
+- AC-2 (TS-31, TM-2): TestInputValidation (the `liveness_resolved` cases of
+  WAKE_DOCUMENT_CASES) and TestWakeReportLessLiveness.test_the_three_values_pass_on_a_report_less_entry.
+- AC-3, AC-4 (TS-32): TestLaunchRetryRecord, TestLaunchRetryRecordExit4,
+  TestLaunchRetryRecordMarker.
+- AC-5 (TS-32, TM-4): tests/test_workflow_transition.py,
+  TestArgumentValidation.
+- AC-6 (TS-33, TM-5): TestCompleteAdmission.
+- AC-7 (TM-3): TestRetryAndAdmissionOutputDiscipline.
+
 Standard library only.
 """
 
@@ -106,10 +118,11 @@ def audit_file(records, indent="", empty_flow=False):
     return head + "records:\n" + "".join(render_audit_record(r, indent) for r in records)
 
 
-def wake_entry(report="none", merge_verified=None, admitted=(), rejection=None):
+def wake_entry(report="none", merge_verified=None, admitted=(), rejection=None, liveness_resolved=None):
     return {
         "report": report,
         "merge_verified": merge_verified,
+        "liveness_resolved": liveness_resolved,
         "admitted_paths": list(admitted),
         "write_rejection": rejection,
     }
@@ -324,6 +337,274 @@ class TestLaunchRetry(OpsBase):
         self.assertEqual(env.commits_since(env.parent(env.tip())), 1)
 
 
+# --- launch: the retry-consumed record (TS-32) ---------------------------------------
+
+RECORD = q("retry-consumed: round 2")
+MARKER_TEXT = "report-name-write-rejected: src/x.py denied"
+LAUNCH_ARGS = [
+    "--tasks", "task0003", "task0004", "task0005", "task0006",
+    "--selection-extent", "2",
+    "--set-aside-failed", "task0005",
+]
+# launch_fixture(): task0003 is in the in_progress part, task0004 in the failed
+# part, task0005 in the set-aside part and task0006 in none of them.
+BEFORE_STATE = {
+    "task0001": dict(status="merged", branch=B + "task0001"),
+    "task0002": {},
+    "task0003": {},
+    "task0004": dict(record=1),
+    "task0005": {},
+    "task0006": {},
+}
+AFTER_STATE = {
+    "task0001": dict(status="merged", branch=B + "task0001"),
+    "task0002": {},
+    "task0003": dict(status="in_progress", branch=B + "task0003"),
+    "task0004": dict(status="failed", branch=B + "task0004", record=1),
+    "task0005": dict(status="failed", branch="null"),
+    "task0006": {},
+}
+
+
+def retry_workflow(state, notes=None, **override):
+    """The launch fixture's workflow.yaml in `state` (BEFORE_STATE or
+    AFTER_STATE). `notes` maps a task id to the raw text of its `notes` value, or
+    to a list of body lines for a block scalar; `override` replaces the field
+    dict of a task."""
+    notes = notes or {}
+    fields = {tid: dict(kw) for tid, kw in state.items()}
+    fields.update(override)
+    tasks = []
+    for tid, kw in fields.items():
+        value = notes.get(tid)
+        if isinstance(value, list):
+            kw["notes_block"] = value
+        elif value is not None:
+            kw["notes"] = value
+        tasks.append(tw.render_task(tid, **kw))
+    return tw.render_workflow(tasks, implement=IMPLEMENT_IP)
+
+
+def notes_line(text, tid):
+    lines = [line for line in block_of(text, tid) if line.startswith("    notes:")]
+    assert len(lines) == 1, lines
+    return lines[0]
+
+
+class RetryBase(OpsBase):
+    def retry_env(self, notes=None, stub_plan=()):
+        env = self.make_env(retry_workflow(BEFORE_STATE, notes), launch_fixture()[1])
+        env.install_commit_docs_stub(stub_plan)
+        return env
+
+    def run_retry(self, env, retried, round_="2", args=LAUNCH_ARGS):
+        return self.run_doc(env, "launch", *args, "--retried", *retried, "--retry-round", round_)
+
+
+class TestLaunchRetryRecord(RetryBase):
+    def test_the_record_is_written_in_every_part_in_the_single_launch_commit(self):
+        env = self.retry_env()
+        tip0 = env.tip()
+        doc = self.run_retry(env, ["task0003", "task0004", "task0005", "task0006"])
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): launch task0003, task0004, task0005", [tw.WORKFLOW_REL]
+        )
+        self.assertEqual(env.calls()[0][2], tip0)
+        after = env.show(tw.WORKFLOW_REL)
+        for tid in ("task0003", "task0004", "task0005"):
+            self.assertEqual(
+                decode_scalar(notes_line(after, tid), "notes"), "retry-consumed: round 2", tid
+            )
+        self.assertEqual(notes_line(after, "task0006"), "    notes: null")
+        self.assertEqual(
+            after,
+            retry_workflow(
+                AFTER_STATE, {"task0003": RECORD, "task0004": RECORD, "task0005": RECORD}
+            ),
+        )
+
+    def test_only_the_retried_tasks_get_the_record(self):
+        env = self.retry_env()
+        doc = self.run_retry(env, ["task0004"])
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL), retry_workflow(AFTER_STATE, {"task0004": RECORD})
+        )
+
+    def test_a_retried_task_in_none_of_the_parts_gets_no_notes_write(self):
+        env = self.retry_env()
+        before = env.show(tw.WORKFLOW_REL)
+        doc = self.run_retry(env, ["task0006", "task0003"])
+        self.assertTrue(doc["committed"], doc)
+        after = env.show(tw.WORKFLOW_REL)
+        self.assertEqual(block_of(after, "task0006"), block_of(before, "task0006"))
+        self.assertEqual(after, retry_workflow(AFTER_STATE, {"task0003": RECORD}))
+
+    def test_nothing_is_written_when_the_only_retried_task_is_in_none_of_the_parts(self):
+        env = self.retry_env()
+        tip0 = env.tip()
+        doc = self.run_retry(
+            env,
+            ["task0006"],
+            args=["--tasks", "task0006", "--selection-extent", "2", "--set-aside-failed"],
+        )
+        self.assertEqual(doc, {"committed": False, "commit": None, "retried": False, "stop_reason": None})
+        self.assert_nothing_written(env, tip0)
+
+    def test_the_round_is_written_in_decimal(self):
+        for round_, text in (("0", "retry-consumed: round 0"), ("12", "retry-consumed: round 12")):
+            with self.subTest(round=round_):
+                env = self.retry_env()
+                doc = self.run_retry(env, ["task0003"], round_=round_)
+                self.assertTrue(doc["committed"], doc)
+                self.assertEqual(
+                    decode_scalar(notes_line(env.show(tw.WORKFLOW_REL), "task0003"), "notes"), text
+                )
+
+    def test_an_existing_notes_value_is_replaced_by_the_record(self):
+        old = {"task0003": q("an earlier note"), "task0004": ["      first line", "      second line"]}
+        env = self.retry_env(notes=old)
+        doc = self.run_retry(env, ["task0003", "task0004"])
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            retry_workflow(AFTER_STATE, {"task0003": RECORD, "task0004": RECORD}),
+        )
+
+    def test_the_record_reads_back_through_the_common_module(self):
+        env = self.retry_env()
+        self.run_retry(env, ["task0003", "task0004", "task0005"])
+        core = load_core()
+        lines = env.show(tw.WORKFLOW_REL).splitlines(keepends=True)
+        self.assertFalse(core.workflow_has_unread_form(lines))
+        self.assertEqual(core.task_notes_markers_from_lines(lines), set())
+        self.assertEqual(
+            core.task_statuses_from_lines(lines)["task0003"], "in_progress"
+        )
+        self.assertEqual(core.task_routeback_records_from_lines(lines), {"task0004": "1"})
+
+
+class TestLaunchRetryRecordExit4(RetryBase):
+    def test_one_exit4_commits_the_record_on_the_retry(self):
+        env = self.retry_env(stub_plan=[{"advance": True}])
+        tip0 = env.tip()
+        doc = self.run_retry(env, ["task0003", "task0004", "task0005", "task0006"])
+        self.assertTrue(doc["committed"], doc)
+        self.assertTrue(doc["retried"])
+        self.assertIsNone(doc["stop_reason"])
+        calls = env.calls()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][1], "docs(feat): launch task0003, task0004, task0005")
+        self.assertEqual(env.parent(doc["commit"]), calls[1][2])
+        self.assertEqual(env.commits_since(tip0), 2)
+        self.assertEqual(env.changed_files(doc["commit"]), [tw.WORKFLOW_REL])
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            retry_workflow(
+                AFTER_STATE, {"task0003": RECORD, "task0004": RECORD, "task0005": RECORD}
+            ),
+        )
+        self.assertEqual(env.status(), "")
+
+    def test_the_record_is_rederived_from_the_refreshed_tree(self):
+        # task0003 fails between the attempts: it moves from the in_progress
+        # part to the failed part and still gets its record.
+        plan = [{"advance": True, "journal_append": [tw.ev("task0003", "failed", reason="crashed")]}]
+        env = self.retry_env(stub_plan=plan)
+        doc = self.run_retry(env, ["task0003", "task0004"])
+        self.assertTrue(doc["committed"], doc)
+        self.assertTrue(doc["retried"])
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            retry_workflow(
+                AFTER_STATE,
+                {"task0003": RECORD, "task0004": RECORD},
+                task0003=dict(status="failed", branch=B + "task0003"),
+            ),
+        )
+
+    def test_a_task_that_left_every_part_between_the_attempts_gets_no_record(self):
+        plan = [{"advance": True, "journal_append": [tw.ev("task0003", "merged")]}]
+        env = self.retry_env(stub_plan=plan)
+        doc = self.run_retry(env, ["task0003", "task0004", "task0005"])
+        self.assertTrue(doc["committed"], doc)
+        self.assertTrue(doc["retried"])
+        calls = env.calls()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][1], "docs(feat): launch task0004, task0005")
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            retry_workflow(
+                AFTER_STATE,
+                {"task0004": RECORD, "task0005": RECORD},
+                task0003={},
+            ),
+        )
+
+
+class TestLaunchRetryRecordMarker(RetryBase):
+    FORMS = [
+        ("plain", MARKER_TEXT),
+        ("double quoted", q(MARKER_TEXT)),
+        ("single quoted", "'%s'" % MARKER_TEXT),
+        ("block scalar", ["      " + MARKER_TEXT]),
+    ]
+
+    def marker_env(self, notes, stub_plan=()):
+        return self.retry_env(notes, stub_plan)
+
+    def assert_marker_stop(self, env, doc, tip0, before):
+        self.assert_stop(doc, "input_invalid")
+        self.assert_nothing_written(env, tip0)
+        self.assertEqual(env.show(tw.WORKFLOW_REL), before)
+
+    def test_a_marker_on_a_retried_task_in_each_part_stops_with_input_invalid(self):
+        for tid in ("task0003", "task0004", "task0005"):
+            for label, form in self.FORMS:
+                with self.subTest(task=tid, form=label):
+                    env = self.marker_env({tid: form})
+                    before = env.show(tw.WORKFLOW_REL)
+                    tip0 = env.tip()
+                    doc = self.run_retry(env, ["task0003", "task0004", "task0005"])
+                    self.assert_marker_stop(env, doc, tip0, before)
+
+    def test_a_marker_on_a_retried_task_in_none_of_the_parts_stops_with_input_invalid(self):
+        env = self.marker_env({"task0006": q(MARKER_TEXT)})
+        before = env.show(tw.WORKFLOW_REL)
+        tip0 = env.tip()
+        doc = self.run_retry(env, ["task0003", "task0006"])
+        self.assert_marker_stop(env, doc, tip0, before)
+
+    def test_a_marker_on_a_task_that_is_not_retried_is_left_alone(self):
+        env = self.marker_env({"task0003": q(MARKER_TEXT)})
+        doc = self.run_retry(env, ["task0004"])
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            retry_workflow(AFTER_STATE, {"task0003": q(MARKER_TEXT), "task0004": RECORD}),
+        )
+
+    def test_a_launch_without_retried_leaves_a_marker_alone(self):
+        env = self.marker_env({"task0003": q(MARKER_TEXT)})
+        doc = self.run_doc(env, "launch", *LAUNCH_ARGS)
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            retry_workflow(AFTER_STATE, {"task0003": q(MARKER_TEXT)}),
+        )
+
+    def test_a_marker_that_appears_between_the_attempts_stops_the_retry(self):
+        rewritten = retry_workflow(BEFORE_STATE, {"task0003": q(MARKER_TEXT)})
+        env = self.marker_env({}, [{"write_files": {tw.WORKFLOW_REL: rewritten}}])
+        tip0 = env.tip()
+        doc = self.run_retry(env, ["task0003", "task0004"])
+        self.assert_stop(doc, "input_invalid", retried=True)
+        self.assertEqual(len(env.calls()), 1)
+        self.assertEqual(env.commits_since(tip0), 1)
+        self.assertEqual(env.show(tw.WORKFLOW_REL), rewritten)
+        self.assertEqual(env.status(), "")
+
+
 # --- wake (TS-8) ----------------------------------------------------------------------
 
 
@@ -512,6 +793,198 @@ class TestWake(OpsBase):
         self.assert_stop(doc, "second_exit4", retried=True)
         self.assertEqual(env.read_wt(tw.AUDIT_REL), audit_file(records))
         self.assertEqual(env.read_wt(), self.expected_wake_workflow())
+
+
+# --- wake: report-less liveness (TS-31) ---------------------------------------------
+
+
+class TestWakeReportLessLiveness(OpsBase):
+    """A `report` `none` entry whose ancestor check passed is written `merged`
+    only when `liveness_resolved` is true (FR3, NFR1)."""
+
+    def make_wake_env(self):
+        env = self.make_env(
+            tw.render_workflow(render_tasks(wake_workflow()), implement=IMPLEMENT_IP), WAKE_JOURNAL
+        )
+        env.install_commit_docs_stub()
+        return env
+
+    def expected(self, **override):
+        # task0002 is failed by the journal, so every wake of this fixture
+        # writes it: the "other write" of the same commit.
+        tasks = wake_workflow(task0002=dict(status="failed", branch=B + "task0002"))
+        for key, fields in override.items():
+            tasks[key] = fields
+        return tw.render_workflow(render_tasks(tasks), implement=IMPLEMENT_IP)
+
+    def test_a_resolved_report_less_merge_is_written_merged(self):
+        env = self.make_wake_env()
+        inp = env.write_input(
+            {
+                "tasks": {"task0005": wake_entry("none", True, liveness_resolved=True)},
+                "audit_records": [],
+            }
+        )
+        tip0 = env.tip()
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement wake phase reconcile", [tw.WORKFLOW_REL]
+        )
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            self.expected(task0005=dict(status="merged", branch=B + "task0005")),
+        )
+
+    def test_an_unresolved_report_less_merge_leaves_its_status_line_byte_identical(self):
+        for label, liveness in (("false", False), ("null", None)):
+            with self.subTest(liveness_resolved=label):
+                env = self.make_wake_env()
+                before = env.show(tw.WORKFLOW_REL)
+                inp = env.write_input(
+                    {
+                        "tasks": {
+                            "task0005": wake_entry("none", True, liveness_resolved=liveness),
+                            "task0001": wake_entry("merged", True, ["src/new.py"]),
+                        },
+                        "audit_records": [],
+                    }
+                )
+                tip0 = env.tip()
+                doc = self.run_doc(env, "wake", "--input", inp)
+                self.assert_one_commit(
+                    env, doc, tip0, "docs(feat): implement wake phase reconcile", [tw.WORKFLOW_REL]
+                )
+                after = env.show(tw.WORKFLOW_REL)
+                self.assertEqual(block_of(after, "task0005"), block_of(before, "task0005"))
+                self.assertIn("    status: in_progress", block_of(after, "task0005"))
+                # The other listed task and the journal-failed task are in the
+                # same commit.
+                self.assertEqual(
+                    after,
+                    self.expected(
+                        task0001=dict(status="merged", branch=B + "task0001", files=FILES_1 + ['"src/new.py"'])
+                    ),
+                )
+
+    def test_an_unresolved_entry_keeps_its_files_notes_and_audit_writes(self):
+        env = self.make_wake_env()
+        records = [audit_record(1)]
+        inp = env.write_input(
+            {
+                "tasks": {
+                    "task0005": wake_entry(
+                        "none", True, ["src/late.py"],
+                        {"path": "src/x.py", "rejection_text": "denied"},
+                        liveness_resolved=False,
+                    ),
+                },
+                "audit_records": records,
+            }
+        )
+        tip0 = env.tip()
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement wake phase reconcile", [tw.WORKFLOW_REL, tw.AUDIT_REL]
+        )
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            self.expected(
+                task0005=dict(
+                    status="in_progress",
+                    branch=B + "task0005",
+                    files=["src/x.py", '"src/late.py"'],
+                    notes='"report-name-write-rejected: src/x.py denied"',
+                )
+            ),
+        )
+        self.assertEqual(env.show(tw.AUDIT_REL), audit_file(records))
+
+    def test_an_unresolved_report_less_merge_alone_writes_nothing(self):
+        for label, liveness in (("false", False), ("null", None)):
+            with self.subTest(liveness_resolved=label):
+                env = self.make_env(
+                    tw.render_workflow([tw.render_task("task0001", status="in_progress")]),
+                    [tw.ev("task0001", "launched")],
+                )
+                env.install_commit_docs_stub()
+                tip0 = env.tip()
+                inp = env.write_input(
+                    {
+                        "tasks": {"task0001": wake_entry("none", True, liveness_resolved=liveness)},
+                        "audit_records": [],
+                    }
+                )
+                doc = self.run_doc(env, "wake", "--input", inp)
+                self.assertEqual(
+                    doc, {"committed": False, "commit": None, "retried": False, "stop_reason": None}
+                )
+                self.assert_nothing_written(env, tip0)
+
+    def test_a_failed_ancestor_check_is_written_failed_whatever_the_liveness(self):
+        for label, liveness in (("true", True), ("false", False), ("null", None)):
+            with self.subTest(liveness_resolved=label):
+                env = self.make_wake_env()
+                inp = env.write_input(
+                    {
+                        "tasks": {"task0005": wake_entry("none", False, liveness_resolved=liveness)},
+                        "audit_records": [],
+                    }
+                )
+                doc = self.run_doc(env, "wake", "--input", inp)
+                self.assertTrue(doc["committed"], doc)
+                self.assertEqual(
+                    env.show(tw.WORKFLOW_REL),
+                    self.expected(task0005=dict(status="failed", branch=B + "task0005")),
+                )
+
+    def test_liveness_without_a_passed_ancestor_check_writes_no_merged(self):
+        env = self.make_wake_env()
+        inp = env.write_input(
+            {
+                "tasks": {"task0005": wake_entry("none", None, liveness_resolved=True)},
+                "audit_records": [],
+            }
+        )
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(env.show(tw.WORKFLOW_REL), self.expected())
+
+    def test_a_journal_failed_report_less_task_is_failed_even_when_liveness_is_resolved(self):
+        env = self.make_wake_env()
+        inp = env.write_input(
+            {
+                "tasks": {"task0002": wake_entry("none", True, liveness_resolved=True)},
+                "audit_records": [],
+            }
+        )
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assertTrue(doc["committed"], doc)
+        self.assertEqual(env.show(tw.WORKFLOW_REL), self.expected())
+
+    def test_the_three_values_pass_on_a_report_less_entry(self):
+        for label, liveness in (("true", True), ("false", False), ("null", None)):
+            with self.subTest(liveness_resolved=label):
+                env = self.make_wake_env()
+                inp = env.write_input(
+                    {
+                        "tasks": {"task0005": wake_entry("none", None, liveness_resolved=liveness)},
+                        "audit_records": [],
+                    }
+                )
+                p = env.run(*env.base("wake", "--input", inp))
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIsNone(json.loads(p.stdout)["stop_reason"])
+
+    def test_a_non_report_less_entry_takes_only_null(self):
+        env = self.make_wake_env()
+        inp = env.write_input(
+            {
+                "tasks": {"task0001": wake_entry("merged", True, liveness_resolved=None)},
+                "audit_records": [],
+            }
+        )
+        doc = self.run_doc(env, "wake", "--input", inp)
+        self.assertTrue(doc["committed"], doc)
 
 
 # --- routeback (TS-9) --------------------------------------------------------------
@@ -728,7 +1201,7 @@ class TestGateRejectedAbortComplete(OpsBase):
         )
 
     def test_complete_writes_completed_with_the_third_argument(self):
-        env = self.make_env(tw.default_workflow(implement=IMPLEMENT_IP))
+        env = self.make_env(tw.merged_workflow(implement=IMPLEMENT_IP))
         env.install_commit_docs_stub()
         tip0 = env.tip()
         doc = self.run_doc(env, "complete")
@@ -738,8 +1211,138 @@ class TestGateRejectedAbortComplete(OpsBase):
         self.assertEqual(env.calls()[0][2], tip0)
         self.assertEqual(
             env.show(tw.WORKFLOW_REL),
-            tw.default_workflow(implement=self.implement_after(status="completed", completed_at_commit=tip0)),
+            tw.merged_workflow(implement=self.implement_after(status="completed", completed_at_commit=tip0)),
         )
+
+
+# --- complete admission (TS-33, TM-5) ----------------------------------------------------
+
+
+def admission_workflow(second="merged", implement=IMPLEMENT_IP, second_notes="null"):
+    tasks = [
+        tw.render_task("task0001", status="merged", branch=B + "task0001"),
+        tw.render_task("task0002", status=second, branch=B + "task0002", notes=second_notes),
+        tw.render_task("task0003", status="merged", branch=B + "task0003"),
+    ]
+    return tw.render_workflow(tasks, implement=implement)
+
+
+ADMISSION_JOURNAL = [
+    tw.ev("task0001", "launched"),
+    tw.ev("task0001", "merged"),
+    tw.ev("task0003", "launched"),
+    tw.ev("task0003", "merged"),
+]
+
+
+class TestCompleteAdmission(OpsBase):
+    def admission_env(self, workflow, stub_plan=()):
+        env = self.make_env(workflow, ADMISSION_JOURNAL)
+        env.install_commit_docs_stub(stub_plan)
+        return env
+
+    def test_a_task_that_is_not_merged_stops_the_complete_with_nothing_written(self):
+        for status in ("pending", "in_progress", "failed"):
+            with self.subTest(status=status):
+                env = self.admission_env(admission_workflow(status))
+                before = env.show(tw.WORKFLOW_REL)
+                tip0 = env.tip()
+                doc = self.run_doc(env, "complete")
+                self.assert_stop(doc, "complete_not_admissible")
+                self.assert_nothing_written(env, tip0)
+                self.assertEqual(env.show(tw.WORKFLOW_REL), before)
+
+    def test_a_task_without_a_status_key_is_not_admissible(self):
+        merged = admission_workflow()
+        text = merged.replace(
+            "    status: merged\n    branch: em-workflow/feat/task0002\n",
+            "    branch: em-workflow/feat/task0002\n",
+        )
+        self.assertNotEqual(text, merged)
+        self.assertNotIn("status", " ".join(block_of(text, "task0002")))
+        env = self.admission_env(text)
+        tip0 = env.tip()
+        doc = self.run_doc(env, "complete")
+        self.assert_stop(doc, "complete_not_admissible")
+        self.assert_nothing_written(env, tip0)
+
+    def test_every_task_merged_still_completes(self):
+        env = self.admission_env(admission_workflow())
+        tip0 = env.tip()
+        doc = self.run_doc(env, "complete")
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement phase completed", [tw.WORKFLOW_REL]
+        )
+        self.assertEqual(env.calls()[0][2], tip0)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            admission_workflow(implement=dict(IMPLEMENT_IP, status="completed", completed_at_commit=tip0)),
+        )
+
+    def test_a_task_that_leaves_merged_between_the_attempts_stops_the_retry(self):
+        # The first attempt admits and writes `completed`; the stub then moves
+        # task0002 out of `merged` on the branch and returns exit 4.
+        rewritten = admission_workflow("in_progress")
+        env = self.admission_env(
+            admission_workflow(), [{"write_files": {tw.WORKFLOW_REL: rewritten}}]
+        )
+        tip0 = env.tip()
+        doc = self.run_doc(env, "complete")
+        self.assert_stop(doc, "complete_not_admissible", retried=True)
+        self.assertEqual(len(env.calls()), 1)
+        self.assertEqual(env.commits_since(tip0), 1)
+        # The branch holds no `completed` write, and the first attempt's
+        # uncommitted write was refreshed away.
+        self.assertEqual(env.show(tw.WORKFLOW_REL), rewritten)
+        self.assertIn("- id: implement\n  status: in_progress\n", env.show(tw.WORKFLOW_REL))
+        self.assertEqual(env.status(), "")
+
+    def test_the_retry_completes_when_every_task_is_still_merged(self):
+        env = self.admission_env(admission_workflow(), [{"advance": True}])
+        doc = self.run_doc(env, "complete")
+        self.assertTrue(doc["committed"], doc)
+        self.assertTrue(doc["retried"])
+        calls = env.calls()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            admission_workflow(implement=dict(IMPLEMENT_IP, status="completed", completed_at_commit=calls[1][2])),
+        )
+
+
+class TestRetryAndAdmissionOutputDiscipline(OpsBase):
+    SECRET = "ZZSECRET-TEXT"
+
+    def assert_no_secret(self, proc, reason):
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["stop_reason"], reason)
+        self.assertNotIn(self.SECRET, proc.stdout)
+        self.assertNotIn(self.SECRET, proc.stderr)
+
+    def test_a_marker_stop_echoes_no_notes_text(self):
+        notes = {"task0003": q("report-name-write-rejected: " + self.SECRET)}
+        env = self.make_env(retry_workflow(BEFORE_STATE, notes), launch_fixture()[1])
+        env.install_commit_docs_stub()
+        p = env.run(*env.base("launch", *LAUNCH_ARGS, "--retried", "task0003", "--retry-round", "2"))
+        self.assert_no_secret(p, "input_invalid")
+
+    def test_an_admission_stop_echoes_no_notes_text(self):
+        env = self.make_env(
+            admission_workflow("failed", second_notes=q(self.SECRET)), ADMISSION_JOURNAL
+        )
+        env.install_commit_docs_stub()
+        p = env.run(*env.base("complete"))
+        self.assert_no_secret(p, "complete_not_admissible")
+
+    def test_a_record_write_echoes_no_notes_text(self):
+        notes = {"task0003": q(self.SECRET)}
+        env = self.make_env(retry_workflow(BEFORE_STATE, notes), launch_fixture()[1])
+        env.install_commit_docs_stub()
+        p = env.run(*env.base("launch", *LAUNCH_ARGS, "--retried", "task0003", "--retry-round", "2"))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(json.loads(p.stdout)["committed"])
+        self.assertNotIn(self.SECRET, p.stdout)
+        self.assertNotIn(self.SECRET, p.stderr)
 
 
 # --- byte preservation (TS-13) -----------------------------------------------------------
@@ -1254,6 +1857,19 @@ WAKE_DOCUMENT_CASES = [
     ("entry not an object", mutated(lambda d: d["tasks"].update(task0001="merged"))),
     ("entry missing report", mutated(del_entry("report"))),
     ("entry missing merge_verified", mutated(del_entry("merge_verified"))),
+    ("entry missing liveness_resolved", mutated(del_entry("liveness_resolved"))),
+    ("liveness_resolved a string", mutated(set_entry("liveness_resolved", "yes"))),
+    ("liveness_resolved the string true", mutated(set_entry("liveness_resolved", "true"))),
+    ("liveness_resolved the integer 1", mutated(set_entry("liveness_resolved", 1))),
+    ("liveness_resolved the integer 0", mutated(set_entry("liveness_resolved", 0))),
+    ("liveness_resolved a list", mutated(set_entry("liveness_resolved", []))),
+    ("liveness_resolved an integer on a none report", mutated(lambda d: d["tasks"]["task0001"].update(report="none", liveness_resolved=2))),
+    ("liveness_resolved true on a merged report", mutated(set_entry("liveness_resolved", True))),
+    ("liveness_resolved false on a merged report", mutated(set_entry("liveness_resolved", False))),
+    ("liveness_resolved true on a failed report", mutated(lambda d: d["tasks"]["task0001"].update(report="failed", liveness_resolved=True))),
+    ("liveness_resolved false on a failed report", mutated(lambda d: d["tasks"]["task0001"].update(report="failed", liveness_resolved=False))),
+    ("liveness_resolved true on a malformed report", mutated(lambda d: d["tasks"]["task0001"].update(report="malformed", liveness_resolved=True))),
+    ("liveness_resolved false on a malformed report", mutated(lambda d: d["tasks"]["task0001"].update(report="malformed", liveness_resolved=False))),
     ("entry missing admitted_paths", mutated(del_entry("admitted_paths"))),
     ("entry missing write_rejection", mutated(del_entry("write_rejection"))),
     ("entry extra key", mutated(set_entry("extra", 1))),
@@ -1288,7 +1904,8 @@ WAKE_TEXT_CASES = [
     (
         "lone surrogate",
         '{"tasks": {"task0001": {"report": "merged", "merge_verified": true, '
-        '"admitted_paths": ["\\ud800"], "write_rejection": null}}, "audit_records": []}',
+        '"liveness_resolved": null, "admitted_paths": ["\\ud800"], "write_rejection": null}}, '
+        '"audit_records": []}',
     ),
 ]
 

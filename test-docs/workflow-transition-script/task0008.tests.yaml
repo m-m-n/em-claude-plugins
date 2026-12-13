@@ -1,0 +1,139 @@
+task_id: task0008
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestTS38WakeInputLivenessResolved
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited implement-phase.md (the prose edit reverted
+      while the tests were updated), the new TestTS38WakeInputLivenessResolved
+      reported 12 failures, for example "AssertionError: 'with five keys:
+      `report`' not found in ... with four keys: `report` ..." and
+      "'`liveness_resolved` is a boolean or null' not found in ...", and the
+      Resume paragraph pins "its entry in the wake input has
+      `liveness_resolved` false, so the wake op writes no status for it and it
+      stays unrecorded" not found.
+  AC-2:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestTS38RetryRecord
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites.test_the_launch_site_holds_the_call_line_with_retried_and_retry_round
+      - tests.test_orphaned_infra_resume_abort_classification
+      - tests.test_orphaned_infra_resume_retry_round
+      - tests.test_recycled_task_id_consistency.TestI2cHeadingAndBatchModeParagraphByteIdentical.test_batch_mode_paragraph_is_byte_identical_tail
+      - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal
+      - tests.test_implement_routeback_gate.TestContainmentAndInvariants.test_batch_mode_paragraph_is_byte_identical
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_pinned_i2c_sentences_are_retained
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3LaunchStateWriteSet.test_set_aside_failed_part_and_its_neighbours_are_stated_and_proved
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_the_existing_retry_and_batch_text_is_unchanged
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_retry_excerpt
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_batch_mode_paragraph_is_byte_identical_tail
+      - tests.test_stale_launched_doc_contract.TestAbortBulletAttributesBothReasons.test_batch_paragraph_byte_identical_to_pre_change_text
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document the new TestTS38RetryRecord reported 17
+      failures (for example "'`--retried` carries the tasks of `--tasks` that
+      this launch dispatches as the batch automatic retry' not found" and
+      "'Track the retry-consumed state per task in `tasks.{T}.notes`'
+      unexpectedly found"), the launch-site test in
+      test_protocol_git_ops_pass_destructive_guard failed (no launch line with
+      --retried), test_orphaned_infra_resume_abort_classification 17,
+      test_orphaned_infra_resume_retry_round 1 (the same-cause Batch bullet
+      bytes), test_recycled_task_id_consistency 3, test_implement_routeback_gate
+      1 (batch paragraph digest), test_write_rejection_parent_docs 1,
+      test_implement_phase_task_set_aside_docs 3. The last two entries
+      (test_routeback_reset_scope_consistency and
+      test_stale_launched_doc_contract, outside the planned files) pin the same
+      batch paragraph by digest; they were observed failing against the edited
+      prose ("AssertionError: '30ef9f1d...' != '33bfa202...' ", the digest
+      comparison) before their digest was updated, not against the unedited
+      text.
+  AC-3:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestTS38CompleteStop
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document TestTS38CompleteStop reported 11 failures,
+      for example "'`complete_not_admissible` means a registered task's status
+      in the refreshed workflow.yaml is not `merged`' not found in ... Step I.3
+      ..." and one per returnable token (second_exit4, commit_failed,
+      queue_state_failed, git_failed, write_failed, complete_not_admissible)
+      "'`second_exit4`' not found in ...".
+  AC-4:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_bullet_keeps_its_name_and_its_abort_re_derivation_text
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_bullet_states_the_op_removes_the_audit_file_it_created
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_bullet_states_step_a_discards_the_tracked_leftover_only
+      - tests.test_implement_phase_transition_script_docs.TestAC7AbortTerminalCommitExceptionStatesTheActualBehavior
+      - tests.test_abort_terminal_write_resume.TestImplementPhaseAbortExceptionNamedAndScoped
+      - tests.test_orphaned_infra_resume_abort_classification
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document the audit-leftover pins failed: the bullet
+      did not contain "The wake op therefore removes that file before it
+      returns" nor "`feature-docs/{feature}/phase-state/batch-audit.yaml` that a
+      stopped wake created in its own run is untracked" (4 reports), the old
+      sentence "The leftover of any of these stops is discarded by the
+      resume-entry refresh" was still present (assertNotIn failed), and the
+      revised AC-7 required phrases failed ("The tracked leftover of any of
+      these stops (workflow.yaml, and an audit file that existed before the
+      run) is discarded by ..." and "performs no reset or discard of tracked
+      state after the write", 2 reports); test_abort_terminal_write_resume
+      reported 2 failures. Test names are kept; the AC-7 test no longer
+      requires that Step A discards every post-stop write.
+  AC-5:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_wake_phase_refresh_is_the_refresh_script_invocation
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_refresh_invocation_is_stated_once_with_its_resolution_and_stops
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_no_direct_reset_procedure_line_remains
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_no_sentence_forbids_the_refs_heads_name
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_exit_4_bullet_names_the_full_ref
+      - tests.test_implement_phase_transition_script_docs.TestTS38AuditLeftoverAndRefresh.test_the_refresh_invocation_passes_both_guards_without_and_with_claude_batch
+      - tests.test_implement_phase_transition_script_docs.TestAC5EveryInvocationUsesTheFormAndPassesTheGuards
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses
+      - tests.test_implement_phase_guard_compatible_wording.TestLiteralRefreshTargetRule
+      - tests.test_tip_capture_idiom_uniformity.TestRefreshCommandLivesInTheBranchAndWorktreeModel
+      - tests.test_tip_capture_idiom_uniformity.TestExit4RecoveryBulletStatesRecaptureBeforeRefresh
+      - tests.test_routeback_record_carve_out
+      - tests.test_prelaunch_failed_launch_state
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_no_hand_written_worktree_refresh
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document the refresh pins failed: the reworked
+      TestLiteralRefreshTargetRule reported 9 failures and 1 error (the
+      invocation "python3 {refresh_script} --feature {feature} --project-root
+      {project_root}" not found; the literal-target rule and the
+      `refs/heads/`-prefixed-name sentence still present),
+      test_tip_capture_idiom_uniformity 2, the new refresh tests of
+      TestTS38AuditLeftoverAndRefresh failed (the reset line still in the
+      Branch & Worktree Model, the forbidding sentence present, the exit-4
+      bullet without the full ref), test_protocol_git_ops_pass_destructive_guard
+      5 (the "Branch & Worktree Model refresh" site yields no refresh_script
+      invocation: "zero extracted commands of kind 'refresh_script'"),
+      test_routeback_record_carve_out 2 and test_prelaunch_failed_launch_state 1
+      (digest of the Branch & Worktree Model slice), and
+      test_implement_routeback_gate 1. test_the_refresh_invocation_passes_both_guards_without_and_with_claude_batch
+      expands a constant of the test module, so it passed before the prose
+      edit; the guard pass of the invocation as the document states it is
+      carried by the Branch & Worktree Model refresh site of
+      test_protocol_git_ops_pass_destructive_guard (red above), which runs the
+      extracted line through destructive-guard.py with CLAUDE_BATCH removed and
+      set; the sample path of integration-refresh.py is a plugin-cache path
+      because the script itself is built by another task.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is a process and whole-suite criterion with no single test
+      that can fail first: the edited doc tests were updated and observed
+      failing against the unedited implement-phase.md (the counts under AC-1
+      to AC-5; the new prose had been drafted once beforehand to learn which
+      pins move, then reverted while the tests were updated and run), and the
+      full `python3 -m unittest discover -s tests` run shows only the two
+      failures that the baseline run already had.

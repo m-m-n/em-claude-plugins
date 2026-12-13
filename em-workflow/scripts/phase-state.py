@@ -7,7 +7,14 @@ Usage (long options only, no abbreviation):
 
   phase-state.py upsert --file F --record J
 
-F is the phase-state YAML file. J is a JSON record file written by the
+F is the phase-state YAML file and has the shape
+`{root}/feature-docs/{feature}/phase-state/{name}.yaml`. `{root}` is trusted
+and is taken by position: the parent of the third directory above the file,
+never found by searching for a directory name. From `{root}` downward,
+`feature-docs`, `{feature}`, `phase-state` and the file are each opened without
+following a symbolic link, whatever the feature is named (a feature named
+`feature-docs` is checked like any other); a path off that shape or a link at
+any of them is a read failure. J is a JSON record file written by the
 orchestrator with the Write tool, a single object with these keys:
 
   kind   packet | answer | worker_run | artifact | patch | classification
@@ -25,18 +32,28 @@ Identity: packet and answer by `key`; worker_run by `request_id`; artifact by
 the pair (`path`, `produced_by`); patch by `patch_id`; classification by its
 position.
 
+A `classification` stored as one mapping (the pre-change shape of
+references/phase-state.md, "Pre-change record compatibility") is read as a
+one-entry list whose entry 0 is that mapping, unchanged, whatever the record's
+kind is: a classification record at index 0 is compared with it, at index 1 it
+appends after it, and a higher index is a protocol error. Another kind written
+into such a file keeps the mapping as entry 0 of the written list.
+
 Result: stdout is exactly one of {"result": "noop"}, {"result": "written"} and
 {"result": "protocol_error"}, with exit 0.
 
-  noop            the entry is already stored as the record states it
+  noop            the entry is already stored as the record states it, and the
+                  whole candidate passed validate_phase_state; the file is
+                  untouched
   written         the file now holds the entry; the whole candidate document
                   passed validate_phase_state first, and the file was replaced
-                  atomically
+                  atomically, the temporary file created in and renamed within
+                  the checked phase-state directory
   protocol_error  the file is untouched: the record deviates from its shape,
                   re-states an existing identity with different content, asks
                   for a status or classification change the table does not
                   allow, or leaves a candidate that validate_phase_state
-                  rejects
+                  rejects, a `noop` candidate included
 
 A re-statement of an existing identity is `noop` when its content is equal and
 `protocol_error` otherwise, a packet or patch `status` change and a re-answer
@@ -51,11 +68,12 @@ changes or goes away. Every other field must be equal.
 Exit codes:
   0  stdout holds exactly one result document.
   1  a read failure: the record file or the phase-state file cannot be read,
-     the record is not JSON, the phase-state file is not a YAML mapping or
-     holds a tag the safe load rejects (a language-object tag included), PyYAML
-     is missing, the sibling validator cannot be loaded or fails while judging,
-     or the file cannot be replaced. stdout is empty and the phase-state file
-     is untouched.
+     the record is not JSON, the path is off the shape above or holds a
+     symbolic link, the phase-state file is not a YAML mapping, holds a tag the
+     safe load rejects (a language-object tag included) or repeats a key in one
+     mapping, PyYAML is missing, the sibling validator cannot be loaded or
+     fails while judging, or the file cannot be replaced. stdout is empty and
+     the phase-state file is untouched.
   2  an argument error. stdout is empty.
 
 No git command runs and nothing is committed. Neither stdout nor stderr ever
@@ -68,13 +86,13 @@ only and re-implements no structural check.
 """
 
 import argparse
+import contextlib
 import copy
 import importlib.util
 import json
 import os
 import stat
 import sys
-import tempfile
 
 try:
     import yaml
@@ -122,6 +140,10 @@ class ProtocolError(Exception):
     """The record cannot be applied: result `protocol_error`."""
 
 
+class RepeatedKey(Exception):
+    """A mapping of the phase-state file holds the same key twice."""
+
+
 class ArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         # `message` can quote an argument value; only fixed text is printed.
@@ -159,38 +181,113 @@ def read_record(path):
         raise ReadFailure("the record file is not JSON", path)
 
 
-def read_phase_state(path):
+FEATURE_DOCS = "feature-docs"
+PHASE_STATE_DIRECTORY = "phase-state"
+PHASE_STATE_SUFFIX = ".yaml"
+MERGE_TAG = "tag:yaml.org,2002:merge"
+
+
+class StrictLoader(yaml.SafeLoader if yaml is not None else object):
+    """The safe loader, refusing a mapping that holds the same key twice. A
+    language-object tag stays rejected, as with safe_load (TM-7)."""
+
+    def construct_mapping(self, node, deep=False):
+        if isinstance(node, yaml.MappingNode):
+            seen = set()
+            for key_node, _ in node.value:
+                if key_node.tag == MERGE_TAG:
+                    key = (MERGE_TAG,)
+                else:
+                    key = self.construct_object(key_node, deep=True)
+                try:
+                    repeated = key in seen
+                    seen.add(key)
+                except TypeError:
+                    continue  # unhashable: the base class rejects it below
+                if repeated:
+                    raise RepeatedKey()
+        return super().construct_mapping(node, deep=deep)
+
+
+def split_shape(path):
+    """(root, the three directory names below it, file name) of
+    `{root}/feature-docs/{feature}/phase-state/{name}.yaml`. The components are
+    taken by position from the end of the path, so a feature named
+    `feature-docs` is not mistaken for the directory above it. A path off that
+    shape is a read failure."""
+    absolute = os.path.abspath(path)
+    state_dir = os.path.dirname(absolute)
+    feature_dir = os.path.dirname(state_dir)
+    docs_dir = os.path.dirname(feature_dir)
+    root = os.path.dirname(docs_dir)
+    name = os.path.basename(absolute)
+    on_shape = (
+        os.path.basename(state_dir) == PHASE_STATE_DIRECTORY
+        and os.path.basename(feature_dir) != ""
+        and os.path.basename(docs_dir) == FEATURE_DOCS
+        and name.endswith(PHASE_STATE_SUFFIX)
+        and name != PHASE_STATE_SUFFIX
+    )
+    if not on_shape:
+        raise ReadFailure("the phase-state file is not at feature-docs/<feature>/phase-state/<name>.yaml", path)
+    return root, (FEATURE_DOCS, os.path.basename(feature_dir), PHASE_STATE_DIRECTORY), name
+
+
+@contextlib.contextmanager
+def checked_directory(path):
+    """Yield (descriptor of the checked phase-state directory, file name).
+
+    The directory is reached from the trusted root downward, one component at a
+    time, each opened without following a symbolic link: a link at any of
+    them fails the open. Every later read, write and rename of the file goes
+    through this descriptor, so a component replaced after this point cannot
+    redirect them."""
+    root, components, name = split_shape(path)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    descriptor = None
+    try:
+        descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+        for component in components:
+            following = os.open(component, flags, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = following
+    except (OSError, AttributeError):
+        if descriptor is not None:
+            os.close(descriptor)
+        raise ReadFailure("the phase-state path is not a link-free directory chain", path)
+    try:
+        yield descriptor, name
+    finally:
+        os.close(descriptor)
+
+
+def read_phase_state(directory, name, path):
+    """(the document, the file's permission bits). The file is opened inside the
+    checked directory, never through a link, and must be a regular file."""
     if yaml is None:
         raise ReadFailure("PyYAML is required but cannot be imported", path)
     try:
-        is_link = os.path.islink(path)
-        current = os.path.dirname(os.path.abspath(path))
-        while not is_link:
-            if os.path.islink(current):
-                is_link = True
-                break
-            if os.path.basename(current) == "feature-docs":
-                break
-            parent = os.path.dirname(current)
-            if parent == current:
-                break
-            current = parent
+        descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(descriptor, encoding="utf-8") as handle:
+            status = os.fstat(handle.fileno())
+            if not stat.S_ISREG(status.st_mode):
+                raise OSError
+            text = handle.read()
     except (OSError, ValueError):
-        is_link = True
-    if is_link:
         raise ReadFailure("cannot read the phase-state file", path)
-    text = read_text(path, "phase-state")
     try:
-        # safe_load constructs plain data only: a language-object tag is
+        # A safe load constructs plain data only: a language-object tag is
         # rejected here and no object of it is ever built (TM-7).
-        document = yaml.safe_load(text)
+        document = yaml.load(text, Loader=StrictLoader)
+    except RepeatedKey:
+        raise ReadFailure("the phase-state file repeats a mapping key", path)
     except Exception:
         raise ReadFailure("the phase-state file is not safe YAML", path)
     if not isinstance(document, dict):
         raise ReadFailure("the phase-state file is not a YAML mapping", path)
     if has_shared_container(document):
         raise ReadFailure("the phase-state file shares a mapping or list by alias", path)
-    return document
+    return document, stat.S_IMODE(status.st_mode)
 
 
 def has_shared_container(document):
@@ -400,6 +497,16 @@ def apply_worker_run(record, candidate):
     return changed
 
 
+def candidate_from(document):
+    """The document to apply the record to. A `classification` stored as one
+    mapping (the pre-change shape) is held as a one-entry list whose entry 0 is
+    that mapping, unchanged; this applies whatever the record's kind is."""
+    candidate = copy.deepcopy(document)
+    if isinstance(candidate.get("classification"), dict):
+        candidate["classification"] = [candidate["classification"]]
+    return candidate
+
+
 def apply_classification(record, candidate):
     entries = section(candidate, "classification", list)
     index, entry = record["index"], record["entry"]
@@ -473,50 +580,57 @@ class PlainDumper(yaml.SafeDumper if yaml is not None else object):
         return True
 
 
-def write_atomically(path, document):
+def write_atomically(directory, name, mode, document, path):
+    """Replace `name` in the checked directory with `document`. The temporary
+    file is created in, and renamed within, that directory by descriptor, so
+    nothing outside it is touched."""
     try:
         text = yaml.dump(
             document, Dumper=PlainDumper, sort_keys=False,
             default_flow_style=False, allow_unicode=True)
     except Exception:
         raise ReadFailure("the candidate cannot be written as YAML", path)
-    directory = os.path.dirname(os.path.abspath(path))
-    temporary = None
+    temporary = ".phase-state-%d-%s.tmp" % (os.getpid(), os.urandom(6).hex())
+    created = False
     try:
-        mode = stat.S_IMODE(os.stat(path).st_mode)
-        descriptor, temporary = tempfile.mkstemp(dir=directory, prefix=".phase-state-", suffix=".tmp")
+        descriptor = os.open(
+            temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+        created = True
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(text)
             handle.flush()
+            os.fchmod(handle.fileno(), mode)
             os.fsync(handle.fileno())
-        os.chmod(temporary, mode)
-        os.replace(temporary, path)
-        temporary = None
+        os.replace(temporary, name, src_dir_fd=directory, dst_dir_fd=directory)
+        created = False
     except OSError:
         raise ReadFailure("cannot replace the phase-state file", path)
     finally:
-        if temporary is not None:
+        if created:
             try:
-                os.unlink(temporary)
+                os.unlink(temporary, dir_fd=directory)
             except OSError:
                 pass
 
 
 def upsert(file_path, record_path):
-    record = read_record(record_path)
-    document = read_phase_state(file_path)
-    try:
-        kind = check_record(record)
-        candidate = copy.deepcopy(document)
-        changed = APPLY[kind](record, candidate)
-    except ProtocolError:
-        return PROTOCOL_ERROR
-    if not changed:
-        return NOOP
-    if candidate_errors(candidate):
-        return PROTOCOL_ERROR
-    write_atomically(file_path, candidate)
-    return WRITTEN
+    with checked_directory(file_path) as (directory, name):
+        record = read_record(record_path)
+        document, mode = read_phase_state(directory, name, file_path)
+        try:
+            kind = check_record(record)
+            candidate = candidate_from(document)
+            changed = APPLY[kind](record, candidate)
+        except ProtocolError:
+            return PROTOCOL_ERROR
+        # The whole candidate is judged for every result, `noop` included: a
+        # stored document the validator rejects is never answered as settled.
+        if candidate_errors(candidate):
+            return PROTOCOL_ERROR
+        if not changed:
+            return NOOP
+        write_atomically(directory, name, mode, candidate, file_path)
+        return WRITTEN
 
 
 def main(argv=None):

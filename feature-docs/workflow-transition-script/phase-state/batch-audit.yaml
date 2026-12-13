@@ -227,3 +227,21 @@ records:
     task_id: task0003; failed check: identifier of the dropped acceptance criterion
     / requirement missing; the deviations stay ordinary deviations (pins retargeted
     to the new wording, test IDs repointed to renamed tests)'
+- question_id: implement.deviation-decline-task0005
+  packet_id: null
+  answered_at: '2026-12-14T00:44:04+09:00'
+  source: implement-wake-deviation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: declined
+  normalized_answer: declined
+  resolution_note: 'task_id: task0005; declined files deviation test-docs/workflow-transition-script/task0001.tests.yaml (stale test id removed); missing evidence part: the identifier of an AC-n or registered requirement that would otherwise be dropped; not auto-added to tasks.task0005.files'
+- question_id: implement.deviation-decline-task0008
+  packet_id: null
+  answered_at: '2026-12-14T00:45:10+09:00'
+  source: implement-wake-deviation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: declined
+  normalized_answer: declined
+  resolution_note: 'task_id: task0008; declined the third deviations entry (a note that the two digest-pinned tests were not run red before the prose edit); missing evidence part: the path being added. The other two entries (tests/test_routeback_reset_scope_consistency.py, tests/test_stale_launched_doc_contract.py) were admitted under AC-2 and appended to tasks.task0008.files'

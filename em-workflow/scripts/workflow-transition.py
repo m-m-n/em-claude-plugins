@@ -13,6 +13,9 @@ Usage (long options only, prefix abbreviation disabled):
       --tasks T...             (one or more)
       --selection-extent N     (a non-negative integer)
       --set-aside-failed T...  (zero or more, a subset of --tasks)
+  launch only, optional and given together or not at all:
+      --retried T...           (one or more, a subset of --tasks)
+      --retry-round R          (a non-negative decimal integer)
   wake and routeback only, required on them:
       --input FILE             (a JSON file outside the integration worktree)
   abort only, optional:
@@ -35,6 +38,13 @@ Per attempt (at most two):
   5. edit workflow.yaml (and phase-state/batch-audit.yaml for wake) line by
      line, in memory, and write only when every edit applied and the edited
      workflow.yaml holds no form queue_state_core does not read;
+     launch also writes `retry-consumed: round R` to the notes of every
+     --retried task that is in a part of the launch write set, and stops with
+     input_invalid, writing nothing, when a --retried task's notes begin with
+     the report-name-write-rejected marker; complete stops with
+     complete_not_admissible, writing nothing, when a registered task's status
+     is not merged; wake writes `merged` for a report-less task only when its
+     liveness_resolved is true;
   6. run commit-docs.sh with the integration worktree, the subject and the tip
      captured in step 1 of this attempt.
 Exit 4 of commit-docs.sh starts the second attempt (retry mode); a second exit 4
@@ -77,6 +87,7 @@ OPS = ("start", "launch", "wake", "routeback", "gate-rejected", "abort", "comple
 FEATURE_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 TASK_RE = re.compile(r"task[0-9]+")
 EXTENT_RE = re.compile(r"[0-9]+")
+ROUND_RE = EXTENT_RE
 SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 COMMITTED_RE = re.compile(r"COMMITTED: ((?:[0-9a-f]{40}|[0-9a-f]{64}))")
 JOURNAL_LINE_RE = re.compile(r"[1-9][0-9]*")
@@ -143,6 +154,14 @@ def extent_argument(value):
         raise argparse.ArgumentTypeError("invalid value")
 
 
+def round_argument(value):
+    _match(ROUND_RE, value)
+    try:
+        return int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("invalid value")
+
+
 def nonempty_argument(value):
     if value == "":
         raise argparse.ArgumentTypeError("empty value")
@@ -157,6 +176,8 @@ def build_parser():
     parser.add_argument("--tasks", nargs="+", type=task_argument, default=None)
     parser.add_argument("--selection-extent", type=extent_argument, default=None)
     parser.add_argument("--set-aside-failed", nargs="*", type=task_argument, default=None)
+    parser.add_argument("--retried", nargs="+", type=task_argument, default=None)
+    parser.add_argument("--retry-round", type=round_argument, default=None)
     parser.add_argument("--input", type=nonempty_argument, default=None)
     parser.add_argument("--failed-kind", choices=FAILED_KINDS, default=None)
     parser.add_argument("--on-exit4", choices=("retry", "stop"), default=None)
@@ -195,7 +216,13 @@ def parse_arguments(argv):
         args.set_aside_failed = list(dict.fromkeys(args.set_aside_failed))
         if not set(args.set_aside_failed) <= set(args.tasks):
             argument_error()
-    elif any(value is not None for value in launch_values):
+        if (args.retried is None) != (args.retry_round is None):
+            argument_error()
+        if args.retried is not None:
+            args.retried = list(dict.fromkeys(args.retried))
+            if not set(args.retried) <= set(args.tasks):
+                argument_error()
+    elif any(value is not None for value in launch_values + (args.retried, args.retry_round)):
         argument_error()
     needs_input = args.op in ("wake", "routeback")
     if needs_input != (args.input is not None):
@@ -773,6 +800,7 @@ def _validate_wake(doc):
         if type(entry) is not dict or set(entry) != {
             "report",
             "merge_verified",
+            "liveness_resolved",
             "admitted_paths",
             "write_rejection",
         }:
@@ -780,6 +808,11 @@ def _validate_wake(doc):
         if not isinstance(entry["report"], str) or entry["report"] not in REPORTS:
             raise ValueError
         if not (entry["merge_verified"] is True or entry["merge_verified"] is False or entry["merge_verified"] is None):
+            raise ValueError
+        liveness = entry["liveness_resolved"]
+        if not (liveness is True or liveness is False or liveness is None):
+            raise ValueError
+        if entry["report"] != "none" and liveness is not None:
             raise ValueError
         paths = entry["admitted_paths"]
         if type(paths) is not list or not all(isinstance(p, str) for p in paths):
@@ -1047,6 +1080,10 @@ def derive(ctx, document, tip):
                     raise Stop("input_invalid")
             extent = args.selection_extent
             aside = set(args.set_aside_failed)
+            retried = set(args.retried or ())
+            record = None
+            if args.retry_round is not None:
+                record = quote("retry-consumed: round %d" % args.retry_round)
             written = []
             for task in ctx.sort(args.tasks):
                 state, line = qs_task(document, task)
@@ -1061,7 +1098,12 @@ def derive(ctx, document, tip):
                     edits.append(("set", task_target(task), "status", "failed"))
                 else:
                     continue
+                if task in retried:
+                    edits.append(("set", task_target(task), "notes", record))
                 written.append(task)
+            # The retry record never overwrites a same-cause write rejection.
+            if retried & core.task_notes_markers_from_lines(lines):
+                raise Stop("input_invalid")
             if not written:
                 return Plan("", [], text, empty=True)
             return Plan(subject("launch " + ", ".join(written)), edits, text)
@@ -1081,8 +1123,14 @@ def derive(ctx, document, tip):
                 if entry["merge_verified"] is False or entry["report"] in ("failed", "malformed"):
                     derived[task] = "failed"
             for task in listed:
-                if task not in derived and wake["tasks"][task]["merge_verified"] is True:
-                    derived[task] = "merged"
+                entry = wake["tasks"][task]
+                if task in derived or entry["merge_verified"] is not True:
+                    continue
+                # A report-less merge needs a resolved liveness as well; without
+                # it the task gets no status write.
+                if entry["report"] == "none" and entry["liveness_resolved"] is not True:
+                    continue
+                derived[task] = "merged"
             for task in ctx.sort(derived):
                 if statuses.get(task) != derived[task]:
                     edits.append(("set", task_target(task), "status", derived[task]))
@@ -1134,7 +1182,10 @@ def derive(ctx, document, tip):
             edits.append(("set", step("implement"), "failed_kind", kind))
             return Plan(subject("implement phase aborted"), edits, text)
 
-        # complete
+        # complete: every registered task is merged, on every attempt
+        statuses = core.task_statuses_from_lines(lines)
+        if any(statuses.get(task) != "merged" for task in registered):
+            raise Stop("complete_not_admissible")
         edits.append(("set", step("implement"), "status", "completed"))
         edits.append(("set", step("implement"), "completed_at_commit", tip))
         return Plan(subject("implement phase completed"), edits, text)

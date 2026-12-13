@@ -288,8 +288,12 @@ STEP_I2_INTRO_SHA256 = (
 # same slice (the section from its heading up to Step I.0).
 # workflow-transition-script/task0003 added the transition-script bullet and
 # moved the exit-4 recovery to the script, and recomputed it the same way.
+# workflow-transition-script/task0008 replaced the direct refresh line with the
+# locked refresh invocation, named the full ref in the exit-4 bullet and added
+# the audit-file removal to the abort terminal-commit exception, and
+# recomputed it the same way.
 BRANCH_WORKTREE_MODEL_SHA256 = (
-    "60e4147097972d987a592ed83030b9526ecf17e849ab2da09d9814ecdb0c6a2b"
+    "92cd53b85e581fe1b2171041fd86bd5abbc00a465954a74282670232c8bde537"
 )
 
 # --- Verbatim pre-change sample, captured BEFORE this task's edit landed:

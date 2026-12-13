@@ -318,7 +318,10 @@ OLD_JOURNAL_ONLY_PHRASE = "for every task whose last journal event is `failed`"
 # task0002 rewrote that paragraph to read the queue state script's output
 # (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new bytes are
 # pinned by their sha256 digest instead of a literal.
-BATCH_MODE_PARAGRAPH_SHA256 = "33bfa202653cc619d2d9b8fbcb4417e712bf1fbac94c1a85f12b6b3aa10a10ce"
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the retry-consumed state is written by the launch op, not tracked by the
+# orchestrator), so the digest is recomputed over the same slice.
+BATCH_MODE_PARAGRAPH_SHA256 = "30ef9f1dd75ed3471ff03f8ac5cb4225abcdc21a72088bad1889af34106d5053"
 
 # --- task0003 (D8): module-level constants for the eight new-wording
 # matchers this task adds negative proofs for. Each constant is read by
@@ -1168,11 +1171,11 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
         idx = self.text.index(NEXT_SECTION_HEADING)
         tail_before_heading = _without_same_cause_paragraph(self.text[:idx])
         # exactly one blank line separates the paragraph's end from the
-        # next heading -- i.e. the raw text ends "...notes`.\n\n" right
-        # before "### Supporting cast".
-        self.assertTrue(
-            tail_before_heading.endswith("`tasks.{T}.notes`.\n\n")
-        )
+        # next heading -- i.e. the raw text ends "...how it is read.\n\n"
+        # right before "### Supporting cast" (workflow-transition-script/
+        # task0008: the paragraph's last sentence points to the Retry after an
+        # infra auto-resume paragraph for the retry-consumed record).
+        self.assertTrue(tail_before_heading.endswith("how it is read.\n\n"))
 
     def test_auto_retry_reads_retry_allowed_from_the_script_output(self):
         # implement-queue-state-script/task0002: the once-per-task rule is
@@ -1190,7 +1193,14 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
         )
 
     def test_retains_retry_consumed_state_note(self):
+        # workflow-transition-script/task0008: the note is kept as a statement
+        # of where the state lives; the launch op writes it, and the
+        # orchestrator writes no `tasks.{T}.notes` itself for it.
         self.assertIn(
+            "The retry-consumed state is tracked per task in `tasks.{T}.notes`",
+            self.paragraph,
+        )
+        self.assertNotIn(
             "Track the retry-consumed state per task in `tasks.{T}.notes`",
             self.paragraph,
         )

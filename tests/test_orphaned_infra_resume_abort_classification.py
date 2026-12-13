@@ -205,9 +205,28 @@ KEPT_BATCH_PREFIX = PRE_CHANGE_BATCH_PARAGRAPH[
     : PRE_CHANGE_BATCH_PARAGRAPH.index("no AskUserQuestion —")
     + len("no AskUserQuestion —")
 ]
-KEPT_BATCH_TAIL = PRE_CHANGE_BATCH_PARAGRAPH[
+PRE_CHANGE_BATCH_TAIL = PRE_CHANGE_BATCH_PARAGRAPH[
     PRE_CHANGE_BATCH_PARAGRAPH.index("Route-back-to-planning") :
 ]
+# workflow-transition-script/task0008 (rework round 1): the retry-consumed
+# record is written by the launch op, so the last sentence ("Track the
+# retry-consumed state per task in `tasks.{T}.notes`.") became the tail below.
+# The raw bytes of the live tail are pinned as the kept tail.
+KEPT_BATCH_TAIL = (
+    'Route-back-to-planning is never\n'
+    'taken automatically. The retry-consumed state is tracked per task in\n'
+    '`tasks.{T}.notes`, and the launch op writes it: the launch of a batch\n'
+    "automatic retry (Step I.2.a's Batch retry record) passes `--retried` with the\n"
+    'retried tasks and `--retry-round` with the performed count read when the retry\n'
+    'is dispatched, and the op writes the retry-consumed record\n'
+    "`retry-consumed: round R` into each retried task's `notes` in the launch\n"
+    'commit. The orchestrator writes no `tasks.{T}.notes` itself for this record.\n'
+    'The Retry after an infra auto-resume paragraph below defines the record and\n'
+    'how it is read.\n'
+    '\n'
+)
+KEPT_BATCH_END = "how it is read.\n\n"
+PRE_CHANGE_BATCH_END = "`tasks.{T}.notes`.\n\n"
 KEPT_EXCEPTION_DETAIL_TAIL = PRE_CHANGE_EXCEPTION_BULLET[
     PRE_CHANGE_EXCEPTION_BULLET.index(
         "  abort-phase terminal status commit, the failing task(s)"
@@ -375,7 +394,10 @@ BATCH_RETAINED_PHRASES = (
     "Non-packet gates table",
     "`implement.failed-task`",
     "Route-back-to-planning is never taken automatically",
-    "Track the retry-consumed state per task in `tasks.{T}.notes`.",
+    # workflow-transition-script/task0008: the launch op writes the record.
+    "passes `--retried` with the retried tasks and `--retry-round` with the "
+    "performed count read when the retry is dispatched",
+    "The orchestrator writes no `tasks.{T}.notes` itself for this record.",
 )
 
 # --- AC-4: the abort terminal-commit exception. ---
@@ -411,9 +433,13 @@ EXCEPTION_STOPS_PHRASES = (
     "(`stop_reason` `second_exit4`)",
     "A stop on another non-zero `commit-docs.sh` exit after the write leaves "
     "its write the same way (`unexpected_commit_exit`, `commit_failed`)",
-    "The leftover of any of these stops is discarded by the resume-entry "
+    # workflow-transition-script/task0008 (D3 rework): Step A's refresh
+    # discards the tracked leftover only; the op removes the untracked audit
+    # file a stopped wake created.
+    "The tracked leftover of any of these stops (workflow.yaml, and an audit "
+    "file that existed before the run) is discarded by the resume-entry "
     "refresh in `skills/develop/SKILL.md` Step A",
-    "the script performs no reset or discard after the write",
+    "the script performs no reset or discard of tracked state after the write",
 )
 EXCEPTION_NEW_PHRASES = (
     *EXCEPTION_STOPS_PHRASES,
@@ -551,15 +577,22 @@ def _restates_definition(text):
     return any(marker in text for marker in _MISSING_VALUE_RULE_MARKERS)
 
 
-def _raw_layout_problems(raw_paragraph, following_text):
+def _raw_layout_problems(
+    raw_paragraph,
+    following_text,
+    tail=KEPT_BATCH_TAIL,
+    ending=KEPT_BATCH_END,
+):
     """Problems with the raw paragraph's layout: the kept prefix and tail,
-    exactly one trailing blank line, and the Same-cause label right after."""
+    exactly one trailing blank line, and the Same-cause label right after.
+    TAIL and ENDING default to the live paragraph's; the pre-change ones are
+    passed to show that the matcher accepts the pre-change layout too."""
     problems = []
     if not raw_paragraph.startswith(KEPT_BATCH_PREFIX):
         problems.append("prefix before the first failed_kind changed")
-    if not raw_paragraph.endswith(KEPT_BATCH_TAIL):
+    if not raw_paragraph.endswith(tail):
         problems.append("last two sentences changed")
-    if not raw_paragraph.endswith("`tasks.{T}.notes`.\n\n"):
+    if not raw_paragraph.endswith(ending):
         problems.append("does not end with the notes sentence and one blank line")
     if raw_paragraph.endswith("\n\n\n"):
         problems.append("more than one trailing blank line")
@@ -718,7 +751,18 @@ class TestBatchParagraphRoutingAndRetention(LiveDocumentTestCase):
         # prefix, tail and single blank line are exactly what this task
         # leaves byte-identical.
         self.assertEqual(
-            _raw_layout_problems(PRE_CHANGE_BATCH_PARAGRAPH, SAME_CAUSE_LABEL), []
+            _raw_layout_problems(
+                PRE_CHANGE_BATCH_PARAGRAPH,
+                SAME_CAUSE_LABEL,
+                tail=PRE_CHANGE_BATCH_TAIL,
+                ending=PRE_CHANGE_BATCH_END,
+            ),
+            [],
+        )
+        # With the live tail and ending the pre-change paragraph is rejected.
+        self.assertIn(
+            "last two sentences changed",
+            _raw_layout_problems(PRE_CHANGE_BATCH_PARAGRAPH, SAME_CAUSE_LABEL),
         )
 
 
@@ -951,7 +995,7 @@ class TestNonVacuityGuards(LiveDocumentTestCase):
     def test_batch_slice_is_the_paragraph_before_the_same_cause_label(self):
         self.assertNotIn(SAME_CAUSE_LABEL, self.batch_raw)
         self.assertIn("`implement.failed-task`", self.batch_raw)
-        self.assertTrue(self.batch_raw.endswith("`tasks.{T}.notes`.\n\n"))
+        self.assertTrue(self.batch_raw.endswith(KEPT_BATCH_END))
 
     def test_verbatim_samples_are_the_base_revision_slices(self):
         self.assertTrue(PRE_CHANGE_BATCH_PARAGRAPH.startswith(BATCH_PARAGRAPH_MARKER))
