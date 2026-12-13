@@ -1,5 +1,5 @@
 """Tests for task0005: implementation-planner.md / designer.md worktree-path
-rewrite, README.md model description, and plugin.json version bump.
+rewrite and README.md model description.
 
 Covers task0005 Acceptance Criteria:
 
@@ -8,13 +8,11 @@ Covers task0005 Acceptance Criteria:
   main-tree artifact writes remain.
 - AC-2: README.md describes the worktree-resident committed model and
   branch-based resume; no untracked-in-main wording remains.
-- AC-3: plugin.json version is bumped exactly one patch and its description
-  reflects the new model.
 
 This is a documentation task (feature-docs/integration-worktree-orchestration
 /tasks/task0005.md, Test Notes): verification is by inspection/grep, so these
-tests are structural/textual checks over the agent markdown, README.md, and
-plugin.json rather than behavioral tests of running code.
+tests are structural/textual checks over the agent markdown and README.md
+rather than behavioral tests of running code.
 """
 
 import json
@@ -26,7 +24,6 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent / "em-workflow"
 PLANNER_PATH = PLUGIN_ROOT / "agents" / "implementation-planner.md"
 DESIGNER_PATH = PLUGIN_ROOT / "agents" / "designer.md"
 README_PATH = PLUGIN_ROOT / "README.md"
-PLUGIN_JSON_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
 
 # Phrases that would indicate the old two-layer (main working tree +
 # integration snapshot) model is still being described.
@@ -191,59 +188,13 @@ class TestReadmeWorktreeModel(unittest.TestCase):
         self.assertNotIn("untracked", self.text.lower())
 
 
-class TestPluginJsonVersionBump(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.raw = _read(PLUGIN_JSON_PATH)
-        cls.data = json.loads(cls.raw)
-
-    def test_plugin_json_is_valid_json(self):
-        # setUpClass already parsed it; re-assert failure is meaningful.
-        try:
-            json.loads(self.raw)
-        except json.JSONDecodeError as exc:
-            self.fail(f"plugin.json is not valid JSON: {exc}")
-
-    def test_version_bumped_forward_of_0_1_21(self):
-        # NOTE (taskstop-journal-failed-event task0003): this originally
-        # asserted equality with the literal "0.1.22" -- the value task0005
-        # bumped to at the time this test was written. That is unsound as a
-        # standing assertion: every subsequent task in this repository also
-        # bumps the version (root CLAUDE.md convention), so a fixed literal
-        # is guaranteed to go stale on the very next unrelated bump (it
-        # already had, at 0.1.23, before this task touched anything).
-        # NOTE (task-tier-reduction task0008, NFR4): a further pin on
-        # (major, minor) == (0, 1) went stale the same way once a legitimate
-        # minor bump landed. Assert the durable invariant instead: the
-        # version strictly greater than the pre-task0005 baseline 0.1.21
-        # under per-component numeric comparison, regardless of which
-        # component advances.
-        parts = tuple(int(part) for part in self.data["version"].split("."))
-        self.assertGreater(
-            parts,
-            (0, 1, 21),
-            "version must advance past the pre-task0005 baseline 0.1.21 "
-            "under per-component numeric comparison",
-        )
-
-    def test_description_reflects_branch_worktree_model(self):
-        description = self.data["description"]
-        self.assertIn("integration worktree", description)
-        self.assertIn("commit-docs.sh", description)
-
-
 class TestValidationDetectsBrokenPluginJson(unittest.TestCase):
-    """Proof that the version/JSON checks above fail meaningfully, per the
-    tdd-testing discipline (a test that can never fail is not a test)."""
+    """Proof that malformed JSON is detected, per the tdd-testing discipline
+    (a test that can never fail is not a test)."""
 
     def test_invalid_json_is_detected(self):
         with self.assertRaises(json.JSONDecodeError):
             json.loads("{ this is not valid json")
-
-    def test_wrong_version_bump_is_detected(self):
-        fake = {"version": "0.1.21", "description": "no model mentioned here"}
-        self.assertNotEqual(fake["version"], "0.1.22")
-        self.assertNotIn("integration worktree", fake["description"])
 
 
 if __name__ == "__main__":

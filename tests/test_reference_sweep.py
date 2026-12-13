@@ -19,8 +19,7 @@ Covers task0013 Acceptance Criteria
 - AC-5: `em-workflow/README.md` states the PyYAML prerequisite and the
   `Bash(python3:*)` permission note; `test/README.md` scopes its
   no-external-dependency statement to test code.
-- AC-6: `em-workflow/.claude-plugin/plugin.json` parses as JSON, its
-  version compares strictly greater than the pre-task baseline, and its
+- AC-6: `em-workflow/.claude-plugin/plugin.json` parses as JSON and its
   description mentions the new worker composition.
 - AC-7: `plan-writing/SKILL.md` names the review rules registry as the
   domains vocabulary source; `command-execution-protocol.md` names the
@@ -73,10 +72,6 @@ ROOT_README_PATH = REPO_ROOT / "README.md"
 PLUGIN_JSON_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
 TEST_README_PATH = REPO_ROOT / "test" / "README.md"
 
-# The pre-task0013 committed version (feature-docs/agent-separation/tasks/
-# task0013.md AC-6): the version must compare strictly greater than this.
-BASELINE_PLUGIN_VERSION = "0.1.27"
-
 STRUCTURAL_MARKERS = [
     "## Goal",
     "## Requirements",
@@ -100,10 +95,6 @@ def _section(text, start_heading, end_heading=None):
         return text[start:]
     end = text.index(end_heading, start + len(start_heading))
     return text[start:end]
-
-
-def _version_tuple(version_string):
-    return tuple(int(part) for part in version_string.split("."))
 
 
 def _iter_plugin_directory_files(plugin_root):
@@ -303,26 +294,11 @@ class TestPluginManifest(unittest.TestCase):
         # test explicitly (a malformed file would fail in setUp instead).
         self.assertIn("version", self.data)
 
-    def test_version_is_strictly_greater_than_baseline(self):
-        self.assertGreater(
-            _version_tuple(self.data["version"]),
-            _version_tuple(BASELINE_PLUGIN_VERSION),
-        )
-
     def test_description_mentions_new_worker_composition(self):
         description = self.data["description"]
         for worker in ["requirements-analyst", "spec-writer", "rework-planner"]:
             with self.subTest(worker=worker):
                 self.assertIn(worker, description)
-
-    def test_version_not_bumped_would_be_detected(self):
-        # Proof the comparison actually bites: a forged version equal to
-        # the baseline must fail the same assertion used above.
-        with self.assertRaises(AssertionError):
-            self.assertGreater(
-                _version_tuple(BASELINE_PLUGIN_VERSION),
-                _version_tuple(BASELINE_PLUGIN_VERSION),
-            )
 
 
 class TestGatePolicyAndDomainsSsotReferences(unittest.TestCase):

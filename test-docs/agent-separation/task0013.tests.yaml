@@ -99,10 +99,8 @@ acceptance_tests:
 
   AC-6:
     tests:
-      - tests.test_reference_sweep.TestPluginManifest.test_version_is_strictly_greater_than_baseline
       - tests.test_reference_sweep.TestPluginManifest.test_description_mentions_new_worker_composition
       - tests.test_reference_sweep.TestPluginManifest.test_plugin_json_is_valid_json
-      - tests.test_reference_sweep.TestPluginManifest.test_version_not_bumped_would_be_detected
     red_confirmed: true
     red_reason: >-
       Pre-task plugin.json version was "0.1.27", exactly equal to

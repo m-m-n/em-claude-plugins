@@ -1,0 +1,100 @@
+task_id: task0003
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestEmReviewEntryUnchanged.test_em_review_entry_matches_pre_task_identity_and_shape
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_an_altered_identity_field
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_an_unexpected_extra_key
+    red_confirmed: false
+    red_reason: >-
+      Removing a class or method has no executable check that can fail first:
+      the absence of the listed classes and methods is verified by reading the
+      six modules and by comparing the test IDs the loader collects before and
+      after. A dedicated new module is out of scope, but the existing
+      tests.test_llm_led_review_user_docs tests listed here detect the
+      retained half of the criterion (the helper still pins the key set and
+      the name, description, author, category and source values, and rejects
+      an altered identity field or an extra key); no red state occurred for
+      this change.
+  AC-2:
+    tests:
+      - tests.test_reference_sweep.TestPluginManifest.test_plugin_json_is_valid_json
+      - tests.test_planner_designer_worktree_docs.TestValidationDetectsBrokenPluginJson.test_invalid_json_is_detected
+    red_confirmed: false
+    red_reason: >-
+      The comparison of the loader's test IDs per module against the implement
+      base commit is an inspection and has no executable red. A dedicated new
+      module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution resolves every ID listed here
+      against its module, so it detects the removal of either retained test;
+      no red state occurred for this change.
+  AC-3:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestOwnModuleDocstringStatesRepairedInvariant.test_no_longer_claims_byte_identical_equality
+      - tests.test_llm_led_review_user_docs.TestOwnModuleDocstringStatesRepairedInvariant.test_states_identity_fields_and_key_set_are_pinned
+    red_confirmed: false
+    red_reason: >-
+      Whether a module-level name is still used and whether a docstring claims
+      a removed check are checked by reading the six modules; no executable
+      check can fail for them. A dedicated new module is out of scope, but the
+      existing tests listed here detect that the edited docstring of
+      tests/test_llm_led_review_user_docs.py still carries the phrases its
+      retained methods pin; no red state occurred for this change.
+  AC-4:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_agent_separation_task0013_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_exit4_recovery_scope_task0001_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_implement_failed_kind_task0008_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_llm_led_review_task0005_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_orphaned_implementer_recovery_task0004_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_review_sca_axis_task0006_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_routeback_admissibility_exits_task0001_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_routeback_admissibility_exits_task0002_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_routeback_gate_postcondition_task0002_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_routeback_ssot_drift_task0001_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      After the classes and methods were removed from the six modules and
+      before the 10 records were edited, running
+      tests.test_tests_yaml_id_resolution reported FAIL for each of these 10
+      record tests (12 failures in total, the other two being the two
+      baseline records). After the record edit the 10 passed and only the two
+      baseline failures remained.
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: false
+    red_reason: >-
+      The byte-level comparison of each record against the implement base
+      commit is a git diff inspection and has no executable red. A dedicated
+      new module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution detects a record that no longer
+      follows the record notation or holds an unresolved ID; no red state
+      occurred for this change.
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: true
+    red_reason: >-
+      Same observation as AC-4: with the six modules trimmed and the records
+      untouched, tests.test_tests_yaml_id_resolution failed for the 10
+      records of this task; after the record edit none of them fails. The two
+      records that still fail (codex-interactive-guard-hook/task0003 and
+      codex-wrapper-fallback-removal/task0002, both naming attributes of
+      tests/test_codex_wrapper_timeout_alignment.py that do not exist) failed
+      identically in the baseline run before any edit.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the outcome of the full-suite command
+      python3 -m unittest discover -s tests compared with the baseline run,
+      which is not a test that can be selected by ID. The suite had the two
+      baseline failures before the change and has the same two after it; no
+      red state occurred for this change.
