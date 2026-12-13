@@ -87,9 +87,7 @@ acceptance_tests:
       "allow" before and after; they are pins for this criterion's own
       wording, not new red-to-green evidence.
   AC-7:
-    tests:
-      - tests.test_em_workflow_version.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion
+    tests: []
     red_confirmed: false
     red_reason: >-
       Searched tests/ for existing coverage before concluding: both

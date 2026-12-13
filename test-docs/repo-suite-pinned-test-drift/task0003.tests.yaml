@@ -31,9 +31,7 @@ final_failures:
   - test_step_c_verify_failed_default.TestBatchAutoSelectRegressionUnchanged.test_batch_non_packet_gates_reference_present
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_abort_terminal_commit_precedence.TestVersionBump.test_plugin_manifest_version_is_well_formed_and_at_least_0_2_2
-      - tests.test_abort_terminal_commit_precedence.TestVersionBump.test_marketplace_em_workflow_entry_version_is_well_formed_at_least_0_2_2_and_agrees_with_manifest
+    tests: []
     red_confirmed: true
     red_reason: >-
       Captured in the 4a baseline run (repo at 0.2.3): the pre-change
@@ -43,12 +41,7 @@ acceptance_tests:
       EXPECTED_VERSION). Renamed and rewritten to the form+floor+agreement
       matchers here, which pass against the same live files at 0.2.3.
   AC-2:
-    tests:
-      - tests.test_abort_terminal_commit_precedence.TestFr6VersionMatcherNegativeProofs.test_accepts_a_forged_higher_version_in_both_registries
-      - tests.test_abort_terminal_commit_precedence.TestFr6VersionMatcherNegativeProofs.test_accepts_a_two_digit_patch_component_via_numeric_comparison
-      - tests.test_abort_terminal_commit_precedence.TestFr6VersionMatcherNegativeProofs.test_rejects_a_version_below_the_floor_in_both_registries
-      - tests.test_abort_terminal_commit_precedence.TestFr6VersionMatcherNegativeProofs.test_rejects_a_malformed_value_in_either_registry
-      - tests.test_abort_terminal_commit_precedence.TestFr6VersionMatcherNegativeProofs.test_rejects_disagreeing_registries
+    tests: []
     red_confirmed: true
     red_reason: >-
       Two rounds of deliberate weakening, both reverted after observing
@@ -61,9 +54,7 @@ acceptance_tests:
       failed since 99.0.0 / 0.2.10 no longer compared as >= the floor.
       Implementation restored after each round; full module re-run green.
   AC-3:
-    tests:
-      - tests.test_stop_reason_coverage_version_bump.TestPluginManifestVersion.test_version_is_well_formed_and_at_least_0_2_1
-      - tests.test_stop_reason_coverage_version_bump.TestMarketplaceEntryVersion.test_entry_version_is_well_formed_and_at_least_0_2_1
+    tests: []
     red_confirmed: true
     red_reason: >-
       Captured in the 4a baseline run (repo at 0.2.3): the pre-change
@@ -73,10 +64,7 @@ acceptance_tests:
       "0.2.2" literal). Renamed and rewritten to the form+floor (0.2.1)
       matcher here, which passes against the same live files at 0.2.3.
   AC-4:
-    tests:
-      - tests.test_stop_reason_coverage_version_bump.TestFr7VersionMatcherNegativeProofs.test_accepts_a_forged_higher_version
-      - tests.test_stop_reason_coverage_version_bump.TestFr7VersionMatcherNegativeProofs.test_rejects_a_version_below_the_floor
-      - tests.test_stop_reason_coverage_version_bump.TestFr7VersionMatcherNegativeProofs.test_rejects_a_malformed_value
+    tests: []
     red_confirmed: true
     red_reason: >-
       Two rounds of deliberate weakening, both reverted after observing

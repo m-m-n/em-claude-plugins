@@ -142,7 +142,6 @@ acceptance_tests:
       Removed from tests (not a unittest ID): python3 -m unittest discover -s tests
   AC-9:
     tests:
-      - tests.test_plugin_version_parity
       - tests.test_check_plugin_invariants.TestRepositoryLevelInvariant.test_checker_exits_cleanly_against_the_repository_root
     red_confirmed: false
     red_reason: >

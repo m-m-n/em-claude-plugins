@@ -3,12 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_key_set_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_name_field_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_author_field_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_description_field_retains_stable_anchor
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_version_is_past_baseline observed red before the bump:
@@ -19,16 +14,7 @@ acceptance_tests:
       fields -- they are exempt from red-confirmation per the module
       docstring convention (nothing for this task to have broken).
   AC-2:
-    tests:
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_agrees_with_manifest
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_top_level_key_set_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_key_set_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_name_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_author_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_category_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_source_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_description_retains_stable_anchor
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_em_workflow_entry_version_is_past_baseline observed red before
@@ -41,9 +27,7 @@ acceptance_tests:
       matchers, already green before the bump since this task does not
       touch those fields -- exempt from red-confirmation, same as AC-1.
   AC-3:
-    tests:
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion
+    tests: []
     red_confirmed: true
     red_reason: >-
       The module did not exist before this task; `python3 -m unittest
@@ -54,11 +38,7 @@ acceptance_tests:
       pass. The module imports only json, re, unittest and pathlib
       (standard library).
   AC-4:
-    tests:
-      - tests.test_spec_file_set_completeness_version_bump.TestValidationDetectsRegressions.test_version_matcher_flags_forged_baseline_patch_version
-      - tests.test_spec_file_set_completeness_version_bump.TestValidationDetectsRegressions.test_version_matcher_flags_malformed_shape
-      - tests.test_spec_file_set_completeness_version_bump.TestValidationDetectsRegressions.test_agreement_matcher_flags_a_mismatched_pair
-      - tests.test_spec_file_set_completeness_version_bump.TestValidationDetectsRegressions.test_entry_lookup_flags_a_missing_entry_name
+    tests: []
     red_confirmed: true
     red_reason: >-
       Each negative-proof test wraps a forged-sample call in

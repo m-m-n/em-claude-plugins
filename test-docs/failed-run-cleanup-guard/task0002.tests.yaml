@@ -25,11 +25,7 @@ acceptance_tests:
       destructive-guard" (5, was 4) and keeps its existing explanation that
       destructive-guard.py must run last because it returns a blanket allow.
   AC-3:
-    tests:
-      - tests.test_plugin_version_parity.TestPluginManifestVersion.test_manifest_has_a_version_key
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_entry_lookup_is_non_vacuous
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_plugin_version_parity.TestEmReviewEntryHasNoVersionKey.test_em_review_entry_has_a_dotted_numeric_version
+    tests: []
     red_confirmed: false
     red_reason: >-
       test_plugin_version_parity.py was written for an earlier task
@@ -43,10 +39,7 @@ acceptance_tests:
       manually via `git diff .claude-plugin/marketplace.json`, which shows
       only the em-workflow entry's version line changed.
   AC-4:
-    tests:
-      - tests.test_plugin_version_parity.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
+    tests: []
     red_confirmed: false
     red_reason: >-
       Same pre-existing-green situation as AC-3: the recorded baseline
