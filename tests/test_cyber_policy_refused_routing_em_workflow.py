@@ -20,11 +20,13 @@ Covers the task0004 Acceptance Criteria
   content byte for byte (a sha256 pin computed from the file at the base
   commit of this task).
 - AC-3 (FR6): the README hop paragraph holds the group
-  "`rate_limited` / `contributor_consent_missing` / `cyber_policy_refused`
-  は次のエントリへ、", `cyber_policy_refused` is absent from the part of the
-  paragraph from "`budget_exhausted`" on, and the README with the inserted
-  " / `cyber_policy_refused`" removed equals its base-commit content byte for
-  byte (a sha256 pin computed from the file at the base commit).
+  "`cyber_policy_refused` は次のエントリへ、", `cyber_policy_refused` is
+  absent from the part of the paragraph from "`rate_limited`" on, and the
+  README with that group removed equals its base-commit content byte for byte
+  (a sha256 pin computed from the file at the base commit). (retire-muse-spark
+  task0008, FR7, FR9: `cyber_policy_refused` is now the only member of the
+  next-entry group, and `rate_limited` / `budget_exhausted` /
+  `harness_unavailable` are the different-harness group.)
 - AC-5 (TS-8): each matcher passes on the real files and rejects each forged
   text built below (the table without L2, L2 advancing to the next entry of a
   different harness, L2 moved above an existing row, an existing row altered,
@@ -132,18 +134,24 @@ REVIEW_PHASE_BASE_SHA256 = (
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.
 # Refreshed when the batch consultation gained the codex entry.
+# Refreshed by task0008 of retire-muse-spark (FR1, FR7, FR9): the README
+# digest below is the digest of the README without the next-entry group, taken
+# after the README described the four chain entry kinds, the SPEC.md FR1
+# chain table, the walk rule, the nine PreToolUse(Bash) hooks and the
+# requirements without vertex-review and LiteLLM.
 README_BASE_SHA256 = (
-    "6a3063d8d81485887b26c8eab577faf1375fb694f35a0a679ba7ea46b3335aac"
+    "91e3ab11282732efa51dbb3f316ce0cc950c3f91091ace2d1f671ae3b0143004"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"
 README_VALUE = "`cyber_policy_refused`"
-README_INSERTION = " / `cyber_policy_refused`"
-README_NEXT_ENTRY_GROUP = (
-    "`rate_limited` / `contributor_consent_missing` / "
-    "`cyber_policy_refused` は次のエントリへ、"
-)
-README_OTHER_GROUP_START = "`budget_exhausted`"
+# Refreshed by task0008 of retire-muse-spark (FR7, FR9): the next-entry group
+# holds `cyber_policy_refused` alone; the group of the three other retryable
+# values starts at `rate_limited`. The part of the README this task added to
+# the base text is the group itself.
+README_NEXT_ENTRY_GROUP = "`cyber_policy_refused` は次のエントリへ、"
+README_INSERTION = README_NEXT_ENTRY_GROUP
+README_OTHER_GROUP_START = "`rate_limited`"
 
 
 def _read(path):
@@ -424,11 +432,10 @@ class TestAC5MatchersRejectForgedTexts(unittest.TestCase):
         self.assertTrue(readme_group_matches(self.readme))
         forged = _forge(
             self.readme,
-            " / `cyber_policy_refused` は次のエントリへ、"
-            "`budget_exhausted` / `harness_unavailable` / "
-            "`review_data_too_large` は",
-            " は次のエントリへ、`budget_exhausted` / `harness_unavailable` / "
-            "`review_data_too_large` / `cyber_policy_refused` は",
+            "`cyber_policy_refused` は次のエントリへ、"
+            "`rate_limited` / `budget_exhausted` / `harness_unavailable` は",
+            "`rate_limited` / `budget_exhausted` / `harness_unavailable` / "
+            "`cyber_policy_refused` は",
         )
         self.assertFalse(readme_group_matches(forged))
 
@@ -436,20 +443,21 @@ class TestAC5MatchersRejectForgedTexts(unittest.TestCase):
         self.assertTrue(readme_group_matches(self.readme))
         forged = _forge(
             self.readme,
-            "`review_data_too_large` は**別ハーネス**",
-            "`review_data_too_large` / `cyber_policy_refused` は**別ハーネス**",
+            "`harness_unavailable` は**別ハーネス**",
+            "`harness_unavailable` / `cyber_policy_refused` は**別ハーネス**",
         )
         self.assertFalse(readme_group_matches(forged))
 
     def test_forged_readme_with_the_value_ahead_of_the_consent_value(self):
-        # The new value is the last member of the group, not the first.
+        # The name is kept so the records that list it keep resolving. The
+        # consent value was retired (retire-muse-spark task0008, FR7); the
+        # next-entry group is the new value alone, so a group that also holds
+        # `rate_limited` is not the group.
         self.assertTrue(readme_group_matches(self.readme))
         forged = _forge(
             self.readme,
-            "`rate_limited` / `contributor_consent_missing` / "
-            "`cyber_policy_refused` は次のエントリへ、",
-            "`rate_limited` / `cyber_policy_refused` / "
-            "`contributor_consent_missing` は次のエントリへ、",
+            "`cyber_policy_refused` は次のエントリへ、`rate_limited` / ",
+            "`rate_limited` / `cyber_policy_refused` は次のエントリへ、",
         )
         self.assertFalse(readme_group_matches(forged))
 

@@ -7,8 +7,10 @@ Covers task0008 Acceptance Criteria
 
 - AC-5 (NFR4, TS-21): both manifests parse, carry the same version string,
   that string is strictly greater than the pre-change value under
-  per-component numeric comparison, and its minor component is greater than
-  the pre-change minor component with the major component unchanged.
+  per-component numeric comparison, and its (major, minor) pair is greater
+  than the pre-change pair. (retire-muse-spark task0008, FR10: a major bump
+  resets the minor component, so the pair is compared as a whole; the major
+  component no longer has to be unchanged.)
 - AC-6: the other plugin's (em-review) marketplace entry keeps its name,
   author, category and source, and its version is still a dotted numeric
   string asserted by shape, never against a literal.
@@ -79,16 +81,20 @@ def _assert_versions_equal(test, version_a, version_b):
 
 def _assert_minor_bump_over_baseline(test, version, baseline=BASELINE_VERSION):
     """AC-5: `version` is strictly greater than `baseline` under
-    per-component numeric comparison, its minor component is strictly
-    greater than the baseline's, and its major component is unchanged --
-    never a raw whole-string comparison."""
+    per-component numeric comparison, and its (major, minor) pair is strictly
+    greater than the baseline's pair -- a minor bump or a major bump (which
+    resets the minor component) passes, a patch-only bump does not. Never a
+    raw whole-string comparison. (retire-muse-spark task0008, FR10: this
+    check used to ask for an unchanged major component, which the major bump
+    of both plugins retires.)"""
     parts = _parse_version(version)
     test.assertIsNotNone(parts, f"version {version!r} is not of the form X.Y.Z")
     test.assertGreater(parts, baseline)
-    major, minor, _patch = parts
-    base_major, base_minor, _base_patch = baseline
-    test.assertEqual(major, base_major, f"major component changed: {version!r} vs baseline {baseline!r}")
-    test.assertGreater(minor, base_minor, f"minor component did not advance: {version!r} vs baseline {baseline!r}")
+    test.assertGreater(
+        parts[:2],
+        baseline[:2],
+        f"(major, minor) did not advance: {version!r} vs baseline {baseline!r}",
+    )
 
 
 DOTTED_NUMERIC_VERSION_RE = re.compile(r"^\d+(?:\.\d+)+$")
@@ -189,11 +195,23 @@ class TestValidationDetectsRegressions(unittest.TestCase):
         with self.assertRaises(AssertionError):
             _assert_minor_bump_over_baseline(self, patch_only)  # ...but still rejected
 
-    def test_minor_bump_matcher_rejects_a_major_bump(self):
-        # A major bump leaves the major component changed, which this
-        # matcher's major-unchanged clause rejects.
+    def test_minor_bump_matcher_accepts_a_major_bump(self):
+        # retire-muse-spark task0008 (FR10): a major bump resets the minor
+        # component, and the (major, minor) pair still advances, so the
+        # matcher accepts it. It used to reject it for the changed major.
+        _assert_minor_bump_over_baseline(self, "1.0.0")  # must not raise
+
+    def test_minor_bump_matcher_rejects_a_version_below_the_baseline(self):
+        for lowered in ("0.1.85", "0.0.99"):
+            with self.subTest(version=lowered):
+                with self.assertRaises(AssertionError):
+                    _assert_minor_bump_over_baseline(self, lowered)
+
+    def test_minor_bump_matcher_rejects_a_lowered_major(self):
+        # A pair that is smaller as a whole is rejected even when the minor
+        # component alone is larger than the baseline's.
         with self.assertRaises(AssertionError):
-            _assert_minor_bump_over_baseline(self, "1.0.0")
+            _assert_minor_bump_over_baseline(self, "0.9.9", baseline=(1, 0, 0))
 
     def test_minor_bump_matcher_accepts_the_actual_bump_target(self):
         _assert_minor_bump_over_baseline(self, "0.2.0")  # must not raise
