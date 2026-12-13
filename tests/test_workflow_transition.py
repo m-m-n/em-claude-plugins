@@ -36,15 +36,6 @@ Coverage (task0002 acceptance criteria):
 - AC-7 (TM-3): TestOutputDiscipline.
 - AC-8 (NFR2): TestOutputDiscipline.test_script_imports_standard_library_only.
 
-Coverage (task0007 acceptance criteria, rework round 1):
-
-- AC-1 (TS-34, FR4): TestNoChangeAttempts (the start and retry cases; the
-  per-op and wake cases are in tests/test_workflow_transition_ops.py).
-- AC-2 (TS-35, FR1, FR2): TestRelativeProjectRoot.
-- AC-3 (TS-36, NFR2): TestLinkFreePaths (the phase-state case is in
-  tests/test_workflow_transition_ops.py, which builds wake inputs).
-- AC-4 (TS-37, FR3, FR6): in tests/test_workflow_transition_ops.py.
-
 The per-op write sets and the byte-preservation tests are in
 tests/test_workflow_transition_ops.py, which reuses the fixture helpers of this
 module (a same-directory sibling). Standard library only.
@@ -169,6 +160,15 @@ def default_workflow(implement=None):
     )
 
 
+def merged_workflow(implement=None):
+    """A workflow.yaml whose every registered task is `merged`: the only form the
+    complete op admits (TM-5)."""
+    return render_workflow(
+        [render_task(tid, status="merged") for tid in ("task0001", "task0002", "task0003")],
+        implement=implement,
+    )
+
+
 def routeback_fixture(extra_task=None):
     """(workflow text, journal lines) of an admissible route back: task0001 and
     task0002 failed with a journal `failed` event (lines 2 and 4), task0003
@@ -225,14 +225,32 @@ if step.get("advance"):
     tree = run_git("rev-parse", tip + "^{tree}")
     new = run_git("commit-tree", tree, "-p", tip, "-m", "concurrent merge")
     run_git("update-ref", "refs/heads/" + branch, new, tip)
-if step.get("commit_worktree"):
-    # A concurrent writer that commits exactly what the script just wrote.
-    run_git("add", "-A", "--", "feature-docs")
-    run_git("commit", "-q", "-m", "concurrent same write")
-for rel, text in step.get("append", {}).items():
-    # Someone else changes a file after the script wrote it.
-    with open(os.path.join(wt, rel), "a") as fh:
-        fh.write(text)
+if step.get("write_files"):
+    # A concurrent merge that also changed files: the branch ref advances with
+    # a commit holding the given contents (rel path -> text), built through a
+    # scratch index so the integration worktree and its index stay untouched.
+    branch = os.environ["BRANCH"]
+    tip = run_git("rev-parse", "refs/heads/" + branch)
+    scratch_index = os.environ["STUB_PLAN"] + ".index"
+    scratch_env = dict(os.environ, GIT_INDEX_FILE=scratch_index)
+
+    def run_scratch(*args, data=None):
+        return subprocess.run(
+            [git, "-C", wt, *args],
+            capture_output=True,
+            check=True,
+            env=scratch_env,
+            input=data,
+        ).stdout.decode().strip()
+
+    run_scratch("read-tree", tip)
+    for rel, text in step["write_files"].items():
+        blob = run_scratch("hash-object", "-w", "--stdin", data=text.encode("utf-8"))
+        run_scratch("update-index", "--add", "--cacheinfo", "100644," + blob + "," + rel)
+    tree = run_scratch("write-tree")
+    new = run_git("commit-tree", tree, "-p", tip, "-m", "concurrent rewrite")
+    run_git("update-ref", "refs/heads/" + branch, new, tip)
+    os.remove(scratch_index)
 for line in step.get("journal_append", []):
     with open(os.environ["JOURNAL"], "a") as fh:
         fh.write(line + "\n")
@@ -399,15 +417,6 @@ class Env:
 
     def commits_since(self, base):
         return int(self.git(self.root, "rev-list", "--count", "%s..%s" % (base, BRANCH)))
-
-    def in_branch(self, rel, ref=BRANCH):
-        """True when `rel` is a path of the tree at `ref`."""
-        p = subprocess.run(
-            [REAL_GIT, "-C", str(self.root), "cat-file", "-e", "%s:%s" % (ref, rel)],
-            capture_output=True,
-            env=self.env,
-        )
-        return p.returncode == 0
 
     def is_ancestor(self, older, newer):
         p = subprocess.run(
@@ -620,6 +629,37 @@ class TestArgumentValidation(Base):
             ("routeback input inside worktree", head("routeback", "--on-exit4", "stop", "--input", str(inside))),
             ("input symlink into worktree", head("wake", "--input", str(link))),
             ("input dotdot into worktree", head("wake", "--input", str(env.wt / ".." / "integration" / "inside.json"))),
+            # --retried and --retry-round (TS-32, TM-4)
+            ("retried without retry-round", head("launch", *launch, "--retried", "task0001")),
+            ("retry-round without retried", head("launch", *launch, "--retry-round", "1")),
+            ("retried outside tasks", head("launch", *launch, "--retried", "task0003", "--retry-round", "1")),
+            ("retried partly outside tasks", head("launch", *launch, "--retried", "task0001", "task0003", "--retry-round", "1")),
+            ("retried id off shape", head("launch", *launch, "--retried", "t1", "--retry-round", "1")),
+            ("retried id upper case", head("launch", *launch, "--retried", "Task0001", "--retry-round", "1")),
+            ("retried empty", head("launch", *launch, "--retried", "--retry-round", "1")),
+            ("retried without value last", head("launch", *launch, "--retry-round", "1", "--retried")),
+            ("retry-round negative", head("launch", *launch, "--retried", "task0001", "--retry-round=-1")),
+            ("retry-round text", head("launch", *launch, "--retried", "task0001", "--retry-round", "abc")),
+            ("retry-round decimal", head("launch", *launch, "--retried", "task0001", "--retry-round", "1.5")),
+            ("retry-round signed", head("launch", *launch, "--retried", "task0001", "--retry-round", "+1")),
+            ("retry-round empty", head("launch", *launch, "--retried", "task0001", "--retry-round", "")),
+            ("retry-round non-ascii digit", head("launch", *launch, "--retried", "task0001", "--retry-round", "١")),
+            ("retry-round trailing newline", head("launch", *launch, "--retried", "task0001", "--retry-round", "1\n")),
+            ("retry-round without value", head("launch", *launch, "--retried", "task0001", "--retry-round")),
+            ("abbreviated retry-round", head("launch", *launch, "--retried", "task0001", "--retry-r", "1")),
+            ("retried on start", head("start", "--retried", "task0001", "--retry-round", "1")),
+            ("retried on wake", head("wake", "--input", wake_input, "--retried", "task0001", "--retry-round", "1")),
+            ("retried on routeback", head("routeback", "--on-exit4", "stop", "--input", rb_input, "--retried", "task0001", "--retry-round", "1")),
+            ("retried on gate-rejected", head("gate-rejected", "--retried", "task0001", "--retry-round", "1")),
+            ("retried on abort", head("abort", "--retried", "task0001", "--retry-round", "1")),
+            ("retried on complete", head("complete", "--retried", "task0001", "--retry-round", "1")),
+            ("retried alone on start", head("start", "--retried", "task0001")),
+            ("retry-round alone on start", head("start", "--retry-round", "1")),
+            ("retry-round alone on wake", head("wake", "--input", wake_input, "--retry-round", "1")),
+            ("retry-round alone on routeback", head("routeback", "--on-exit4", "stop", "--input", rb_input, "--retry-round", "1")),
+            ("retry-round alone on abort", head("abort", "--retry-round", "1")),
+            ("retry-round alone on complete", head("complete", "--retry-round", "1")),
+            ("retry-round alone on gate-rejected", head("gate-rejected", "--retry-round", "1")),
         ]
 
     def test_every_violation_exits_2_with_empty_stdout_and_runs_no_git(self):
@@ -651,12 +691,31 @@ class TestArgumentValidation(Base):
         self.assertTrue(p.stderr.startswith("workflow-transition:"), p.stderr)
         self.assertEqual(env.git_log_lines(), [])
 
+    def test_valid_retry_arguments_are_accepted(self):
+        """--retried and --retry-round together on launch, with --retried a
+        subset of --tasks and the round a non-negative decimal integer."""
+        env = self.make_env()
+        launch = ["--tasks", "task0001", "task0002", "--selection-extent", "0", "--set-aside-failed"]
+        for retried, round_ in (
+            (["task0001"], "0"),
+            (["task0002", "task0001"], "7"),
+            (["task0001", "task0001"], "12"),
+            (["task0001", "task0002"], "007"),
+        ):
+            with self.subTest(retried=retried, round=round_):
+                p = env.run(*env.base("launch", *launch, "--retried", *retried, "--retry-round", round_))
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual(
+                    json.loads(p.stdout),
+                    {"committed": False, "commit": None, "retried": False, "stop_reason": None},
+                )
+
     def test_valid_arguments_are_not_rejected(self):
         env = self.make_env()
         doc = self.run_doc(env, "start")
         self.assertTrue(doc["committed"])
         for extra in ([], ["--on-exit4", "retry"]):
-            env2 = self.make_env()
+            env2 = self.make_env(merged_workflow())
             doc = self.run_doc(env2, "complete", *extra)
             self.assertTrue(doc["committed"])
 
@@ -704,7 +763,7 @@ class TestSequenceAndSuccess(Base):
         ]
         for op, extra in ops:
             with self.subTest(op=op, extra=extra):
-                env = self.make_env()
+                env = self.make_env(merged_workflow() if op == "complete" else None)
                 env.install_commit_docs_stub()
                 tip0 = env.tip()
                 doc = self.run_doc(env, op, *extra)
@@ -839,7 +898,7 @@ class TestExit4Retry(Base):
         self.assertEqual(sum(1 for l in lines if "reset" in l.split()), 2)
 
     def test_complete_records_the_tip_of_the_attempt_that_wrote_it(self):
-        flow = default_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
+        flow = merged_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
         # First attempt succeeds.
         env = self.make_env(flow)
         env.install_commit_docs_stub()
@@ -848,7 +907,7 @@ class TestExit4Retry(Base):
         calls = env.calls()
         self.assertEqual(
             env.show(WORKFLOW_REL),
-            default_workflow(
+            merged_workflow(
                 implement={"status": "completed", "base_commit": "c" * 40, "completed_at_commit": calls[0][2]}
             ),
         )
@@ -861,7 +920,7 @@ class TestExit4Retry(Base):
         self.assertNotEqual(calls[0][2], calls[1][2])
         self.assertEqual(
             env.show(WORKFLOW_REL),
-            default_workflow(
+            merged_workflow(
                 implement={"status": "completed", "base_commit": "c" * 40, "completed_at_commit": calls[1][2]}
             ),
         )
@@ -1051,194 +1110,6 @@ class TestOutputDiscipline(Base):
     def test_script_does_not_import_yaml(self):
         text = SCRIPT_SRC.read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?m)^\s*(import|from)\s+yaml\b")
-
-
-# --- task0007 AC-1 (TS-34): an attempt that changes nothing commits nothing -----------
-
-
-class TestNoChangeAttempts(Base):
-    """AC-1 (FR4): an attempt whose edits leave workflow.yaml byte-identical
-    and that writes no audit record writes nothing, does not run
-    commit-docs.sh, and ends with committed false, commit null and
-    stop_reason null."""
-
-    DRAFT_REL = "feature-docs/feat/draft.md"
-
-    def test_start_on_a_started_phase_commits_nothing(self):
-        env = self.make_env(
-            default_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
-        )
-        env.install_commit_docs_stub()
-        env.write_wt(self.DRAFT_REL, "an unrelated draft\n")
-        tip0 = env.tip()
-        doc = self.run_doc(env, "start")
-        self.assertEqual(
-            doc, {"committed": False, "commit": None, "retried": False, "stop_reason": None}
-        )
-        self.assertEqual(env.calls(), [])
-        self.assertEqual(env.tip(), tip0)
-        self.assertEqual(env.status(), "?? " + self.DRAFT_REL)
-        self.assertFalse(env.in_branch(self.DRAFT_REL))
-
-    def test_a_retry_attempt_that_changes_nothing_ends_without_a_commit(self):
-        flow = default_workflow(implement={"status": "in_progress", "base_commit": "c" * 40})
-        env = self.make_env(flow)
-        # The first commit attempt reports exit 4 after a concurrent writer
-        # committed exactly the write the script made. The retry re-derives
-        # the same write on top of it and finds nothing left to change.
-        env.install_commit_docs_stub([{"commit_worktree": True, "exit": 4}])
-        tip0 = env.tip()
-        doc = self.run_doc(env, "gate-rejected")
-        self.assertEqual(
-            doc, {"committed": False, "commit": None, "retried": True, "stop_reason": None}
-        )
-        self.assertEqual(len(env.calls()), 1)
-        self.assertEqual(env.commits_since(tip0), 1)
-        self.assertEqual(
-            env.show(WORKFLOW_REL),
-            default_workflow(
-                implement={
-                    "status": "failed",
-                    "base_commit": "c" * 40,
-                    "failed_kind": "decision",
-                }
-            ),
-        )
-
-
-# --- task0007 AC-2 (TS-35): a relative project root ----------------------------------
-
-
-def merged_workflow():
-    """A workflow whose tasks are all merged, so `complete` is admissible."""
-    tasks = [
-        render_task("task0001", status="merged", branch="em-workflow/feat/task0001"),
-        render_task("task0002", status="merged", branch="em-workflow/feat/task0002"),
-    ]
-    journal = [
-        ev("task0001", "launched"),
-        ev("task0001", "merged"),
-        ev("task0002", "launched"),
-        ev("task0002", "merged"),
-    ]
-    workflow = render_workflow(
-        tasks, implement={"status": "in_progress", "base_commit": "c" * 40}
-    )
-    return workflow, journal
-
-
-class TestRelativeProjectRoot(Base):
-    """AC-2 (FR1, FR2): `--project-root .` run from the project root behaves
-    like the absolute path, and commit-docs.sh receives the absolute
-    integration worktree path."""
-
-    def scenarios(self):
-        launch_tasks = [render_task("task0001")]
-        complete_workflow, complete_journal = merged_workflow()
-        return [
-            ("start", default_workflow(), [], []),
-            (
-                "launch",
-                render_workflow(launch_tasks),
-                [ev("task0001", "launched")],
-                ["--tasks", "task0001", "--selection-extent", "0", "--set-aside-failed"],
-            ),
-            ("complete", complete_workflow, complete_journal, []),
-        ]
-
-    def run_with_root(self, workflow, journal, op, extra, root_argument):
-        env = self.make_env(workflow, journal)
-        env.install_commit_docs_stub()
-        argv = ["--op", op, "--feature", FEATURE, "--project-root", root_argument(env), *extra]
-        p = env.run(*argv, cwd=env.root)
-        self.assertEqual(p.returncode, 0, "stderr: %r" % p.stderr)
-        doc = json.loads(p.stdout)
-        self.assertEqual(list(doc), RESULT_KEYS)
-        return env, doc
-
-    def test_a_dot_root_gives_the_result_of_the_absolute_root(self):
-        for op, workflow, journal, extra in self.scenarios():
-            with self.subTest(op=op):
-                env_abs, doc_abs = self.run_with_root(workflow, journal, op, extra, lambda e: str(e.root))
-                env_rel, doc_rel = self.run_with_root(workflow, journal, op, extra, lambda e: ".")
-                for env, doc in ((env_abs, doc_abs), (env_rel, doc_rel)):
-                    self.assertEqual(
-                        doc,
-                        {"committed": True, "commit": env.tip(), "retried": False, "stop_reason": None},
-                    )
-                self.assertEqual(env_rel.subject(doc_rel["commit"]), env_abs.subject(doc_abs["commit"]))
-                self.assertEqual(
-                    env_rel.changed_files(doc_rel["commit"]), env_abs.changed_files(doc_abs["commit"])
-                )
-
-    def test_commit_docs_receives_the_absolute_integration_worktree_path(self):
-        for op, workflow, journal, extra in self.scenarios():
-            with self.subTest(op=op):
-                env, doc = self.run_with_root(workflow, journal, op, extra, lambda e: ".")
-                calls = env.calls()
-                self.assertEqual(len(calls), 1, calls)
-                self.assertTrue(os.path.isabs(calls[0][0]), calls[0][0])
-                self.assertEqual(os.path.realpath(calls[0][0]), os.path.realpath(str(env.wt)))
-
-
-# --- task0007 AC-3 (TS-36): no symbolic link between the worktree and the files -------
-
-
-def snapshot(path):
-    """{relative path: bytes} of every file at or below `path`; a link below
-    `path` is not followed."""
-    path = str(path)
-    if os.path.isfile(path):
-        return {"": Path(path).read_bytes()}
-    out = {}
-    for dirpath, _, filenames in os.walk(path):
-        for name in filenames:
-            full = os.path.join(dirpath, name)
-            out[os.path.relpath(full, path)] = Path(full).read_bytes()
-    return out
-
-
-class TestLinkFreePaths(Base):
-    """AC-3 (NFR2): a symbolic link at feature-docs, feature-docs/{feature} or
-    workflow.yaml of the integration worktree stops the op with write_failed;
-    the link target's bytes and the branch stay as they were. The link is
-    committed, so the refresh at the start of the attempt keeps it."""
-
-    COMPONENTS = ("feature-docs", "feature-docs/feat", "workflow.yaml")
-
-    def linked_env(self, component):
-        env = self.make_env()
-        env.install_commit_docs_stub()
-        outside = env.tmp / "outside"
-        docs = env.wt / "feature-docs"
-        if component == "feature-docs":
-            shutil.move(str(docs), str(outside))
-            docs.symlink_to(outside)
-        elif component == "feature-docs/feat":
-            shutil.move(str(docs / "feat"), str(outside))
-            (docs / "feat").symlink_to(outside)
-        else:
-            outside.mkdir()
-            shutil.move(str(docs / "feat" / "workflow.yaml"), str(outside / "workflow.yaml"))
-            (docs / "feat" / "workflow.yaml").symlink_to(outside / "workflow.yaml")
-        env.git(env.wt, "add", "-A", "feature-docs")
-        env.git(env.wt, "commit", "-q", "-m", "docs: link")
-        return env, outside
-
-    def test_a_link_component_stops_the_op_with_write_failed(self):
-        for component in self.COMPONENTS:
-            for op in ("start", "gate-rejected"):
-                with self.subTest(component=component, op=op):
-                    env, outside = self.linked_env(component)
-                    tip0 = env.tip()
-                    before = snapshot(outside)
-                    self.assertTrue(before)
-                    doc = self.run_doc(env, op)
-                    self.assert_stop(doc, "write_failed")
-                    self.assertEqual(snapshot(outside), before)
-                    self.assertEqual(env.tip(), tip0)
-                    self.assertEqual(env.calls(), [])
-                    self.assertEqual(env.status(), "")
 
 
 if __name__ == "__main__":

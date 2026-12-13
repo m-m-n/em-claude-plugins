@@ -298,7 +298,8 @@ tasks:
     - FR7
     - FR8
     - FR11
-    status: pending
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0005
     notes: null
     provenance:
       source: review
@@ -328,7 +329,8 @@ tasks:
     - NFR1
     - NFR3
     - FR11
-    status: pending
+    status: merged
+    branch: em-workflow/workflow-transition-script/task0006
     notes: null
     provenance:
       source: review
@@ -365,7 +367,8 @@ tasks:
     - FR6
     - NFR2
     - FR11
-    status: pending
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0007
     notes: null
     provenance:
       source: review
@@ -415,7 +418,8 @@ tasks:
     - NFR1
     - NFR3
     - FR11
-    status: pending
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0008
     notes: null
     provenance:
       source: review
@@ -460,7 +464,8 @@ tasks:
     - FR9
     - NFR4
     - FR11
-    status: pending
+    status: in_progress
+    branch: em-workflow/workflow-transition-script/task0009
     notes: null
     provenance:
       source: review
