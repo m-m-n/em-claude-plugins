@@ -72,7 +72,7 @@ workflow:
   base_commit: f07ad4658ed9cc095b7bea5a30bdd29358277ff9
   completed_at_commit: a5761467fc5cc467ffaf6edd4057053727e9272e
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -331,8 +331,17 @@ tasks:
     notes: null
     branch: em-workflow/retire-muse-spark/task0008
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: em-workflow の primary_chain を組み替える
