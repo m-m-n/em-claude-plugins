@@ -2,42 +2,64 @@ schema_version: 1
 feature: workflow-transition-script
 created: '2026-12-13'
 base_branch: main
-goal: |
-  # em-workflow develop: 状態の書き込みと commit の再試行を 1 本のスクリプトにまとめる
+goal: '# em-workflow develop: 状態の書き込みと commit の再試行を 1 本のスクリプトにまとめる
+
 
   ## やりたいこと
 
+
   「先端の capture → refresh → workflow.yaml / phase-state の書き込み → commit-docs.sh → exit 4 なら 1 回だけ再試行」の手順を 1 本のスクリプトにまとめ、散文で 7 箇所以上に書かれている同じ手順を置き換える。
+
 
   ## 背景・なぜ
 
+
   同じ commit 手順が `references/implement-phase.md` の `:33-113`、`:298-321`、`:829-913`、`:1212-1246`、`:1487-1609`、`:2016-2045` に繰り返し書かれている。`:870-880` には「古い書き方と新しい書き方が移行途中で混在している」とある。
+
 
   `references/phase-state.md:155-351` の冪等な upsert と exit 4 の回復も同じ形で、`skills/develop/SKILL.md:650-661` 付近に同じ内容がある。
 
+
   ## 受け入れ条件 / 完了の定義
 
+
   - [ ] `scripts/workflow-transition.py --op launch|wake|routeback|gate-rejected|abort|complete --feature F [--tasks ...] [--failed-kind ...]` が、capture・refresh・workflow.yaml の更新・commit・exit 4 時の取り直しと 1 回の再試行までを行い、`{committed, commit, retried, stop_reason}` を返す
+
   - [ ] 書き込む内容は queue-state.py の出力から作る
+
   - [ ] route-back の commit だけ exit 4 を想定外として扱う点（`:64-85`）を引数で表す
+
   - [ ] `scripts/phase-state.py upsert --file F --record J` が `{result: noop|written|protocol_error}` を返す（ID が一致すれば何もしない、食い違えば protocol_error）
+
   - [ ] 上記の区間と phase-state.md の該当箇所を、スクリプトの呼び出しに置き換える。移行途中の 2 つの書き方は、capture を先に行う形に揃う
+
   - [ ] 今の散文が定めるケースを先にテストに落とし、失敗を確かめてから実装する
+
 
   ## スコープ外
 
+
   状態の判定（queue-state.py）。
+
 
   ## 制約・前提
 
+
   - 書き込み内容の意味を変えない。`references/workflow-schema.md` と食い違わせない
+
   - phase-state の検証は `validate-worker-output.py` にもある。どちらに寄せたかを計画に書く
+
 
   ## 追加指示（起動時）
 
+
   - 実装が終わったら integration ブランチを remote に push し、base_branch に向けて gh pr create で Pull Request を作る。integration ブランチはローカルと remote の両方に残す（base_branch へ自動マージしない）
+
   - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+
   - その相談内容を Notion に記録する
+
+  '
 parent_branch: em-workflow/workflow-transition-script/integration
 tier: full
 tier_decision:
@@ -85,7 +107,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: e38666a9fccd5095450af0b91d493321d2abf819
 - id: implement
   status: pending
 - id: review
@@ -98,7 +121,165 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: phase-state.py upsert and the validate_phase_state fix
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/phase-state.py
+    - tests/test_phase_state_upsert.py
+    - tests/test_phase_state_answer_validation.py
+    - em-workflow/scripts/validate-worker-output.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR7
+    - FR8
+    - FR11
+    - NFR3
+    - NFR4
+    - NFR6
+    status: pending
+    branch: null
+    notes: null
+  task0002:
+    title: workflow-transition.py
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/workflow-transition.py
+    - tests/test_workflow_transition.py
+    - tests/test_workflow_transition_ops.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - external-io
+    - concurrency
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR11
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: pending
+    branch: null
+    notes: null
+  task0003:
+    title: implement-phase.md invokes workflow-transition.py
+    plan: tasks/task0003.md
+    files:
+    - tests/test_implement_phase_transition_script_docs.py
+    - em-workflow/references/implement-phase.md
+    - tests/test_tip_capture_idiom_uniformity.py
+    - tests/test_exit4_tip_argument_consistency.py
+    - tests/test_completion_tip_single_capture.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_prelaunch_inprogress_pending_launched.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_queue_state_script_docs.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_batch_quiet_output_audit_persistence.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_review_implement_develop_lock_contracts.py
+    - tests/test_implement_phase_guard_compatible_wording.py
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_assignment_payload_untrusted_section.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_abort_terminal_commit_precedence.py
+    - tests/test_abort_terminal_write_resume.py
+    - tests/test_control_char_abort_stop_reason.py
+    - tests/test_batch_quiet_output_audit_record_contract.py
+    - tests/test_batch_quiet_output_discipline.py
+    - tests/test_change_set_derivation.py
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_replanning_carry_over.py
+    - tests/test_routeback_ssot_drift_agent_index.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_deviation_auto_addition.py
+    skills: []
+    domains:
+    - input-handling
+    - concurrency
+    - api-contract
+    complexity: high
+    requirements:
+    - FR5
+    - FR6
+    - FR9
+    - FR11
+    - NFR1
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: pending
+    branch: null
+    notes: null
+  task0004:
+    title: phase-state.md, develop SKILL.md and workflow-schema.md cite the scripts
+    plan: tasks/task0004.md
+    files:
+    - tests/test_phase_state_transition_script_docs.py
+    - em-workflow/references/phase-state.md
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/workflow-schema.md
+    - tests/test_phase_state_doc.py
+    - tests/test_phase_state_schema_compatibility.py
+    - tests/test_self_write_digest_docs.py
+    - tests/test_layer5_recording_when_docs.py
+    - tests/test_orchestrator_doc_edits_record_docs.py
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_implement_phase_guard_compatible_wording.py
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_routeback_record_schema_patch.py
+    - tests/test_final_path_correction_docs.py
+    skills: []
+    domains:
+    - input-handling
+    - data-persistence
+    - concurrency
+    - api-contract
+    complexity: high
+    requirements:
+    - FR5
+    - FR9
+    - FR10
+    - FR11
+    - NFR1
+    - NFR3
+    - NFR4
+    - NFR6
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -110,120 +291,205 @@ requirements:
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+    - TS-14
+    - TS-20
   FR2:
     title: Fixed transition sequence
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-15
   FR3:
     title: Per-op write sets (unchanged semantics, unchanged commit subjects)
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
   FR4:
     title: Result document
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-6
+    - TS-16
   FR5:
     title: Route-back exit-4-unexpected expressed as an argument
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-5
+    - TS-14
+    - TS-21
+    - TS-22
   FR6:
     title: Abort terminal-commit exception preserved
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-4
+    - TS-21
+    - TS-28
   FR7:
     title: phase-state.py upsert
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-18
   FR8:
     title: Validation ownership
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-17
   FR9:
     title: Prose replacement
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-21
+    - TS-22
+    - TS-28
   FR10:
     title: workflow-schema.md consistency
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    tests:
+    - TS-23
   FR11:
     title: Test-first
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-27
   NFR1:
     title: 書き込み内容の意味
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
+    - TS-21
+    - TS-28
   NFR2:
     title: workflow.yaml の行単位の編集
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-13
   NFR3:
     title: 信頼できないテキストの受け渡し
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-18
+    - TS-19
+    - TS-21
+    - TS-22
   NFR4:
     title: ガードとの両立
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-24
   NFR5:
     title: commit-docs.sh を変えない
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-25
   NFR6:
     title: version
     status: confirmed
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-26
 batch:
   review_rework_count: 0
   verify_rework:
