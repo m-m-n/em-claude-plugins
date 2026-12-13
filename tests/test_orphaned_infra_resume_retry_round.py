@@ -72,6 +72,10 @@ SET_ASIDE_RETRY_LAST_BULLET_END = (
 # Captured verbatim; never paraphrase it. implement-queue-state-script/
 # task0002 reworded it to read the queue state script's `retry_allowed`
 # instead of stating the judgment, so this holds those bytes.
+# workflow-transition-script/task0008 (rework round 1) reworded the Batch
+# bullet so that no launch passes a marker task in `--retried` (the launch op
+# writes the retry-consumed record and never overwrites the marker), so this
+# holds the bytes after that edit.
 BASE_SAME_CAUSE_BLOCK = """\
 **Same-cause write rejection**: a failed task whose `tasks.{T}.notes`
 begins with the marker that Step I.2.b step 3 writes
@@ -82,11 +86,13 @@ reports `retry_allowed` false for such a task.
 - In-flight tasks drain as before.
 - Interactive: **retry** is not offered for a task whose `retry_allowed`
   is false; the other options are offered as before.
-- Batch: such a task consumes no retry. When no retry remains to dispatch
-  and nothing is in flight, the abort phase runs; its single write adds no
-  task status or notes write set, so the marker stays in `notes`. The stop
-  binds as `references/batch-terminal-line.md`'s `## Stop point coverage`
-  states.
+- Batch: such a task consumes no retry, so no launch passes it in
+  `--retried` and no retry-consumed record is written over the marker (a launch
+  that did pass it would stop with `input_invalid`, the marker kept). When no
+  retry remains to dispatch and nothing is in flight, the abort phase runs; its
+  single write adds no task status or notes write set, so the marker stays in
+  `notes`. The stop binds as `references/batch-terminal-line.md`'s
+  `## Stop point coverage` states.
 - On a resume after an interruption, the marker is read from committed
   `notes`, so no automatic retry runs for that task.
 - The stop report carries the target path, the rejection text and the

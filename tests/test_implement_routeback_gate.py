@@ -220,7 +220,10 @@ STEP_I3_HEADING = "## Step I.3: Phase completion"
 # bytes are pinned by their sha256 digest instead of a literal.
 # workflow-transition-script/task0003 rewrote the paragraph's abort sentence
 # to name the `abort` op, so the digest is recomputed over the same slice.
-BATCH_MODE_PARAGRAPH_SHA256 = "33bfa202653cc619d2d9b8fbcb4417e712bf1fbac94c1a85f12b6b3aa10a10ce"
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the retry-consumed state is written by the launch op, not tracked by the
+# orchestrator), so the digest is recomputed over the same slice again.
+BATCH_MODE_PARAGRAPH_SHA256 = "30ef9f1dd75ed3471ff03f8ac5cb4225abcdc21a72088bad1889af34106d5053"
 
 # Historical regression guards, pre-dating this feature: the self-falsifying
 # gate phrasing and the delegation mis-citation from an earlier round of
@@ -1388,8 +1391,13 @@ class TestAbortPhaseOptionHasSC1Terminal(unittest.TestCase):
 
     def test_states_no_hand_written_worktree_refresh(self):
         # Non-vacuity: the Branch & Worktree Model still carries the refresh
-        # literal, so its absence here means the op owns it.
-        refresh = "reset --hard em-workflow/{feature}/integration"
+        # (workflow-transition-script/task0008: the locked refresh script's
+        # invocation, no longer a hand-written `reset --hard`), so its absence
+        # here means the op owns it.
+        refresh = (
+            "python3 {refresh_script} --feature {feature} "
+            "--project-root {project_root}"
+        )
         self.assertIn(
             refresh, _normalize_ws(_branch_worktree_model_section(self.text))
         )
