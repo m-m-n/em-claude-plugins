@@ -1195,13 +1195,17 @@ def derive(ctx, document, tip, feature_fd):
             derived = {}
             for task in qs_failed_tasks(document):
                 derived[task] = "failed"
+            explicit_failed = set()
             for task in listed:
                 entry = wake["tasks"][task]
                 if entry["merge_verified"] is False or entry["report"] in ("failed", "malformed"):
                     derived[task] = "failed"
+                    explicit_failed.add(task)
             for task in listed:
                 entry = wake["tasks"][task]
-                if task in derived or entry["merge_verified"] is not True:
+                # A verified merge of this wake outranks a failed state that
+                # comes only from the stale status in workflow.yaml.
+                if task in explicit_failed or entry["merge_verified"] is not True:
                     continue
                 # A report-less merge needs a resolved liveness as well; without
                 # it the task gets no status write.
