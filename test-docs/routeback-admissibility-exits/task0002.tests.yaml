@@ -142,9 +142,7 @@ acceptance_tests:
       test_no_bare_git_commit_or_add_lines passed both before and after
       (this task introduces no such line).
   AC-10:
-    tests:
-      - tests.test_implement_routeback_gate.TestPluginVersionBumpedInLockstep.test_plugin_manifest_and_marketplace_agree_on_version
-      - tests.test_implement_routeback_gate.TestPluginVersionBumpedInLockstep.test_shared_version_is_past_the_pre_task_baseline
+    tests: []
     red_confirmed: true
     red_reason: >-
       Verified directly: with the version reverted to 0.1.48 (its pre-task

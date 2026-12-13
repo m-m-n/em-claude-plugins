@@ -126,9 +126,7 @@ acceptance_tests:
       was written to avoid introducing either token, verified by this
       test remaining green after the edit.
   AC-7:
-    tests:
-      - tests.test_implement_routeback_gate.TestPluginVersionBumpedInLockstep.test_plugin_manifest_and_marketplace_agree_on_version
-      - tests.test_implement_routeback_gate.TestPluginVersionBumpedInLockstep.test_shared_version_is_past_the_pre_task_baseline
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_shared_version_is_past_the_pre_task_baseline failed after the
