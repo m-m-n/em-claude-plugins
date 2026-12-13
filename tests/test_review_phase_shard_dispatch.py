@@ -951,8 +951,11 @@ README_PRIMARY_ADDITION = (
     "レビュー入力が大きい（200,000 文字超）ときは、入力をファイル単位の"
     "シャードに分割し、シャードごとに専用のレビュアーを起動する"
 )
+# Refreshed by task0008 of retire-muse-spark (FR7, FR9): `review_data_too_large`
+# was retired, and `rate_limited` joined the different-harness group (the
+# in-walk harness exclusion rule); the group of the three values is pinned.
 README_HOP_PHRASES = [
-    "`budget_exhausted` / `harness_unavailable` / `review_data_too_large` は"
+    "`rate_limited` / `budget_exhausted` / `harness_unavailable` は"
     "**別ハーネス**の次エントリへ飛ぶ",
     "ホップ数はシャードごとに数える",
 ]
@@ -976,23 +979,26 @@ def readme_hop_paragraph_ok(readme):
     return bool(paragraph) and all(p in paragraph for p in README_HOP_PHRASES)
 
 
-# muse-guard-deny-recovery task0003 (FR8): the hop paragraph lists
-# `contributor_consent_missing` in the group that advances to the next entry
-# (the `rate_limited` group), not in the different-harness group.
-# Refreshed by task0004 of security-review-cyber-policy-refusal (FR6): the
-# group gained `cyber_policy_refused` as its last member.
-README_NEXT_ENTRY_GROUP = (
-    "`rate_limited` / `contributor_consent_missing` / "
-    "`cyber_policy_refused` は次のエントリへ、"
-)
+# muse-guard-deny-recovery task0003 (FR8) put `contributor_consent_missing` in
+# the group of the hop paragraph that advances to the next entry, and
+# security-review-cyber-policy-refusal task0004 (FR6) added
+# `cyber_policy_refused` to it. retire-muse-spark task0008 (FR7, FR9) retired
+# the consent value: the group that advances to the next entry is now
+# `cyber_policy_refused` alone, and the other three retryable values are the
+# different-harness group. The function and test names that say "consent" are
+# kept so the records that list them keep resolving.
+README_NEXT_ENTRY_GROUP = "`cyber_policy_refused` は次のエントリへ、"
 
 
 def readme_consent_in_next_entry_group_ok(readme):
     paragraph = _paragraph(readme, README_HOP_ANCHOR)
     if not paragraph or README_NEXT_ENTRY_GROUP not in paragraph:
         return False
-    other_group = paragraph[paragraph.index("`budget_exhausted`"):]
-    return "`contributor_consent_missing`" not in other_group
+    other_group = paragraph[paragraph.index("`rate_limited`"):]
+    return (
+        "`cyber_policy_refused`" not in other_group
+        and "`contributor_consent_missing`" not in paragraph
+    )
 
 
 class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
@@ -1004,7 +1010,11 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
         self.assertTrue(readme_primary_paragraph_ok(self.readme))
 
     def test_hop_paragraph_names_review_data_too_large_and_per_shard_hops(self):
+        # The name is kept so the records that list it keep resolving;
+        # `review_data_too_large` was retired (retire-muse-spark task0008,
+        # FR7), so the paragraph names the three different-harness values.
         self.assertTrue(readme_hop_paragraph_ok(self.readme))
+        self.assertNotIn("review_data_too_large", self.readme)
 
     def test_forged_readme_without_the_shard_sentence_is_rejected(self):
         forged = self.readme.replace(README_PRIMARY_ADDITION, "")
@@ -1025,7 +1035,9 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
 
     def test_forged_readme_without_the_new_reason_is_rejected(self):
         forged = self.readme.replace(
-            " / `review_data_too_large`", "", 1
+            " / `harness_unavailable` は**別ハーネス**",
+            " は**別ハーネス**",
+            1,
         )
         self.assertTrue(forged != self.readme, "mutation did not apply")
         self.assertFalse(readme_hop_paragraph_ok(forged))
@@ -1038,7 +1050,7 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
         self.assertTrue(readme_hop_paragraph_ok(self.readme))
 
     def test_forged_readme_without_the_consent_value_is_rejected(self):
-        forged = self.readme.replace(" / `contributor_consent_missing`", "", 1)
+        forged = self.readme.replace(README_NEXT_ENTRY_GROUP, "", 1)
         self.assertTrue(forged != self.readme, "mutation did not apply")
         self.assertFalse(readme_consent_in_next_entry_group_ok(forged))
 
@@ -1050,12 +1062,10 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
         # the consent value moves to the different-harness group and the
         # new value stays last in the next-entry group.
         forged = self.readme.replace(
-            " / `contributor_consent_missing` / `cyber_policy_refused` "
-            "は次のエントリへ、`budget_exhausted` / `harness_unavailable` / "
-            "`review_data_too_large` は",
-            " / `cyber_policy_refused` は次のエントリへ、"
-            "`budget_exhausted` / `harness_unavailable` / "
-            "`review_data_too_large` / `contributor_consent_missing` は",
+            "`cyber_policy_refused` は次のエントリへ、"
+            "`rate_limited` / `budget_exhausted` / `harness_unavailable` は",
+            "`rate_limited` / `budget_exhausted` / `harness_unavailable` / "
+            "`cyber_policy_refused` は",
             1,
         )
         self.assertTrue(forged != self.readme, "mutation did not apply")
@@ -1064,13 +1074,19 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
     def test_readme_has_one_slash_listing_ending_in_review_data_too_large(
         self,
     ):
-        # An existing forged-text test removes the first such occurrence and
-        # expects the hop paragraph to lose it, so none may precede it.
-        self.assertEqual(self.readme.count(" / `review_data_too_large`"), 1)
+        # The name is kept so the records that list it keep resolving. The
+        # forged-text test above removes the first occurrence of
+        # " / `harness_unavailable` は**別ハーネス**" and expects the hop
+        # paragraph to lose it, so none may precede it; and the retired
+        # value is nowhere in the README (retire-muse-spark task0008, FR7).
+        self.assertEqual(
+            self.readme.count(" / `harness_unavailable` は**別ハーネス**"), 1
+        )
         self.assertIn(
-            " / `review_data_too_large`",
+            " / `harness_unavailable` は**別ハーネス**",
             _paragraph(self.readme, README_HOP_ANCHOR),
         )
+        self.assertNotIn("review_data_too_large", self.readme)
 
     def test_forged_readme_without_per_shard_hops_is_rejected(self):
         forged = self.readme.replace("ホップ数はシャードごとに数える", "", 1)

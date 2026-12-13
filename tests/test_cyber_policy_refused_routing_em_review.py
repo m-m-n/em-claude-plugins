@@ -18,11 +18,13 @@ Covers the task0005 Acceptance Criteria
   content byte for byte (sha256 of the reconstructed text against the digest
   of the base-commit file).
 - AC-3 (FR6): the README hop paragraph contains
-  "`rate_limited` / `cyber_policy_refused` は次のエントリへ、",
-  `cyber_policy_refused` does not occur in the part of the paragraph from
-  "`budget_exhausted`" on, and the README with the inserted
-  " / `cyber_policy_refused`" removed equals its base-commit content byte for
-  byte.
+  "`cyber_policy_refused` は次のエントリへ、", `cyber_policy_refused` does
+  not occur in the part of the paragraph from "`rate_limited`" on, and the
+  README with that group removed equals its base-commit content byte for byte.
+  (retire-muse-spark task0008, FR7, FR9: `cyber_policy_refused` is now the
+  only member of the next-entry group, and `rate_limited` /
+  `budget_exhausted` / `harness_unavailable` are the different-harness
+  group.)
 - AC-5 (TS-8): the matchers pass on the real files and reject each forged
   text built below (table without L2, L2 advancing to a different harness, L2
   moved above an existing row, an existing row altered, README paragraph
@@ -60,8 +62,13 @@ BASE_REVIEW_PHASE_SHA256 = (
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.
+# Refreshed by task0008 of retire-muse-spark (FR2, FR7, FR9): the README
+# digest below is the digest of the README without the next-entry group, taken
+# after the README described the four chain entry kinds, the SPEC.md FR2
+# chain table with a chain for comprehensive, the walk rule and the
+# requirements without vertex-review and LiteLLM.
 BASE_README_SHA256 = (
-    "0ee02d53fb915c1a34e96bb5ce216896c75f76e29ac2fb548196845f1b1ed770"
+    "6d73808158e3a529704e83fb98802d5639cab85336992c22dee663ccbd88e59b"
 )
 
 R2B_HEADING = "## Phase R2b: Cross-model fallback (chain walk)"
@@ -87,9 +94,12 @@ NEW_ROW = (
 EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *OLD_ROWS, NEW_ROW)
 
 README_PARAGRAPH_START = "R2b はスキップ理由が retryable なときだけチェーンを進める"
-NEXT_ENTRY_GROUP = "`rate_limited` / `cyber_policy_refused` は次のエントリへ、"
-DIFFERENT_HARNESS_ANCHOR = "`budget_exhausted`"
-NEW_README_INSERTION = " / `cyber_policy_refused`"
+# Refreshed by task0008 of retire-muse-spark (FR7, FR9): the next-entry group
+# holds `cyber_policy_refused` alone; the group of the three other retryable
+# values starts at `rate_limited`.
+NEXT_ENTRY_GROUP = "`cyber_policy_refused` は次のエントリへ、"
+DIFFERENT_HARNESS_ANCHOR = "`rate_limited`"
+NEW_README_INSERTION = NEXT_ENTRY_GROUP
 
 
 def _read_bytes(path):
@@ -370,6 +380,14 @@ class TestAC5MatchersRejectForgedTexts(RealDocumentCase):
         )
         self.assertFalse(readme_paragraph_matches(forged))
 
+    def test_paragraph_matcher_rejects_value_grouped_with_rate_limited(self):
+        forged = _forge(
+            self.paragraph,
+            NEXT_ENTRY_GROUP + "`rate_limited` / ",
+            "`rate_limited` / `cyber_policy_refused` は次のエントリへ、",
+        )
+        self.assertFalse(readme_paragraph_matches(forged))
+
     def test_readme_base_matcher_rejects_readme_without_the_insertion(self):
         forged = _forge(self.readme, NEW_README_INSERTION, "")
         self.assertFalse(readme_base_matches(forged))
@@ -383,7 +401,8 @@ class TestAC5MatchersRejectForgedTexts(RealDocumentCase):
         self.assertFalse(readme_base_matches(forged))
 
     def test_readme_base_matcher_rejects_other_changed_text(self):
-        forged = _forge(self.readme, "は次のエントリへ、", "は次のエントリへ。")
+        forged = _forge(self.readme, "2 ホップで尽きる", "3 ホップで尽きる")
+        self.assertIn(NEW_README_INSERTION, forged)
         self.assertFalse(readme_base_matches(forged))
 
     def test_forged_texts_are_well_formed_otherwise(self):
