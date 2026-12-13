@@ -4,14 +4,37 @@ phase: rework
 status: in_progress
 generation: 1
 base_revision: 90d2c41adc5b242d6ff30279b1b46a8fde1b49d4
-last_input_digest: sha256:ef56b2f93addb0d0f19886766735c11a889baa143d1542b186fba67c7e7f27e3
-active_request_id: rework-run-0001
+last_input_digest: sha256:840f58796eb08757466ee653416dbdeb1af112a14df6cbc08c5702e349adcee6
+active_request_id: rework-run-0002
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: blocked
   input_digest: sha256:ef56b2f93addb0d0f19886766735c11a889baa143d1542b186fba67c7e7f27e3
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/retire-muse-spark/IMPLEMENTATION.md: sha256:fab93f05856a95356ba6f946160f02d041ad90407e1035d85c4039850ad958ae
+    feature-docs/retire-muse-spark/SPEC.md: sha256:0bdf81a844ba9d30b6eccc65eb40cfad5153daf91ffcbbaaf6e7f7b1810452ef
+    feature-docs/retire-muse-spark/VERIFICATION.md: sha256:aed26e92e571cf8dd924d10b34444090ff9daed4396f3052ea622bcc3df12092
+    feature-docs/retire-muse-spark/tasks/task0001.md: sha256:baa7d10bae4d987003292f4507c94661df574b7bba1fd8b3c9f1c078ac5d4910
+    feature-docs/retire-muse-spark/tasks/task0002.md: sha256:2b677491cec3ac1acfb2f1fb8d54b3c436753ba3343539325fa046c68e846fd9
+    feature-docs/retire-muse-spark/tasks/task0003.md: sha256:610fd3115fd8589158ec995f2c5fdb73a7846082802c1f15e0a1a8c19fc8720b
+    feature-docs/retire-muse-spark/tasks/task0004.md: sha256:ca572fbef94c0bbab82a09278031f84a67691a96b3be694497e92484f41d2e44
+    feature-docs/retire-muse-spark/tasks/task0005.md: sha256:406a36987037d3332b5965fd4b63370bc986204b8f9c13fcacb07d72045c26e8
+    feature-docs/retire-muse-spark/tasks/task0006.md: sha256:c83c518b46bd6ac08ad88445356d04bc0f8090f6184b6c73ea6d091511fbbdd4
+    feature-docs/retire-muse-spark/tasks/task0007.md: sha256:06d044a7591b038c064d1cbf5911dec299ada0d30990adf62ce098ffa69b3abc
+    feature-docs/retire-muse-spark/tasks/task0008.md: sha256:1e3f8e1709b6f420da97ffbb706e0658f7a2f60396084b5b8b6e8261452c5ba6
+    feature-docs/retire-muse-spark/workflow.yaml: sha256:a7bb30f0ec56e5fc846458d51c2a14a5ef3cabead842096c3971f7af91bba65f
+- request_id: rework-run-0002
+  status: dispatched
+  input_digest: sha256:840f58796eb08757466ee653416dbdeb1af112a14df6cbc08c5702e349adcee6
   output_digest: null
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
