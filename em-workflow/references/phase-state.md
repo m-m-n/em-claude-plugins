@@ -159,7 +159,23 @@ Re-appearance of an ID is a **re-statement of the same entity**: if the new
 content matches, it is a no-op; if it diverges, it is a **protocol error**.
 
 The orchestrator applies the rules below by running `phase-state.py upsert`
-once for each record it writes:
+once for each record it first states or re-states: new packets, answers,
+worker_runs (including their permitted `status` transitions and the one-time
+`self_write_set`), artifacts, patches and classifications.
+
+A lifecycle `status` change on an **existing** packet or patch is not an
+upsert re-statement (the upsert returns `protocol_error` for it, since the
+content diverges). The orchestrator writes that change directly into the
+phase-state file and commits it with `commit-docs.sh`, as before. The
+permitted transitions:
+
+| Entry | From | To |
+|---|---|---|
+| packet | `issued` | `answered` / `obsolete` (its `questions[].status` changes with it) |
+| patch | `proposed` | `validated` / `rejected` |
+| patch | `validated` | `applied` / `rejected` |
+
+The upsert command:
 
 ```bash
 python3 {phase_state_script} upsert --file {phase_state_file} --record {record_file}
@@ -316,7 +332,12 @@ that captured tip.
    (a packet / answer / worker_run / artifact / patch / classification entry)
    into the **re-read** phase-state through `phase-state.py upsert`,
    following the ID uniqueness and idempotency rules above — never overwrite
-   the whole re-read phase-state with the in-memory (stale) copy.
+   the whole re-read phase-state with the in-memory (stale) copy. A packet or
+   patch `status` change that was being written is not upserted: re-apply it
+   directly on the re-read file, judging from the re-read `status` whether the
+   transition is still permitted. If the re-read `status` already equals the
+   target, there is nothing to do. If the transition is not permitted from the
+   re-read `status`, it is the same terminal as a `protocol_error` in step 7.
 4. `resolved_input_cache` takes the **freshly re-read** value, never the
    in-memory one — an exit 4 means an external commit landed, which may
    have changed the candidates. This refresh is itself re-resolution

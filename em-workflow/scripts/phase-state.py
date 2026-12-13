@@ -43,7 +43,10 @@ A re-statement of an existing identity is `noop` when its content is equal and
 included. worker_runs are the one exception: `status` may change along the
 table of references/phase-state.md (dispatched to a returned status, and
 dispatched or completed to discarded_stale; nothing leaves discarded_stale),
-and `self_write_set` may be added once. Every other field must be equal.
+and `self_write_set` may be added once. `output_digest` may be added once
+(absent or null to a value), only in the same upsert that moves the entry from
+dispatched to a returned status (not discarded_stale); once stored it never
+changes or goes away. Every other field must be equal.
 
 Exit codes:
   0  stdout holds exactly one result document.
@@ -99,7 +102,8 @@ RUN_TRANSITIONS = {
 }
 RUN_STATUS = "status"
 RUN_SELF_WRITE_SET = "self_write_set"
-RUN_MUTABLE_FIELDS = (RUN_STATUS, RUN_SELF_WRITE_SET)
+RUN_OUTPUT_DIGEST = "output_digest"
+RUN_MUTABLE_FIELDS = (RUN_STATUS, RUN_SELF_WRITE_SET, RUN_OUTPUT_DIGEST)
 
 MISSING = object()
 
@@ -339,6 +343,21 @@ def apply_worker_run(record, candidate):
         raise ProtocolError()
     elif stored_has and not same(stored[RUN_SELF_WRITE_SET], entry[RUN_SELF_WRITE_SET]):
         raise ProtocolError()
+
+    # output_digest: added once, from absent or null to a value, in the same
+    # upsert that moves the entry from dispatched to a returned status; a
+    # stored non-null value is immutable (re-stating it is a noop).
+    stored_digest = stored.get(RUN_OUTPUT_DIGEST)
+    record_digest = entry.get(RUN_OUTPUT_DIGEST)
+    if stored_digest is not None:
+        if not same(stored_digest, record_digest):
+            raise ProtocolError()
+    elif record_digest is not None:
+        if not (old_status == "dispatched" and isinstance(new_status, str)
+                and new_status in RETURNED_STATUSES):
+            raise ProtocolError()
+        stored[RUN_OUTPUT_DIGEST] = copy.deepcopy(record_digest)
+        changed = True
     return changed
 
 
