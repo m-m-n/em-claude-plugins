@@ -2,30 +2,44 @@ schema_version: 1
 feature: develop-next-action-script
 created: '2026-12-14'
 base_branch: main
-goal: |
-  # em-workflow develop: Step B の次の行動と停止の判定をスクリプトに移す
+goal: '# em-workflow develop: Step B の次の行動と停止の判定をスクリプトに移す
+
 
   ## やりたいこと (必須)
 
+
   develop の Step B（次に何をするか・止まるか）の判定をスクリプトに移し、`skills/develop/SKILL.md` の散文を「毎ターン next-action を呼んで action に従う」に縮める。
+
 
   ## 背景・なぜ (必須)
 
+
   次の step の選び方、停止条件 1-4、needs_update の自動再エントリの例外 3 種、verify の cap 到達の例外、failed_kind による自動再開、`--once` の境界、stop point の優先規則が、例外ブロックとして積み重なっている。
+
 
   対象: `skills/develop/SKILL.md:24-67`、`:506-767`、`:1297-1335`、`references/phase-state.md:353-387`、`references/batch-terminal-line.md:210-344`
 
+
   ## 受け入れ条件 / 完了の定義 (必須)
 
+
   - [ ] `scripts/next-action.py --workflow W --phase-state-dir D [--batch] [--once]` が `{action: run_step|auto_resume|stop|step_c, step, stop_point, reason_code, write_set[]}` を返す
+
   - [ ] auto_resume のときは、pending への戻し・failed_kind を null にする・カウンタ +1 を write_set として返す
+
   - [ ] 今の散文の例外ケースをすべてテストのケース表に落とし、失敗を確かめてから実装する
+
   - [ ] 上記の区間を、スクリプトの呼び出しと出力の読み方に置き換える
+
 
   ## 制約・前提 (任意)
 
+
   - 判定の結果は変えない
+
   - 「サブエージェントの自然言語出力を判断材料にしない」は散文に残す
+
+  '
 parent_branch: em-workflow/develop-next-action-script/integration
 tier: full
 tier_decision:
@@ -87,7 +101,103 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: next-action decision script and its case-table tests
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/next-action.py
+    - tests/test_next_action.py
+    - tests/test_next_action_stop_point_coverage.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - FR10
+    - FR11
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+  task0002:
+    title: Replace the SKILL.md decision prose with the next-action call
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_nonterminal_result_develop_skill.py
+    - tests/test_spec_change_verify_pending.py
+    - tests/test_develop_once_option.py
+    - tests/test_failed_kind_stop_condition.py
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_verify_cap_run_continuation.py
+    - tests/test_orphaned_infra_resume_skill_block.py
+    - tests/test_spec_change_replan_authorization.py
+    - tests/test_tier_reduction_develop_loop.py
+    - tests/test_tier_upgrade_authorization.py
+    - tests/test_develop_docs_only_rework_doc.py
+    - tests/test_review_gate_abort_skill_wiring.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_failed_entry_develop_docs.py
+    - tests/test_feature_docs_entry_develop_docs.py
+    - tests/test_orchestrator_doc_edits_record_docs.py
+    - tests/test_gate_outcome_packet_lifecycle.py
+    - tests/test_batch_quiet_output_skill_wiring.py
+    - tests/test_batch_stop_contract_skill_wiring.py
+    - tests/test_task_id_allocation_ssot_i2c.py
+    - tests/test_tier_decision_step_a.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_no_work_required_stop.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: high
+    requirements:
+    - FR12
+    - NFR1
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+  task0003:
+    title: Point the reference documents' decision citations at next-action
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/batch-terminal-line.md
+    - em-workflow/references/phase-state.md
+    - em-workflow/references/batch-mode.md
+    - em-workflow/references/workflow-schema.md
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_failed_kind_schema.py
+    skills: []
+    domains: []
+    complexity: low
+    requirements:
+    - FR13
+    - NFR1
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -99,119 +209,186 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
   FR2:
     title: 起動内の事実は任意引数で渡す（answer optional_args）
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-9
+    - TS-10
   FR3:
     title: 出力
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+    - TS-11
   FR4:
     title: step の選択・完了・YAML エラー（停止条件 1・4）
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
   FR5:
     title: needs_update と自動再エントリの例外 3 種（停止条件 3）
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-4
+    - TS-5
   FR6:
     title: failed_kind による自動再開と write_set
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-7
   FR7:
     title: verify の cap 到達の例外とその他の failed
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-8
   FR8:
     title: スタック（停止条件 2）
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-9
   FR9:
     title: '`--once` の境界（停止条件 7）'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-10
   FR10:
     title: 評価順
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-9
+    - TS-10
   FR11:
     title: テストのケース表（先に書いて失敗を確かめる）
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
   FR12:
     title: SKILL.md の区間の置き換え
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
     tests: []
   FR13:
     title: 参照の更新
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-11
   NFR1:
     title: Unchanged decisions
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
   NFR2:
     title: Runtime and test dependencies
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
   NFR3:
     title: Doc redaction
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
     tests: []
   NFR4:
     title: No concrete version values
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
     tests: []
 batch:
   review_rework_count: 0
