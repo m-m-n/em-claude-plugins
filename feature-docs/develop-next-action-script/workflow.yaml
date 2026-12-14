@@ -132,8 +132,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/develop-next-action-script/task0001
     notes: null
   task0002:
     title: Replace the SKILL.md decision prose with the next-action call
@@ -172,8 +172,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/develop-next-action-script/task0002
     notes: null
   task0003:
     title: Point the reference documents' decision citations at next-action
@@ -196,8 +196,8 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/develop-next-action-script/task0003
     notes: null
 review:
   status: pending
