@@ -287,6 +287,26 @@ section `PRE_CHANGE_WAIT_TURN_SECTION`) and a non-vacuity guard, and the
 `phase_done` meaning is pinned by `_assert_phase_done_two_turn_ends_stated`
 with its own proof (`TestPhaseDoneTwoTurnEndsMatcherNegativeProof`, built
 from the real pre-change bullet `PRE_CHANGE_PHASE_DONE_SENTENCE`).
+
+--- develop-next-action-script/task0003 additions (FR13) ---
+
+That task points the sentences that named `skills/develop/SKILL.md` as the
+place of the infra automatic-resume / cap decision, or of the `spec_change`
+stop decision, at `scripts/next-action.py`. This module refreshes the phrases
+it pins for that decision:
+
+- `_assert_cap_cited_at_next_action`: the `stop-condition-3` restriction
+  sentence of the "Precedence rule:" paragraph cites `scripts/next-action.py`
+  for the automatic-resume cap and no longer cites `skills/develop/SKILL.md`.
+  Negative proof: `TestCapCitationMatcherNegativeProof`, built from the real
+  pre-change paragraph `PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH`.
+- `_spec_change_row_problems` (`TestSpecChangeStopDecisionCitation`): the last
+  sentence of phase-state.md's `spec_change` row names `scripts/next-action.py`
+  as the place of the suppression / stop rule, and the row's one other
+  `skills/develop/SKILL.md` citation (the tier-upgrade procedure) is kept.
+  Negative proof: a forged row carrying the retired sentence.
+The pre-change paragraph constants above keep their original text; they are
+negative samples only.
 """
 
 import os
@@ -298,6 +318,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "em-workflow"
 CONTRACT_PATH = PLUGIN_ROOT / "references" / "batch-terminal-line.md"
 BATCH_MODE_PATH = PLUGIN_ROOT / "references" / "batch-mode.md"
+PHASE_STATE_PATH = PLUGIN_ROOT / "references" / "phase-state.md"
 
 # SC6: the removed prefix literal. No longer something the document must
 # contain -- the sweep below proves it ABSENT from every file under
@@ -797,6 +818,21 @@ def _assert_same_run_failed_stop_mapping_stated(test, coverage_section_text):
     """The whole matcher: both halves."""
     _assert_earlier_run_failed_binding_stated(test, coverage_section_text)
     _assert_current_run_failed_binding_stated(test, coverage_section_text)
+
+
+# develop-next-action-script/task0003 (FR13): the place the infra
+# automatic-resume cap is decided, as the restriction sentence cites it.
+CAP_DECISION_CITATION = "its cap per `scripts/next-action.py` (see the `step_needs_intervention` row above)"
+RETIRED_DECISION_CITATION = "`skills/develop/SKILL.md`"
+
+
+def _assert_cap_cited_at_next_action(test, coverage_section_text):
+    """The restriction sentence cites `scripts/next-action.py` for the
+    automatic-resume cap and no longer cites `skills/develop/SKILL.md`."""
+    sentence = _extract_precedence_restriction_sentence(coverage_section_text)
+    test.assertTrue(sentence, "no `stop-condition-3` restriction sentence found")
+    test.assertIn(CAP_DECISION_CITATION, sentence)
+    test.assertNotIn(RETIRED_DECISION_CITATION, sentence)
 
 
 def _assert_context_budget_reached_exception_stated(test, coverage_section_text):
@@ -2281,6 +2317,9 @@ class TestSameRunFailedStopMapping(unittest.TestCase):
         self.assertIn("`failed_kind` reads `decision`", sentence)
         self.assertIn("automatic-resume attempt count has reached its cap", sentence)
 
+    def test_the_sentence_cites_next_action_for_the_cap(self):
+        _assert_cap_cited_at_next_action(self, self.section)
+
 
 # The real pre-change "Precedence rule:" paragraph, verbatim (captured from
 # the base commit with `git show HEAD:em-workflow/references/batch-terminal-line.md`
@@ -2447,6 +2486,122 @@ class TestSameRunFailedPreChangeConstantNonVacuity(unittest.TestCase):
         self.assertNotIn(
             "the same run realizes", _normalize(PRE_CHANGE_PRECEDENCE_PARAGRAPH)
         )
+
+
+class TestCapCitationMatcherNegativeProof(unittest.TestCase):
+    """develop-next-action-script/task0003 (FR13): the cap-citation matcher
+    rejects the real pre-change paragraph, whose restriction sentence cites
+    `skills/develop/SKILL.md`, and accepts a copy with only that citation
+    moved to `scripts/next-action.py`."""
+
+    def test_the_pre_change_sentence_cites_the_retired_place(self):
+        sentence = _extract_precedence_restriction_sentence(
+            PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+        )
+        self.assertTrue(sentence)
+        self.assertIn(RETIRED_DECISION_CITATION, sentence)
+
+    def test_the_pre_change_paragraph_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_cap_cited_at_next_action(
+                self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+            )
+
+    def test_a_copy_with_only_the_cap_citation_moved_is_accepted(self):
+        moved = PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH.replace(
+            "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`",
+            "its cap per `scripts/next-action.py` (see the `step_needs_intervention`",
+            1,
+        )
+        self.assertNotEqual(moved, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH)
+        _assert_cap_cited_at_next_action(self, moved)
+
+    def test_a_missing_paragraph_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_cap_cited_at_next_action(
+                self, FORGED_COVERAGE_SECTION_WITHOUT_PRECEDENCE
+            )
+
+
+SPEC_CHANGE_ROW_START = "| `spec_change` |"
+SPEC_CHANGE_STOP_RULE_SENTENCE = (
+    "Which `needs_update` `consumed`'s suppression grounds, and when it "
+    "triggers a stop, is `scripts/next-action.py`'s rule, not restated here."
+)
+SPEC_CHANGE_KEPT_CITATION = (
+    "**or `skills/develop/SKILL.md`'s tier-upgrade procedure** records"
+)
+
+
+def _spec_change_row(text):
+    """The `spec_change` row of phase-state.md's field table, found by its
+    anchor; "" unless exactly one line matches."""
+    rows = [line for line in text.split("\n") if line.startswith(SPEC_CHANGE_ROW_START)]
+    return rows[0] if len(rows) == 1 else ""
+
+
+def _spec_change_row_problems(text):
+    """Problems with the `spec_change` row's stop-decision citation. [] means
+    the row's last sentence names `scripts/next-action.py` as the place of the
+    rule, the row no longer names `skills/develop/SKILL.md` as that place, and
+    the one other citation (the tier-upgrade procedure) stays."""
+    row = _spec_change_row(text)
+    if not row:
+        return ["no spec_change row"]
+    flat = _normalize(row).strip()
+    problems = []
+    if not flat.endswith(SPEC_CHANGE_STOP_RULE_SENTENCE + " |"):
+        problems.append("the row's last sentence does not name scripts/next-action.py")
+    if "Step B's rule" in flat:
+        problems.append("the row still names Step B's rule")
+    if flat.count("`skills/develop/SKILL.md`") != 1:
+        problems.append("the row's SKILL.md citations are not exactly the kept one")
+    if SPEC_CHANGE_KEPT_CITATION not in flat:
+        problems.append("the row lost the tier-upgrade procedure citation")
+    return problems
+
+
+class TestSpecChangeStopDecisionCitation(unittest.TestCase):
+    """develop-next-action-script/task0003 (FR13): the `spec_change` row of
+    phase-state.md names `scripts/next-action.py` as the place of the
+    suppression / stop rule, and keeps its other citation."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(PHASE_STATE_PATH)
+        cls.row = _spec_change_row(cls.text)
+
+    def test_the_row_is_found_by_its_anchor_as_one_line(self):
+        self.assertTrue(self.row)
+        self.assertNotIn("\n", self.row)
+        self.assertTrue(self.row.endswith("|"))
+
+    def test_the_live_row_names_next_action_as_the_place_of_the_rule(self):
+        self.assertEqual(_spec_change_row_problems(self.text), [])
+
+    def test_negative_the_retired_sentence_is_flagged(self):
+        forged = self.text.replace(
+            SPEC_CHANGE_STOP_RULE_SENTENCE,
+            "Which `needs_update` `consumed`'s suppression grounds, and when it "
+            "triggers a stop, is `skills/develop/SKILL.md` Step B's rule, not "
+            "restated here.",
+            1,
+        )
+        self.assertNotEqual(forged, self.text)
+        problems = _spec_change_row_problems(forged)
+        self.assertIn("the row's last sentence does not name scripts/next-action.py", problems)
+        self.assertIn("the row still names Step B's rule", problems)
+
+    def test_negative_a_lost_tier_upgrade_citation_is_flagged(self):
+        forged = self.text.replace(SPEC_CHANGE_KEPT_CITATION, "**or the tier-upgrade procedure** records", 1)
+        self.assertNotEqual(forged, self.text)
+        self.assertIn(
+            "the row lost the tier-upgrade procedure citation",
+            _spec_change_row_problems(forged),
+        )
+
+    def test_negative_a_document_without_the_row_is_flagged(self):
+        self.assertEqual(_spec_change_row_problems("| `other` | x |\n"), ["no spec_change row"])
 
 
 FORGED_NONEXISTENT_SOURCE_ROW_TABLE = (
