@@ -249,6 +249,9 @@ INPUT_FIELD_NAMES = [
     "protocol_path",
     "schema_path",
     "changed_files",
+    # Refreshed by task0003 of review-deleted-paths (FR4): the Inputs section
+    # gained the `deleted_files` field directly after `changed_files`.
+    "deleted_files",
     "diff_cmd_quoted",
     "spec_path",
     "project_root",
@@ -342,10 +345,13 @@ FROZEN_SECTIONS = [
         # FR6): the `model` item lost the litellm-harness entry and says the
         # Claude reviewer's model `fable` is set at dispatch; the `effort`
         # item says the Claude reviewer never receives it.
+        # Refreshed by task0003 of review-deleted-paths (FR4): the Inputs
+        # section gained the `deleted_files` bullet directly after the
+        # `changed_files` bullet.
         "Inputs",
         "## Inputs (all reviewers)",
         "## Step 0 Fail-Closed Resolution",
-        "97a6c03c7a407a99b85e4f83c6b98005b915ef56cb5e66f59ec4d9eae0815dc8",
+        "98ea5b03ce76d04415db7d76d9a96854064ad446eabc1edf1cc713427d03fd81",
     ),
     (
         "Investigation Budget",

@@ -135,8 +135,19 @@ NON_RETRYABLE_STATEMENTS = {
 # both values are now the digest of the protocol as it stands after the
 # retired harness and the two retired skip reasons left the text, with the
 # cyber bullet removed and the count words restored to "three".
+# Refreshed by task0003 of review-deleted-paths (FR4): the em-workflow value is
+# now the digest of the protocol as it stands after the Inputs section gained
+# the `deleted_files` bullet, Review Target Resolution gained the never-Read
+# rule for a deleted path and Path-List Validation named `deleted_files`, with
+# the new bullet removed and the count words restored. The em-review protocol
+# is untouched.
+# Refreshed by task0004 of review-deleted-paths (FR4): the em-workflow value is
+# now the digest of the protocol as it stands after Review Target Resolution,
+# diff mode, gained the handling of a deleted path whose diff is missing or
+# holds content other than the deletion, with the new bullet removed and the
+# count words restored. The em-review protocol is untouched.
 BASE_SHA256 = {
-    "em-workflow": "75729bb7aa02be4c197a838c3c0990a4572c302815cb33a7bd5588ef7781c85e",
+    "em-workflow": "1bd6bf841d8f0304a08ae8484715f3a4bf25426b5b6d796bff36839b9c79b602",
     "em-review": "434eec64f9822246ecd45f16318f246d1814a9d8d772907b145e97532ad84c7d",
 }
 

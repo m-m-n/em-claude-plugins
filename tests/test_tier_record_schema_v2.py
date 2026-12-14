@@ -551,8 +551,17 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # source identity, dedupe and record example text gained the fable source.
 # (feature-docs/retire-muse-spark/tasks/task0002.md)
 # Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): Phase R0
+# steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and 7, Phase R4 and
+# Phase R5 stated the `deleted_files` list.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): Phase R0 step 3
+# states both review commands with `--no-renames` and that the command compares
+# the baseline with the working tree at the time it runs, and cites
+# review-protocol.md and review-evaluation-contract.md for a deleted path whose
+# diff is missing or holds content other than the deletion. The digest also
+# covers the edits review round 1 made to the document after the line above.
 REVIEW_PHASE_SHA256 = (
-    "3578ff0d02c4281ef876e6c2451f5d3c623a73cf111e4ace8f9160f1476ed941"
+    "36a4010f9ac421f3ad6c89eab13c7d9ae1d71a19316a6552f4d24fd66fbf8f5d"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

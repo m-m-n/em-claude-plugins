@@ -128,8 +128,22 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # contributor tier, and the table lost the rows only those harnesses could
 # return. The construction (the document without the L2 line) is unchanged.
 # Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R0 steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and
+# 7, Phase R4 and Phase R5 stated the `deleted_files` list. The construction
+# (the document without the L2 line) is unchanged.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R0 step 3 stated both review commands with `--no-renames`
+# and that the command compares the baseline with the working tree at the time
+# it runs, and cited review-protocol.md and review-evaluation-contract.md for a
+# deleted path whose diff is missing or holds content other than the deletion.
+# The digest also covers the edits review round 1 made to the document after
+# the line above. The construction (the document without the L2 line) is
+# unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "c9f5f5c9e39fb18d1419a13362bf46d9c93e1e3f44819c6ee62316fcaa407415"
+    "148a09c7e290c15ba170778846f3a7597a4d2d9b5850e7659d28e67c8635ac1b"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.

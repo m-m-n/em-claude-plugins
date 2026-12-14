@@ -28,10 +28,30 @@ Covers task0002 Acceptance Criteria
 Every child process carries a timeout, so a script that wrongly opens a FIFO
 fails a test instead of hanging it. Large inputs are a few files of 100,000
 to 250,000 characters; no test creates load beyond that.
+
+Covers task0001 Acceptance Criteria
+(feature-docs/review-deleted-paths/tasks/task0001.md): the sixth input member
+`deleted_files`.
+
+- AC-1 (FR3, NFR2, NFR3): a deleted path is measured by its deletion diff and
+  joins the manifest like any path (TestDeletedPathMeasurement).
+- AC-2 (TM-2): a deleted path that exists in any form is refused before any
+  `git` run (TestDeletedPathRefusals).
+- AC-3 (TM-1): lexically invalid, duplicate, doubly listed and
+  whole-codebase deleted paths are refused before any `git` run
+  (TestDeletedPathRefusals).
+- AC-4 (TM-3): an empty deletion diff and a repository with no commit are
+  refused, and no content is counted (TestDeletedPathMeasurementFailures).
+- AC-5 (FR3, NFR1): the six-member document (TestSixMemberDocument).
+- AC-6 (FR1, FR3): the develop-driven enumeration commands feed the script
+  (TestEnumerationFeedsReviewShards).
+- AC-7 (NFR2, NFR4): standard library only (TestStandardLibraryOnly).
 """
 
 import ast
 import importlib.util
+import io
+import itertools
 import json
 import os
 import stat
@@ -40,6 +60,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "review-shards.py"
@@ -56,6 +77,14 @@ OUTPUT_KEYS = [
     "shard_cap",
     "dispatched_shards",
     "excess_shards",
+]
+INPUT_MEMBERS = [
+    "project_root",
+    "review_mode",
+    "diff_base",
+    "changed_files",
+    "deleted_files",
+    "perspective_count",
 ]
 SENTINEL = "SENTINEL-4c1e9a7b52d3"
 ZERO_ID = "0" * 40
@@ -151,12 +180,15 @@ class Workspace:
     def blob_id(self, name):
         return self.git("hash-object", "--", name).strip()
 
-    def document(self, files, mode="diff", base="HEAD", count=1, root=ROOT_DEFAULT):
+    def document(
+        self, files, mode="diff", base="HEAD", count=1, root=ROOT_DEFAULT, deleted=()
+    ):
         return {
             "project_root": str(self.root) if root is ROOT_DEFAULT else root,
             "review_mode": mode,
             "diff_base": base if mode == "diff" else None,
             "changed_files": list(files),
+            "deleted_files": list(deleted),
             "perspective_count": count,
         }
 
@@ -242,6 +274,36 @@ def added_diff_text(name, new_blob, lines):
         f"@@ -0,0 +1,{len(lines)} @@\n"
         f"{body}"
     )
+
+
+def deleted_diff_text(name, old_blob, lines):
+    """The `git diff` text of a tracked file removed from the working tree, as
+    the script's options produce it (full index ids, a/ prefix)."""
+    body = "".join(f"-{line}\n" for line in lines)
+    old_range = "1" if len(lines) == 1 else f"1,{len(lines)}"
+    return (
+        f"diff --git a/{name} b/{name}\n"
+        "deleted file mode 100644\n"
+        f"index {old_blob}..{ZERO_ID}\n"
+        f"--- a/{name}\n"
+        "+++ /dev/null\n"
+        f"@@ -{old_range} +0,0 @@\n"
+        f"{body}"
+    )
+
+
+def run_in_process(module, document_path, environment):
+    """Run `module.main` on one input document inside this process; returns
+    (exit code, stdout bytes, stderr text). The caller may replace functions
+    of `module` first, to observe which ones the run calls."""
+    stdout = io.BytesIO()
+    text_stdout = io.TextIOWrapper(stdout, encoding="utf-8")
+    stderr = io.StringIO()
+    with mock.patch.dict(os.environ, environment, clear=True), mock.patch.object(
+        sys, "stdout", text_stdout
+    ), mock.patch.object(sys, "stderr", stderr):
+        code = module.main([str(document_path)])
+    return code, stdout.getvalue(), stderr.getvalue()
 
 
 def synthetic_counts(sizes):
@@ -1222,6 +1284,571 @@ class TestConfiguredDrivers(unittest.TestCase):
             {"GIT_DIR": str(bait), "GIT_WORK_TREE": str(bait), "GIT_INDEX_FILE": str(bait / "x")},
         )
         self.assertEqual(steered, expected)
+
+
+# ------------------------------------------- deleted_files (task0001) ----
+
+
+class DeletedPathCase(unittest.TestCase):
+    """Shared set-up of the `deleted_files` tests."""
+
+    def removed_tracked_file(self):
+        """A repository whose HEAD tracks a.txt and gone.txt, with gone.txt
+        then removed from the working tree. Returns (workspace, blob id of
+        gone.txt)."""
+        workspace = Workspace(self).init_repo()
+        workspace.write("a.txt", "text\n")
+        workspace.write("gone.txt", "alpha\nbeta\n")
+        workspace.commit_all()
+        old_blob = workspace.blob_id("gone.txt")
+        os.remove(workspace.root / "gone.txt")
+        return workspace, old_blob
+
+    def run_observing_content_counts(self, workspace, document):
+        """Run the script in this process with `count_content` replaced by a
+        recorder; returns (exit code, stdout bytes, stderr text, the paths
+        whose content was counted)."""
+        module = load_script()
+        counted = []
+
+        def recorder(project_root, path):
+            counted.append(path)
+            return 7
+
+        module.count_content = recorder
+        document_path = workspace.base / "in-process.json"
+        document_path.write_text(json.dumps(document), encoding="utf-8")
+        code, stdout, stderr = run_in_process(
+            module, document_path, workspace.environment()
+        )
+        return code, stdout, stderr, counted
+
+
+class TestDeletedPathMeasurement(DeletedPathCase):
+    """AC-1 (FR3, NFR2, NFR3): a deleted path is measured by its deletion diff
+    and joins the manifest like any other path."""
+
+    def test_a_tracked_file_removed_from_the_working_tree_is_measured_by_its_deletion_diff(
+        self,
+    ):
+        workspace, old_blob = self.removed_tracked_file()
+        expected = deleted_diff_text("gone.txt", old_blob, ["alpha", "beta"])
+        result = workspace.measure(workspace.document([], deleted=["gone.txt"]))
+        self.assertEqual(result["files"], [{"path": "gone.txt", "chars": len(expected)}])
+        self.assertEqual(result["total_chars"], len(expected))
+        self.assertEqual(
+            result["shards"],
+            [{"index": 1, "paths": ["gone.txt"], "chars": len(expected)}],
+        )
+        self.assertNotEqual(len(expected), len("alpha\nbeta\n"))
+
+    def test_a_removal_staged_with_git_rm_gives_the_same_count(self):
+        workspace, old_blob = self.removed_tracked_file()
+        workspace.git("rm", "-q", "--cached", "--", "gone.txt")
+        expected = deleted_diff_text("gone.txt", old_blob, ["alpha", "beta"])
+        result = workspace.measure(workspace.document([], deleted=["gone.txt"]))
+        self.assertEqual(result["files"], [{"path": "gone.txt", "chars": len(expected)}])
+
+    def test_the_count_is_in_characters_for_non_ascii_path_and_content(self):
+        workspace = Workspace(self).init_repo()
+        name = "日本語/消えた.txt"
+        workspace.write(name, "こんにちは\n世界\n")
+        workspace.write("keep.txt", "kept\n")
+        workspace.commit_all()
+        old_blob = workspace.blob_id(name)
+        os.remove(workspace.root / name)
+        expected = deleted_diff_text(name, old_blob, ["こんにちは", "世界"])
+        self.assertNotEqual(len(expected), len(expected.encode("utf-8")))
+        result = workspace.measure(workspace.document([], deleted=[name]))
+        self.assertEqual(result["files"], [{"path": name, "chars": len(expected)}])
+
+    def test_an_emptied_tracked_file_is_counted_by_the_header_of_its_deletion_diff(
+        self,
+    ):
+        workspace = Workspace(self).init_repo()
+        workspace.write("empty.txt", "")
+        workspace.write("keep.txt", "kept\n")
+        workspace.commit_all()
+        old_blob = workspace.blob_id("empty.txt")
+        os.remove(workspace.root / "empty.txt")
+        expected = (
+            "diff --git a/empty.txt b/empty.txt\n"
+            "deleted file mode 100644\n"
+            f"index {old_blob}..{ZERO_ID}\n"
+        )
+        result = workspace.measure(workspace.document([], deleted=["empty.txt"]))
+        self.assertEqual(result["files"], [{"path": "empty.txt", "chars": len(expected)}])
+
+    def test_a_deleted_path_and_a_changed_path_are_both_measured_by_their_diffs(self):
+        workspace, old_blob = self.removed_tracked_file()
+        workspace.write("a.txt", "changed text\n")
+        changed_expected = modified_diff_text(
+            "a.txt", workspace.git("rev-parse", "HEAD:a.txt").strip(),
+            workspace.blob_id("a.txt"), "text", "changed text",
+        )
+        deleted_expected = deleted_diff_text("gone.txt", old_blob, ["alpha", "beta"])
+        result = workspace.measure(
+            workspace.document(["a.txt"], deleted=["gone.txt"])
+        )
+        self.assertEqual(
+            result["files"],
+            [
+                {"path": "a.txt", "chars": len(changed_expected)},
+                {"path": "gone.txt", "chars": len(deleted_expected)},
+            ],
+        )
+        self.assertEqual(
+            result["total_chars"], len(changed_expected) + len(deleted_expected)
+        )
+
+    def split_workspace(self, deleted_name, deleted_chars):
+        workspace = Workspace(self).init_repo()
+        workspace.write(deleted_name, "g" * deleted_chars + "\n")
+        workspace.write("a.txt", "a old\n")
+        workspace.commit_all()
+        old_blob = workspace.blob_id(deleted_name)
+        os.remove(workspace.root / deleted_name)
+        expected = deleted_diff_text(deleted_name, old_blob, ["g" * deleted_chars])
+        return workspace, expected
+
+    def test_a_deleted_path_takes_part_in_the_split_and_the_dispatch_cap(self):
+        workspace, expected = self.split_workspace("z-gone.txt", 120_000)
+        workspace.write("a.txt", "a" * 150_000)
+        workspace.write("b.txt", "b" * 150_000)
+        result = workspace.measure(
+            workspace.document(
+                ["a.txt", "b.txt"], count=12, deleted=["z-gone.txt"]
+            )
+        )
+        self.assertTrue(result["split"])
+        self.assertEqual(
+            [entry["path"] for entry in result["files"]],
+            ["a.txt", "b.txt", "z-gone.txt"],
+        )
+        self.assertEqual(result["files"][2]["chars"], len(expected))
+        self.assertEqual(
+            [shard["paths"] for shard in result["shards"]],
+            [["a.txt"], ["b.txt"], ["z-gone.txt"]],
+        )
+        self.assertEqual(result["shards"][2]["chars"], len(expected))
+        self.assertEqual(result["shard_cap"], 2)
+        self.assertEqual(result["dispatched_shards"], [1, 2])
+        self.assertEqual(result["excess_shards"], [3])
+
+    def test_a_deleted_path_is_packed_next_fit_beside_a_changed_path(self):
+        workspace, expected = self.split_workspace("a-gone.txt", 60_000)
+        workspace.write("b.txt", "b" * 100_000)
+        workspace.write("c.txt", "c" * 150_000)
+        result = workspace.measure(
+            workspace.document(["b.txt", "c.txt"], deleted=["a-gone.txt"])
+        )
+        self.assertTrue(result["split"])
+        self.assertEqual(
+            [(shard["paths"], shard["chars"]) for shard in result["shards"]],
+            [
+                (["a-gone.txt", "b.txt"], len(expected) + 100_000),
+                (["c.txt"], 150_000),
+            ],
+        )
+        placed = [path for shard in result["shards"] for path in shard["paths"]]
+        self.assertEqual(placed.count("a-gone.txt"), 1)
+
+    def test_the_output_keeps_the_eight_members_and_hides_the_deleted_content(self):
+        workspace = Workspace(self).init_repo()
+        workspace.write("gone.txt", f"{SENTINEL} first\n{SENTINEL} second\n")
+        workspace.write("a.txt", "before\n")
+        workspace.commit_all()
+        os.remove(workspace.root / "gone.txt")
+        workspace.write("a.txt", "after\n")
+        completed = workspace.run(
+            workspace.document(["a.txt"], deleted=["gone.txt"])
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertNotIn(SENTINEL.encode(), completed.stdout)
+        self.assertNotIn(SENTINEL.encode(), completed.stderr)
+        result = json.loads(completed.stdout.decode("utf-8"))
+        self.assertEqual(list(result), OUTPUT_KEYS)
+        for entry in result["files"]:
+            self.assertEqual(list(entry), ["path", "chars"])
+        for shard in result["shards"]:
+            self.assertEqual(list(shard), ["index", "paths", "chars"])
+        self.assertEqual(
+            [entry["path"] for entry in result["files"]], ["a.txt", "gone.txt"]
+        )
+        self.assertEqual(completed.stdout.decode("utf-8").count("\n"), 1)
+
+    def test_the_order_of_either_list_does_not_change_the_bytes(self):
+        workspace = Workspace(self).init_repo()
+        workspace.write("x-gone.txt", "x" * 90_000 + "\n")
+        workspace.write("y-gone.txt", "y" * 90_000 + "\n")
+        workspace.write("a.txt", "a old\n")
+        workspace.write("b.txt", "b old\n")
+        workspace.commit_all()
+        os.remove(workspace.root / "x-gone.txt")
+        os.remove(workspace.root / "y-gone.txt")
+        workspace.write("a.txt", "a" * 90_000)
+        workspace.write("b.txt", "b" * 90_000)
+        outputs = set()
+        for changed in itertools.permutations(["a.txt", "b.txt"]):
+            for deleted in itertools.permutations(["x-gone.txt", "y-gone.txt"]):
+                completed = workspace.run(
+                    workspace.document(changed, count=3, deleted=deleted)
+                )
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                outputs.add(completed.stdout)
+        self.assertEqual(len(outputs), 1)
+        result = json.loads(outputs.pop().decode("utf-8"))
+        self.assertEqual(
+            [entry["path"] for entry in result["files"]],
+            ["a.txt", "b.txt", "x-gone.txt", "y-gone.txt"],
+        )
+        self.assertTrue(result["split"])
+
+    def test_a_deleted_path_is_never_opened_or_counted_by_content(self):
+        workspace, old_blob = self.removed_tracked_file()
+        code, stdout, stderr, counted = self.run_observing_content_counts(
+            workspace, workspace.document([], deleted=["gone.txt"])
+        )
+        self.assertEqual(code, 0, stderr)
+        expected = deleted_diff_text("gone.txt", old_blob, ["alpha", "beta"])
+        self.assertEqual(
+            json.loads(stdout.decode("utf-8"))["files"],
+            [{"path": "gone.txt", "chars": len(expected)}],
+        )
+        self.assertEqual(counted, [])
+
+
+class TestDeletedPathRefusals(DeletedPathCase):
+    """AC-2 (TM-2) and AC-3 (TM-1): a deleted path that is not a clean,
+    lexically valid deletion is refused before any `git` run. A positive
+    control first shows that a valid deleted path does reach `git`, so a
+    refusal that leaves no `git` trace proves the refusal came first."""
+
+    def prepared(self):
+        workspace, _ = self.removed_tracked_file()
+        shim_environment, marker = workspace.install_git_shim()
+        control = workspace.run(
+            workspace.document([], deleted=["gone.txt"]), shim_environment
+        )
+        self.assertTrue(
+            marker.exists(), "control: a valid deleted path never reached git"
+        )
+        assert_failed_cleanly(self, control)
+        marker.unlink()
+        return workspace, shim_environment, marker
+
+    def assert_refused_before_git(self, workspace, shim_environment, marker, document):
+        """The run fails with a message that names `deleted_files` (not an
+        unexpected failure), and no `git` command ran."""
+        marker.unlink(missing_ok=True)
+        try:
+            completed = workspace.run(document, shim_environment)
+        except subprocess.TimeoutExpired:
+            self.fail("the script blocked: it opened a FIFO")
+        assert_failed_cleanly(self, completed)
+        self.assertIn(b"deleted_files", completed.stderr)
+        self.assertNotIn(b"unexpected failure", completed.stderr)
+        self.assertFalse(marker.exists(), "git ran before the deleted paths were checked")
+
+    def test_a_deleted_path_that_exists_in_any_form_is_refused(self):
+        workspace, shim_environment, marker = self.prepared()
+        root = workspace.root
+        workspace.write("a.txt", "changed\n")
+        (root / "directory").mkdir()
+        os.symlink("a.txt", root / "link-inside.txt")
+        os.symlink("no-target", root / "link-dangling.txt")
+        os.mkfifo(root / "pipe.txt")
+        os.symlink(workspace.outside, root / "link-dir")
+        cases = {
+            "regular file": "a.txt",
+            "directory": "directory",
+            "symlink": "link-inside.txt",
+            "dangling symlink": "link-dangling.txt",
+            "fifo": "pipe.txt",
+            "under a symlinked directory pointing outside": "link-dir/gone.txt",
+            "parent is a regular file": "a.txt/inner.txt",
+        }
+        for label, name in cases.items():
+            with self.subTest(label):
+                self.assert_refused_before_git(
+                    workspace,
+                    shim_environment,
+                    marker,
+                    workspace.document([], deleted=[name]),
+                )
+
+    def test_a_lexically_invalid_deleted_path_is_refused(self):
+        workspace, shim_environment, marker = self.prepared()
+        unsafe = {
+            "leading dash": "-gone.txt",
+            "leading dash option": "--output=x",
+            "nul": "gone.txt\x00",
+            "carriage return": "gone.txt\r",
+            "line feed": "go\nne.txt",
+            "dotdot first": "../gone.txt",
+            "dotdot middle": "sub/../gone.txt",
+            "dotdot only": "..",
+            "empty": "",
+            "dot segment": "./gone.txt",
+            "empty segment": "sub//gone.txt",
+            "trailing slash": "sub/",
+            "absolute": "/etc/hostname",
+            "absolute inside": str(workspace.root / "gone.txt"),
+            "lone surrogate": "gone\ud800.txt",
+        }
+        for label, name in unsafe.items():
+            with self.subTest(label):
+                self.assert_refused_before_git(
+                    workspace,
+                    shim_environment,
+                    marker,
+                    workspace.document([], deleted=[name]),
+                )
+
+    def test_a_duplicate_within_deleted_files_is_refused(self):
+        workspace, shim_environment, marker = self.prepared()
+        self.assert_refused_before_git(
+            workspace,
+            shim_environment,
+            marker,
+            workspace.document([], deleted=["gone.txt", "gone.txt"]),
+        )
+
+    def test_a_path_in_both_lists_is_refused(self):
+        workspace, shim_environment, marker = self.prepared()
+        self.assert_refused_before_git(
+            workspace,
+            shim_environment,
+            marker,
+            workspace.document(["a.txt", "gone.txt"], deleted=["gone.txt"]),
+        )
+
+    def test_a_non_empty_deleted_list_is_refused_in_whole_codebase_mode(self):
+        workspace, shim_environment, marker = self.prepared()
+        control = workspace.run(
+            workspace.document(["a.txt"], mode="whole-codebase"), shim_environment
+        )
+        self.assertEqual(control.returncode, 0, control.stderr)
+        self.assertFalse(marker.exists())
+        self.assert_refused_before_git(
+            workspace,
+            shim_environment,
+            marker,
+            workspace.document(
+                ["a.txt"], mode="whole-codebase", deleted=["gone.txt"]
+            ),
+        )
+
+    def test_deleted_files_must_be_a_list_of_strings(self):
+        workspace, shim_environment, marker = self.prepared()
+        for label, value in {
+            "string": "gone.txt",
+            "object": {"gone.txt": 1},
+            "null": None,
+            "number": 3,
+            "number entry": ["gone.txt", 3],
+            "null entry": [None],
+            "list entry": [["gone.txt"]],
+        }.items():
+            with self.subTest(label):
+                document = workspace.document([])
+                document["deleted_files"] = value
+                self.assert_refused_before_git(
+                    workspace, shim_environment, marker, document
+                )
+
+
+class TestDeletedPathMeasurementFailures(DeletedPathCase):
+    """AC-4 (TM-3): a deleted path with an empty deletion diff, and any
+    deleted path in a repository with no commit, fail the run; the content of
+    a deleted path is never counted instead."""
+
+    def test_a_path_with_an_empty_diff_fails_the_run(self):
+        workspace, _ = self.removed_tracked_file()
+        control = workspace.run(workspace.document([], deleted=["gone.txt"]))
+        self.assertEqual(control.returncode, 0, control.stderr)
+        for document in (
+            workspace.document([], deleted=["never-tracked.txt"]),
+            workspace.document([], deleted=["gone.txt", "never-tracked.txt"]),
+        ):
+            with self.subTest(deleted=document["deleted_files"]):
+                assert_failed_cleanly(self, workspace.run(document))
+
+    def test_a_path_with_an_empty_diff_is_not_counted_by_content(self):
+        workspace, _ = self.removed_tracked_file()
+        # Control: the observer sees the content fallback of a changed path.
+        code, _, stderr, counted = self.run_observing_content_counts(
+            workspace, workspace.document(["a.txt"])
+        )
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(counted, ["a.txt"])
+        code, stdout, stderr, counted = self.run_observing_content_counts(
+            workspace, workspace.document([], deleted=["never-tracked.txt"])
+        )
+        self.assertEqual(code, 2, stderr)
+        self.assertEqual(stdout, b"")
+        self.assertTrue(stderr.startswith(ERROR_PREFIX.decode()), stderr)
+        self.assertIn("deleted_files", stderr)
+        self.assertNotIn("never-tracked.txt", counted)
+
+    def test_a_deleted_list_fails_in_a_repository_with_no_commit(self):
+        workspace = Workspace(self).init_repo()
+        workspace.write("staged.txt", "staged text\n")
+        workspace.git("add", "staged.txt")
+        control = workspace.run(workspace.document(["staged.txt"]))
+        self.assertEqual(control.returncode, 0, control.stderr)
+        os.remove(workspace.root / "staged.txt")
+        workspace.write("loose.txt", "loose\n")
+        assert_failed_cleanly(
+            self,
+            workspace.run(
+                workspace.document(["loose.txt"], deleted=["staged.txt"])
+            ),
+        )
+
+    def test_a_deleted_list_is_not_counted_by_content_with_no_commit(self):
+        workspace = Workspace(self).init_repo()
+        workspace.write("staged.txt", "staged text\n")
+        workspace.git("add", "staged.txt")
+        os.remove(workspace.root / "staged.txt")
+        workspace.write("loose.txt", "loose\n")
+        # Control: the observer sees the content count of a changed path.
+        code, _, stderr, counted = self.run_observing_content_counts(
+            workspace, workspace.document(["loose.txt"])
+        )
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(counted, ["loose.txt"])
+        code, stdout, stderr, counted = self.run_observing_content_counts(
+            workspace, workspace.document(["loose.txt"], deleted=["staged.txt"])
+        )
+        self.assertEqual(code, 2, stderr)
+        self.assertEqual(stdout, b"")
+        self.assertTrue(stderr.startswith(ERROR_PREFIX.decode()), stderr)
+        self.assertIn("deleted_files", stderr)
+        self.assertNotIn("staged.txt", counted)
+
+
+class TestSixMemberDocument(DeletedPathCase):
+    """AC-5 (FR3, NFR1): the input document has exactly six members."""
+
+    def test_the_helper_sends_the_six_members_with_an_empty_deleted_list(self):
+        workspace = Workspace(self)
+        document = workspace.document(["a.txt"])
+        self.assertEqual(list(document), INPUT_MEMBERS)
+        self.assertEqual(document["deleted_files"], [])
+        self.assertEqual(
+            workspace.document(["a.txt"], deleted=["b.txt"])["deleted_files"],
+            ["b.txt"],
+        )
+
+    def test_a_document_with_six_members_and_an_empty_deleted_list_is_accepted(self):
+        workspace, _ = self.removed_tracked_file()
+        for mode in ("diff", "whole-codebase"):
+            with self.subTest(mode=mode):
+                result = workspace.measure(workspace.document(["a.txt"], mode=mode))
+                self.assertEqual(
+                    [entry["path"] for entry in result["files"]], ["a.txt"]
+                )
+
+    def test_a_document_without_deleted_files_is_rejected(self):
+        workspace, _ = self.removed_tracked_file()
+        good = workspace.document(["a.txt"])
+        self.assertEqual(workspace.run(good).returncode, 0)
+        missing = dict(good)
+        del missing["deleted_files"]
+        assert_failed_cleanly(self, workspace.run(missing))
+
+    def test_a_document_with_an_unknown_member_is_rejected(self):
+        workspace, _ = self.removed_tracked_file()
+        good = workspace.document(["a.txt"])
+        self.assertEqual(workspace.run(good).returncode, 0)
+        for label, extra in {
+            "unrelated": {"unexpected": 1},
+            "singular name": {"deleted_file": []},
+            "renamed list": {"removed_files": []},
+        }.items():
+            with self.subTest(label):
+                assert_failed_cleanly(self, workspace.run(dict(good, **extra)))
+
+    def test_a_changed_path_that_does_not_exist_is_still_rejected(self):
+        workspace, _ = self.removed_tracked_file()
+        control = workspace.run(
+            workspace.document(["a.txt"], deleted=["gone.txt"])
+        )
+        self.assertEqual(control.returncode, 0, control.stderr)
+        for deleted in ((), ("gone.txt",)):
+            with self.subTest(deleted=list(deleted)):
+                assert_failed_cleanly(
+                    self,
+                    workspace.run(
+                        workspace.document(
+                            ["a.txt", "missing.txt"], deleted=deleted
+                        )
+                    ),
+                )
+
+
+class TestEnumerationFeedsReviewShards(DeletedPathCase):
+    """AC-6 (FR1, FR3): the develop-driven enumeration commands of
+    IMPLEMENTATION.md C3, run in a temporary repository, give lists that the
+    script accepts, and every path of both lists reaches the manifest."""
+
+    def test_a_deletion_and_a_rename_between_two_commits(self):
+        workspace = Workspace(self).init_repo()
+        workspace.write("keep.txt", "kept\n")
+        workspace.write("edit.txt", "before\n")
+        workspace.write("gone.txt", "alpha\nbeta\n")
+        workspace.write("old-name.txt", "renamed text\nsecond line\n")
+        base = workspace.commit_all("base")
+        gone_blob = workspace.blob_id("gone.txt")
+        renamed_blob = workspace.blob_id("old-name.txt")
+        os.remove(workspace.root / "gone.txt")
+        os.rename(workspace.root / "old-name.txt", workspace.root / "new-name.txt")
+        workspace.write("edit.txt", "after\n")
+        workspace.commit_all("change")
+
+        project_root = str(workspace.root)
+        deleted = workspace.git(
+            "-C", project_root, "diff", "--name-only", "--no-renames",
+            "--diff-filter=D", base, "HEAD",
+        ).splitlines()
+        everything = workspace.git(
+            "-C", project_root, "diff", "--name-only", "--no-renames", base, "HEAD",
+        ).splitlines()
+        changed = [path for path in everything if path not in deleted]
+
+        self.assertEqual(sorted(deleted), ["gone.txt", "old-name.txt"])
+        self.assertEqual(sorted(changed), ["edit.txt", "new-name.txt"])
+
+        result = workspace.measure(
+            workspace.document(changed, base=base, deleted=deleted)
+        )
+        measured = {entry["path"]: entry["chars"] for entry in result["files"]}
+        self.assertEqual(sorted(measured), sorted(deleted + changed))
+        self.assertEqual(
+            measured["gone.txt"],
+            len(deleted_diff_text("gone.txt", gone_blob, ["alpha", "beta"])),
+        )
+        self.assertEqual(
+            measured["old-name.txt"],
+            len(
+                deleted_diff_text(
+                    "old-name.txt", renamed_blob, ["renamed text", "second line"]
+                )
+            ),
+        )
+        self.assertEqual(
+            measured["new-name.txt"],
+            len(
+                added_diff_text(
+                    "new-name.txt",
+                    workspace.blob_id("new-name.txt"),
+                    ["renamed text", "second line"],
+                )
+            ),
+        )
+        listed = [path for shard in result["shards"] for path in shard["paths"]]
+        self.assertEqual(sorted(listed), sorted(deleted + changed))
 
 
 # ------------------------------------------------------------------ AC-7 ----
