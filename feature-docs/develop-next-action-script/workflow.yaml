@@ -1,0 +1,223 @@
+schema_version: 1
+feature: develop-next-action-script
+created: '2026-12-14'
+base_branch: main
+goal: |
+  # em-workflow develop: Step B の次の行動と停止の判定をスクリプトに移す
+
+  ## やりたいこと (必須)
+
+  develop の Step B（次に何をするか・止まるか）の判定をスクリプトに移し、`skills/develop/SKILL.md` の散文を「毎ターン next-action を呼んで action に従う」に縮める。
+
+  ## 背景・なぜ (必須)
+
+  次の step の選び方、停止条件 1-4、needs_update の自動再エントリの例外 3 種、verify の cap 到達の例外、failed_kind による自動再開、`--once` の境界、stop point の優先規則が、例外ブロックとして積み重なっている。
+
+  対象: `skills/develop/SKILL.md:24-67`、`:506-767`、`:1297-1335`、`references/phase-state.md:353-387`、`references/batch-terminal-line.md:210-344`
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] `scripts/next-action.py --workflow W --phase-state-dir D [--batch] [--once]` が `{action: run_step|auto_resume|stop|step_c, step, stop_point, reason_code, write_set[]}` を返す
+  - [ ] auto_resume のときは、pending への戻し・failed_kind を null にする・カウンタ +1 を write_set として返す
+  - [ ] 今の散文の例外ケースをすべてテストのケース表に落とし、失敗を確かめてから実装する
+  - [ ] 上記の区間を、スクリプトの呼び出しと出力の読み方に置き換える
+
+  ## 制約・前提 (任意)
+
+  - 判定の結果は変えない
+  - 「サブエージェントの自然言語出力を判断材料にしない」は散文に残す
+parent_branch: em-workflow/develop-next-action-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.03
+      '2': 0.68
+      '3': 0.29
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.9
+      '3': 0.1
+  at: '2026-12-14T22:55:00+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 63408c929d2afd59f2f78a75ecab0e847c957fd3
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI や見た目の変更が無い（スクリプトと文書の変更だけ）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: 06c64d49ebaa9416bf975edae5d17609ddc6c6eb
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: next-action スクリプトと CLI
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 起動内の事実は任意引数で渡す（answer optional_args）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 出力
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: step の選択・完了・YAML エラー（停止条件 1・4）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: needs_update と自動再エントリの例外 3 種（停止条件 3）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: failed_kind による自動再開と write_set
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: verify の cap 到達の例外とその他の failed
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: スタック（停止条件 2）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: ' の境界（停止条件 7）'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: 評価順
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: テストのケース表（先に書いて失敗を確かめる）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR12:
+    title: SKILL.md の区間の置き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR13:
+    title: 参照の更新
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Unchanged decisions
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Runtime and test dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Doc redaction
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: No concrete version values
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

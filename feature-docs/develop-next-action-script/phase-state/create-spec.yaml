@@ -1,11 +1,11 @@
 schema_version: 1
 feature: develop-next-action-script
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 81fd03353640a7b58fcfbc187a066c258a498dba
 last_input_digest: sha256:40d321b347ce817c07285645a4976d8f2854a9577f44d713752578b617afeff8
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -75,9 +75,15 @@ worker_runs:
   status: completed
   input_digest: sha256:40d321b347ce817c07285645a4976d8f2854a9577f44d713752578b617afeff8
 - request_id: create-spec-run-0004
-  status: dispatched
-  input_digest: null
-artifacts: []
+  status: completed
+  input_digest: sha256:308551f9f05ae7eab03cc0347a608df0b776ffc59f104fbebb2196f3ced0b14d
+artifacts:
+- path: feature-docs/develop-next-action-script/REQUIREMENTS.md
+  sha256: sha256:d3ed78d6591c57ab925ee89a2d2a0eee3430594fceff8cf89abd8d492acd9153
+  produced_by: create-spec-run-0004
+- path: feature-docs/develop-next-action-script/SPEC.md
+  sha256: sha256:ebd868596f62d6bf98c7a55f16811da08e7ce517b6e12487d1ba33778b0cbfbc
+  produced_by: create-spec-run-0004
 patches: []
 resolved_input_cache: {}
 last_error: null
