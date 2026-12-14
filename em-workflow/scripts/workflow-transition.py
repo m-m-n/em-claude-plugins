@@ -976,6 +976,33 @@ def qs_failed_tasks(document):
     return [task for task in tasks if qs_task(document, task)[0] == "failed"]
 
 
+def qs_journal_merged_tasks(document):
+    """The tasks whose journal last event is `merged` (the routeback blockers of
+    kind journal_merged)."""
+    routeback = document.get("routeback")
+    blockers = routeback.get("blockers") if isinstance(routeback, dict) else None
+    if not isinstance(blockers, list):
+        _bad_document()
+    out = set()
+    for blocker in blockers:
+        if not isinstance(blocker, dict):
+            _bad_document()
+        if blocker.get("kind") == "journal_merged":
+            task = blocker.get("task")
+            if not isinstance(task, str) or TASK_RE.fullmatch(task) is None:
+                _bad_document()
+            out.add(task)
+    return out
+
+
+def qs_journal_failed_tasks(document):
+    """The tasks whose failed state comes from the journal: a failed aggregated
+    state whose journal last event is not `merged` (a failed state over a
+    journal last event `merged` comes only from the status in workflow.yaml)."""
+    merged = qs_journal_merged_tasks(document)
+    return [task for task in qs_failed_tasks(document) if task not in merged]
+
+
 def qs_routeback(document):
     routeback = document.get("routeback")
     if not isinstance(routeback, dict):
@@ -1162,8 +1189,13 @@ def derive(ctx, document, tip, feature_fd):
             if args.retry_round is not None:
                 record = quote("retry-consumed: round %d" % args.retry_round)
             written = []
+            journal_merged = qs_journal_merged_tasks(document)
             for task in ctx.sort(args.tasks):
                 state, line = qs_task(document, task)
+                if state == "failed" and task in journal_merged:
+                    # Failed only by the status; the journal last event is
+                    # merged, which Step I.2.b handles.
+                    state = "unlaunched"
                 launched = line is not None and line > extent
                 if state == "in_flight" and launched:
                     edits.append(("set", task_target(task), "status", "in_progress"))
@@ -1193,7 +1225,7 @@ def derive(ctx, document, tip, feature_fd):
                     raise Stop("input_invalid")
             statuses = core.task_statuses_from_lines(lines)
             derived = {}
-            journal_failed = set(qs_failed_tasks(document))
+            journal_failed = set(qs_journal_failed_tasks(document))
             for task in journal_failed:
                 derived[task] = "failed"
             explicit_failed = set()
