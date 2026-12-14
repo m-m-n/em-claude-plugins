@@ -78,6 +78,7 @@ import importlib.util
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 
@@ -1306,11 +1307,55 @@ def derive(ctx, document, tip, feature_fd):
         statuses = core.task_statuses_from_lines(lines)
         if any(statuses.get(task) != "merged" for task in registered):
             raise Stop("complete_not_admissible")
+        if unrecognized_task_key_lines(core, lines, editor.body):
+            raise Stop("complete_not_admissible")
         edits.append(("set", step("implement"), "status", "completed"))
         edits.append(("set", step("implement"), "completed_at_commit", tip))
         return Plan(subject("implement phase completed"), edits, text)
     except EditError:
         raise Stop("write_failed")
+
+
+def unrecognized_task_key_lines(core, lines, body):
+    """True when a line under the top-level `tasks:` mapping sits at the task-key
+    indentation (the indentation of the first task key the line reader
+    recognizes, else of the first content line) and is not a task key the line
+    reader recognizes, such as a quoted key or a key with a trailing comment."""
+    section = []
+    in_tasks = False
+    for index, line in enumerate(lines):
+        if body[index]:
+            continue
+        if core.TASKS_SECTION_RE.match(line):
+            in_tasks = True
+            continue
+        if not in_tasks:
+            continue
+        if line.strip() == "":
+            continue
+        if not line[0].isspace():
+            in_tasks = False
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        section.append(line)
+    key_indent = None
+    for line in section:
+        match = core.TASK_KEY_RE.match(line)
+        if match and core.TASK_ID_RE.match(match.group(1)):
+            key_indent = indent_of(line)
+            break
+    if key_indent is None and section:
+        key_indent = indent_of(section[0])
+    if key_indent is None:
+        return False
+    for line in section:
+        if indent_of(line) != key_indent:
+            continue
+        match = core.TASK_KEY_RE.match(line)
+        if not (match and core.TASK_ID_RE.match(match.group(1))):
+            return True
+    return False
 
 
 def core_record_key(core):
@@ -1534,8 +1579,32 @@ def verify_registered_at_tip(ctx, tip):
             raise Stop("input_invalid")
 
 
+def check_workflow_file(ctx):
+    """Before any child process reads workflow.yaml: the feature directory opens
+    without following a link, and workflow.yaml in it opens without following a
+    link and is a regular file. Otherwise a write_failed stop."""
+    try:
+        feature_fd = open_feature_dir(ctx.wt, ctx.feature)
+    except OSError:
+        raise Stop("write_failed")
+    try:
+        handle = os.open(
+            WORKFLOW_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=feature_fd
+        )
+        try:
+            if not stat.S_ISREG(os.fstat(handle).st_mode):
+                raise Stop("write_failed")
+        finally:
+            os.close(handle)
+    except OSError:
+        raise Stop("write_failed")
+    finally:
+        os.close(feature_fd)
+
+
 def attempt(ctx):
     tip = capture_and_refresh(ctx)
+    check_workflow_file(ctx)
     document = run_queue_state(ctx)
     try:
         feature_fd = open_feature_dir(ctx.wt, ctx.feature)
