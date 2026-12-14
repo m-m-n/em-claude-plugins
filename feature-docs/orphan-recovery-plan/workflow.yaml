@@ -140,7 +140,7 @@ tasks:
     requirements:
     - FR8
     - FR10
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/orphan-recovery-plan/task0002
 review:
