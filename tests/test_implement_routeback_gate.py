@@ -1,5 +1,16 @@
 """Tests for task0001 and task0003 (routeback-gate-postcondition).
 
+Retargeted by workflow-transition-script/task0003: Step I.2.c's route-back,
+rejected-path and abort-phase commits are no longer hand-written capture,
+refresh, write and `commit-docs.sh` steps; each is one `workflow-transition.py`
+op invocation (`routeback` with `--on-exit4 stop`, `gate-rejected`, `abort`).
+The order tests below therefore pin the op invocation, the op's write
+statement and its commit subject in document order; the abort-option tests
+pin the `abort` op and the absence of a hand-written refresh, tip capture and
+direct `commit-docs.sh` call; the exit-4 scope test pins the transition
+script's "every implement-phase commit site it runs" wording. The earlier
+wording stays as verbatim pre-change samples.
+
 task0001 widened the I.2.c route-back gate to a conjunction of both
 blockers, collapsed the rejected path to a single generalized terminal, and
 corrected the Branch & Worktree Model's exit-4 call-site enumeration in
@@ -198,7 +209,12 @@ STEP_I3_HEADING = "## Step I.3: Phase completion"
 # script/task0002 rewrote that paragraph to read the queue state script's
 # output (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new
 # bytes are pinned by their sha256 digest instead of a literal.
-BATCH_MODE_PARAGRAPH_SHA256 = "52607773b8918c492c00f90dc75381da015d6b4946b70225560f83dbbbfea27a"
+# workflow-transition-script/task0003 rewrote the paragraph's abort sentence
+# to name the `abort` op, so the digest is recomputed over the same slice.
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the retry-consumed state is written by the launch op, not tracked by the
+# orchestrator), so the digest is recomputed over the same slice again.
+BATCH_MODE_PARAGRAPH_SHA256 = "30ef9f1dd75ed3471ff03f8ac5cb4225abcdc21a72088bad1889af34106d5053"
 
 # Historical regression guards, pre-dating this feature: the self-falsifying
 # gate phrasing and the delegation mis-citation from an earlier round of
@@ -1013,36 +1029,42 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
     def test_admitted_path_order_gate_refresh_tip_writeset_commit_cleanup(self):
         # task0003 AC-5: commit now precedes cleanup (was cleanup then
         # commit before this task).
-        # task0001 (tip-capture-idiom-unification, FR7): the tip capture now
-        # precedes the refresh (canonical idiom), so this re-anchors off the
-        # `reset --hard` literal instead of the retired "Refresh the
-        # integration worktree first" phrase, which no longer opens this
-        # bullet.
+        # workflow-transition-script/task0003: the tip capture, the refresh,
+        # the write set and the commit are the `routeback` op's, so the
+        # order is the gate, the op invocation, the op's capture and
+        # refresh, its write set, its commit and then the cleanup.
         section = self.section
         gate_idx = section.index(
             "only when `routeback.admissible` is true"
         )
-        tip_idx = section.index("ROUTEBACK_TIP")
+        call_idx = section.index("python3 {transition_script} --op routeback")
         refresh_idx = section.index(
-            "reset --hard em-workflow/{feature}/integration"
+            "The op captures the tip, refreshes the integration worktree"
         )
-        write_set_idx = section.index("make one ordered workflow.yaml write set")
-        commit_idx = section.index("Commit that write set next, BEFORE any cleanup")
-        cleanup_idx = section.index("Only once that commit")
-        self.assertLess(gate_idx, tip_idx)
-        self.assertLess(tip_idx, refresh_idx)
+        write_set_idx = section.index("makes one ordered workflow.yaml write set")
+        commit_idx = section.index(
+            "commits that write set next, BEFORE any cleanup"
+        )
+        cleanup_idx = section.index("Only once the result's `committed` is true")
+        self.assertLess(gate_idx, call_idx)
+        self.assertLess(call_idx, refresh_idx)
         self.assertLess(refresh_idx, write_set_idx)
         self.assertLess(write_set_idx, commit_idx)
         self.assertLess(commit_idx, cleanup_idx)
 
     def test_rejected_path_order_gate_terminal_write_terminal_commit(self):
         # task0003 AC-2: the rejected path's own gate < write < commit
-        # order, independent of the admitted path's.
+        # order, independent of the admitted path's. The write and the
+        # commit are the `gate-rejected` op's.
         section = self.section
         gate_idx = section.index("When `routeback.admissible` is false")
-        write_idx = section.index("TERMINAL_TIP")
+        call_idx = section.index("python3 {transition_script} --op gate-rejected")
+        write_idx = section.index(
+            "The op sets the `implement` step's `status` to `failed`", call_idx
+        )
         commit_idx = section.index("implement route-back gate rejected")
-        self.assertLess(gate_idx, write_idx)
+        self.assertLess(gate_idx, call_idx)
+        self.assertLess(call_idx, write_idx)
         self.assertLess(write_idx, commit_idx)
 
     def test_no_route_back_instruction_after_the_gate_rejects(self):
@@ -1054,6 +1076,7 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
         self.assertNotIn("git worktree move", tail)
         self.assertNotIn("git branch -m", tail)
         self.assertNotIn("ROUTEBACK_TIP", tail)
+        self.assertNotIn("--op routeback", tail)
 
     def test_rejected_path_states_rescoped_no_side_effect_sentence(self):
         # task0003 AC-2: replaces the old unscoped sentence (rewritten,
@@ -1219,9 +1242,12 @@ class TestExit4EnumerationExcludesRouteBackCommit(unittest.TestCase):
         # recovery's scope is stated as a universal quantifier over every
         # `commit-docs.sh` call site in the implement phase, not a closed
         # list of named sites.
+        # workflow-transition-script/task0003: the recovery is performed by
+        # the transition script, so the universal quantifier ranges over
+        # every implement-phase commit site the script runs.
         self.assertIn(
-            "applies to every `commit-docs.sh` call site in the implement "
-            "phase",
+            "performed by the transition script at every implement-phase "
+            "commit site it runs",
             self.section,
         )
 
@@ -1320,15 +1346,16 @@ class TestI2cCallSiteNoLongerPointsAtRecoveryProcedure(unittest.TestCase):
 
 
 class TestAbortPhaseOptionHasSC1Terminal(unittest.TestCase):
-    """AC-1 (task0001, abort-phase-terminal) / FR1, NFR2: the slice from
-    `- **abort phase**` to the batch-mode paragraph's start states, in
-    order, the worktree refresh (containing the literal `reset --hard
-    em-workflow/{feature}/integration`), a `rev-parse HEAD` tip capture, a
-    write of the `implement` step's `status` to `failed`, and a
-    `commit-docs.sh` invocation carrying that captured tip as its third
-    argument. The old "leave `implement` as `failed` for manual handling"
-    phrasing is gone; the bullet still opens with the exact literal
-    `- **abort phase**`; the section heading stays byte-identical."""
+    """AC-1 (task0001, abort-phase-terminal) / FR1, NFR2, in the form
+    workflow-transition-script/task0003 gave it: the slice from
+    `- **abort phase**` to the batch-mode paragraph's start runs the `abort`
+    op (the op performs the worktree refresh, the tip capture, the write of
+    the `implement` step's `status` to `failed` and the commit), states that
+    write and its commit subject in that order, and carries no hand-written
+    refresh, tip capture or direct `commit-docs.sh` call. The old "leave
+    `implement` as `failed` for manual handling" phrasing is gone; the bullet
+    still opens with the exact literal `- **abort phase**`; the section
+    heading stays byte-identical."""
 
     @classmethod
     def setUpClass(cls):
@@ -1346,42 +1373,50 @@ class TestAbortPhaseOptionHasSC1Terminal(unittest.TestCase):
             "- **abort phase**",
         )
 
-    def test_states_worktree_refresh(self):
+    def test_runs_the_abort_op(self):
         self.assertIn(
-            "reset --hard em-workflow/{feature}/integration", self.slice
+            "python3 {transition_script} --op abort --feature {feature} "
+            "--project-root {project_root}",
+            self.slice,
         )
 
-    def test_states_tip_capture(self):
-        # task0001 (tip-capture-idiom-unification, FR7): the capture now
-        # resolves the integration branch ref, never the worktree HEAD.
-        self.assertIn(
-            "rev-parse em-workflow/{feature}/integration", self.slice
+    def test_states_no_hand_written_worktree_refresh(self):
+        # Non-vacuity: the Branch & Worktree Model still carries the refresh
+        # (workflow-transition-script/task0008: the locked refresh script's
+        # invocation, no longer a hand-written `reset --hard`), so its absence
+        # here means the op owns it.
+        refresh = (
+            "python3 {refresh_script} --feature {feature} "
+            "--project-root {project_root}"
         )
+        self.assertIn(
+            refresh, _normalize_ws(_branch_worktree_model_section(self.text))
+        )
+        self.assertNotIn("reset --hard", self.slice)
+
+    def test_states_no_hand_written_tip_capture(self):
+        self.assertNotIn("rev-parse", self.slice)
+        self.assertNotIn("ABORT_TIP", self.slice)
 
     def test_states_implement_failed_write(self):
         self.assertIn(
-            "set the `implement` step's `status` to `failed`", self.slice
+            "The op sets the `implement` step's `status` to `failed`",
+            self.slice,
         )
 
-    def test_states_commit_docs_sh_with_captured_tip(self):
-        self.assertIn("commit-docs.sh", self.slice)
-        self.assertIn("$ABORT_TIP", self.slice)
+    def test_states_the_commit_by_the_op_and_no_direct_commit_docs_call(self):
+        self.assertIn("commits exactly that write as", self.slice)
+        self.assertIn("`docs({feature}): implement phase aborted`", self.slice)
+        self.assertNotIn("commit-docs.sh", self.slice)
 
-    def test_order_refresh_before_tip_before_write_before_commit(self):
-        # task0001 (tip-capture-idiom-unification, FR7): the refresh/tip
-        # pair inverts (capture now precedes the refresh); the write and
-        # commit relations stay.
+    def test_order_invocation_before_write_before_commit_subject(self):
         section = self.slice
-        tip_idx = section.index("ABORT_TIP=$(git")
-        refresh_idx = section.index(
-            "reset --hard em-workflow/{feature}/integration"
-        )
+        call_idx = section.index("python3 {transition_script} --op abort")
         write_idx = section.index(
-            "set the `implement` step's `status` to `failed`"
+            "The op sets the `implement` step's `status` to `failed`"
         )
-        commit_idx = section.index("commit-docs.sh")
-        self.assertLess(tip_idx, refresh_idx)
-        self.assertLess(refresh_idx, write_idx)
+        commit_idx = section.index("`docs({feature}): implement phase aborted`")
+        self.assertLess(call_idx, write_idx)
         self.assertLess(write_idx, commit_idx)
 
     def test_old_manual_handling_phrase_absent(self):
@@ -1892,6 +1927,19 @@ class TestExit4CarveOutStatedInAllThreeSSOTs(unittest.TestCase):
         self.assertIn("em-workflow/references/implement-phase.md", paragraph)
         self.assertIn("Step I.2.c", paragraph)
         self.assertIn("route-back", paragraph)
+
+    def test_skill_paragraph_names_the_route_back_exclusion_as_on_exit4_stop(self):
+        # workflow-transition-script/task0004 (FR5, D5): the carve-out is
+        # carried out by the `--on-exit4 stop` argument of the transition
+        # script, and the other implement-phase commit sites run through the
+        # script's own bounded recovery.
+        paragraph = self.skill_paragraph
+        self.assertIn("`workflow-transition.py`", paragraph)
+        self.assertIn("`--on-exit4 stop`", paragraph)
+        self.assertLess(
+            paragraph.index("route-back コミットは対象外"),
+            paragraph.index("`--on-exit4 stop`"),
+        )
 
     def test_old_skill_unscoped_closing_phrase_absent(self):
         self.assertNotIn(OLD_SKILL_EXIT4_UNSCOPED_PHRASE, self.skill_text)

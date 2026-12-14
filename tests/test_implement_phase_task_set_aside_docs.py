@@ -110,10 +110,17 @@ A6_PARAGRAPH_OPENING = "A task restored by the failed-entry restoration"
 SET_ASIDE_LABEL = "**Set-aside of a task's worktree and branch**"
 CANONICAL_PATH_LABEL = "**Canonical worktree path**"
 
-CLEANUP_OPENING = "Only once that commit"
+# workflow-transition-script/task0003: the route-back commit is the
+# `routeback` op's, so the cleanup opens on the op's result (`committed` is
+# true) instead of on "that commit succeeds". The base sample below keeps the
+# earlier opening (BASE_CLEANUP_OPENING / BASE_CLEANUP_RAW_WRAP).
+CLEANUP_OPENING = "Only once the result's `committed` is true"
 LEFTOVER_PHRASE = "this order's one residual leftover state"
 END_OF_PHASE_PHRASE = "End the phase with a"
-CLEANUP_RAW_WRAP = "Only once that commit\n  succeeds, clean up"
+CLEANUP_RAW_WRAP = "Only once the\n  result's `committed` is true, clean up"
+BASE_CLEANUP_OPENING = "Only once that commit"
+BASE_CLEANUP_RAW_WRAP = "Only once that commit\n  succeeds, clean up"
+ROUTEBACK_COMMIT_ANCHOR = "commits that write set next, BEFORE any cleanup"
 
 # --- Concrete sample values for the placeholder expansion -------------------
 # The sample worktree root holds a space: a path argument that the document
@@ -494,6 +501,10 @@ def _cleanup_consequence(i2c_normalized):
 
 
 def _command_spans(text):
+    # Fenced blocks are masked first: since workflow-transition-script/task0003
+    # Step I.2.c holds fenced op invocations, and their triple backticks would
+    # otherwise shift the pairing of every inline span after them.
+    text = re.sub(r"```.*?```", " ", text, flags=re.DOTALL)
     return [
         _normalize_ws(m.group(1)).strip()
         for m in re.finditer(r"`([^`]+)`", text)
@@ -637,9 +648,9 @@ def cleanup_problems(i2c_raw):
             problems.append(
                 f"{words[1]} command occurs {len(occurrences)} times in I.2.c"
             )
-    if "commit-docs.sh" not in text or text.index("commit-docs.sh") > text.index(
-        CLEANUP_OPENING
-    ):
+    if ROUTEBACK_COMMIT_ANCHOR not in text or text.index(
+        ROUTEBACK_COMMIT_ANCHOR
+    ) > text.index(CLEANUP_OPENING):
         problems.append("the route-back commit does not precede the cleanup")
     opening = text.find(CLEANUP_OPENING)
     order = [
@@ -1131,9 +1142,14 @@ class TestAC5RouteBackCleanup(unittest.TestCase):
         self.assertEqual(cleanup_problems(self.i2c_raw), [])
 
     def test_cleanup_matchers_flag_the_base_sentence(self):
+        # The base sentence under the live opening: the forced commands it
+        # held are what the matchers must flag.
         forged = self.i2c_raw.replace(
-            _slice(self.i2c_raw, CLEANUP_OPENING, END_OF_PHASE_PHRASE),
-            BASE_CLEANUP_SENTENCE + " ",
+            _slice(self.i2c_raw, CLEANUP_RAW_WRAP, END_OF_PHASE_PHRASE),
+            BASE_CLEANUP_SENTENCE.replace(
+                BASE_CLEANUP_RAW_WRAP, CLEANUP_RAW_WRAP, 1
+            )
+            + " ",
         )
         self.assertNotEqual(forged, self.i2c_raw)
         problems = cleanup_problems(forged)
@@ -1188,7 +1204,7 @@ class TestAC5RouteBackCleanup(unittest.TestCase):
         self.assertNotIn("append", self.i2c)
 
     def test_the_commit_precedes_the_cleanup_which_precedes_the_report(self):
-        commit = self.i2c.index("commit-docs.sh")
+        commit = self.i2c.index(ROUTEBACK_COMMIT_ANCHOR)
         cleanup = self.i2c.index(CLEANUP_OPENING)
         report = self.i2c.index(END_OF_PHASE_PHRASE)
         self.assertLess(commit, cleanup)
@@ -1270,8 +1286,9 @@ class TestPreChangeSampleGuards(unittest.TestCase):
 
     def test_the_base_cleanup_sentence_retains_its_anchors(self):
         text = _normalize_ws(BASE_CLEANUP_SENTENCE)
+        self.assertTrue(text.startswith(BASE_CLEANUP_OPENING))
+        self.assertIn(CLEANUP_OPENING, _normalize_ws(self.raw))
         for anchor in (
-            CLEANUP_OPENING,
             LEFTOVER_PHRASE,
             "for every {T} just reset)",
             "a known residual this gate does not close",
@@ -1287,7 +1304,7 @@ class TestPreChangeSampleGuards(unittest.TestCase):
         self.assertIn("delete its branch", text)
 
     def test_the_base_cleanup_sentence_matches_its_raw_wrap_literal(self):
-        self.assertTrue(BASE_CLEANUP_SENTENCE.startswith(CLEANUP_RAW_WRAP))
+        self.assertTrue(BASE_CLEANUP_SENTENCE.startswith(BASE_CLEANUP_RAW_WRAP))
 
     def test_the_base_commit_parenthetical_holds_the_old_wording(self):
         self.assertIn(
@@ -1452,16 +1469,20 @@ SET_ASIDE_RETAINED_STATEMENTS = (
 LAUNCH_STATE_STATEMENTS = (
     "after the launch loop, and after the set-aside failure record of the "
     "set-aside paragraph above has been invoked for each task whose "
-    "set-aside failed in this entry, re-read the latest journal",
+    "set-aside failed in this entry, the `launch` op below re-reads the "
+    "latest journal",
+    "Write the launch state with the `launch` op",
     "the recorded set-aside failures of the **set-aside-failed part** below",
     "All three parts go into the one write set of this entry and the same "
     "launch-state commit",
     "**set-aside-failed part**: a task selected in this entry whose "
     "set-aside failed and whose set-aside failure record outcome (the "
     "set-aside paragraph above) was `appended`",
+    # workflow-transition-script/task0008: the batch retry record is the one
+    # `notes` write a retried set-aside-failed task gets.
     "It is written `tasks.{T}.status = failed`, with no `tasks.{T}.branch` "
-    "and no `tasks.{T}.notes`, in the same write set and the same "
-    "launch-state commit",
+    "and no `tasks.{T}.notes` (the batch retry record below excepted), in "
+    "the same write set and the same launch-state commit",
     "A set-aside failure whose record outcome was any other, or whose helper "
     "exited non-zero, is recorded in the phase report and its task is not "
     "written",
@@ -1480,7 +1501,6 @@ LAUNCH_STATE_RETAINED_STATEMENTS = (
     "A partial launch still yields exactly one write set and one commit",
     "The launch-state write never sets or changes "
     "`tasks.{T}.routeback_failed_journal_line`",
-    "**capture** the tip",
     "**Empty write set**",
 )
 
@@ -2223,7 +2243,9 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
             "condition 3, firing on the next Step B iteration reading "
             "`implement: failed`",
             "Route-back-to-planning is never taken automatically.",
-            "Track the retry-consumed state per task in `tasks.{T}.notes`",
+            # workflow-transition-script/task0008: the launch op writes the
+            # retry-consumed record; the paragraph still says where it lives.
+            "The retry-consumed state is tracked per task in `tasks.{T}.notes`",
         ):
             with self.subTest(kept=kept):
                 self.assertIn(kept, batch)
@@ -2462,13 +2484,18 @@ class TestTask0005BaseExcerptGuards(unittest.TestCase):
     def test_retry_excerpt(self):
         base = _normalize_ws(BASE_I2C_RETRY_TEXT)
         self.assertTrue(base.startswith("- **retry**"))
-        for anchor in (
-            "Route-back-to-planning is never taken automatically",
-            "Track the retry-consumed state per task in `tasks.{T}.notes`",
-        ):
-            with self.subTest(anchor=anchor):
-                self.assertIn(anchor, base)
-                self.assertIn(anchor, self.live)
+        self.assertIn("Route-back-to-planning is never taken automatically", base)
+        self.assertIn("Route-back-to-planning is never taken automatically", self.live)
+        # workflow-transition-script/task0008: the base excerpt holds the old
+        # last sentence; the live document states the launch op writes it.
+        self.assertIn("Track the retry-consumed state per task in `tasks.{T}.notes`", base)
+        self.assertNotIn(
+            "Track the retry-consumed state per task in `tasks.{T}.notes`", self.live
+        )
+        self.assertIn(
+            "The retry-consumed state is tracked per task in `tasks.{T}.notes`",
+            self.live,
+        )
 
     def test_journal_bullet_and_stale_caveat_excerpts(self):
         bullet = _normalize_ws(BASE_JOURNAL_BULLET)

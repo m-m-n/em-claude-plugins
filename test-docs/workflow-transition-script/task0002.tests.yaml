@@ -1,0 +1,164 @@
+task_id: task0002
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_workflow_transition.TestArgumentValidation.test_every_violation_exits_2_with_empty_stdout_and_runs_no_git
+      - tests.test_workflow_transition.TestArgumentValidation.test_input_inside_worktree_by_relative_path_exits_2
+      - tests.test_workflow_transition.TestArgumentValidation.test_valid_arguments_are_not_rejected
+    red_confirmed: true
+    red_reason: >-
+      Before em-workflow/scripts/workflow-transition.py existed, every test of
+      the two new modules errored in fixture construction with
+      FileNotFoundError: [Errno 2] No such file or directory
+      '.../em-workflow/scripts/workflow-transition.py' (81 tests, 93 errors
+      counting subtests). The fixture copies the script into the temporary
+      plugin tree, so a missing script cannot pass the exit-2 cases by the
+      interpreter's own exit 2; the cases also require the script's own
+      "workflow-transition:" stderr line.
+  AC-2:
+    tests:
+      - tests.test_workflow_transition.TestSequenceAndSuccess.test_start_success_result_and_commit
+      - tests.test_workflow_transition.TestSequenceAndSuccess.test_stdout_is_exactly_one_document_with_four_keys
+      - tests.test_workflow_transition.TestSequenceAndSuccess.test_every_simple_op_captures_before_refresh_and_commits_with_the_tip
+      - tests.test_workflow_transition.TestSequenceAndSuccess.test_commit_after_concurrent_advance_keeps_the_concurrent_commit
+      - tests.test_workflow_transition.TestSequenceAndSuccess.test_commit_docs_noop_is_not_a_commit
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script in every test
+      of TestSequenceAndSuccess. A mutation of the finished script that
+      refreshes before it captures made five tests of this class fail.
+  AC-3:
+    tests:
+      - tests.test_workflow_transition.TestExit4Retry.test_one_exit4_retries_with_a_recaptured_tip
+      - tests.test_workflow_transition.TestExit4Retry.test_second_exit4_on_abort_leaves_the_terminal_write_uncommitted
+      - tests.test_workflow_transition.TestExit4Retry.test_second_exit4_on_start_leaves_that_ops_write_uncommitted
+      - tests.test_workflow_transition.TestExit4Retry.test_complete_records_the_tip_of_the_attempt_that_wrote_it
+      - tests.test_workflow_transition_ops.TestLaunchRetry.test_a_task_that_failed_between_the_attempts_moves_to_the_failed_part
+      - tests.test_workflow_transition_ops.TestLaunchRetry.test_an_empty_rederived_set_makes_no_retry_commit
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script in each of
+      these tests.
+  AC-4:
+    tests:
+      - tests.test_workflow_transition.TestStopsLeaveStateAlone.test_routeback_stop_mode_any_nonzero_commit_exit_is_unexpected
+      - tests.test_workflow_transition.TestStopsLeaveStateAlone.test_routeback_stop_mode_real_exit4_is_not_retried
+      - tests.test_workflow_transition.TestStopsLeaveStateAlone.test_retry_mode_commit_exit_1_2_3_is_commit_failed_without_retry
+      - tests.test_workflow_transition.TestStopsLeaveStateAlone.test_exit_zero_without_a_recognizable_line_is_commit_failed
+      - tests.test_workflow_transition.TestStopsLeaveStateAlone.test_a_malformed_commit_line_is_commit_failed
+      - tests.test_workflow_transition.TestExit4Retry.test_second_exit4_on_abort_leaves_the_terminal_write_uncommitted
+      - tests.test_workflow_transition.TestExit4Retry.test_second_exit4_on_start_leaves_that_ops_write_uncommitted
+      - tests.test_workflow_transition_ops.TestWake.test_second_exit4_leaves_the_audit_file_uncommitted
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script in each of
+      these tests. A mutation of the finished script that drops the
+      stop-mode branch (so exit 4 is retried) made
+      test_routeback_stop_mode_real_exit4_is_not_retried fail.
+  AC-5:
+    tests:
+      - tests.test_workflow_transition_ops.TestStart.test_status_and_base_commit_are_written_when_base_commit_is_absent
+      - tests.test_workflow_transition_ops.TestStart.test_a_null_base_commit_is_set
+      - tests.test_workflow_transition_ops.TestStart.test_an_existing_base_commit_is_kept
+      - tests.test_workflow_transition_ops.TestStart.test_failed_kind_is_cleared_after_failed
+      - tests.test_workflow_transition_ops.TestStart.test_failed_kind_is_written_null_after_failed_when_the_key_is_absent
+      - tests.test_workflow_transition_ops.TestStart.test_failed_kind_is_left_alone_when_the_prior_status_was_not_failed
+      - tests.test_workflow_transition_ops.TestLaunch.test_the_three_parts_go_into_one_commit
+      - tests.test_workflow_transition_ops.TestLaunch.test_a_launch_at_or_before_the_extent_is_not_written
+      - tests.test_workflow_transition_ops.TestLaunch.test_the_subject_names_the_tasks_in_numeric_order
+      - tests.test_workflow_transition_ops.TestLaunch.test_an_empty_write_set_makes_no_commit_and_does_not_run_commit_docs
+      - tests.test_workflow_transition_ops.TestLaunch.test_a_task_that_is_not_registered_is_input_invalid
+      - tests.test_workflow_transition_ops.TestWake.test_statuses_files_notes_and_audit_records_in_one_commit
+      - tests.test_workflow_transition_ops.TestWake.test_a_verified_merge_with_a_failed_or_malformed_report_is_written_failed
+      - tests.test_workflow_transition_ops.TestWake.test_no_audit_records_means_no_audit_file
+      - tests.test_workflow_transition_ops.TestWake.test_nothing_to_write_is_not_a_commit
+      - tests.test_workflow_transition_ops.TestWake.test_audit_records_are_appended_to_an_existing_block_list
+      - tests.test_workflow_transition_ops.TestWake.test_audit_records_follow_the_indentation_of_an_existing_list
+      - tests.test_workflow_transition_ops.TestWake.test_an_empty_flow_records_list_becomes_a_block_list
+      - tests.test_workflow_transition_ops.TestWake.test_a_retry_does_not_duplicate_the_audit_records
+      - tests.test_workflow_transition_ops.TestWriteFailed.test_an_empty_flow_files_list_becomes_a_block_list
+      - tests.test_workflow_transition_ops.TestWriteFailed.test_a_missing_files_key_is_inserted_after_the_last_key
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script in each of
+      these tests. Mutations of the finished script made the audit-retry test
+      (the leftover audit file not removed at the retry's refresh) and the
+      wake precedence test (a verified merge with a failed report no longer
+      written failed) fail.
+  AC-6:
+    tests:
+      - tests.test_workflow_transition_ops.TestRouteback.test_reset_set_notes_and_records_come_from_the_post_refresh_run
+      - tests.test_workflow_transition_ops.TestRouteback.test_an_existing_record_is_overwritten_and_the_value_is_unquoted
+      - tests.test_workflow_transition_ops.TestRouteback.test_not_admissible_after_the_refresh_writes_nothing
+      - tests.test_workflow_transition_ops.TestRouteback.test_an_in_flight_task_blocks_the_route_back
+      - tests.test_workflow_transition_ops.TestRouteback.test_an_unregistered_input_task_is_input_invalid_with_nothing_written
+      - tests.test_workflow_transition_ops.TestRouteback.test_queue_state_failure_gives_queue_state_failed
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_gate_rejected_writes_failed_with_decision
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_gate_rejected_replaces_an_existing_failed_kind
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_abort_uses_infra_when_every_reset_task_is_orphaned_or_stale_launched
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_abort_uses_decision_when_a_reset_task_failed_otherwise
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_abort_with_failed_kind_decision_overrides_the_derived_infra
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_abort_with_failed_kind_infra_overrides_the_derived_decision
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_abort_without_reset_tasks_uses_decision
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_complete_writes_completed_with_the_third_argument
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures.test_queue_state_exit_1_stops_with_nothing_written
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures.test_unparseable_queue_state_output_stops
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures.test_unreadable_journal_stops_with_queue_state_failed
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures.test_queue_state_failure_on_the_retry_attempt_keeps_retried_true
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures.test_capture_failure_is_git_failed_and_nothing_runs_after_it
+      - tests.test_workflow_transition.TestQueueStateAndGitFailures.test_refresh_failure_is_git_failed
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script in each of
+      these tests.
+  AC-7:
+    tests:
+      - tests.test_workflow_transition_ops.TestBytePreservation.test_start_keeps_every_byte_outside_the_edited_lines
+      - tests.test_workflow_transition_ops.TestBytePreservation.test_wake_keeps_every_byte_outside_the_edited_lines
+      - tests.test_workflow_transition_ops.TestBytePreservation.test_a_crlf_workflow_is_refused_with_nothing_written
+      - tests.test_workflow_transition_ops.TestBytePreservation.test_the_result_is_read_by_queue_state_core
+      - tests.test_workflow_transition_ops.TestUntrustedText.test_hostile_notes_and_paths_are_single_line_scalars_that_read_back
+      - tests.test_workflow_transition_ops.TestUntrustedText.test_hostile_routeback_notes_are_single_line_scalars
+      - tests.test_workflow_transition_ops.TestUntrustedText.test_no_file_or_child_text_is_echoed_on_a_stop
+      - tests.test_workflow_transition_ops.TestInputValidation.test_a_wake_document_off_the_schema_is_input_invalid_before_the_capture
+      - tests.test_workflow_transition_ops.TestInputValidation.test_a_routeback_document_off_the_schema_is_input_invalid_before_the_capture
+      - tests.test_workflow_transition_ops.TestInputValidation.test_a_missing_input_file_is_input_invalid
+      - tests.test_workflow_transition_ops.TestInputValidation.test_an_unregistered_wake_task_is_input_invalid_with_nothing_written
+      - tests.test_workflow_transition_ops.TestInputValidation.test_a_valid_document_passes_the_same_checks
+      - tests.test_workflow_transition_ops.TestWriteFailed.test_a_non_empty_flow_files_list_stops_with_write_failed
+      - tests.test_workflow_transition_ops.TestWriteFailed.test_a_files_item_of_another_form_stops_with_write_failed
+      - tests.test_workflow_transition_ops.TestWriteFailed.test_an_audit_file_of_another_form_stops_with_write_failed_and_writes_nothing
+      - tests.test_workflow_transition_ops.TestWriteFailed.test_an_edited_text_with_an_unread_form_stops_with_write_failed
+      - tests.test_workflow_transition.TestOutputDiscipline.test_stderr_is_fixed_text_on_a_stop
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script in each of
+      these tests, except
+      test_an_edited_text_with_an_unread_form_stops_with_write_failed, which
+      was added after the implementation: it failed against the finished
+      script with the post-edit unread-form check removed, not against an
+      absent script. Mutations of the finished script that wrote control
+      characters raw, or left backslash unescaped, made the hostile-text test
+      fail.
+  AC-8:
+    tests:
+      - tests.test_workflow_transition.TestOutputDiscipline.test_script_imports_standard_library_only
+      - tests.test_workflow_transition.TestOutputDiscipline.test_script_does_not_import_yaml
+      - tests.test_workflow_transition.TestOutputDiscipline.test_no_bytecode_is_written_under_the_plugin_tree
+    red_confirmed: true
+    red_reason: >-
+      Same first run: FileNotFoundError for the missing script. This covers
+      the standard-library-only bullet. The other bullets have no check that
+      can fail before the implementation exists: commit-docs.sh being
+      byte-identical to base_commit and no plugin version change are shown by
+      git diff against base_commit (the existing
+      tests.test_abort_terminal_write_resume.TestCommitDocsRecoveryContractQualified.test_carve_out_sentence_is_byte_identical
+      pins the RECOVERY CONTRACT text; no red state occurred for this change),
+      and the whole-suite comparison is the baseline and final_failures
+      above.

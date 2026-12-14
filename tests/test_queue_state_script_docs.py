@@ -454,7 +454,7 @@ def _journal_reread_paragraph(text):
     return _slice(
         text,
         "**Journal re-read and write set**",
-        "Write the launch state for the write set",
+        "Write the launch state with the `launch` op",
     )
 
 
@@ -798,10 +798,12 @@ class TestTask0004AC1InteractiveAbortValue(QueueStateScriptDocTest):
         self.bullet = _norm(_abort_phase_bullet(self.raw) or "")
 
     def test_the_abort_bullet_writes_the_script_abort_failed_kind(self):
+        # workflow-transition-script/task0003: the bullet runs the `abort`
+        # op, whose own run of the queue state script supplies the value.
         self.assertIn(
             "together with `failed_kind` in that same single write, valued "
-            "`failure_policy.abort_failed_kind` of a script run made at the "
-            "moment the abort runs",
+            "`failure_policy.abort_failed_kind` of the queue state script "
+            "run it makes at the moment the abort runs",
             self.bullet,
         )
 
@@ -813,25 +815,33 @@ class TestTask0004AC1InteractiveAbortValue(QueueStateScriptDocTest):
     def test_the_per_task_abort_rule_sentence_is_gone_from_the_document(self):
         self.assertNotIn(OLD_INTERACTIVE_ABORT_RULE, self.text)
 
-    def test_the_bullet_keeps_the_capture_the_refresh_and_the_single_write(
+    def test_the_bullet_leaves_capture_and_refresh_to_the_op_and_keeps_the_single_write(
         self,
     ):
+        # workflow-transition-script/task0003: the tip capture and the
+        # refresh are the `abort` op's, so the bullet states neither; it
+        # keeps the write and its single-write scope.
         for kept in (
-            'capture `ABORT_TIP=$(git -C "$WT_ROOT/integration" rev-parse '
-            "em-workflow/{feature}/integration)`",
-            "refresh the integration worktree (the same `reset --hard "
-            "em-workflow/{feature}/integration` the rejected path above "
-            "uses)",
-            "set the `implement` step's `status` to `failed` in workflow.yaml",
+            "run the `abort` op",
+            "The op sets the `implement` step's `status` to `failed` in "
+            "workflow.yaml",
             "the single write this path makes",
         ):
             with self.subTest(kept=kept[:50]):
                 self.assertIn(kept, self.bullet)
+        for gone in (
+            "ABORT_TIP",
+            "rev-parse",
+            "reset --hard",
+            "refresh the integration worktree",
+        ):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, self.bullet)
 
     def test_the_bullet_keeps_its_commit_and_stop_condition_3(self):
         for kept in (
-            'commit exactly that write: `commit-docs.sh "$WT_ROOT/integration" '
-            '"docs({feature}): implement phase aborted" "$ABORT_TIP"`',
+            "commits exactly that write as `docs({feature}): implement "
+            "phase aborted`",
             "the terminal status write and its own commit are the ONLY side "
             "effect",
             "returns control to the user via develop's stop condition 3, "
@@ -840,6 +850,7 @@ class TestTask0004AC1InteractiveAbortValue(QueueStateScriptDocTest):
         ):
             with self.subTest(kept=kept[:50]):
                 self.assertIn(kept, self.bullet)
+        self.assertNotIn("commit-docs.sh", self.bullet)
 
 
 class TestTask0004AC2SelectionTimeExtent(QueueStateScriptDocTest):
@@ -880,7 +891,7 @@ class TestTask0004AC2SelectionTimeExtent(QueueStateScriptDocTest):
 
     def test_the_re_read_after_the_launch_loop_is_a_script_run(self):
         self.assertIn(
-            "re-read the latest journal by running the queue state script "
+            "re-reads the latest journal by running the queue state script "
             "again",
             self.reread,
         )
@@ -930,12 +941,12 @@ class TestTask0004AC2SelectionTimeExtent(QueueStateScriptDocTest):
     ):
         paragraph = _norm(_exit4_paragraph(self.raw) or "")
         self.assertIn(
-            "on the retry, the journal is re-read again after the "
+            "on the retry, the script re-reads the journal again after the "
             "re-capture and refresh, by running the queue state script "
             "again",
             paragraph,
         )
-        self.assertIn(f"against the same recorded {EXTENT_PHRASE}", paragraph)
+        self.assertIn("with the same `--selection-extent`", paragraph)
         self.assertIn(f"the retry takes no new {EXTENT_PHRASE}", paragraph)
 
     def test_the_hand_replayed_extent_sentences_are_gone(self):

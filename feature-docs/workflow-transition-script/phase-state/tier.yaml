@@ -1,0 +1,103 @@
+schema_version: 2
+feature: workflow-transition-script
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 2.45
+    confidence: 0.53
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.53
+      '3': 0.46
+  observed_at: '2026-12-13T17:58:15+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.33
+    confidence: 0.67
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.67
+      '3': 0.33
+  observed_at: '2026-12-13T17:58:15+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 120
+  body_change_kind: new_logic
+  caller_and_dependency_count: 25
+  change_containment: multiple_modules
+  changed_lines_approx: 5000
+  changes_behavior: true
+  changes_external_contract: true
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/scripts/workflow-transition.py
+  - em-workflow/scripts/phase-state.py
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_workflow_transition.py
+  - tests/test_phase_state_script.py
+  - tests/test_workflow_transition_docs.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_exit4_tip_argument_consistency.py
+  - tests/test_completion_tip_single_capture.py
+  - tests/test_prelaunch_inprogress_launch_order.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_review_implement_develop_lock_contracts.py
+  - tests/test_implement_phase_guard_compatible_wording.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_phase_state_doc.py
+  - tests/test_phase_state_schema_compatibility.py
+  - tests/test_self_write_digest_docs.py
+  - tests/test_abort_terminal_write_resume.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_queue_state_script_docs.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orchestrator_doc_edits_record_docs.py
+  - tests/test_validate_worker_output.py
+  new_dependencies_needed: false
+  new_files_needed: true
+  new_functions_needed: true
+  spillover_modules:
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/commit-docs.sh
+  - em-workflow/scripts/queue-state.py
+  - em-workflow/hooks/queue_state_core.py
+  - em-workflow/hooks/bash_guard.py
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/rework-task-synthesis.md
+  - tests/
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-13T17:58:15+09:00'

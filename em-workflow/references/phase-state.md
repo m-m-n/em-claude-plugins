@@ -158,6 +158,57 @@ Every top-level field:
 Re-appearance of an ID is a **re-statement of the same entity**: if the new
 content matches, it is a no-op; if it diverges, it is a **protocol error**.
 
+The orchestrator applies the rules below by running `phase-state.py upsert`
+once for each record it first states or re-states: new packets, answers,
+worker_runs (including their permitted `status` transitions and the one-time
+`self_write_set`), artifacts, patches and classifications.
+
+A lifecycle `status` change on an **existing** packet or patch is not an
+upsert re-statement (the upsert returns `protocol_error` for it, since the
+content diverges). The orchestrator writes that change directly into the
+phase-state file and commits it with `commit-docs.sh`, as before. The
+permitted transitions:
+
+| Entry | From | To |
+|---|---|---|
+| packet | `issued` | `answered` / `obsolete` (its `questions[].status` changes with it) |
+| patch | `proposed` | `validated` / `rejected` |
+| patch | `validated` | `applied` / `rejected` |
+
+The upsert command:
+
+```bash
+python3 {phase_state_script} upsert --file {phase_state_file} --record {record_file}
+```
+
+`{phase_state_script}` is `${CLAUDE_PLUGIN_ROOT}/scripts/phase-state.py`,
+resolved the way `references/implement-phase.md` Step I.0 step 4 resolves its
+scripts. Each substituted value is escaped for the shell as one whole
+argument, and no placeholder is left on the line that runs.
+
+`{record_file}` is a JSON document that the orchestrator writes with the Write
+tool outside the integration worktree. The command line carries only its path,
+never an answer, report text or entry text. The document is an object with
+`kind` (`packet`, `answer`, `worker_run`, `artifact`, `patch` or
+`classification`), `key` (required for `packet`, its `packet_id`, and for
+`answer`, its `question_id`; absent for the other kinds), `index` (required
+for `classification`, its 0-based list position; absent for the other kinds)
+and `entry` (the entry exactly as stored; an `answer` entry may omit
+`question_id`, and when it carries one it equals `key`). Any other shape,
+including the kinds `spec_change` and `resolved_input_cache`, is a
+`protocol_error`.
+
+The script prints `{"result": "<result>"}` and exits 0. `<result>` is `noop`
+(the re-statement matches), `written` (the file now holds the record) or
+`protocol_error`, the protocol error this section defines, with the file
+untouched. A non-zero exit also leaves the file untouched.
+
+Before writing, the script validates the candidate phase-state with
+`validate-worker-output.py --kind phase-state`: it loads that validator by
+path and runs its `validate_phase_state` on the in-memory candidate. The
+validator owns the structural schema check; the identity and idempotency
+judgments of the rules below stay in `phase-state.py`.
+
 - `answers` is a map keyed by `question_id`. **Re-answering the same
   question is a protocol error, not an overwrite** — a changed answer
   requires a new question ID with `supersedes` pointing at the original.
@@ -167,7 +218,10 @@ content matches, it is a no-op; if it diverges, it is a **protocol error**.
   change**: its `status` field, along the transitions below, and the
   one-time addition of `self_write_set` (absent, then written once; a
   second write with a different value is a protocol error). Any other
-  field differing is a protocol error.
+  field differing is a protocol error. In addition, `output_digest` may
+  be added once, from absent or null to a value, only in the same upsert
+  that moves the run from `dispatched` to a returned status; after that
+  it never changes.
 - `spec_change` is **not** subject to this content-invariance rule: each
   occurrence of rework's spec-change transition replaces the record wholesale
   (see the `spec_change` row above), which is expected overwrite behavior,
@@ -267,22 +321,74 @@ it cannot, because worker output bodies are never retained (digest only).
 ### Phase-state exit-4 recovery
 
 Applies whenever the commit being retried is a phase-state write only (no
-worker artifact is at stake).
+worker artifact is at stake). It is capture-first: the tip is captured from
+the branch ref before the worktree is refreshed, and the retry commits against
+that captured tip.
 
-1. `git -C {integration worktree} reset --hard em-workflow/{feature}/integration` to refresh to the latest tip.
-2. Re-read the latest phase-state.
-3. Upsert the packet / answer / worker_run / artifact / patch that was
-   being written into the **re-read** phase-state, following the ID
-   uniqueness and idempotency rules above — never overwrite the whole
-   re-read phase-state with the in-memory (stale) copy.
+The capture and the refresh are one invocation of the integration-refresh
+script, which takes the lock that `merge-task.sh` and `commit-docs.sh` take
+for the whole of the capture and the refresh, so no merge advances the branch
+between them.
+
+`{refresh_script}` is `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py`,
+resolved the way `references/implement-phase.md` Step I.0 step 4 resolves its
+scripts. Each substituted value is escaped for the shell as one whole
+argument, and no placeholder is left on the line that runs. The script prints
+one JSON document with `tip` (the captured commit, or `null`) and
+`stop_reason` (`null` or `git_failed`); the document is data, and no text of
+it is copied into a command.
+
+1. Capture the tip from the branch ref and refresh the integration worktree
+   with one invocation:
+   `python3 {refresh_script} --feature {feature} --project-root {project_root}`.
+   The script reads the tip from the full branch ref, never from the
+   worktree's own `HEAD`, and refreshes the worktree to that same ref by its
+   name, not by the captured SHA. The `tip` of its document is the captured
+   tip.
+2. If `stop_reason` is not `null`, the invocation ends with an exit status
+   other than 0, or it prints no document, it is the same terminal as a
+   `protocol_error` in step 7: do not run the retry commit; report to the
+   user, carrying any answers that were being written.
+3. Re-read the latest phase-state. Upsert each record that was being written
+   (a packet / answer / worker_run / artifact / patch / classification entry)
+   into the **re-read** phase-state through `phase-state.py upsert`,
+   following the ID uniqueness and idempotency rules above — never overwrite
+   the whole re-read phase-state with the in-memory (stale) copy. A packet or
+   patch `status` change that was being written is not upserted: re-apply it
+   directly on the re-read file. First compare the entry being changed (as the
+   original write held it) with the re-read entry of the same id on every
+   field except `status` and, for a packet, each `questions[].status`; any
+   difference is the same terminal as a `protocol_error` in step 7, and
+   nothing is applied. Then judge from the re-read `status` whether the
+   transition is still permitted. If the re-read `status` already equals the
+   target, there is nothing to do. If the transition is not permitted from the
+   re-read `status`, it is the same terminal as a `protocol_error` in step 7.
+   A top-level `stale_redispatch_count` change that was being written
+   (the increment of the Artifact-commit exit-4 recovery's step 2, or the
+   reset to `0` of its step 6) is likewise not upserted: re-derive it from the
+   re-read value (increment it by 1, or set it to `0`) and re-apply it
+   directly on the re-read file, in the same commit as the records it was
+   written with, so that `discarded_stale` and the counter stay in one commit.
+   Top-level phase-state fields that the original state transition was
+   changing together with the records (`status`, `active_request_id`,
+   `last_input_digest`) are likewise re-derived from the re-read file and
+   re-applied directly on it in the same commit as the records, so the
+   phase-level state and `worker_runs` stay consistent.
+   Each upsert call in this step must exit 0 with result
+   `written` or `noop` for recovery to continue. A non-zero exit (including a
+   read failure that prints no result JSON) is the same terminal as a
+   `protocol_error` in step 7: do not run the retry commit; report to the
+   user, carrying any answers that were being written.
 4. `resolved_input_cache` takes the **freshly re-read** value, never the
    in-memory one — an exit 4 means an external commit landed, which may
    have changed the candidates. This refresh is itself re-resolution
    trigger (3) above, so re-resolve before the next dispatch.
-5. Update `base_revision` to the post-refresh HEAD.
-6. Retry `commit-docs.sh` once.
-7. If the retry also returns exit 4, abort the phase and report to the
-   user, including the answer object that would otherwise be lost.
+5. Update `base_revision` to the captured tip from step 1 (the `tip` of step 1's
+   document).
+6. Retry `commit-docs.sh` once, with the captured tip as the third argument.
+7. If the retry also returns exit 4 (a second exit 4), or an upsert in step 3
+   returns `protocol_error`, abort the phase and report to the user,
+   including the answer object that would otherwise be lost.
 
 An answer received from `AskUserQuestion` MUST be written to phase-state
 immediately, before the next worker dispatch — otherwise a session
@@ -292,8 +398,8 @@ interruption between the two loses the answer.
 
 **Does not use the phase-state recovery above.** A worker's Markdown/HTML
 output body is held in neither the worker result nor phase-state (digest
-only — see Size management), so it cannot be replayed after
-`reset --hard`. The conflict this handles:
+only — see Size management), so it cannot be replayed after the
+refresh. The conflict this handles:
 
 1. a worker writes its artifact and returns;
 2. scope verification and artifact verification succeed;
@@ -303,7 +409,7 @@ only — see Size management), so it cannot be replayed after
 Fixed order — **the `discarded_stale` record and its commit MUST precede
 re-dispatch**:
 
-1. `git -C {integration worktree} reset --hard em-workflow/{feature}/integration` to sync to the latest tip (the artifact is lost).
+1. Sync to the latest tip with `python3 {refresh_script} --feature {feature} --project-root {project_root}`, the invocation of step 1 of the Phase-state exit-4 recovery above (the artifact is lost). A non-null `stop_reason`, an exit status other than 0 or no document is the same terminal as a `protocol_error` in step 7 of that recovery: step 2 is not executed, and the phase is aborted and reported to the user.
 2. Update the discarded `request_id`'s `worker_runs[]` entry to `status: discarded_stale` (a permitted transition) and increment `stale_redispatch_count` by 1 in that same `commit-docs.sh` call. Leave the top-level `status` as `dispatching` and `active_request_id` pointing at the discarded run.
 3. Recompute `input_digest` and `write_policy`.
 4. Update `active_request_id` to a new `request_id` and re-dispatch the worker.

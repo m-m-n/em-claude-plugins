@@ -39,6 +39,16 @@ Covers task0001 Acceptance Criteria
 AC-2 and AC-7 are satisfied by running the existing modules named in the
 task plan (and the whole suite) unmodified, not by this module.
 
+Retargeted by workflow-transition-script/task0003: the four-step capture,
+refresh, write and commit sequence of I.2.a is now the `launch` op of
+`workflow-transition.py`. The AC-1 ordering therefore runs from the approval
+gate and the launch loop through the journal re-read statement, the op
+invocation, the `tasks.{T}.status = in_progress` write the op makes, the
+third-argument statement and the end-of-turn statement. The wording of the
+four-step sequence (`LAUNCH_TIP` capture, refresh, `commit-docs.sh` call with
+`"$LAUNCH_TIP"`) stays here only as the pre-script anchors the negative proof
+runs against the verbatim pre-change Region L sample.
+
 Retargeted by batch-nonterminal-turn-result/task0003 (see
 feature-docs/batch-nonterminal-turn-result/tasks/task0003.md): the marker
 line is retired (IMPLEMENTATION.md D7), so I.2.a's `--batch` turn-ending
@@ -86,7 +96,18 @@ REGION_L_START = "For each selected task T"
 
 GATE_OPENING = "Before launching, verify every `project_commands`"
 LAUNCH_LOOP_OPENING = "Launch each selected task as a BACKGROUND"
-JOURNAL_REREAD_PHRASE = "re-read the latest journal"
+JOURNAL_REREAD_PHRASE = "re-reads the latest journal"
+LAUNCH_OP_CALL = (
+    "python3 {transition_script} --op launch --feature {feature} "
+    "--project-root {project_root} --tasks {tasks} "
+    "--selection-extent {selection_extent} --set-aside-failed {set_aside_failed}"
+)
+THIRD_ARGUMENT_STATEMENT = (
+    "with the captured tip as the third argument of `commit-docs.sh`, the "
+    "`expected_base_tip`"
+)
+# Pre-script anchors: the hand-written sequence the `launch` op replaced. They
+# are read only by the negative proof against the pre-change Region L sample.
 LAUNCH_TIP_CAPTURE = (
     "LAUNCH_TIP=$(git -C {integration_worktree} rev-parse "
     "em-workflow/{feature}/integration)"
@@ -106,20 +127,22 @@ AC1_ANCHORS = (
     ("approval gate opening", re.escape(GATE_OPENING)),
     ("BACKGROUND launch loop", re.escape(LAUNCH_LOOP_OPENING)),
     ("journal re-read statement", re.escape(JOURNAL_REREAD_PHRASE)),
+    ("launch op invocation", re.escape(LAUNCH_OP_CALL)),
+    ("in_progress write", re.escape(LAUNCH_WRITE_STATUS)),
+    ("third-argument statement", re.escape(THIRD_ARGUMENT_STATEMENT)),
+    ("end-of-turn statement", re.escape(END_OF_TURN_PHRASE)),
+)
+# The pre-script anchors in the order the pre-change Region L sample holds
+# them (capture, refresh, write and commit all before the approval gate), so
+# the reversed order is proven to be caught on its own, not only through a
+# missing phrase.
+AC1_ANCHORS_EXISTING_WORDING_ONLY = (
+    ("approval gate opening", re.escape(GATE_OPENING)),
+    ("BACKGROUND launch loop", re.escape(LAUNCH_LOOP_OPENING)),
     ("LAUNCH_TIP capture", re.escape(LAUNCH_TIP_CAPTURE)),
     ("refresh to the branch name", re.escape(LAUNCH_REFRESH_CMD)),
     ("in_progress write", re.escape(LAUNCH_WRITE_STATUS)),
     ("commit-docs.sh call with LAUNCH_TIP", LAUNCH_COMMIT_CALL_PATTERN),
-    ("end-of-turn statement", re.escape(END_OF_TURN_PHRASE)),
-)
-# The same list without the two anchors that are new wording, so the
-# reversed order is proven to be caught on its own, not only through a
-# missing phrase.
-AC1_ANCHORS_EXISTING_WORDING_ONLY = tuple(
-    anchor
-    for anchor in AC1_ANCHORS
-    if anchor[0]
-    not in ("journal re-read statement", "end-of-turn statement")
 )
 
 # --- AC-3 literals (FR2). ---
@@ -146,7 +169,7 @@ LAUNCH_STATE_COMMIT_TERM = "launch-state commit"
 
 EMPTY_WRITE_SET_PHRASES = (
     "when the write set is empty",
-    "the write and the commit are omitted",
+    "the op writes nothing and runs no commit",
 )
 OLD_IMMEDIATELY_PHRASE = "immediately after launching"
 INTRO_NEW_PHRASE = (
@@ -166,8 +189,8 @@ PRE_CHANGE_MARKER_LINE_SENTENCE = (
 # --- AC-5 literals (FR4). ---
 
 RETRY_REREAD_PHRASES = (
-    "on the retry, the journal is re-read again after the re-capture and "
-    "refresh",
+    "on the retry, the script re-reads the journal again after the "
+    "re-capture and refresh",
     "the write set is re-derived the same way",
 )
 TERMINAL_EXCLUDED_PHRASES = (
@@ -175,7 +198,8 @@ TERMINAL_EXCLUDED_PHRASES = (
     "never written `in_progress`",
 )
 SECOND_EXIT4_PHRASES = (
-    "A second exit 4 stops the phase with a report naming",
+    "A second exit 4 ends in `stop_reason` `second_exit4`",
+    "the phase stops with a report naming",
     "Step I.2.a's launch-state commit",
     "the tasks in the write set",
     "keeps the journal's launch records and the tasks' worktrees and "
@@ -197,7 +221,6 @@ EXIT4_BULLET_PHRASES = (
 NON_VACUITY_ANCHORS = (
     "Branch point = integration branch AT THIS MOMENT (includes every task "
     "merged so far).",
-    "in this normative order",
     "ONCE per entry into Step I.2.a",
 )
 INTRO_NON_VACUITY_ANCHOR = "and a **wake phase** (entered when an"
@@ -477,20 +500,23 @@ class TestAC1LaunchStateCommitFollowsGateAndLaunchLoop(unittest.TestCase):
     def test_positions_strictly_increase_each_searched_after_the_previous(self):
         self.assertIsNone(_ordering_failure(self.section, AC1_ANCHORS))
 
-    def test_capture_follows_the_launch_loop_not_the_worktree_creation(self):
+    def test_op_invocation_follows_the_launch_loop_not_the_worktree_creation(self):
         loop_idx = _first_match_start(
             self.section, re.escape(LAUNCH_LOOP_OPENING)
         )
-        capture_idx = _first_match_start(
-            self.section, re.escape(LAUNCH_TIP_CAPTURE)
-        )
+        call_idx = _first_match_start(self.section, re.escape(LAUNCH_OP_CALL))
         self.assertIsNotNone(loop_idx)
-        self.assertIsNotNone(capture_idx)
-        self.assertLess(loop_idx, capture_idx)
+        self.assertIsNotNone(call_idx)
+        self.assertLess(loop_idx, call_idx)
 
-    def test_commit_call_carries_the_captured_tip_in_the_same_code_span(self):
-        match = re.search(LAUNCH_COMMIT_CALL_PATTERN, self.section)
+    def test_commit_states_the_captured_tip_as_its_third_argument(self):
+        match = re.search(re.escape(THIRD_ARGUMENT_STATEMENT), self.section)
         self.assertIsNotNone(match)
+
+    def test_the_section_holds_no_hand_written_capture_or_commit_call(self):
+        self.assertIsNone(re.search(LAUNCH_COMMIT_CALL_PATTERN, self.section))
+        self.assertNotIn(_normalize_ws(LAUNCH_TIP_CAPTURE), self.section)
+        self.assertNotIn(_normalize_ws(LAUNCH_REFRESH_CMD), self.section)
 
 
 class TestAC3WriteSetIsTheConfirmedLaunches(unittest.TestCase):

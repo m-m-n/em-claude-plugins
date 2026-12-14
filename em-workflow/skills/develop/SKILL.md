@@ -201,9 +201,14 @@ feature-docs はもう main 作業ツリーを走査しない。feature の実�
    `feature-docs/{feature}/workflow.yaml` の有無で分岐する:
    - **存在する**（通常の再開）: Step A.5 → Step B へ進む前に、この
      integration worktree を
-     `git -C {integration worktree の絶対パス} reset --hard
-     em-workflow/{feature}/integration` で refresh する。この refresh は
-     abort terminal-commit exception
+     `python3 {refresh_script} --feature {feature} --project-root "$PROJECT_ROOT"`
+     で refresh する（`{refresh_script}` は
+     `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py` を解決した絶対パス。
+     置換する値はそれぞれ 1 つの引数として丸ごとシェル用にエスケープし、実行する
+     行にプレースホルダを残さない。refresh は merge-task.sh と commit-docs.sh が
+     取るのと同じロックの下で行われる）。出力の JSON の `stop_reason` が null で
+     ない、終了コードが 0 でない、または JSON が出ないときは、そこで中断し、
+     状況をユーザーに報告する。この refresh は abort terminal-commit exception
      （`em-workflow/references/implement-phase.md` Branch & Worktree
      Model）が残しうる未コミットの terminal status write を破棄するため
      のもので、この分岐を通るたびに、対話 / batch を問わず無条件で行う
@@ -656,14 +661,24 @@ worktree に移っただけ）。
 
 **exit-4 リカバリ**（commit-docs.sh の全呼び出し箇所で共通 — Step B のこの
 ドキュメントコミット、および下記の verify / retrospect フェーズのコミットを
-含む。ただし `em-workflow/references/implement-phase.md` Step I.2.c の
-route-back コミットは対象外 — 同ドキュメントが到達不能性の証明と非ゼロ
+含む。implement フェーズのコミット箇所は `workflow-transition.py` の op として実行し、
+同スクリプトがこの段落と同じ順序の有界のリカバリを自分で行う。ただし
+`em-workflow/references/implement-phase.md` Step I.2.c の
+route-back コミットは対象外で、`--on-exit4 stop` でそのリカバリから除外する — 同ドキュメントが到達不能性の証明と非ゼロ
 終了時の terminal を定義済み）: 戻り値 4（stale worktree — 並行する merge-task.sh がこの worktree の
-直近の refresh より後にブランチ ref を進めた）を受けたら、
-`git -C {integration worktree の絶対パス} reset --hard
-em-workflow/{feature}/integration` で最新 tip に refresh し、直前に書こう
-とした状態遷移（status 更新やドキュメント内容）を最新ツリーの上に
-re-derive して書き直し、`commit-docs.sh` を 1 回だけ再試行する。2 回目も
+直近の refresh より後にブランチ ref を進めた）を受けたら、まず
+`python3 {refresh_script} --feature {feature} --project-root {project_root}`
+を 1 回実行して、ブランチ ref から tip を capture し、integration worktree を
+その tip に refresh する（`{refresh_script}` は
+`${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py` を解決した絶対パス。
+置換する値はそれぞれ 1 つの引数として丸ごとシェル用にエスケープし、実行する行に
+プレースホルダを残さない。capture と refresh は merge-task.sh と commit-docs.sh が
+取るのと同じロックの下で行われる）。出力の JSON の `tip` が capture した tip で、
+`stop_reason` が null でない、終了コードが 0 でない、または JSON が出ないときは、
+そこでフェーズを中断し、状況をユーザーに報告する。直前に書こうとした状態遷移
+（status 更新やドキュメント内容）は、
+最新ツリーの上に re-derive して書き直す。capture した tip を第 3 引数にして、
+`commit-docs.sh` を 1 回だけ再試行する。2 回目も
 exit 4 ならそこでフェーズを中断し、状況をユーザーに報告する（無限リトライ
 しない）。
 

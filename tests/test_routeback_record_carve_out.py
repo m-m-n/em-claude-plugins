@@ -304,14 +304,25 @@ FAIL_OPEN_LITERAL = "fail-open"
 # instead of deleted, the failure sentence, the commit parenthetical and the
 # residual), so BASE_I2C_NORMALIZED_SHA256 was recomputed over the same slice
 # once more.
+# workflow-transition-script/task0003 rewrote the exit-4 recovery bullet and
+# added the transition-script bullet to the Branch & Worktree Model (the
+# script performs the recovery), so BASE_EXIT4_BULLET_SHA256 and
+# BASE_BRANCH_WORKTREE_MODEL_SHA256 were recomputed over the same slices.
+# workflow-transition-script/task0008 (rework round 1) replaced the direct
+# `reset --hard` refresh line and the literal-target rule with the locked
+# refresh invocation, made the exit-4 bullet's description of the script name
+# the full ref `refs/heads/em-workflow/{feature}/integration`, and added the
+# audit-file removal to the abort terminal-commit exception bullet, so
+# BASE_EXIT4_BULLET_SHA256 and BASE_BRANCH_WORKTREE_MODEL_SHA256 were
+# recomputed over the same slices once more.
 BASE_I2C_NORMALIZED_SHA256 = (
     "d2edc2e5965c5de7e55a0924bbddb077eaafd43fc11aa16a9a339d544bfdf122"
 )
 BASE_EXIT4_BULLET_SHA256 = (
-    "75bd5d29fce4c48e3b99fd9624de31aaf43c2d6e738bcf9c724383e8d0b7b381"
+    "a3d5c785084af4c256c8f1a93581d36666eab210cb8a252667f350dde423c433"
 )
 BASE_BRANCH_WORKTREE_MODEL_SHA256 = (
-    "28b07b0f921d74635839f90d9d62c41ed419d5e48ad19d699a65d0ae9e79bb51"
+    "92cd53b85e581fe1b2171041fd86bd5abbc00a465954a74282670232c8bde537"
 )
 BASE_HOOK_TABLE_SHA256 = (
     "56e8837024b213fe69d800e0745e2d797a72ec36a16359baadca4e98919b6c7a"

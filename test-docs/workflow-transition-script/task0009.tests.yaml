@@ -1,0 +1,152 @@
+task_id: task0009
+# Inherited red: two test-docs records name tests of
+# tests.test_codex_wrapper_timeout_alignment that no longer exist. Neither
+# touches a file this task edits.
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# Actually re-executed after the implementation and after this record was
+# written (python3 -m unittest discover -s tests).
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_integration_refresh.TestCaptureAndRefresh.test_ac1_prints_the_branch_tip_and_makes_the_tracked_files_equal_that_commit
+      - tests.test_integration_refresh.TestCaptureAndRefresh.test_ac1_a_current_worktree_prints_the_unchanged_tip
+      - tests.test_integration_refresh.TestCaptureAndRefresh.test_ac1_a_relative_project_root_behaves_like_the_absolute_form
+      - tests.test_integration_refresh.TestCaptureAndRefresh.test_ac1_waits_for_the_lock_and_neither_prints_nor_resets_while_it_is_held
+    red_confirmed: true
+    red_reason: >-
+      Run with em-workflow/scripts/integration-refresh.py absent. Every test
+      of the class failed with "AssertionError: 2 != 0 : /usr/bin/python3:
+      can't open file '.../integration-refresh.py'". After the script was
+      written, dropping the flock from it failed the lock test and nothing
+      else of the class, so that test does separate a locked run from an
+      unlocked one.
+  AC-2:
+    tests:
+      - tests.test_integration_refresh.TestFullRef.test_ac2_a_tag_named_like_the_branch_does_not_select_the_target
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent: "AssertionError: 2 != 0 : /usr/bin/python3:
+      can't open file '.../integration-refresh.py'". Checked afterwards that
+      the test is decisive: reading the tip from the short branch name
+      instead of the full ref, in a copy of the script, made it fail
+      (the tag's older commit was printed and checked out) while the other
+      classes stayed green.
+  AC-3:
+    tests:
+      - tests.test_integration_refresh.TestRefusals.test_ac3_a_detached_head_is_refused_and_nothing_is_reset
+      - tests.test_integration_refresh.TestRefusals.test_ac3_a_head_on_another_branch_is_refused_and_nothing_is_reset
+      - tests.test_integration_refresh.TestRefusals.test_ac3_a_path_that_is_not_its_own_top_level_is_refused_and_nothing_is_reset
+      - tests.test_integration_refresh.TestRefusals.test_ac3_a_worktree_of_another_repository_is_refused_and_nothing_is_reset
+      - tests.test_integration_refresh.TestRefusals.test_ac3_a_missing_worktree_is_refused
+      - tests.test_integration_refresh.TestArgumentErrors.test_ac3_a_valid_run_is_seen_by_the_git_wrapper
+      - tests.test_integration_refresh.TestArgumentErrors.test_ac3_an_abbreviated_option_exits_2
+      - tests.test_integration_refresh.TestArgumentErrors.test_ac3_an_unknown_option_or_extra_argument_exits_2
+      - tests.test_integration_refresh.TestArgumentErrors.test_ac3_a_missing_argument_exits_2
+      - tests.test_integration_refresh.TestArgumentErrors.test_ac3_an_off_shape_feature_exits_2
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent. The refusal tests failed with "2 != 0 :
+      /usr/bin/python3: can't open file '.../integration-refresh.py'", and
+      the argument-error tests failed on their check that stderr says
+      "invalid arguments" (a missing file also exits 2, so the exit status
+      alone proves nothing). Mutations of the finished script, each undone
+      afterwards: dropping the HEAD comparison failed the other-branch test,
+      dropping the top-level check failed the not-own-top-level test,
+      dropping the common-git-dir comparison failed the other-repository
+      test.
+  AC-4:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestPhaseStateExit4RecoveryIsCaptureFirst.test_ac2_the_recovery_is_a_numbered_capture_first_sequence
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoPhaseStateRecoveries.test_ac4_the_phase_state_recovery_invokes_the_script_and_runs_no_git_reset
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoPhaseStateRecoveries.test_ac4_the_script_is_resolved_and_escaped_like_the_other_scripts
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoPhaseStateRecoveries.test_ac4_base_revision_is_set_to_the_tip_of_the_invocation_document
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoPhaseStateRecoveries.test_ac4_the_status_reapplication_compares_the_other_fields_first
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoPhaseStateRecoveries.test_ac4_the_artifact_commit_recovery_invokes_the_script_first
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoPhaseStateRecoveries.test_ac4_neither_recovery_runs_git_reset_or_captures_with_its_own_rev_parse
+      - tests.test_phase_state_doc.TestExit4RecoveryProcedures.test_phase_state_recovery_is_capture_first
+      - tests.test_implement_phase_guard_compatible_wording.TestRefreshLiteralSurvivesAtEveryOtherFile.test_phase_state_exit4_recoveries_contain_the_literal
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited phase-state.md. The new class failed with "no
+      step captures the tip and refreshes the worktree with one
+      integration-refresh invocation", "the Phase-state exit-4 recovery lacks
+      '`{refresh_script}` is
+      `${CLAUDE_PLUGIN_ROOT}/scripts/integration-refresh.py`'", "step 3 of the
+      recovery lacks 'A packet or patch `status` change ...'", "\"`tip` of
+      step 1's document\" not found in 'Update `base_revision` to the
+      captured tip from step 1.'", "step 1 does not invoke the
+      integration-refresh script" and "artifact holds the hand-written
+      'reset --hard'". The two older modules, updated to the invocation
+      first, raised "ValueError: substring not found" (test_phase_state_doc)
+      and failed with 'python3 {refresh_script} ... not found'
+      (test_implement_phase_guard_compatible_wording).
+  AC-5:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestSkillExit4ParagraphCitesTheTransitionScript.test_ac3_the_paragraph_cites_the_script_the_exclusion_and_the_capture_first_order
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoSkillSites.test_ac5_the_exit4_paragraph_invokes_the_script_and_holds_no_git_reset
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoSkillSites.test_ac5_the_resume_entry_refresh_invokes_the_script_and_holds_no_git_reset
+      - tests.test_phase_state_transition_script_docs.TestRefreshScriptInTheTwoSkillSites.test_ac5_the_route_back_carve_out_sentence_is_unchanged
+      - tests.test_develop_skill_rewiring.TestCommitSemanticsWordingAndExit4Recovery.test_exit4_recovery_is_capture_first_and_cites_the_transition_script
+      - tests.test_abort_terminal_write_resume.TestSkillResumeRefresh.test_contains_the_refresh_command
+      - tests.test_abort_terminal_write_resume.TestSkillResumeRefresh.test_refresh_command_is_the_script_invocation_not_a_git_reset
+      - tests.test_abort_terminal_write_resume.TestSkillResumeRefresh.test_refresh_failure_stops_before_the_step_a5_handoff
+      - tests.test_abort_terminal_write_resume.TestSkillResumeRefresh.test_refresh_precedes_step_a5_handoff
+      - tests.test_orchestrator_doc_edits_record_docs.TestAC5UnchangedNeighbours.test_ac5_the_exit4_paragraph_is_unchanged
+      - tests.test_implement_phase_guard_compatible_wording.TestRefreshLiteralSurvivesAtEveryOtherFile.test_develop_skill_step_a_and_exit4_contain_the_literal
+      - tests.test_implement_routeback_gate.TestExit4CarveOutStatedInAllThreeSSOTs.test_skill_paragraph_states_the_carve_out
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited SKILL.md. The new class failed with "the
+      exit-4 paragraph lacks '`python3 {refresh_script} --feature {feature}
+      --project-root {project_root}` を 1 回実行して'" and "the resume branch
+      lacks 'python3 {refresh_script} --feature {feature} --project-root
+      \"$PROJECT_ROOT\"'"; the updated pins in the older modules failed with
+      "'python3 {refresh_script} --feature {feature} --project-root
+      \"$PROJECT_ROOT\"' not found in '- **存在する**（通常の再開）: ...'"
+      (test_abort_terminal_write_resume) and "ValueError: substring not
+      found" (test_develop_skill_rewiring, and
+      test_refresh_precedes_step_a5_handoff). The digest pin of the exit-4
+      paragraph was recomputed from the final text after the paragraph was
+      written; the paragraph's pre-task text is kept as a negative sample
+      that does not match it.
+      test_ac5_the_route_back_carve_out_sentence_is_unchanged and
+      TestExit4CarveOutStatedInAllThreeSSOTs.test_skill_paragraph_states_the_carve_out
+      were green before and after: they pin the sentence that stays as it was.
+  AC-6:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac6_each_refresh_site_carries_its_refresh_invocation_line
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac6_the_refresh_invocation_lines_expand_to_the_script_run_by_python3
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_every_invocation_line_gets_neither_ask_nor_deny_from_either_guard
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestRefreshScriptSites.test_each_refresh_site_yields_an_invocation_that_passes_the_guard
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestRefreshScriptSites.test_each_expanded_invocation_is_the_script_run_by_python3
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestRefreshScriptSites.test_the_former_git_commands_are_no_longer_yielded
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited documents. The refresh-invocation line checks
+      failed with "AssertionError: 'python3 {refresh_script} --feature
+      {feature} --project-root {project_root}' not found in []" (the Step A
+      region with the `\"$PROJECT_ROOT\"` form likewise), and the four sites
+      of the table, once their kind was the invocation, no longer yielded the
+      git commands they held: with the documents edited, every extracted
+      invocation line of the five edited regions gets neither ask nor deny
+      from the destructive-guard and the interpreter-mismatch guard, with
+      CLAUDE_BATCH removed and set.
+  AC-7:
+    tests:
+      - tests.test_integration_refresh.TestScriptAndModuleHygiene.test_ac7_the_script_imports_the_standard_library_only
+      - tests.test_integration_refresh.TestScriptAndModuleHygiene.test_ac7_running_the_script_writes_no_bytecode_under_the_plugin
+      - tests.test_integration_refresh.TestScriptAndModuleHygiene.test_ac7_this_module_imports_the_standard_library_only
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent: the first two failed with "AssertionError:
+      False is not true" on SCRIPT.is_file() and with "can't open file".
+      test_ac7_this_module_imports_the_standard_library_only was green
+      before, since it reads the test module itself and no implementation
+      exists for it to fail on. The suite-level part of the criterion (no
+      failure beyond the baseline) is checked by the final_failures above.

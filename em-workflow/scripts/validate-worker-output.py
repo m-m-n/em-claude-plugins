@@ -1421,11 +1421,16 @@ def validate_question_packet(data, *, gate_registry=None):
 # --kind answers (5.2)
 # ---------------------------------------------------------------------------
 
-def validate_answer(a, question=None):
+def validate_answer(a, question=None, *, allow_null_packet_id=False):
+    """`allow_null_packet_id` is for a phase-state answers entry only: an
+    answer raised without a worker packet stores `packet_id: null`
+    (references/phase-state.md). `--kind answers` never passes it, so a
+    null or absent `packet_id` is still rejected there."""
     errors = []
     if not a.get("question_id"):
         errors.append(err("question_id", "question_id is required"))
-    if not a.get("packet_id"):
+    null_packet_id_allowed = allow_null_packet_id and "packet_id" in a and a["packet_id"] is None
+    if not a.get("packet_id") and not null_packet_id_allowed:
         errors.append(err("packet_id", "packet_id is required"))
     if a.get("source") not in ANSWER_SOURCE_VALUES:
         errors.append(err("source", f"source must be one of {sorted(ANSWER_SOURCE_VALUES)}"))
@@ -4123,7 +4128,13 @@ def validate_phase_state(data):
         if not isinstance(answer, dict):
             errors.append(err("answers", f"answers[{question_id}] must be a mapping"))
             continue
-        errors.extend(prefix_errors(validate_answer(answer), f"answers[{question_id}]"))
+        # references/phase-state.md stores an answer under its question_id
+        # key without repeating the question_id in the entry, and an answer
+        # raised without a worker packet carries `packet_id: null`.
+        if "question_id" not in answer:
+            answer = {**answer, "question_id": question_id}
+        errors.extend(prefix_errors(
+            validate_answer(answer, allow_null_packet_id=True), f"answers[{question_id}]"))
 
     resolved_cache = data.get("resolved_input_cache")
     if resolved_cache is not None:

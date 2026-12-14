@@ -620,9 +620,10 @@ class TestAC5StopAbortException(unittest.TestCase):
         # sequence this exception governs is not rewritten.
         text = _read(IMPLEMENT_PATH)
         i2c = _slice(text, "### I.2.c: Failed handling", "### Supporting cast")
-        self.assertIn(
-            'implement phase aborted" "$ABORT_TIP"`', i2c
-        )
+        # workflow-transition-script/task0003: the sequence is the `abort`
+        # op's; its commit subject and the op invocation are what remain.
+        self.assertIn("`docs({feature}): implement phase aborted`", re.sub(r"\s+", " ", i2c))
+        self.assertIn("python3 {transition_script} --op abort", i2c)
 
 
 # ---------------------------------------------------------------------------
