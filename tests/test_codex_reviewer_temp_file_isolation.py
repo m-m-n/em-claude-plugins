@@ -16,7 +16,6 @@ Covers task0001 Acceptance Criteria
 - AC-5: both sections route allocation failure to the standard skip object.
 - AC-6: this file asserts AC-1 through AC-5 over both files, plus the
   unchanged wrapper invocation (NFR1); the whole suite must stay green.
-- AC-7: both .claude-plugin/plugin.json files carry a patch-bumped version.
 
 Covers task0002 Acceptance Criteria
 (feature-docs/codex-reviewer-temp-file-isolation/tasks/task0002.md), which
@@ -30,9 +29,6 @@ reworked review round 1 residuals:
   `$PROMPT` alone (round 1 F-2).
 - AC-3: the skip summary string is identical across both agent definitions
   and SPEC.md's Error Handling table (round 1 F-3).
-- AC-4: plugin.json versions are checked against a pre-feature baseline
-  rather than pinned by exact bumped literal, so this file does not break on
-  an unrelated later patch bump (round 1 F-4).
 - AC-5: every test in this module fails when the production artifact it
   claims to check is broken -- TestValidationDetectsRegressions now runs the
   actual production-check helpers against forged input inside
@@ -51,7 +47,6 @@ anchors so assertions cannot pass against unrelated content elsewhere in the
 file.
 """
 
-import json
 import re
 import unittest
 from pathlib import Path
@@ -63,25 +58,9 @@ AGENT_PATHS = {
     "em-review": REPO_ROOT / "em-review" / "agents" / "codex-reviewer.md",
 }
 
-PLUGIN_JSON_PATHS = {
-    "em-workflow": REPO_ROOT / "em-workflow" / ".claude-plugin" / "plugin.json",
-    "em-review": REPO_ROOT / "em-review" / ".claude-plugin" / "plugin.json",
-}
-
 SPEC_PATH = (
     REPO_ROOT / "feature-docs" / "codex-reviewer-temp-file-isolation" / "SPEC.md"
 )
-
-# Baseline versions from before this feature bumped plugin.json (task0001).
-# task0002 AC-4: compare the current version against this fixed pre-feature
-# baseline instead of pinning the bumped literal. Pinning the bumped literal
-# means an unrelated later patch bump of either plugin also breaks this file
-# -- the exact pattern that broke test_planner_designer_worktree_docs.py at
-# commit 15a18e9.
-BASELINE_PLUGIN_VERSIONS = {
-    "em-workflow": "0.1.23",
-    "em-review": "0.5.1",
-}
 
 SECTION_HEADING = "## Temp-file discipline (only if writing a file to disk)"
 NEXT_HEADING = "## Step 5: Execute Codex"
@@ -162,21 +141,6 @@ def _assert_mktemp_template_is_self_contained(template, plugin_name):
                 f"references unguarded variable '${token}' with no default "
                 "fallback"
             )
-
-
-def _version_tuple(version_string):
-    return tuple(int(part) for part in version_string.split("."))
-
-
-def _assert_version_is_patch_bumped_above_baseline(version, baseline, plugin_name):
-    """AC-7: the real check behind the plugin.json version assertion,
-    extracted into a helper so TestValidationDetectsRegressions can run it
-    against forged input and prove it fails (task0002 AC-5)."""
-    if _version_tuple(version) <= _version_tuple(baseline):
-        raise AssertionError(
-            f"AC-7 ({plugin_name}): version {version!r} is not a patch "
-            f"bump above baseline {baseline!r}"
-        )
 
 
 def _assert_wrapper_invocation_unchanged(text, plugin_name):
@@ -393,32 +357,6 @@ class TestWrapperInvocationUnchanged(unittest.TestCase):
                 )
 
 
-class TestPluginJsonVersionBump(unittest.TestCase):
-    """AC-7: both plugin.json files have a patch-bumped version. task0002
-    AC-4 (F-4): checked against a fixed pre-feature baseline rather than
-    pinned by exact bumped literal."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.raws = {name: _read(path) for name, path in PLUGIN_JSON_PATHS.items()}
-        cls.data = {name: json.loads(raw) for name, raw in cls.raws.items()}
-
-    def test_plugin_json_files_are_valid_json(self):
-        for name, raw in self.raws.items():
-            with self.subTest(plugin=name):
-                try:
-                    json.loads(raw)
-                except json.JSONDecodeError as exc:
-                    self.fail(f"AC-7 ({name}): plugin.json is not valid JSON: {exc}")
-
-    def test_version_is_patch_bumped_above_baseline_in_both_files(self):
-        for name, data in self.data.items():
-            with self.subTest(plugin=name):
-                _assert_version_is_patch_bumped_above_baseline(
-                    data["version"], BASELINE_PLUGIN_VERSIONS[name], name
-                )
-
-
 class TestValidationDetectsRegressions(unittest.TestCase):
     """Proof that the checks above fail meaningfully, per the tdd-testing
     discipline (a test that can never fail is not a test). task0002 AC-5
@@ -439,22 +377,6 @@ class TestValidationDetectsRegressions(unittest.TestCase):
                 f"{SECTION_HEADING}\nsome content but no next heading\n",
                 "fake-plugin",
             )
-
-    def test_version_not_bumped_is_detected(self):
-        # Forge a version equal to the baseline (no bump happened) and
-        # confirm the real production-check helper rejects it.
-        with self.assertRaises(AssertionError):
-            _assert_version_is_patch_bumped_above_baseline(
-                BASELINE_PLUGIN_VERSIONS["em-workflow"],
-                BASELINE_PLUGIN_VERSIONS["em-workflow"],
-                "em-workflow",
-            )
-
-    def test_version_bumped_above_baseline_passes(self):
-        # Sanity check: the same helper does not raise for a genuine bump.
-        _assert_version_is_patch_bumped_above_baseline(
-            "0.1.24", BASELINE_PLUGIN_VERSIONS["em-workflow"], "em-workflow"
-        )
 
     def test_prompt_file_flag_introduction_is_detected(self):
         # Forge the wrapper line broken by a --prompt-file flag and confirm

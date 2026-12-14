@@ -1,0 +1,92 @@
+task_id: task0004
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check can fail for the absence of a class: a test that
+      asserts the absence would be a new test module, which this task does
+      not add. The existing modules that name the five edited files by path
+      or by file name (test_amend_other_feature_action,
+      test_reproduction_review_phase_workflow and the others that only read
+      or run them) never assert which classes a module defines. The outcome
+      was checked by reading the five modules and by the AC-2 comparison of
+      collected test IDs.
+  AC-2:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The comparison of the test IDs that the loader collects from each of
+      the five modules before and after the change is a one-off inspection
+      run with a script kept outside the repository, not a test in the
+      suite. The collected IDs of the six modules (the five edited ones and
+      test_amend_other_feature_action) differ from the implement base commit
+      by exactly the IDs of the five removed classes (3, 6, 6, 5 and 1 test
+      IDs); no red state exists for a removal.
+  AC-3:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      Whether a module-level name or a docstring statement is still needed
+      is judged by reading and by an AST scan for module-level names with no
+      load reference, run once after the edit; no test in the suite checks
+      it and this task adds none, so no executable red exists.
+  AC-4:
+    tests:
+      - tests.test_amend_other_feature_action.TestPinsAreRefreshed
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_amend_other_feature_action.TestPinsAreRefreshed detects a
+      change to the action-set constant, a reintroduced old heading literal
+      or a lost refresh comment in test_threat_model_planner_contract.py;
+      no red state occurred for this change. The byte-identity of
+      tests/test_amend_other_feature_action.py to the implement base commit
+      was checked by comparing its sha256 before and after.
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_threat_model_stride_task0001_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_threat_model_stride_task0002_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_threat_model_stride_task0003_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_threat_model_stride_task0004_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      After the five classes were removed and before the four records were
+      edited, these four tests failed with "attribute not found" for the ID
+      of the removed class (tests.test_threat_model_template has no
+      attribute 'TestManifestVersionFieldsOnly',
+      tests.test_threat_model_planner_agent has no attribute
+      'TestAC7ManifestVersionsConditionalOnChange',
+      tests.test_threat_model_planner_contract has no attribute
+      'TestManifestVersionOnlyChange' and tests.test_threat_model_review_phase
+      has no attribute 'TestAC6ManifestVersionOnlyInvariant'); they pass
+      after the one ID line was removed from each record. That each record
+      differs from the base commit by that one line only (no other byte, no
+      AC left with an empty list) was checked with git diff, not by a test.
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: true
+    red_reason: >-
+      Same run as AC-5: with the classes removed and the records not yet
+      edited, test_tests_yaml_id_resolution reported the four threat-model-stride
+      records as failing with an unresolved ID each; after the record edit
+      none of the four records fails. Two records of other features
+      (codex-interactive-guard-hook task0003 and codex-wrapper-fallback-removal
+      task0002) fail in this module both before and after this task and are
+      listed in baseline_failures; they are not touched by this task.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the whole-suite comparison against the implement base
+      commit, which no single test ID selects; it is verified by running
+      `python3 -m unittest discover -s tests` before and after the change
+      and comparing the failing sets. The two failures of the baseline are
+      the only failures after the change; no new failure.

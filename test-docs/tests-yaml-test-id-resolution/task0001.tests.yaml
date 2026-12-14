@@ -349,6 +349,5 @@ acceptance_tests:
       - tests.test_tests_yaml_id_resolution.TestModuleSelfInspection.test_the_inspection_sees_imports_inside_functions
       - tests.test_tests_yaml_id_resolution.TestNormalRunCollection.test_discovery_of_the_tests_directory_collects_the_record_tests_and_the_guard
       - tests.test_tests_yaml_id_resolution.TestNormalRunCollection.test_module_import_performs_enumeration_only
-      - tests.test_exit4_ac2_test_id_drift
     red_confirmed: true
     red_reason: "NameError: name 'imported_top_level_modules' is not defined (self-inspection tests), NameError: name 'enumerate_records' is not defined (discovery test) and AssertionError: 'make_record_test_class' not found in [] (import-time enumeration test), observed before the module's check existed. The existing tests.test_exit4_ac2_test_id_drift module is listed because it detects the unchanged-and-passing half of the criterion; it was not changed by this task (git diff against the base shows no change to tests/test_exit4_ac2_test_id_drift.py), so no red state occurred for that half."

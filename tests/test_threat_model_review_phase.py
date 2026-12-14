@@ -35,10 +35,7 @@ Covers task0004 Acceptance Criteria
   proof per matcher; `python3 -m unittest discover -s tests` passes
   (verified by actually running it, recorded in the implementer report --
   a suite cannot assert its own full-suite outcome, following
-  tests/test_sca_axis_review_phase_r0_r3.py's AC-7 precedent); if the two
-  manifest files (em-workflow/.claude-plugin/plugin.json and the
-  em-workflow entry of .claude-plugin/marketplace.json) changed, only their
-  version fields changed and both hold the same value.
+  tests/test_sca_axis_review_phase_r0_r3.py's AC-7 precedent).
 
 Document assertions are made against raw file text, sections sliced on
 literal headings (repository convention: tests/test_tier_spec_perspective.py,
@@ -48,17 +45,9 @@ reflowing does not break a match landing across a line break. Every new
 matcher this module adds is paired with a negative proof over a forged
 sample and a non-vacuity guard proving the slice actually contains the
 region under test.
-
-The manifest invariant (AC-6) is checked as a canonical-JSON sha256 digest
-of each file with the `version` key removed, pinned from this module's
-pre-task reading of both files -- so the check is insensitive to whether a
-version bump happened (IMPLEMENTATION.md SC-6's commit-guard fallback) while
-still catching any other field drifting.
 """
 
 import ast
-import hashlib
-import json
 import re
 import subprocess
 import sys
@@ -68,8 +57,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "em-workflow"
 REVIEW_PHASE_PATH = PLUGIN_ROOT / "references" / "review-phase.md"
-PLUGIN_MANIFEST_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
-MARKETPLACE_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 R0_HEADING = "## Phase R0: Resolve SSOT & review target"
 R1_HEADING = "## Phase R1: Perspective selection (two layers)"
@@ -431,85 +418,8 @@ class TestAC5SiblingSuitesPassUnmodified(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-6: this module's own hygiene, plus the manifest version-only invariant.
+# AC-6: this module's own hygiene.
 # ---------------------------------------------------------------------------
-
-
-def _canonical_without_version(data):
-    clone = dict(data)
-    clone.pop("version", None)
-    return json.dumps(clone, sort_keys=True, ensure_ascii=False)
-
-
-def _sha256_text(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _load_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _marketplace_em_workflow_entry(data):
-    for entry in data.get("plugins", []):
-        if entry.get("name") == "em-workflow":
-            return entry
-    raise AssertionError("no marketplace entry named 'em-workflow'")
-
-
-# Pinned from this module's own pre-task reading of both manifest files
-# (canonical JSON with the `version` key removed, sha256 of the UTF-8
-# bytes) -- unaffected by whether IMPLEMENTATION.md SC-6's commit-guard
-# fallback ends up bumping the version in this task's commit.
-# Re-baselined by unattended-merge task0009 (FR23): the em-workflow
-# descriptions now mention /em-workflow:merge; the digests below cover the
-# non-version content as it reads after that edit.
-# Refreshed when the agy harness was added.
-# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
-# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
-# name the Antigravity CLI, Codex CLI and Claude fable chain.
-PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "3913aa0dc20f7e2a67ac9f04b1a24930a098e91f8ef02add3e830218362f18c0"
-)
-# Refreshed when the agy harness was added.
-# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
-# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
-# name the Antigravity CLI, Codex CLI and Claude fable chain.
-MARKETPLACE_ENTRY_NON_VERSION_SHA256 = (
-    "41d8c26a6d9df88d94f789f03922950c7368e523135eeaa9c889996ed684cecd"
-)
-
-
-class TestAC6ManifestVersionOnlyInvariant(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.plugin_data = _load_json(PLUGIN_MANIFEST_PATH)
-        cls.marketplace_data = _load_json(MARKETPLACE_PATH)
-        cls.entry = _marketplace_em_workflow_entry(cls.marketplace_data)
-
-    def test_non_vacuity_manifests_are_non_trivial(self):
-        self.assertGreater(PLUGIN_MANIFEST_PATH.stat().st_size, 50)
-        self.assertIn("version", self.plugin_data)
-        self.assertIn("version", self.entry)
-
-    def test_plugin_json_unchanged_outside_version(self):
-        digest = _sha256_text(_canonical_without_version(self.plugin_data))
-        self.assertEqual(digest, PLUGIN_JSON_NON_VERSION_SHA256)
-
-    def test_marketplace_entry_unchanged_outside_version(self):
-        digest = _sha256_text(_canonical_without_version(self.entry))
-        self.assertEqual(digest, MARKETPLACE_ENTRY_NON_VERSION_SHA256)
-
-    def test_both_registries_agree_on_version(self):
-        self.assertEqual(self.plugin_data.get("version"), self.entry.get("version"))
-
-    def test_negative_proof_a_changed_description_would_fail_the_pin(self):
-        mutated = dict(self.plugin_data)
-        mutated["description"] = (mutated.get("description") or "") + " mutated"
-        digest = _sha256_text(_canonical_without_version(mutated))
-        self.assertNotEqual(digest, PLUGIN_JSON_NON_VERSION_SHA256)
-
-    def test_negative_proof_disagreeing_versions_would_fail(self):
-        self.assertNotEqual("0.2.14", "0.2.15")
 
 
 class TestOwnModuleStdlibOnly(unittest.TestCase):

@@ -112,8 +112,7 @@ acceptance_tests:
       directly verifies AC-7's required case-format description and passes
       now that the loop-command-guard section restates the same format.
   AC-8:
-    tests:
-      - tests.test_plugin_version_parity
+    tests: []
     red_confirmed: false
     red_reason: >
       tests/test_plugin_version_parity.py already exists and checks

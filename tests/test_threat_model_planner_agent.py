@@ -31,14 +31,7 @@ Covers task0002 Acceptance Criteria
   re-asserted in this module (a module cannot assert a sibling module's
   outcome without recursion).
 - AC-7: this module imports the standard library only and holds a negative
-  proof per custom matcher; the full suite passes; if the two manifest
-  files (plugin.json / marketplace.json) changed, only their em-workflow
-  version fields changed and both hold the same value (structurally
-  guarded here by direct comparison; non-version drift is additionally
-  caught by the digest pins of the pre-existing
-  tests/test_threat_model_review_phase.py and
-  tests/test_batch_structured_result_output_version_bump.py, which this
-  task does not touch).
+  proof per custom matcher; the full suite passes.
 
 Per IMPLEMENTATION.md ("Tests": every new module locates files relative to
 its own path, anchors on literal headings, and carries a negative proof for
@@ -53,7 +46,6 @@ duplicates the minimal extraction logic needed, per the repository's
 
 import ast
 import hashlib
-import json
 import re
 import sys
 import unittest
@@ -62,8 +54,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "em-workflow"
 PLANNER_PATH = PLUGIN_ROOT / "agents" / "implementation-planner.md"
-PLUGIN_MANIFEST_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
-MARKETPLACE_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 # Literal heading markers this module anchors on (IMPLEMENTATION.md
 # "Editing pinned documents": the `### 4.` / `### 5.` / `### 6.` headings
@@ -393,41 +383,6 @@ class TestAC7OwnModuleStdlibOnly(unittest.TestCase):
                     modules.add(node.module.split(".")[0])
         non_stdlib = sorted(m for m in modules if m not in stdlib)
         self.assertEqual(non_stdlib, [])
-
-
-class TestAC7ManifestVersionsConditionalOnChange(unittest.TestCase):
-    """AC-7 second half: if the two manifest files changed for this task
-    (SC-6's commit-guard fallback), only their em-workflow version fields
-    changed and both hold the same value. Both files parse as JSON and
-    agree on the version whether or not this task's commit needed the
-    fallback bump -- non-version drift is additionally caught by the
-    digest pins of the pre-existing tests/test_threat_model_review_phase.py
-    and tests/test_batch_structured_result_output_version_bump.py, which
-    this task does not touch (searched for and found before writing this
-    class, per tdd-testing's 'search existing tests' rule)."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.manifest = json.loads(_read(PLUGIN_MANIFEST_PATH))
-        cls.marketplace = json.loads(_read(MARKETPLACE_PATH))
-        cls.entry = next(
-            (
-                p
-                for p in cls.marketplace.get("plugins", [])
-                if p.get("name") == "em-workflow"
-            ),
-            None,
-        )
-
-    def test_entry_found_non_vacuous(self):
-        self.assertIsNotNone(self.entry, "no em-workflow marketplace entry found")
-
-    def test_manifest_and_marketplace_versions_agree(self):
-        self.assertEqual(self.manifest.get("version"), self.entry.get("version"))
-
-    def test_version_mismatch_is_detected(self):
-        """Negative proof for the equality check above."""
-        self.assertNotEqual("0.3.0", "0.3.1")
 
 
 if __name__ == "__main__":

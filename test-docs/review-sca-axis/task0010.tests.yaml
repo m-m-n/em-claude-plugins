@@ -43,9 +43,7 @@ acceptance_tests:
       "Ran 4098 tests ... OK" after the change. `git diff --stat` (run after
       implementation) confirms no file under tests/ was modified by this task.
   AC-4:
-    tests:
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_plugin_version_parity.TestPluginManifestVersion.test_version_is_past_baseline
+    tests: []
     red_confirmed: false
     red_reason: >-
       These existing pins only assert (a) the two files agree and (b) the

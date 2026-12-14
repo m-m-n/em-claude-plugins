@@ -1,6 +1,5 @@
 """Tests for task0008 (retire-muse-spark): the user-facing description of the
-review chain after litellm (muse-spark) was retired, and the major bump of
-the two plugins' versions.
+review chain after litellm (muse-spark) was retired.
 
 Covers task0008 Acceptance Criteria
 (feature-docs/retire-muse-spark/tasks/task0008.md):
@@ -18,16 +17,10 @@ Covers task0008 Acceptance Criteria
   litellm) are absent from both plugin.json descriptions, the em-workflow and
   em-review marketplace entries, both READMEs and both review skills; the
   description phrases the existing tests ask for are still present (TS-8).
-- AC-4 (FR10, NFR3, TS-8): each plugin's version is equal in plugin.json and
-  in its marketplace entry, and its major is greater than the major at the
-  base commit (compared as integers). plugin-dev's version and the
-  marketplace's top-level description are the base commit's values.
 - AC-5 (FR11): tests/test_muse_consent_version_bump.py does not exist and no
   other test module names it.
 
-The base values are literals of the base commit (the way this repository's
-version tests keep them), never read back from the files under test. Every
-matcher has a negative proof on forged text. Standard library only.
+Every matcher has a negative proof on forged text. Standard library only.
 """
 
 import ast
@@ -52,10 +45,6 @@ SKILL_PATHS = {
     "em-workflow": REPO_ROOT / "em-workflow" / "skills" / "review" / "SKILL.md",
     "em-review": REPO_ROOT / "em-review" / "skills" / "multi-review" / "SKILL.md",
 }
-
-# Values at the base commit of retire-muse-spark (f07ad4658).
-BASE_VERSIONS = {"em-workflow": "0.6.5", "em-review": "0.7.3", "plugin-dev": "0.1.2"}
-BASE_MARKETPLACE_DESCRIPTION = "Personal marketplace of Claude Code plugins maintained by em"
 
 
 def _read(path):
@@ -576,104 +565,6 @@ class TestDescriptionPhrasesStay(unittest.TestCase):
                 self.assertIn("Antigravity CLI", text)
                 self.assertIn("Codex CLI", text)
                 self.assertIn("Claude fable", text)
-
-
-# ---------------------------------------------------------------------------
-# AC-4: versions
-# ---------------------------------------------------------------------------
-
-VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
-
-
-def version_parts(version):
-    """X.Y.Z as three ints; AssertionError when the string is of another
-    shape, so a malformed version is never compared."""
-    match = VERSION_RE.match(version or "")
-    if match is None:
-        raise AssertionError(f"version {version!r} is not of the form X.Y.Z")
-    return tuple(int(part) for part in match.groups())
-
-
-def assert_major_raised(test, version, base):
-    """The major of `version` is greater than the major of `base`, compared
-    as integers (never as strings)."""
-    test.assertGreater(
-        version_parts(version)[0],
-        version_parts(base)[0],
-        f"major of {version!r} is not greater than the major of {base!r}",
-    )
-
-
-def assert_versions_equal(test, version_a, version_b):
-    test.assertEqual(version_a, version_b, f"registries disagree: {version_a!r} != {version_b!r}")
-
-
-class TestVersions(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.marketplace = _load_json(MARKETPLACE_PATH)
-        cls.manifest_versions = {
-            plugin: _load_json(path)["version"] for plugin, path in PLUGIN_JSON_PATHS.items()
-        }
-        cls.entry_versions = {
-            plugin: _marketplace_entry(cls.marketplace, plugin)["version"]
-            for plugin in PLUGIN_JSON_PATHS
-        }
-
-    def test_ac4_plugin_json_and_marketplace_entry_agree(self):
-        for plugin in PLUGIN_JSON_PATHS:
-            with self.subTest(plugin=plugin):
-                assert_versions_equal(self, self.manifest_versions[plugin], self.entry_versions[plugin])
-
-    def test_ac4_major_is_greater_than_the_base_commit_major(self):
-        for plugin in PLUGIN_JSON_PATHS:
-            with self.subTest(plugin=plugin):
-                assert_major_raised(self, self.manifest_versions[plugin], BASE_VERSIONS[plugin])
-                assert_major_raised(self, self.entry_versions[plugin], BASE_VERSIONS[plugin])
-
-    def test_ac4_plugin_dev_version_is_the_base_value(self):
-        entry = _marketplace_entry(self.marketplace, "plugin-dev")
-        self.assertEqual(entry["version"], BASE_VERSIONS["plugin-dev"])
-
-    def test_ac4_marketplace_top_level_description_is_the_base_value(self):
-        self.assertEqual(self.marketplace["description"], BASE_MARKETPLACE_DESCRIPTION)
-
-    def test_ac4_the_three_entries_are_found_by_name(self):
-        names = [entry["name"] for entry in self.marketplace["plugins"]]
-        for plugin in BASE_VERSIONS:
-            self.assertIn(plugin, names)
-
-
-class TestVersionMatchersDetectRegressions(unittest.TestCase):
-    def test_ac4_a_patch_only_bump_is_rejected(self):
-        with self.assertRaises(AssertionError):
-            assert_major_raised(self, "0.6.6", BASE_VERSIONS["em-workflow"])
-
-    def test_ac4_a_minor_bump_is_rejected(self):
-        with self.assertRaises(AssertionError):
-            assert_major_raised(self, "0.7.0", BASE_VERSIONS["em-workflow"])
-
-    def test_ac4_the_base_version_itself_is_rejected(self):
-        with self.assertRaises(AssertionError):
-            assert_major_raised(self, BASE_VERSIONS["em-review"], BASE_VERSIONS["em-review"])
-
-    def test_ac4_a_major_bump_is_accepted(self):
-        assert_major_raised(self, "1.0.0", BASE_VERSIONS["em-workflow"])  # must not raise
-
-    def test_ac4_the_comparison_is_integer_not_string(self):
-        # As strings "10.0.0" sorts below "9.1.0"; as integers 10 > 9.
-        self.assertLess("10.0.0", "9.1.0")
-        assert_major_raised(self, "10.0.0", "9.1.0")  # must not raise
-
-    def test_ac4_a_malformed_version_is_rejected(self):
-        for malformed in ("1.0", "one.0.0", "", None):
-            with self.subTest(version=malformed):
-                with self.assertRaises(AssertionError):
-                    assert_major_raised(self, malformed, BASE_VERSIONS["em-workflow"])
-
-    def test_ac4_disagreeing_registries_are_rejected(self):
-        with self.assertRaises(AssertionError):
-            assert_versions_equal(self, "1.0.0", "1.0.1")
 
 
 # ---------------------------------------------------------------------------

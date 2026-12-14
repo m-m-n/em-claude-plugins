@@ -46,11 +46,7 @@ acceptance_tests:
     red_confirmed: true
     red_reason: "Against the unedited agent file the forged-text class failed: its forged copies are built from the real section, which had no Write check first. bullet, so the presence matcher already failed on the real section, the order matcher could not be shown to hold on it, and the absence matchers already fired on it (the Path strings only. bullet held write_policy.targets). 6 token subtests errored and 6 other tests failed. test_order_matcher_fails_when_the_bullet_stands_after_shared_bare_name, test_order_matcher_fails_without_the_write_check_bullet and test_presence_matcher_fails_when_the_text_stands_under_another_label were already green before the change and are guards."
   AC-5:
-    tests:
-      - tests.test_review_perspective_model_effort_version_bump.TestEmReviewManifest.test_version_is_a_minor_bump_over_baseline
-      - tests.test_review_perspective_model_effort_version_bump.TestEmWorkflowManifest.test_version_is_a_minor_bump_over_baseline
-      - tests.test_review_perspective_model_effort_version_bump.TestMarketplaceEntries.test_em_review_entry_version_is_a_minor_bump_over_baseline
-      - tests.test_review_perspective_model_effort_version_bump.TestMarketplaceEntries.test_em_workflow_entry_version_is_a_minor_bump_over_baseline
+    tests: []
     red_confirmed: true
     red_reason: "The four tests failed in the baseline run before any edit (the unreplaced file compared plugin versions without tolerating the patch component the main-branch Actions add). The byte identity of the file with the same path on the main branch has no test of its own; it is checked with git show main:tests/test_review_perspective_model_effort_version_bump.py compared against the file."
   AC-6:

@@ -130,9 +130,8 @@ last-event-per-task replay alone reports any task's journal last event as
 I.2.b step 1's in-flight worktree/branch existence check a stated effect and
 a stale-`launched` recovery (Site C), aligns the Supporting cast
 stale-`launched` caveat to cite that recovery instead of asserting an
-undefined "catches" outcome (Site D), and raises the version-lockstep
-assertion's patch baseline from 42 to 47 alongside the manifest bump to
-0.1.48 (Site F). Covers this task's own Acceptance Criteria
+undefined "catches" outcome (Site D). Covers this task's own Acceptance
+Criteria
 (feature-docs/routeback-admissibility-exits/tasks/task0001.md):
 
 - AC-1 (FR1, FR2; TS-1): the I.2.c gate states the third conjunct, sourced
@@ -145,9 +144,6 @@ assertion's patch baseline from 42 to 47 alongside the manifest bump to
   that recovery before the gate-rejected marker and contains neither banned
   token; the Supporting cast caveat cites I.2.b step 1 instead of asserting
   an undefined outcome.
-- AC-7 (FR7, NFR4; TS-7): both manifests carry the same version with patch
-  strictly greater than 47, and the lockstep assertion's baseline is raised
-  to 47.
 
 Matcher -> negative-proof inventory added by task0001
 (routeback-admissibility-exits; negative proofs run against
@@ -190,12 +186,9 @@ own base commit 9f5d7ae):
   proof needed
 - test_hook_classification_table_rows_survive -> RETENTION matcher, no
   proof needed
-- test_shared_version_is_past_the_pre_task_baseline (baseline raised to 47)
-  -> pre-existing matcher, its own pre-existing proof
 """
 
 import hashlib
-import json
 import re
 import unittest
 from pathlib import Path
@@ -204,8 +197,6 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent / "em-workflow"
 IMPLEMENT_PHASE_PATH = PLUGIN_ROOT / "references" / "implement-phase.md"
 COMMIT_DOCS_SH_PATH = PLUGIN_ROOT / "scripts" / "commit-docs.sh"
 DEVELOP_SKILL_PATH = PLUGIN_ROOT / "skills" / "develop" / "SKILL.md"
-PLUGIN_MANIFEST_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
-MARKETPLACE_PATH = PLUGIN_ROOT.parent / ".claude-plugin" / "marketplace.json"
 WORKFLOW_SCHEMA_PATH = PLUGIN_ROOT / "references" / "workflow-schema.md"
 README_PATH = PLUGIN_ROOT / "README.md"
 
@@ -1885,54 +1876,6 @@ class TestContainmentAndInvariants(unittest.TestCase):
     def test_no_bare_git_commit_or_add_lines(self):
         lines = _bare_git_commit_or_add_lines(self.text)
         self.assertEqual(lines, [], f"unexpected raw git commit/add lines: {lines}")
-
-
-class TestPluginVersionBumpedInLockstep(unittest.TestCase):
-    """AC-6 (task0001, exit4-recovery-scope); baseline raised to 47 by
-    task0001 (routeback-admissibility-exits) AC-7 / Site F, then to 48 by
-    task0002 (routeback-admissibility-exits, rework round 1) AC-10 / Site
-    F, then to (0, 2, 10) by task0001 (routeback-ssot-drift) AC-6: the
-    plugin manifest and the marketplace entry for em-workflow agree on the
-    same version, bumped to 0.2.11 in this task. Test Notes: assert the
-    two manifests agree on the same value rather than checking each file
-    in isolation."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.plugin_manifest = json.loads(
-            PLUGIN_MANIFEST_PATH.read_text(encoding="utf-8")
-        )
-        marketplace = json.loads(MARKETPLACE_PATH.read_text(encoding="utf-8"))
-        cls.marketplace_entry = next(
-            entry
-            for entry in marketplace["plugins"]
-            if entry.get("name") == "em-workflow"
-        )
-
-    def test_plugin_manifest_and_marketplace_agree_on_version(self):
-        self.assertEqual(
-            self.plugin_manifest["version"], self.marketplace_entry["version"]
-        )
-
-    def test_shared_version_is_past_the_pre_task_baseline(self):
-        # Durable form (repo convention, see
-        # tests/test_recycled_task_id_version_bump.py): strictly greater than
-        # the pre-task baseline (0, 2, 10) under per-component numeric
-        # comparison, raised from 42 to 47 by task0001
-        # (routeback-admissibility-exits) Site F, from 47 to 48 by
-        # task0002 (routeback-admissibility-exits, rework round 1) Site F,
-        # and from (0, 1, 48) to (0, 2, 10) by task0001
-        # (routeback-ssot-drift) AC-6, which also bumps the manifests to
-        # 0.2.11. Pinning a literal version -- or a fixed major/minor pair
-        # -- would go red on the next unrelated bump; task-tier-reduction
-        # task0008 (NFR4) is exactly that next bump, and it advances the
-        # minor component.
-        for version in (
-            self.plugin_manifest["version"],
-            self.marketplace_entry["version"],
-        ):
-            parts = tuple(int(part) for part in version.split("."))
-            self.assertGreater(parts, (0, 2, 10))
 
 
 class TestExit4CarveOutStatedInAllThreeSSOTs(unittest.TestCase):

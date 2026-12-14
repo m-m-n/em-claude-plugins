@@ -1,0 +1,49 @@
+schema_version: 1
+feature: plugin-version-test-consolidation
+records:
+- question_id: implement.wake-decline
+  packet_id: null
+  answered_at: '2026-12-14T21:35:29+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: decline
+  normalized_answer: decline
+  resolution_note: 'task_id: task0005; declined files deviation test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml;
+    missing evidence part: identifier of the acceptance criterion or requirement that
+    would otherwise be dropped, and the observable failure without the path (the report
+    gave only the conflict-resolution rule)'
+- question_id: implement.wake-decline
+  packet_id: null
+  answered_at: '2026-12-14T21:35:29+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: decline
+  normalized_answer: decline
+  resolution_note: 'task_id: task0005; declined files deviation test-docs/repo-suite-pinned-test-drift/task0004.tests.yaml;
+    missing evidence part: identifier of the acceptance criterion or requirement that
+    would otherwise be dropped, and the observable failure without the path (the report
+    gave only the conflict-resolution rule)'
+- question_id: implement.wake-decline
+  packet_id: null
+  answered_at: '2026-12-14T21:35:29+09:00'
+  source: batch-safe-default
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: decline
+  normalized_answer: decline
+  resolution_note: 'task_id: task0005; declined files deviation test-docs/version-bump-plugin-count-by-name/task0003.tests.yaml;
+    missing evidence part: identifier of the acceptance criterion or requirement that
+    would otherwise be dropped, and the observable failure without the path (the report
+    gave only the conflict-resolution rule)'
+- question_id: review.diff-base
+  packet_id: null
+  answered_at: '2026-12-14T21:49:40+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - B
+  freeform: null
+  normalized_answer: B
+  resolution_note: 'unlisted non-packet decision in review round 2. options: A = review c47f5e66..HEAD as Phase R0 states (312 paths incl. main''s merged work, trips the 200-file size gate); B = use M (f3d109dbb, main commit merged by task0005) as the diff base for this round, keep implement.base_commit unchanged, record the substitution; C = use M and overwrite implement.base_commit. Codex (gpt-6.3-astra, high) chose B: limits the review to the feature''s 133 paths, consistent with IMPLEMENTATION.md D4, keeps the never-overwrite rule for base_commit; risk: D4 does not name the review phase, so B is an exception to R0 step 2 and is recorded here and in reviews/round2.yaml scope. Opus escalation not run.'

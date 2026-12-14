@@ -63,8 +63,7 @@ acceptance_tests:
       green after. There is no behavior to drive red-to-green for; verified
       by running the test both before and after the edit.
   AC-4:
-    tests:
-      - tests.test_plugin_version_parity
+    tests: []
     red_confirmed: false
     red_reason: >-
       test_plugin_version_parity.py uses a historical floor (0.1.50) and

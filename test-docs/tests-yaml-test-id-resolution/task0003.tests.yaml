@@ -27,7 +27,6 @@ acceptance_tests:
     red_confirmed: false
     red_reason: "git diff --name-only shows only the 45 range2 records and the new id-mapping-range2.md and this record under test-docs/; nothing under tests/ and no record outside range2 changed. The full suite (python3 -m unittest discover -s tests) was green at the task base (9428 tests, 0 failures) and green after the rewrite, so no red state occurred for this criterion."
   AC-7:
-    tests:
-      - tests.test_exit4_ac2_test_id_drift
+    tests: []
     red_confirmed: false
     red_reason: "A dedicated new module is out of scope, but the existing tests.test_exit4_ac2_test_id_drift detects a changed number of IDs per AC, a changed one-line quoted AC-2 red_reason and a changed red_confirmed in test-docs/exit4-tip-argument/task0002.tests.yaml; no red state occurred for this change. That record was not touched (every element already passed SC-1) and tests/test_exit4_ac2_test_id_drift.py is unchanged."
