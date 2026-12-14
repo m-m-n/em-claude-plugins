@@ -123,6 +123,7 @@ workflow:
   completed_at_commit: 562e32ec682e6f58f6f860bb5a54c1a31c8557cc
 - id: retrospect
   status: completed
+  completed_at_commit: 0e0a64f2a44f5ec265e0d0d130f6a1241ab78382
 tasks:
   task0001:
     title: レビューの chain 定義（reviewers.yaml）を組み替える
