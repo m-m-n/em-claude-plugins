@@ -543,9 +543,16 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # judged on each finding, and Phase R4's candidate gate passage and batch
 # paragraph stated the approval condition per finding, the line mapping of the
 # held site and the skip of every merged finding.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): Phase R0
+# lost the litellm probe step and the steps after it were renumbered, Phase R2
+# gained the `{harness: claude, model: fable}` entry and lost the litellm
+# entry and the Contributor-tier section, Phase R2b lost the litellm and
+# contributor-consent text and gained the harness exclusion rule, and the
+# source identity, dedupe and record example text gained the fable source.
+# (feature-docs/retire-muse-spark/tasks/task0002.md)
 # Refreshed when the agy harness was added.
 REVIEW_PHASE_SHA256 = (
-    "7fbce5771105bc9f59387ea8b7f4c86640ca3d37205f769c19ad1b83f8394955"
+    "3578ff0d02c4281ef876e6c2451f5d3c623a73cf111e4ace8f9160f1476ed941"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

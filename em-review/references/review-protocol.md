@@ -2,17 +2,17 @@
 
 This document is the **single-source-of-truth** for every reviewer run by the
 `em-review` plugin (the generic Claude reviewer, the generic Gemini/agy
-reviewer, the generic GPT/Codex reviewer, and — when the
-separately-installed `vertex-review` plugin is
-present — its LiteLLM-harness reviewer). Every reviewer MUST resolve this
+reviewer and the generic GPT/Codex reviewer). Every reviewer MUST resolve this
 file at Step 0 (fail-closed) and follow the rules below.
 
 em-review has **one generic reviewer agent per harness**; the perspective is
-injected as a skill and, for the litellm harness, the model is injected as an
-input:
+injected as a skill and, for the agy and codex harnesses, the model is
+injected as an input:
 
 - `em-review:reviewer` (Claude) — loads the perspective skill named in its
   prompt (e.g. `em-review:review-security`) via the Skill tool, then reviews.
+  It runs as Claude(opus) for every selected perspective, and as Claude(fable)
+  for the chain entry `{harness: claude, model: fable}`.
 - `em-review:agy-reviewer` (Gemini) — loads the same perspective skill,
   builds the same XML-block prompt, and delegates to the Antigravity CLI via the wrapper
   script, with the `model` and `effort` of the registry entry.
@@ -20,14 +20,6 @@ input:
   builds an XML-block prompt per its preloaded `codex-prompting` skill, and
   delegates to Codex CLI via the wrapper script. The model is Codex's own
   recommended default unless the registry entry names a `model`.
-- `vertex-review:vertex-reviewer` (LiteLLM harness, optional) — a separately
-  installed plugin that reads this SAME protocol file (it ships no
-  `references/` of its own, to avoid drifting from this SSOT) and follows it
-  identically; loads the same perspective skill and delegates to
-  `codex exec -p litellm -m <model>`, which fronts Vertex AI MaaS and Meta
-  Muse behind one proxy. It runs the model named in its `model` input and
-  never chooses one itself — WHICH model each perspective gets is decided by
-  the orchestrator from references/reviewers.yaml.
 
 The perspective skill owns WHAT to flag / WHAT NOT to flag. This protocol owns
 everything else: input handling, target resolution, budget, severity, output
@@ -41,10 +33,10 @@ the prompt:
 - `perspective` — one of the registry perspectives (references/reviewers.yaml)
 - `perspective_skill` — the skill to load via the Skill tool (fail-closed: if
   the Skill tool cannot load it, return the skip object below)
-- `model` — harness reviewers only; the Claude reviewer never receives it.
-  - litellm-harness reviewer: always present. The model name to pass to
-    `codex exec -p litellm -m <model>`, verbatim. Absent or unknown to the
-    harness → skip with `harness_unavailable`; never substitute a default.
+- `model` — agy and codex reviewers only; the Claude reviewer never receives
+  it. A Claude reviewer dispatched for the chain entry
+  `{harness: claude, model: fable}` runs with model `fable`, which is set when
+  the review phase dispatches it, not passed in this input block.
   - agy reviewer: always present. Passed to the wrapper as `--model <model>`,
     verbatim. Absent or rejected by agy → skip with `harness_unavailable`.
   - codex reviewer: present only when the registry entry names a `model`.
@@ -54,7 +46,8 @@ the prompt:
 - `effort` — agy and codex reviewers only, and only when the registry entry
   names `effort`. Passed to the wrapper as `--effort <effort>`, verbatim.
   Absent → agy runs the model's own default effort and codex readonly runs at
-  xhigh. The Claude reviewer and the litellm-harness reviewer never receive it.
+  xhigh. The Claude reviewer never receives it, whether it runs as a chain entry
+  or as the fallback.
 - `review_mode` — `"diff"`, `"whole-codebase"`, or `"pr-diff"`
 - `protocol_path`, `schema_path` — resolved SSOT paths
 - `changed_files` — path list (validated by the orchestrator)
@@ -92,9 +85,11 @@ semantics:
    ```json
    {"findings": [], "summary": "skipped: protocol unresolved", "skipped": true, "skip_reason": "protocol_unresolved", "source": "claude"}
    ```
-   (`"source"` is whichever this reviewer is — `"agy"` / `"codex"` /
-   `"litellm"`) and
-   stop. Do NOT proceed without the protocol.
+   (`"source"` is whichever this reviewer is — `"claude"` / `"agy"` /
+   `"codex"`; a Claude reviewer run with model `fable` also reports
+   `"claude"`, and the orchestrator, not the reviewer, assigns the run
+   identifier `claude:fable:<perspective>`) and stop. Do NOT proceed without
+   the protocol.
 
 The same fail-closed pattern applies to `schema_path`, `perspective_skill`
 (unloadable skill → skip), and `spec_path` (spec perspective).
@@ -179,7 +174,7 @@ Every reviewer outputs **ONLY** a JSON object matching
   "summary": "1-2 sentence overall note",
   "skipped": false,
   "skip_reason": null,
-  "source": "claude|agy|codex|litellm"
+  "source": "claude|agy|codex"
 }
 ```
 
@@ -241,8 +236,7 @@ Every skip object sets `skip_reason` to a short machine-stable
   and 75, a timeout (124) included; codex: wrapper script or CLI missing, the
   supplied `model`
   unsupported, a timeout (wrapper exit code 124), or output that is not
-  parseable JSON; litellm: proxy down, `-p litellm`
-  profile broken, `model` absent or unknown):
+  parseable JSON):
   `{"findings": [], "summary": "skipped: codex-cli unavailable", "skipped": true, "skip_reason": "harness_unavailable", "source": "codex"}`
 - **codex reviewer** when Codex refused the request under OpenAI's
   cyber_policy, so its output did not parse and a line that begins with
@@ -253,22 +247,12 @@ Every skip object sets `skip_reason` to a short machine-stable
   the request and does not choose another model or chain entry; the
   orchestrator selects the next entry.
 - **Any cross-model reviewer** when the upstream reports a rate limit
-  (wrapper exit code 75 for agy, Codex's own limit, or a Vertex 429 surfaced
-  through LiteLLM):
+  (wrapper exit code 75 for agy, or Codex's own limit):
   `{"findings": [], "summary": "skipped: <source> rate limited", "skipped": true, "skip_reason": "rate_limited", "source": "<source>"}`
-- **Any cross-model reviewer** whose call of the contributor tier
-  (`muse-spark-contributor`) muse_guard denied because the repository has no
-  recorded consent: it returns this object and ends
-  (`<source>` is the reviewer's own harness):
-  `{"findings": [], "summary": "skipped: contributor consent missing", "skipped": true, "skip_reason": "contributor_consent_missing", "source": "<source>"}`
-  The reviewer does not retry the same entry as plain `muse-spark`, does not
-  record or re-judge consent, and does not choose another model or chain
-  entry; the orchestrator selects the next entry.
-- **litellm reviewer** when the harness budget is spent (LiteLLM's monthly
-  virtual-key cap — surfaces as 400/401 `ExceededBudget`):
-  `{"findings": [], "summary": "skipped: litellm budget exhausted", "skipped": true, "skip_reason": "budget_exhausted", "source": "litellm"}`
+- **Any cross-model reviewer** when the harness's own budget is spent:
+  `{"findings": [], "summary": "skipped: <source> budget exhausted", "skipped": true, "skip_reason": "budget_exhausted", "source": "<source>"}`
 
-  These five `skip_reason` values are the **retryable** set: the review
+  These four `skip_reason` values are the **retryable** set: the review
   phase's Phase R2b walks the perspective's fallback chain on exactly these
   strings, and on nothing else. Emit them verbatim.
 - **Any reviewer** with unresolved protocol/schema/skill (Step 0):
@@ -276,14 +260,9 @@ Every skip object sets `skip_reason` to a short machine-stable
   (`"skill_unresolved"` / `"schema_unresolved"` for the other two gates).
 - **Any cross-model reviewer** that cannot allocate its own scratchpad temp
   files: `skip_reason: "scratchpad_unavailable"`.
-- **litellm reviewer** when the assembled prompt still exceeds the model's
-  context after dropping investigation files and whole-file contents:
-  `skip_reason: "review_data_too_large"` — sending a truncated diff would
-  read as a clean review.
 
-  These last two are NOT retryable, like every value outside the five above:
-  the next entry in the chain would hit the same local failure or be handed
-  the same oversized data.
+  `scratchpad_unavailable`, like every value outside the four above, is NOT
+  retryable: the next entry in the chain would hit the same local failure.
 
 The orchestrator treats `skipped: true` as a non-failure and renders
 `⏭️ SKIPPED (理由)`.
@@ -294,7 +273,7 @@ The orchestrator treats `skipped: true` as a non-failure and renders
 - No formatter / linter runs that modify files.
 - No `Write` / `Edit` of project files.
 - No network calls except the cross-model harness invocation (agy wrapper /
-  codex wrapper / `codex exec -p litellm`, each in its own reviewer only).
+  codex wrapper, each in its own reviewer only).
 - Allowed read-only git: `git diff`, `git diff HEAD`, `git rev-parse`,
   `git status --porcelain`, `git log`, `git show` (pr-diff context reads).
 

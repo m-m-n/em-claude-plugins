@@ -1,13 +1,11 @@
+# Refreshed by task0008 of retire-muse-spark (FR11): tests/test_muse_consent_version_bump.py was
+# deleted, so the IDs that named it are removed from the `tests:` lists below.
 task_id: task0004
 baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_muse_consent_version_bump.TestEmWorkflowVersion.test_manifest_version_is_past_baseline
-      - tests.test_muse_consent_version_bump.TestEmWorkflowVersion.test_marketplace_entry_version_is_past_baseline
-      - tests.test_muse_consent_version_bump.TestEmWorkflowVersion.test_marketplace_entry_version_matches_manifest
-      - tests.test_muse_consent_version_bump.TestEmWorkflowVersion.test_manifest_version_parses_as_semver
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the version fields were bumped, both em-workflow version reads
@@ -16,11 +14,7 @@ acceptance_tests:
       test_marketplace_entry_version_is_past_baseline failed with
       "AssertionError: (0, 1, 69) not greater than (0, 1, 69)".
   AC-2:
-    tests:
-      - tests.test_muse_consent_version_bump.TestEmReviewVersion.test_manifest_version_is_past_baseline
-      - tests.test_muse_consent_version_bump.TestEmReviewVersion.test_marketplace_entry_version_is_past_baseline
-      - tests.test_muse_consent_version_bump.TestEmReviewVersion.test_marketplace_entry_version_matches_manifest
-      - tests.test_muse_consent_version_bump.TestEmReviewVersion.test_manifest_version_parses_as_semver
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the version fields were bumped, both em-review version reads
@@ -29,10 +23,7 @@ acceptance_tests:
       test_marketplace_entry_version_is_past_baseline failed with
       "AssertionError: (0, 5, 7) not greater than (0, 5, 7)".
   AC-3:
-    tests:
-      - tests.test_muse_consent_version_bump.TestNoOtherFieldsChanged.test_em_workflow_manifest_nonversion_content_unchanged
-      - tests.test_muse_consent_version_bump.TestNoOtherFieldsChanged.test_em_review_manifest_nonversion_content_unchanged
-      - tests.test_muse_consent_version_bump.TestNoOtherFieldsChanged.test_marketplace_nonversion_content_unchanged
+    tests: []
     red_confirmed: false
     red_reason: >-
       These three checks compare a SHA-256 digest of each edited file's
@@ -47,8 +38,7 @@ acceptance_tests:
       test_digest_check_ignores_only_the_version_field in the same module,
       which do fail/pass as expected against forged data.
   AC-4:
-    tests:
-      - tests.test_muse_consent_version_bump
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before implementation, `python3 -m unittest tests.test_muse_consent_version_bump`

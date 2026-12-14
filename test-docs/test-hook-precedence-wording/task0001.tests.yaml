@@ -25,6 +25,5 @@ acceptance_tests:
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_destructive_guard_is_last_among_decision_capable_guards
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_bash_guard_still_precedes_the_blanket_allow
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_cross_repo_guard_precedes_the_blanket_allow_in_the_bash_group
-      - tests.test_muse_guard_registration.TestEmWorkflowOrderingAgainstDestructiveGuard.test_muse_guard_precedes_destructive_guard
     red_confirmed: false
     red_reason: "A dedicated new module is out of scope, but the existing suite (python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests) detects any behavior change in these modules; no red state occurred for this change, because the suite was already green before the edits (943/943 passed; Ran 10437 tests, OK, skipped=1) and is green after (943/943 passed; Ran 10438 tests, OK, skipped=1, the extra test being this record). The four listed tests are the ones whose assertion messages were reworded; their assertions are unchanged."

@@ -33,6 +33,7 @@ acceptance_tests:
       Step 4 grounding-rules bullet of em-review/agents/codex-reviewer.md),
       then went green after the rule was added.
   AC-3:
+    # The tests were renamed; retire-muse-spark task0009 updated these IDs to the current tests.
     tests:
       - tests.test_codex_reviewer_temp_file_isolation.TestWrapperInvocationUnchanged.test_wrapper_invocation_line_is_unchanged_in_both_files
       - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_em_workflow_step5_launches_in_background

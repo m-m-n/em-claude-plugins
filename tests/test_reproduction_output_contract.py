@@ -87,9 +87,11 @@ EXPECTED_CATEGORY_ENUM = {
         "comprehensive",
     ],
 }
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR6, TM-4):
+# `litellm` left the root `source` enum of both schemas.
 EXPECTED_SOURCE_ENUM = {
-    "em-workflow": ["claude", "agy", "codex", "litellm", "tool"],
-    "em-review": ["claude", "agy", "codex", "litellm"],
+    "em-workflow": ["claude", "agy", "codex", "tool"],
+    "em-review": ["claude", "agy", "codex"],
 }
 
 
@@ -220,13 +222,26 @@ class TestSchemaInvariantsUnchanged(unittest.TestCase):
                 schema = json.loads(_read(_schema_path(plugin)))
                 assert_invariants_unchanged(self, plugin, schema)
 
+    def test_a_source_of_litellm_does_not_match_either_schema(self):
+        # retire-muse-spark task0003 (TM-4, TS-6): `litellm` is in neither
+        # enum, so an output naming it as its source does not match.
+        for plugin in PLUGINS:
+            with self.subTest(plugin=plugin):
+                schema = json.loads(_read(_schema_path(plugin)))
+                enum = schema["properties"]["source"]["enum"]
+                self.assertNotIn("litellm", enum)
+                for kept in EXPECTED_SOURCE_ENUM[plugin]:
+                    self.assertIn(kept, enum)
+
     def test_existing_per_plugin_differences_are_kept(self):
         wf = json.loads(_read(_schema_path("em-workflow")))
         rv = json.loads(_read(_schema_path("em-review")))
         self.assertEqual(7, len(_finding_schema(wf)["properties"]["category"]["enum"]))
-        self.assertEqual(5, len(wf["properties"]["source"]["enum"]))
+        # Refreshed by retire-muse-spark task0003 (FR6): one source fewer in
+        # each schema (`litellm`).
+        self.assertEqual(4, len(wf["properties"]["source"]["enum"]))
         self.assertEqual(5, len(_finding_schema(rv)["properties"]["category"]["enum"]))
-        self.assertEqual(4, len(rv["properties"]["source"]["enum"]))
+        self.assertEqual(3, len(rv["properties"]["source"]["enum"]))
 
 
 class TestSchemaAssertionsCatchForgery(unittest.TestCase):
@@ -309,6 +324,14 @@ class TestSchemaAssertionsCatchForgery(unittest.TestCase):
     def test_changed_source_enum_fails(self):
         forged = self._forge()
         forged["properties"]["source"]["enum"].remove("tool")
+        with self.assertRaises(AssertionError):
+            assert_invariants_unchanged(self, "em-workflow", forged)
+
+    def test_source_enum_that_still_lists_litellm_fails(self):
+        # retire-muse-spark task0003 (TM-4): the old enum, `litellm` between
+        # `codex` and `tool`, is rejected by the full-equality invariant.
+        forged = self._forge()
+        forged["properties"]["source"]["enum"].insert(3, "litellm")
         with self.assertRaises(AssertionError):
             assert_invariants_unchanged(self, "em-workflow", forged)
 

@@ -1,4 +1,5 @@
 task_id: task0002
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []
 final_failures: []
 acceptance_tests:
@@ -62,7 +63,6 @@ acceptance_tests:
       - tests.test_review_gate_abort_skill_wiring.TestStopReportSectionCitesLegacyRecovery.test_stop_report_section_is_non_vacuous
       - tests.test_review_gate_abort_skill_wiring.TestStopConditionThreeTextsUnchanged.test_every_protected_region_is_non_vacuous
       - tests.test_review_gate_abort_skill_wiring.TestStopConditionThreeTextsUnchanged.test_enumeration_region_is_non_vacuous
-      - tests.test_muse_consent_no_new_questions
     red_confirmed: false
     red_reason: "The interactive-unchanged statement and the AskUserQuestion count of 7 in the develop skill pre-existed this change, and the existing test_muse_consent_no_new_questions pins the count; the negative twins and non-vacuity checks are structural properties of the new module. No red state occurred for this change."
   AC-7:

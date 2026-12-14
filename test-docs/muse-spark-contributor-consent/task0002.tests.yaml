@@ -3,33 +3,27 @@ baseline_failures: []          # full suite (4157 tests) was green before this t
 final_failures: []             # full suite (4163 tests, +6 new) is green after implementation
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_ac1_files_exist_with_valid_frontmatter_and_no_commands_dir
+    tests: []
     red_confirmed: true
     red_reason: "FileNotFoundError: missing em-workflow/skills/contributor-consent/SKILL.md and em-review/skills/contributor-consent/SKILL.md (neither file existed yet)"
   AC-2:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_ac2_probe_by_reference_and_not_installed_exit
+    tests: []
     red_confirmed: true
     red_reason: "FileNotFoundError on _load(plugin) before any SKILL.md existed"
   AC-3:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_ac3_exactly_three_facts_fixed_labels_order_and_vocabulary
+    tests: []
     red_confirmed: true
     red_reason: "FileNotFoundError on _load(plugin) before any SKILL.md existed"
   AC-4:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_ac4_exactly_one_question_round_with_two_options_each
+    tests: []
     red_confirmed: true
     red_reason: "FileNotFoundError on _load(plugin) before any SKILL.md existed"
   AC-5:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_ac5_record_remove_via_cli_never_the_store_file
+    tests: []
     red_confirmed: true
     red_reason: "FileNotFoundError on _load(plugin) before any SKILL.md existed"
   AC-6:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_ac6_no_develop_phase_document_references_the_skill
+    tests: []
     red_confirmed: true
     red_reason: >-
       FileNotFoundError on _load(plugin) before any SKILL.md existed. This

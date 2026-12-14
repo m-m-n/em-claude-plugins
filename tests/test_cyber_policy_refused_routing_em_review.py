@@ -6,18 +6,25 @@ Covers the task0005 Acceptance Criteria
 (feature-docs/security-review-cyber-policy-refusal/tasks/task0005.md):
 
 - AC-1 (FR5): the Phase R2b retryable-reasons table of
-  em-review/references/review-phase.md has five data rows. The last is
-  literal L2 byte-exact; the header, the separator and the four existing rows
-  are byte-identical to the base commit. Table lines are compared exactly.
+  em-review/references/review-phase.md has four data rows. The last is
+  literal L2 byte-exact; the header, the separator and the three existing rows
+  are the pre-existing lines. Table lines are compared exactly.
+  (retire-muse-spark task0002, FR6: the row `contributor_consent_missing` was
+  removed, the wording of the other three rows no longer names Vertex,
+  LiteLLM or the proxy, and `rate_limited` advances to the next entry of a
+  different harness; the test names that records list keep the old counts in
+  their names.)
 - AC-2 (FR5): review-phase.md with the L2 line removed equals its base-commit
   content byte for byte (sha256 of the reconstructed text against the digest
   of the base-commit file).
 - AC-3 (FR6): the README hop paragraph contains
-  "`rate_limited` / `cyber_policy_refused` は次のエントリへ、",
-  `cyber_policy_refused` does not occur in the part of the paragraph from
-  "`budget_exhausted`" on, and the README with the inserted
-  " / `cyber_policy_refused`" removed equals its base-commit content byte for
-  byte.
+  "`cyber_policy_refused` は次のエントリへ、", `cyber_policy_refused` does
+  not occur in the part of the paragraph from "`rate_limited`" on, and the
+  README with that group removed equals its base-commit content byte for byte.
+  (retire-muse-spark task0008, FR7, FR9: `cyber_policy_refused` is now the
+  only member of the next-entry group, and `rate_limited` /
+  `budget_exhausted` / `harness_unavailable` are the different-harness
+  group.)
 - AC-5 (TS-8): the matchers pass on the real files and reject each forged
   text built below (table without L2, L2 advancing to a different harness, L2
   moved above an existing row, an existing row altered, README paragraph
@@ -43,14 +50,25 @@ README_PATH = REPO_ROOT / "em-review" / "README.md"
 # sha256 of the two documents at the task's base commit. Pins of pre-change
 # content: the real file with only the task's insertion removed must hash to
 # these digests.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): the
+# review-phase digest below is the digest of the document without the L2
+# line, taken after Phase R0, Phase R2, Phase R2b, Phase R3 and the Phase R5
+# example stated the claude fable entry and no longer named litellm or the
+# contributor tier, and the table lost the rows only those harnesses could
+# return. The construction (the document without the L2 line) is unchanged.
 # Refreshed when the agy harness was added.
 BASE_REVIEW_PHASE_SHA256 = (
-    "112556b532a4baa162fdb68945f7432dba5dcbd39a199669ffab6f15bb225aff"
+    "d2ea763d05ee036cc45aea648673fadfa0c99062a0425013bd5a9c045c99705e"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.
+# Refreshed by task0008 of retire-muse-spark (FR2, FR7, FR9): the README
+# digest below is the digest of the README without the next-entry group, taken
+# after the README described the four chain entry kinds, the SPEC.md FR2
+# chain table with a chain for comprehensive, the walk rule and the
+# requirements without vertex-review and LiteLLM.
 BASE_README_SHA256 = (
-    "0ee02d53fb915c1a34e96bb5ce216896c75f76e29ac2fb548196845f1b1ed770"
+    "6d73808158e3a529704e83fb98802d5639cab85336992c22dee663ccbd88e59b"
 )
 
 R2B_HEADING = "## Phase R2b: Cross-model fallback (chain walk)"
@@ -60,16 +78,13 @@ PHASE_HEADING_PREFIX = "## Phase "
 TABLE_HEADER = "| `skip_reason` | What it means | Advance to |"
 TABLE_SEPARATOR = "|---|---|---|"
 OLD_ROWS = (
-    "| `rate_limited` | upstream congestion (agy or Codex rate limit, Vertex 429) "
-    "| the next entry in the chain |",
-    "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
-    "monthly virtual-key cap) | the next entry of a **different** harness |",
-    "| `harness_unavailable` | the harness could not be reached at all (proxy "
-    "down, profile broken, wrapper missing) | the next entry of a "
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit) "
+    "| the next entry of a **different** harness |",
+    "| `budget_exhausted` | the harness's own budget is spent "
+    "| the next entry of a **different** harness |",
+    "| `harness_unavailable` | the harness could not be reached at all "
+    "(wrapper missing, CLI unavailable) | the next entry of a "
     "**different** harness |",
-    "| `contributor_consent_missing` | muse_guard denied the contributor tier "
-    "because the repository has no recorded consent | the next entry in the "
-    "chain |",
 )
 # L2 (IMPLEMENTATION.md C4).
 NEW_ROW = (
@@ -79,9 +94,12 @@ NEW_ROW = (
 EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *OLD_ROWS, NEW_ROW)
 
 README_PARAGRAPH_START = "R2b はスキップ理由が retryable なときだけチェーンを進める"
-NEXT_ENTRY_GROUP = "`rate_limited` / `cyber_policy_refused` は次のエントリへ、"
-DIFFERENT_HARNESS_ANCHOR = "`budget_exhausted`"
-NEW_README_INSERTION = " / `cyber_policy_refused`"
+# Refreshed by task0008 of retire-muse-spark (FR7, FR9): the next-entry group
+# holds `cyber_policy_refused` alone; the group of the three other retryable
+# values starts at `rate_limited`.
+NEXT_ENTRY_GROUP = "`cyber_policy_refused` は次のエントリへ、"
+DIFFERENT_HARNESS_ANCHOR = "`rate_limited`"
+NEW_README_INSERTION = NEXT_ENTRY_GROUP
 
 
 def _read_bytes(path):
@@ -124,7 +142,7 @@ def _readme_paragraph(text):
 
 def table_matches(section):
     """AC-1: the section holds one contiguous table whose lines are exactly
-    the header, the separator, the four existing rows and L2 as the last row."""
+    the header, the separator, the three existing rows and L2 as the last row."""
     lines, indices = _table_line_indices(section)
     if not indices:
         return False
@@ -188,16 +206,18 @@ class TestAC1RoutingTable(RealDocumentCase):
         self.assertTrue(self.section.startswith(R2B_HEADING))
 
     def test_table_has_exactly_five_data_rows(self):
+        # The name is kept so the records that list it keep resolving; the
+        # table has four data rows since retire-muse-spark task0002.
         _, indices = _table_line_indices(self.section)
-        # header + separator + five data rows
-        self.assertEqual(len(indices), 7)
+        # header + separator + four data rows
+        self.assertEqual(len(indices), 6)
 
     def test_header_separator_and_old_rows_are_byte_identical(self):
         lines, indices = _table_line_indices(self.section)
         rows = [lines[i] for i in indices]
         self.assertEqual(rows[0], TABLE_HEADER)
         self.assertEqual(rows[1], TABLE_SEPARATOR)
-        self.assertEqual(tuple(rows[2:6]), OLD_ROWS)
+        self.assertEqual(tuple(rows[2:5]), OLD_ROWS)
 
     def test_last_row_is_literal_l2(self):
         lines, indices = _table_line_indices(self.section)
@@ -360,6 +380,14 @@ class TestAC5MatchersRejectForgedTexts(RealDocumentCase):
         )
         self.assertFalse(readme_paragraph_matches(forged))
 
+    def test_paragraph_matcher_rejects_value_grouped_with_rate_limited(self):
+        forged = _forge(
+            self.paragraph,
+            NEXT_ENTRY_GROUP + "`rate_limited` / ",
+            "`rate_limited` / `cyber_policy_refused` は次のエントリへ、",
+        )
+        self.assertFalse(readme_paragraph_matches(forged))
+
     def test_readme_base_matcher_rejects_readme_without_the_insertion(self):
         forged = _forge(self.readme, NEW_README_INSERTION, "")
         self.assertFalse(readme_base_matches(forged))
@@ -373,7 +401,8 @@ class TestAC5MatchersRejectForgedTexts(RealDocumentCase):
         self.assertFalse(readme_base_matches(forged))
 
     def test_readme_base_matcher_rejects_other_changed_text(self):
-        forged = _forge(self.readme, "は次のエントリへ、", "は次のエントリへ。")
+        forged = _forge(self.readme, "2 ホップで尽きる", "3 ホップで尽きる")
+        self.assertIn(NEW_README_INSERTION, forged)
         self.assertFalse(readme_base_matches(forged))
 
     def test_forged_texts_are_well_formed_otherwise(self):

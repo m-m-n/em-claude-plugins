@@ -563,12 +563,18 @@ def _assert_only_version_field_changed(data, expected_hash, label):
 # descriptions now mention /em-workflow:merge; the digests below cover the
 # non-version content as it reads after that edit.
 # Refreshed when the agy harness was added.
+# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
+# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
+# name the Antigravity CLI, Codex CLI and Claude fable chain.
 PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "fd0b6c8299327f0fe994e44ccb5312cf49694a1609eb5e89478da459f411591e"
+    "8e10d3cdfac83b1b869f439905554cbac6d193682f5c57e5c7ab2e39c96b0901"
 )
 # Refreshed when the agy harness was added.
+# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
+# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
+# name the Antigravity CLI, Codex CLI and Claude fable chain.
 MARKETPLACE_ENTRY_NON_VERSION_SHA256 = (
-    "9834bf833722c6788673c6e73538b207e5a132fb0a2b8ebf173d91ef4e2bfeab"
+    "047a089c03af85b54e96077c80eb0043ec97791ef76b12bf044e238047905151"
 )
 
 

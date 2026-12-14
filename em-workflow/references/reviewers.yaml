@@ -1,24 +1,19 @@
 # reviewers.yaml - Primary-reviewer registry (em-workflow SSOT)
 #
-# em-workflow dispatches ONE non-Claude reviewer per SELECTED perspective as
-# that perspective's primary (main) review, and injects the perspective as a
+# em-workflow dispatches ONE reviewer per SELECTED perspective as that
+# perspective's primary (main) review, and injects the perspective as a
 # skill:
 #   - agy     → em-workflow:agy-reviewer (Antigravity CLI via the wrapper script;
 #               always runs the entry's `model`)
 #   - codex   → em-workflow:codex-reviewer (Codex CLI via the wrapper script;
 #               the model is Codex's own recommended default unless the
 #               entry names a `model`)
-#   - litellm → vertex-review:vertex-reviewer (`codex exec -p litellm -m
-#               <model>`; an independently-installed plugin that fronts
-#               Vertex AI MaaS and Meta Muse behind one LiteLLM proxy)
+#   - claude  → the Claude reviewer agent, started with the entry's `model`
 #
 # Responsibility split: the harness plugin owns WHICH MODELS EXIST and how to
 # reach them; this registry owns WHICH MODEL EACH PERSPECTIVE GETS. The
 # `model` value below is handed to the reviewer verbatim — the reviewer never
-# picks one on its own. Valid litellm model names are defined by the
-# vertex-review plugin's `litellm-harness` skill; of those, this registry
-# assigns exactly one:
-#   muse-spark
+# picks one on its own.
 # An agy entry names a `model` and an `effort` as `agy models` lists them
 # (`gemini-4-carbon` + `high` is the listed `gemini-4-carbon-high`). Both are
 # handed to the reviewer verbatim.
@@ -27,6 +22,10 @@
 # without `model` runs Codex's recommended default.
 # A codex entry's `effort` is handed to the reviewer verbatim and becomes the
 # wrapper's `--effort`. A codex entry without `effort` runs at xhigh.
+# A claude entry holds only `harness` and `model`, and `model` is `fable` —
+# no other value. It has no `effort` key: the effort comes from the reviewer's
+# own definition. A claude entry has no availability probe and is always
+# available.
 #
 # The review phase reads this file to drive fan-out: for each SELECTED
 # perspective (per review-rules.yaml + discretion), it dispatches exactly ONE
@@ -39,22 +38,11 @@
 # primary_chain: ordered, non-empty list of {harness, model?, effort?} entries
 #   -- every perspective must have one, since a perspective without a chain
 #   has no primary reviewer at all.
-#   Every chain holds the same three harnesses in the same order: agy,
-#   then codex, then muse-spark. The trailing entries are the other
-#   harnesses, so an agy rate-limit streak, a Codex rate limit or a
-#   LiteLLM budget wipeout leaves every perspective with a reachable
-#   primary reviewer.
-#
-# Contributor-tier pre-dispatch criteria (muse-spark read-mapping): when
-# `muse-spark` is the chain entry the registry selected, dispatch it as the
-# contributor tier (`muse-spark-contributor`) exactly when consent for this
-# project is recorded, and as `muse-spark` otherwise. Consent is recorded
-# exactly when
-#   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/muse_guard.py" --list --project-dir "{project_root}"
-# prints a line (the project key). Recorded consent is the only condition;
-# no per-dispatch judgment is added on top of it. The chain itself is never
-# edited to reach the contributor tier; the registry defines exactly one
-# permitted reading and no other.
+#   Every chain holds three entries: an agy entry, then a codex entry, then
+#   a third entry that runs a Claude model (a claude entry with `fable`, or
+#   an agy entry with `claude-opus-5-5`). The trailing entries are other
+#   harnesses, so an agy rate-limit streak or a Codex rate limit still leaves
+#   every perspective with a reachable primary reviewer.
 
 version: 3
 
@@ -65,35 +53,35 @@ perspectives:
     primary_chain:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.2-astra, effort: xhigh}
-      - {harness: litellm, model: muse-spark}
+      - {harness: claude, model: fable}
   - perspective: performance
     claude_skill: review-performance
     requires_spec: false
     primary_chain:
       - {harness: agy, model: gemini-4-neon, effort: xhigh}
       - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
-      - {harness: litellm, model: muse-spark}
+      - {harness: agy, model: claude-opus-5-5, effort: high}
   - perspective: architecture
     claude_skill: review-architecture
     requires_spec: false
     primary_chain:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.3-astra, effort: high}
-      - {harness: litellm, model: muse-spark}
+      - {harness: claude, model: fable}
   - perspective: spec
     claude_skill: review-spec
     requires_spec: true
     primary_chain:
       - {harness: agy, model: gemini-4-neon, effort: xhigh}
       - {harness: codex, model: gpt-6.2-sol, effort: xhigh}
-      - {harness: litellm, model: muse-spark}
+      - {harness: agy, model: claude-opus-5-5, effort: high}
   - perspective: comprehensive
     claude_skill: review-comprehensive
     requires_spec: false
     primary_chain:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.3-astra, effort: high}
-      - {harness: litellm, model: muse-spark}
+      - {harness: claude, model: fable}
   - perspective: license
     # Layer-2-only: never selected by the mechanical floor (review-rules.yaml
     # has no manifest signal). Added by discretion when the diff touches
@@ -104,4 +92,4 @@ perspectives:
     primary_chain:
       - {harness: agy, model: gemini-4-neon, effort: low}
       - {harness: codex, model: gpt-6.2-sol, effort: low}
-      - {harness: litellm, model: muse-spark}
+      - {harness: agy, model: claude-opus-5-5, effort: low}
