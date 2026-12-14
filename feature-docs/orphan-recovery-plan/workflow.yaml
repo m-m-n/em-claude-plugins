@@ -73,7 +73,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: b4183007249bfd0685ff8dbfe3768b0ac887cb49
 - id: implement
   status: pending
 - id: review
@@ -82,7 +83,63 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Add plan mode to recover-orphaned-task.py
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/recover-orphaned-task.py
+    - tests/test_recover_orphaned_task_plan.py
+    - tests/test_stale_launched_recovery_chain.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - FR11
+    - FR12
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0002:
+    title: Shorten I.2.b step 1 to the plan-mode protocol and convert its doc-contract tests
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_implement_routeback_gate.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_orphan_recovery_plugin_root_path_doc_contract.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_routeback_ssot_drift_i2b_retention.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_queue_state_script_docs.py
+    skills: []
+    domains:
+    - api-contract
+    - input-handling
+    complexity: high
+    requirements:
+    - FR8
+    - FR10
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -92,120 +149,120 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-1, TS-2, TS-21]
   FR2:
     title: 実行中の Task() 呼び出しの受け渡し
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-3, TS-4]
   FR3:
     title: 対象タスクの条件
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-3, TS-18, TS-19]
   FR4:
     title: 判定順序と結果を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-1, TS-2, TS-5, TS-6, TS-7, TS-8, TS-9, TS-10, TS-11, TS-12, TS-13]
   FR5:
     title: スクリプトが自分で集める証拠
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-12, TS-14, TS-15, TS-18]
   FR6:
     title: TaskStop の後の再実行
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-12, TS-14, TS-15, TS-19, TS-20]
   FR7:
     title: append の実行者と報告
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-10, TS-12, TS-16, TS-17]
   FR8:
     title: implement-phase.md の短縮
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0002]
+    tests: [TS-24]
   FR9:
     title: 既存 CLI の維持
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-23]
   FR10:
     title: 参照側の文書・テストの追従
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0002]
+    tests: [TS-24]
   FR11:
     title: テスト先行
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-1, TS-2, TS-3, TS-5, TS-6, TS-7, TS-8, TS-9, TS-10, TS-11, TS-12, TS-13, TS-14, TS-15, TS-16, TS-17, TS-20]
   FR12:
     title: 同一セッション拡張判定に入る条件
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-11]
   NFR1:
     title: Python 標準ライブラリだけを import する
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-23]
   NFR2:
     title: --plan の stdout は 1 つの JSON 文書、終了コードの使い分け
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-4, TS-21]
   NFR3:
     title: 疑わしい段は residual にする
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-13, TS-14, TS-15]
   NFR4:
     title: helper 呼び出し以外で journal を書き換えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-17, TS-21, TS-22]
   NFR5:
     title: 読み込み時にバイトコードを書かない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks: [task0001]
+    tests: [TS-23]
   NFR6:
     title: SPEC・計画・受け入れ条件に version の変更を書かない
     status: ok
