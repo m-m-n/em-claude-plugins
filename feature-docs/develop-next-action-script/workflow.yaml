@@ -151,7 +151,7 @@ requirements:
     tasks: []
     tests: []
   FR9:
-    title: ' の境界（停止条件 7）'
+    title: '`--once` の境界（停止条件 7）'
     status: ok
     tbd_reason: null
     excluded_reason: null
