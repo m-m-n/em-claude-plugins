@@ -43,6 +43,14 @@ corrected rules (AC-1 to AC-5 of that task; the tests are named for them):
   sentence says that both versions are normalized to one text.
 - `TestValidatorCallSites.test_section_9_lists_the_two_new_codes` -- section
   9 of create-plan-phase.md lists the two new codes.
+
+develop-next-action-script/task0003 (FR13) refreshes the byte pin of the
+"Precedence rule:" paragraph in batch-terminal-line.md
+(`PP_PRECEDENCE_PARAGRAPH`): the two spans that named
+`skills/develop/SKILL.md` as the place of the infra automatic-resume / cap
+decision now name `scripts/next-action.py`, and every other byte of the
+paragraph is unchanged. `test_negative_the_pre_refresh_citation_spans_are_flagged`
+keeps the negative proof for the refreshed pin.
 """
 
 import re
@@ -2824,6 +2832,10 @@ PP_BATCH_FORBIDDEN = (
 # (FR5): the `stop-condition-3` restriction sentence gained the current-run
 # clause for a step other than `implement`, and the Control-character
 # exception sentences are unchanged.
+# develop-next-action-script/task0003 updated the pinned bytes in place (FR13):
+# the two citation spans of the infra automatic-resume / cap decision (the
+# automatic-resume clarification and the restriction sentence's cap clause)
+# now name `scripts/next-action.py`; nothing else of the paragraph moved.
 PP_PRECEDENCE_PARAGRAPH = (
     "Precedence rule: when a stop matches more than one row above, the\n"
     "phase-specific stop point takes precedence over the generic\n"
@@ -2835,7 +2847,7 @@ PP_PRECEDENCE_PARAGRAPH = (
     "reaches the stop through that phase's own abort route. This includes\n"
     "`implement-second-failure`, which the same run realizes through its next\n"
     "Step B evaluation when that evaluation reads the `failed` the run wrote.\n"
-    "When the develop skill's automatic resume (`skills/develop/SKILL.md`)\n"
+    "When the develop skill's automatic resume (`scripts/next-action.py`)\n"
     "admits that `failed` below its cap, the evaluation resumes the phase and\n"
     "reaches no stop, so no row applies; at the cap, the stop binds as this\n"
     "rule already states: `implement-second-failure` for the run that wrote\n"
@@ -2850,7 +2862,7 @@ PP_PRECEDENCE_PARAGRAPH = (
     "(a phase-specific stop point or a gate's abort); and, for the `implement`\n"
     "step's `failed`, further restricted to the cases where `failed_kind`\n"
     "reads `decision`, or where the automatic-resume attempt count has reached\n"
-    "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`\n"
+    "its cap per `scripts/next-action.py` (see the `step_needs_intervention`\n"
     "row above). The one such collision: the batch second-failure abort's\n"
     "terminal status commit (Step I.2.c abort-phase terminal status commit)\n"
     "returns exit 4 on its first attempt and exit 4 again on its single\n"
@@ -2994,6 +3006,30 @@ class TestPlanPathBatchStopBinding(unittest.TestCase):
             _pp_binding_problems(forged),
             ["the Precedence rule paragraph is not byte-identical"],
         )
+
+    def test_negative_the_pre_refresh_citation_spans_are_flagged(self):
+        # develop-next-action-script/task0003: each of the two refreshed spans,
+        # put back to the SKILL.md citation, breaks the byte pin on its own.
+        spans = (
+            ("automatic resume (`scripts/next-action.py`)",
+             "automatic resume (`skills/develop/SKILL.md`)"),
+            ("its cap per `scripts/next-action.py`",
+             "its cap per `skills/develop/SKILL.md`"),
+        )
+        for refreshed, retired in spans:
+            with self.subTest(span=refreshed):
+                self.assertEqual(PP_PRECEDENCE_PARAGRAPH.count(refreshed), 1)
+                self.assertNotIn("skills/develop/SKILL.md", PP_PRECEDENCE_PARAGRAPH)
+                forged = self.text.replace(
+                    PP_PRECEDENCE_PARAGRAPH,
+                    PP_PRECEDENCE_PARAGRAPH.replace(refreshed, retired, 1),
+                    1,
+                )
+                self.assertNotEqual(forged, self.text)
+                self.assertEqual(
+                    _pp_binding_problems(forged),
+                    ["the Precedence rule paragraph is not byte-identical"],
+                )
 
     def test_negative_a_paragraph_in_the_wrong_place_is_flagged(self):
         same = next(b for b in self.blocks if b.startswith(PP_SAME_CAUSE_OPENING))

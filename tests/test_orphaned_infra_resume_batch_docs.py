@@ -49,6 +49,14 @@ task" to the tasks reconciled `failed` and the tasks workflow.yaml reports as
 `status: failed`: ROW_CLASSIFICATION below pins the new clause, and
 `TestRowClassifiedSetIsTheUnion` detects both members, with negative proofs
 against the verbatim task0005 base-revision row and one-member variants.
+
+develop-next-action-script/task0003 (FR13) refreshes the pins that named
+`skills/develop/SKILL.md` as the place of the infra automatic-resume / cap
+decision: ROW_RESUME, RESUME_CLARIFICATION, PARAGRAPH_CAP_CLAUSE_RAW and
+STEP_NEEDS_INTERVENTION_ROW now cite `scripts/next-action.py` and differ from
+the old constants only in that citation. The base-revision samples keep their
+original text and are used only as negative proofs; the Stop point coverage
+table and its Source column stay pinned as they were.
 """
 
 import re
@@ -86,9 +94,13 @@ ROW_CLASSIFICATION = (
 # The unconditional clause the row must no longer carry.
 ROW_UNCONDITIONAL_CLAUSE = "to `decision`; exactly that write is committed"
 ROW_RESUME = (
-    "The develop skill's automatic resume (`skills/develop/SKILL.md`) may "
+    "The develop skill's automatic resume (`scripts/next-action.py`) may "
     "then resume the run below its cap instead of stopping."
 )
+# develop-next-action-script/task0003: the place the decision is cited at, and
+# the place it is no longer cited at.
+DECISION_OWNER_CITATION = "`scripts/next-action.py`"
+RETIRED_DECISION_OWNER_CITATION = "`skills/develop/SKILL.md`"
 ROW_RETRY_AGAIN = (
     "After such a resume, each failed task whose failure originates from "
     "such an event gets its automatic retry once more "
@@ -140,7 +152,7 @@ RESUME_ANCHOR = (
     "Step B evaluation when that evaluation reads the `failed` the run wrote."
 )
 RESUME_CLARIFICATION = (
-    "When the develop skill's automatic resume (`skills/develop/SKILL.md`) "
+    "When the develop skill's automatic resume (`scripts/next-action.py`) "
     "admits that `failed` below its cap, the evaluation resumes the phase "
     "and reaches no stop, so no row applies; at the cap, the stop binds as "
     "this rule already states: `implement-second-failure` for the run that "
@@ -151,7 +163,7 @@ RESUME_NEXT_WORD = "Correspondingly,"
 # The cap clause the paragraph keeps, raw (line wraps included).
 PARAGRAPH_CAP_CLAUSE_RAW = (
     "or where the automatic-resume attempt count has reached\n"
-    "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`\n"
+    "its cap per `scripts/next-action.py` (see the `step_needs_intervention`\n"
     "row above)."
 )
 PARAGRAPH_LAST_SENTENCE = (
@@ -303,6 +315,18 @@ BASE_STEP_NEEDS_INTERVENTION_ROW = (
     "`failed_kind` reads `decision` (including the missing-value case per "
     "`references/workflow-schema.md`), or when the automatic-resume attempt "
     "count has reached its cap per `skills/develop/SKILL.md`; other steps' "
+    "`failed` is unchanged | `stopped` |"
+)
+
+# develop-next-action-script/task0003 (FR13): the same row as it reads now. It
+# differs from BASE_STEP_NEEDS_INTERVENTION_ROW only in the citation of the
+# place where the cap is decided.
+STEP_NEEDS_INTERVENTION_ROW = (
+    "| `step_needs_intervention` | A workflow step reported `needs_update`, "
+    "or reported `failed` — for the `implement` step, `failed` counts when "
+    "`failed_kind` reads `decision` (including the missing-value case per "
+    "`references/workflow-schema.md`), or when the automatic-resume attempt "
+    "count has reached its cap per `scripts/next-action.py`; other steps' "
     "`failed` is unchanged | `stopped` |"
 )
 
@@ -764,9 +788,19 @@ class TestRowStatesTheResumeAndKeepsItsClauses(_DocTestCase):
         self.assertEqual(_row_resume_problems(self.row), [])
 
     def test_the_resume_cites_the_develop_skill_and_the_retry_cites_the_step(self):
+        # develop-next-action-script/task0003 (FR13): the resume's place is
+        # `scripts/next-action.py`; the row no longer cites SKILL.md.
         flat = _norm(self.row)
-        self.assertIn("`skills/develop/SKILL.md`", flat)
+        self.assertIn(DECISION_OWNER_CITATION, flat)
+        self.assertNotIn(RETIRED_DECISION_OWNER_CITATION, flat)
         self.assertIn(ROW_RETRY_AGAIN, flat)
+
+    def test_negative_a_row_citing_the_retired_place_is_flagged(self):
+        forged = _norm(self.row).replace(
+            "(`scripts/next-action.py`)", "(`skills/develop/SKILL.md`)", 1
+        )
+        self.assertNotEqual(forged, _norm(self.row))
+        self.assertIn("missing %r" % ROW_RESUME, _row_resume_problems(forged))
 
     def test_negative_the_base_row_is_flagged(self):
         problems = _row_resume_problems(BASE_ROW)
@@ -910,14 +944,65 @@ class TestAutomaticResumeClarification(_DocTestCase):
         self.assertIn("`stop-condition-3` for a later run", flat)
 
     def test_the_step_needs_intervention_row_is_byte_identical_to_base(self):
+        # develop-next-action-script/task0003 (FR13): "base" is now the row
+        # with only the cap citation moved to `scripts/next-action.py`.
         self.assertEqual(
-            _cap_row_problems(self.terminal_line, BASE_STEP_NEEDS_INTERVENTION_ROW), []
+            _cap_row_problems(self.terminal_line, STEP_NEEDS_INTERVENTION_ROW), []
         )
 
+    def test_the_refreshed_row_differs_from_the_base_row_only_in_the_citation(self):
+        self.assertNotEqual(STEP_NEEDS_INTERVENTION_ROW, BASE_STEP_NEEDS_INTERVENTION_ROW)
+        self.assertEqual(
+            STEP_NEEDS_INTERVENTION_ROW,
+            BASE_STEP_NEEDS_INTERVENTION_ROW.replace(
+                RETIRED_DECISION_OWNER_CITATION, DECISION_OWNER_CITATION
+            ),
+        )
+        self.assertEqual(
+            BASE_STEP_NEEDS_INTERVENTION_ROW.count(RETIRED_DECISION_OWNER_CITATION), 1
+        )
+
+    def test_negative_the_base_row_is_flagged_against_the_refreshed_row(self):
+        forged = self.terminal_line.replace(
+            STEP_NEEDS_INTERVENTION_ROW, BASE_STEP_NEEDS_INTERVENTION_ROW, 1
+        )
+        self.assertNotEqual(forged, self.terminal_line)
+        self.assertEqual(
+            _cap_row_problems(forged, STEP_NEEDS_INTERVENTION_ROW),
+            ["the step_needs_intervention row changed"],
+        )
+
+    def test_the_paragraph_cites_the_script_for_both_spans_and_not_the_skill(self):
+        flat = _norm(self.paragraph)
+        self.assertIn(
+            "When the develop skill's automatic resume (`scripts/next-action.py`)", flat
+        )
+        self.assertIn("its cap per `scripts/next-action.py` (see the", flat)
+        self.assertNotIn(RETIRED_DECISION_OWNER_CITATION, flat)
+
+    def test_negative_a_paragraph_citing_the_retired_place_is_flagged(self):
+        for old, new in (
+            ("resume (`scripts/next-action.py`)", "resume (`skills/develop/SKILL.md`)"),
+            ("its cap per `scripts/next-action.py`", "its cap per `skills/develop/SKILL.md`"),
+        ):
+            with self.subTest(span=old):
+                forged = self.paragraph.replace(old, new, 1)
+                self.assertNotEqual(forged, self.paragraph)
+                self.assertIn(
+                    RETIRED_DECISION_OWNER_CITATION, _norm(forged)
+                )
+                self.assertNotEqual(
+                    _resume_clarification_problems(forged), []
+                )
+
     def test_negative_the_base_paragraph_is_flagged(self):
+        # develop-next-action-script/task0003 (FR13): the base paragraph lacks
+        # the clarification AND still cites the retired place in its cap
+        # clause, so both problems are reported.
         problems = _resume_clarification_problems(BASE_PRECEDENCE_PARAGRAPH)
-        self.assertEqual(len(problems), 1)
+        self.assertEqual(len(problems), 2)
         self.assertIn("automatic-resume clarification", problems[0])
+        self.assertEqual(problems[1], "the paragraph's cap clause changed")
 
     def test_negative_a_paragraph_without_the_clarification_is_flagged(self):
         forged = _norm(self.paragraph).replace(RESUME_CLARIFICATION + " ", "")
@@ -940,19 +1025,19 @@ class TestAutomaticResumeClarification(_DocTestCase):
 
     def test_negative_a_changed_step_needs_intervention_row_is_flagged(self):
         forged = self.terminal_line.replace(
-            "has reached its cap per `skills/develop/SKILL.md`",
-            "has reached the cap per `skills/develop/SKILL.md`",
+            "has reached its cap per `scripts/next-action.py`",
+            "has reached the cap per `scripts/next-action.py`",
             1,
         )
         self.assertNotEqual(forged, self.terminal_line)
         self.assertEqual(
-            _cap_row_problems(forged, BASE_STEP_NEEDS_INTERVENTION_ROW),
+            _cap_row_problems(forged, STEP_NEEDS_INTERVENTION_ROW),
             ["the step_needs_intervention row changed"],
         )
 
     def test_negative_a_document_without_the_row_is_flagged(self):
         self.assertEqual(
-            _cap_row_problems("## Stop reason codes\n", BASE_STEP_NEEDS_INTERVENTION_ROW),
+            _cap_row_problems("## Stop reason codes\n", STEP_NEEDS_INTERVENTION_ROW),
             ["no step_needs_intervention row"],
         )
 
@@ -1174,8 +1259,13 @@ class TestRowClassifiedSetIsTheUnion(_DocTestCase):
     # AC-4
 
     def test_task0005_ac4_outside_the_clause_the_row_is_unchanged(self):
+        # develop-next-action-script/task0003 (FR13): besides the clause, the
+        # one citation FR13 moved (the resume's place) is put back before the
+        # comparison with the task0005 base row.
         live = _norm(self.row)
-        reverted = live.replace(ROW_NEW_REGION, ROW_OLD_REGION, 1)
+        reverted = live.replace(ROW_NEW_REGION, ROW_OLD_REGION, 1).replace(
+            DECISION_OWNER_CITATION, RETIRED_DECISION_OWNER_CITATION, 1
+        )
         self.assertNotEqual(reverted, live)
         self.assertEqual(reverted, self.t5_base)
 
