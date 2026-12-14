@@ -289,12 +289,14 @@ class TestAC1RescueRunFindingRule(unittest.TestCase):
 # AC-2: Phase R4 per-loop shards and the pass record
 # ---------------------------------------------------------------------------
 
+# Refreshed by task0002 of review-deleted-paths (FR6): the re-review passes
+# `deleted_files` as well as `changed_files` to review-shards.
 PER_LOOP_PHRASES = [
     "before each productive loop's re-review, the orchestrator runs "
     "review-shards again (the Phase R2 step, cited here and not restated) "
-    "with the same `diff_base`, `changed_files` and `perspective_count` as "
-    "the round's Phase R2 run, so that the shards are rebuilt from the "
-    "current diff",
+    "with the same `diff_base`, `changed_files`, `deleted_files` and "
+    "`perspective_count` as the round's Phase R2 run, so that the shards are "
+    "rebuilt from the current diff",
     "It applies the cap again for that loop",
     "dispatches the re-review per shard under the Phase R2b rules per shard, "
     "spec order and rescue runs included",

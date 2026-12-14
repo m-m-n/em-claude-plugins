@@ -1,0 +1,476 @@
+round: 2
+executed_at: '2026-12-13T22:55:49+09:00'
+scope:
+  review_mode: diff
+  base_commit: f0fbdf35950d708ccd49d18f4c59d5e3631e79b2
+  head_commit: 3b03df4552914c2cfce7966a0affbaea7b667195
+  changed_files:
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/scripts/review-shards.py
+  - test-docs/review-deleted-paths/task0001.tests.yaml
+  - test-docs/review-deleted-paths/task0002.tests.yaml
+  - test-docs/review-deleted-paths/task0003.tests.yaml
+  - test-docs/review-deleted-paths/task0004.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_deleted_files_reviewer_inputs.py
+  - tests/test_review_phase_coverage_record.py
+  - tests/test_review_phase_deleted_files.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_review_shards.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_tier_record_schema_v2.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: e13193081d5bd0bf
+  severity: medium
+  category: security
+  file: tests/test_review_phase_deleted_files.py
+  line: 785
+  title: テストが文書から抜き出した git の引数を照合せずに実行する
+  description: '`_command_tokens` は review-phase.md の R0 手順 3 からコマンド文字列を取り出し、`_argv` を経て `_TempRepo.run`
+    が `subprocess.run` で実行する。実行前の確認は、プレースホルダが残っていないことだけ。先頭 2 トークンの確認は別のテスト（`test_the_commands_come_from_the_document_text`）にあり、実行経路を止めない。文書に
+    `-c diff.external=...` などが入ると、テストの実行環境で外部プログラムが動く。文書とテストは同じリポジトリにあり、同じ人が変更できるので権限の境界は越えない。テストの堅牢化として
+    medium に下げた。'
+  suggestion: 実行する引数列をテストコードに固定し、文書から取り出したトークンはその引数列との完全一致の検証にだけ使う。
+  reproduction: 実行せずに確認できる。文書のコマンドに無害な追加オプションが含まれる場合を追うと、`_command_tokens` と `_argv` がその値を保持し、`run_standalone`
+    がそのまま `repo.run` に渡す。期待するサブコマンドと全引数を照合する処理は、実行経路に存在しない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 4b44109ab6008b48
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 81
+  title: standalone の差分は実行時の作業ツリーを読むため、削除パスに作り直された内容がレビュアーの入力に入る
+  description: R0 手順 3（82〜84 行）は、比較が実行時点の作業ツリーに対して行われ、削除パスに何かが置かれれば削除差分ではなくなると明記している。protocol はその内容をレビューしないよう指示するが、内容はすでにツール出力としてモデルに渡っている。standalone
+    のレビュアーはもともと project_root を読めるので新しい開示経路にはならず、R0 の検証後に同じパスへファイルが作り直される必要がある。そのため medium に下げた。
+  suggestion: 削除パスの差分を、確定した比較元のオブジェクトから作る形（作業ツリーを参照しない形）にする。
+  reproduction: 単独実行で、追跡中のテキストファイルが未ステージのまま削除され、分割計測の完了後に生成処理が同じパスへ識別用の文字列を書き戻す場合を考える。指定された比較の右辺はその時点の作業ツリーなので、識別用の文字列が追加行としてモデルの入力に現れる。`Read`
+    の呼び出しは必要ない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 7965c0a414807118
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 299
+  title: 削除パス名がエスケープされずにレビュアーの入力ブロックへ埋め込まれる
+  description: R0 手順 3 の文字検査は先頭 `-`、改行、CR、NUL だけを拒否し、山括弧や指示文に見える文字列は通る。R2 は絶対パス化した `deleted_files` をそのまま入力ブロックへ埋め込み、codex-reviewer
+    は XML ブロックでプロンプトを組む。`changed_files` の既存の扱いを `deleted_files` に広げた形で、パス名が指示の構造に紛れ込み得る。
+  suggestion: パス一覧を構造化したデータ欄として渡し、プロンプト形式に合わせてエスケープする。パス名の中の文言は指示として扱わないと、レビュアーと evaluator の両方に明記する。
+  reproduction: 山括弧を含む有効な削除パス名を入力として、R0 の文字検査から R2 の入力ブロック生成までを追う。規定どおりに絶対パス化しても山括弧は残り、XML のテキスト値としてエスケープする手順を経ずにレビュー担当へ届く。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 26bbf62acbe6c23e
+  severity: medium
+  category: security
+  file: em-workflow/references/review-protocol.md
+  line: 138
+  title: Git 属性でバイナリ扱いにされた削除は本文が見えず、summary に書くだけで完了扱いになる
+  description: 変更に含まれる `.gitattributes` で対象をバイナリ扱い（`binary` / `-diff`）にすると、削除差分は `Binary files ... differ`
+    だけになり、削除された行が出ない。Review Target Resolution（138〜142 行）はこの場合に summary への記載だけを求めるので、認可処理などの削除内容を誰も確認できないまま、その観点のレビューは完了扱いになる。
+  suggestion: テキストの削除本文が差分に無いときは、比較元のオブジェクトから元の内容を取得する（`--text` など）。それでも確認できないパスは未レビューとして coverage に反映する。
+  reproduction: Git 属性でバイナリ扱いになる追跡済みテキストファイルの削除を、レビュー入力まで追う。Git が返すのは削除情報とバイナリ差分の通知で、削除された行は含まれない。現行手順では本文を確認できなかった事実は概要に残るだけで、完了判定には渡らない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: a1fd7ac862a596f3
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 45
+  title: evaluator の入力契約に diff_cmd_quoted が無く、review-phase.md R3a と食い違う
+  description: review-phase.md の R3a（603〜607 行）は evaluator に `diff_cmd_quoted` を渡し、削除はその出力で点検し `HEAD`
+    に対する独自の diff は使わないと定める。evaluator 入力の SSOT であるこの契約の Input Block には `diff_cmd_quoted` も比較元も無く、追加した 259〜264
+    行も「read-only git inspection」としか書いていない。契約だけに従う evaluator が `git diff HEAD` を使うと、develop 駆動でコミット済みの削除は見えない。evaluator
+    はプロンプトでこの値を受け取れるので、取り違えは文書間の不整合として medium に下げた。
+  suggestion: Input Block に `diff_cmd_quoted` を加え、削除の点検にはそのコマンドの出力を使うと Independent Inspection Duty の削除の段落にも書く。両文書の表現を固定するテストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 50ea598fa259a06f
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 44
+  title: evaluator の入力契約に差分コマンドが定義されていない
+  description: review-phase.md R3a は evaluator に `diff_cmd_quoted` を渡し、その出力で削除を点検するよう定めるが、evaluator の入力を定義するこの契約には同じ項目が無い。259〜264
+    行の削除点検の段落も使うコマンドを決めておらず、develop 駆動でコミット済みの削除の比較元を契約からは特定できない。
+  suggestion: Input Block に `diff_cmd_quoted` の提供を加え、Independent Inspection Duty でもそのコマンドを使うと明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 9692b9dac73fefeb
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 259
+  title: Independent Inspection Duty の対象と部分レビューの定義が changed_files に限られたまま
+  description: 追加した段落は削除の点検方法を定めるが、同じ節の対象の文（「the round's changed_files」）と `partially_reviewed_perspectives`
+    の定義（「the round's changed_files unreviewed」）は `changed_files` だけを指している。削除だけのラウンドでは点検の対象が空と読め、削除パスだけの
+    shard が未実行になったときの `unreviewed_files` とも表現が合わない。削除の段落があるので点検自体が抜けるとまでは言えず、medium に下げた。
+  suggestion: 点検対象と部分レビューの定義を `changed_files` と `deleted_files` の両方に揃え、実在するファイルは Read、削除パスは差分で点検する区別を残す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: f33ab2d62c3d20e3
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-protocol.md
+  line: 74
+  title: Codex への委譲プロンプトに deleted_files と削除パスの規則が入らない
+  description: protocol は `deleted_files` を入力に加え、Read の禁止と、削除差分が欠けたり削除以外の行を含んだりしたときの扱いを定めた。一方 agents/codex-reviewer.md
+    の Step 4（58〜71 行、91〜92 行）は `diff_cmd_quoted` と changed-files の一覧しか Codex に渡さず、削除パスの一覧もその規則も伝えない。Codex
+    は主系のレビュアーなので、削除のあるラウンドでは常にこの規則が効かない。
+  suggestion: codex-reviewer の Step 4 で `deleted_files` を `changed_files` と区別して渡し、Review Target Resolution
+    の削除パスの規則を `<task>` に含める。伝わることを確かめるテストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 646fde3bd41cdf70
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-protocol.md
+  line: 74
+  title: Codex への委譲手順が削除パスの入力契約に追従していない
+  description: protocol は `deleted_files` の受け渡しと削除差分の扱いを必須にしたが、agents/codex-reviewer.md の Step 4 のプロンプト組み立てには削除パスの一覧も
+    135〜142 行の削除の規則も無い。共通プロトコルの入力が主系のレビュアーまで届かない。
+  suggestion: Codex に渡すプロンプトに 2 つの一覧を区別して含め、削除パスの Read 禁止と差分が欠けたときの報告規則を共通プロトコルから引き継ぐ。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: fce515631d6508e6
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 604
+  title: evaluator の削除点検にラウンド全体の差分コマンドを使わせ、10 ファイルの読み取り上限と衝突する
+  description: R3a は削除の点検を、全パスを含む `diff_cmd_quoted` の出力で行うよう求める。評価契約の読み取り上限は独立点検と再現確認を合わせて 10 ファイルで、変更
+    10 件と削除 1 件のラウンドでは削除 1 件の確認だけで 11 ファイル分の差分が渡る。契約の削除の段落は「上限を変えない」と書くだけで、どう両立するかを定めていない。
+  suggestion: R0 と同じ比較元とオプションのまま、evaluator が上限内で選んだ削除パスだけを指定して取得できる形を定める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 4a52c6d7d9c96e66
+  severity: medium
+  category: performance
+  file: em-workflow/references/review-phase.md
+  line: 604
+  title: 削除 1 件の確認でラウンド全体の差分を evaluator に流す
+  description: evaluator が削除の点検に使うコマンドは、変更パスと削除パスのすべてを含む。分割レビューになる大きなラウンド（20 万文字超）でも、削除の確認 1 回で全体の差分が
+    evaluator のツール出力に入り、レビュアー側で分割した意味がなくなる。
+  suggestion: レビュアーと同じ比較元を使い、evaluator が選んだ削除パスだけをリテラルのパス指定でまとめて取得する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 1431845c2752806d
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-protocol.md
+  line: 138
+  title: 削除差分の観測を summary に書く規則が、指摘なしの出力形と食い違う
+  description: '138〜142 行は、削除パスの差分が欠けたり削除以外の行を含んだりしたとき、パスと観測を summary に書くよう求める。一方 262〜263 行は medium 以上の指摘が無いときの出力を
+    `"summary": "no findings"` の形で示しており、指摘 0 件でこの観測をどこに残すかが決まらない。削除だけのレビューでは観測が消え、空の結果がレビュー完了として扱われ得る。'
+  suggestion: 削除差分の欠落や変化を観測したときは、指摘が 0 件でも summary にその内容を残すと例外を明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 21fd6022394e2278
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-protocol.md
+  line: 138
+  title: 削除行を含まない正規の削除差分（空ファイル・バイナリ）がレビュー対象から外れる
+  description: SPEC FR4 は `deleted_files` のパスを diff を通して削除としてレビューするよう求める。138〜142 行は、削除行以外の行があるとその内容をレビューしないとする。バイナリの削除は
+    `Binary files ... differ`、空ファイルの削除はヘッダーだけで成り立ち、通常の削除でもこの除外条件に当たると読める。画像などの削除は普段の変更で起きる。
+  suggestion: 削除の判定を `deleted file mode` などの削除ヘッダーで行い、ヘッダー行とバイナリ削除の通知は正規の削除差分として扱うと明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 50f8a75187895b42
+  severity: medium
+  category: comprehensive
+  file: tests/test_review_shards.py
+  line: 1811
+  title: 列挙から計測までの結合テストが R0 の -z と NUL 区切りを使っていない
+  description: R0 手順 2（32〜36 行）はすべての列挙に `-z` を付けて NUL で分けるよう求めるが、`TestEnumerationFeedsReviewShards` は
+    2 つのコマンドとも `-z` を付けずに `splitlines()` で分けている。パスも ASCII だけで、前のラウンドで直した非 ASCII パスの列挙を端から端まで確かめていない。
+  suggestion: 結合テストを `-z` と NUL 区切りに変え、非 ASCII の削除パスとリネーム元を含めて列挙から manifest まで確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 282f8470506bb58c
+  severity: medium
+  category: spec
+  file: tests/test_review_shards.py
+  line: 1810
+  title: TS-4 の結合テストが Phase R0 の列挙コマンドそのものを実行していない
+  description: SPEC TS-4 は「Phase R0 の 2 つの列挙コマンド」と review-shards.py をつなぐ回帰テストを求める。R0 は両コマンドに `-z` を付けて
+    NUL で分けると定めるが、テストは `-z` 無しで `splitlines()` を使っており、R0 のコマンドとは違う。core.quotePath で引用される名前の削除パスが manifest
+    まで届くことを確かめていない。
+  suggestion: 両方の列挙コマンドを R0 と同じ `-z` 付きで実行して NUL で分け、非 ASCII 名の削除パスが名前を保ったまま manifest に入ることを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+- stable_id: 1dce3797aff90203
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 42
+  title: standalone で索引から外したファイルが削除として列挙され、レビューが中断する
+  description: '`git rm --cached` でファイルを作業ツリーに残したまま索引から外すと、`git diff --name-only --diff-filter=D HEAD`
+    はそのパスを削除として出す。.gitignore に入れていなければ未追跡の一覧にも出るので両方の一覧に入り、入れていれば削除の一覧だけに入る。どちらでも、削除パスの検査（何も存在しないこと）で
+    R0 が中断する。SPEC FR1 は「untracked ファイルは常に changed_files 側に入る」とし、42〜46 行の括弧書きも「never to deleted_files」と書くが、`deleted_files`
+    の式は未追跡パスを除いていない。中断はやり直せる失敗なので medium に下げた。'
+  suggestion: standalone では未追跡のパスを先に確定し、`deleted_files` からそれを除く。索引から外しただけで作業ツリーに残るパスの扱い（changed_files
+    に入れるか、レビュー対象から外すか）を決めて明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high)'
+evaluation:
+  round_summary: '5 観点とも #0（agy）は rate_limited で skip、#1（codex）が完走した。critical/high は残らず、medium 16 件を採用した。注入の試みは無かった。high
+    6 件のうち、security の 2 件（文書由来の git 引数を実行するテスト、作業ツリーを読む standalone 差分）は手順を読んで再現を確かめたが、権限の境界を越えないため medium
+    に下げた。architecture の 2 件（evaluator 契約に diff_cmd_quoted が無い、点検対象が changed_files のまま）は文書間の不整合として medium
+    に下げた。spec の review-phase.md:42 は 2 件で、`git rm --cached` で両一覧に入って中断する件は medium に下げ、サブディレクトリから standalone
+    を実行する件は no realistic occurrence とした（changed_files でも同じく中断する既存の挙動で、使われていない経路）。medium の除外: review-shards.py:585
+    の計測中の競合（spec）と削除ごとの git 直列起動（performance、数百件の削除が要る）、review-phase.md:67 の除外後に両一覧が空になる件（develop では test-docs
+    が必ず残る）は no realistic occurrence。記録不要の medium として、standalone の feature-docs 除外（SPEC FR1 は develop の除外を両一覧に効かせる意味で、standalone
+    に feature は無い）と途中のシンボリックリンク（SPEC のエラー表は project_root の外を指すリンクだけを拒否対象にしている）は誤検知、evaluator 契約の比較元の件（spec、contract:259）は
+    architecture と comprehensive の件と重複、--no-renames でリネームの量が倍になる件は SPEC の前提 A2 が受け入れた設計、tier テストの文書ハッシュ固定は今回の変更より前からある設計なので採らなかった。この
+    evaluator への入力ブロックには deleted_files が無かった（このラウンドの差分に削除は無い）。coverage: comprehensive=corroborated, security=corroborated,
+    performance=corroborated, architecture=corroborated, spec=corroborated。読み取りは project_root 配下の 8 ファイル（review-phase.md、review-evaluation-contract.md、review-protocol.md、SPEC.md、review-shards.py、test_review_phase_deleted_files.py、test_review_shards.py、agents/codex-reviewer.md）。'
+  recommended_action: auto_fix
+  action_rationale: critical/high は残っていない。medium 16 件の多くは changed_files 内の文書とテストの整合なので、上限付きの auto-fix
+    に向く。review-protocol.md:74 の Codex への委譲は、直す場所が changed_files の外の agents/codex-reviewer.md になる。evaluator
+    契約への diff_cmd_quoted の追加は、review-phase.md R3a と同じ変更でまとめて直すとよい。
+dismissed_sites:
+- file: tests/test_review_phase_deleted_files.py
+  line: 785
+  run_id: security#1
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 81
+  run_id: security#1
+  reason: demoted
+- file: em-workflow/references/review-evaluation-contract.md
+  line: 45
+  run_id: architecture#1
+  reason: demoted
+- file: em-workflow/references/review-evaluation-contract.md
+  line: 259
+  run_id: architecture#1
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 42
+  run_id: spec#1
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 42
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/review-shards.py
+  line: 585
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/review-shards.py
+  line: 585
+  run_id: performance#1
+  reason: no realistic occurrence
+- file: em-workflow/references/review-phase.md
+  line: 67
+  run_id: comprehensive#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-deleted-paths-20261213T135545Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

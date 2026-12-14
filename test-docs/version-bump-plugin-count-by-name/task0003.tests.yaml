@@ -1,3 +1,5 @@
+# Refreshed by task0008 of retire-muse-spark (FR11): tests/test_muse_consent_version_bump.py was
+# deleted, so the IDs that named it are removed from the `tests:` lists below.
 task_id: task0003
 baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1)
 final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18575 tests, OK (skipped=1)

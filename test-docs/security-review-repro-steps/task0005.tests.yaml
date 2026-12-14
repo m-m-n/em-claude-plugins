@@ -1,4 +1,5 @@
 task_id: task0005
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []
 final_failures: []
 acceptance_tests:
@@ -58,6 +59,5 @@ acceptance_tests:
       - tests.test_reproduction_review_phase_em_review.TestAc7PinnedTextAndImports.test_question_tool_name_count_stays_four
       - tests.test_reproduction_review_phase_em_review.TestAc7PinnedTextAndImports.test_no_gate_identifier_is_added
       - tests.test_reproduction_review_phase_em_review.TestAc7PinnedTextAndImports.test_module_imports_are_standard_library_only
-      - tests.test_muse_consent_no_new_questions
     red_confirmed: false
     red_reason: "No new module is needed for the pinned question-tool count, but the existing test_muse_consent_no_new_questions detects an added occurrence of the question-tool name in em-review/references/review-phase.md; no red state occurred for this change. The new count, gate-identifier and stdlib-import checks are invariants that held before the implementation, so they passed from the start."

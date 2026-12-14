@@ -1,4 +1,5 @@
 task_id: task0004
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures:             # python3 -m unittest discover -s tests before any edit: Ran 19257 tests, FAILED (failures=1, skipped=1)
   - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
 final_failures:                # re-executed after implementation and the record: Ran 19282 tests, FAILED (failures=1, skipped=1); a subset of baseline_failures
@@ -26,7 +27,6 @@ acceptance_tests:
   AC-4:
     tests:
       - tests.test_review_phase_llm_led.TestAC2PhaseR2bChainWalk.test_exactly_three_retryable_skip_reasons_unchanged
-      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_four_row_table_without_the_fifth_row_is_rejected
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_keeps_exactly_four_retryable_rows_by_count
       - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_forged_readme_with_the_consent_value_in_the_other_group_is_rejected
       - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_hop_paragraph_puts_the_consent_value_in_the_next_entry_group

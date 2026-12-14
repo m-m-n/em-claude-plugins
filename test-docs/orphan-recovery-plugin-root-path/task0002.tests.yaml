@@ -1,3 +1,5 @@
+# Refreshed by task0008 of retire-muse-spark (FR11): tests/test_muse_consent_version_bump.py was
+# deleted, so the IDs that named it are removed from the `tests:` lists below.
 task_id: task0002
 baseline_failures:
   - test_batch_policy_option_id_version_bump.TestOtherMarketplaceEntriesUnchanged.test_other_entries_match_expected_identity_and_version_shape
