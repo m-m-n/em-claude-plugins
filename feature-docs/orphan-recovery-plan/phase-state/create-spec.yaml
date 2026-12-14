@@ -6,8 +6,85 @@ generation: 1
 base_revision: b605892aa69a2bcc931e959f0272eb78fde6b20d
 last_input_digest: sha256:40d310dbe2d3081325960134d1ed52bc57535d5467889b207449afbd3e84bc22
 active_request_id: null
-packets: {}
-answers: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-14T23:10:00+09:00'
+    questions:
+    - question_id: clarify.assumptions-a1-a4
+      status: answered
+    - question_id: clarify.stop-target-selection
+      status: answered
+    - question_id: clarify.rerun-stop-target-restore
+      status: answered
+    - question_id: clarify.noop-terminal
+      status: answered
+    - question_id: clarify.same-session-extension-entry
+      status: answered
+    - question_id: clarify.mixed-actions-and-unresolvable
+      status: answered
+answers:
+  clarify.assumptions-a1-a4:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:10:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: A-1〜A-4 はこのまま採用する（Codex 相談で 4 件とも adopt）。
+    normalized_answer: A-1〜A-4 はこのまま採用する（Codex 相談で 4 件とも adopt）。
+  clarify.stop-target-selection:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:10:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: taskstop の target は、現在の I.2.b の規則どおり Agent index の最新記録に候補が複数あっても先頭を選ぶ。一意性を要求する規則（recover-orphaned-task.py
+      の同一セッション終了証明）は停止前の target 選択に適用しない。判定結果を変えないため。
+    normalized_answer: taskstop の target は、現在の I.2.b の規則どおり Agent index の最新記録に候補が複数あっても先頭を選ぶ。一意性を要求する規則（recover-orphaned-task.py
+      の同一セッション終了証明）は停止前の target 選択に適用しない。判定結果を変えないため。
+  clarify.rerun-stop-target-restore:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:10:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 再実行は別プロセスなので、モデルは初回に受け取った taskstop の target と、そのタスクの launched.at（launch
+      identity）を TaskStop 結果と一緒に再実行時に渡す。スクリプトは現在の journal / agents.jsonl と照合し、一致しなければ証拠として使わない（residual）。
+    normalized_answer: 再実行は別プロセスなので、モデルは初回に受け取った taskstop の target と、そのタスクの launched.at（launch
+      identity）を TaskStop 結果と一緒に再実行時に渡す。スクリプトは現在の journal / agents.jsonl と照合し、一致しなければ証拠として使わない（residual）。
+  clarify.noop-terminal:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:10:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: journal-append-failed.py が noop_terminal（追記不要）を返した場合は append として報告しない。append.reason
+      には実際に指定した追記理由（orphaned / stale-launched）を入れる。noop_terminal のときは行動を返さず状態の再取得に任せる。
+    normalized_answer: journal-append-failed.py が noop_terminal（追記不要）を返した場合は append
+      として報告しない。append.reason には実際に指定した追記理由（orphaned / stale-launched）を入れる。noop_terminal
+      のときは行動を返さず状態の再取得に任せる。
+  clarify.same-session-extension-entry:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:10:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 同一セッション拡張判定に入る条件は現在の decide() と同じにする。スクリプトが worktree / branch の有無を自分で観測するようになっても、TaskStop
+      結果が渡されていない初回の判定は従来どおり same-session（または taskstop）を返し、観測結果の存在だけで拡張判定に入らない。
+    normalized_answer: 同一セッション拡張判定に入る条件は現在の decide() と同じにする。スクリプトが worktree / branch
+      の有無を自分で観測するようになっても、TaskStop 結果が渡されていない初回の判定は従来どおり same-session（または taskstop）を返し、観測結果の存在だけで拡張判定に入らない。
+  clarify.mixed-actions-and-unresolvable:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:10:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 複数タスクで append と residual が混在する場合、追記後に queue-state.py で状態を再取得し、Resume
+      では residual を優先して終了する。追記済みの failed は維持する。RECOVER_SCRIPT を解決できない場合は別の場所を探さず、journal
+      を変えずに residual とする記述を implement-phase.md に残す。
+    normalized_answer: 複数タスクで append と residual が混在する場合、追記後に queue-state.py で状態を再取得し、Resume
+      では residual を優先して終了する。追記済みの failed は維持する。RECOVER_SCRIPT を解決できない場合は別の場所を探さず、journal
+      を変えずに residual とする記述を implement-phase.md に残す。
 worker_runs:
 - request_id: create-spec-run-0001
   status: completed
