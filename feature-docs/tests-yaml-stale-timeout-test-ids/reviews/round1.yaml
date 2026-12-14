@@ -1,0 +1,49 @@
+round: 1
+executed_at: "2026-12-14T09:45:12+09:00"
+scope:
+  review_mode: diff
+  base_commit: 05f3d5c3733c90fccdd9815eb95cbdcb340226e9
+  head_commit: b28b452708a4c316dd07b541365a755ad49f484b
+  changed_files:
+  - test-docs/codex-interactive-guard-hook/task0003.tests.yaml
+  - test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml
+  - test-docs/tests-yaml-stale-timeout-test-ids/task0001.tests.yaml
+plan:
+  floor: [comprehensive, security, spec]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: skipped, skip_reason: "rate_limited"}
+  - {run_id: "comprehensive#1", perspective: comprehensive, role: primary, source: codex, model: gpt-6.3-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: skipped, skip_reason: "rate_limited"}
+  - {run_id: "security#1", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "spec#0", perspective: spec, role: primary, source: agy, model: gemini-4-neon, effort: xhigh, status: skipped, skip_reason: "rate_limited"}
+  - {run_id: "spec#1", perspective: spec, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings: []
+evaluation:
+  round_summary: "Round 1 (diff mode). All three agy primaries were skipped as rate_limited; the codex runs comprehensive#1, security#1 and spec#1 completed with no findings. No injection attempt in reviewer output. Independent inspection confirmed all 10 replacement IDs resolve (TestConfigTimeoutIsWrapperValue.test_{em_workflow,em_review}_config_timeout_is_86400 and TestBackgroundLaunchAtEachInvocationSite.test_{em_workflow_step5,em_review_step5,question_resolution_wrapper_invocation}_launches_in_background), match FR1-FR3 in place and order, no stale IDs remain, the diff touches only the declared records (FR4, NFR1), and the new record lists both per-record test IDs (FR5). Tests were not run by the evaluator. Coverage: comprehensive: corroborated; security: corroborated; spec: corroborated."
+  recommended_action: "complete"
+  action_rationale: "No reviewer reported a finding; independent reading confirmed all three dispatched perspectives are clean."
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-tests-yaml-stale-timeout-test-ids-20261214T004457Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
