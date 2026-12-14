@@ -25,15 +25,18 @@ retrospect) を **workflow.yaml が「全 step completed（`skipped` の step
 
 1. `workflow` 配列の全 step が `completed`、ただし `skipped` の step が
    あっても可（design 自身の判断による skip、または tier によるスキップの
-   いずれも該当。完了処理まで済ませた後）
-2. ある step を 2 回連続で実行しても status が進まない（= スタック）
+   いずれも該当。完了処理まで済ませた後）— next-action
+   （`scripts/next-action.py`。呼び方は Step B）が `step_c` を返したとき
+2. ある step を 2 回連続で実行しても status が進まない（= スタック。
+   next-action が `stop-condition-2` の停止を返したとき）
 3. ある step の status が `failed` / `needs_update`（= ユーザー介入が必要。
-   ただし、フェーズプロトコルがそのフェーズの自動再エントリのために設定した
-   `needs_update` の間はこの条件では停止しない — 詳細は Step B の
-   「**停止条件 3 との優先関係**」参照。`implement` step の `failed` は
-   `failed_kind` により発火条件が絞られる — 詳細は Step B の
-   「**batch: implement の failed_kind による自動再開**」参照）
-4. workflow.yaml の YAML parse エラー（= リカバリ不能）
+   next-action が `stop-condition-3` の停止を返したとき。この条件の例外 —
+   自動再エントリのための `needs_update`、`implement` step の `failed` を
+   `failed_kind` で絞った自動再開、batch の verify の cap 到達 — も
+   next-action が判定する。詳細は Step B の「停止条件 3 との優先関係」と
+   「batch: implement の failed_kind による自動再開」参照）
+4. workflow.yaml の YAML parse エラー（= リカバリ不能。next-action が
+   `stop-condition-4` の停止を返したとき）
 5. implement フェーズでバックグラウンド implementer の完了通知を待つとき
    （= キューループが定める正常な待機。次の 2 形がある:
    (a) 起動/補充した直後、(b) failed 発生後のドレイン中 — 新規投入は
@@ -46,8 +49,8 @@ retrospect) を **workflow.yaml が「全 step completed（`skipped` の step
    終える」ターンだけを exit 2 で弾き、failed 存在時はブロックしない）
 6. Step 0 の git-setup ゲートが中断を報告したとき
    （gitleaks 不在 / git リポジトリでない / guard 失敗）
-7. `--once` 指定時、1 フェーズが完了したとき（フェーズ境界の定義は下記
-   「`--once` のフェーズ境界」参照）
+7. `--once` 指定時、1 フェーズが完了したとき（= next-action が境界の `stop`
+   を返したとき。フェーズ境界の定義は下記「`--once` のフェーズ境界」参照）
 8. Step A の事前見積りが「対応すべき作業が無い」と判定し、ワークフローを
    開始せず停止するとき（stop point `no-work-required`。判定手順は
    Step A 参照）
@@ -59,12 +62,13 @@ launch / wake ターンについては下記「`--once` のフェーズ境界」
 note も参照）。
 
 条件 1・条件 3 は、batch で verify が系譜 cap または hard cap の到達により
-`failed` である場合の例外も含む — 詳細は Step B の
-「**batch: verify の cap 到達に対する停止条件の例外**」参照。
+`failed` である場合の例外も含む — この例外も next-action が判定する。
+詳細は Step B の「batch: verify の cap 到達に対する停止条件の例外」参照。
 
-これらに該当しない限り、フェーズ完了のたびに workflow.yaml を Read し直して
-**必ず**次の pending step を実行する。サブエージェントやフェーズプロトコルの
-自然言語出力を判断材料にしない — 根拠は **workflow.yaml の status のみ**。
+これらに該当しない限り、フェーズ完了のたびに workflow.yaml を Read し直し、
+next-action を呼び直して、返った結果に従って**必ず**次へ進む。
+サブエージェントやフェーズプロトコルの自然言語出力を判断材料にしない —
+根拠は **workflow.yaml の status のみ**。
 
 ### してはならないこと
 
@@ -522,9 +526,68 @@ workflow.yaml は integration worktree 内の
 に対して読み書きする（main 作業ツリーには置かない。以下 feature-docs/
 配下の他ドキュメントも同様に worktree 内のパスを指す）。
 
-workflow.yaml を Read → `workflow[]` の最初の `status` が `completed` でも
-`skipped` でもない step を特定 → **design-system backfill 判定**（下記）→
-下表のフェーズを実行 → workflow.yaml を Read し直して次へ。
+次に何をするか（どの step を実行するか、停止するか、完了処理へ進むか）は
+`${CLAUDE_PLUGIN_ROOT}/scripts/next-action.py`（以下 next-action）が決める。
+next-action は workflow.yaml と `phase-state/rework.yaml` を読むだけで、
+ファイルを書かず、コミットも git 操作もしない。あなたは次を繰り返す:
+next-action を呼ぶ → 返った結果に従う → フェーズを実行する → workflow.yaml を
+Read し直して next-action を呼び直す。
+
+**next-action の呼び出し**: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/next-action.py`
+に次の引数を渡す。
+
+- `--workflow {W}`: 必須。integration worktree の workflow.yaml の絶対パス
+- `--phase-state-dir {D}`: 必須。同じ feature の `phase-state/` ディレクトリの
+  絶対パス（中の `rework.yaml` だけが読まれる）
+- `--batch`: batch 実行のときだけ付ける
+- `--once`: `--once` 指定の起動のときだけ付ける
+- `--history STEP BEFORE AFTER`: この起動の中で実行したフェーズごとに 1 組を
+  覚えておく。直近 2 回の実行だけを、古い順に並べて `--history` を最大 2 回
+  まで繰り返して渡す（実行がまだ無ければ付けない）。STEP は実行した step、
+  BEFORE はフェーズの実行を始めるときの status（あなた自身が `in_progress`
+  へ更新する step では、その更新の後）、AFTER はフェーズが返った後に
+  workflow.yaml を Read し直して読んだ status
+- `--last-commit KIND STEP`: 直前にコミットした状態変化が `--once` の境界
+  （下記「`--once` のフェーズ境界」の表）のいずれかのときだけ、次の呼び出しに
+  付ける。KIND は表の KIND 列の値（`step-completed` / `retrospect-completed` /
+  `verify-rework` / `auto-reentry`）、STEP はその状態変化を起こした実行の
+  step。`auto_resume` の `write_set` のコミット、`in_progress` への更新、
+  design-system backfill のコミット、cap 到達時に verify の `failed` を書く
+  コミットでは付けない
+- `--abort-stop-point implement-second-failure`: `implement` step の
+  `failed` を、この run の implement フェーズ自身の中断経路（2 回目の失敗に
+  よる中断。同一原因の書き込み拒否による中断を含む）が書いたときだけ付ける。
+  Control character チェックや Plan path チェックが書いた `failed` には
+  付けない
+
+**next-action の結果の読み方**: next-action は終了コード 0 で、`action`・
+`step`・`stop_point`・`reason_code`・`write_set` を持つ JSON を stdout に 1 つ
+出す。`stop_point` と `reason_code` の値は `references/batch-terminal-line.md`
+の語彙だけで、ここでは繰り返さない。`action` ごとの扱い:
+
+- `run_step`: `step` を実行する。下記の design-system backfill の判定、
+  `in_progress` への更新（create-plan は更新しない）、下表のフェーズの実行の
+  順に進み、フェーズが返ったら workflow.yaml を Read し直して next-action を
+  呼び直す。backfill を実行したときも、workflow.yaml を読み直して
+  next-action を呼び直す
+- `auto_resume`: `write_set` の entry（`key` と `value`）を、返された順に
+  workflow.yaml へ書く（`workflow.implement.X` は `workflow` 配列の `id` が
+  `implement` の entry のメンバー X、`batch.infra_resume.rounds` は `batch`
+  ブロックのそのキーを指す）。書いた内容は、フェーズを実行する**前**に
+  1 回の `commit-docs.sh` コミットにまとめる。その後、implement フェーズを
+  通常のシーケンスで実行する。詳細は下記「batch: implement の failed_kind に
+  よる自動再開」
+- `stop`: ターンを終える。`stop_point` と `reason_code` は、batch の構造化結果
+  （下記「バッチ構造化結果」）と停止時の報告（下記「停止時の報告」）の値に
+  そのまま使う。`stop_point` が null の `stop` は `--once` の境界での終了で、
+  下記「`--once` のフェーズ境界」の終了行を出す
+- `step_c`: Step C（完了処理）へ進む。`stop_point` が null でないときは、
+  Step C の完了報告を出した後に、その `stop_point` と `reason_code` の値で
+  構造化結果を停止として出す（下記「バッチ構造化結果」の cap 到達走行）
+- 終了コードが 0 でない（stdout は空で、stderr に 1 行）: next-action が決め
+  られなかった停止として扱い、止まって stderr の 1 行を報告する。batch の
+  構造化結果は `references/batch-terminal-line.md` の Fallback rule に従う
+  （引用のみでここでは繰り返さない）
 
 **design-system backfill**（step 特定の直後・`in_progress` 更新の**前**に
 判定する）:
@@ -571,10 +634,11 @@ create-plan フェーズの planner は、その step がエントリした時�
 で入った場合は `pending` のまま planner を dispatch し、`needs_update`
 （明示的な re-plan）で入った場合は `needs_update` のまま dispatch する。
 
-**停止条件 3 との優先関係**: 停止条件 3 は Step B がこれから実行する step を
-特定した時点で、その step の `failed` / `needs_update` status に対して
-1 度評価される。step 自身のフェーズ実行中に意図的に保持された status では
-再発火しない。
+**停止条件 3 との優先関係**: 停止条件 3 の判定は next-action が行う。
+next-action は、実行する step を選んだ時点で、その step の `failed` /
+`needs_update` status を 1 度だけ評価し、step 自身のフェーズ実行中に意図的に
+保持された status では再発火しない。次に述べる自動再エントリの `needs_update`
+では停止せず、`run_step` を返す。
 
 あるフェーズプロトコルが、そのフェーズを自動的に再エントリさせるために
 設定した `needs_update` は、この停止条件の停止理由にしない。この除外が
@@ -699,9 +763,13 @@ digest を計算し直し、読み直した `phase-state/create-plan.yaml` に�
 `references/contracts/spec-writer-contract.md` の「How the orchestrator chooses
 each target's action before dispatch」が定める create-spec の action 決定である。
 
-**batch: verify の cap 到達に対する停止条件の例外**（FR7）: 次の条件が
-揃ったときにのみ適用される — batch モードであり、かつ verify が系譜 cap
-または hard cap の到達により `failed` であること。
+**batch: verify の cap 到達に対する停止条件の例外**（FR7）: この例外を
+適用するかどうかは next-action が判定する（`--batch` を渡し、かつ verify が
+系譜 cap または hard cap の到達により `failed` のときだけ。それ以外は通常
+どおり停止条件 3 が発火する）。適用するとき、next-action は verify より後の
+step のうち `completed` でも `skipped` でもない最初の step に `run_step` を
+返し、残る step が無ければ `step_c`（`stop_point` は `verify-rework-cap`）を
+返す。
 
 - 停止条件 3（ある step の status が `failed` なら停止）に対する例外:
   この `failed` を停止理由にしない。
@@ -714,7 +782,7 @@ each target's action before dispatch」が定める create-spec の action 決�
 - `verify.status` は `failed` のままであり、別 status も `deferred` も
   導入しない。
 
-この例外は上記「**停止条件 3 との優先関係**」ブロックが定める自動再エントリ
+この例外は上記「停止条件 3 との優先関係」ブロックが定める自動再エントリ
 carve-out（`needs_update` に対する例外）とは独立しており、同ブロックの
 本文・網羅性宣言を変更しない。
 
@@ -722,46 +790,38 @@ carve-out（`needs_update` に対する例外）とは独立しており、同�
 `implement` step の `status` が `failed` のとき、停止条件 3 が発火するのは
 `failed_kind` が要ユーザー判断の値を示す場合に限る。定義・許容値・値が
 無い場合の読み方は `references/workflow-schema.md` が唯一の定義元であり、
-ここでは繰り返さない。この判定は、Step B が実行対象の step として
-`implement` を特定し、その `status` を `failed` と読み取った時点
-（IMPLEMENTATION.md D4）で、次の手順として順に評価する。この block は
-上記「**停止条件 3 との優先関係**」および「**batch: verify の cap 到達に
-対する停止条件の例外**」のいずれとも独立しており、両ブロックの本文を
-変更しない。
+ここでは繰り返さない。この判定は next-action が行い、あなたは `implement`
+の `failed` を読んで自分で分岐しない。この block は上記「停止条件 3 との
+優先関係」および「batch: verify の cap 到達に対する停止条件の例外」の
+いずれとも独立しており、両ブロックの本文を変更しない。
 
-1. `failed_kind` を読む。
-2. 値が要ユーザー判断を示す場合 → 停止条件 3 が従来どおり発火する。以降の
-   手順は実行しない。
-3. 値が外部要因を示し、かつ対話実行の場合 → 停止条件 3 が従来どおり発火
-   する（FR8: 自動再開は batch 専用であり、対話実行の挙動はこの変更で
-   一切変わらない）。
-4. 値が外部要因を示し、かつ batch 実行の場合 → `batch` ブロックが持つ
-   自動再開の記録の 2 つのメンバーを読む。そのキーパス・意味・未設定時の
-   読み方は `references/workflow-schema.md` が定義し、ここでは繰り返さ
-   ない。`batch` ブロック自体の作成規則は `references/batch-mode.md` が
-   定義し、ここでは繰り返さない。
+next-action の結果ごとに、あなたが行うのは次のことだけである。
 
-   この分岐は、外部要因を示す値の次の 2 つの由来のどちらにも適用される。
-   1 つは、直前の interactive 実行が残した `failed_kind` を batch 実行が
-   引き継いだ workflow.yaml の値。もう 1 つは、この batch 実行自身が
-   implement の 2 回目の失敗による中断で書いた値であり、その直後に行われる
-   同じ実行の次の Step B の評価もこれに含まれる。中断がどの値を書くかの
-   分類は `references/implement-phase.md` の Step I.2.c が定めており、ここ
-   では繰り返さない。再開後の implement フェーズが外部要因による失敗タスク
-   に与える追加の自動リトライも、`references/implement-phase.md` の Step
-   I.2.c が定めており、ここでは繰り返さない。
-5. 実行済み回数が cap に達している場合 → 要ユーザー判断の場合と同じ扱い
-   とし、停止条件 3 が発火する。レポートには cap への到達を理由として
-   明記し、通常の停止と区別できるようにする。この分岐では workflow.yaml
-   への書き込みは一切行わない。
-6. それ以外の場合 → 1 つの順序付き workflow.yaml 書き込みセット:
-   `implement` の `status` を `pending` へ戻す、`failed_kind` を null へ
-   戻す（FR2 — `failed` を離れる同じ書き込みセットでフィールドをクリア
-   する既存規則と同じ）、実行済み回数を 1 増やす。この書き込みセットを、
-   フェーズを実行する**前**に `commit-docs.sh` で 1 回だけコミットする
-   （NFR2: 1 つの書き込みセット、1 回のコミット、その後にフェーズを
-   実行）。その後、Step B の通常シーケンスで implement フェーズを実行
-   する。
+1. `auto_resume`（`failed_kind` が外部要因を示し、batch 実行で、実行済み
+   回数が cap に達していないとき）→ 1 つの順序付き workflow.yaml 書き込み
+   セット: `implement` の `status` を `pending` へ戻す、`failed_kind` を
+   null へ戻す（FR2 — `failed` を離れる同じ書き込みセットでフィールドを
+   クリアする既存規則と同じ）、実行済み回数を 1 増やす。`write_set` の
+   entry をこの順に書き、この書き込みセットを、フェーズを実行する**前**に
+   `commit-docs.sh` で 1 回だけコミットする（NFR2: 1 つの書き込みセット、
+   1 回のコミット、その後にフェーズを実行）。その後、Step B の通常
+   シーケンスで implement フェーズを実行する。
+2. `stop`（`failed_kind` が要ユーザー判断を示す場合、対話実行の場合、
+   実行済み回数が cap に達している場合）→ 停止条件 3 が従来どおり発火する
+   （FR8: 自動再開は batch 専用であり、対話実行の挙動はこの変更で一切
+   変わらない）。cap への到達が原因の停止では、レポートには cap への到達を
+   理由として明記し、通常の停止と区別できるようにする。この分岐では
+   workflow.yaml への書き込みは一切行わない。
+
+next-action の自動再開の判定は、外部要因を示す値の次の 2 つの由来のどちら
+にも適用される。1 つは、直前の interactive 実行が残した `failed_kind` を
+batch 実行が引き継いだ workflow.yaml の値。もう 1 つは、この batch 実行
+自身が implement の 2 回目の失敗による中断で書いた値であり、その直後に
+行われる同じ実行の次の Step B の評価もこれに含まれる。中断がどの値を書く
+かの分類は `references/implement-phase.md` の Step I.2.c が定めており、
+ここでは繰り返さない。再開後の implement フェーズが外部要因による失敗
+タスクに与える追加の自動リトライも、`references/implement-phase.md` の Step
+I.2.c が定めており、ここでは繰り返さない。
 
 この書き込みセットは `tasks.*` のいずれのキーも変更しない設計である。
 タスクの `status` をここで巻き戻さない理由: `tasks.{T}.status` をリセット
@@ -1319,14 +1379,17 @@ retrospect の各更新でその都度 integration worktree に commit-docs.sh
 ## `--once` のフェーズ境界
 
 `--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、
-該当する状態変化が**コミット済みになった時点で**その場でターンを終える。
+該当する状態変化が**コミット済みになった時点で**成り立つ。境界かどうかは
+next-action が判定し、境界の `stop`（`stop_point` が null）を返したらその場で
+ターンを終える。下表は、どの状態変化がどの `--last-commit` の KIND になるか
+（Step B の `--last-commit` に渡す値）を定める。
 
-| 境界 | ターンが終わる条件 | 次の起動が再開する位置 |
-|---|---|---|
-| 通常の step | step の `status` が `completed`（`skipped`（design 自身の skip、または tier による skip）でも可）になり、コミット済み | 次の step |
-| `retrospect` | `retrospect` が `completed` に達し、コミット済み（Step C（完了処理）はここでは実行せず、独立した 1 フェーズとして次の起動に持ち越す） | Step C（完了処理） |
-| verify 失敗時の rework | rework パッチを適用し、`implement` と `verify` を `pending` に戻し、コミット済み | `implement` |
-| 自動再エントリ | ルーティングパッチを適用してコミット済み（implement I.2.c の `create-plan` → `needs_update`、rework の spec-change 遷移による `create-spec` → `needs_update`、またはアップグレード手順による `create-spec` → `needs_update` / `create-plan` → `needs_update`） | 再エントリした step |
+| 境界 | ターンが終わる条件 | 次の起動が再開する位置 | `--last-commit` の KIND |
+|---|---|---|---|
+| 通常の step | step の `status` が `completed`（`skipped`（design 自身の skip、または tier による skip）でも可）になり、コミット済み | 次の step | `step-completed` |
+| `retrospect` | `retrospect` が `completed` に達し、コミット済み（Step C（完了処理）はここでは実行せず、独立した 1 フェーズとして次の起動に持ち越す） | Step C（完了処理） | `retrospect-completed` |
+| verify 失敗時の rework | rework パッチを適用し、`implement` と `verify` を `pending` に戻し、コミット済み | `implement` | `verify-rework` |
+| 自動再エントリ | ルーティングパッチを適用してコミット済み（implement I.2.c の `create-plan` → `needs_update`、rework の spec-change 遷移による `create-spec` → `needs_update`、またはアップグレード手順による `create-spec` → `needs_update` / `create-plan` → `needs_update`） | 再エントリした step | `auto-reentry` |
 
 文書のみの回（`${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` の
 `### Docs-only correction route`）の verify rework も、上の表の「verify 失敗時の

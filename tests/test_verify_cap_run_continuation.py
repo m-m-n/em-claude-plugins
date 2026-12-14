@@ -116,6 +116,11 @@ the absence of the unconditional pre-change sentence as a substring, while the
 Step C report first / result last ordering sentence is kept. The new matcher
 `_states_one_terminal_result_per_run` carries a negative proof and a
 non-vacuity guard (inventory above).
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3, A4): the
+pointer sentence after the stop list cites the verify-cap exception block by
+its label text without the bold markers (the bold label occurs once, as the
+block's own heading), and item 7 is pinned to its new wording.
 """
 
 import ast
@@ -370,14 +375,21 @@ class TestTurnEndConditionsReferenceTheNewClause(unittest.TestCase):
         cls.text = _read(SKILL_PATH)
         cls.turn_end_section = _section(cls.text, TURN_END_HEADING, TURN_END_ANCHOR)
 
+    # develop-next-action-script/task0002 (SPEC A4): the bold label occurs
+    # only as the Step B block's own heading, so this pointer cites the block
+    # by the label text without the bold markers; item 7 now names the
+    # next-action result that ends the turn.
+    CAP_EXCEPTION_LABEL_TEXT = BATCH_CAP_EXCEPTION_LABEL.strip("*")
+
     def test_pointer_sentence_names_conditions_1_and_3(self):
         self.assertIn("条件 1", self.turn_end_section)
         self.assertIn("条件 3", self.turn_end_section)
-        self.assertIn(BATCH_CAP_EXCEPTION_LABEL, self.turn_end_section)
+        self.assertIn(self.CAP_EXCEPTION_LABEL_TEXT, self.turn_end_section)
+        self.assertNotIn(BATCH_CAP_EXCEPTION_LABEL, self.turn_end_section)
 
     def test_pointer_sentence_follows_item_7_without_disturbing_it(self):
         item_7_idx = self.turn_end_section.index("7. `--once`")
-        pointer_idx = self.turn_end_section.index(BATCH_CAP_EXCEPTION_LABEL)
+        pointer_idx = self.turn_end_section.index(self.CAP_EXCEPTION_LABEL_TEXT)
         self.assertGreater(pointer_idx, item_7_idx)
 
     def test_item_7_text_is_still_present_verbatim(self):
@@ -385,7 +397,7 @@ class TestTurnEndConditionsReferenceTheNewClause(unittest.TestCase):
         # wording must still be intact for "follows item 7" to mean
         # anything.
         self.assertIn(
-            "7. `--once` 指定時、1 フェーズが完了したとき（フェーズ境界の定義は下記",
+            "7. `--once` 指定時、1 フェーズが完了したとき（= next-action が境界の `stop`",
             self.turn_end_section,
         )
 

@@ -24,6 +24,11 @@ elsewhere in the document cannot satisfy a criterion. The existing tests
 locate `## Step A.5` and `## Step B`; this module also pins that both
 headings are unchanged. The document cites the report-name rule by its
 heading and never contains the FR2 regex (IMPLEMENTATION.md, Conventions).
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3):
+`test_block_numbered_steps_are_kept` now pins the two items the failed_kind
+block keeps (the `auto_resume` and `stop` results next-action returns) and
+rejects the former six decision steps.
 """
 
 import os
@@ -281,15 +286,20 @@ class TestStepBPointer(unittest.TestCase):
         self.assertTrue(_contains(self.block, "Step A.6"))
 
     def test_block_numbered_steps_are_kept(self):
+        # develop-next-action-script/task0002: next-action decides which
+        # branch applies, so the block keeps the two results the
+        # orchestrator acts on (the former six decision steps are gone).
         for marker in (
-            "1. `failed_kind` を読む。",
-            "2. 値が要ユーザー判断を示す場合",
-            "3. 値が外部要因を示し、かつ対話実行の場合",
-            "4. 値が外部要因を示し、かつ batch 実行の場合",
-            "5. 実行済み回数が cap に達している場合",
-            "6. それ以外の場合",
+            "1. `auto_resume`（`failed_kind` が外部要因を示し",
+            "2. `stop`（`failed_kind` が要ユーザー判断を示す場合",
         ):
             self.assertTrue(_contains(self.block, marker), marker)
+        for removed in (
+            "1. `failed_kind` を読む。",
+            "4. 値が外部要因を示し、かつ batch 実行の場合",
+            "6. それ以外の場合",
+        ):
+            self.assertFalse(_contains(self.block, removed), removed)
 
 
 class TestNoRestatedRule(unittest.TestCase):
