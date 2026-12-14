@@ -1,8 +1,17 @@
-"""Tests for task0002 (routeback-ssot-drift): pins the I.2.b step 1
+"""Tests for task0002 (routeback-ssot-drift): pinned the I.2.b step 1
 third-case Residual outcome in
-`em-workflow/references/implement-phase.md` so a later edit cannot drop
+`em-workflow/references/implement-phase.md` so a later edit could not drop
 it silently
 (feature-docs/routeback-ssot-drift/tasks/task0002.md).
+
+orphan-recovery-plan/task0002 (FR8, FR10) replaced the liveness and
+orphan-recovery part of I.2.b step 1 with the plan-mode protocol of
+`recover-orphaned-task.py`. The third-case wording (the stop tool stops
+nothing, or the stop-tool recorder appends nothing) is removed from I.2.b, so
+the two third-case pins below assert its ABSENCE. The test names are kept
+because test-docs records name them; the verbatim pre-change paragraph in
+`PRE_CHANGE_THIRD_CASE_SAMPLE` shows each absence matcher would flag the old
+wording. `TestPlanModeSentencesPresent` pins three of the new sentences.
 
 `implement-phase.md` is read-only for this task
 (feature-docs/routeback-ssot-drift/IMPLEMENTATION.md D2): the pinned text
@@ -77,6 +86,56 @@ THIRD_CASE_RESIDUAL_TREATMENT = (
 )
 
 
+# Verbatim excerpt of I.2.b step 1 at orphan-recovery-plan/task0002's base
+# commit, before the plan-mode protocol replaced it. It carries both pinned
+# literals above and, in its Residual sentence, the anchor below.
+PRE_CHANGE_THIRD_CASE_SAMPLE = (
+    "     this wake. A third case exists alongside the\n"
+    "     two the previous paragraph defines: the Agent index lookup\n"
+    "     resolves to a candidate, but the harness stop tool stops nothing,\n"
+    "     or the stop-tool recorder does not append a terminal event for\n"
+    "     it. In that case the journal is unchanged exactly as it is in the\n"
+    "     unresolvable/ambiguous case, so this third case receives the same\n"
+    "     Residual treatment described next, not the failed handling above.\n"
+    "     Residual: when the Agent index\n"
+    "     lookup is unresolvable or ambiguous, the journal is unchanged, the\n"
+    "     task stays in-flight, `routeback.admissible` is false (the script\n"
+    "     lists the task as an `in_flight` entry of `routeback.blockers`), and\n"
+    "     the phase takes the existing gate-rejected terminal, with the task"
+)
+
+# Present in the sample above and in the live I.2.b: guards the absence
+# assertions against passing because the sample or the section is the wrong
+# place.
+RETAINED_ANCHOR = "`routeback.admissible` is false"
+
+# The new sentences of I.2.b step 1 (orphan-recovery-plan/task0002).
+PLAN_MODE_INVOCATION_PHRASE = (
+    "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
+)
+UNRESOLVED_RECOVER_SCRIPT_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+MIXED_OUTCOME_PHRASE = (
+    "Mixed appends and residuals: after the appends, re-read "
+    "`queue-state.py`; Resume takes the residual first and ends, and the "
+    "appended `failed` events stay"
+)
+NEW_SENTENCES = (
+    PLAN_MODE_INVOCATION_PHRASE,
+    UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+    MIXED_OUTCOME_PHRASE,
+)
+
+
 def _normalize_ws(text):
     """Collapse all whitespace runs (including line-wrap newlines) to a
     single space (IMPLEMENTATION.md Conventions, "Text normalization")."""
@@ -125,27 +184,68 @@ class TestI2bSectionSlicing(unittest.TestCase):
 
 
 class TestThirdCaseRetention(unittest.TestCase):
-    """AC-3, AC-4 (FR7): the I.2.b section keeps the third-case definition
-    (stop tool stops nothing, or the recorder appends no terminal event)
-    and its Residual treatment (not the failed handling)."""
+    """orphan-recovery-plan/task0002 AC-4 (FR8): the I.2.b section no longer
+    holds the third-case definition (stop tool stops nothing, or the
+    recorder appends no terminal event) or its Residual treatment; both pins
+    are absence assertions now. The class and method names are kept because
+    test-docs records name them."""
 
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2b_section(_read_phase_md()))
 
     def test_definition_present(self):
-        self.assertIn(THIRD_CASE_DEFINITION, self.section)
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(THIRD_CASE_DEFINITION, self.section)
 
     def test_definition_non_vacuity(self):
-        without_it = self.section.replace(THIRD_CASE_DEFINITION, "")
-        self.assertNotIn(THIRD_CASE_DEFINITION, without_it)
+        # The matcher flags the pre-change wording.
+        self.assertIn(
+            THIRD_CASE_DEFINITION, _normalize_ws(PRE_CHANGE_THIRD_CASE_SAMPLE)
+        )
 
     def test_residual_treatment_present(self):
-        self.assertIn(THIRD_CASE_RESIDUAL_TREATMENT, self.section)
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(THIRD_CASE_RESIDUAL_TREATMENT, self.section)
 
     def test_residual_treatment_non_vacuity(self):
-        without_it = self.section.replace(THIRD_CASE_RESIDUAL_TREATMENT, "")
-        self.assertNotIn(THIRD_CASE_RESIDUAL_TREATMENT, without_it)
+        # The matcher flags the pre-change wording.
+        self.assertIn(
+            THIRD_CASE_RESIDUAL_TREATMENT,
+            _normalize_ws(PRE_CHANGE_THIRD_CASE_SAMPLE),
+        )
+
+    def test_pre_change_sample_retains_anchor(self):
+        # Present in the sample and in the live section: the sample comes
+        # from the same place the absence assertions look in.
+        self.assertIn(RETAINED_ANCHOR, _normalize_ws(PRE_CHANGE_THIRD_CASE_SAMPLE))
+        self.assertIn(RETAINED_ANCHOR, self.section)
+
+
+class TestPlanModeSentencesPresent(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-1, AC-3 (FR8): I.2.b step 1 states the
+    plan-mode invocation, the unresolved-RECOVER_SCRIPT rule and the
+    mixed-outcome rule."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.section = _normalize_ws(_i2b_section(_read_phase_md()))
+
+    def test_each_new_sentence_present(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.section)
+
+    def test_forged_sanity_each_sentence_detected_if_removed(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.section.replace(phrase, ""))
+
+    def test_new_sentences_absent_from_the_pre_change_sample(self):
+        sample = _normalize_ws(PRE_CHANGE_THIRD_CASE_SAMPLE)
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, sample)
 
 
 class TestModuleUsesOnlyStandardLibrary(unittest.TestCase):

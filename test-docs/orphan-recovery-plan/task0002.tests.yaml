@@ -1,0 +1,158 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac1_one_plan_mode_invocation_statement
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac1_names_plan_outstanding_and_stop_results_options
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac1_taskstop_action_leads_to_one_stop_call_then_one_rerun
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryOwningSection.test_states_recover_orphaned_task_invocation
+    red_confirmed: true
+    red_reason: >-
+      Converted and new tests were run in this worktree against the unedited
+      implement-phase.md (the document was edited only after this run). Each listed test
+      failed there: the plan-mode invocation test with AssertionError: "invokes
+      `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py` (resolved per
+      Step I.0 step 4) in plan mode ..." not found in the normalized I.2.b section; the
+      option-name test with AssertionError: False is not true for --plan, --outstanding and
+      --stop-results; the stop-call-then-re-run test with AssertionError: "For each
+      `taskstop` action in its output, call the harness stop tool once on the action's
+      `target` ..." not found; the converted invocation pin with the old per-candidate
+      sentence still present, so assertNotIn failed. After the edit all pass.
+  AC-2:
+    tests:
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac2_records_travel_only_in_a_write_tool_file_outside_worktree
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac2_rerun_taskstop_is_not_acted_on
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited document in this worktree before the edit:
+      test_ac2_records_travel_only_in_a_write_tool_file_outside_worktree failed with
+      AssertionError: 'The records travel only in that file: the orchestrator writes it with
+      the Write tool to a path outside the integration worktree, never inside it and never
+      through a Bash heredoc, and passes only its path, ...' not found in the normalized
+      I.2.b section; test_ac2_rerun_taskstop_is_not_acted_on failed the same way for "A
+      `taskstop` action in the re-run's output is not acted on: that task is Residual".
+  AC-3:
+    tests:
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac3_unresolved_recover_script_rule
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac3_non_zero_exit_leaves_every_target_residual
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac3_residual_leads_to_gate_rejected_terminal_journal_unchanged
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac3_append_leads_to_normal_failed_handling
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac3_mixed_outcome_rule
+      - tests.test_implement_routeback_gate.TestI2bStep1InFlightExistenceCheckHasStatedEffect.test_residual_unresolvable_agent_case_stated
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited document in this worktree before the edit: each new-presence
+      test failed with AssertionError: '<sentence>' not found in the normalized I.2.b
+      section, for the unresolved-RECOVER_SCRIPT sentence, the non-zero-exit sentence, the
+      Residual routing sentence, the append routing sentence and the mixed-outcome sentence;
+      the converted pin test_residual_unresolvable_agent_case_stated failed because the old
+      residual-unresolvable sentence was still present (assertNotIn).
+  AC-4:
+    tests:
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac4_no_sc6_reason_code_in_i2b
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac4_no_single_task_evidence_option_name_in_i2b
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac4_no_fixed_evaluation_order_wording
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac4_no_third_case_wording
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryOwningSection.test_states_all_evidence_order_reason_codes
+      - tests.test_stale_launched_doc_contract.TestI2bSixNewResidualCodesInFixedOrder.test_all_six_codes_present
+      - tests.test_routeback_ssot_drift_i2b_retention.TestThirdCaseRetention.test_definition_present
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited document in this worktree before the edit:
+      test_ac4_no_sc6_reason_code_in_i2b failed with AssertionError: '`no-agent-entry`'
+      unexpectedly found in the normalized I.2.b section, and likewise for 14 more of the 16
+      codes (journal-not-launched is unused in the base document, so its count is 0 there);
+      test_ac4_no_single_task_evidence_option_name_in_i2b failed with AssertionError: True
+      is not false for seven option names present in the base text;
+      test_ac4_no_fixed_evaluation_order_wording failed with 'fixed order' unexpectedly
+      found; test_ac4_no_third_case_wording failed with 'third case' unexpectedly found; the
+      converted absence assertions over the nine orphan codes, the six extended-chain codes
+      and the third-case definition failed the same way.
+  AC-5:
+    tests:
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac5_anchor_terms_still_occur_in_i2b_step_1
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited document in this worktree before the edit:
+      test_ac5_anchor_terms_still_occur_in_i2b_step_1 failed with AssertionError: 'orphan-
+      recovery attempt' not found in the normalized I.2.b step 1 text, and likewise for
+      'orphan-recovery exception', 'extended same-session branch' and 'stale-`launched`
+      recovery' (the other four terms are in the base text; the task's plan table lists
+      terms the new bullet must carry for the unedited citers outside the region). The other
+      two sentences of the criterion have no executable check that can fail before the edit
+      (byte-identity of everything outside the region, and workflow-schema.md and
+      queue_agent_index.py unchanged): they hold only when the document is left alone and
+      were verified with git diff against the base commit. The existing guards on those
+      files (test_routeback_ssot_drift_agent_index,
+      test_workflow_schema_journal_readers_doc_contract, test_queue_agent_index) pass
+      unchanged and are not listed.
+  AC-6:
+    tests:
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryD7Binding.test_binding_step_cites_d7
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryD7Binding.test_binding_step_positioned_between_entry_exists_and_session_identity
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryD7Binding.test_binding_step_skipped_when_no_launched_event
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryD7Binding.test_full_contract_citation_names_sc3_sc6_and_d7
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryOwningSection.test_no_longer_states_only_case_orchestrator_appends_journal
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryOwningSection.test_reuses_not_live_candidate_set_by_citation
+      - tests.test_implement_routeback_gate.TestI2bOrphanRecoveryOwningSection.test_states_journal_helper_invocation_on_proof
+      - tests.test_implement_routeback_gate.TestI2bStep1InFlightExistenceCheckHasStatedEffect.test_failure_condition_is_the_allowed_but_never_started_state
+      - tests.test_implement_routeback_gate.TestI2bStep1InFlightExistenceCheckHasStatedEffect.test_failure_condition_stated
+      - tests.test_implement_routeback_gate.TestI2bStep1InFlightExistenceCheckHasStatedEffect.test_recovery_stops_agent_and_stop_tool_recorder_records_terminal_failed
+      - tests.test_implement_routeback_gate.TestI2bStep1PlanModeProtocol.test_ac5_orphan_recovery_exception_stated_once_with_citation
+      - tests.test_merge_unverified_exit_doc_contract.TestOrphanRecoveryNoLongerClaimsOnlyCase.test_new_invocation_site_phrase_present
+      - tests.test_merge_unverified_exit_doc_contract.TestOrphanRecoveryNoLongerClaimsOnlyCase.test_pre_change_sample_retains_anchor
+      - tests.test_merge_unverified_exit_doc_contract.TestPlanModeSentencesPresent.test_each_new_sentence_present
+      - tests.test_orphan_recovery_plugin_root_path_doc_contract.TestCwdRelativeInvocationFormsAbsent.test_script_internal_and_out_of_scope_sentences_survive
+      - tests.test_orphan_recovery_plugin_root_path_doc_contract.TestNewInvocationWording.test_each_new_invocation_sentence_present_in_i2b
+      - tests.test_orphan_recovery_plugin_root_path_doc_contract.TestNewInvocationWording.test_plan_mode_invocation_names_the_plan_and_rerun_options
+      - tests.test_orphan_recovery_plugin_root_path_doc_contract.TestNewInvocationWording.test_site_b_keeps_its_inputs_list
+      - tests.test_orphan_recovery_plugin_root_path_doc_contract.TestResolutionFailureStatements.test_old_recovery_statement_absent_and_found_in_its_sample
+      - tests.test_orphan_recovery_plugin_root_path_doc_contract.TestResolutionFailureStatements.test_resolution_failure_statements_present_in_i2b
+      - tests.test_resume_launched_reconcile.TestAC5Step1Untouched.test_i2b_heading_through_step_1_is_byte_identical_to_the_base_revision
+      - tests.test_resume_launched_reconcile.TestPlanModeSentencesPresent.test_each_new_sentence_present
+      - tests.test_routeback_ssot_drift_i2b_retention.TestPlanModeSentencesPresent.test_each_new_sentence_present
+      - tests.test_routeback_ssot_drift_i2b_retention.TestThirdCaseRetention.test_residual_treatment_present
+      - tests.test_stale_launched_doc_contract.TestI2bConjunctsAndInsufficiencyStated.test_insufficiency_statement_present
+      - tests.test_stale_launched_doc_contract.TestI2bConjunctsAndInsufficiencyStated.test_stop_result_conjunct_present
+      - tests.test_stale_launched_doc_contract.TestI2bConjunctsAndInsufficiencyStated.test_termination_conjunct_present
+      - tests.test_stale_launched_doc_contract.TestI2bRecordedIdentityAndStaleLaunchedReason.test_recorded_identity_never_stop_target
+      - tests.test_stale_launched_doc_contract.TestI2bRecordedIdentityAndStaleLaunchedReason.test_stale_launched_invocation_named
+      - tests.test_stale_launched_doc_contract.TestI2bSixNewResidualCodesInFixedOrder.test_codes_appear_in_fixed_relative_order
+      - tests.test_stale_launched_doc_contract.TestPlanModeSentencesPresent.test_each_new_sentence_present
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestFR3PinAndLoop2RestrictionAbsent.test_stale_launched_invocation_pinned
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestPlanModeSentencesPresent.test_each_new_sentence_present
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR1EvidenceUnchangedOutcomeAndResidual.test_all_phrases_present
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR1JoiningOrderInFixedRelativeOrder.test_all_four_stages_present
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR1OldWordingRemovedAndRetainedLiteralsKept.test_removed_design_literals_are_absent_and_in_the_region_sample
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR1ThreeConjunctConditionPresent.test_all_three_conjuncts_present
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR2R3R4OldWordingRemovedAndNewStatementsPresent.test_extended_chain_codes_still_in_fixed_first_occurrence_order
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR2R3R4OldWordingRemovedAndNewStatementsPresent.test_new_statements_present
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestR2R3R4OldWordingRemovedAndNewStatementsPresent.test_retained_anchors_present_in_live_doc
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestTaskWorktreeComparisonResolvesLinks.test_ac1_new_clause_present_in_live_i2b
+      - tests.test_stale_launched_missing_artifacts_doc_contract.TestTaskWorktreeComparisonResolvesLinks.test_ac2_retained_anchor_present_in_live_i2b
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited document in this worktree before the edit: the 62 distinct
+      test methods named in this record across AC-1 to AC-6 failed (139 failures counting
+      subtests in 511 tests of the eight listed modules); for this criterion, the converted
+      pins failed with AssertionError: '<removed phrase>' unexpectedly found (absence
+      assertions), the converted retained anchors failed with '<anchor>' not found or
+      unexpectedly found as flagged, the TestPlanModeSentencesPresent presence tests failed
+      with the new sentence not found, and the digest test failed with AssertionError: 18905
+      != 9037. No test method was removed from any module and none of the removed or changed
+      lines touches the Supporting cast, workflow-schema.md or queue_agent_index.py
+      assertions.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      AC-7 is the process criterion: the full suite (python3 -m unittest discover -s tests)
+      shows no failure that the base did not have, and each converted absence assertion was
+      observed failing against the unedited document. There is no single test that can be
+      made to fail before the implementation: the comparison is final_failures against
+      baseline_failures (both empty here) and the red observations are recorded under AC-1
+      to AC-6. A search of tests/ by repository-relative path (em-
+      workflow/references/implement-phase.md, em-workflow/hooks/queue_agent_index.py) and by
+      filename found guards on content, not on the comparison with the base commit.
