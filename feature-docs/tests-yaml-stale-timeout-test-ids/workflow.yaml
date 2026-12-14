@@ -144,7 +144,8 @@ workflow:
   - AC-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 1b0711597adc3f39aac2f038d00456c53a12dc47
 tasks:
   task0001:
     title: Re-point the stale timeout test IDs in two historical test-docs records
