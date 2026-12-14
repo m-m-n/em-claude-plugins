@@ -1,11 +1,11 @@
 schema_version: 1
 feature: develop-next-action-script
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: 81fd03353640a7b58fcfbc187a066c258a498dba
 last_input_digest: sha256:40d321b347ce817c07285645a4976d8f2854a9577f44d713752578b617afeff8
-active_request_id: create-spec-run-0003
+active_request_id: create-spec-run-0004
 packets:
   create-spec-q0001:
     status: answered
@@ -72,11 +72,12 @@ worker_runs:
   status: discarded_stale
   input_digest: sha256:40d321b347ce817c07285645a4976d8f2854a9577f44d713752578b617afeff8
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:40d321b347ce817c07285645a4976d8f2854a9577f44d713752578b617afeff8
+- request_id: create-spec-run-0004
+  status: dispatched
+  input_digest: null
 artifacts: []
 patches: []
 resolved_input_cache: {}
-last_error: create-spec-run-0002 dispatched with task_description null; result diverged
-  from the task acceptance criteria (CLI name/args/action vocabulary). Re-dispatched
-  with the task description.
+last_error: null
