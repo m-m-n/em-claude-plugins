@@ -353,7 +353,7 @@ tasks:
     - FR6
     - NFR2
     - NFR3
-    status: in_progress
+    status: merged
     branch: em-workflow/plugin-version-test-consolidation/task0005
     notes: null
     provenance:
