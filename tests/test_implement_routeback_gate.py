@@ -1,5 +1,18 @@
 """Tests for task0001 and task0003 (routeback-gate-postcondition).
 
+orphan-recovery-plan/task0002 (FR8, FR10) replaced the liveness and
+orphan-recovery part of I.2.b step 1 with the plan-mode protocol of
+`recover-orphaned-task.py`. Every pin below on the removed wording
+(the failure-condition wording, the stop-by-recorded-agent wording, the
+residual-unresolvable wording, the orphan-recovery block's candidate-reuse,
+invocation, nine reason codes, journal-helper invocation and
+exception-site wording, and the D7 binding step) is now an absence assertion,
+paired with a presence assertion for the replacement wording where there is
+one; the test names are kept because test-docs records name them. Each
+absence matcher is shown against
+`PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE`, the verbatim pre-change text.
+`TestI2bStep1PlanModeProtocol` pins the new protocol (AC-1 .. AC-5).
+
 Retargeted by workflow-transition-script/task0003: Step I.2.c's route-back,
 rejected-path and abort-phase commits are no longer hand-written capture,
 refresh, write and `commit-docs.sh` steps; each is one `workflow-transition.py`
@@ -801,6 +814,351 @@ I2C_ORPHANED_NO_NEW_POLICY_PHRASE = (
     "no new policy, threshold, or branch introduced for it"
 )
 
+# orphan-recovery-plan/task0002 (FR8, FR10): the replacement wording of
+# I.2.b step 1's liveness and orphan-recovery part, and its removed wording.
+# Verbatim text of the part's first nested bullet at the task's base commit,
+# copied with its line breaks and indentation, never reconstructed.
+PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE = (
+    "   - Worktree/branch existence, PLUS live-agent absence, for tasks the\n"
+    "     journal claims are in-flight — the check FAILS when a task's journal\n"
+    "     last event is `launched` while the task worktree and the task branch\n"
+    "     both exist. That two-conjunct condition is necessary but not\n"
+    "     sufficient by itself: it only identifies the candidate set to run the\n"
+    "     live check against, and the check FAILS only if, in addition, the\n"
+    "     task's recorded agent is not live. This is the allowed-but-never-started state, since I.2.a\n"
+    "     creates both artifacts before the launch call that records\n"
+    "     `launched`, and what distinguishes that stale state from a normally\n"
+    "     in-flight implementer that also has both artifacts is that the\n"
+    "     stale one's `Task()` call has already returned without a\n"
+    "     corresponding journal terminal event, while the in-flight one's has\n"
+    "     not. A task whose `Task()` call has not yet returned is live by that\n"
+    "     fact alone and is never touched by this check, regardless of how\n"
+    "     long it has been running — the orchestrator is single-threaded and\n"
+    "     never observes such a task except through its own eventual return,\n"
+    "     which is what keeps this check from conflicting with I.2.c's drain\n"
+    "     guarantee that a failure never rolls back or cancels siblings\n"
+    "     already running. Excluding such a task from the candidate set is\n"
+    "     not the cross-turn memory I.2.a's state-derivation rule bans: that\n"
+    "     rule bans re-deriving in-flight status from a memory of a prior\n"
+    "     turn, but a `Task()` call this same reconcile step is still waiting\n"
+    "     on has not reached a prior turn at all — it is an outstanding call\n"
+    "     in the current turn, the same same-turn bookkeeping the drain step\n"
+    "     above already relies on to know how many launches are outstanding.\n"
+    "     That bookkeeping never survives past this turn: once control\n"
+    "     returns to the user, or a session ends, no orchestrator process\n"
+    "     remains holding it, so after any Resume every candidate is\n"
+    "     evaluated purely by the observable procedure below, with no\n"
+    "     exemption — this is what Resume's four sources need to record\n"
+    "     nothing about whether a given `Task()` call ever returned.\n"
+    "     Consequently, the candidate set is exactly: a task whose journal\n"
+    "     last event is `launched`, whose worktree and branch both exist, and\n"
+    "     whose `Task()` call is not among this reconcile step's own\n"
+    "     currently-outstanding calls. The not-live set is defined\n"
+    "     independently of the candidate set, not by it: a candidate enters\n"
+    "     the not-live set only when this check itself performs the Agent\n"
+    "     index lookup for its recorded agent and that lookup either finds\n"
+    "     no live match or cannot resolve it at all. The check therefore\n"
+    "     does consult the Agent index directly, as its own step, not as\n"
+    "     something deferred to Recovery — Recovery could not otherwise\n"
+    "     determine which tasks belong in the not-live set to begin with.\n"
+    "     What the check never does is call the\n"
+    "     harness stop tool to probe liveness: the stop tool is invoked only\n"
+    "     in Recovery below, after this check has already placed a task in the\n"
+    "     not-live set. Two distinct\n"
+    "     not-live cases exist: the lookup resolves to a candidate for\n"
+    "     Recovery to hand to the harness stop tool, or the lookup itself is\n"
+    "     unresolvable or ambiguous, in which case no stop-tool call occurs at\n"
+    "     all and that case alone falls through to the Residual case below.\n"
+    "     A failed check does not reclassify\n"
+    "     the task by itself: the script's `tasks.{T}.state`, read as Step\n"
+    "     I.2.a's Queue state script paragraph states, stays\n"
+    "     authoritative, cited here rather than restated. Effect of the\n"
+    "     failure: it triggers the recovery below and names the task in the\n"
+    "     phase report. Recovery: the wake phase resolves that task's recorded\n"
+    "     agent through the Agent index writer's orchestrator-read rule and\n"
+    "     stops it through the harness stop tool; the stop-tool recorder —\n"
+    "     cited from its own bullet under 'Supporting cast: journal, hooks,\n"
+    "     resume' below, not restated here — records the task's terminal\n"
+    "     `failed` event, so the next replay reconciles the task as `failed`\n"
+    "     and it reaches the normal failed handling in I.2.c, where retry and\n"
+    "     route-back are both available. That next replay is this same\n"
+    "     wake-phase reconcile step re-reading the journal after the\n"
+    "     stop-tool call above, not a subsequent wake: step 1 re-replays the\n"
+    "     journal within this reconcile step, so the task's reconciled state\n"
+    "     already reads `failed` by the time step 3 and step 5 consume it for\n"
+    "     this wake. A third case exists alongside the\n"
+    "     two the previous paragraph defines: the Agent index lookup\n"
+    "     resolves to a candidate, but the harness stop tool stops nothing,\n"
+    "     or the stop-tool recorder does not append a terminal event for\n"
+    "     it. In that case the journal is unchanged exactly as it is in the\n"
+    "     unresolvable/ambiguous case, so this third case receives the same\n"
+    "     Residual treatment described next, not the failed handling above.\n"
+    "     Residual: when the Agent index\n"
+    "     lookup is unresolvable or ambiguous, the journal is unchanged, the\n"
+    "     task stays in-flight, `routeback.admissible` is false (the script\n"
+    "     lists the task as an `in_flight` entry of `routeback.blockers`), and\n"
+    "     the phase takes the existing gate-rejected terminal, with the task\n"
+    "     named in the report. A second, independent condition also joins this same not-live\n"
+    "     determination. All three conjuncts are required: the task's journal\n"
+    "     last event is `launched`; at least one of the task worktree and the\n"
+    "     task branch does not exist — covering the both-absent state, where\n"
+    "     neither the task worktree nor the task branch exists, and each partial\n"
+    "     state, where the task worktree exists but the task branch does not, or\n"
+    "     the task branch exists but the task worktree does not; and the task's\n"
+    "     `Task()` call is not among this reconcile step's own\n"
+    "     currently-outstanding calls. Such a task joins the same not-live\n"
+    "     determination as the both-present candidate set above, in this order:\n"
+    "     the Agent index lookup, keyed by task id and needing no worktree,\n"
+    "     performed through the Agent index writer's orchestrator-read rule —\n"
+    "     cited, not restated, IMPLEMENTATION.md D6; Recovery, the harness stop\n"
+    "     tool, then the stop-tool recorder's terminal `failed`; Orphan\n"
+    "     recovery, the legacy chain below; the Same-session extension below.\n"
+    "     Artifact absence here is observed evidence carried into that chain and\n"
+    "     is never, by itself, proof that the agent terminated. Unchanged by\n"
+    "     this condition, and named here as unchanged: the outstanding-call\n"
+    "     exclusion above, the termination conjunct, the stop-result conjunct,\n"
+    "     the agent-identity binding, and the append-time launch-identity\n"
+    "     recheck. On proof, a terminal `failed` enters the journal under an\n"
+    "     existing reason — `orphaned`, `stale-launched`, or the stop-tool\n"
+    "     recorder's own — step 1 re-replays the journal within this same\n"
+    "     reconcile step, and steps 3 and 5 and I.2.c see `failed`, with retry\n"
+    "     and route back to planning both reachable. The Residual case above\n"
+    "     applies to this condition too, and only when no proof is obtained.\n"
+    "     Writing the journal is never this phase's own role, except through the\n"
+    "     Supporting cast Journal bullet's exception below — cited, not\n"
+    "     restated. This recovery runs during this wake-phase reconcile step,\n"
+    "     hence before I.2.c's user-facing menu is offered.\n"
+    "\n"
+    "     Orphan recovery: for exactly the not-live candidate set already\n"
+    "     established above — journal last event `launched`, with the task\n"
+    "     worktree and the task branch either both present or with at least one\n"
+    "     of them absent per the condition joined above, and the Agent index\n"
+    "     lookup resolving to no live agent (unresolvable, ambiguous, or the\n"
+    "     third case where the stop tool stops nothing) — the orchestrator makes\n"
+    "     one further attempt before the Residual above is taken as final. It first emits a marker token into\n"
+    "     its own transcript via a command run immediately before the next step\n"
+    "     (IMPLEMENTATION.md D2), then invokes\n"
+    "     `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`\n"
+    "     (resolved per Step I.0 step 4) for the candidate task with\n"
+    "     `{project_root}` (the main working tree) as its working directory,\n"
+    "     passing that marker (or, when the orchestrator's own session identity\n"
+    "     and start time are already known some other way, those values\n"
+    "     directly — D2 form 1 takes precedence over the marker scan). That\n"
+    "     script gathers evidence in this fixed order, stopping at the first\n"
+    "     unmet condition with the named residual reason code and invoking\n"
+    "     nothing further: an Agent index entry exists for the task (else\n"
+    "     `no-agent-entry`); that entry is bound to the launch under recovery,\n"
+    "     per D7 — its own `at` is not earlier than the `at` of the LAST\n"
+    "     `launched` journal event recorded for the task by more than D7's\n"
+    "     tolerance, with both timestamps parsing and comparable, skipped\n"
+    "     entirely when the journal records no `launched` event for the task at\n"
+    "     all (else `stale-agent-entry`); the entry carries a session identity\n"
+    "     (else `no-session-id`); the identity passes SC5's format-validation\n"
+    "     rule (else `invalid-session-id`); the current session's identity and\n"
+    "     start time resolve per D2 (else `current-session-unknown`); the\n"
+    "     recorded identity differs from the current one (else `same-session`);\n"
+    "     the D1-derived transcripts directory exists and the assembled\n"
+    "     transcript path resolves inside it (else `transcripts-dir-missing`);\n"
+    "     the transcript yields at least one usable timestamp (else\n"
+    "     `transcript-unreadable`); and that newest usable timestamp is strictly\n"
+    "     older than the current session's start, per D3 (else\n"
+    "     `transcript-active`). Only when every condition holds does it invoke\n"
+    "     `em-workflow/scripts/journal-append-failed.py` exactly once, with the\n"
+    "     task id and reason `orphaned`; that helper takes the journal's\n"
+    "     exclusive advisory lock, replays it, and appends `failed` only when\n"
+    "     the task's final event is still `launched` (a no-op when it is\n"
+    "     already `merged` or `failed`). This invocation is one of the\n"
+    "     invocation sites of the single helper exception the Supporting cast\n"
+    "     Journal bullet below states — the other orchestrator-caused site\n"
+    "     being this step's own ancestor-check branch — cited here, not\n"
+    "     restated. Any residual outcome from either script leaves the journal\n"
+    "     byte-identical\n"
+    "     to its pre-call content: the Residual above stands unchanged as this\n"
+    "     candidate's outcome. When RECOVER_SCRIPT cannot be resolved, whether\n"
+    "     for this invocation or for the re-invocation under the Same-session\n"
+    "     extension below, nothing is invoked — no other location, in\n"
+    "     particular no cwd-relative path, is tried — and this candidate's\n"
+    "     outcome is the Residual above, with the journal unchanged. Full\n"
+    "     contract: IMPLEMENTATION.md's SC2\n"
+    "     (`journal-append-failed.py`), SC3 (`recover-orphaned-task.py`), SC6\n"
+    "     (the reason-code set) and D7 (the launch-binding rule).\n"
+    "\n"
+    "     Same-session extension: the `same-session` condition above is no\n"
+    "     longer necessarily terminal. When the orchestrator can supply\n"
+    "     explicit evidence beyond what the fixed order above already gathers,\n"
+    "     it makes one further attempt before treating `same-session` as\n"
+    "     final. Same-session death is proven ONLY by both of the following\n"
+    "     conjuncts together: explicit harness evidence that THIS launch's\n"
+    "     execution terminated, and an explicit not-running (or absent)\n"
+    "     stop-tool result for the SAME bound agent identity; no elapsed-time\n"
+    "     threshold and no transcript or output-file idle interval\n"
+    "     substitutes for either conjunct. This extended chain gathers\n"
+    "     evidence in this fixed order, stopping at the first unmet condition\n"
+    "     with the named residual reason code and invoking nothing further:\n"
+    "     each of the task worktree and the task branch observations is\n"
+    "     supplied as exactly `yes` or `no` (else `task-artifacts-missing`),\n"
+    "     with both values carried as evidence and neither one, by itself,\n"
+    "     ending the chain (SC-2); the stop target's identity is\n"
+    "     uniquely bound to the selected Agent index entry (else\n"
+    "     `agent-identity-unproven`); the harness reports THIS launch's\n"
+    "     execution as terminated (else `agent-termination-unproven`, or\n"
+    "     `agent-still-live` when the harness instead reports it still\n"
+    "     running); the stop call reports the bound identity not running\n"
+    "     (else `stop-result-unproven`); and the launch identity observed\n"
+    "     when this chain started still matches the launch identity at\n"
+    "     append time (else `launch-changed`). The recorded session identity\n"
+    "     is never used as the stop target on this branch, exactly as on the\n"
+    "     branch above. Only when every condition holds does this branch\n"
+    "     invoke `em-workflow/scripts/journal-append-failed.py` exactly once,\n"
+    "     with the task id and reason `stale-launched`, and it leaves the\n"
+    "     journal unchanged on any residual outcome exactly as the branch\n"
+    "     above does.\n"
+    "\n"
+    "     Invocation contract for this branch: the orchestrator re-invokes\n"
+    "     the same\n"
+    "     `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`\n"
+    "     (resolved per Step I.0 step 4) for the same candidate task with\n"
+    "     `{project_root}` (the main working tree) as its working directory,\n"
+    "     and with the same journal, Agent-index and identity inputs the call\n"
+    "     above already passes, plus at least one of seven evidence inputs —\n"
+    "     `--worktree-present yes|no`, `--branch-present yes|no`,\n"
+    "     `--task-worktree` set to the task's expected worktree path\n"
+    "     (`$WT_ROOT/{T}`), supplied whether or not that path exists and\n"
+    "     compared by the identity-binding step with the Agent index entry's\n"
+    "     recorded worktree after resolving links on both sides (SC-2),\n"
+    "     `--stop-target <the agent identity the stop call was made\n"
+    "     against>`, `--launch-termination\n"
+    "     terminated|running|launch-accepted|error|output-idle` (only\n"
+    "     `terminated` proves the step; `running` yields agent-still-live;\n"
+    "     `launch-accepted`, `error`, `output-idle`, any unrecognized token and\n"
+    "     an absent input all yield agent-termination-unproven — never round one\n"
+    "     of them up to `terminated`), `--stop-result not-running|error`, and\n"
+    "     `--stop-result-target <the identity the stop result is about>`.\n"
+    "     Supplying one or more of them is what opts into this extended chain;\n"
+    "     supplying none reproduces the terminal `same-session` outcome of the\n"
+    "     branch above unchanged. On full proof that script — never the\n"
+    "     orchestrator — invokes `em-workflow/scripts/journal-append-failed.py`\n"
+    "     itself, passing `--launch-at` set to the launch identity observed when\n"
+    "     this chain started, which is what lets the helper compare launch\n"
+    "     identity rather than merely the event name inside its own lock."
+)
+
+# The new sentences of I.2.b step 1 (orphan-recovery-plan/task0002).
+PLAN_MODE_INVOCATION_PHRASE = (
+    "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
+)
+UNRESOLVED_RECOVER_SCRIPT_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+MIXED_OUTCOME_PHRASE = (
+    "Mixed appends and residuals: after the appends, re-read "
+    "`queue-state.py`; Resume takes the residual first and ends, and the "
+    "appended `failed` events stay"
+)
+NEW_SENTENCES = (
+    PLAN_MODE_INVOCATION_PHRASE,
+    UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+    MIXED_OUTCOME_PHRASE,
+)
+NEW_CHECK_FAILS_PHRASE = (
+    "The check FAILS for each target, because nothing this step holds "
+    "shows its agent live"
+)
+NEW_ARTIFACT_EVIDENCE_PHRASE = (
+    "their presence never excludes a task, and never proves, by itself, "
+    "that the agent terminated"
+)
+NEW_NOT_LIVE_DETERMINATION_PHRASE = "and makes the not-live determination"
+NEW_STOP_TOOL_ONCE_PHRASE = (
+    "For each `taskstop` action in its output, call the harness stop tool "
+    "once on the action's `target`; the stop tool is called for no other "
+    "reason in this step"
+)
+NEW_RERUN_PHRASE = (
+    "Then re-run the script in plan mode once, with the same arguments plus "
+    "`--stop-results` naming a file that holds one record per `taskstop` "
+    "task: `target` and `launched_at` copied from the action, plus the stop "
+    "result and the harness's launch evidence"
+)
+NEW_RECORDS_CHANNEL_PHRASE = (
+    "The records travel only in that file: the orchestrator writes it with "
+    "the Write tool to a path outside the integration worktree, never "
+    "inside it and never through a Bash heredoc, and passes only its path, "
+    "so no record value appears on a command line"
+)
+NEW_RERUN_TASKSTOP_PHRASE = (
+    "A `taskstop` action in the re-run's output is not acted on: that task "
+    "is Residual"
+)
+NEW_RESIDUAL_ROUTING_PHRASE = (
+    "Residual: the journal is unchanged for that task, the task stays "
+    "in-flight, `routeback.admissible` is false (the task is an `in_flight` "
+    "entry of `routeback.blockers`), and the phase takes the existing "
+    "gate-rejected terminal, with the task named in the report"
+)
+NEW_APPEND_ROUTING_PHRASE = (
+    "step 1 re-replays the journal within this same reconcile step, so "
+    "steps 3 and 5 and I.2.c see `failed`, and the task reaches the normal "
+    "failed handling in I.2.c, where retry and route-back are both "
+    "available"
+)
+NEW_NONZERO_EXIT_PHRASE = (
+    "A non-zero exit of RECOVER_SCRIPT, from either run, leaves every "
+    "target task Residual; after an exit 1, re-read `queue-state.py`, "
+    "because appends made before the failure stay"
+)
+NEW_ORPHAN_EXCEPTION_SITE_PHRASE = (
+    "The script's own helper call is the orphan-recovery exception: one of "
+    "the invocation sites of the single helper exception the Supporting "
+    "cast Journal bullet states"
+)
+ALL_SC6_REASON_CODES_16 = (
+    "no-agent-entry",
+    "stale-agent-entry",
+    "no-session-id",
+    "invalid-session-id",
+    "current-session-unknown",
+    "same-session",
+    "transcripts-dir-missing",
+    "transcript-unreadable",
+    "transcript-active",
+    "journal-not-launched",
+    "task-artifacts-missing",
+    "agent-identity-unproven",
+    "agent-termination-unproven",
+    "agent-still-live",
+    "stop-result-unproven",
+    "launch-changed",
+)
+SINGLE_TASK_EVIDENCE_OPTIONS = (
+    "--worktree-present",
+    "--branch-present",
+    "--task-worktree",
+    "--stop-target",
+    "--launch-termination",
+    "--stop-result",
+    "--stop-result-target",
+)
+ANCHOR_TERMS = (
+    "Recovery",
+    "Residual",
+    "Agent index lookup",
+    "orphan-recovery attempt",
+    "orphan-recovery exception",
+    "extended same-session branch",
+    "stale-`launched` recovery",
+    "not-live determination",
+)
+WAKE_STEP2_MARKER = "2. **Run the wake op**"
+
 
 def _read():
     return IMPLEMENT_PHASE_PATH.read_text(encoding="utf-8")
@@ -907,6 +1265,21 @@ def _i2b_section(text):
     start = text.index(I2B_HEADING)
     end = text.index(I2C_HEADING, start)
     return text[start:end]
+
+
+def _i2b_step1_part(text):
+    """I.2.b from its heading to `2. **Run the wake op**` -- the part that
+    holds reconcile step 1 (the liveness and recovery bullet and the
+    ancestor-check bullet)."""
+    section = _i2b_section(text)
+    return section[: section.index(WAKE_STEP2_MARKER)]
+
+
+def _option_mentioned(text, option):
+    """True when `option` occurs as a whole option name: not followed by a
+    word character or a hyphen (so `--stop-results` never counts as
+    `--stop-result`)."""
+    return re.search(re.escape(option) + r"(?![\w-])", text) is not None
 
 
 def _supporting_cast_section(text):
@@ -1596,14 +1969,21 @@ class TestI2bStep1InFlightExistenceCheckHasStatedEffect(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2b_section(_read()))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
 
     def test_failure_condition_stated(self):
-        self.assertIn(EXISTENCE_CHECK_FAILURE_CONDITION_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the replacement wording is present.
+        self.assertNotIn(EXISTENCE_CHECK_FAILURE_CONDITION_PHRASE, self.section)
+        self.assertIn(EXISTENCE_CHECK_FAILURE_CONDITION_PHRASE, self.region)
+        self.assertIn(NEW_CHECK_FAILS_PHRASE, self.section)
 
     def test_failure_condition_is_the_allowed_but_never_started_state(self):
-        # task0002 AC-1 (Site A): the condition is satisfiable in the state
-        # the recovery exists for, not only when both artifacts are absent.
-        self.assertIn(ALLOWED_BUT_NEVER_STARTED_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); artifact presence is now only evidence.
+        self.assertNotIn(ALLOWED_BUT_NEVER_STARTED_PHRASE, self.section)
+        self.assertIn(ALLOWED_BUT_NEVER_STARTED_PHRASE, self.region)
+        self.assertIn(NEW_ARTIFACT_EVIDENCE_PHRASE, self.section)
 
     def test_pre_change_conjunctive_condition_absent(self):
         # task0002 AC-1: the pre-change ("neither...exists") condition no
@@ -1620,8 +2000,15 @@ class TestI2bStep1InFlightExistenceCheckHasStatedEffect(unittest.TestCase):
     def test_recovery_stops_agent_and_stop_tool_recorder_records_terminal_failed(
         self,
     ):
-        self.assertIn(STOPS_RECORDED_AGENT_PHRASE, self.section)
-        self.assertIn(STOPS_THROUGH_HARNESS_STOP_TOOL_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: the script resolves the agent and
+        # the orchestrator calls the stop tool once per `taskstop` action,
+        # so the first two phrases are absence assertions now; the recorder
+        # citation and the terminal `failed` event wording stay.
+        self.assertNotIn(STOPS_RECORDED_AGENT_PHRASE, self.section)
+        self.assertNotIn(STOPS_THROUGH_HARNESS_STOP_TOOL_PHRASE, self.section)
+        self.assertIn(STOPS_RECORDED_AGENT_PHRASE, self.region)
+        self.assertIn(STOPS_THROUGH_HARNESS_STOP_TOOL_PHRASE, self.region)
+        self.assertIn(NEW_STOP_TOOL_ONCE_PHRASE, self.section)
         self.assertIn(STOP_TOOL_RECORDER_CITATION_PHRASE, self.section)
         self.assertIn(TERMINAL_FAILED_EVENT_PHRASE, self.section)
 
@@ -1629,7 +2016,11 @@ class TestI2bStep1InFlightExistenceCheckHasStatedEffect(unittest.TestCase):
         self.assertIn(REACHES_NORMAL_FAILED_HANDLING_PHRASE, self.section)
 
     def test_residual_unresolvable_agent_case_stated(self):
-        self.assertIn(RESIDUAL_UNRESOLVABLE_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the Residual is routed by the plan's answer.
+        self.assertNotIn(RESIDUAL_UNRESOLVABLE_PHRASE, self.section)
+        self.assertIn(RESIDUAL_UNRESOLVABLE_PHRASE, self.region)
+        self.assertIn(NEW_RESIDUAL_ROUTING_PHRASE, self.section)
 
     def test_residual_no_longer_the_stopped_agent_wording(self):
         # task0002 AC-2, AC-3: the residual is now keyed off the Agent
@@ -2369,30 +2760,52 @@ class TestI2bOrphanRecoveryOwningSection(unittest.TestCase):
         cls.text = _read()
         cls.whole = _normalize_ws(cls.text)
         cls.i2b = _normalize_ws(_i2b_section(cls.text))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
 
     def test_reuses_not_live_candidate_set_by_citation(self):
-        self.assertIn(ORPHAN_CANDIDATE_REUSE_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the script makes the not-live determination.
+        self.assertNotIn(ORPHAN_CANDIDATE_REUSE_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_CANDIDATE_REUSE_PHRASE, self.region)
+        self.assertIn(NEW_NOT_LIVE_DETERMINATION_PHRASE, self.i2b)
 
     def test_states_marker_emission_precedes_invocation(self):
         self.assertIn(ORPHAN_MARKER_EMISSION_PHRASE, self.i2b)
         self.assertIn(ORPHAN_D2_FORM1_PRECEDENCE_PHRASE, self.i2b)
 
     def test_states_recover_orphaned_task_invocation(self):
-        self.assertIn(ORPHAN_RECOVER_SCRIPT_INVOCATION_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: the per-candidate invocation is
+        # replaced by the one plan-mode invocation (the name is kept).
+        self.assertNotIn(ORPHAN_RECOVER_SCRIPT_INVOCATION_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_RECOVER_SCRIPT_INVOCATION_PHRASE, self.region)
+        self.assertIn(PLAN_MODE_INVOCATION_PHRASE, self.i2b)
 
     def test_states_all_evidence_order_reason_codes(self):
+        # orphan-recovery-plan/task0002: converted to absence assertions
+        # (the name is kept); the script's docstring owns the codes.
         for code in ORPHAN_RESIDUAL_REASON_CODES:
             with self.subTest(code=code):
-                self.assertIn(f"`{code}`", self.i2b)
+                self.assertNotIn(f"`{code}`", self.i2b)
+                self.assertIn(f"`{code}`", self.region)
 
     def test_states_journal_helper_invocation_on_proof(self):
-        self.assertIn(ORPHAN_JOURNAL_HELPER_INVOCATION_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the helper call is the script's own.
+        self.assertNotIn(ORPHAN_JOURNAL_HELPER_INVOCATION_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_JOURNAL_HELPER_INVOCATION_PHRASE, self.region)
+        self.assertIn(NEW_ORPHAN_EXCEPTION_SITE_PHRASE, self.i2b)
 
     def test_no_longer_states_only_case_orchestrator_appends_journal(self):
         # task0004 (routeback-deferred-findings) AC-5, AC-6: converted from
         # a presence assertion.
         self.assertNotIn(ORPHAN_ONLY_CASE_PHRASE, self.i2b)
-        self.assertIn(NEW_ORPHAN_INVOCATION_SITE_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: NEW_ORPHAN_INVOCATION_SITE_PHRASE
+        # belonged to the removed per-candidate invocation paragraph; the
+        # plan-mode text states the same fact in
+        # NEW_ORPHAN_EXCEPTION_SITE_PHRASE.
+        self.assertNotIn(NEW_ORPHAN_INVOCATION_SITE_PHRASE, self.i2b)
+        self.assertIn(NEW_ORPHAN_INVOCATION_SITE_PHRASE, self.region)
+        self.assertIn(NEW_ORPHAN_EXCEPTION_SITE_PHRASE, self.i2b)
 
     def test_reason_codes_not_restated_outside_i2b(self):
         # NFR7: the evidence order / reason codes are owned exclusively by
@@ -2418,26 +2831,36 @@ class TestI2bOrphanRecoveryD7Binding(unittest.TestCase):
         cls.text = _read()
         cls.whole = _normalize_ws(cls.text)
         cls.i2b = _normalize_ws(_i2b_section(cls.text))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
+
+    # orphan-recovery-plan/task0002: the evidence order, with the D7 binding
+    # step, is the script's own now. The four pins on the step's wording are
+    # absence assertions (the names are kept) and the order they pinned is
+    # shown on the pre-change sample.
 
     def test_binding_step_positioned_between_entry_exists_and_session_identity(self):
-        entry_exists_pos = self.i2b.index("an Agent index entry exists for the task")
-        stale_pos = self.i2b.index("`stale-agent-entry`")
-        session_identity_pos = self.i2b.index("the entry carries a session identity")
+        self.assertNotIn("`stale-agent-entry`", self.i2b)
+        entry_exists_pos = self.region.index("an Agent index entry exists for the task")
+        stale_pos = self.region.index("`stale-agent-entry`")
+        session_identity_pos = self.region.index("the entry carries a session identity")
         self.assertLess(entry_exists_pos, stale_pos)
         self.assertLess(stale_pos, session_identity_pos)
 
     def test_binding_step_cites_d7(self):
-        self.assertIn("per D7", self.i2b)
+        self.assertNotIn("per D7", self.i2b)
+        self.assertIn("per D7", self.region)
 
     def test_full_contract_citation_names_sc3_sc6_and_d7(self):
-        self.assertIn(ORPHAN_D7_CONTRACT_CITATION_PHRASE, self.i2b)
+        self.assertNotIn(ORPHAN_D7_CONTRACT_CITATION_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_D7_CONTRACT_CITATION_PHRASE, self.region)
 
     def test_binding_step_skipped_when_no_launched_event(self):
-        self.assertIn(
+        phrase = (
             "skipped entirely when the journal records no `launched` event "
-            "for the task at all",
-            self.i2b,
+            "for the task at all"
         )
+        self.assertNotIn(phrase, self.i2b)
+        self.assertIn(phrase, self.region)
 
     def test_stale_agent_entry_not_restated_outside_i2b(self):
         token = "`stale-agent-entry`"
@@ -2448,6 +2871,165 @@ class TestI2bOrphanRecoveryD7Binding(unittest.TestCase):
         # touched, because neither carries the evidence order."
         self.assertNotIn("stale-agent-entry", _read_workflow_schema())
         self.assertNotIn("stale-agent-entry", _read_readme())
+
+
+class TestI2bStep1PlanModeProtocol(unittest.TestCase):
+    """orphan-recovery-plan/task0002 (FR8, FR10), AC-1 .. AC-5: I.2.b step 1
+    runs `recover-orphaned-task.py` in plan mode (one invocation, one stop
+    tool call per `taskstop` action, one re-run whose records travel in a
+    Write-tool file), routes the answers (append, Residual, mixed outcome,
+    unresolved script, non-zero exit), no longer states the script's own
+    wording (reason codes, evidence options, evaluation order, third case),
+    and keeps the anchor terms."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read()
+        cls.i2b = _normalize_ws(_i2b_section(text))
+        cls.step1 = _normalize_ws(_i2b_step1_part(text))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
+
+    # --- AC-1: the one plan-mode invocation, the stop tool, the re-run
+
+    def test_ac1_one_plan_mode_invocation_statement(self):
+        self.assertIn(PLAN_MODE_INVOCATION_PHRASE, self.i2b)
+        self.assertEqual(
+            self.i2b.count(
+                "`RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+                "recover-orphaned-task.py`"
+            ),
+            1,
+        )
+
+    def test_ac1_names_plan_outstanding_and_stop_results_options(self):
+        for option in ("--plan", "--outstanding", "--stop-results"):
+            with self.subTest(option=option):
+                self.assertTrue(_option_mentioned(self.i2b, option))
+
+    def test_ac1_resolves_script_per_step_i0_and_uses_project_root_cwd(self):
+        self.assertIn("(resolved per Step I.0 step 4)", self.i2b)
+        self.assertIn(
+            "`{project_root}` (the main working tree) as its working directory",
+            self.i2b,
+        )
+
+    def test_ac1_taskstop_action_leads_to_one_stop_call_then_one_rerun(self):
+        self.assertIn(NEW_STOP_TOOL_ONCE_PHRASE, self.i2b)
+        self.assertIn(NEW_RERUN_PHRASE, self.i2b)
+        self.assertLess(
+            self.i2b.index(NEW_STOP_TOOL_ONCE_PHRASE),
+            self.i2b.index(NEW_RERUN_PHRASE),
+        )
+
+    # --- AC-2: the records channel
+
+    def test_ac2_records_travel_only_in_a_write_tool_file_outside_worktree(self):
+        self.assertIn(NEW_RECORDS_CHANNEL_PHRASE, self.i2b)
+
+    def test_ac2_rerun_taskstop_is_not_acted_on(self):
+        self.assertIn(NEW_RERUN_TASKSTOP_PHRASE, self.i2b)
+
+    # --- AC-3: routing the answers
+
+    def test_ac3_unresolved_recover_script_rule(self):
+        self.assertIn(UNRESOLVED_RECOVER_SCRIPT_PHRASE, self.i2b)
+
+    def test_ac3_non_zero_exit_leaves_every_target_residual(self):
+        self.assertIn(NEW_NONZERO_EXIT_PHRASE, self.i2b)
+
+    def test_ac3_residual_leads_to_gate_rejected_terminal_journal_unchanged(self):
+        self.assertIn(NEW_RESIDUAL_ROUTING_PHRASE, self.i2b)
+
+    def test_ac3_append_leads_to_normal_failed_handling(self):
+        self.assertIn(NEW_APPEND_ROUTING_PHRASE, self.i2b)
+
+    def test_ac3_mixed_outcome_rule(self):
+        self.assertIn(MIXED_OUTCOME_PHRASE, self.i2b)
+
+    def test_ac1_ac3_forged_removal_of_each_new_sentence_is_detected(self):
+        for phrase in (
+            PLAN_MODE_INVOCATION_PHRASE,
+            NEW_STOP_TOOL_ONCE_PHRASE,
+            NEW_RERUN_PHRASE,
+            NEW_RECORDS_CHANNEL_PHRASE,
+            NEW_RERUN_TASKSTOP_PHRASE,
+            UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+            NEW_NONZERO_EXIT_PHRASE,
+            NEW_RESIDUAL_ROUTING_PHRASE,
+            NEW_APPEND_ROUTING_PHRASE,
+            MIXED_OUTCOME_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.i2b.replace(phrase, ""))
+                self.assertNotIn(phrase, self.region)
+
+    # --- AC-4: the script's own wording is not restated
+
+    def test_ac4_no_sc6_reason_code_in_i2b(self):
+        self.assertEqual(len(ALL_SC6_REASON_CODES_16), 16)
+        for code in ALL_SC6_REASON_CODES_16:
+            with self.subTest(code=code):
+                self.assertNotIn(f"`{code}`", self.i2b)
+
+    def test_ac4_no_single_task_evidence_option_name_in_i2b(self):
+        self.assertEqual(len(SINGLE_TASK_EVIDENCE_OPTIONS), 7)
+        for option in SINGLE_TASK_EVIDENCE_OPTIONS:
+            with self.subTest(option=option):
+                self.assertFalse(_option_mentioned(self.i2b, option))
+
+    def test_ac4_option_matcher_keeps_stop_results_apart_from_stop_result(self):
+        # `--stop-results` must exist, so the matcher must not read it as
+        # the single-task `--stop-result`.
+        self.assertTrue(_option_mentioned("--stop-results", "--stop-results"))
+        self.assertFalse(_option_mentioned("--stop-results", "--stop-result"))
+        self.assertTrue(_option_mentioned("`--stop-result`", "--stop-result"))
+        self.assertFalse(
+            _option_mentioned("--stop-result-target", "--stop-result")
+        )
+        self.assertTrue(
+            _option_mentioned("--stop-result-target", "--stop-result-target")
+        )
+
+    def test_ac4_no_fixed_evaluation_order_wording(self):
+        for phrase in ("fixed order", "evaluation order", "evaluation-order"):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.i2b.lower())
+
+    def test_ac4_no_third_case_wording(self):
+        self.assertNotIn("third case", self.i2b.lower())
+
+    def test_ac4_each_absence_matcher_fires_on_the_pre_change_wording(self):
+        # Every code but the unused `journal-not-launched`, every option
+        # name that the pre-change text used, the fixed-order phrase and the
+        # third-case phrase are in the pre-change sample: the absence
+        # assertions above would fail against it.
+        for code in ALL_SC6_REASON_CODES_16:
+            if code == "journal-not-launched":
+                continue
+            with self.subTest(code=code):
+                self.assertIn(f"`{code}`", self.region)
+        self.assertIn("fixed order", self.region.lower())
+        self.assertIn("third case", self.region.lower())
+        used = [
+            option
+            for option in SINGLE_TASK_EVIDENCE_OPTIONS
+            if _option_mentioned(self.region, option)
+        ]
+        self.assertGreaterEqual(len(used), 5)
+
+    # --- AC-5: the anchor terms survive
+
+    def test_ac5_anchor_terms_still_occur_in_i2b_step_1(self):
+        self.assertEqual(len(ANCHOR_TERMS), 8)
+        for term in ANCHOR_TERMS:
+            with self.subTest(term=term):
+                self.assertIn(term, self.step1)
+                self.assertNotIn(term, self.step1.replace(term, ""))
+
+    def test_ac5_orphan_recovery_exception_stated_once_with_citation(self):
+        self.assertIn(NEW_ORPHAN_EXCEPTION_SITE_PHRASE, self.i2b)
+        self.assertIn("the other orchestrator-caused site being this step's own "
+                      "ancestor-check branch", self.i2b)
 
 
 class TestJournalBulletAndCaveatNameOrphanException(unittest.TestCase):
