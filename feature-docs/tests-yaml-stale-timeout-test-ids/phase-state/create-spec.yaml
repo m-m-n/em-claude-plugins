@@ -1,7 +1,7 @@
 schema_version: 1
 feature: tests-yaml-stale-timeout-test-ids
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 215cb4599d246e95040824595cacd1fc49f1b2ea
 last_input_digest: sha256:8adc6cd9dd9ecc749b52f3ba6dfdb37f5851c74e65578b0b40a2bb6fa0b2e61e
