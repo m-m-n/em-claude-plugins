@@ -116,8 +116,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/orphan-recovery-plan/task0001
   task0002:
     title: Shorten I.2.b step 1 to the plan-mode protocol and convert its doc-contract tests
     plan: tasks/task0002.md
@@ -139,8 +140,9 @@ tasks:
     requirements:
     - FR8
     - FR10
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/orphan-recovery-plan/task0002
 review:
   status: pending
   rounds_completed: 0
