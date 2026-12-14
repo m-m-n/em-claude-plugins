@@ -1,7 +1,7 @@
 schema_version: 1
 feature: develop-next-action-script
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: fed20a95472ae724c8d4b82066320ae92986b47f
 last_input_digest: sha256:477847a6d103a70e0bdd8d8ab6664eb4e7bd4427d43b612c5691daa8621c3d27
