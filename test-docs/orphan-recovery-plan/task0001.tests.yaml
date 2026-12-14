@@ -1,0 +1,161 @@
+task_id: task0001
+# 4a, before any edit: python3 -m unittest discover -s tests -> Ran 20428 tests, OK (no failure, no error).
+baseline_failures: []
+# Re-executed after the implementation and after this record: python3 -m unittest discover -s tests (see the report).
+final_failures: []
+# tests.test_recover_orphaned_task_plan.TestPlanModeDocumentation (module docstring and --help carry the plan-mode text)
+# belongs to the task plan's Design section, not to a numbered criterion; it failed against the base script (29 subtest
+# failures) and passes now.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_a_bad_element_in_a_later_occurrence_is_rejected
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_a_valid_record_file_is_accepted
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_feature_holding_a_nul_is_rejected
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_feature_that_is_not_one_path_segment_is_rejected
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_help_lists_plan_mode_and_no_record_value_option
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_missing_feature_or_project_root_is_a_usage_error
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_outstanding_element_off_the_task_id_shape_is_rejected
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_plan_mode_offers_no_option_that_takes_a_record_value
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_single_task_and_evidence_options_are_rejected_with_plan
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_stop_results_record_with_a_bad_shape_is_rejected
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_unusable_stop_results_file_is_rejected
+      - tests.test_recover_orphaned_task_plan.TestPlanUsageErrors.test_validation_runs_before_any_journal_read
+    red_confirmed: true
+    red_reason: >-
+      Written before the implementation and run against the unchanged script:
+      every method of TestPlanUsageErrors failed. The control plan run in each
+      one (a valid --plan call) exited 2 instead of 0 with the base parser's
+      "the following arguments are required: --journal, --agents-index, --task",
+      and the malformed-input cases are only meaningful beside that control.
+  AC-2:
+    tests:
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_a_very_long_digit_string_does_not_break_the_ordering
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_absent_journal_directory_is_an_internal_error
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_absent_journal_file_in_an_existing_directory_is_no_target
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_all_four_worktree_branch_combinations_are_targets
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_document_is_one_json_object_with_only_tasks
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_each_action_holds_exactly_its_sc2_keys
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_failed_appended_after_a_taskstop_removes_the_task_from_the_rerun
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_journal_lines_whose_task_value_is_off_the_shape_are_ignored
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_no_target_gives_an_empty_tasks_mapping
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_outstanding_tasks_get_no_key_and_no_helper_call
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_outstanding_that_names_a_non_target_is_harmless
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_outstanding_union_of_every_occurrence_and_element
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_task_ids_are_in_ascending_numeric_order
+      - tests.test_recover_orphaned_task_plan.TestPlanTargets.test_tasks_whose_final_event_is_not_launched_get_no_key
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged script before the implementation: every method
+      of TestPlanTargets failed; the --plan run exited 2 ("the following
+      arguments are required: --journal, --agents-index, --task") where the
+      tests expect exit 0 and a tasks document (exit 1 for the absent
+      journal directory).
+  AC-3:
+    tests:
+      - tests.test_recover_orphaned_task_plan.TestPlanFirstRun.test_first_run_never_reaches_the_same_session_extension
+      - tests.test_recover_orphaned_task_plan.TestPlanFirstRun.test_launched_at_is_the_raw_at_of_the_last_launched_event
+      - tests.test_recover_orphaned_task_plan.TestPlanFirstRun.test_no_usable_candidate_gives_the_single_task_cli_result
+      - tests.test_recover_orphaned_task_plan.TestPlanFirstRun.test_single_usable_candidate_gives_a_taskstop
+      - tests.test_recover_orphaned_task_plan.TestPlanFirstRun.test_target_is_the_first_recorded_usable_candidate
+      - tests.test_recover_orphaned_task_plan.TestPlanFirstRun.test_the_latest_entry_of_the_task_is_the_one_read
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged script before the implementation: every method
+      of TestPlanFirstRun failed (the --plan run exited 2 where exit 0 and a
+      taskstop / residual / append action were expected).
+  AC-4:
+    tests:
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_a_record_for_a_task_that_is_not_a_target_is_ignored
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_a_task_with_a_record_never_gets_a_taskstop
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_a_task_without_an_entry_counts_as_a_target_difference
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_a_verified_record_is_the_control
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_an_entry_without_a_usable_candidate_counts_as_a_target_difference
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_launched_at_differing_from_the_current_last_launched_is_launch_changed
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_launched_at_is_compared_as_an_exact_string
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_launched_at_of_an_earlier_launch_does_not_verify
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_null_launched_at_is_a_difference_even_when_the_journal_has_none
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_target_difference_wins_over_launched_at_difference
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_target_differing_from_the_current_first_candidate_is_agent_identity_unproven
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_target_is_compared_with_the_first_usable_candidate_only
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_target_of_an_earlier_entry_does_not_verify
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunVerification.test_taskstop_then_rerun_with_its_values_never_returns_taskstop_again
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged script before the implementation: every method
+      of TestPlanRerunVerification failed (exit 2 where exit 0 and residual
+      agent-identity-unproven / launch-changed were expected).
+  AC-5:
+    tests:
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_a_different_session_record_reaches_the_legacy_steps
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_a_project_root_inside_another_repository_is_not_a_branch_observation
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_all_four_worktree_branch_combinations_are_evidence_not_an_ending
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_an_observation_that_cannot_be_made_is_task_artifacts_missing
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_branch_lookup_runs_without_a_shell
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_current_session_unknown_on_a_rerun_matches_the_single_task_cli
+      - tests.test_recover_orphaned_task_plan.TestPlanRerunDecisionParity.test_extension_codes_and_the_stale_launched_append
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged script before the implementation: every method
+      of TestPlanRerunDecisionParity failed (the --plan re-run exited 2 where
+      the single-task CLI's result for the same evidence was expected).
+  AC-6:
+    tests:
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_a_missing_helper_ends_the_run_with_exit_1
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_helper_failure_ends_the_run_with_exit_1_and_no_later_evaluation
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_helper_is_invoked_at_most_once_per_task
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_helper_launch_changed_gives_residual_launch_changed
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_helper_noop_terminal_gives_no_key_and_leaves_the_journal
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_mixed_append_and_residual_with_the_real_helper
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_plan_mode_leaves_the_journal_untouched_when_the_helper_is_a_stub
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_real_helper_launch_identity_travels_through_a_rerun
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_the_append_reason_is_the_reason_passed_to_the_helper
+      - tests.test_recover_orphaned_task_plan.TestPlanHelperOutcomes.test_unrecognized_helper_outcome_ends_the_run_with_exit_1
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged script before the implementation: every method
+      of TestPlanHelperOutcomes failed (exit 2 from the base parser where exit
+      0 with an append / residual / empty tasks document, or exit 1 for a
+      helper failure, was expected).
+  AC-7:
+    tests:
+      - tests.test_recover_orphaned_task
+      - tests.test_stale_launched_recovery_chain
+      - tests.test_bytecode_free_loads_other_scripts
+      - tests.test_recover_orphaned_task_plan.TestSingleTaskCliUnchanged.test_each_missing_single_task_argument_is_a_usage_error
+      - tests.test_recover_orphaned_task_plan.TestSingleTaskCliUnchanged.test_plan_only_options_are_usage_errors_without_plan
+      - tests.test_recover_orphaned_task_plan.TestSingleTaskCliUnchanged.test_running_the_script_leaves_no_bytecode_under_the_plugin
+      - tests.test_recover_orphaned_task_plan.TestSingleTaskCliUnchanged.test_single_task_recovered_outcome_keeps_its_empty_reason
+      - tests.test_recover_orphaned_task_plan.TestSingleTaskCliUnchanged.test_single_task_stale_launched_outcome_keeps_its_empty_reason
+      - tests.test_recover_orphaned_task_plan.TestSingleTaskCliUnchanged.test_the_script_and_this_module_import_only_the_standard_library
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_recover_orphaned_task and
+      tests.test_stale_launched_recovery_chain detect the single-task CLI
+      behavior and tests.test_bytecode_free_loads_other_scripts detects the
+      bytecode-free loads of the script; no red state occurred for this
+      change. The five single-task pin tests added in TestSingleTaskCliUnchanged
+      (plan-only options rejected without --plan, each missing required
+      argument, the empty reason of the recovered outcome in both chains, the
+      standard-library-only imports) also passed before the implementation,
+      because they pin behavior that pre-existed. Only its
+      test_running_the_script_leaves_no_bytecode_under_the_plugin was red
+      (it runs plan mode).
+  AC-8:
+    tests:
+      - tests.test_recover_orphaned_task
+      - tests.test_stale_launched_recovery_chain
+    red_confirmed: false
+    red_reason: >-
+      The ordering "tests written and observed failing before the
+      implementation" has no executable check that could fail; it is recorded
+      by the red_reason of AC-1 to AC-6 above (the whole plan-mode module,
+      run before the implementation, gave "FAILED (failures=98)" over 64
+      failing methods, and the two documentation tests were observed failing
+      against the base script). The no-new-failure half is the full
+      python3 -m unittest discover -s tests run (baseline_failures and
+      final_failures are both empty). A dedicated new module is out of scope,
+      but the existing tests.test_recover_orphaned_task and
+      tests.test_stale_launched_recovery_chain detect the base behavior of the
+      changed script; no red state occurred for this change.
