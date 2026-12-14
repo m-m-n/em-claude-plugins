@@ -41,6 +41,14 @@ Covers task0002 Acceptance Criteria
 This module reads the develop skill document only. It asserts nothing about
 review-phase.md: that the labels cited here resolve there is checked on the
 integrated tree, not here.
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3): the
+verbatim anchors of three PROTECTED_BLOCKS regions are updated in place to
+the new wording -- item 3 of the only-condition list, the opening sentence of
+the priority block and the opening sentence of the verify-cap exception block
+now say that next-action decides the condition. The remaining anchors (the
+three-transition enumeration, its exhaustiveness sentence, the non-applicability
+bullet, the failed_kind block's lead and out-of-scope sentence) are unchanged.
 """
 
 import re
@@ -131,11 +139,16 @@ PROTECTED_BLOCKS = (
         "4. workflow.yaml の YAML parse エラー",
         (
             "ある step の status が `failed` / `needs_update`（= ユーザー介入が必要。",
-            "ただし、フェーズプロトコルがそのフェーズの自動再エントリのために設定した"
-            " `needs_update` の間はこの条件では停止しない",
-            "「**停止条件 3 との優先関係**」参照。`implement` step の `failed` は"
-            " `failed_kind` により発火条件が絞られる",
-            "「**batch: implement の failed_kind による自動再開**」参照）",
+            # develop-next-action-script/task0002 (FR12): item 3 now says that
+            # next-action decides the condition and its exceptions; the
+            # three Step B blocks are cited by label text without the bold
+            # markers (each bold label occurs once, as its own heading).
+            "next-action が `stop-condition-3` の停止を返したとき。この条件の例外 —"
+            " 自動再エントリのための `needs_update`",
+            "`implement` step の `failed` を `failed_kind` で絞った自動再開、"
+            "batch の verify の cap 到達 — も next-action が判定する",
+            "Step B の「停止条件 3 との優先関係」と"
+            "「batch: implement の failed_kind による自動再開」参照）",
         ),
     ),
     (
@@ -143,8 +156,8 @@ PROTECTED_BLOCKS = (
         "**停止条件 3 との優先関係**:",
         GATE_CALL_MARKER,
         (
-            "停止条件 3 は Step B がこれから実行する step を特定した時点で、"
-            "その step の `failed` / `needs_update` status に対して 1 度評価される。",
+            "停止条件 3 の判定は next-action が行う。next-action は、実行する step を"
+            "選んだ時点で、その step の `failed` / `needs_update` status を 1 度だけ評価し",
             "該当する遷移は現時点で厳密に次の 3 つで、それぞれ所有ドキュメントを明記する:",
             "この列挙は、所有 SSOT 自身がフェーズの自動再エントリを明記している遷移"
             "だけが対象という構成上の理由でこの 3 つで網羅的であり、"
@@ -156,8 +169,8 @@ PROTECTED_BLOCKS = (
         "**batch: verify の cap 到達に対する停止条件の例外**（FR7）:",
         "**batch: implement の failed_kind による自動再開**（FR6, FR7, FR8）:",
         (
-            "次の条件が揃ったときにのみ適用される — batch モードであり、"
-            "かつ verify が系譜 cap または hard cap の到達により `failed` であること。",
+            "この例外を適用するかどうかは next-action が判定する（`--batch` を渡し、"
+            "かつ verify が系譜 cap または hard cap の到達により `failed` のときだけ。",
             "- 非適用: 上記以外の理由による `failed`（implement の失敗、review の失敗、"
             "cap 未到達の verify 失敗）には適用されない。interactive にも適用されない。",
             "同ブロックの本文・網羅性宣言を変更しない。",

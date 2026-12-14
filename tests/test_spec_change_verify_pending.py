@@ -127,8 +127,14 @@ ITEM6_ADDED_FORBIDDEN = (
 # which sits inside this block. The value was recomputed from the new block
 # text; the digest-sensitivity check below is unchanged and still proves a
 # one-character edit changes it. Items 1-8 themselves are unchanged.
+#
+# develop-next-action-script/task0002 refreshed this value again: items 1, 2,
+# 3, 4 and 7 of the stop list now say that next-action decides the condition
+# and name its result (FR12, SPEC A3), and the closing paragraph is outside
+# this block. The value was recomputed from the new block text; the
+# digest-sensitivity check is unchanged.
 BASE_STOP_LIST_SHA256 = (
-    "9a5ea6ff1725e7c843c4dfb6efe394fbca1b82ced4ba519392b8bf57b29920f7"
+    "2c18d77575cb098b26ac0833c0d6db63a992b1e48acf3a21ed7f6b26573c81e1"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------
