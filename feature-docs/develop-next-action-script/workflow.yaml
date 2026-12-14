@@ -132,7 +132,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/develop-next-action-script/task0001
     notes: null
   task0002:
@@ -172,7 +172,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: in_progress
+    status: failed
     branch: em-workflow/develop-next-action-script/task0002
     notes: null
   task0003:
