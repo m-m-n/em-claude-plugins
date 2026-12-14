@@ -88,12 +88,18 @@ BASELINE_VERSION = "0.1.82"
 # descriptions now mention /em-workflow:merge; the digests below cover the
 # non-version content as it reads after that edit.
 # Refreshed when the agy harness was added.
+# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
+# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
+# name the Antigravity CLI, Codex CLI and Claude fable chain.
 PLUGIN_MANIFEST_NONVERSION_SHA256 = (
-    "eda98902d5b6385bd0e69dba1dbb5aa956393cb903ceb6bb56c188c8aaf57fab"
+    "3913aa0dc20f7e2a67ac9f04b1a24930a098e91f8ef02add3e830218362f18c0"
 )
 # Refreshed when the agy harness was added.
+# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
+# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
+# name the Antigravity CLI, Codex CLI and Claude fable chain.
 MARKETPLACE_NONVERSION_SHA256 = (
-    "c5104f834c7452f76583ae3e425816143bc91441798bc40b9d7f7bbcc4751d0f"
+    "3dcad9c8f5d32c847ffa555a7f3d375629ecf2cc1a119f8fd628359e216b6f75"
 )
 
 # The marketplace entries `_canonicalize_marketplace` hashes, selected by

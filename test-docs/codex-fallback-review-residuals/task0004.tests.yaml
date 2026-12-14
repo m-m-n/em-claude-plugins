@@ -1,10 +1,11 @@
 task_id: task0004
+# retire-muse-spark task0004 (feature-docs/retire-muse-spark/tasks/task0004.md): test IDs of the retired `--litellm MODEL` route case were replaced by the `-m MODEL` case that took its place; nothing else in this record changed.
 baseline_failures: []          # python3 -m unittest discover -s tests: Ran 6690 tests, OK; python3 em-workflow/scripts/check-plugin-invariants.py .: 7/7 PASS (both before any edit)
 final_failures: []             # re-executed after implementation: python3 -m unittest discover -s tests: Ran 6699 tests, OK (+9 new methods); python3 em-workflow/scripts/check-plugin-invariants.py .: 7/7 PASS
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_codex_wrapper_single_invocation.TestLitellmModelPassesThroughVerbatim.test_litellm_model_is_one_launch_with_the_model_passed_verbatim
+      - tests.test_codex_wrapper_single_invocation.TestModelValuePassesThroughVerbatim.test_model_is_one_launch_with_the_value_passed_verbatim
     red_confirmed: false
     red_reason: >-
       The wrapper already turns `--litellm MODEL` into one launch with exit
@@ -23,7 +24,7 @@ acceptance_tests:
       TestNonVacuousLaunchCountMatcher.
   AC-2:
     tests:
-      - tests.test_codex_wrapper_single_invocation.TestLitellmModelPassesThroughVerbatim.test_litellm_model_is_one_launch_with_the_model_passed_verbatim
+      - tests.test_codex_wrapper_single_invocation.TestModelValuePassesThroughVerbatim.test_model_is_one_launch_with_the_value_passed_verbatim
     red_confirmed: false
     red_reason: >-
       The wrapper already emits `-p litellm -m MODEL` with MODEL unchanged;
@@ -38,7 +39,7 @@ acceptance_tests:
       checks adjacency.
   AC-3:
     tests:
-      - tests.test_codex_wrapper_single_invocation.TestLitellmModelPassesThroughVerbatim.test_model_value_is_absent_from_the_wrapper_and_the_reviewers_registry
+      - tests.test_codex_wrapper_single_invocation.TestModelValuePassesThroughVerbatim.test_model_value_is_absent_from_the_wrapper_and_the_reviewers_registry
     red_confirmed: false
     red_reason: >-
       MODEL is chosen so that it occurs in neither file, so the check is
@@ -55,7 +56,7 @@ acceptance_tests:
       - tests.test_codex_wrapper_single_invocation.TestNonVacuousConsecutiveSubsequenceMatcher.test_matcher_rejects_a_forged_argv_with_the_model_value_dropped
       - tests.test_codex_wrapper_single_invocation.TestNonVacuousConsecutiveSubsequenceMatcher.test_matcher_rejects_a_forged_argv_with_the_model_flag_and_value_dropped
       - tests.test_codex_wrapper_single_invocation.TestNonVacuousConsecutiveSubsequenceMatcher.test_matcher_rejects_a_forged_argv_carrying_the_elements_only_scattered
-      - tests.test_codex_wrapper_single_invocation.TestNonVacuousConsecutiveSubsequenceMatcher.test_matcher_rejects_a_forged_argv_with_the_four_elements_out_of_order
+      - tests.test_codex_wrapper_single_invocation.TestNonVacuousConsecutiveSubsequenceMatcher.test_matcher_rejects_a_forged_argv_with_the_two_elements_out_of_order
       - tests.test_codex_wrapper_single_invocation.TestNonVacuousConsecutiveSubsequenceMatcher.test_matcher_refuses_an_empty_expected_sequence
     red_confirmed: true
     red_reason: >-

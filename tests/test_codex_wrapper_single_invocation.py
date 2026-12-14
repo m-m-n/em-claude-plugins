@@ -40,16 +40,30 @@ Covers task0001 Acceptance Criteria:
 Also covers codex-fallback-review-residuals task0004
 (feature-docs/codex-fallback-review-residuals/tasks/task0004.md):
 
-- AC-1 / AC-2 / AC-3 (FR7, NFR2): `readonly --litellm MODEL "prompt"` is
-  exactly one launch with exit 0, whose argv carries `-p litellm -m MODEL`
-  as four adjacent elements with MODEL byte-identical to the value passed;
-  MODEL occurs in neither the wrapper's text nor
-  em-workflow/references/reviewers.yaml
-  (TestLitellmModelPassesThroughVerbatim).
+- AC-1 / AC-2 / AC-3 (FR7, NFR2): `readonly -m MODEL "prompt"` is exactly
+  one launch with exit 0, whose argv carries `-m MODEL` as two adjacent
+  elements with MODEL byte-identical to the value passed; MODEL occurs in
+  neither the wrapper's text nor em-workflow/references/reviewers.yaml
+  (TestModelValuePassesThroughVerbatim; retire-muse-spark task0004 moved this
+  case from the retired `--litellm MODEL` route to `-m MODEL`).
 - AC-4 (FR7): the consecutive-subsequence matcher rejects a forged argv
   with the model value replaced, dropped, scattered or out of order, and
   accepts a well-formed one
   (TestNonVacuousConsecutiveSubsequenceMatcher).
+
+Also covers retire-muse-spark task0004
+(feature-docs/retire-muse-spark/tasks/task0004.md), the removal of the
+wrapper's `--litellm` route:
+
+- AC-2 (TM-1): the launch statement in the script's code names
+  `--ignore-user-config` and `--ignore-rules` as literal words, so nothing
+  decides at run time whether they are attached
+  (TestEveryLaunchNamesTheIsolationFlagsLiterally).
+- AC-4: the script's text -- comments included -- carries no litellm, muse,
+  untrusted_directories or launch-home wording and code, and the usage line
+  has no `--litellm` (TestRetiredRouteIsGoneFromTheScript).
+- AC-5: tests/test_codex_litellm_launch_home_location.py no longer exists
+  (TestSupersededModuleRemoved).
 
 Test Notes' TDD-awkward point (Configured-timeout read rule,
 IMPLEMENTATION.md Shared Components): the timeout case runs an isolated
@@ -91,9 +105,11 @@ FALLBACK_MARKER_PREFIXES = ("CODEX_FALLBACK:", "CODEX_FALLBACK_UNCONFIGURED:")
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0001.md
 # (FR3): the usage line now carries `[--effort LEVEL]` right after
 # `[-m MODEL]`.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0004.md (FR6): the
+# usage line no longer carries `[--litellm MODEL]`.
 USAGE_MESSAGE = (
     'Usage: run_codex_exec.sh <readonly|readwrite> [-C DIR] '
-    '[--output-schema F] [-m MODEL] [--effort LEVEL] [--litellm MODEL] "prompt"'
+    '[--output-schema F] [-m MODEL] [--effort LEVEL] "prompt"'
 )
 
 STUB_SOURCE = """#!/usr/bin/env python3
@@ -173,10 +189,10 @@ def _assert_exactly_one_launch(log_lines):
         )
 
 
-def _litellm_launch_elements(model):
-    """The adjacent argv elements `--litellm MODEL` must expand to (task0004
+def _model_launch_elements(model):
+    """The adjacent argv elements `-m MODEL` must reach the launch as (task0004
     AC-2)."""
-    return ["-p", "litellm", "-m", model]
+    return ["-m", model]
 
 
 def _assert_consecutive_subsequence(argv, expected):
@@ -552,68 +568,65 @@ class TestArgumentHandlingSurfaceUnchanged(unittest.TestCase):
 
 
 class TestNonVacuousConsecutiveSubsequenceMatcher(unittest.TestCase):
-    """Non-vacuity for TestLitellmModelPassesThroughVerbatim (task0004
-    AC-4): the consecutive-subsequence matcher the real assertion uses
-    must be shown to reject a forged argv whose model value was replaced,
-    one whose model value was dropped, and one carrying the four elements
-    only scattered -- and to accept a well-formed forged argv. Each sample
-    runs through the very function the real case calls."""
+    """Non-vacuity for TestModelValuePassesThroughVerbatim (task0004 AC-4):
+    the consecutive-subsequence matcher the real assertion uses must be shown
+    to reject a forged argv whose model value was replaced, one whose model
+    value was dropped, and one carrying the two elements only scattered or out
+    of order -- and to accept a well-formed forged argv. Each sample runs
+    through the very function the real case calls."""
 
     FORGED_MODEL = "Forged-Model_k4p8.v1"
     FORGED_PREFIX = ["--color", "never", "--skip-git-repo-check", "-s", "read-only"]
 
-    def _forged_argv(self, litellm_elements):
-        return [*self.FORGED_PREFIX, *litellm_elements, "forged prompt"]
+    def _forged_argv(self, model_elements):
+        return [*self.FORGED_PREFIX, *model_elements, "forged prompt"]
 
     def test_matcher_accepts_a_well_formed_forged_argv(self):
-        argv = self._forged_argv(["-p", "litellm", "-m", self.FORGED_MODEL])
-        _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.FORGED_MODEL))
+        argv = self._forged_argv(["-m", self.FORGED_MODEL])
+        _assert_consecutive_subsequence(argv, _model_launch_elements(self.FORGED_MODEL))
 
     def test_matcher_rejects_a_forged_argv_with_the_model_value_replaced(self):
-        argv = self._forged_argv(["-p", "litellm", "-m", "some-other-model"])
+        argv = self._forged_argv(["-m", "some-other-model"])
         with self.assertRaises(AssertionError):
-            _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.FORGED_MODEL))
+            _assert_consecutive_subsequence(argv, _model_launch_elements(self.FORGED_MODEL))
 
     def test_matcher_rejects_a_forged_argv_with_the_model_value_dropped(self):
-        argv = self._forged_argv(["-p", "litellm", "-m"])
+        argv = self._forged_argv(["-m"])
         with self.assertRaises(AssertionError):
-            _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.FORGED_MODEL))
+            _assert_consecutive_subsequence(argv, _model_launch_elements(self.FORGED_MODEL))
 
     def test_matcher_rejects_a_forged_argv_with_the_model_flag_and_value_dropped(self):
-        argv = self._forged_argv(["-p", "litellm"])
+        argv = self._forged_argv([])
         with self.assertRaises(AssertionError):
-            _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.FORGED_MODEL))
+            _assert_consecutive_subsequence(argv, _model_launch_elements(self.FORGED_MODEL))
 
     def test_matcher_rejects_a_forged_argv_carrying_the_elements_only_scattered(self):
-        argv = self._forged_argv(["-p", "x", "litellm", "-m", self.FORGED_MODEL])
-        self.assertIn("-p", argv)
-        self.assertIn("litellm", argv)
+        argv = self._forged_argv(["-m", "x", self.FORGED_MODEL])
         self.assertIn("-m", argv)
         self.assertIn(self.FORGED_MODEL, argv)
         with self.assertRaises(AssertionError):
-            _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.FORGED_MODEL))
+            _assert_consecutive_subsequence(argv, _model_launch_elements(self.FORGED_MODEL))
 
-    def test_matcher_rejects_a_forged_argv_with_the_four_elements_out_of_order(self):
-        argv = self._forged_argv(["-m", self.FORGED_MODEL, "-p", "litellm"])
+    def test_matcher_rejects_a_forged_argv_with_the_two_elements_out_of_order(self):
+        argv = self._forged_argv([self.FORGED_MODEL, "-m"])
         with self.assertRaises(AssertionError):
-            _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.FORGED_MODEL))
+            _assert_consecutive_subsequence(argv, _model_launch_elements(self.FORGED_MODEL))
 
     def test_matcher_refuses_an_empty_expected_sequence(self):
         # An empty sequence is a subsequence of everything; accepting it
         # would let a mistyped expectation pass vacuously.
         with self.assertRaises(ValueError):
-            _assert_consecutive_subsequence(["-p", "litellm"], [])
+            _assert_consecutive_subsequence(["-m", "x"], [])
 
 
-class TestLitellmModelPassesThroughVerbatim(unittest.TestCase):
-    """task0004 AC-1 / AC-2 / AC-3 (FR7, NFR2): `readonly --litellm MODEL
-    "prompt"` is one launch, exit 0, whose argv carries `-p litellm -m
-    MODEL` as four adjacent elements with MODEL byte-identical to the
-    value passed. MODEL is a fictional identifier found neither in the
-    wrapper's text nor in the reviewers registry, so the case cannot pass
-    through a name hard-coded anywhere. Adjacency is the point:
-    test_accepted_flag_set_on_the_launch_is_unchanged only checks
-    membership and never passes --litellm."""
+class TestModelValuePassesThroughVerbatim(unittest.TestCase):
+    """task0004 AC-1 / AC-2 / AC-3 (FR7, NFR2): `readonly -m MODEL "prompt"`
+    is one launch, exit 0, whose argv carries `-m MODEL` as two adjacent
+    elements with MODEL byte-identical to the value passed. MODEL is a
+    fictional identifier found neither in the wrapper's text nor in the
+    reviewers registry, so the case cannot pass through a name hard-coded
+    anywhere. Adjacency is the point: test_accepted_flag_set_on_the_launch_is_
+    unchanged only checks membership and never passes `-m`."""
 
     # Mixed case, dot and underscore: a lower-casing, trimming or
     # tier-mapping wrapper would change it.
@@ -626,21 +639,190 @@ class TestLitellmModelPassesThroughVerbatim(unittest.TestCase):
                 self.assertTrue(text.strip(), f"{path} is empty; the absence check would be vacuous")
                 self.assertNotIn(self.MODEL, text)
 
-    def test_litellm_model_is_one_launch_with_the_model_passed_verbatim(self):
+    def test_model_is_one_launch_with_the_value_passed_verbatim(self):
+        for mode in ("readonly", "readwrite"):
+            with self.subTest(mode=mode):
+                proc, log_lines = _run_wrapper(
+                    "success", wrapper_args=[mode, "-m", self.MODEL, "do the thing"]
+                )
+
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                _assert_exactly_one_launch(log_lines)
+                argv = log_lines[0]["argv"]
+                _assert_consecutive_subsequence(argv, _model_launch_elements(self.MODEL))
+                self.assertEqual(argv.count("-m"), 1, argv)
+
+    def test_the_last_model_wins_and_no_profile_is_named(self):
         proc, log_lines = _run_wrapper(
-            "success", wrapper_args=["readonly", "--litellm", self.MODEL, "do the thing"]
+            "success",
+            wrapper_args=["readonly", "-m", "first-model", "-m", self.MODEL, "do the thing"],
         )
 
         self.assertEqual(proc.returncode, 0, proc.stderr)
         _assert_exactly_one_launch(log_lines)
         argv = log_lines[0]["argv"]
-        _assert_consecutive_subsequence(argv, _litellm_launch_elements(self.MODEL))
+        _assert_consecutive_subsequence(argv, _model_launch_elements(self.MODEL))
+        self.assertNotIn("first-model", argv)
+        self.assertNotIn("-p", argv)
+
+
+def _non_comment_lines(text):
+    return [line for line in text.splitlines() if not line.strip().startswith("#")]
+
+
+def _launch_statement(code_lines):
+    """The lines of the one `codex exec` statement: from the line that names
+    `codex exec` through the last line that continues it with a trailing
+    backslash, plus the line that ends it. Empty when there is no such line."""
+    for index, line in enumerate(code_lines):
+        if "codex exec" in line:
+            end = index
+            while code_lines[end].rstrip().endswith("\\") and end + 1 < len(code_lines):
+                end += 1
+            return code_lines[index:end + 1]
+    return []
+
+
+class TestEveryLaunchNamesTheIsolationFlagsLiterally(unittest.TestCase):
+    """task0004 AC-2 (TM-1): `--ignore-user-config` and `--ignore-rules` are
+    written into the `codex exec` statement itself, not reached through a
+    variable a branch could empty. The argv-level proof for every mode and
+    flag combination is in tests/test_codex_hook_wrapper_args.py."""
+
+    def _statement(self, text):
+        return "\n".join(_launch_statement(_non_comment_lines(text)))
+
+    def test_the_launch_statement_names_both_flags_as_literal_words(self):
+        statement = self._statement(SCRIPT_PATH.read_text(encoding="utf-8"))
+        self.assertTrue(statement.strip(), "no codex exec statement was found")
+        self.assertIn("  --ignore-user-config \\", statement)
+        self.assertIn("  --ignore-rules \\", statement)
+
+    def test_no_user_config_variable_is_left_in_the_script(self):
+        code = "\n".join(_non_comment_lines(SCRIPT_PATH.read_text(encoding="utf-8")))
+        self.assertNotIn("USER_CONFIG_FLAG", code)
+
+    def test_the_statement_matcher_rejects_a_flag_reached_through_a_variable(self):
+        forged = (
+            "USER_CONFIG_FLAG=(--ignore-user-config)\n"
+            "timeout 1 codex exec \\\n"
+            "  --ignore-rules \\\n"
+            '  "${USER_CONFIG_FLAG[@]}" \\\n'
+            '  "$PROMPT"\n'
+        )
+        statement = self._statement(forged)
+        self.assertIn("--ignore-rules", statement)
+        self.assertNotIn("  --ignore-user-config \\", statement)
+
+    def test_the_statement_matcher_accepts_a_flag_written_in_the_statement(self):
+        genuine = (
+            "timeout 1 codex exec \\\n"
+            "  --ignore-rules \\\n"
+            "  --ignore-user-config \\\n"
+            '  "$PROMPT"\n'
+        )
+        statement = self._statement(genuine)
+        self.assertIn("  --ignore-user-config \\", statement)
+        self.assertIn("  --ignore-rules \\", statement)
+
+    def test_the_statement_matcher_ignores_a_flag_that_only_a_comment_names(self):
+        forged = (
+            "# codex exec --ignore-user-config\n"
+            "timeout 1 codex exec \\\n"
+            '  "$PROMPT"\n'
+        )
+        self.assertNotIn("--ignore-user-config", self._statement(forged))
+
+
+# Words that belong to the retired `--litellm` route, checked against the
+# script's whole text (comments included): the route's name, the model it
+# served, the trust list it wrote, and the launch home it created.
+RETIRED_ROUTE_WORDS = (
+    "litellm",
+    "muse",
+    "untrusted_directories",
+    "launch home",
+    "launch-home",
+    "launch_home",
+)
+# Code that created or removed a Codex home of the wrapper's own.
+RETIRED_ROUTE_CODE = (
+    "CODEX_HOME",
+    "mktemp -d",
+    "rm -rf",
+    "export ",
+)
+
+
+def _retired_route_leftovers(text):
+    """The retired-route words found in `text` (any case), and the
+    retired-route code found in its non-comment lines."""
+    lowered = text.lower()
+    found = [word for word in RETIRED_ROUTE_WORDS if word in lowered]
+    code = "\n".join(_non_comment_lines(text))
+    found += [snippet for snippet in RETIRED_ROUTE_CODE if snippet in code]
+    return found
+
+
+class TestRetiredRouteIsGoneFromTheScript(unittest.TestCase):
+    """task0004 AC-4: nothing of the `--litellm` route is left in the
+    script's text, and the usage line does not advertise it."""
+
+    def test_the_script_carries_no_retired_route_word_or_code(self):
+        text = SCRIPT_PATH.read_text(encoding="utf-8")
+        self.assertTrue(text.strip())
+        self.assertEqual(_retired_route_leftovers(text), [])
+
+    def test_the_script_removes_only_its_two_scratch_files_on_exit(self):
+        code = "\n".join(_non_comment_lines(SCRIPT_PATH.read_text(encoding="utf-8")))
+        traps = [line.strip() for line in code.splitlines() if line.strip().startswith("trap ")]
+        self.assertEqual(traps, ["trap 'rm -f \"$OUTFILE\" \"$ERRFILE\"' EXIT"])
+
+    def test_the_usage_line_does_not_mention_the_flag(self):
+        proc, log_lines = _run_wrapper("success", wrapper_args=[])
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("Usage:", proc.stderr)
+        self.assertNotIn("--litellm", proc.stderr)
+        self.assertEqual(log_lines, [])
+
+    def test_the_detector_finds_a_forged_litellm_branch(self):
+        forged = (
+            'case "$1" in\n'
+            "  --litellm)\n"
+            "    PROFILE_FLAG=(-p litellm -m \"$2\")\n"
+            "    ;;\n"
+            "esac\n"
+        )
+        self.assertIn("litellm", _retired_route_leftovers(forged))
+
+    def test_the_detector_finds_a_forged_launch_home(self):
+        forged = (
+            "LAUNCH_HOME=\"$(mktemp -d)\"\n"
+            'export CODEX_HOME="$LAUNCH_HOME"\n'
+            "trap 'rm -rf -- \"$LAUNCH_HOME\"' EXIT\n"
+        )
+        found = _retired_route_leftovers(forged)
+        for expected in ("launch_home", "CODEX_HOME", "mktemp -d", "rm -rf"):
+            self.assertIn(expected, found)
+
+    def test_the_detector_finds_a_forged_comment_about_the_route(self):
+        forged = "# --litellm routes through the proxy\nexit 0\n"
+        self.assertIn("litellm", _retired_route_leftovers(forged))
+
+    def test_the_detector_accepts_a_clean_script(self):
+        clean = "# Usage: run_codex_exec.sh readonly prompt\nset -euo pipefail\n"
+        self.assertEqual(_retired_route_leftovers(clean), [])
 
 
 class TestSupersededModuleRemoved(unittest.TestCase):
     """AC-7 (FR6): tests/test_codex_wrapper_provider_fallback.py no longer
     exists; this module is its replacement and covers AC-1 through AC-5
-    above."""
+    above. retire-muse-spark task0004 AC-5: the launch-home location test of
+    the retired `--litellm` route no longer exists either."""
+
+    def test_launch_home_location_test_module_no_longer_exists(self):
+        module_path = REPO_ROOT / "tests" / "test_codex_litellm_launch_home_location.py"
+        self.assertFalse(module_path.is_file(), f"{module_path} should have been deleted")
 
     def test_provider_fallback_test_module_no_longer_exists(self):
         old_module_path = REPO_ROOT / "tests" / "test_codex_wrapper_provider_fallback.py"

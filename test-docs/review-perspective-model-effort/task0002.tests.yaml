@@ -17,7 +17,6 @@ acceptance_tests:
   AC-2:
     tests:
       - tests.test_codex_wrapper_model_flag.CodexEntryModelEffortPinTest.test_each_plugin_pins_the_fr2_model_and_effort_per_perspective
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_chains_match_literal_pin
     red_confirmed: true
     red_reason: >-
       Same run, em-review side: the pin test failed for plugin='em-review'
@@ -30,7 +29,6 @@ acceptance_tests:
     tests:
       - tests.test_reviewers_primary_chains.TestReviewersYamlPerspectiveStructure.test_chain_entries_well_formed
       - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_a_litellm_entry_that_carries_effort
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_chains_match_literal_pin
     red_confirmed: false
     red_reason: >-
       The muse-spark entries and both version keys are not edited by this
@@ -76,7 +74,6 @@ acceptance_tests:
       - tests.test_reviewers_primary_chains.TestReviewersYamlPerspectiveStructure.test_chain_entries_well_formed
       - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries
       - tests.test_reviewers_primary_chains.TestParserSplitsThreeKeyFlowEntry.test_three_key_entry_is_split_into_harness_model_effort
-      - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_chains_match_literal_pin
     red_confirmed: true
     red_reason: >-
       test_chains_match_pinned_contract (six failures), test_chain_entries_well_formed
@@ -89,7 +86,6 @@ acceptance_tests:
     tests:
       - tests.test_codex_wrapper_model_flag
       - tests.test_reviewers_primary_chains
-      - tests.test_contributor_tier_criteria
     red_confirmed: true
     red_reason: >-
       `python3 -m unittest tests.test_codex_wrapper_model_flag

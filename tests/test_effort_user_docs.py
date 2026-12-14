@@ -7,8 +7,11 @@ Covers task0005 Acceptance Criteria
 (feature-docs/review-perspective-model-effort/tasks/task0005.md):
 
 - AC-2: em-review's README chain table lists security, performance, spec and
-  architecture with "agy -> litellm/muse-spark", and no row puts litellm
-  first.
+  architecture (and comprehensive) with the chains of the SPEC.md FR2 table,
+  and no row names litellm. (retire-muse-spark task0008, FR2, FR9: the table
+  has one row per perspective with a column per chain entry, and the tests
+  that name "codex first" or "litellm first" keep their names so the records
+  that list them keep resolving.)
 - AC-3: in each README, the sentence right after the `model` -> `-m`
   sentence states that an agy entry's `effort` goes the same way to the
   wrapper's `--effort`. The text after the `model` sentence is what is
@@ -20,12 +23,12 @@ Covers task0005 Acceptance Criteria
   entry's `effort` sets the reasoning depth, its step 2 checks support for
   that effort, and its description still names the security review.
 - AC-5: this module asserts AC-2, AC-3 and AC-4. Each matcher has negative
-  proofs on forged text: a litellm-first em-review row, a README without the
-  effort sentence, and a SKILL.md that still holds the xhigh-fixed line.
+  proofs on forged text: an em-review row that names litellm, a README without
+  the effort sentence, and a SKILL.md that still holds the xhigh-fixed line.
 - AC-1 (em-workflow's chain table) is asserted by
   `tests/test_llm_led_review_user_docs.py` through its `PINNED_CHAINS`; this
   module adds the row-level check that ties each of the six perspectives to
-  its own "agy -> litellm `muse-spark`" row.
+  its own row of the SPEC.md FR1 table.
 
 Each matcher returns a list of problem identifiers (an empty list means the
 text is fine), so a negative proof can name the one problem its forged text
@@ -48,24 +51,45 @@ SKILL_PATH = REPO_ROOT / ".claude" / "skills" / "security-review-model" / "SKILL
 # README: the em-review chain table
 # ---------------------------------------------------------------------------
 
-CHAIN_TABLE_HEADER = "| 観点 | チェーン（1st → 2nd → 3rd） |"
-EM_REVIEW_CHAIN = "agy → codex → litellm/muse-spark"
-EM_REVIEW_CHAIN_PERSPECTIVES = ("security", "performance", "spec", "architecture")
-EM_WORKFLOW_CHAIN = "agy → codex → litellm `muse-spark`"
-EM_WORKFLOW_CHAIN_PERSPECTIVES = (
-    "security",
-    "comprehensive",
-    "license",
-    "performance",
-    "spec",
-    "architecture",
+# Refreshed by task0008 of retire-muse-spark (FR1, FR2, FR9): the chain table
+# of each README has one row per perspective and one column per chain entry,
+# the way SPEC.md FR1 and FR2 print it, and the cells are the new chains
+# (agy -> codex -> claude fable or agy claude-opus-5-5). The `chain` of a row
+# is its three cells joined with " -> ".
+CHAIN_TABLE_HEADER = "| 観点 | 1 段目 | 2 段目 | 3 段目 |"
+CHAIN_SEPARATOR = " → "
+CARBON_HIGH = "agy gemini-4-carbon/high"
+NEON_XHIGH = "agy gemini-4-neon/xhigh"
+EM_REVIEW_CHAINS = {
+    "security": CHAIN_SEPARATOR.join(
+        (CARBON_HIGH, "codex gpt-6.2-astra/xhigh", "claude fable")
+    ),
+    "architecture": CHAIN_SEPARATOR.join(
+        (CARBON_HIGH, "codex gpt-6.3-astra/high", "claude fable")
+    ),
+    "comprehensive": CHAIN_SEPARATOR.join(
+        (CARBON_HIGH, "codex gpt-6.3-astra/high", "claude fable")
+    ),
+    "performance": CHAIN_SEPARATOR.join(
+        (NEON_XHIGH, "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high")
+    ),
+    "spec": CHAIN_SEPARATOR.join(
+        (NEON_XHIGH, "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high")
+    ),
+}
+EM_WORKFLOW_CHAINS = dict(
+    EM_REVIEW_CHAINS,
+    license=CHAIN_SEPARATOR.join(
+        ("agy gemini-4-neon/low", "codex gpt-6.2-sol/low", "agy claude-opus-5-5/low")
+    ),
 )
 
 
 def chain_table_rows(text):
     """Return the chain table's data rows as (perspective names, chain)
     pairs, or None when the table is absent. The first cell is split on
-    "/" into perspective names; the second cell is the chain string."""
+    "/" into perspective names; the chain is the remaining cells joined
+    with " -> "."""
     lines = text.splitlines()
     try:
         start = next(
@@ -82,35 +106,35 @@ def chain_table_rows(text):
         if len(cells) < 2 or set(cells[0]) <= set("-: "):
             continue  # the |---|---| separator row
         names = [name.strip() for name in cells[0].split("/")]
-        rows.append((names, cells[1]))
+        rows.append((names, CHAIN_SEPARATOR.join(cells[1:])))
     return rows
 
 
-def chain_problems(text, expected_chain, perspectives):
-    """Check that every perspective in `perspectives` sits on a chain-table
-    row whose chain is exactly `expected_chain`, and that no row at all puts
-    litellm first."""
+def chain_problems(text, expected_chains):
+    """Check that every perspective of `expected_chains` sits on a chain-table
+    row whose chain is exactly its expected chain, and that no row names
+    litellm."""
     rows = chain_table_rows(text)
     if rows is None:
         return ["chain-table-missing"]
     problems = []
-    if any(chain.startswith("litellm") for _names, chain in rows):
-        problems.append("litellm-first-row")
+    if any("litellm" in chain.lower() for _names, chain in rows):
+        problems.append("litellm-row")
     chain_by_perspective = {
         name: chain for names, chain in rows for name in names
     }
-    for perspective in perspectives:
+    for perspective, expected_chain in expected_chains.items():
         if chain_by_perspective.get(perspective) != expected_chain:
-            problems.append(f"chain-not-agy-first:{perspective}")
+            problems.append(f"chain-not-expected:{perspective}")
     return problems
 
 
 def em_review_chain_problems(text):
-    return chain_problems(text, EM_REVIEW_CHAIN, EM_REVIEW_CHAIN_PERSPECTIVES)
+    return chain_problems(text, EM_REVIEW_CHAINS)
 
 
 def em_workflow_chain_problems(text):
-    return chain_problems(text, EM_WORKFLOW_CHAIN, EM_WORKFLOW_CHAIN_PERSPECTIVES)
+    return chain_problems(text, EM_WORKFLOW_CHAINS)
 
 
 def _rewrite_chain_cell(text, perspective, new_chain):
@@ -128,7 +152,7 @@ def _rewrite_chain_cell(text, perspective, new_chain):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             names = [n.strip() for n in cells[0].split("/")]
             if perspective in names and len(cells) >= 2:
-                line = f"| {cells[0]} | {new_chain} |\n"
+                line = f"| {cells[0]} | " + " | ".join(new_chain.split(CHAIN_SEPARATOR)) + " |\n"
                 applied = True
         out.append(line)
     if not applied:
@@ -266,8 +290,10 @@ def _replace_once(text, old, new):
 
 
 class TestEmReviewChainTable(unittest.TestCase):
-    """AC-2: security, performance, spec and architecture all run agy
-    first in em-review's chain table, and no row puts litellm first."""
+    """AC-2: every perspective of em-review's chain table carries its SPEC.md
+    FR2 chain (security, performance, spec, architecture and comprehensive),
+    and no row names litellm. The method names that say "codex_first" and
+    "litellm_first" are kept so the records that list them keep resolving."""
 
     @classmethod
     def setUpClass(cls):
@@ -280,36 +306,44 @@ class TestEmReviewChainTable(unittest.TestCase):
         rows = chain_table_rows(self.text)
         self.assertIsNotNone(rows)
         chain_by_perspective = {n: chain for names, chain in rows for n in names}
-        for perspective in EM_REVIEW_CHAIN_PERSPECTIVES:
+        for perspective, chain in EM_REVIEW_CHAINS.items():
             with self.subTest(perspective=perspective):
-                self.assertEqual(chain_by_perspective.get(perspective), EM_REVIEW_CHAIN)
+                self.assertEqual(chain_by_perspective.get(perspective), chain)
 
     def test_ac2_no_row_puts_litellm_first(self):
         for _names, chain in chain_table_rows(self.text):
-            self.assertFalse(chain.startswith("litellm"), chain)
+            self.assertNotIn("litellm", chain.lower(), chain)
 
     def test_ac5_forged_litellm_first_row_is_rejected(self):
         forged = _rewrite_chain_cell(
-            self.text, "performance", "litellm/muse-spark → agy"
+            self.text, "performance", "litellm muse-spark → agy gemini-4-neon/xhigh"
         )
         problems = em_review_chain_problems(forged)
-        self.assertIn("litellm-first-row", problems)
-        self.assertIn("chain-not-agy-first:performance", problems)
+        self.assertIn("litellm-row", problems)
+        self.assertIn("chain-not-expected:performance", problems)
 
     def test_ac5_forged_litellm_first_security_row_is_rejected(self):
-        forged = _rewrite_chain_cell(self.text, "security", "litellm/muse-spark → agy")
-        self.assertIn("litellm-first-row", em_review_chain_problems(forged))
+        forged = _rewrite_chain_cell(
+            self.text, "security", "litellm muse-spark → agy gemini-4-carbon/high"
+        )
+        self.assertIn("litellm-row", em_review_chain_problems(forged))
 
     def test_ac5_forged_chain_without_the_codex_entry_is_rejected(self):
-        forged = _rewrite_chain_cell(self.text, "spec", "litellm/muse-spark")
-        self.assertIn("chain-not-agy-first:spec", em_review_chain_problems(forged))
+        forged = _rewrite_chain_cell(self.text, "spec", "litellm muse-spark")
+        self.assertIn("chain-not-expected:spec", em_review_chain_problems(forged))
 
     def test_ac5_forged_table_without_a_perspective_is_rejected(self):
-        # Every row keeps an agy-first chain, but `architecture` is no
-        # longer named anywhere in the table.
+        # Every other row keeps its chain, but `architecture` no longer
+        # carries one.
         forged = _rewrite_chain_cell(self.text, "architecture", "（なし。Claude 専用）")
         self.assertIn(
-            "chain-not-agy-first:architecture", em_review_chain_problems(forged)
+            "chain-not-expected:architecture", em_review_chain_problems(forged)
+        )
+
+    def test_ac5_forged_empty_comprehensive_chain_is_rejected(self):
+        forged = _rewrite_chain_cell(self.text, "comprehensive", "（なし。Claude 専用）")
+        self.assertEqual(
+            em_review_chain_problems(forged), ["chain-not-expected:comprehensive"]
         )
 
     def test_ac5_forged_readme_without_the_table_is_rejected(self):
@@ -318,11 +352,12 @@ class TestEmReviewChainTable(unittest.TestCase):
 
 
 class TestEmWorkflowChainTableRows(unittest.TestCase):
-    """AC-1 (row level): every perspective sits on a row whose chain is
-    "agy -> litellm `muse-spark`" in em-workflow's chain table. The
-    `PINNED_CHAINS` check in tests/test_llm_led_review_user_docs.py looks for
-    each chain string anywhere in the table block; this class ties each
-    perspective to its own row."""
+    """AC-1 (row level): every perspective sits on a row whose chain is its
+    SPEC.md FR1 chain in em-workflow's chain table. The `PINNED_CHAINS` check
+    in tests/test_llm_led_review_user_docs.py looks for each row inside the
+    table block; this class ties each perspective to its own row. The method
+    names that say "codex_first" and "litellm_first" are kept so the records
+    that list them keep resolving."""
 
     @classmethod
     def setUpClass(cls):
@@ -333,11 +368,11 @@ class TestEmWorkflowChainTableRows(unittest.TestCase):
 
     def test_ac1_forged_litellm_first_row_is_rejected(self):
         forged = _rewrite_chain_cell(
-            self.text, "architecture", "litellm `muse-spark` → agy"
+            self.text, "architecture", "litellm muse-spark → agy gemini-4-carbon/high"
         )
         problems = em_workflow_chain_problems(forged)
-        self.assertIn("litellm-first-row", problems)
-        self.assertIn("chain-not-agy-first:architecture", problems)
+        self.assertIn("litellm-row", problems)
+        self.assertIn("chain-not-expected:architecture", problems)
 
     def test_ac1_forged_readme_without_the_table_is_rejected(self):
         forged = _replace_once(self.text, CHAIN_TABLE_HEADER, "| 観点 | チェーン |")

@@ -1,0 +1,631 @@
+round: 1
+executed_at: '2026-12-13T21:57:22+09:00'
+scope:
+  review_mode: diff
+  base_commit: f0fbdf35950d708ccd49d18f4c59d5e3631e79b2
+  head_commit: 706bc8cc125113a5c65f27ef2a65effea848a7fb
+  changed_files:
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/scripts/review-shards.py
+  - test-docs/review-deleted-paths/task0001.tests.yaml
+  - test-docs/review-deleted-paths/task0002.tests.yaml
+  - test-docs/review-deleted-paths/task0003.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_deleted_files_reviewer_inputs.py
+  - tests/test_review_phase_coverage_record.py
+  - tests/test_review_phase_deleted_files.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_review_shards.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_tier_record_schema_v2.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: performance#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.3-astra
+  effort: high
+- run_id: security#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-astra
+  effort: xhigh
+- run_id: performance#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-sol
+  effort: xhigh
+- run_id: architecture#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.3-astra
+  effort: high
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-sol
+  effort: xhigh
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.3-astra
+  effort: high
+- run_id: security#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-astra
+  effort: xhigh
+- run_id: performance#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-sol
+  effort: xhigh
+- run_id: architecture#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.3-astra
+  effort: high
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-sol
+  effort: xhigh
+- run_id: comprehensive#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.3-astra
+  effort: high
+- run_id: security#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-astra
+  effort: xhigh
+- run_id: performance#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-sol
+  effort: xhigh
+- run_id: architecture#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.3-astra
+  effort: high
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  status: completed
+  model: gpt-6.2-sol
+  effort: xhigh
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: ef7cbb47d6a19901
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 70
+  title: レビュー用の差分でリネーム検出が再び有効になる
+  description: R0 の列挙と review-shards.py の計測は --no-renames を指定するが、手順3の diff_cmd_quoted（develop-駆動・standalone
+    の両形）には指定がない。移動元と移動先が同じ差分に入ると Git が rename にまとめ、内容が同じ移動では旧パスの削除行が表示されない。deleted_files は Read 禁止なので補完できない。同じ箇所で、standalone
+    の差分が実行時の作業ツリーを読むため R0 検証後に再作成された内容が渡る（TM-6）指摘も出ている。
+  suggestion: 両方のレビュー用コマンドに --no-renames を追加し、分割時にも適用する。コマンドの固定値と、移動元・移動先を同時に指定するテストを更新する。
+  reproduction: 内容を変えずに old.txt を new.txt へ名前変更してコミットし、両パスを渡して手順3のコマンドを実行すると、rename from / rename to だけが出て旧パスの削除ハンクが出ない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  - codex:spec
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: auto-fix loop cap reached; routed to batch rework
+- stable_id: bd5c4ad35c9a8df6
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 78
+  title: standalone の削除差分がR0時点に固定されていない
+  description: loop 3 の修正で「削除差分は R0 の基準と空の内容の比較として扱い作業ツリーを再参照しない」と書いたが、直前のコマンド git --literal-pathspecs
+    diff HEAD は実行時の作業ツリーと比較するため、契約と取得方法が一致しない。R0 検証後に削除ファイルが復元・再作成されると削除差分が消えるか、新しい内容が渡る。追加行を無視・報告する規則は
+    review-protocol.md にない。
+  suggestion: R0 で基準コミットを確定し、削除対象はそのコミットの内容と空の状態を比較する差分で生成する。計測・レビュー・評価で同じ基準を使い、review-protocol.md に削除差分の欠落・変化を検出した場合の処理を定義する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: auto-fix loop cap reached; routed to batch rework
+- stable_id: aad3957739d7c5b7
+  severity: high
+  category: comprehensive
+  file: tests/test_tier_record_schema_v2.py
+  line: 551
+  title: 手順書の自動修正後に3件のハッシュ照合テストが不一致になっている
+  description: review-phase.md の自動修正で、tests/test_tier_record_schema_v2.py:551（文書全体）、tests/test_occurrence_condition_review_phase.py:106（R5
+    より前）、tests/test_cyber_policy_refused_routing_em_workflow.py:130（cyber_policy 行を除く文書）の SHA-256 期待値が現行文書と一致しない。変更前の文書では3件とも旧期待値と一致する。
+  suggestion: review-phase.md の記述を確定した後、各テスト固有の計算方法で3件の期待値を再生成し、該当テストを再実行する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: auto-fix loop cap reached; routed to batch rework
+- stable_id: c4fa068e978f98c1
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 584
+  title: 評価者に削除差分の比較元が渡らない
+  description: R3a の evaluator 入力に diff 基準がなく、develop-駆動でコミット済みの削除を確認できない。
+  suggestion: R3a の入力に diff_cmd_quoted を加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 95
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: cf5ca59032cfa929
+  severity: high
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 582
+  title: 評価者が削除パスを差分で確認する手段を持たない
+  description: SPEC FR4 が求める削除パスの差分確認が evaluator 側で成り立たない。
+  suggestion: R3a の入力に差分コマンドを渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 95
+  resolution: fixed
+  resolution_reason: auto-applied loop 1 (same site as c4fa068e978f98c1)
+- stable_id: e2e98bdb5a2dd144
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 32
+  title: 日本語の削除パスを正しく列挙できない
+  description: Phase R0 手順2のパス列挙が -z を使わず、core.quotePath で非 ASCII パスが引用される。
+  suggestion: 全列挙に -z を付け NUL 区切りで扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:security
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: c31d8ca8e882f4c4
+  severity: high
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 62
+  title: ファイル名が Git の除外条件として働き、別の削除をレビューから隠せる
+  description: diff_cmd_quoted に --literal-pathspecs がなく、pathspec magic が働く。
+  suggestion: 両コマンド形に --literal-pathspecs を付ける。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 7141fc395327e9ed
+  severity: high
+  category: comprehensive
+  file: tests/test_review_phase_deleted_files.py
+  line: 167
+  title: 自動修正後の差分コマンドとテストの期待値が一致しない
+  description: R0_STEP3 の固定文字列が --literal-pathspecs 追加前のコマンドを要求していた。
+  suggestion: 固定文字列に --literal-pathspecs を反映する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 70ec6c7edbb01e9e
+  severity: high
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 37
+  title: standalone で index から外したパスがレビューを中断させる
+  description: git rm --cached したパスは deleted_files に入るが作業ツリーに実体が残り、R0 の存在検査で中断する。
+  suggestion: standalone の削除判定を作業ツリー実体と整合させる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'unverified: raised in loop 0 only; not re-raised by the loop 1-3 spec re-reviews'
+- stable_id: f5d50803af700926
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-phase.md
+  line: 599
+  title: 評価者に追加した diff_cmd_quoted が入力契約に定義されていない
+  description: review-evaluation-contract.md の Input Block に diff_cmd_quoted がない。同じ箇所で、evaluator が削除1件の確認にラウンド全体の差分を生成する性能の指摘もある。
+  suggestion: 評価契約の Input Block に diff_cmd_quoted と使用条件を追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 15b7c77a15a4c47d
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 45
+  title: 評価者の入力契約に削除差分の取得コマンドが定義されていない
+  description: 評価者側の入力契約に diff_cmd_quoted がなく、Independent Inspection Duty も独自の git 操作のまま。
+  suggestion: 入力契約に diff_cmd_quoted を追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: bd7cf44c64b8e6ca
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/review-shards.py
+  line: 585
+  title: 削除ファイルごとに Git を直列起動する
+  description: count_deleted がパスごとに git diff を起動する。
+  suggestion: 削除パスをまとめて差分を取得しパス別に集計する。
+  reproduction: 追跡済みの小さなファイルを200個削除した差分で review-shards.py を実行する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 2f2a5b2607e54762
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 67
+  title: 対象パスが空だと除外済みの文書差分がレビューに入る
+  description: 両一覧が空の場合、-- の後にパス指定がないと差分全体を返す。同じ箇所で rename 検出の総当たり比較による性能の指摘もある。
+  suggestion: 両一覧が空の場合はレビュー対象の差分を空として扱う分岐を設ける。
+  reproduction: develop 駆動で差分を feature-docs/{feature}/ 内の文書削除だけにする。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 02a070dd9bea8d61
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-protocol.md
+  line: 74
+  title: Codex と agy に削除パスの一覧が引き継がれない
+  description: codex-reviewer / agy-reviewer の委譲プロンプトに deleted_files と Read 禁止の規則が含まれない。
+  suggestion: 両モデルへの指示に deleted_files と規則を引き継ぐ。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+evaluation:
+  round_summary: 'Round 1 evaluation of 5 perspectives (all codex after agy rate_limited). Main issues:
+    evaluator lacks the diff base for committed deletions, standalone path enumeration and deleted-path
+    validation gaps, non-ASCII path quoting, pathspec magic. Dismissed as false positives: rename display,
+    contract partial-review wording, parent symlink.'
+  recommended_action: auto_fix
+  action_rationale: High findings with concrete single-file suggestions in changed files.
+dismissed_sites:
+- file: em-workflow/references/review-phase.md
+  line: 62
+  run_id: security#1
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 65
+  run_id: security#1
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 32
+  run_id: performance#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/review-shards.py
+  line: 585
+  run_id: performance#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 5
+  termination: loop-cap
+residual_critical_high: 3
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

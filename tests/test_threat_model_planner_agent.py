@@ -35,8 +35,10 @@ Covers task0002 Acceptance Criteria
   files (plugin.json / marketplace.json) changed, only their em-workflow
   version fields changed and both hold the same value (structurally
   guarded here by direct comparison; non-version drift is additionally
-  caught by the pre-existing tests/test_muse_consent_version_bump.py
-  digest pins, which this task does not touch).
+  caught by the digest pins of the pre-existing
+  tests/test_threat_model_review_phase.py and
+  tests/test_batch_structured_result_output_version_bump.py, which this
+  task does not touch).
 
 Per IMPLEMENTATION.md ("Tests": every new module locates files relative to
 its own path, anchors on literal headings, and carries a negative proof for
@@ -399,9 +401,10 @@ class TestAC7ManifestVersionsConditionalOnChange(unittest.TestCase):
     changed and both hold the same value. Both files parse as JSON and
     agree on the version whether or not this task's commit needed the
     fallback bump -- non-version drift is additionally caught by the
-    pre-existing tests/test_muse_consent_version_bump.py digest pins,
-    which this task does not touch (searched for and found before writing
-    this class, per tdd-testing's 'search existing tests' rule)."""
+    digest pins of the pre-existing tests/test_threat_model_review_phase.py
+    and tests/test_batch_structured_result_output_version_bump.py, which
+    this task does not touch (searched for and found before writing this
+    class, per tdd-testing's 'search existing tests' rule)."""
 
     @classmethod
     def setUpClass(cls):

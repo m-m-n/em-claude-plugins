@@ -1,0 +1,65 @@
+task_id: task0001
+baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 20516 tests, FAILED (failures=2, skipped=1)
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:                # re-executed after the implementation and after this record was written: python3 -m unittest discover -s tests; the same two inherited failures, none new
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_a_tracked_file_removed_from_the_working_tree_is_measured_by_its_deletion_diff
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_a_removal_staged_with_git_rm_gives_the_same_count
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_the_count_is_in_characters_for_non_ascii_path_and_content
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_an_emptied_tracked_file_is_counted_by_the_header_of_its_deletion_diff
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_a_deleted_path_and_a_changed_path_are_both_measured_by_their_diffs
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_a_deleted_path_takes_part_in_the_split_and_the_dispatch_cap
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_a_deleted_path_is_packed_next_fit_beside_a_changed_path
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_the_output_keeps_the_eight_members_and_hides_the_deleted_content
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_the_order_of_either_list_does_not_change_the_bytes
+      - tests.test_review_shards.TestDeletedPathMeasurement.test_a_deleted_path_is_never_opened_or_counted_by_content
+    red_confirmed: true
+    red_reason: "Against the unchanged script (the test helper already sending the six members) all ten failed: AssertionError: exit 2: review-shards: the member deleted_files is not accepted; the in-process case failed on 2 != 0 with the same message."
+  AC-2:
+    tests:
+      - tests.test_review_shards.TestDeletedPathRefusals.test_a_deleted_path_that_exists_in_any_form_is_refused
+    red_confirmed: true
+    red_reason: "Failed against the unchanged script at the positive control that proves a valid deleted path reaches git: AssertionError: False is not true : control: a valid deleted path never reached git (the script rejected the sixth member first, so the refusal assertions would have passed for the wrong reason). With the implementation, a draft that skipped the realpath check failed the symlinked-directory subtest, and one that used stat in place of lstat failed the dangling symlink and FIFO subtests."
+  AC-3:
+    tests:
+      - tests.test_review_shards.TestDeletedPathRefusals.test_a_lexically_invalid_deleted_path_is_refused
+      - tests.test_review_shards.TestDeletedPathRefusals.test_a_duplicate_within_deleted_files_is_refused
+      - tests.test_review_shards.TestDeletedPathRefusals.test_a_path_in_both_lists_is_refused
+      - tests.test_review_shards.TestDeletedPathRefusals.test_a_non_empty_deleted_list_is_refused_in_whole_codebase_mode
+      - tests.test_review_shards.TestDeletedPathRefusals.test_deleted_files_must_be_a_list_of_strings
+    red_confirmed: true
+    red_reason: "All five failed against the unchanged script at the positive control: AssertionError: False is not true : control: a valid deleted path never reached git. The refusal assertions alone passed for the wrong reason there (the sixth member was rejected), so each test begins with that control and checks that the message names deleted_files."
+  AC-4:
+    tests:
+      - tests.test_review_shards.TestDeletedPathMeasurementFailures.test_a_path_with_an_empty_diff_fails_the_run
+      - tests.test_review_shards.TestDeletedPathMeasurementFailures.test_a_path_with_an_empty_diff_is_not_counted_by_content
+      - tests.test_review_shards.TestDeletedPathMeasurementFailures.test_a_deleted_list_fails_in_a_repository_with_no_commit
+      - tests.test_review_shards.TestDeletedPathMeasurementFailures.test_a_deleted_list_is_not_counted_by_content_with_no_commit
+    red_confirmed: true
+    red_reason: "All four failed against the unchanged script at their controls (a valid six-member run expected to succeed): AssertionError: 2 != 0 : review-shards: the member deleted_files is not accepted. A draft that fell back to counting content for an empty deletion diff failed the not-counted-by-content test."
+  AC-5:
+    tests:
+      - tests.test_review_shards.TestSixMemberDocument.test_the_helper_sends_the_six_members_with_an_empty_deleted_list
+      - tests.test_review_shards.TestSixMemberDocument.test_a_document_with_six_members_and_an_empty_deleted_list_is_accepted
+      - tests.test_review_shards.TestSixMemberDocument.test_a_document_without_deleted_files_is_rejected
+      - tests.test_review_shards.TestSixMemberDocument.test_a_document_with_an_unknown_member_is_rejected
+      - tests.test_review_shards.TestSixMemberDocument.test_a_changed_path_that_does_not_exist_is_still_rejected
+      - tests.test_review_shards.TestInvalidInput.test_a_path_that_is_not_a_regular_file_is_rejected
+    red_confirmed: true
+    red_reason: "Against the unchanged script the acceptance test failed (exit 2, deleted_files is not accepted) and the missing-member, unknown-member and missing-changed-path tests failed at their controls (AssertionError: 2 != 0). The helper test and the existing missing-path rejection test already passed there: the first checks the test module's own helper, and the second only expects exit 2, which the unchanged script also gave for the wrong reason; they pin the six-member helper and the unchanged NFR1 rejection after the change."
+  AC-6:
+    tests:
+      - tests.test_review_shards.TestEnumerationFeedsReviewShards.test_a_deletion_and_a_rename_between_two_commits
+    red_confirmed: true
+    red_reason: "Failed against the unchanged script: AssertionError: exit 2: review-shards: the member deleted_files is not accepted."
+  AC-7:
+    tests:
+      - tests.test_review_shards.TestStandardLibraryOnly.test_the_script_imports_only_standard_library_modules
+      - tests.test_review_shards.TestStandardLibraryOnly.test_this_module_imports_only_standard_library_modules
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_review_shards.TestStandardLibraryOnly tests detect a non-standard-library import in the script and in the test module; no red state occurred for this change. The no-new-failure part is the full-suite comparison with baseline_failures."

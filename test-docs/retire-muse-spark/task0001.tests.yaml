@@ -1,0 +1,136 @@
+task_id: task0001
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# Full run after the implementation (python3 -m unittest discover -s tests):
+# the two inherited failures above plus the six tests of
+# tests/test_contributor_tier_criteria.py below. That module reads the two
+# registries' contributor-tier header text and em-review's old chain pin, both
+# retired by this task; the module is deleted by task0005 (IMPLEMENTATION.md
+# D1), so its results are outside the baseline comparison of AC-6 and no other
+# test is newly red.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+  - tests.test_contributor_tier_criteria.TestAC5ChainImmutability.test_em_review_chains_match_literal_pin
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_consent_is_the_only_condition
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_falls_back_to_standard_tier_without_consent
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_chain_never_edited_and_single_reading
+  - tests.test_contributor_tier_criteria.TestConsentOnlyRuleInAllFourDocuments.test_states_muse_spark_selected_entry_trigger
+  - tests.test_contributor_tier_criteria.TestMechanicalConsentCheck.test_registry_names_the_consent_command
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_reviewers_primary_chains.TestReviewersYamlPerspectiveStructure.test_chains_match_pinned_contract
+      - tests.test_codex_wrapper_model_flag.CodexEntryModelEffortPinTest.test_each_plugin_pins_the_fr2_model_and_effort_per_perspective
+      - tests.test_codex_wrapper_model_flag.CodexEntryMatchersRejectForgedRegistryTest.test_reader_keeps_the_front_agy_entry_when_a_chain_holds_a_second_one
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_pin_matcher_rejects_the_retired_chain_with_a_litellm_third_entry
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_pin_matcher_rejects_a_chain_whose_effort_differs
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_pin_matcher_rejects_a_chain_in_another_order
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_pin_matcher_rejects_a_chain_missing_its_third_entry
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged em-workflow registry after the new literal
+      table was written, test_chains_match_pinned_contract failed once per
+      perspective (all six), because every third entry still read
+      {harness: litellm, model: muse-spark} where the table has a claude
+      fable entry or an agy claude-opus-5-5 entry. The em-review half of
+      test_each_plugin_pins_the_fr2_model_and_effort_per_perspective failed
+      for plugin='em-review' (no comprehensive agy entry). Once the registry
+      carried the second agy entry in a chain, the same pin test failed for
+      both plugins against a reader that overwrote the front agy entry; the
+      test_reader_keeps_the_front_agy_entry test pins that reader fix. The
+      forged-registry cases (the last four tests) exercise helpers written in
+      this task, so they were green on their first run; they show that a
+      registry differing in one effort, in order, in a missing entry or in the
+      retired litellm third entry is judged a mismatch.
+  AC-2:
+    tests:
+      - tests.test_reviewers_primary_chains.TestEmReviewRegistryChains.test_chains_match_pinned_contract
+      - tests.test_reviewers_primary_chains.TestEmReviewRegistryChains.test_comprehensive_chain_is_not_empty
+      - tests.test_reviewers_primary_chains.TestEmReviewRegistryChains.test_shared_perspectives_carry_the_same_chain_in_both_plugins
+      - tests.test_codex_wrapper_model_flag.CodexEntryModelEffortPinTest.test_both_plugins_give_the_same_model_and_effort_per_shared_perspective
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_em_review_pin_matcher_rejects_an_empty_comprehensive_chain
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged em-review registry, test_comprehensive_chain_is_not_empty
+      failed with "AssertionError: [] is not true", test_chains_match_pinned_contract
+      failed because the cross_validation chains still ended in the litellm entry
+      and comprehensive was [], test_shared_perspectives_carry_the_same_chain_in_both_plugins
+      failed for perspective='comprehensive', and the shared-perspective
+      agreement test in test_codex_wrapper_model_flag failed because the
+      overlap of the two plugins was four perspectives, not five. The forged
+      empty-comprehensive case is a helper proof and was green on its first run.
+  AC-3:
+    tests:
+      - tests.test_reviewers_primary_chains.TestReviewersYamlPerspectiveStructure.test_chain_entries_well_formed
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_a_litellm_entry
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_a_litellm_entry_that_carries_effort
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_an_agy_entry_without_effort
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_an_agy_entry_without_model
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_a_claude_entry_without_model
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_a_claude_entry_whose_model_is_not_fable
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_rejects_a_claude_entry_that_carries_effort
+      - tests.test_reviewers_primary_chains.TestChainEntryShapeRejectsForgedEntries.test_accepts_a_well_formed_claude_entry
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_shape_check_rejects_a_litellm_entry
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_shape_check_rejects_a_claude_entry_whose_model_is_not_fable
+      - tests.test_reviewers_primary_chains.TestRegistryMatchersRejectForgedRegistries.test_shape_check_rejects_a_claude_entry_that_carries_effort
+    red_confirmed: true
+    red_reason: >-
+      With the new shape check in place and the registries unchanged,
+      test_chain_entries_well_formed failed once per perspective (six
+      subtests) with "Lists differ: [\"unknown harness 'litellm'\"] != []",
+      because every chain still held a litellm entry. The shape check is a
+      helper inside the test module, so its unit cases were also run against
+      the base commit's chain_entry_problems (copied into a scratch module
+      outside the repository): 16 of the new entry-shape and registry-shape
+      cases failed there, among them test_rejects_a_litellm_entry,
+      test_rejects_a_claude_entry_without_model,
+      test_rejects_a_claude_entry_whose_model_is_not_fable,
+      test_rejects_a_claude_entry_that_carries_effort and
+      test_accepts_a_well_formed_claude_entry.
+  AC-4:
+    tests:
+      - tests.test_reviewers_primary_chains.TestRegistriesCarryNoRetiredWord.test_em_workflow_registry_holds_no_retired_word
+      - tests.test_reviewers_primary_chains.TestRegistriesCarryNoRetiredWord.test_em_review_registry_holds_no_retired_word
+      - tests.test_reviewers_primary_chains.TestRegistriesCarryNoRetiredWord.test_word_matcher_reports_every_retired_word_in_any_case
+      - tests.test_reviewers_primary_chains.TestReviewersYamlHeaderProse.test_states_the_claude_entry_rules
+      - tests.test_reviewers_primary_chains.TestReviewersYamlHeaderClaudeEntryProse.test_em_workflow_header_states_the_claude_entry_rules
+      - tests.test_reviewers_primary_chains.TestReviewersYamlHeaderClaudeEntryProse.test_em_review_header_states_the_claude_entry_rules
+      - tests.test_reviewers_primary_chains.TestReviewersYamlHeaderClaudeEntryProse.test_em_review_header_describes_the_cross_validation_roles
+      - tests.test_consultation_harness_chain.TestRegistriesAssignOnlyMuseSpark.test_no_litellm_harness_and_no_muse_spark_survive_in_either_registry
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged registries both retired-word tests failed with
+      "Lists differ: ['litellm', 'muse-spark', 'muse', 'vertex-review',
+      'vertex', 'contributor'] != []", the three header tests failed with
+      "False is not true" (no claude entry statement, no Claude(opus) /
+      Claude(fable) role description), and the rewritten registry class in
+      test_consultation_harness_chain failed for both plugins. The header
+      phrases the earlier tests require (TestReviewersYamlHeaderProse and
+      TestReviewersYamlHeaderEffortProse, unchanged except that the
+      litellm-model-name case became the claude-entry case above) were green
+      before the change and stay green; they carry no red of their own.
+  AC-5:
+    tests:
+      - tests.test_reviewers_primary_chains.TestSecurityReviewModelSkillTestReferences.test_skill_names_the_expected_chain_locations_and_no_removed_module
+      - tests.test_reviewers_primary_chains.TestSecurityReviewModelSkillTestReferences.test_skill_names_only_test_modules_that_exist
+      - tests.test_effort_user_docs.TestSecurityReviewModelSkill
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged skill text,
+      test_skill_names_the_expected_chain_locations_and_no_removed_module
+      failed with "Lists differ: ['names-the-contributor-tier-test-module',
+      'lacks-em-review-expected-chains-location'] != []". The existing
+      TestSecurityReviewModelSkill class in test_effort_user_docs reads the
+      same file and was green before and after the edit (the edited lines are
+      outside the phrases it pins), so it carries no red of its own.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the whole-suite comparison with the baseline run, and
+      no single check can be made to fail first; the existing
+      tests.test_tests_yaml_id_resolution record check reads every test-docs
+      record, this one included, and detects a renamed or removed test that a
+      record still names. No red state occurred for this criterion.

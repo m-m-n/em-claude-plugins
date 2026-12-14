@@ -42,6 +42,10 @@ The orchestrator hands the evaluator, in its prompt:
 - `review_mode` — `"diff"` or `"whole-codebase"`, echoing the value the
   round's reviewers received.
 - `changed_files` — the path list under review this round.
+- `deleted_files` — the paths the round's diff reports as deleted, as
+  `project_root`-based absolute paths; always present, an empty list when
+  nothing is deleted. A deleted path is never `Read` (see the Independent
+  Inspection Duty below).
 - `round` — this round's number.
 - `cross_validation` — boolean; marks the round as high-intensity per
   `references/review-rules.yaml`'s `cross_validation` rule. It has no
@@ -49,7 +53,8 @@ The orchestrator hands the evaluator, in its prompt:
   `references/review-phase.md`.
 - `perspectives_dispatched` — every perspective run dispatched this round.
   Each entry carries `run_id`, `perspective`, `role`, `status`,
-  `skip_reason`, and `model` (litellm runs only).
+  `skip_reason`, and `model` (set on agy runs, on codex runs given a model,
+  and on claude fable runs; never on Claude(opus) runs).
 - `reviewer_outputs` — each dispatched run's own output, verbatim. Each
   entry carries `run_id` plus that run's reviewer output object exactly as
   `references/review-protocol.md`'s Output Schema shaped it. **This is
@@ -251,6 +256,13 @@ The duty still applies to a perspective listed in
 `partially_reviewed_perspectives`: that perspective is inspected like any
 other, and its unreviewed files may be among those the evaluator reads within
 the budget.
+
+The evaluator never uses `Read` on a path in `deleted_files`. It inspects a
+deletion through the diff, by read-only git inspection (the Read-Only
+Constraint below forbids writes only). That git inspection runs with rename
+detection off, so the old path of a rename shows as a deletion. Content at a
+deleted path other than the deletion, or a missing deletion, is never used as
+evidence. This does not change the read budget below.
 
 ## Reproduction Verification
 
