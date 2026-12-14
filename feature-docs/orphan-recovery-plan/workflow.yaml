@@ -129,7 +129,8 @@ workflow:
   - TM-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: b46d1600ebaa6887f65381ed115d7da989cc07a5
 tasks:
   task0001:
     title: Add plan mode to recover-orphaned-task.py
