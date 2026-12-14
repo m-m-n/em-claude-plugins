@@ -1,0 +1,223 @@
+schema_version: 1
+feature: orphan-recovery-plan
+created: '2026-12-14'
+base_branch: main
+goal: |
+  # em-workflow develop: implement の orphan 回復をスクリプトの指示に従う形にする
+
+  ## やりたいこと
+  implement の wake フェーズにある生存確認と orphan 回復（references/implement-phase.md:939-1158、約 220 行）を、スクリプトが次の行動を返す形にし、モデルはその指示どおり TaskStop して再実行するだけにする。
+
+  ## 背景・なぜ
+  散文が、候補の条件・Agent index の参照・確認順序（9 段）・7 種の証拠引数を説明している。確認順序と理由コードは scripts/recover-orphaned-task.py の docstring と引数（:892-960）の写しになっている。
+
+  ## 受け入れ条件 / 完了の定義
+  - queue-state.py か recover-orphaned-task.py --plan が、タスクごとに {action: "taskstop", target} / {action: "append", reason} / {action: "residual", code} を返す
+  - 実行中の自分の Task() 呼び出しは、モデルが --outstanding T1,T2 として渡す
+  - implement-phase.md の該当区間を「launched のまま Task() が戻っていないタスクは、スクリプトの指示どおりに TaskStop して再実行する」の形に縮める
+  - 今の確認順序のケースを先にテストに落とし、失敗を確かめてから実装する
+
+  ## 制約・前提
+  - TaskStop は harness の道具なのでスクリプトからは呼べない。呼ぶのはモデル
+  - 判定の結果は変えない
+
+  ## 追加指示（起動時）
+
+  - 実装が終わったら integration ブランチを remote に push し、gh pr create で base_branch への Pull Request を作る。integration ブランチはローカルにも remote にも残す（base_branch へ自動でマージしない）
+  - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+  - その議論の内容を Notion に記録する
+parent_branch: em-workflow/orphan-recovery-plan/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.24
+      '2': 0.73
+      '3': 0.02
+    description_plus_code:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  at: '2026-12-14T22:55:10+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 66e1e9d69fc910e168a1d616e5e851385ab75010
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI のない変更（Python スクリプトと Markdown の手順書）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: 計画モード --plan
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 実行中の Task() 呼び出しの受け渡し
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 対象タスクの条件
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: 判定順序と結果を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: スクリプトが自分で集める証拠
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: TaskStop の後の再実行
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: append の実行者と報告
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: implement-phase.md の短縮
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: 既存 CLI の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: 参照側の文書・テストの追従
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: テスト先行
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR12:
+    title: 同一セッション拡張判定に入る条件
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Python 標準ライブラリだけを import する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: --plan の stdout は 1 つの JSON 文書、終了コードの使い分け
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 疑わしい段は residual にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: helper 呼び出し以外で journal を書き換えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: 読み込み時にバイトコードを書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: SPEC・計画・受け入れ条件に version の変更を書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
