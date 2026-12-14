@@ -144,7 +144,8 @@ workflow:
   - AC-5
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 9325f7a36837b42fdf1f384736fb6ca69d694066
 tasks:
   task0001:
     title: Marketplace-driven plugin version match test
