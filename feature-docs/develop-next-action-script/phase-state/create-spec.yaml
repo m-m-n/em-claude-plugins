@@ -1,17 +1,73 @@
 schema_version: 1
 feature: develop-next-action-script
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 81fd03353640a7b58fcfbc187a066c258a498dba
 last_input_digest: sha256:a6dce1de99390fafd3cc71da5aaca2292d8cda6ed9705d90907683906d7a8658
 active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-14T23:03:39+09:00'
+    questions:
+    - question_id: requirement.invocation-facts
+      status: answered
+    - question_id: requirement.stop-coverage-scope
+      status: answered
+    - question_id: requirement.phase-state-scope
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.invocation-facts:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:03:39+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - optional_args
+    freeform: null
+    normalized_answer: optional_args
+    resolution_note: 'codex (gpt-6.3-astra, agy unavailable exit 75) chose optional_args:
+      停止条件2は連続実行履歴、--onceは起動内のフェーズ境界、implementの停止点は失敗を書いた実行経路に依存する。これらを任意引数で渡せば、現行の判定を維持してスクリプトに集約できる（em-workflow/skills/develop/SKILL.md:29,110-112,1321-1342、em-workflow/references/batch-terminal-line.md:242-250）'
+  requirement.stop-coverage-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:03:39+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - keep_ssot_cite_script
+    freeform: null
+    normalized_answer: keep_ssot_cite_script
+    resolution_note: 'codex (gpt-6.3-astra, agy unavailable exit 75) chose keep_ssot_cite_script:
+      停止点と理由コードの対応表は優先規則と合わせて一意のコードを定め、既存テストも優先規則の記述と表の行を検証している。参照先のみ更新し、スクリプトとの整合性をテストするのが適切だよ（em-workflow/references/batch-terminal-line.md:212-217,236-261、tests/test_failed_kind_batch_docs.py:329-360,435-437）'
+  requirement.phase-state-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:03:39+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - citation_only
+    freeform: null
+    normalized_answer: citation_only
+    resolution_note: 'codex (gpt-6.3-astra, agy unavailable exit 75) chose citation_only:
+      spec_change行はconsumedによる停止判定をStep Bに委ねているため、移管先への参照更新が必要になる。353-387行はexit 4の復旧手順なので変更対象から外せる（em-workflow/references/phase-state.md:152,353-387、em-workflow/skills/develop/SKILL.md:620-630）'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-14T23:03:39+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: skip
+    resolution_note: 'batch-policies create-spec.design-step decide_autonomously:
+      accepted analyst recommendation skip (no UI)'
 worker_runs:
-  - request_id: create-spec-run-0001
-    status: dispatched
-    input_digest: sha256:a6dce1de99390fafd3cc71da5aaca2292d8cda6ed9705d90907683906d7a8658
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:a6dce1de99390fafd3cc71da5aaca2292d8cda6ed9705d90907683906d7a8658
 artifacts: []
 patches: []
 resolved_input_cache: {}
