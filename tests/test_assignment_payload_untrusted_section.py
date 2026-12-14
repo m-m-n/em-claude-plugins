@@ -585,7 +585,12 @@ class TestAC5NoOrderingAnchorPhrases(unittest.TestCase):
     def test_the_anchor_list_is_the_one_the_ordering_module_asserts(self):
         # Non-vacuity: the anchors were really read, so "no hit" below means
         # "absent", not "nothing was searched for".
-        self.assertEqual(len(self.anchors), 8)
+        # workflow-transition-script/task0003: the capture, the refresh and the
+        # commit call are the `launch` op's, so the ordering module's anchors
+        # are the gate, the launch loop, the journal re-read, the op
+        # invocation, the in_progress write, the third-argument statement and
+        # the end-of-turn statement.
+        self.assertEqual(len(self.anchors), 7)
         for label, pattern in self.anchors:
             with self.subTest(anchor=label):
                 self.assertTrue(label)
@@ -813,18 +818,17 @@ class TestNegativeProofAC5(unittest.TestCase):
         samples = {
             "approval gate opening": "Before launching, verify every `project_commands`",
             "BACKGROUND launch loop": "Launch each selected task as a BACKGROUND",
-            "journal re-read statement": "re-read the latest journal",
-            "LAUNCH_TIP capture": (
-                "LAUNCH_TIP=$(git -C {integration_worktree} rev-parse "
-                "em-workflow/{feature}/integration)"
-            ),
-            "refresh to the branch name": (
-                "git -C {integration_worktree} reset --hard "
-                "em-workflow/{feature}/integration"
+            "journal re-read statement": "re-reads the latest journal",
+            "launch op invocation": (
+                "python3 {transition_script} --op launch --feature {feature} "
+                "--project-root {project_root} --tasks {tasks} "
+                "--selection-extent {selection_extent} "
+                "--set-aside-failed {set_aside_failed}"
             ),
             "in_progress write": "tasks.{T}.status = in_progress",
-            "commit-docs.sh call with LAUNCH_TIP": (
-                'commit-docs.sh {integration_worktree} "docs" "$LAUNCH_TIP"'
+            "third-argument statement": (
+                "with the captured tip as the third argument of "
+                "`commit-docs.sh`, the `expected_base_tip`"
             ),
             "end-of-turn statement": (
                 "**End the turn** after the launch-state commit, or after "

@@ -106,8 +106,23 @@ SOLE_WRITER_PHRASE = (
     "The orchestrator is the sole writer, inside Step I.2.c's route-back "
     "write set"
 )
+# workflow-transition-script/task0004: the orchestrator writes the record
+# through the transition script's routeback op; every other script, hook and
+# worker patch still never writes it.
+ROUTEBACK_OP_PHRASE = (
+    "and it writes the record through "
+    "`scripts/workflow-transition.py --op routeback`"
+)
 NO_EVENT_PHRASE = "A reset task with no journal event gets no record"
-NEVER_WRITE_PHRASE = "Scripts, hooks and worker patches never write it"
+NEVER_WRITE_PHRASE = "Other scripts, hooks and worker patches never write it"
+# The Writer paragraph as it stood before workflow-transition-script/task0004
+# (verbatim, from that task's base revision): the negative sample for the
+# routeback-op and "Other scripts" phrases above.
+PRE_TASK0004_WRITER_PARAGRAPH = (
+    "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's\n"
+    "route-back write set. A reset task with no journal event gets no record.\n"
+    "Scripts, hooks and worker patches never write it."
+)
 NOT_REWRITTEN_PHRASE = (
     "It is not rewritten by the I.2.a launch-state commit, I.2.b step 3, a "
     "retry or a terminal-status write"
@@ -143,6 +158,7 @@ AC1_SECTION_PHRASES = (
 )
 AC2_SECTION_PHRASES = (
     SOLE_WRITER_PHRASE,
+    ROUTEBACK_OP_PHRASE,
     NO_EVENT_PHRASE,
     NEVER_WRITE_PHRASE,
     NOT_REWRITTEN_PHRASE,
@@ -505,6 +521,22 @@ class TestSectionNamesWriterLifecycleAndReaders(unittest.TestCase):
         self.assertNotEqual(forged, _read_schema())
         with self.assertRaises(AssertionError):
             _assert_section_states(self, forged, AC2_SECTION_PHRASES)
+
+    def test_matcher_fails_on_the_pre_task0004_writer_paragraph(self):
+        """Negative proof: the Writer paragraph before the routeback op was
+        named fails the same matcher."""
+        live = _read_schema()
+        start = live.index("**Writer.**", live.index(SECTION_HEADING))
+        end = live.index("\n\n", start)
+        forged = live[:start] + PRE_TASK0004_WRITER_PARAGRAPH + live[end:]
+        self.assertNotEqual(forged, live)
+        with self.assertRaises(AssertionError):
+            _assert_section_states(self, forged, AC2_SECTION_PHRASES)
+
+    def test_routeback_op_phrase_is_absent_from_the_pre_task0004_paragraph(self):
+        normalized = _normalize_ws(PRE_TASK0004_WRITER_PARAGRAPH)
+        self.assertNotIn(ROUTEBACK_OP_PHRASE, normalized)
+        self.assertNotIn(NEVER_WRITE_PHRASE, normalized)
 
     def test_section_cites_implement_phase_without_restating_classification(self):
         section = _normalize_ws(_require_section(self, _read_schema()))

@@ -105,7 +105,19 @@ OLD_ROUTEBACK_TAIL = (
 )
 
 RESTORATION_LABEL = "**Failed-entry restoration.**"
+# workflow-transition-script/task0004: the paragraph also names the script op
+# the orchestrator writes the record through, and "Scripts" became "Other
+# scripts" because that op is itself a script.
 WRITER_SENTENCE = (
+    "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's "
+    "route-back write set, and it writes the record through "
+    "`scripts/workflow-transition.py --op routeback`. A reset task with no "
+    "journal event gets no record. Other scripts, hooks and worker patches "
+    "never write it."
+)
+# The Writer paragraph before workflow-transition-script/task0004 (verbatim,
+# from that task's base revision): the negative sample for WRITER_SENTENCE.
+PRE_TASK0004_WRITER_SENTENCE = (
     "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's "
     "route-back write set. A reset task with no journal event gets no record. "
     "Scripts, hooks and worker patches never write it."
@@ -964,6 +976,11 @@ class TestSchemaFailedEntryRestorationAndMarker(unittest.TestCase):
         flat = _norm(self.record)
         self.assertIn(_norm(WRITER_SENTENCE), flat)
         self.assertIn(_norm(LIFECYCLE_SENTENCE), flat)
+
+    def test_pre_task0004_writer_sentence_is_gone(self):
+        flat = _norm(self.record)
+        self.assertNotIn(_norm(PRE_TASK0004_WRITER_SENTENCE), flat)
+        self.assertNotIn(_norm(PRE_TASK0004_WRITER_SENTENCE), _norm(WRITER_SENTENCE))
 
     def test_restoration_paragraph_sits_after_the_pinned_ones(self):
         flat = _norm(self.record)
@@ -2237,9 +2254,14 @@ PP_ABORT_NEEDLES = (
     "report the IDs of the failing tasks",
     "build no launch prompt for any selected task",
     "launch no implementer",
-    "make one write that sets the `implement` step's `status` to `failed`",
+    # workflow-transition-script/task0003: the write and its commit are the
+    # `abort` op's, run with `--failed-kind decision`.
+    "run the `abort` op with `--failed-kind decision`",
+    "sets the `implement` step's `status` to `failed`",
     "`failed_kind` valued `decision`",
-    "committed with `commit-docs.sh`",
+    "and commits it",
+    "a non-null `stop_reason` of its result is handled as the "
+    "Control-character check above handles it",
     "Nothing is repaired, stripped or replaced",
     "nothing falls back to `tasks/{T}.md`",
     "Tasks launched by an earlier refill are not waited for, not cancelled and "
@@ -2289,9 +2311,17 @@ class TestPlanPathCheckAbort(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, flat)
 
-    def test_non_vacuity_the_control_check_paragraph_holds_the_cited_commands(self):
+    def test_non_vacuity_the_control_check_paragraph_holds_the_cited_op(self):
+        # The Control-character check paragraph holds the terminal handling
+        # that the plan-path paragraph cites: the `abort` op run with
+        # `--failed-kind decision`, committed under the abort phase's subject
+        # (workflow-transition-script/task0003; the hand-written capture and
+        # refresh are the op's now).
         flat = _norm(self.control)
-        for phrase in PP_RESTATED_COMMAND_PHRASES[:2]:
+        for phrase in (
+            "through its `abort` op with `--failed-kind decision`",
+            *PP_RESTATED_COMMAND_PHRASES[2:],
+        ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat)
 

@@ -119,12 +119,21 @@ CONTROL_CHECK_TERMINAL_START_PHRASE = "After the rejection, the phase takes"
 CONTROL_CHECK_TERMINAL_SOURCE_PHRASE = "Step I.2.c's abort phase"
 CONTROL_CHECK_TERMINAL_STATUS_PHRASE = "the `implement` step's `status` to `failed`"
 CONTROL_CHECK_TERMINAL_KIND_PHRASE = "`failed_kind` valued `decision`"
-CONTROL_CHECK_TERMINAL_COMMIT_PHRASE = "`commit-docs.sh`"
+# workflow-transition-script/task0003: the write and its commit are the
+# `abort` op's, run with `--failed-kind decision`. The commit element is the
+# op's committed write (the hand-written `commit-docs.sh` call of the earlier
+# wording is gone), and the invocation is a fifth element.
+CONTROL_CHECK_TERMINAL_COMMIT_PHRASE = "commits exactly that write"
+CONTROL_CHECK_TERMINAL_INVOCATION_PHRASE = (
+    "`python3 {transition_script} --op abort --feature {feature} "
+    "--project-root {project_root} --failed-kind decision`"
+)
 CONTROL_CHECK_TERMINAL_ELEMENTS = (
     ("the abort phase as the source", CONTROL_CHECK_TERMINAL_SOURCE_PHRASE),
     ("the implement step set to failed", CONTROL_CHECK_TERMINAL_STATUS_PHRASE),
     ("failed_kind paired with decision", CONTROL_CHECK_TERMINAL_KIND_PHRASE),
-    ("the commit-docs.sh commit", CONTROL_CHECK_TERMINAL_COMMIT_PHRASE),
+    ("the op's committed write", CONTROL_CHECK_TERMINAL_COMMIT_PHRASE),
+    ("the abort op invocation with decision", CONTROL_CHECK_TERMINAL_INVOCATION_PHRASE),
 )
 CONTROL_CHECK_KIND_UNCONDITIONAL_PHRASE = "`failed_kind` is `decision` unconditionally"
 CONTROL_CHECK_NO_EXTRA_WRITES_PHRASE = (
@@ -663,8 +672,8 @@ def check_control_char_terminal_handling(section):
     """The check paragraph takes the terminal handling of Step I.2.c's abort
     phase: it names the abort phase as the source, sets the `implement`
     step's `status` to `failed`, pairs `failed_kind` with the `decision`
-    value and commits with `commit-docs.sh`. One problem per missing
-    element."""
+    value, runs the `abort` op with `--failed-kind decision` and commits that
+    write. One problem per missing element."""
     paragraphs = _control_check_blocks(section)
     if len(paragraphs) != 1:
         return [

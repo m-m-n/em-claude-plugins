@@ -433,8 +433,9 @@ digit is 1-9. Every reader treats a value that is absent, `null` or not in
 canonical form as no record.
 
 **Writer.** The orchestrator is the sole writer, inside Step I.2.c's
-route-back write set. A reset task with no journal event gets no record.
-Scripts, hooks and worker patches never write it.
+route-back write set, and it writes the record through
+`scripts/workflow-transition.py --op routeback`. A reset task with no journal
+event gets no record. Other scripts, hooks and worker patches never write it.
 
 **Lifecycle.** It is not rewritten by the I.2.a launch-state commit, I.2.b
 step 3, a retry or a terminal-status write. It is overwritten only by a

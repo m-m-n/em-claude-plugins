@@ -318,7 +318,10 @@ OLD_JOURNAL_ONLY_PHRASE = "for every task whose last journal event is `failed`"
 # task0002 rewrote that paragraph to read the queue state script's output
 # (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new bytes are
 # pinned by their sha256 digest instead of a literal.
-BATCH_MODE_PARAGRAPH_SHA256 = "52607773b8918c492c00f90dc75381da015d6b4946b70225560f83dbbbfea27a"
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the retry-consumed state is written by the launch op, not tracked by the
+# orchestrator), so the digest is recomputed over the same slice.
+BATCH_MODE_PARAGRAPH_SHA256 = "30ef9f1dd75ed3471ff03f8ac5cb4225abcdc21a72088bad1889af34106d5053"
 
 # --- task0003 (D8): module-level constants for the eight new-wording
 # matchers this task adds negative proofs for. Each constant is read by
@@ -1073,20 +1076,19 @@ class TestProtectedRawLiteralsSurvive(unittest.TestCase):
 
 
 class TestWakePhaseCommitLiteralSurvives(unittest.TestCase):
-    """TS-8: the I.2.b step 3 commit literal survives with its exact
-    newline and three-space continuation indent."""
+    """TS-8, in the form workflow-transition-script/task0003 gave it: the
+    I.2.b step 3 commit is the `wake` op's, and its commit subject survives
+    in I.2.b (the pre-script literal was a hand-written `commit-docs.sh`
+    line with its exact line wrap and `"$RECONCILE_TIP"`, which is gone)."""
 
     def test_commit_literal_survives(self):
-        literal = (
-            '`commit-docs.sh {integration_worktree} "docs({feature}): '
-            "implement wake\n"
-            '   phase reconcile" "$RECONCILE_TIP"`'
-        )
-        self.assertIn(
-            literal,
-            _read(),
-            "I.2.b step 3's commit-docs.sh line-wrap literal was reflowed",
-        )
+        text = _read()
+        start = text.index("### I.2.b: Wake phase")
+        end = text.index(I2C_HEADING, start)
+        section = _normalize_ws(text[start:end])
+        self.assertIn("`docs({feature}): implement wake phase reconcile`", section)
+        self.assertIn("python3 {transition_script} --op wake", section)
+        self.assertNotIn("RECONCILE_TIP", section)
 
 
 class TestI2cHeadingAndBatchModeParagraphByteIdentical(unittest.TestCase):
@@ -1133,19 +1135,29 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
         self.assertIn("Non-packet gates table", self.paragraph)
         self.assertIn("`implement.failed-task`", self.paragraph)
 
-    def test_states_refresh(self):
-        self.assertIn("refresh the integration worktree", self.paragraph)
-
-    def test_states_implement_failed_write_via_commit_docs_sh(self):
-        # implement-failed-kind/task0002 inserts the `failed_kind` clause
-        # between the `status` write and the `commit-docs.sh` mention, so
-        # the two halves are asserted separately rather than as one
-        # contiguous literal.
+    def test_runs_the_abort_op_which_performs_the_refresh(self):
+        # workflow-transition-script/task0003: the refresh, the write and
+        # the commit are the `abort` op's, so the paragraph names the op
+        # and carries no refresh of its own.
         self.assertIn(
-            "set and commit the `implement` step's `status` to `failed`",
+            "the `abort` op of the abort phase option above, "
+            "`python3 {transition_script} --op abort --feature {feature} "
+            "--project-root {project_root}`",
             self.paragraph,
         )
-        self.assertIn("via `commit-docs.sh`", self.paragraph)
+        self.assertNotIn("reset --hard", self.paragraph)
+        self.assertNotIn("refresh the integration worktree", self.paragraph)
+
+    def test_states_implement_failed_write_via_the_abort_op(self):
+        # implement-failed-kind/task0002 inserts the `failed_kind` clause
+        # between the `status` write and the commit mention, so the halves
+        # are asserted separately rather than as one contiguous literal.
+        self.assertIn(
+            "sets and commits the `implement` step's `status` to `failed`",
+            self.paragraph,
+        )
+        self.assertIn("with no `--failed-kind`", self.paragraph)
+        self.assertNotIn("commit-docs.sh", self.paragraph)
 
     def test_states_report_and_stop(self):
         self.assertIn("report and stop", self.paragraph)
@@ -1159,11 +1171,11 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
         idx = self.text.index(NEXT_SECTION_HEADING)
         tail_before_heading = _without_same_cause_paragraph(self.text[:idx])
         # exactly one blank line separates the paragraph's end from the
-        # next heading -- i.e. the raw text ends "...notes`.\n\n" right
-        # before "### Supporting cast".
-        self.assertTrue(
-            tail_before_heading.endswith("`tasks.{T}.notes`.\n\n")
-        )
+        # next heading -- i.e. the raw text ends "...how it is read.\n\n"
+        # right before "### Supporting cast" (workflow-transition-script/
+        # task0008: the paragraph's last sentence points to the Retry after an
+        # infra auto-resume paragraph for the retry-consumed record).
+        self.assertTrue(tail_before_heading.endswith("how it is read.\n\n"))
 
     def test_auto_retry_reads_retry_allowed_from_the_script_output(self):
         # implement-queue-state-script/task0002: the once-per-task rule is
@@ -1181,7 +1193,14 @@ class TestBatchModeParagraphRestatesSC1Terminal(unittest.TestCase):
         )
 
     def test_retains_retry_consumed_state_note(self):
+        # workflow-transition-script/task0008: the note is kept as a statement
+        # of where the state lives; the launch op writes it, and the
+        # orchestrator writes no `tasks.{T}.notes` itself for it.
         self.assertIn(
+            "The retry-consumed state is tracked per task in `tasks.{T}.notes`",
+            self.paragraph,
+        )
+        self.assertNotIn(
             "Track the retry-consumed state per task in `tasks.{T}.notes`",
             self.paragraph,
         )
@@ -1219,7 +1238,9 @@ class TestI2cOrderings(unittest.TestCase):
 
     def test_commit_precedes_cleanup_precedes_end_of_phase_report(self):
         cleanup_idx = self.section.index("git worktree move")
-        commit_idx = self.section.index("commit-docs.sh")
+        commit_idx = self.section.index(
+            "commits that write set next, BEFORE any cleanup"
+        )
         report_idx = self.section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)
         self.assertLess(cleanup_idx, report_idx)
