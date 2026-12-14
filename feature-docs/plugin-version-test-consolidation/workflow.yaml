@@ -119,7 +119,7 @@ workflow:
   base_commit: c47f5e6609a8c22375f6ef332173f1a8a3466915
   completed_at_commit: 9a6f192ce2e1f20bd3cb04e77c1eb56319dcf165
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -396,8 +396,10 @@ review:
     floor:
     - comprehensive
     - security
+    - architecture
     - spec
     discretionary: []
+    cross_validation: true
     cross_validation: false
 requirements:
   FR1:
