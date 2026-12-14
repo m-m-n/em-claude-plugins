@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: b605892aa69a2bcc931e959f0272eb78fde6b20d
 last_input_digest: sha256:1529242048d2a37fb2535407ebb22b8347277d5a6efaa1f5011984b2536579bb
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -97,10 +97,20 @@ worker_runs:
   output_digest: sha256:a4ecbb02459928976d7f0f98eccd3540436857fd64bca088a71d42ca1920f57f
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:1529242048d2a37fb2535407ebb22b8347277d5a6efaa1f5011984b2536579bb
   dispatch_digest_inputs: {}
-artifacts: []
+  output_digest: sha256:bd38892abbe24faa0e1bc8aa842efa3d1fb330499131687bad028d37c5a8246d
+  self_write_set:
+  - feature-docs/orphan-recovery-plan/REQUIREMENTS.md
+  - feature-docs/orphan-recovery-plan/SPEC.md
+artifacts:
+- path: feature-docs/orphan-recovery-plan/REQUIREMENTS.md
+  sha256: sha256:64b13d246c369684611078695ea97d7fa5fdea0d4fad24a7b3b9d9187e829285
+  produced_by: create-spec-run-0003
+- path: feature-docs/orphan-recovery-plan/SPEC.md
+  sha256: sha256:fe0938df8d284322102fad56d738f005f44d7665e426465f0e10ca8acaa6c55a
+  produced_by: create-spec-run-0003
 patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
