@@ -196,7 +196,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/develop-next-action-script/task0003
     notes: null
 review:
