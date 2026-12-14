@@ -1,4 +1,5 @@
 task_id: task0001
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []
 final_failures: []
 acceptance_tests:
@@ -63,7 +64,6 @@ acceptance_tests:
       - tests.test_review_gate_abort_review_phase.TestLabelNegativeTwins.test_label_twice_is_rejected_by_single_occurrence_matcher
       - tests.test_review_gate_abort_review_phase.TestLabelNegativeTwins.test_gate_id_in_text_is_rejected_by_absence_matcher
       - tests.test_batch_quiet_output_phase_wiring
-      - tests.test_muse_consent_no_new_questions
       - tests.test_step_c_verify_failed_default
       - tests.test_rework_synthesis_contract
       - tests.test_review_phase_llm_led
@@ -94,7 +94,6 @@ acceptance_tests:
       - tests.test_batch_policies
       - tests.test_tier_record_schema_v2
       - tests.test_batch_quiet_output_phase_wiring
-      - tests.test_muse_consent_no_new_questions
       - tests.test_step_c_verify_failed_default
       - tests.test_rework_synthesis_contract
       - tests.test_review_phase_llm_led

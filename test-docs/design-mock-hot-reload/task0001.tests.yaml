@@ -1,4 +1,5 @@
 task_id: task0001
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 16151 tests, OK (skipped=1)
 final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 16191 tests, OK (skipped=1)
 acceptance_tests:
@@ -63,6 +64,5 @@ acceptance_tests:
   AC-7:
     tests:
       - tests.test_design_skill_dev_server.TestAc7ProtectedWording.test_interactive_question_tool_name_occurs_exactly_twice
-      - tests.test_muse_consent_no_new_questions.TestInteractiveQuestionBudgetIsNotExceeded.test_no_develop_or_review_document_exceeds_its_pinned_budget
     red_confirmed: false
     red_reason: "The existing tests.test_muse_consent_no_new_questions budget test and the new count test detect a change in the AskUserQuestion occurrence count of design SKILL.md; no red state occurred for this change because the count was never raised. The 境界 section and the change set (no plugin.json or marketplace.json) have no executable test: they are checked by diff against the base commit (git diff of the 境界 section is empty; the change set is the design SKILL.md, the new test module and this record). The whole suite run is the final check."

@@ -22,11 +22,12 @@ Covers task0005 Acceptance Criteria
   perspective dispatch, the Claude fallback, the evaluator step and the
   orchestrator's decision, and its chain table lists all six perspectives
   with exactly the chains pinned in IMPLEMENTATION.md.
-- AC-5: README.md's prerequisites state that a missing codex CLI or a
-  missing `vertex-review` plugin degrades to the Claude fallback rather
-  than losing cross-validation, and no section of the README still
-  describes a Claude + cross-model parallel double-run or agreement
-  scoring.
+- AC-5: README.md's prerequisites state that a missing codex CLI degrades
+  to the Claude fallback rather than losing cross-validation, and no section
+  of the README still describes a Claude + cross-model parallel double-run or
+  agreement scoring. (retire-muse-spark task0008, FR9: the `vertex-review`
+  prerequisite was retired with the litellm harness; the README no longer has
+  that bullet.)
 - AC-6: skills/review/SKILL.md describes the same composition in its
   description and its bullets, still delegates to `review-phase.md` in
   standalone mode with no reviewer-selection logic of its own, and keeps
@@ -71,15 +72,17 @@ SKILL_PATH = REPO_ROOT / "em-workflow" / "skills" / "review" / "SKILL.md"
 # requires it to advance whenever the em-review plugin's own contents change
 # (task0008.md).
 EXPECTED_EM_REVIEW_NAME = "em-review"
+# Refreshed by task0008 of retire-muse-spark (FR2, FR9): the description no
+# longer names the vertex-review plugin, Vertex AI, Meta Muse or the LiteLLM
+# harness and names the new cross-model chain (agy, codex, Claude fable).
 EXPECTED_EM_REVIEW_DESCRIPTION = (
     "Standalone version of the em-workflow review phase. "
     "/em-review:multi-review reviews the current git diff (whole "
     "codebase when no diff) with two-layer dynamic perspective "
     "selection, skill-injected generic reviewers (Claude + "
-    "conditional cross-model validation via Gemini through the "
-    "Antigravity CLI and, when the separately-installed vertex-review plugin is present, Vertex AI "
-    "MaaS / Meta Muse through its LiteLLM harness), cross-model "
-    "agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
+    "conditional cross-model validation via the Antigravity CLI "
+    "(Gemini, Claude Opus), the Codex CLI and Claude fable), "
+    "cross-model agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
     "with --report-only). Never commits; records default to /tmp "
     "(--records <dir> to override). Also reviews GitHub PRs by "
     "number/URL (report-only)."
@@ -104,16 +107,19 @@ EXPECTED_EM_REVIEW_ENTRY_KEYS = {
 # here rather than read back from references/reviewers.yaml -- a
 # self-referential comparison would pass no matter what changed.
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0005.md
-# (FR9): performance, spec and architecture now read
-# "agy → codex → litellm `muse-spark`", as does every other perspective in
-# em-workflow's chain table.
+# (FR9): performance, spec and architecture read the same chain as every
+# other perspective in em-workflow's chain table.
+# Refreshed by task0008 of retire-muse-spark (FR1, FR9): the chains are the
+# three entries of SPEC.md FR1 (agy, codex, then Claude fable or agy
+# claude-opus-5-5), one cell per entry, in the table's own row for each
+# perspective.
 PINNED_CHAINS = {
-    "security": "agy → codex → litellm `muse-spark`",
-    "performance": "agy → codex → litellm `muse-spark`",
-    "spec": "agy → codex → litellm `muse-spark`",
-    "architecture": "agy → codex → litellm `muse-spark`",
-    "comprehensive": "agy → codex → litellm `muse-spark`",
-    "license": "agy → codex → litellm `muse-spark`",
+    "security": ("agy gemini-4-carbon/high", "codex gpt-6.2-astra/xhigh", "claude fable"),
+    "architecture": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "claude fable"),
+    "comprehensive": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "claude fable"),
+    "performance": ("agy gemini-4-neon/xhigh", "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high"),
+    "spec": ("agy gemini-4-neon/xhigh", "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high"),
+    "license": ("agy gemini-4-neon/low", "codex gpt-6.2-sol/low", "agy claude-opus-5-5/low"),
 }
 
 # Wording that described the pre-task composition -- a Claude reviewer per
@@ -339,16 +345,21 @@ class TestReadmeReviewSection(unittest.TestCase):
         start = self.text.index("primary-reviewer")
         end = self.text.index("R2b", start)
         table_block = self.text[start:end]
+        rows = {}
+        for line in table_block.splitlines():
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if line.strip().startswith("|") and len(cells) == 4:
+                rows[cells[0]] = tuple(cells[1:])
         for perspective, chain in PINNED_CHAINS.items():
             self.assertIn(
                 perspective,
-                table_block,
+                rows,
                 f"perspective {perspective!r} missing from chain table",
             )
-            self.assertIn(
+            self.assertEqual(
+                rows[perspective],
                 chain,
-                table_block,
-                f"chain for {perspective!r} does not match IMPLEMENTATION.md",
+                f"chain for {perspective!r} does not match SPEC.md FR1",
             )
 
 
@@ -366,8 +377,13 @@ class TestReadmePrerequisites(unittest.TestCase):
         self.assertIn("フォールバック", line)
 
     def test_vertex_review_bullet_describes_fallback_degradation(self):
-        line = _find_bullet(self.text, "- `vertex-review`")
-        self.assertIn("フォールバック", line)
+        # The name is kept so the records that list it keep resolving. The
+        # vertex-review prerequisite was retired with the litellm harness
+        # (retire-muse-spark task0008, FR9): the README has no such bullet,
+        # and the codex bullet is the one that carries the degradation.
+        with self.assertRaises(AssertionError):
+            _find_bullet(self.text, "- `vertex-review`")
+        self.assertNotIn("vertex-review", self.text)
 
     def test_no_forbidden_parallel_double_run_or_agreement_wording(self):
         for phrase in FORBIDDEN_README_PHRASES:

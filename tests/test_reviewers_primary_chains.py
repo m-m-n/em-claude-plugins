@@ -11,10 +11,10 @@ Claude + cross-model parallel comparison.
   with unchanged `claude_skill` / `requires_spec` values, and no longer
   contains the key `cross_validation`.
 - AC-2: every perspective has a non-empty `primary_chain`; each entry is
-  either an agy or codex entry (with a non-empty `model` and `effort`), or a litellm
-  entry whose `model` is one of the litellm model names the header documents
-  and which carries no `effort`.
-- AC-3: every perspective's chain is exactly the two-entry chain pinned
+  either an agy or codex entry (with a non-empty `model` and `effort`), or a
+  claude entry whose `model` is `fable` and which carries no `effort`. A
+  litellm entry is not valid (retire-muse-spark task0001).
+- AC-3: every perspective's chain is exactly the three-entry chain pinned
   below, in that order.
 - AC-4: the `reviewers.yaml` header keeps the responsibility-split statement
   and the verbatim-`model` statement, states that ONE reviewer per selected
@@ -35,8 +35,24 @@ hand-rolled, restricted-subset parser, the way tests/test_batch_policies.py
 reads batch-policies.yaml. Nothing here asserts anything about
 references/review-phase.md or the reviewer agents (out of this task's scope,
 and not present with this feature's changes in this worktree).
+
+retire-muse-spark task0001 (feature-docs/retire-muse-spark/tasks/task0001.md,
+FR1, FR2, FR3, FR9, FR11, NFR4) moves both registries to the three-entry chains
+pinned below and adds, in this module:
+
+- AC-1 / AC-2: `EXPECTED_CHAINS` (em-workflow) and `EM_REVIEW_EXPECTED_CHAINS`
+  (em-review, comprehensive included) are literal tables, and forged in-memory
+  registries that differ from them are judged a mismatch.
+- AC-3: the entry-shape check rejects a litellm entry, an agy entry without
+  `model` or `effort`, and a claude entry whose `model` is missing, is not
+  `fable`, or that carries `effort`.
+- AC-4: neither registry text holds any retired word, and both headers state
+  the claude entry rules.
+- AC-5: the security-review-model skill points at `EM_REVIEW_EXPECTED_CHAINS`
+  in this module and no longer names the removed contributor-tier module.
 """
 
+import copy
 import os
 import re
 import unittest
@@ -45,8 +61,24 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REVIEWERS_PATH = os.path.join(REPO_ROOT, "em-workflow", "references", "reviewers.yaml")
 REVIEW_RULES_PATH = os.path.join(REPO_ROOT, "em-workflow", "references", "review-rules.yaml")
 EM_REVIEW_REVIEWERS_PATH = os.path.join(REPO_ROOT, "em-review", "references", "reviewers.yaml")
+SECURITY_REVIEW_MODEL_SKILL_PATH = os.path.join(
+    REPO_ROOT, ".claude", "skills", "security-review-model", "SKILL.md"
+)
 
-LITELLM_MODEL_NAMES = {"muse-spark"}
+# The one model a claude chain entry may name (IMPLEMENTATION.md C1).
+CLAUDE_ENTRY_MODEL = "fable"
+
+# Words neither registry may hold any more (AC-4). Matched on the lower-cased
+# text, so `Muse`, `Vertex` and `LiteLLM` are covered by `muse`, `vertex` and
+# `litellm`.
+RETIRED_WORDS = (
+    "litellm",
+    "muse-spark",
+    "muse",
+    "vertex-review",
+    "vertex",
+    "contributor",
+)
 
 # Pinned per IMPLEMENTATION.md Shared Components ("Registry chain key" /
 # "Primary chains" rows) and this task's own plan table. `claude_skill` and
@@ -70,43 +102,83 @@ EXPECTED_REQUIRES_SPEC = {
     "license": "false",
 }
 
-# Every chain is three entries -- agy, codex, then muse-spark, in that order.
-# No Vertex model is assigned any more.
+# Every chain is three entries: an agy entry, a codex entry, then a third entry
+# that runs a Claude model -- `{harness: claude, model: fable}` or an agy
+# `claude-opus-5-5` entry.
 #
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0002.md
 # (FR1, FR2): every agy entry holds a `model` and an `effort`, pinned
 # here as literals of the FR2 table. The muse-spark entries are unchanged and
 # carry no `effort`.
+#
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0001.md (FR1, FR3):
+# the litellm entry is gone; the third entry of each chain is the Claude
+# model entry of the FR1 table. The values are written out as literals and not
+# read back from the registry.
 EXPECTED_CHAINS = {
     "security": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
-        {"harness": "litellm", "model": "muse-spark"},
+        {"harness": "claude", "model": "fable"},
     ],
     "performance": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
         {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
-        {"harness": "litellm", "model": "muse-spark"},
+        {"harness": "agy", "model": "claude-opus-5-5", "effort": "high"},
     ],
     "architecture": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
-        {"harness": "litellm", "model": "muse-spark"},
+        {"harness": "claude", "model": "fable"},
     ],
     "spec": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
         {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
-        {"harness": "litellm", "model": "muse-spark"},
+        {"harness": "agy", "model": "claude-opus-5-5", "effort": "high"},
     ],
     "comprehensive": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
-        {"harness": "litellm", "model": "muse-spark"},
+        {"harness": "claude", "model": "fable"},
     ],
     "license": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "low"},
         {"harness": "codex", "model": "gpt-6.2-sol", "effort": "low"},
-        {"harness": "litellm", "model": "muse-spark"},
+        {"harness": "agy", "model": "claude-opus-5-5", "effort": "low"},
+    ],
+}
+
+# em-review's `cross_validation` chains (retire-muse-spark task0001, FR2).
+# em-review has no license perspective, and comprehensive carries the same
+# three entries as the other perspectives (it used to be an empty chain).
+# Written out as literals, never read back from the registry. This takes over
+# the role of the constant of the same name that
+# tests/test_contributor_tier_criteria.py held.
+EM_REVIEW_EXPECTED_CHAINS = {
+    "security": [
+        {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
+        {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
+        {"harness": "claude", "model": "fable"},
+    ],
+    "performance": [
+        {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
+        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
+        {"harness": "agy", "model": "claude-opus-5-5", "effort": "high"},
+    ],
+    "architecture": [
+        {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
+        {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
+        {"harness": "claude", "model": "fable"},
+    ],
+    "spec": [
+        {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
+        {"harness": "codex", "model": "gpt-6.2-sol", "effort": "xhigh"},
+        {"harness": "agy", "model": "claude-opus-5-5", "effort": "high"},
+    ],
+    "comprehensive": [
+        {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
+        {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
+        {"harness": "claude", "model": "fable"},
     ],
 }
 
@@ -114,9 +186,12 @@ EXPECTED_CHAINS = {
 def chain_entry_problems(entry):
     """Shape check for one parsed chain entry (a dict from
     parse_reviewers_yaml). Returns the list of violations; an empty list
-    means the entry is well-formed: an agy or codex entry holds a non-empty
-    `model` and a non-empty `effort`; a litellm entry holds a `model` from
-    LITELLM_MODEL_NAMES and no `effort`."""
+    means the entry is well-formed (IMPLEMENTATION.md C1):
+
+    - an agy entry holds a non-empty `model` and a non-empty `effort`;
+    - a codex entry holds a non-empty `model` and a non-empty `effort`;
+    - a claude entry holds a `model` that is `fable` and no `effort` key;
+    - any other harness, `litellm` included, is not valid."""
     harness = entry.get("harness")
     if harness in ("agy", "codex"):
         problems = []
@@ -125,12 +200,14 @@ def chain_entry_problems(entry):
         if not entry.get("effort"):
             problems.append(f"{harness} entry has no effort")
         return problems
-    if harness == "litellm":
+    if harness == "claude":
         problems = []
-        if entry.get("model") not in LITELLM_MODEL_NAMES:
-            problems.append("litellm entry model is not a documented litellm model name")
+        if "model" not in entry or not entry["model"]:
+            problems.append("claude entry has no model")
+        elif entry["model"] != CLAUDE_ENTRY_MODEL:
+            problems.append(f"claude entry model is not {CLAUDE_ENTRY_MODEL}")
         if "effort" in entry:
-            problems.append("litellm entry carries effort")
+            problems.append("claude entry carries effort")
         return problems
     return [f"unknown harness {harness!r}"]
 
@@ -237,6 +314,56 @@ def norm_yaml_comment_block(block):
     return re.sub(r"\s+", " ", " ".join(stripped_lines)).strip()
 
 
+def registry_chains(text):
+    """Maps perspective -> chain (list of entry dicts) for a registry text,
+    whichever chain key (`primary_chain` or `cross_validation`) it uses."""
+    return {p["perspective"]: p["chain"] for p in parse_reviewers_yaml(text)}
+
+
+def chains_match(text, expected):
+    """Matcher: True iff the chains read from the registry `text` equal
+    `expected` exactly -- the same perspectives, and for each the same
+    entries in the same order with the same keys and values."""
+    return registry_chains(text) == expected
+
+
+def registry_entry_problems(text):
+    """Every entry-shape violation of every chain in the registry `text`, as
+    `<perspective>: <problem>` strings. An empty list means every entry of
+    every chain is well-formed (chain_entry_problems)."""
+    found = []
+    for p in parse_reviewers_yaml(text):
+        for entry in p["chain"]:
+            for problem in chain_entry_problems(entry):
+                found.append(f"{p['perspective']}: {problem}")
+    return found
+
+
+def retired_words_in(text):
+    """The words of RETIRED_WORDS that `text` holds, compared on the
+    lower-cased text."""
+    lowered = text.lower()
+    return [word for word in RETIRED_WORDS if word in lowered]
+
+
+def render_registry(chains, chain_key="primary_chain"):
+    """Builds registry-shaped text (one-line flow entries in the order the
+    entry dicts list their keys) from a perspective -> chain mapping. Nothing
+    is written to disk: forged registries stay in memory."""
+    lines = ["version: 0", "", "perspectives:"]
+    for perspective, chain in chains.items():
+        lines += [
+            f"  - perspective: {perspective}",
+            "    claude_skill: review-x",
+            "    requires_spec: false",
+            f"    {chain_key}: []" if not chain else f"    {chain_key}:",
+        ]
+        for entry in chain:
+            body = ", ".join(f"{key}: {value}" for key, value in entry.items())
+            lines.append("      - {" + body + "}")
+    return "\n".join(lines) + "\n"
+
+
 class TestReviewersYamlPerspectiveStructure(unittest.TestCase):
     """AC-1, AC-2, AC-3: the structured per-perspective facts."""
 
@@ -282,20 +409,20 @@ class TestReviewersYamlPerspectiveStructure(unittest.TestCase):
                 self.assertTrue(p["chain"], f"{name} has an empty primary_chain")
 
     def test_chain_entries_well_formed(self):
-        # AC-2: each codex entry names a model and an effort; each litellm
-        # entry names one of the documented litellm model names and carries
-        # no effort. Refreshed by
-        # feature-docs/review-perspective-model-effort/tasks/task0002.md
-        # (FR1, FR2): the old "no model except security's" rule is replaced.
+        # AC-2: each agy and codex entry names a model and an effort; each
+        # claude entry names the model fable and carries no effort. Refreshed
+        # by feature-docs/review-perspective-model-effort/tasks/task0002.md
+        # (FR1, FR2): the old "no model except security's" rule is replaced;
+        # and by feature-docs/retire-muse-spark/tasks/task0001.md (FR1): the
+        # litellm entry is replaced by the claude entry.
         for name, p in self.by_name.items():
             for entry in p["chain"]:
                 with self.subTest(perspective=name, entry=entry):
                     self.assertEqual(chain_entry_problems(entry), [])
 
     def test_chains_match_pinned_contract(self):
-        # AC-3: comprehensive and license get exactly the new three-entry
-        # chains, and the four pre-existing chains are unchanged in order
-        # and content.
+        # AC-3 (and retire-muse-spark AC-1): every perspective's chain is
+        # exactly the pinned three entries, in order and in content.
         for name, expected_chain in EXPECTED_CHAINS.items():
             with self.subTest(perspective=name):
                 self.assertEqual(self.by_name[name]["chain"], expected_chain)
@@ -303,7 +430,8 @@ class TestReviewersYamlPerspectiveStructure(unittest.TestCase):
 
 class TestChainEntryShapeRejectsForgedEntries(unittest.TestCase):
     """AC-6: negative proofs for the entry-shape check. Each case feeds
-    chain_entry_problems a forged in-memory entry."""
+    chain_entry_problems a forged in-memory entry. retire-muse-spark task0001
+    (AC-3) adds the claude entry rules and makes a litellm entry invalid."""
 
     def test_accepts_a_well_formed_agy_entry(self):
         entry = {"harness": "agy", "model": "gemini-4-neon", "effort": "low"}
@@ -317,12 +445,15 @@ class TestChainEntryShapeRejectsForgedEntries(unittest.TestCase):
         entry = {"harness": "agy", "effort": "high"}
         self.assertEqual(chain_entry_problems(entry), ["agy entry has no model"])
 
+    def test_rejects_an_agy_entry_without_model_and_effort(self):
+        entry = {"harness": "agy"}
+        self.assertEqual(
+            chain_entry_problems(entry),
+            ["agy entry has no model", "agy entry has no effort"],
+        )
+
     def test_accepts_a_well_formed_codex_entry(self):
         entry = {"harness": "codex", "model": "gpt-6.2-sol", "effort": "low"}
-        self.assertEqual(chain_entry_problems(entry), [])
-
-    def test_accepts_a_well_formed_litellm_entry(self):
-        entry = {"harness": "litellm", "model": "muse-spark"}
         self.assertEqual(chain_entry_problems(entry), [])
 
     def test_rejects_a_codex_entry_without_effort(self):
@@ -337,16 +468,37 @@ class TestChainEntryShapeRejectsForgedEntries(unittest.TestCase):
         entry = {"harness": "codex", "effort": "high"}
         self.assertEqual(chain_entry_problems(entry), ["codex entry has no model"])
 
+    def test_accepts_a_well_formed_claude_entry(self):
+        entry = {"harness": "claude", "model": "fable"}
+        self.assertEqual(chain_entry_problems(entry), [])
+
+    def test_rejects_a_claude_entry_without_model(self):
+        entry = {"harness": "claude"}
+        self.assertEqual(chain_entry_problems(entry), ["claude entry has no model"])
+
+    def test_rejects_a_claude_entry_with_an_empty_model(self):
+        entry = {"harness": "claude", "model": ""}
+        self.assertEqual(chain_entry_problems(entry), ["claude entry has no model"])
+
+    def test_rejects_a_claude_entry_whose_model_is_not_fable(self):
+        entry = {"harness": "claude", "model": "opus"}
+        self.assertEqual(chain_entry_problems(entry), ["claude entry model is not fable"])
+
+    def test_rejects_a_claude_entry_that_carries_effort(self):
+        entry = {"harness": "claude", "model": "fable", "effort": "high"}
+        self.assertEqual(chain_entry_problems(entry), ["claude entry carries effort"])
+
+    def test_rejects_a_claude_entry_with_an_empty_effort_key(self):
+        entry = {"harness": "claude", "model": "fable", "effort": ""}
+        self.assertEqual(chain_entry_problems(entry), ["claude entry carries effort"])
+
+    def test_rejects_a_litellm_entry(self):
+        entry = {"harness": "litellm", "model": "muse-spark"}
+        self.assertEqual(chain_entry_problems(entry), ["unknown harness 'litellm'"])
+
     def test_rejects_a_litellm_entry_that_carries_effort(self):
         entry = {"harness": "litellm", "model": "muse-spark", "effort": "high"}
-        self.assertEqual(chain_entry_problems(entry), ["litellm entry carries effort"])
-
-    def test_rejects_a_litellm_entry_with_an_undocumented_model(self):
-        entry = {"harness": "litellm", "model": "other-model"}
-        self.assertEqual(
-            chain_entry_problems(entry),
-            ["litellm entry model is not a documented litellm model name"],
-        )
+        self.assertEqual(chain_entry_problems(entry), ["unknown harness 'litellm'"])
 
     def test_rejects_an_unknown_harness(self):
         self.assertEqual(
@@ -365,7 +517,7 @@ class TestParserSplitsThreeKeyFlowEntry(unittest.TestCase):
         "    requires_spec: false\n"
         "    primary_chain:\n"
         "      - {harness: agy, model: gemini-4-carbon, effort: high}\n"
-        "      - {harness: litellm, model: muse-spark}\n"
+        "      - {harness: claude, model: fable}\n"
     )
 
     def test_three_key_entry_is_split_into_harness_model_effort(self):
@@ -374,9 +526,221 @@ class TestParserSplitsThreeKeyFlowEntry(unittest.TestCase):
             chain,
             [
                 {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
-                {"harness": "litellm", "model": "muse-spark"},
+                {"harness": "claude", "model": "fable"},
             ],
         )
+
+
+class TestRegistryMatchersRejectForgedRegistries(unittest.TestCase):
+    """AC-1, AC-2, AC-3 (retire-muse-spark task0001): negative proofs at the
+    registry level. Every case renders a forged registry from literals in
+    memory, so nothing is read from or written to disk."""
+
+    def _forged(self, expected, mutate):
+        chains = copy.deepcopy(expected)
+        mutate(chains)
+        return render_registry(chains)
+
+    # -- positive controls: the renderer and the reader agree -----------------
+
+    def test_pin_matcher_accepts_the_unaltered_em_workflow_chains(self):
+        self.assertTrue(chains_match(render_registry(EXPECTED_CHAINS), EXPECTED_CHAINS))
+
+    def test_pin_matcher_accepts_the_unaltered_em_review_chains(self):
+        text = render_registry(EM_REVIEW_EXPECTED_CHAINS, "cross_validation")
+        self.assertTrue(chains_match(text, EM_REVIEW_EXPECTED_CHAINS))
+
+    def test_shape_check_accepts_the_unaltered_chains(self):
+        self.assertEqual(registry_entry_problems(render_registry(EXPECTED_CHAINS)), [])
+        text = render_registry(EM_REVIEW_EXPECTED_CHAINS, "cross_validation")
+        self.assertEqual(registry_entry_problems(text), [])
+
+    # -- AC-1: em-workflow chains ---------------------------------------------
+
+    def test_pin_matcher_rejects_a_chain_whose_effort_differs(self):
+        forged = self._forged(
+            EXPECTED_CHAINS, lambda c: c["security"][0].update(effort="low")
+        )
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    def test_pin_matcher_rejects_a_chain_whose_model_differs(self):
+        forged = self._forged(
+            EXPECTED_CHAINS, lambda c: c["spec"][1].update(model="gpt-6.3-astra")
+        )
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    def test_pin_matcher_rejects_the_retired_chain_with_a_litellm_third_entry(self):
+        def retire(chains):
+            chains["security"][2] = {"harness": "litellm", "model": "muse-spark"}
+
+        forged = self._forged(EXPECTED_CHAINS, retire)
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    def test_pin_matcher_rejects_a_chain_in_another_order(self):
+        def swap(chains):
+            chain = chains["architecture"]
+            chain[0], chain[1] = chain[1], chain[0]
+
+        forged = self._forged(EXPECTED_CHAINS, swap)
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    def test_pin_matcher_rejects_a_chain_missing_its_third_entry(self):
+        forged = self._forged(EXPECTED_CHAINS, lambda c: c["license"].pop())
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    def test_pin_matcher_rejects_a_registry_missing_a_perspective(self):
+        forged = self._forged(EXPECTED_CHAINS, lambda c: c.pop("license"))
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    def test_pin_matcher_rejects_a_claude_third_entry_where_agy_opus_belongs(self):
+        def replace(chains):
+            chains["performance"][2] = {"harness": "claude", "model": "fable"}
+
+        forged = self._forged(EXPECTED_CHAINS, replace)
+        self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
+    # -- AC-2: em-review chains, comprehensive included -----------------------
+
+    def test_em_review_pin_matcher_rejects_an_empty_comprehensive_chain(self):
+        chains = copy.deepcopy(EM_REVIEW_EXPECTED_CHAINS)
+        chains["comprehensive"] = []
+        forged = render_registry(chains, "cross_validation")
+        self.assertFalse(chains_match(forged, EM_REVIEW_EXPECTED_CHAINS))
+
+    def test_em_review_pin_matcher_rejects_a_chain_whose_effort_differs(self):
+        chains = copy.deepcopy(EM_REVIEW_EXPECTED_CHAINS)
+        chains["performance"][2]["effort"] = "low"
+        forged = render_registry(chains, "cross_validation")
+        self.assertFalse(chains_match(forged, EM_REVIEW_EXPECTED_CHAINS))
+
+    def test_em_review_pin_matcher_rejects_a_license_perspective(self):
+        chains = copy.deepcopy(EM_REVIEW_EXPECTED_CHAINS)
+        chains["license"] = copy.deepcopy(EXPECTED_CHAINS["license"])
+        forged = render_registry(chains, "cross_validation")
+        self.assertFalse(chains_match(forged, EM_REVIEW_EXPECTED_CHAINS))
+
+    # -- AC-3: entry shapes inside a registry ---------------------------------
+
+    def _problems_for_third_entry(self, entry):
+        chains = copy.deepcopy(EXPECTED_CHAINS)
+        chains["security"][2] = entry
+        return registry_entry_problems(render_registry(chains))
+
+    def test_shape_check_rejects_a_litellm_entry(self):
+        problems = self._problems_for_third_entry(
+            {"harness": "litellm", "model": "muse-spark"}
+        )
+        self.assertEqual(problems, ["security: unknown harness 'litellm'"])
+
+    def test_shape_check_rejects_an_agy_entry_without_effort(self):
+        problems = self._problems_for_third_entry(
+            {"harness": "agy", "model": "claude-opus-5-5"}
+        )
+        self.assertEqual(problems, ["security: agy entry has no effort"])
+
+    def test_shape_check_rejects_an_agy_entry_without_model(self):
+        problems = self._problems_for_third_entry({"harness": "agy", "effort": "high"})
+        self.assertEqual(problems, ["security: agy entry has no model"])
+
+    def test_shape_check_rejects_a_claude_entry_whose_model_is_not_fable(self):
+        problems = self._problems_for_third_entry({"harness": "claude", "model": "opus"})
+        self.assertEqual(problems, ["security: claude entry model is not fable"])
+
+    def test_shape_check_rejects_a_claude_entry_without_model(self):
+        problems = self._problems_for_third_entry({"harness": "claude"})
+        self.assertEqual(problems, ["security: claude entry has no model"])
+
+    def test_shape_check_rejects_a_claude_entry_that_carries_effort(self):
+        problems = self._problems_for_third_entry(
+            {"harness": "claude", "model": "fable", "effort": "high"}
+        )
+        self.assertEqual(problems, ["security: claude entry carries effort"])
+
+    def test_shape_check_accepts_a_claude_fable_entry(self):
+        problems = self._problems_for_third_entry({"harness": "claude", "model": "fable"})
+        self.assertEqual(problems, [])
+
+
+class TestRegistriesCarryNoRetiredWord(unittest.TestCase):
+    """AC-4 (retire-muse-spark task0001): the full text of both registries,
+    header comments included, holds none of the retired words."""
+
+    def test_em_workflow_registry_holds_no_retired_word(self):
+        with open(REVIEWERS_PATH, encoding="utf-8") as fh:
+            self.assertEqual(retired_words_in(fh.read()), [])
+
+    def test_em_review_registry_holds_no_retired_word(self):
+        with open(EM_REVIEW_REVIEWERS_PATH, encoding="utf-8") as fh:
+            self.assertEqual(retired_words_in(fh.read()), [])
+
+    def test_word_matcher_reports_every_retired_word_in_any_case(self):
+        forged = (
+            "# LiteLLM fronts Vertex AI and Meta Muse (vertex-review).\n"
+            "#   muse-spark\n"
+            "# Contributor tier\n"
+            "      - {harness: litellm, model: muse-spark}\n"
+        )
+        self.assertEqual(sorted(retired_words_in(forged)), sorted(RETIRED_WORDS))
+
+    def test_word_matcher_reports_a_single_word_in_a_clean_text(self):
+        forged = "# A registry that otherwise says nothing retired, except Muse.\n"
+        self.assertEqual(retired_words_in(forged), ["muse"])
+
+    def test_word_matcher_accepts_the_new_chain_vocabulary(self):
+        text = render_registry(EXPECTED_CHAINS) + "# Claude(fable) / agy(claude-opus-5-5)\n"
+        self.assertEqual(retired_words_in(text), [])
+
+
+class TestEmReviewRegistryChains(unittest.TestCase):
+    """AC-2 (retire-muse-spark task0001): em-review's `cross_validation`
+    chains. comprehensive is no longer empty, and every shared perspective
+    carries the same chain as em-workflow."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(EM_REVIEW_REVIEWERS_PATH, encoding="utf-8") as fh:
+            cls.text = fh.read()
+        with open(REVIEWERS_PATH, encoding="utf-8") as fh:
+            cls.em_workflow_text = fh.read()
+        cls.perspectives = parse_reviewers_yaml(cls.text)
+        cls.by_name = {p["perspective"]: p for p in cls.perspectives}
+
+    def test_exactly_five_perspectives_and_no_license(self):
+        self.assertEqual(set(self.by_name), set(EM_REVIEW_EXPECTED_CHAINS))
+        self.assertNotIn("license", self.by_name)
+
+    def test_claude_skill_and_requires_spec_match_the_shared_values(self):
+        for name in EM_REVIEW_EXPECTED_CHAINS:
+            with self.subTest(perspective=name):
+                p = self.by_name[name]
+                self.assertEqual(p["claude_skill"], EXPECTED_CLAUDE_SKILLS[name])
+                self.assertEqual(p["requires_spec"], EXPECTED_REQUIRES_SPEC[name])
+
+    def test_chain_key_is_cross_validation_for_every_perspective(self):
+        for name, p in self.by_name.items():
+            with self.subTest(perspective=name):
+                self.assertEqual(p["chain_key"], "cross_validation")
+
+    def test_chains_match_pinned_contract(self):
+        self.assertTrue(
+            chains_match(self.text, EM_REVIEW_EXPECTED_CHAINS),
+            registry_chains(self.text),
+        )
+
+    def test_comprehensive_chain_is_not_empty(self):
+        self.assertTrue(self.by_name["comprehensive"]["chain"])
+
+    def test_every_chain_entry_is_well_formed(self):
+        self.assertEqual(registry_entry_problems(self.text), [])
+
+    def test_shared_perspectives_carry_the_same_chain_in_both_plugins(self):
+        em_workflow = registry_chains(self.em_workflow_text)
+        em_review = registry_chains(self.text)
+        shared = em_workflow.keys() & em_review.keys()
+        self.assertEqual(shared, set(EM_REVIEW_EXPECTED_CHAINS))
+        for name in sorted(shared):
+            with self.subTest(perspective=name):
+                self.assertEqual(em_workflow[name], em_review[name])
 
 
 class TestReviewersYamlHeaderProse(unittest.TestCase):
@@ -400,9 +764,10 @@ class TestReviewersYamlHeaderProse(unittest.TestCase):
     def test_keeps_verbatim_model_statement(self):
         self.assertIn("handed to the reviewer verbatim", self.norm)
 
-    def test_lists_valid_litellm_model_names(self):
-        for name in LITELLM_MODEL_NAMES:
-            self.assertIn(name, self.header)
+    def test_states_the_claude_entry_rules(self):
+        # retire-muse-spark task0001 (FR9): the header says what a claude
+        # entry holds and that it is always available.
+        self.assertTrue(header_states_claude_entry_rules(self.header))
 
     def test_states_one_reviewer_dispatched_from_chain_front(self):
         # AC-4: ONE reviewer per selected perspective, from the front of the
@@ -482,6 +847,50 @@ def header_describes_entries_with_effort(header):
     )
 
 
+# Header statements about the claude entry (retire-muse-spark task0001, FR9,
+# IMPLEMENTATION.md C1). Matched on the normalized, lowered header so a sentence
+# wrapped across comment lines is still one phrase.
+CLAUDE_ENTRY_SHAPE_STATEMENT = (
+    "a claude entry holds only `harness` and `model`, and `model` is `fable`"
+)
+CLAUDE_ENTRY_EFFORT_STATEMENT = (
+    "it has no `effort` key: the effort comes from the reviewer's own definition"
+)
+CLAUDE_ENTRY_AVAILABLE_STATEMENT = (
+    "a claude entry has no availability probe and is always available"
+)
+
+
+def header_states_claude_entry_rules(header):
+    """True iff the header comment block states what a claude entry holds
+    (`harness` and `model`, with `model` fixed to `fable`), that it has no
+    `effort` key because the effort comes from the reviewer's own definition,
+    and that a claude entry is always available."""
+    norm = norm_yaml_comment_block(header).lower()
+    return all(
+        statement in norm
+        for statement in (
+            CLAUDE_ENTRY_SHAPE_STATEMENT,
+            CLAUDE_ENTRY_EFFORT_STATEMENT,
+            CLAUDE_ENTRY_AVAILABLE_STATEMENT,
+        )
+    )
+
+
+def header_describes_cross_validation_roles(header):
+    """True iff the em-review header names Claude(opus) as the reviewer that
+    runs for every selected perspective and names the third chain entry
+    (Claude(fable) / agy(claude-opus-5-5)) as the cross-validation reviewer,
+    and no longer calls comprehensive Claude-only."""
+    norm = norm_yaml_comment_block(header).lower()
+    return (
+        "claude(opus)" in norm
+        and "claude(fable)" in norm
+        and "agy(claude-opus-5-5)" in norm
+        and "claude-only" not in norm
+    )
+
+
 def _read_header(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read().split("\nversion:", 1)[0]
@@ -531,6 +940,70 @@ class TestReviewersYamlHeaderEffortProse(unittest.TestCase):
             "# formerly {harness, model?} entries.\n"
         )
         self.assertFalse(header_describes_entries_with_effort(forged))
+
+
+class TestReviewersYamlHeaderClaudeEntryProse(unittest.TestCase):
+    """AC-4 (retire-muse-spark task0001, FR9): both registry headers state
+    the claude entry rules; the em-review header names the roles of
+    Claude(opus) and of the third chain entry."""
+
+    def test_em_workflow_header_states_the_claude_entry_rules(self):
+        self.assertTrue(header_states_claude_entry_rules(_read_header(REVIEWERS_PATH)))
+
+    def test_em_review_header_states_the_claude_entry_rules(self):
+        self.assertTrue(
+            header_states_claude_entry_rules(_read_header(EM_REVIEW_REVIEWERS_PATH))
+        )
+
+    def test_em_review_header_describes_the_cross_validation_roles(self):
+        self.assertTrue(
+            header_describes_cross_validation_roles(_read_header(EM_REVIEW_REVIEWERS_PATH))
+        )
+
+    def test_claude_rules_matcher_rejects_a_header_without_the_model_rule(self):
+        forged = (
+            "# It has no `effort` key: the effort comes from the reviewer's own\n"
+            "# definition. A claude entry has no availability probe and is always\n"
+            "# available.\n"
+        )
+        self.assertFalse(header_states_claude_entry_rules(forged))
+
+    def test_claude_rules_matcher_rejects_a_header_without_the_effort_rule(self):
+        forged = (
+            "# A claude entry holds only `harness` and `model`, and `model` is\n"
+            "# `fable`. A claude entry has no availability probe and is always\n"
+            "# available.\n"
+        )
+        self.assertFalse(header_states_claude_entry_rules(forged))
+
+    def test_claude_rules_matcher_rejects_a_header_without_the_availability_rule(self):
+        forged = (
+            "# A claude entry holds only `harness` and `model`, and `model` is\n"
+            "# `fable`. It has no `effort` key: the effort comes from the\n"
+            "# reviewer's own definition.\n"
+        )
+        self.assertFalse(header_states_claude_entry_rules(forged))
+
+    def test_claude_rules_matcher_accepts_the_rules_wrapped_across_lines(self):
+        forged = (
+            "# A claude entry holds only `harness` and `model`, and\n"
+            "# `model` is `fable`. It has no `effort` key: the effort comes\n"
+            "# from the reviewer's own definition. A claude entry has no\n"
+            "# availability probe and is always available.\n"
+        )
+        self.assertTrue(header_states_claude_entry_rules(forged))
+
+    def test_roles_matcher_rejects_the_retired_comprehensive_claude_only_text(self):
+        forged = (
+            "# cross_validation: ordered chain (empty = Claude-only by design).\n"
+            "# Claude(opus) runs for every perspective; Claude(fable) and\n"
+            "# agy(claude-opus-5-5) are the third entries.\n"
+        )
+        self.assertFalse(header_describes_cross_validation_roles(forged))
+
+    def test_roles_matcher_rejects_a_header_that_omits_the_third_entry_models(self):
+        forged = "# Claude(opus) runs for every selected perspective.\n"
+        self.assertFalse(header_describes_cross_validation_roles(forged))
 
 
 # review-rules.yaml matchers (task0005, repo-suite-pinned-test-drift).
@@ -823,6 +1296,101 @@ class TestReviewRulesMatchersRejectForgedInput(unittest.TestCase):
             "# Layer 2 cannot alter it. More text follows.\n"
         )
         self.assertFalse(prose_has_current_computation_phrase(forged))
+
+
+# security-review-model skill (retire-muse-spark task0001, AC-5). The skill's
+# update procedure names where the pinned chains live and which test modules
+# to run; after the contributor-tier module is removed it must name this
+# module's EM_REVIEW_EXPECTED_CHAINS instead.
+SKILL_EM_WORKFLOW_LOCATION = "`tests/test_reviewers_primary_chains.py` の `EXPECTED_CHAINS`"
+SKILL_EM_REVIEW_LOCATION = (
+    "`tests/test_reviewers_primary_chains.py` の `EM_REVIEW_EXPECTED_CHAINS`"
+)
+REMOVED_TIER_TEST_MODULE = "test_contributor_tier_criteria"
+
+
+def skill_test_reference_problems(text):
+    """Problems in how the skill text names the test locations: it must not
+    name the removed contributor-tier test module, and it must name both
+    expected-chain constants of this module."""
+    problems = []
+    if REMOVED_TIER_TEST_MODULE in text:
+        problems.append("names-the-contributor-tier-test-module")
+    if SKILL_EM_WORKFLOW_LOCATION not in text:
+        problems.append("lacks-em-workflow-expected-chains-location")
+    if SKILL_EM_REVIEW_LOCATION not in text:
+        problems.append("lacks-em-review-expected-chains-location")
+    return problems
+
+
+def missing_named_test_modules(text, exists):
+    """Test modules the skill text names -- as `tests/test_x.py` or as
+    `tests.test_x` -- for which `exists(module_name)` is false."""
+    names = set(re.findall(r"tests/(test_\w+)\.py", text))
+    names |= set(re.findall(r"\btests\.(test_\w+)", text))
+    return sorted(name for name in names if not exists(name))
+
+
+def _test_module_exists(name):
+    return os.path.isfile(os.path.join(REPO_ROOT, "tests", name + ".py"))
+
+
+class TestSecurityReviewModelSkillTestReferences(unittest.TestCase):
+    """AC-5 (retire-muse-spark task0001): the skill names the test locations
+    that exist after the contributor-tier module is removed."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(SECURITY_REVIEW_MODEL_SKILL_PATH, encoding="utf-8") as fh:
+            cls.text = fh.read()
+
+    def test_skill_names_the_expected_chain_locations_and_no_removed_module(self):
+        self.assertEqual(skill_test_reference_problems(self.text), [])
+
+    def test_skill_names_only_test_modules_that_exist(self):
+        self.assertEqual(missing_named_test_modules(self.text, _test_module_exists), [])
+
+    def test_the_constants_the_skill_names_are_defined_in_this_module(self):
+        self.assertIsInstance(globals().get("EXPECTED_CHAINS"), dict)
+        self.assertIsInstance(globals().get("EM_REVIEW_EXPECTED_CHAINS"), dict)
+
+    def test_the_step_5_command_runs_this_module(self):
+        self.assertIn("tests.test_reviewers_primary_chains", self.text)
+
+    def test_reference_check_rejects_the_old_em_review_location(self):
+        forged = (
+            "    - `tests/test_reviewers_primary_chains.py` の `EXPECTED_CHAINS`\n"
+            "    - `tests/test_contributor_tier_criteria.py` の `EM_REVIEW_EXPECTED_CHAINS`\n"
+        )
+        self.assertEqual(
+            skill_test_reference_problems(forged),
+            ["names-the-contributor-tier-test-module", "lacks-em-review-expected-chains-location"],
+        )
+
+    def test_reference_check_rejects_the_removed_module_in_the_run_command(self):
+        forged = (
+            "    - `tests/test_reviewers_primary_chains.py` の `EXPECTED_CHAINS`\n"
+            "    - `tests/test_reviewers_primary_chains.py` の `EM_REVIEW_EXPECTED_CHAINS`\n"
+            "    python3 -m unittest tests.test_reviewers_primary_chains \\\n"
+            "      tests.test_contributor_tier_criteria\n"
+        )
+        self.assertEqual(
+            skill_test_reference_problems(forged), ["names-the-contributor-tier-test-module"]
+        )
+
+    def test_reference_check_accepts_both_locations(self):
+        forged = (
+            "    - `tests/test_reviewers_primary_chains.py` の `EXPECTED_CHAINS`\n"
+            "    - `tests/test_reviewers_primary_chains.py` の `EM_REVIEW_EXPECTED_CHAINS`\n"
+        )
+        self.assertEqual(skill_test_reference_problems(forged), [])
+
+    def test_module_check_reports_a_named_module_that_is_gone(self):
+        forged = "run tests.test_gone_module and tests/test_kept_module.py\n"
+        self.assertEqual(
+            missing_named_test_modules(forged, lambda name: name == "test_kept_module"),
+            ["test_gone_module"],
+        )
 
 
 if __name__ == "__main__":

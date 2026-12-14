@@ -86,14 +86,14 @@ acceptance_tests:
     red_reason: "The check asserts that no new unguarded shell variable exists, which holds before the fix because the pre-fix regions add none; a synthetic region with a bare $S redirect, an unguarded braced variable and a guarded default form pin the check's behaviour both ways. Mutation shown: adding a bare $S redirect to the step 3 region made test_ac6_step3_introduces_no_unguarded_shell_variable and test_ac6_step3_variable_tokens_are_the_pre_fix_ones fail."
   AC-7:
     tests:
-      - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_ac7_step2_retains_invocation_line_litellm_values_and_timeout
+      - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_ac7_step2_retains_invocation_lines_and_timeout
       - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_ac7_step2_carries_no_forbidden_token
       - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_codex_procedure_wrapper_invocation
       - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_no_fallback_provider_name_leaked
       - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_no_rate_limit_detection_description
       - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_no_new_gate_id_minted
       - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_retention_matcher_fails_when_timeout_sentence_changes
-      - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_retention_matcher_fails_when_a_litellm_value_is_dropped
+      - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_retention_matcher_fails_when_an_entry_invocation_is_dropped
       - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_retention_matcher_fails_when_invocation_line_changes
       - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_forbidden_token_matcher_is_clean_on_pre_fix_step2
       - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_forbidden_token_matcher_detects_each_forbidden_token
