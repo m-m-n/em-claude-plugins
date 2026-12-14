@@ -1,0 +1,33 @@
+schema_version: 1
+feature: orphan-recovery-plan
+phase: create-plan
+status: dispatching
+generation: 1
+base_revision: 3c01ec1540106f394b5e6205def4dc3db20508e1
+last_input_digest: sha256:53d53bbd38ba7691a3072b25a5ce638d395a5e67e05716e0b0017a795c51b52d
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:53d53bbd38ba7691a3072b25a5ce638d395a5e67e05716e0b0017a795c51b52d
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:d6a8162320f9792a55a032b4218a8747a7ccb8b791ddf6e3872343f4119faf8c
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/orphan-recovery-plan/REQUIREMENTS.md: sha256:64b13d246c369684611078695ea97d7fa5fdea0d4fad24a7b3b9d9187e829285
+    feature-docs/orphan-recovery-plan/SPEC.md: sha256:fe0938df8d284322102fad56d738f005f44d7665e426465f0e10ca8acaa6c55a
+    feature-docs/orphan-recovery-plan/workflow.yaml: sha256:64e73461b4430e84841bf920f4a6b7d8c2f2738e506ef7c31cd402812d53bfbe
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
