@@ -1,0 +1,61 @@
+schema_version: 2
+feature: tests-yaml-stale-timeout-test-ids
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.01
+    confidence: 0.95
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.02
+      '1': 0.95
+      '2': 0.03
+      '3': 0.0
+  observed_at: '2026-12-14T08:56:20+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.01
+    confidence: 0.92
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.04
+      '1': 0.92
+      '2': 0.04
+      '3': 0.0
+  observed_at: '2026-12-14T08:57:41+09:00'
+pre_survey_estimate:
+  files_expected:
+  - test-docs/codex-interactive-guard-hook/task0003.tests.yaml
+  - test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml
+  changed_lines_approx: 10
+  new_functions_needed: false
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: none
+  added_test_cases_approx: 0
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 2
+  changes_external_contract: false
+  changes_behavior: false
+decided_at: '2026-12-14T08:57:50+09:00'
