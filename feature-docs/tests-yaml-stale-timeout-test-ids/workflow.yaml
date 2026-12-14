@@ -150,8 +150,8 @@ tasks:
     - FR5
     - NFR1
     - NFR2
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/tests-yaml-stale-timeout-test-ids/task0001
     notes: null
 review:
   status: pending
