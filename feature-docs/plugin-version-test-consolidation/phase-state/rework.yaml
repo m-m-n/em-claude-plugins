@@ -1,0 +1,34 @@
+schema_version: 1
+feature: plugin-version-test-consolidation
+phase: rework
+status: dispatching
+generation: 1
+base_revision: f704a7f77bb835dacc4374b6bb4be8f09615b5a8
+last_input_digest: sha256:e58229259c3667d16a8efc37a402c8ea1f82673f3f24f90e55dd4f89999859cb
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:e58229259c3667d16a8efc37a402c8ea1f82673f3f24f90e55dd4f89999859cb
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/plugin-version-test-consolidation/IMPLEMENTATION.md: sha256:7f84667b2ea2dcb40c93adc95e2418de231b0b9170e9052f2544f97d2e0a5d36
+    feature-docs/plugin-version-test-consolidation/SPEC.md: sha256:b8ce3a37fdbeaf0df2245ad402870c8e912a8063f508aa11135564f7c1062bdc
+    feature-docs/plugin-version-test-consolidation/VERIFICATION.md: sha256:499aa39b0e5a5dd906bc9fbe03adb7dad0d2868cf07dbcd404b0315401d1761f
+    feature-docs/plugin-version-test-consolidation/tasks/task0001.md: sha256:7bf690ad457c25852be0924524ed0646485d352266afe0684a2e1a64d4cd8e0d
+    feature-docs/plugin-version-test-consolidation/tasks/task0002.md: sha256:86fa1d9689027411b55486461457491e9cc6813355c2318562df58a4344d6ff5
+    feature-docs/plugin-version-test-consolidation/tasks/task0003.md: sha256:9ca021b6820856b5eee727f0ec61ae72ffe75c01f58ac6f9418d5ba01bfe37bd
+    feature-docs/plugin-version-test-consolidation/tasks/task0004.md: sha256:d41a160156e324cf15dd23268060b1a53b6b8f2cd5f7b0b647ab353fec84d17f
+    feature-docs/plugin-version-test-consolidation/workflow.yaml: sha256:f4428b0e727688771bdef4ccd77f8f6d49f0b60505443fee07dda3cdd10ff207
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
