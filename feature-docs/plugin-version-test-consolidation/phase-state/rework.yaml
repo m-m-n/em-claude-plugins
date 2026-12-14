@@ -1,16 +1,16 @@
 schema_version: 1
 feature: plugin-version-test-consolidation
 phase: rework
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: f704a7f77bb835dacc4374b6bb4be8f09615b5a8
+base_revision: 529d266ee322a6892445c7d6a26f6e2ab3e21f4f
 last_input_digest: sha256:e58229259c3667d16a8efc37a402c8ea1f82673f3f24f90e55dd4f89999859cb
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:e58229259c3667d16a8efc37a402c8ea1f82673f3f24f90e55dd4f89999859cb
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -27,8 +27,30 @@ worker_runs:
     feature-docs/plugin-version-test-consolidation/tasks/task0003.md: sha256:9ca021b6820856b5eee727f0ec61ae72ffe75c01f58ac6f9418d5ba01bfe37bd
     feature-docs/plugin-version-test-consolidation/tasks/task0004.md: sha256:d41a160156e324cf15dd23268060b1a53b6b8f2cd5f7b0b647ab353fec84d17f
     feature-docs/plugin-version-test-consolidation/workflow.yaml: sha256:f4428b0e727688771bdef4ccd77f8f6d49f0b60505443fee07dda3cdd10ff207
-artifacts: []
-patches: []
+  output_digest: sha256:ac3b642e4e43d0d07ee96adfa96fe421c5fea4e4945b41963eb5425e500fcee6
+  self_write_set:
+  - feature-docs/plugin-version-test-consolidation/IMPLEMENTATION.md
+  - feature-docs/plugin-version-test-consolidation/VERIFICATION.md
+  - feature-docs/plugin-version-test-consolidation/tasks/task0005.md
+  - feature-docs/plugin-version-test-consolidation/tasks/task0006.md
+artifacts:
+- path: feature-docs/plugin-version-test-consolidation/IMPLEMENTATION.md
+  sha256: sha256:5d3aaf14c6fe6d81b0dbfdff052b223434c740d55f8c89117e35182e75eaefbb
+  produced_by: rework-run-0001
+- path: feature-docs/plugin-version-test-consolidation/VERIFICATION.md
+  sha256: sha256:eee3abfcc5f2c20c1f515e87454d29533ad788c9f448fc013daf912c7fd82dba
+  produced_by: rework-run-0001
+- path: feature-docs/plugin-version-test-consolidation/tasks/task0005.md
+  sha256: sha256:a1f89d7d095411083d4708fde0ea222bd985734d9caf945e62fefa8ac627fafc
+  produced_by: rework-run-0001
+- path: feature-docs/plugin-version-test-consolidation/tasks/task0006.md
+  sha256: sha256:41bb77fcb28be1c906d6e63bbffa81ff9e0f8f4ec578f0c171b9b90c31f9ef24
+  produced_by: rework-run-0001
+patches:
+- patch_id: plugin-version-test-consolidation-r1-p0001
+  status: validated
+  base_input_digest: sha256:e58229259c3667d16a8efc37a402c8ea1f82673f3f24f90e55dd4f89999859cb
+  base_workflow_blob: 1996b734afdb406f10ff69ae04d3c9784430c6c4
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null

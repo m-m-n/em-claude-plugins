@@ -88,6 +88,31 @@ version check named in SPEC.md.
 
 Affected tasks: task0001, task0002, task0003, task0004.
 
+### D4: main is merged into the feature, and the merged commit is the comparison point
+
+Two test-docs records fail at the implement base commit for reasons outside
+this feature, and `main` fixed them after that commit (PR #238, commit
+5633abd2c). `main` also added and changed test modules and records that this
+feature's removals apply to. task0005 therefore merges one pinned commit of
+`main` into the feature. M is that commit: the second parent of task0005's
+merge commit, and the merge-base of the integration branch's tip and `main`
+once task0005 is merged.
+
+From then on, every check that compares the tree with "the implement base
+commit" in the Conventions above, in C3's precondition and in VERIFICATION.md
+TS-5, TS-6 and TS-7 compares it with M instead. For a path `main` did not
+change, M and the implement base commit hold the same content, so only the
+paths `main` changed are affected. C1, C2 and C3 apply to the modules and
+records `main` added or changed as they apply to the others. The two records
+`main` fixed (`test-docs/codex-interactive-guard-hook/task0003.tests.yaml`,
+`test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml`) are not edited
+by this feature and stay byte-identical to M. task0005 alone edits the records
+and modules `main` brought in; C4 still holds for task0002, task0003 and
+task0004.
+
+Affected tasks: task0005, and the checks of task0001 to task0004 that compare
+with the base.
+
 ## Risk Assessment
 
 | Risk | Likelihood | Impact | Mitigation |
@@ -97,6 +122,7 @@ Affected tasks: task0001, task0002, task0003, task0004.
 | A docstring edit breaks a retained test that pins its own module's docstring | Medium | Retained test fails | Edit docstrings only where they claim a removed check; run the edited module's tests |
 | A target ID is left in a record | Low | Record check fails | Record check (TS-3) and search (TS-4) |
 | task0002's file count (35 deletions, 70 records) strains one implementer session | Medium | Task left incomplete | Mechanical, line-oriented processing; the record check names every leftover record |
+| The merge of `main` (D4) brings in a module or record naming a removed test that the plan did not predict | Medium | Record check or search fails | task0005's rules R1 and R2 select such paths by the diff from the implement base commit to M; TS-3, TS-4 and TS-10 |
 
 ## Open Questions
 
