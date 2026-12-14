@@ -87,35 +87,39 @@ CHAIN_WALK_SENTENCE = "walks the perspective's fallback chain on exactly these s
 
 # The retryable values from the `harness_unavailable` bullet through the
 # bullet holding the retryable-set statement, in file order.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR7): both
+# protocols carry the same four values in the same order, because
+# `contributor_consent_missing` and `review_data_too_large` left the
+# vocabulary (see RETIRED_VALUES).
 RETRYABLE_VALUES = {
     "em-workflow": [
         "harness_unavailable",
         "cyber_policy_refused",
         "rate_limited",
         "budget_exhausted",
-        "contributor_consent_missing",
-        "review_data_too_large",
     ],
     "em-review": [
         "harness_unavailable",
         "cyber_policy_refused",
         "rate_limited",
-        "contributor_consent_missing",
         "budget_exhausted",
     ],
 }
-COUNT_WORDS = {"em-workflow": "six", "em-review": "five"}
-# The count word each protocol carried before the new bullet.
-OLD_COUNT_WORDS = {"em-workflow": "five", "em-review": "four"}
+# The two values that no longer belong to the retryable group.
+RETIRED_VALUES = ("contributor_consent_missing", "review_data_too_large")
+COUNT_WORDS = {"em-workflow": "four", "em-review": "four"}
+# The count word each protocol carried before the new bullet (the four values
+# above minus `cyber_policy_refused`).
+OLD_COUNT_WORDS = {"em-workflow": "three", "em-review": "three"}
 # The statement that names the non-retryable values, against the new count.
 NON_RETRYABLE_STATEMENTS = {
     "em-workflow": (
-        "`scratchpad_unavailable`, like every value outside the six above, "
+        "`scratchpad_unavailable`, like every value outside the four above, "
         "is NOT retryable"
     ),
     "em-review": (
-        "These last two are NOT retryable, like every value outside the "
-        "five above"
+        "`scratchpad_unavailable`, like every value outside the four above, "
+        "is NOT retryable"
     ),
 }
 
@@ -127,6 +131,10 @@ NON_RETRYABLE_STATEMENTS = {
 # not to report and the exemptions, with the new bullet removed and the count
 # words restored. Only the em-workflow value changed; the em-review protocol is
 # untouched.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR3, FR6, FR7):
+# both values are now the digest of the protocol as it stands after the
+# retired harness and the two retired skip reasons left the text, with the
+# cyber bullet removed and the count words restored to "three".
 # Refreshed by task0003 of review-deleted-paths (FR4): the em-workflow value is
 # now the digest of the protocol as it stands after the Inputs section gained
 # the `deleted_files` bullet, Review Target Resolution gained the never-Read
@@ -139,8 +147,8 @@ NON_RETRYABLE_STATEMENTS = {
 # holds content other than the deletion, with the new bullet removed and the
 # count words restored. The em-review protocol is untouched.
 BASE_SHA256 = {
-    "em-workflow": "7e3e5161f5922023f18e9046892380973e0a4a4c5161165258d71530f0c75b16",
-    "em-review": "0f9c7f80e79327794c703d365d5afeb91bf7d8dd13e778c9645d65c2553b763c",
+    "em-workflow": "1bd6bf841d8f0304a08ae8484715f3a4bf25426b5b6d796bff36839b9c79b602",
+    "em-review": "434eec64f9822246ecd45f16318f246d1814a9d8d772907b145e97532ad84c7d",
 }
 
 
@@ -433,6 +441,20 @@ def duplicate_bullet(text):
     return "".join(lines[:end] + lines[start:end] + lines[end:])
 
 
+def add_retired_bullet(text, value):
+    """A forged protocol with one more bullet inside the retryable group,
+    directly before the bullet that holds the retryable-set statement. The
+    bullet names `value` as a `skip_reason`."""
+    lines, ranges, _, normalized = _read_bullets(text)
+    start = ranges[_statement_index(normalized)][0]
+    bullet = [
+        "- **A harness reviewer (agy / codex)** whose call was refused:\n",
+        '  `{"findings": [], "summary": "skipped: forged", "skipped": true, '
+        f'"skip_reason": "{value}", "source": "<source>"}}`\n',
+    ]
+    return "".join(lines[:start] + bullet + lines[start:])
+
+
 def edit_bullet(text, phrase, replacement):
     """A forged protocol whose new bullet has `phrase` replaced, whatever line
     wrapping splits it; the rest of the file keeps its bytes."""
@@ -708,16 +730,78 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                 )
 
     def test_each_plugins_count_word_matcher_rejects_the_other_plugins_text(self):
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): both protocols carry the same four values and the
+        # same count word now, so each plugin's matcher accepts the other
+        # plugin's real text and rejects it once one value is dropped.
         for plugin, real in self.texts.items():
             with self.subTest(plugin=plugin):
                 other = next(p for p in PLUGINS if p != plugin)
+                assert_retryable_group(self.texts[other], plugin)
+                forged = self.texts[other].replace(
+                    '"skip_reason": "budget_exhausted"', '"skip_reason": "other_reason"'
+                )
                 _assert_rejects(
                     assert_retryable_group,
                     real,
-                    self.texts[other],
+                    forged,
                     plugin,
-                    f"the {other} text",
+                    f"the {other} text with one value dropped",
                 )
+
+    def test_each_kept_value_dropped_from_the_retryable_group_is_rejected(self):
+        for plugin, real in self.texts.items():
+            for value in RETRYABLE_VALUES[plugin]:
+                with self.subTest(plugin=plugin, value=value):
+                    forged = real.replace(
+                        f'"skip_reason": "{value}"', '"skip_reason": "other_reason"'
+                    )
+                    _assert_rejects(
+                        assert_retryable_group,
+                        real,
+                        forged,
+                        plugin,
+                        f"{value} dropped from the retryable group",
+                    )
+
+    def test_a_retired_value_added_to_the_retryable_group_is_rejected(self):
+        for plugin, real in self.texts.items():
+            for value in RETIRED_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    forged = add_retired_bullet(real, value)
+                    _assert_rejects(
+                        assert_retryable_group,
+                        real,
+                        forged,
+                        plugin,
+                        f"{value} added to the retryable group",
+                    )
+
+    def test_a_retired_value_added_with_a_matching_count_word_is_rejected(self):
+        # The five-value forgery is consistent in itself (five values, the
+        # statement says five); the matcher still rejects it, because the set
+        # is pinned to the four values and the count word to "four".
+        for plugin, real in self.texts.items():
+            for value in RETIRED_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    forged = _replace_flexible(
+                        add_retired_bullet(real, value),
+                        "These four `skip_reason` values",
+                        "These five `skip_reason` values",
+                    )
+                    _assert_rejects(
+                        assert_retryable_group,
+                        real,
+                        forged,
+                        plugin,
+                        f"{value} added and the count word raised to five",
+                    )
+
+    def test_no_retired_value_is_named_anywhere_in_either_protocol(self):
+        for plugin, real in self.texts.items():
+            for value in RETIRED_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    self.assertNotIn(value, real)
 
     def test_base_digest_matcher_rejects_an_edit_outside_the_new_bullet(self):
         for plugin, real in self.texts.items():

@@ -543,6 +543,13 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # judged on each finding, and Phase R4's candidate gate passage and batch
 # paragraph stated the approval condition per finding, the line mapping of the
 # held site and the skip of every merged finding.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): Phase R0
+# lost the litellm probe step and the steps after it were renumbered, Phase R2
+# gained the `{harness: claude, model: fable}` entry and lost the litellm
+# entry and the Contributor-tier section, Phase R2b lost the litellm and
+# contributor-consent text and gained the harness exclusion rule, and the
+# source identity, dedupe and record example text gained the fable source.
+# (feature-docs/retire-muse-spark/tasks/task0002.md)
 # Refreshed when the agy harness was added.
 # Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): Phase R0
 # steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and 7, Phase R4 and
@@ -554,7 +561,7 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # diff is missing or holds content other than the deletion. The digest also
 # covers the edits review round 1 made to the document after the line above.
 REVIEW_PHASE_SHA256 = (
-    "5b40c2ea3250f9e52ef9670aa57c94944d021dc49f3defe0d78f8abe9825f79a"
+    "36a4010f9ac421f3ad6c89eab13c7d9ae1d71a19316a6552f4d24fd66fbf8f5d"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

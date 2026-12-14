@@ -6,13 +6,15 @@ Covers task0006 Acceptance Criteria
 (feature-docs/review-perspective-model-effort/tasks/task0006.md; TS-18,
 NFR4, NFR5):
 
-- AC-1: `em-workflow/.claude-plugin/plugin.json` carries the base major and
-  is at or above (base major, base minor + 1, 0), against the base-commit
+- AC-1: `em-workflow/.claude-plugin/plugin.json` is at or above
+  (base major, base minor + 1, 0), against the base-commit
   version recorded below as `EM_WORKFLOW_BASELINE`. This is a lower bound:
   the patch is unchecked beyond that comparison and the minor has no upper
-  bound, so a later CI patch bump or a later minor bump still passes. A
-  patch-only bump, an unchanged version, a lowered minor and a different
-  major are rejected.
+  bound, so a later CI patch bump, a later minor bump or a later major bump
+  still passes. A patch-only bump, an unchanged version, a lowered minor and
+  a lowered major are rejected. (retire-muse-spark task0008, FR10: a raised
+  major used to be rejected; the major bump of both plugins retires that
+  clause.)
 - AC-2: `em-review/.claude-plugin/plugin.json` follows the same rule against
   `EM_REVIEW_BASELINE`.
 - AC-3: the `em-workflow` and `em-review` entries of
@@ -40,7 +42,8 @@ Matcher -> negative-proof inventory:
   whitespace, leading zeros).
 - `_assert_minor_bump_over_baseline`: negative proofs are
   `test_rejects_patch_only_bump`, `test_rejects_unchanged_version`,
-  `test_rejects_major_change` and `test_rejects_lowered_minor`; the lower
+  `test_rejects_major_change` (a lowered major; the name is kept for the
+  records that list it) and `test_rejects_lowered_minor`; the lower
   bound's tolerance (patch unchecked, minor without an upper bound) is shown
   by `test_accepts_minor_bump_with_nonzero_patch` and
   `test_accepts_minor_raised_by_two`; the numeric (not textual) comparison is
@@ -112,21 +115,17 @@ def _version_tuple(version):
 
 
 def _assert_minor_bump_over_baseline(test, version, baseline):
-    """The bump rule, a lower bound: the candidate has the baseline's major
-    and is at or above (baseline major, baseline minor + 1, 0), compared by
-    integer components. The patch is unchecked beyond that comparison and the
-    minor has no upper bound, so a later CI patch bump or a later minor bump
-    still passes. A patch-only bump, an unchanged version and a lowered minor
-    are rejected, and so is a different major even when it is numerically
-    above the bound. A missing or malformed version is rejected by
+    """The bump rule, a lower bound: the candidate is at or above
+    (baseline major, baseline minor + 1, 0), compared by integer components.
+    The patch is unchecked beyond that comparison and the minor has no upper
+    bound, so a later CI patch bump, a later minor bump or a later major bump
+    still passes. A patch-only bump, an unchanged version, a lowered minor
+    and a lowered major are rejected. (retire-muse-spark task0008, FR10: this
+    rule used to reject a different major, which the major bump of both
+    plugins retires.) A missing or malformed version is rejected by
     `_version_tuple` before the comparison."""
     candidate = _version_tuple(version)
     base_major, base_minor, _base_patch = baseline
-    test.assertEqual(
-        candidate[0],
-        base_major,
-        f"major of {version!r} differs from baseline {baseline}",
-    )
     lower_bound = (base_major, base_minor + 1, 0)
     test.assertGreaterEqual(
         candidate,
@@ -246,8 +245,12 @@ class TestBumpRuleDetectsRegressions(unittest.TestCase):
         _assert_minor_bump_over_baseline(self, "0.5.1", self.BASELINE)
 
     def test_rejects_major_change(self):
+        # The name is kept so the records that list it keep resolving. A
+        # raised major is accepted (retire-muse-spark task0008, FR10); a
+        # lowered major is what this test rejects.
+        _assert_minor_bump_over_baseline(self, "1.0.0", self.BASELINE)  # must not raise
         with self.assertRaises(AssertionError):
-            _assert_minor_bump_over_baseline(self, "1.5.0", self.BASELINE)
+            _assert_minor_bump_over_baseline(self, "0.9.0", (1, 0, 0))
 
     def test_rejects_lowered_minor(self):
         with self.assertRaises(AssertionError):

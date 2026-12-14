@@ -547,12 +547,18 @@ BASE_PLUGIN_JSON_VERSION = "0.2.14"
 # descriptions now mention /em-workflow:merge; the digests below cover the
 # non-version content as it reads after that edit.
 # Refreshed when the agy harness was added.
+# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
+# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
+# name the Antigravity CLI, Codex CLI and Claude fable chain.
 BASE_PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "aca864877485510e2b4a2fc7781287d14b6fb711cc4fee386788635abc1c1925"
+    "0cd537b092fb80d183f15115d64f312ba11faa53945d0bc1814a6f0ef1362d8c"
 )
 # Refreshed when the agy harness was added.
+# Refreshed by task0008 of retire-muse-spark (FR9, FR10): the descriptions
+# no longer name vertex-review, Vertex AI, Meta Muse or the LiteLLM harness and
+# name the Antigravity CLI, Codex CLI and Claude fable chain.
 BASE_MARKETPLACE_NON_VERSION_SHA256 = (
-    "2713b85d6c521c0e110a4fef2d28546074cddbcf642bcf0846c0b52e5f45731c"
+    "60ac7539d6946cf0c8688b15aab9668bcd2d055afb2d3830d29586dd7d9c264c"
 )
 
 

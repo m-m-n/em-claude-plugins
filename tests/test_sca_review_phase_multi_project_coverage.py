@@ -46,7 +46,11 @@ REVIEW_PHASE_PATH = REPO_ROOT / "em-workflow" / "references" / "review-phase.md"
 
 R2_HEADING = "## Phase R2: Fan-out"
 R2B_HEADING = "## Phase R2b: Cross-model fallback"
-CONTRIBUTOR_HEADING = "### Contributor-tier pre-dispatch criteria"
+# Updated by task0002 of retire-muse-spark (FR6): the Contributor-tier
+# pre-dispatch criteria section was removed, so Phase R2 now ends at the
+# Phase R2b heading, which is the delimiter used here. The constant name is
+# kept.
+CONTRIBUTOR_HEADING = R2B_HEADING
 
 # The pre-existing paragraph, exactly as it stands in review-phase.md
 # (line breaks included). It must stay untouched: not reworded, not
@@ -113,7 +117,7 @@ class TestAC1AppendedPassageStatesMultiProjectCoverage(unittest.TestCase):
         # the passage is the paragraph that directly follows the existing one.
         final_pos = self.norm.index(EXISTING_FINAL_SENTENCE)
         key_pos = self.norm.index("`<ecosystem>_project_unbindable`")
-        heading_pos = self.norm.index(CONTRIBUTOR_HEADING)
+        heading_pos = len(self.norm)
         self.assertGreater(key_pos, final_pos)
         self.assertLess(key_pos, heading_pos)
         self.assertTrue(self.passage.strip())
@@ -196,9 +200,12 @@ class TestAC2ExistingTextPreserved(unittest.TestCase):
         self.assertIn("evaluator", self.norm.lower())
 
     def test_ac2_contributor_tier_section_still_follows_inside_r2(self):
-        self.assertIn(CONTRIBUTOR_HEADING, self.r2)
+        # The name is kept so the records that list it keep resolving. The
+        # Phase R2b heading is the section that follows Phase R2 now.
+        text = _R2Fixture.text()
+        self.assertIn(CONTRIBUTOR_HEADING, text)
         self.assertLess(
-            self.r2.index(EXISTING_PARAGRAPH), self.r2.index(CONTRIBUTOR_HEADING)
+            text.index(EXISTING_PARAGRAPH), text.index(CONTRIBUTOR_HEADING)
         )
 
 

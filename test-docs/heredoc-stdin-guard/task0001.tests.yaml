@@ -82,7 +82,6 @@ acceptance_tests:
       - tests.test_hooks_registration.TestEveryRegisteredHookIsWellFormed.test_every_registered_hook_command_is_well_formed
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_bash_guards_are_declared_in_the_required_order
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_destructive_guard_is_last_among_decision_capable_guards
-      - tests.test_muse_guard_registration.TestEmWorkflowOrderingAgainstDestructiveGuard.test_destructive_guard_remains_last_among_decision_capable_guards
     red_confirmed: true
     red_reason: >-
       test_exactly_seven_entries and test_seventh_entry_invokes_the_heredoc_guard_in_the_pinned_form

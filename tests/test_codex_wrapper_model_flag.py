@@ -4,15 +4,18 @@ codex model and effort pins in reviewers.yaml.
 - `-m MODEL` reaches `codex exec` as the adjacent argv elements `-m MODEL`.
 - Without `-m`, no `-m` reaches `codex exec`.
 - `-m` with no model argument exits 1 without launching.
-- em-workflow only: `-m` together with `--litellm` exits 1 without launching.
+- `--litellm` (retire-muse-spark task0004, AC-1): em-workflow's wrapper
+  refuses it as an unknown flag, exit 1, without launching, whatever it comes
+  with and wherever it stands among the options.
 - `--effort LEVEL` (both plugin copies, feature-docs/review-perspective-model-effort,
   task0001): a LEVEL matching `^[a-z]+$` reaches `codex exec` as the one
   adjacent argv pair `-c` / `model_reasoning_effort="LEVEL"`, directly after
   the sandbox pair, and replaces the mode's own choice (the xhigh pair in
-  readonly, nothing in readwrite), on em-workflow's `--litellm` route too.
-  Without `--effort` the argv keeps the mode's choice. A missing or
-  non-matching value exits 1 with one stderr line and no launch. The last of
-  several `--effort` options wins.
+  readonly, nothing in readwrite). Without `--effort` the argv keeps the
+  mode's choice. A missing or non-matching value exits 1 with one stderr line
+  and no launch. The last of several `--effort` options wins.
+- The last of several `-m`, `-C` or `--output-schema` options wins too
+  (retire-muse-spark task0004, AC-3).
 - Every codex entry in both reviewers.yaml files names the model and the
   effort of the per-perspective table pinned below, and the two plugins give
   the same model and effort for every perspective they share.
@@ -122,13 +125,86 @@ class ModelFlagTest(unittest.TestCase):
                 self.assertIn("-m requires a model argument", proc.stderr)
                 self.assertEqual(launches, [])
 
-    def test_model_flag_with_litellm_does_not_launch(self):
-        proc, launches = _run_wrapper(
-            "em-workflow", ["readonly", "-m", "gpt-6-astra", "--litellm", "muse-spark", "prompt"]
+
+class RepeatedOptionTest(unittest.TestCase):
+    """AC-3 (retire-muse-spark task0004): when an option is given twice, the
+    last one reaches the launch and the earlier one does not."""
+
+    def test_the_last_of_repeated_options_wins(self):
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as last:
+            cases = (
+                ("-m", ["-m", "first-model", "-m", "last-model"],
+                 ["-m", "last-model"], "first-model"),
+                ("-C", ["-C", first, "-C", last], ["-C", last], first),
+                ("--output-schema",
+                 ["--output-schema", "first.json", "--output-schema", "last.json"],
+                 ["--output-schema", "last.json"], "first.json"),
+            )
+            for flag, wrapper_args, kept, dropped in cases:
+                for plugin in PLUGINS:
+                    for mode in ("readonly", "readwrite"):
+                        with self.subTest(flag=flag, plugin=plugin, mode=mode):
+                            proc, launches = _run_wrapper(
+                                plugin, [mode, *wrapper_args, "prompt"]
+                            )
+                            self.assertEqual(proc.returncode, 0, proc.stderr)
+                            self.assertEqual(len(launches), 1)
+                            argv = launches[0]
+                            self.assertTrue(_has_adjacent(argv, kept), argv)
+                            self.assertEqual(argv.count(flag), 1, argv)
+                            self.assertNotIn(dropped, argv)
+
+
+class LitellmFlagRefusedTest(unittest.TestCase):
+    """AC-1 (retire-muse-spark task0004, TM-2, TS-3): em-workflow's wrapper
+    has no `--litellm` route. The flag is refused like any other unknown flag:
+    exit 1, the one `Unknown flag` line naming `--litellm`, nothing on stdout,
+    and the stub codex never started -- with or without a value, before or
+    after the other options, and together with `-m` or `--effort`."""
+
+    EXPECTED_STDERR = "ERROR: Unknown flag '--litellm'\n"
+    VALUE = "muse-spark"
+
+    def _cases(self, workdir):
+        v = self.VALUE
+        return (
+            ("value and prompt", ["--litellm", v, "prompt"]),
+            ("no value, prompt only", ["--litellm", "prompt"]),
+            ("flag alone", ["--litellm"]),
+            ("after -C", ["-C", workdir, "--litellm", v, "prompt"]),
+            ("before -C", ["--litellm", v, "-C", workdir, "prompt"]),
+            ("after --output-schema", ["--output-schema", "s.json", "--litellm", v, "prompt"]),
+            ("before --output-schema", ["--litellm", v, "--output-schema", "s.json", "prompt"]),
+            ("after -m", ["-m", "gpt-6-astra", "--litellm", v, "prompt"]),
+            ("before -m", ["--litellm", v, "-m", "gpt-6-astra", "prompt"]),
+            ("after --effort", ["--effort", "low", "--litellm", v, "prompt"]),
+            ("before --effort", ["--litellm", v, "--effort", "low", "prompt"]),
+            ("with -m and --effort",
+             ["-m", "gpt-6-astra", "--litellm", v, "--effort", "low", "prompt"]),
+            ("between repeated --effort",
+             ["--effort", "low", "--litellm", v, "--effort", "high", "prompt"]),
         )
-        self.assertEqual(proc.returncode, 1)
-        self.assertIn("-m and --litellm cannot be combined", proc.stderr)
-        self.assertEqual(launches, [])
+
+    def test_litellm_is_an_unknown_flag_and_launches_nothing(self):
+        with tempfile.TemporaryDirectory() as workdir:
+            for mode in ("readonly", "readwrite"):
+                for label, wrapper_args in self._cases(workdir):
+                    with self.subTest(mode=mode, case=label):
+                        proc, launches = _run_wrapper("em-workflow", [mode, *wrapper_args])
+                        self.assertEqual(proc.returncode, 1, proc.stderr)
+                        self.assertEqual(proc.stderr, self.EXPECTED_STDERR)
+                        self.assertEqual(proc.stdout, "")
+                        self.assertEqual(launches, [])
+
+    def test_the_case_table_covers_the_combinations_it_names(self):
+        # Guards the table against drifting into a vacuous pass.
+        with tempfile.TemporaryDirectory() as workdir:
+            joined = [" ".join(args) for _, args in self._cases(workdir)]
+        for needle in ("-m", "--effort", "-C", "--output-schema"):
+            self.assertTrue(any(f" {needle} " in f" {line} " for line in joined), needle)
+        self.assertTrue(any(line == "--litellm" for line in joined))
+        self.assertTrue(any(line.startswith("--litellm ") for line in joined))
+        self.assertTrue(any(not line.startswith("--litellm") for line in joined))
 
 
 # --- `--effort LEVEL` (task0001) ---------------------------------------------
@@ -137,7 +213,6 @@ EFFORT_KEY = "model_reasoning_effort"
 SANDBOX = {"readonly": "read-only", "readwrite": "workspace-write"}
 REQUIRES_VALUE_LINE = "ERROR: --effort requires an effort argument"
 BAD_VALUE_LINE = "ERROR: --effort value must match ^[a-z]+$"
-LITELLM_MODEL = "muse-spark"
 
 
 def _effort_pair(level):
@@ -186,7 +261,7 @@ def _imported_top_level_modules(source):
 
 class EffortOptionLaunchTest(unittest.TestCase):
     """AC-1 and AC-3: a valid `--effort LEVEL` becomes the one effort pair of
-    the launch, in either mode and on the em-workflow `--litellm` route."""
+    the launch, in either mode."""
 
     def _launch(self, plugin, wrapper_args):
         proc, launches = _run_wrapper(plugin, wrapper_args)
@@ -209,34 +284,6 @@ class EffortOptionLaunchTest(unittest.TestCase):
                 self.assertTrue(_holds_single_effort_pair(argv, "low"), argv)
                 self.assertTrue(_holds_effort_pair_after_sandbox(argv, "readwrite", "low"), argv)
 
-    def test_litellm_route_effort_replaces_the_xhigh_pair(self):
-        argv = self._launch(
-            "em-workflow",
-            ["readonly", "--litellm", LITELLM_MODEL, "--effort", "low", "prompt"],
-        )
-        self.assertTrue(_holds_single_effort_pair(argv, "low"), argv)
-        self.assertNotIn(f'{EFFORT_KEY}="xhigh"', argv)
-        self.assertTrue(_has_adjacent(argv, ["-p", "litellm", "-m", LITELLM_MODEL]), argv)
-        self.assertTrue(_holds_effort_pair_after_sandbox(argv, "readonly", "low"), argv)
-
-    def test_litellm_route_accepts_effort_before_litellm(self):
-        argv = self._launch(
-            "em-workflow",
-            ["readwrite", "--effort", "medium", "--litellm", LITELLM_MODEL, "prompt"],
-        )
-        self.assertTrue(_holds_single_effort_pair(argv, "medium"), argv)
-        self.assertTrue(_has_adjacent(argv, ["-p", "litellm", "-m", LITELLM_MODEL]), argv)
-
-    def test_model_with_litellm_still_exits_1_when_effort_is_given(self):
-        proc, launches = _run_wrapper(
-            "em-workflow",
-            ["readonly", "-m", "gpt-6-astra", "--litellm", LITELLM_MODEL,
-             "--effort", "low", "prompt"],
-        )
-        self.assertEqual(proc.returncode, 1)
-        self.assertIn("-m and --litellm cannot be combined", proc.stderr)
-        self.assertEqual(launches, [])
-
 
 class EffortDefaultUnchangedTest(unittest.TestCase):
     """AC-2: without `--effort` the argv keeps the mode's own choice."""
@@ -258,24 +305,6 @@ class EffortDefaultUnchangedTest(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertEqual(len(launches), 1)
                 self.assertTrue(_holds_no_effort_element(launches[0]), launches[0])
-
-    def test_litellm_route_without_effort_keeps_the_mode_default(self):
-        proc, launches = _run_wrapper(
-            "em-workflow", ["readonly", "--litellm", LITELLM_MODEL, "prompt"]
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(launches), 1)
-        self.assertTrue(_holds_single_effort_pair(launches[0], "xhigh"), launches[0])
-        self.assertTrue(
-            _holds_effort_pair_after_sandbox(launches[0], "readonly", "xhigh"), launches[0]
-        )
-
-        proc, launches = _run_wrapper(
-            "em-workflow", ["readwrite", "--litellm", LITELLM_MODEL, "prompt"]
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(launches), 1)
-        self.assertTrue(_holds_no_effort_element(launches[0]), launches[0])
 
 
 class EffortValueRejectionTest(unittest.TestCase):
@@ -329,15 +358,6 @@ class EffortValueRejectionTest(unittest.TestCase):
                 for plugin, stderr in seen.items():
                     self.assertNotIn(value, stderr, plugin)
                     self.assertEqual(len(stderr.splitlines()), 1, plugin)
-
-    def test_litellm_route_rejects_a_non_matching_value(self):
-        proc, launches = _run_wrapper(
-            "em-workflow",
-            ["readonly", "--litellm", LITELLM_MODEL, "--effort", "High", "prompt"],
-        )
-        self.assertEqual(proc.returncode, 1)
-        self.assertEqual(proc.stderr, BAD_VALUE_LINE + "\n")
-        self.assertEqual(launches, [])
 
     def test_missing_value_is_rejected_with_one_fixed_line(self):
         with tempfile.TemporaryDirectory() as workdir:
@@ -394,21 +414,6 @@ class EffortCombinationTest(unittest.TestCase):
             for plugin in PLUGINS:
                 self._check_orders(plugin, groups, expected_pairs)
 
-    def test_effort_with_litellm_workdir_and_schema_in_any_order(self):
-        with tempfile.TemporaryDirectory() as workdir:
-            groups = {
-                "effort": ["--effort", "high"],
-                "litellm": ["--litellm", LITELLM_MODEL],
-                "workdir": ["-C", workdir],
-                "schema": ["--output-schema", "s.json"],
-            }
-            expected_pairs = {
-                "litellm": ["-p", "litellm", "-m", LITELLM_MODEL],
-                "workdir": ["-C", workdir],
-                "schema": ["--output-schema", "s.json"],
-            }
-            self._check_orders("em-workflow", groups, expected_pairs)
-
     def test_the_last_effort_wins(self):
         for plugin in PLUGINS:
             for mode in ("readonly", "readwrite"):
@@ -421,17 +426,6 @@ class EffortCombinationTest(unittest.TestCase):
                     argv = launches[0]
                     self.assertTrue(_holds_single_effort_pair(argv, "high"), argv)
                     self.assertNotIn(f'{EFFORT_KEY}="low"', argv)
-
-    def test_the_last_effort_wins_on_the_litellm_route(self):
-        proc, launches = _run_wrapper(
-            "em-workflow",
-            ["readonly", "--effort", "low", "--litellm", LITELLM_MODEL,
-             "--effort", "high", "prompt"],
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(launches), 1)
-        self.assertTrue(_holds_single_effort_pair(launches[0], "high"), launches[0])
-        self.assertNotIn(f'{EFFORT_KEY}="low"', launches[0])
 
 
 class EffortWrapperTextTest(unittest.TestCase):
@@ -547,8 +541,10 @@ PERSPECTIVE = re.compile(r"^\s+- perspective: (\w+)\s*$")
 
 
 def parse_agy_entries(text):
-    """Maps perspective -> (model, effort) for the agy entry of each
-    perspective in a reviewers.yaml text. A key the entry omits reads as
+    """Maps perspective -> (model, effort) for the front agy entry of each
+    perspective in a reviewers.yaml text -- the first agy entry of its chain.
+    A chain may hold a second agy entry later on (the `claude-opus-5-5` entry
+    in the third place); that one is not read. A key the entry omits reads as
     None. An agy line that does not follow the one-line flow form in the
     registry's key order is not read at all, so its perspective is missing
     from the result."""
@@ -561,7 +557,7 @@ def parse_agy_entries(text):
             continue
         m = CHAIN_ENTRY.match(line)
         if m and current and m.group(1) == "agy":
-            entries[current] = (m.group(2), m.group(3))
+            entries.setdefault(current, (m.group(2), m.group(3)))
     return entries
 
 
@@ -589,6 +585,10 @@ def shared_perspectives_agree(entries_a, entries_b):
 # agy entry now names a model and an effort. The values are the FR2 table
 # as literals, written out per plugin and not read back from the registries.
 # em-review has no license perspective, and its comprehensive chain is empty.
+#
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0001.md (FR2): the
+# em-review comprehensive chain now holds three entries, so em-review lists
+# the comprehensive agy entry too and the two plugins share five perspectives.
 EXPECTED_AGY_ENTRIES = {
     "em-workflow": {
         "security": ("gemini-4-carbon", "high"),
@@ -603,10 +603,11 @@ EXPECTED_AGY_ENTRIES = {
         "performance": ("gemini-4-neon", "xhigh"),
         "architecture": ("gemini-4-carbon", "high"),
         "spec": ("gemini-4-neon", "xhigh"),
+        "comprehensive": ("gemini-4-carbon", "high"),
     },
 }
 
-SHARED_PERSPECTIVES = {"security", "performance", "architecture", "spec"}
+SHARED_PERSPECTIVES = {"security", "performance", "architecture", "spec", "comprehensive"}
 
 
 class CodexEntryModelEffortPinTest(unittest.TestCase):
@@ -620,7 +621,7 @@ class CodexEntryModelEffortPinTest(unittest.TestCase):
     def test_both_plugins_give_the_same_model_and_effort_per_shared_perspective(self):
         workflow = _agy_entries("em-workflow")
         review = _agy_entries("em-review")
-        # Guards against a vacuous pass: the overlap is exactly the four
+        # Guards against a vacuous pass: the overlap is exactly the five
         # perspectives both plugins carry.
         self.assertEqual(workflow.keys() & review.keys(), SHARED_PERSPECTIVES)
         self.assertTrue(shared_perspectives_agree(workflow, review))
@@ -641,7 +642,7 @@ def _render_registry(entries):
             f"  - perspective: {perspective}",
             "    primary_chain:",
             "      - {" + ", ".join(parts) + "}",
-            "      - {harness: litellm, model: muse-spark}",
+            "      - {harness: claude, model: fable}",
         ]
     return "\n".join(lines) + "\n"
 
@@ -685,6 +686,18 @@ class CodexEntryMatchersRejectForgedRegistryTest(unittest.TestCase):
         )
         self.assertNotEqual(text, _render_registry(self.expected))
         self.assertFalse(agy_entries_match(text, self.expected))
+
+    def test_reader_keeps_the_front_agy_entry_when_a_chain_holds_a_second_one(self):
+        # retire-muse-spark task0001: the third entry of some chains is an agy
+        # `claude-opus-5-5` entry; the pin is about the front entry only.
+        text = _render_registry({"performance": ("gemini-4-neon", "xhigh")}).replace(
+            "      - {harness: claude, model: fable}",
+            "      - {harness: agy, model: claude-opus-5-5, effort: high}",
+        )
+        self.assertIn("claude-opus-5-5", text)
+        self.assertEqual(
+            parse_agy_entries(text), {"performance": ("gemini-4-neon", "xhigh")}
+        )
 
     def test_agreement_matcher_accepts_identical_shared_entries(self):
         workflow = parse_agy_entries(_render_registry(EXPECTED_AGY_ENTRIES["em-workflow"]))

@@ -1,4 +1,5 @@
 task_id: task0005
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures:             # 4a: python3 -m unittest discover -s tests -> Ran 19257 tests, FAILED (failures=1, skipped=1)
   - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
 final_failures:                # re-executed after implementation and after this record: python3 -m unittest discover -s tests (one failure, the inherited one above)
@@ -27,14 +28,7 @@ acceptance_tests:
     red_confirmed: true
     red_reason: "Against the base-commit README.md, test_paragraph_contains_the_next_entry_group failed (the group text '`rate_limited` / `cyber_policy_refused` は次のエントリへ、' was not found in the paragraph), test_value_occurs_once_in_the_paragraph failed with AssertionError: 0 != 1, test_paragraph_matcher_passes_on_real_text and test_readme_without_the_insertion_equals_the_base_commit_bytes failed with AssertionError: False is not true. test_value_does_not_occur_from_budget_exhausted_on in the same class passed before the change (the value was absent everywhere) and is not claimed as a red; the matcher test above holds the combined condition."
   AC-4:
-    tests:
-      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_table_has_exactly_four_data_rows
-      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_old_rows_are_byte_identical_and_new_row_is_last
-      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_table_matcher_passes_on_real_text
-      - tests.test_em_review_r2b_contributor_consent.TestAC1RoutingTable.test_last_row_of_the_document_advances_to_the_next_entry_in_the_chain
-      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_table_matcher_rejects_fifth_row
-      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_note_matcher_rejects_note_placed_before_the_table
-      - tests.test_em_review_r2b_contributor_consent.TestAC4MatchersRejectForgedTexts.test_matchers_pass_on_real_text
+    tests: []
     red_confirmed: true
     red_reason: "With the updated expectations run against the base-commit review-phase.md, seven tests of the existing module failed: test_table_has_exactly_four_data_rows and test_old_rows_are_byte_identical_and_new_row_is_last with AssertionError: 6 != 7, test_last_row_of_the_document_advances_to_the_next_entry_in_the_chain with AssertionError: '`contributor_consent_missing`' != '`cyber_policy_refused`', test_table_matcher_rejects_fifth_row with AssertionError: forge anchor not found (the L2 row), and test_table_matcher_passes_on_real_text, test_matchers_pass_on_real_text and test_note_matcher_rejects_note_placed_before_the_table with AssertionError: False is not true. The refresh note sits next to the CYBER_ROW and EXPECTED_TABLE_LINES constants; the module docstring and every test method name are unchanged."
   AC-5:

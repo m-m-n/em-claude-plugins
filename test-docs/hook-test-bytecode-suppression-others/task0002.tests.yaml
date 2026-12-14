@@ -5,13 +5,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_muse_guard.TestGuardLoadWritesNoBytecode.test_ac1_flag_is_true_at_the_module_execution_step
-      - tests.test_muse_guard.TestGuardLoadWritesNoBytecode.test_ac1_flag_is_true_at_a_module_execution_step_that_raises
-      - tests.test_muse_guard.TestGuardLoadWritesNoBytecode.test_ac1_a_real_load_adds_nothing_to_the_hooks_bytecode_cache
-      - tests.test_consultation_harness_chain.TestGuardLoadWritesNoBytecode.test_ac1_flag_is_true_at_the_module_execution_step
-      - tests.test_consultation_harness_chain.TestGuardLoadWritesNoBytecode.test_ac1_flag_is_true_at_a_module_execution_step_that_raises
-      - tests.test_consultation_harness_chain.TestGuardLoadWritesNoBytecode.test_ac1_a_real_load_adds_nothing_to_the_hooks_bytecode_cache
+    tests: []
     red_confirmed: true
     red_reason: >-
       With the loaders unchanged, the new classes were run in both modules.
@@ -22,11 +16,7 @@ acceptance_tests:
       `{'muse_guard.cpython-314.pyc': (...)} != {}` (a cache file appeared
       next to the hook) when the hook directories held no `__pycache__`.
   AC-2:
-    tests:
-      - tests.test_muse_guard.TestGuardLoadWritesNoBytecode.test_ac2_flag_holds_the_starting_value_after_the_load_returns
-      - tests.test_muse_guard.TestGuardLoadWritesNoBytecode.test_ac2_the_load_still_returns_the_executed_guard_module
-      - tests.test_consultation_harness_chain.TestGuardLoadWritesNoBytecode.test_ac2_flag_holds_the_starting_value_after_the_load_returns
-      - tests.test_consultation_harness_chain.TestGuardLoadWritesNoBytecode.test_ac2_the_load_still_returns_the_executed_guard_module
+    tests: []
     red_confirmed: false
     red_reason: >-
       The behavior pre-existed: the unchanged loaders never touched the flag,
@@ -37,9 +27,7 @@ acceptance_tests:
       one that restores only on a normal return): the restore test failed for
       the first, and the exception test for both.
   AC-3:
-    tests:
-      - tests.test_muse_guard.TestGuardLoadWritesNoBytecode.test_ac3_the_exception_propagates_and_the_flag_holds_the_starting_value
-      - tests.test_consultation_harness_chain.TestGuardLoadWritesNoBytecode.test_ac3_the_exception_propagates_and_the_flag_holds_the_starting_value
+    tests: []
     red_confirmed: false
     red_reason: >-
       The behavior pre-existed: the unchanged loaders let the exception
@@ -66,8 +54,7 @@ acceptance_tests:
       directory, so the guard run as a child interpreter (stdlib-only body,
       no sibling import) writes nothing and no spawn site needed a change.
   AC-5:
-    tests:
-      - tests.test_muse_guard.TestSourceHygiene.test_neither_plugins_hooks_tests_directory_gained_a_file
+    tests: []
     red_confirmed: false
     red_reason: >-
       The existing test passed before and after; the behavior it checks was

@@ -53,7 +53,8 @@ The orchestrator hands the evaluator, in its prompt:
   `references/review-phase.md`.
 - `perspectives_dispatched` — every perspective run dispatched this round.
   Each entry carries `run_id`, `perspective`, `role`, `status`,
-  `skip_reason`, and `model` (litellm runs only).
+  `skip_reason`, and `model` (set on agy runs, on codex runs given a model,
+  and on claude fable runs; never on Claude(opus) runs).
 - `reviewer_outputs` — each dispatched run's own output, verbatim. Each
   entry carries `run_id` plus that run's reviewer output object exactly as
   `references/review-protocol.md`'s Output Schema shaped it. **This is

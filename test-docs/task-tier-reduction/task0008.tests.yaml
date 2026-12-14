@@ -86,7 +86,7 @@ acceptance_tests:
       - tests.test_task_tier_reduction_version_bump.TestValidationDetectsRegressions.test_minor_component_comparison_is_numeric_not_lexicographic
       - tests.test_task_tier_reduction_version_bump.TestValidationDetectsRegressions.test_minor_bump_matcher_rejects_the_baseline_itself
       - tests.test_task_tier_reduction_version_bump.TestValidationDetectsRegressions.test_minor_bump_matcher_rejects_a_patch_only_bump
-      - tests.test_task_tier_reduction_version_bump.TestValidationDetectsRegressions.test_minor_bump_matcher_rejects_a_major_bump
+      - tests.test_task_tier_reduction_version_bump.TestValidationDetectsRegressions.test_minor_bump_matcher_accepts_a_major_bump
     red_confirmed: false
     red_reason: "These assert properties of the two new modules themselves (stdlib-only imports; the per-component-numeric comparison trap; matcher negative proofs against forged data) that exist only once the module is written -- there is no pre-implementation document/code state for them to fail against, the same situation as AC-7 in task0002's own test record. Confirmed instead by full-suite discovery: `python3 -m unittest discover -s tests` picked up and ran both new modules (4976 total tests vs. 4976 with the modules present and passing), and each negative-proof test demonstrably raises AssertionError when its matcher is called against the forged/malformed sample it is paired with."
   AC-8:

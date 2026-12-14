@@ -3,10 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentCommandPathTest.test_ac2_branches_bind_each_answer_to_the_commands_the_skill_runs
-      - tests.test_contributor_consent_skill.ContributorConsentCommandPathTest.test_ac3_every_element_is_a_skill_command_or_user_visible_text
-      - tests.test_contributor_consent_skill.ContributorConsentCommandPathTest.test_ac4_commands_are_run_by_the_skill_not_in_a_user_terminal
+    tests: []
     red_confirmed: true
     red_reason: >-
       Historical observation, made with the wording-locked test that this
@@ -19,8 +16,7 @@ acceptance_tests:
       checked structurally by the tests listed here; their red state is
       recorded in test-docs/contributor-consent-command-path/task0001.tests.yaml.
   AC-2:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_task0009_ac2_all_six_steps_present_in_order
+    tests: []
     red_confirmed: false
     red_reason: >-
       Ran against the pre-task0009 content: passed unchanged. This
@@ -31,8 +27,7 @@ acceptance_tests:
       test; the step-4/5 content changes it IS observable for are covered
       by AC-1 and AC-3 above, which did confirm red.
   AC-3:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_task0009_ac3_store_is_reached_only_through_the_cli
+    tests: []
     red_confirmed: true
     red_reason: >-
       Ran against the pre-task0009 SKILL.md content (both plugins):
@@ -60,8 +55,7 @@ acceptance_tests:
       tests/test_muse_consent_no_new_questions.py (task0005's module,
       out of this task's scope).
   AC-5:
-    tests:
-      - tests.test_contributor_consent_skill.ContributorConsentSkillTest.test_task0009_ac5_valid_frontmatter_and_only_plugin_naming_differs
+    tests: []
     red_confirmed: false
     red_reason: >-
       Ran against the pre-task0009 content: passed unchanged. Frontmatter

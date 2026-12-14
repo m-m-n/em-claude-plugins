@@ -3,8 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_muse_guard.TestConsentWriteCli.test_record_and_remove_work_over_a_non_interactive_stdin
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the precondition existed, --record/--remove against the
@@ -12,9 +11,7 @@ acceptance_tests:
       refusing; assertNotEqual(result.returncode, 0) raised "AssertionError:
       0 == 0" for both modes and both plugin copies.
   AC-2:
-    tests:
-      - tests.test_muse_guard.TestConsentWriteCli.test_a_write_leaves_unrelated_project_keys_untouched
-      - tests.test_muse_guard.TestConsentWriteCli.test_a_non_repository_directory_records_under_its_realpath
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the precondition existed, the byte-identical test's
@@ -25,10 +22,7 @@ acceptance_tests:
       "AssertionError: True is not false" since the old --record actually
       created the store.
   AC-3:
-    tests:
-      - tests.test_muse_guard.TestConsentWriteCli.test_record_and_remove_print_one_line_and_exit_zero
-      - tests.test_muse_guard.TestCliRoundTrip.test_full_round_trip_for_both_copies
-      - tests.test_muse_guard.TestCliRoundTrip.test_record_creates_parent_directories_that_do_not_exist_yet
+    tests: []
     red_confirmed: true
     red_reason: >-
       This criterion has no distinguishing red state on its own (a
@@ -44,8 +38,7 @@ acceptance_tests:
       that only the pseudo-terminal update (not incidental green) is what
       keeps them passing.
   AC-4:
-    tests:
-      - tests.test_muse_guard.TestConsentWriteCli.test_list_reflects_state_changes_across_a_record_sequence
+    tests: []
     red_confirmed: false
     red_reason: >-
       --list was never gated by the precondition (task0008.md Design
@@ -54,14 +47,7 @@ acceptance_tests:
       that could have failed before the change. Carried forward honestly
       rather than fabricating a red state.
   AC-5:
-    tests:
-      - tests.test_muse_guard.TestCliRoundTrip.test_full_round_trip_for_both_copies
-      - tests.test_muse_guard.TestCliRoundTrip.test_record_creates_parent_directories_that_do_not_exist_yet
-      - tests.test_muse_guard.TestProjectKeyDerivation.test_two_worktrees_of_one_repository_share_one_consent_entry
-      - tests.test_muse_guard.TestProjectKeyDerivation.test_a_non_repository_directory_reached_through_a_symlink_resolves_to_its_real_path
-      - tests.test_muse_guard.TestMalformedStoreOnCliPath.test_a_mutating_command_against_a_malformed_store_fails_loudly_and_writes_nothing
-      - tests.test_muse_guard.TestNoDecisionCases.test_after_consent_is_recorded_the_same_invocation_is_undecided
-      - tests.test_muse_guard.TestNoDecisionCases.test_after_consent_recorded_through_the_other_plugins_copy_is_also_undecided
+    tests: []
     red_confirmed: true
     red_reason: >-
       Every pre-existing case above invokes --record and/or --remove and
@@ -74,10 +60,7 @@ acceptance_tests:
       the full `python3 -m unittest discover -s tests` run is green (4281
       tests, 0 failures).
   AC-6:
-    tests:
-      - tests.test_muse_guard.TestBothCopiesShape.test_copies_differ_in_exactly_one_line_the_plugin_slug
-      - tests.test_muse_guard.TestSourceHygiene.test_neither_plugins_hooks_tests_directory_gained_a_file
-      - tests.test_muse_guard.TestSourceHygiene.test_no_third_party_imports
+    tests: []
     red_confirmed: false
     red_reason: >-
       Structural/hygiene properties (copy divergence limited to
@@ -91,11 +74,7 @@ acceptance_tests:
       by test_copies_differ_in_exactly_one_line_the_plugin_slug staying
       green after the edit.
   AC-7:
-    tests:
-      - tests.test_muse_guard.TestDenyPayloadContent.test_deny_payload_has_exactly_four_fields_and_names_the_missing_consent
-      - tests.test_muse_guard.TestInvocationSpellingsDenyWithNoConsent.test_every_spelling_denies_from_both_copies_and_store_stays_absent
-      - tests.test_muse_guard.TestNoDecisionCases.test_unrelated_command_is_not_an_invocation
-      - tests.test_muse_guard.TestNonInvocationShortCircuit.test_non_invocation_never_derives_a_project_key_or_touches_the_store
+    tests: []
     red_confirmed: false
     red_reason: >-
       This task's change is scoped to the CLI region only (cli_main); the
