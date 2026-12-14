@@ -1,11 +1,11 @@
 schema_version: 1
 feature: tests-yaml-stale-timeout-test-ids
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 0eba89d9c9d9b558540dd2078cf24a1d0d60088f
 last_input_digest: sha256:ae84ebcaac8abff00baf6f794a697a1b3fcce79fbcc56fda6818ec5ea28c172b
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -46,7 +46,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: create-plan-run-0001-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:ae84ebcaac8abff00baf6f794a697a1b3fcce79fbcc56fda6818ec5ea28c172b
   base_workflow_blob: 36c528c87dc107841367f777cd0addaa8ffc6e88
 progress_fingerprint: null

@@ -2,47 +2,74 @@ schema_version: 1
 feature: tests-yaml-stale-timeout-test-ids
 created: '2026-12-14'
 base_branch: main
-goal: |
-  # tests.yaml の ID 解決テストが codex wrapper のタイムアウト変更後の古いテスト ID で 2 件失敗する
+goal: '# tests.yaml の ID 解決テストが codex wrapper のタイムアウト変更後の古いテスト ID で 2 件失敗する
+
 
   種別: バグ
 
+
   ## 現象 (必須)
 
-  `python3 -m unittest discover -s tests` で `tests.test_tests_yaml_id_resolution` の 2 件が失敗する。
 
-  - `test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml`（2 件の ID が解決できない）
-  - `test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml`（8 件の ID が解決できない）
+  `python3 -m unittest discover -s tests` で `tests.test_tests_yaml_id_resolution`
+  の 2 件が失敗する。
+
+
+  - `test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml`（2 件の
+  ID が解決できない）
+
+  - `test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml`（8
+  件の ID が解決できない）
+
 
   どちらも `tests/test_codex_wrapper_timeout_alignment.py` から無くなったクラス・メソッドを参照している。
 
+
   - `TestBashToolTimeoutDeclaredAtEachInvocationSite`
+
   - `TestTimeoutNestingRelation`
+
   - `TestConfigTimeoutIsWrapperValue.test_em_workflow_config_timeout_is_540` / `test_em_review_config_timeout_is_540`
+
 
   ## 再現手順 (必須)
 
+
   1. main（d407178e2 以降）をチェックアウトする
+
   2. リポジトリのルートで `python3 -m unittest tests.test_tests_yaml_id_resolution` を実行する
+
 
   ## 期待する挙動 (必須)
 
+
   全件が通る。
+
 
   ## 完了の定義 (必須)
 
+
   - [ ] 再現手順で現象が起きない
+
   - [ ] 再発を検出するテストがある
+
 
   ## 該当箇所 (任意)
 
+
   - `test-docs/codex-interactive-guard-hook/task0003.tests.yaml`
+
   - `test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml`
+
   - `tests/test_codex_wrapper_timeout_alignment.py`（d407178e2 で変更）
+
 
   ## 実害・発生条件 (任意)
 
+
   全件テストが毎回失敗するため、em-workflow の verify で「base でも落ちる失敗か」を毎回切り分ける必要がある。
+
+  '
 parent_branch: em-workflow/tests-yaml-stale-timeout-test-ids/integration
 tier: reduced
 tier_decision:
@@ -85,13 +112,16 @@ workflow:
   - DESIGN.md
   - design/
   status: skipped
-  skipped_reason: 'No user interface or visual output; the change edits test-docs records only. Design-system candidates: 0. The reduced tier also drops the design step.'
+  skipped_reason: 'No user interface or visual output; the change edits test-docs
+    records only. Design-system candidates: 0. The reduced tier also drops the design
+    step.'
 - id: create-plan
   artifacts:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 9fdffc7e7c5fbf24756263886595934b93cc0c81
 - id: implement
   status: pending
 - id: review
@@ -100,7 +130,28 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Re-point the stale timeout test IDs in two historical test-docs records
+    plan: tasks/task0001.md
+    files:
+    - test-docs/codex-interactive-guard-hook/task0003.tests.yaml
+    - test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml
+    - test-docs/tests-yaml-stale-timeout-test-ids/task0001.tests.yaml
+    skills: []
+    domains: []
+    complexity: low
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -110,50 +161,72 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
   FR2:
-    title: Re-point codex-wrapper-fallback-removal task0002 AC-1 to the current config-timeout test IDs
+    title: Re-point codex-wrapper-fallback-removal task0002 AC-1 to the current config-timeout
+      test IDs
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
   FR3:
-    title: Re-point codex-wrapper-fallback-removal task0002 AC-2 and AC-3 to the current invocation-site test IDs
+    title: Re-point codex-wrapper-fallback-removal task0002 AC-2 and AC-3 to the current
+      invocation-site test IDs
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
   FR4:
     title: Only the stale tests entries change
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
   FR5:
     title: Recurrence detection uses the existing generated per-record tests
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
   NFR1:
     title: No file under em-workflow/ or em-review/ changes; plugin version untouched
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
   NFR2:
     title: Edited records stay within the record notation read by the record check
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
 batch:
   review_rework_count: 0
   verify_rework:
