@@ -88,6 +88,7 @@ only and re-implements no structural check.
 import argparse
 import contextlib
 import copy
+import fcntl
 import importlib.util
 import json
 import os
@@ -613,8 +614,27 @@ def write_atomically(directory, name, mode, document, path):
                 pass
 
 
+@contextlib.contextmanager
+def locked_target(directory, name, path):
+    """Hold an exclusive flock on the checked directory descriptor for the whole
+    read, apply, validate and replace sequence. The directory is not replaced
+    by os.replace, so the lock outlives the write; no lock file is created. A
+    directory that cannot be locked is a read failure."""
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX)
+    except (OSError, AttributeError):
+        raise ReadFailure("cannot lock the phase-state file", path)
+    try:
+        yield
+    finally:
+        try:
+            fcntl.flock(directory, fcntl.LOCK_UN)
+        except OSError:
+            pass
+
+
 def upsert(file_path, record_path):
-    with checked_directory(file_path) as (directory, name):
+    with checked_directory(file_path) as (directory, name), locked_target(directory, name, file_path):
         record = read_record(record_path)
         document, mode = read_phase_state(directory, name, file_path)
         try:

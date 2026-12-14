@@ -1276,6 +1276,8 @@ def derive(ctx, document, tip, feature_fd):
             admissible, reset_set, journal_lines = qs_routeback(document)
             if not admissible:
                 raise Stop("routeback_not_admissible")
+            if unrecognized_task_key_lines(core, lines, editor.body):
+                raise Stop("routeback_not_admissible")
             edits.append(("set", step("create-plan"), "status", "needs_update"))
             edits.append(("set", step("implement"), "status", "pending"))
             edits.append(("set", step("implement"), "failed_kind", "null"))
@@ -1317,10 +1319,13 @@ def derive(ctx, document, tip, feature_fd):
 
 
 def unrecognized_task_key_lines(core, lines, body):
-    """True when a line under the top-level `tasks:` mapping sits at the task-key
-    indentation (the indentation of the first task key the line reader
-    recognizes, else of the first content line) and is not a task key the line
-    reader recognizes, such as a quoted key or a key with a trailing comment."""
+    """True when the top-level `tasks:` mapping holds a form the line reader
+    does not read. The task-key indentation is that of the first non-blank,
+    non-comment line after `tasks:`. A comment line never ends the section; a
+    non-comment line at column 0 does. True when a line at the key indentation
+    is not a recognized task key (such as a quoted key), or when a recognized
+    task key sits at any other indentation (task-shaped text inside a value).
+    Deeper lines are otherwise ignored."""
     section = []
     in_tasks = False
     for index, line in enumerate(lines):
@@ -1333,27 +1338,22 @@ def unrecognized_task_key_lines(core, lines, body):
             continue
         if line.strip() == "":
             continue
+        if line.lstrip().startswith("#"):
+            continue
         if not line[0].isspace():
             in_tasks = False
             continue
-        if line.lstrip().startswith("#"):
-            continue
         section.append(line)
-    key_indent = None
-    for line in section:
-        match = core.TASK_KEY_RE.match(line)
-        if match and core.TASK_ID_RE.match(match.group(1)):
-            key_indent = indent_of(line)
-            break
-    if key_indent is None and section:
-        key_indent = indent_of(section[0])
-    if key_indent is None:
+    if not section:
         return False
+    key_indent = indent_of(section[0])
     for line in section:
-        if indent_of(line) != key_indent:
-            continue
         match = core.TASK_KEY_RE.match(line)
-        if not (match and core.TASK_ID_RE.match(match.group(1))):
+        recognized = bool(match and core.TASK_ID_RE.match(match.group(1)))
+        if indent_of(line) == key_indent:
+            if not recognized:
+                return True
+        elif recognized:
             return True
     return False
 
