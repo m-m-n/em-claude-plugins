@@ -1058,7 +1058,11 @@ class TestUnlaunchedDetectionDivergenceRecorded(unittest.TestCase):
 class TestProtectedRawLiteralsSurvive(unittest.TestCase):
     """TS-7: both line-wrap-sensitive literals of IMPLEMENTATION.md D3 are
     present in the raw (un-normalized) text, with the Step I.0 one
-    occurring earlier in the file than the Step I.2.a one."""
+    occurring earlier in the file than the Step I.2.a one.
+
+    implement-entry-script/task0002: Step I.0 calls the entry script and no
+    longer holds the pending-task condition, so the Step I.0 literal this
+    guard pins is the call line's fenced block (its method name is kept)."""
 
     @classmethod
     def setUpClass(cls):
@@ -1066,12 +1070,25 @@ class TestProtectedRawLiteralsSurvive(unittest.TestCase):
 
 
     def test_step_i0_pending_literal_survives(self):
-        literal = 'in `tasks` whose\n   `status == pending`'
+        # Now (implement-entry-script/task0002): Step I.0 holds no
+        # pending-task condition; the entry script owns it. The raw literal
+        # Step I.0 holds in its place is the call line, as the only line of
+        # its fenced block, and the old line-wrap literal is gone.
+        start = self.text.index("## Step I.0: Preconditions")
+        step_i0 = self.text[start:self.text.index("## Step I.1:", start)]
+        literal = (
+            "   ```bash\n   python3 {entry_script} --feature {feature} "
+            "--project-root {project_root}\n   ```\n"
+        )
         self.assertIn(
             literal,
+            step_i0,
+            "Step I.0's call line fenced block was reflowed",
+        )
+        self.assertNotIn(
+            'in `tasks` whose\n   `status == pending`',
             self.text,
-            "Step I.0's `require at least one task in `tasks` whose` / "
-            "`status == pending` line-wrap literal was reflowed",
+            "the pre-script pending-task literal is back in the document",
         )
 
 

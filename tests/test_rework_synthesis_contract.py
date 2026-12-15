@@ -282,11 +282,21 @@ class TestImplementPhaseReworkPrecondition(unittest.TestCase):
         cls.text = _read(IMPLEMENT_PHASE_PATH)
 
     def test_states_pending_task_precondition(self):
+        # implement-entry-script/task0002: Step I.0 calls the entry script,
+        # which owns the pending-task precondition of the rework route. Step
+        # I.0 now handles the `rework` route that the script returns, and
+        # the old prose is gone.
+        normalized = re.sub(r"\s+", " ", self.text)
         self.assertIn(
+            "`fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as "
+            "usual",
+            normalized,
+        )
+        self.assertNotIn(
             "require at least one task in `tasks` whose\n   `status == pending`",
             self.text,
         )
-        self.assertIn("protocol error", self.text)
+        self.assertIn("`protocol_error`", self.text)
 
     def test_references_rework_synthesis_ssot(self):
         self.assertIn("rework-task-synthesis.md", self.text)
@@ -319,12 +329,16 @@ class TestImplementPhaseReworkPrecondition(unittest.TestCase):
         # The bug this task fixes: returning `implement` to `pending` with
         # no pending task leaves nothing to launch. A reader must reach the
         # precondition BEFORE reaching the launch-selection wording in I.2.a.
-        precondition_idx = self.text.index(
-            "require at least one task in `tasks` whose\n   `status == pending`"
+        # implement-entry-script/task0002: the precondition is the entry
+        # script's; Step I.0 states the handling of the `rework` route.
+        normalized = re.sub(r"\s+", " ", self.text)
+        precondition_idx = normalized.index(
+            "`fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as "
+            "usual"
         )
         # implement-queue-state-script/task0002: the launch selection is the
         # queue state script's `selectable` list.
-        launch_selection_idx = self.text.index(
+        launch_selection_idx = normalized.index(
             "Selection: launch the tasks of `selectable`"
         )
         self.assertLess(
