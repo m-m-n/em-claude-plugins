@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 5062877aca9c84df22b24a012e69a80c934bb280
 last_input_digest: sha256:631fb75ee44a3b0252daba5a721755f001cf2eadfec5f3e5f14064e7806c9f8b
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -144,9 +144,18 @@ worker_runs:
   status: completed
   input_digest: sha256:7d3caa35382c3647e8fc8f7a479c23d144b988616e983a199282c2a551829f49
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:631fb75ee44a3b0252daba5a721755f001cf2eadfec5f3e5f14064e7806c9f8b
-artifacts: []
+  self_write_set:
+  - feature-docs/implement-entry-script/REQUIREMENTS.md
+  - feature-docs/implement-entry-script/SPEC.md
+artifacts:
+- path: feature-docs/implement-entry-script/REQUIREMENTS.md
+  sha256: sha256:7d656988c8b6b62b0638e4dbbbdfc054b25ec21e522e2525de03633a692ff249
+  produced_by: create-spec-run-0003
+- path: feature-docs/implement-entry-script/SPEC.md
+  sha256: sha256:55e0354016849b938401fd38b97c1f8e322b0680060f8fe0c8cc4a966dc3b58c
+  produced_by: create-spec-run-0003
 patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
