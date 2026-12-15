@@ -804,11 +804,18 @@ CODEX_REVIEWER_FROZEN_FRONTMATTER_LINES = [
 # Step 5 replaced its 600000-millisecond timeout sentence with the background
 # launch and notification wait, and Step 6's timeout rule takes the exit code
 # from the task notification. Nothing else in Steps 0-6 changed.
+#
+# Refreshed again by feature-docs/classify-codex-output/tasks/task0001.md
+# (FR4, FR5): the temp-file discipline section was removed, Step 5 gained the
+# no-file paragraph and its closing paragraph now names what Step 6 takes from
+# the notification, its effort paragraph names the classification script's
+# non-JSON skip, and Step 6 runs the classification script instead of applying
+# the hand rules. Steps 0-4 did not change.
 CODEX_REVIEWER_STEPS_START = (
     "## Step 0: Read the protocol (strict fail-closed resolution)"
 )
 CODEX_REVIEWER_STEPS_SHA256 = (
-    "b9b76d7a81a17f50371f779aab926b7ab546431bfaaee510f4091d9bd1f3010d"
+    "67ac5e1bfb1b2b1bfc831b5d8adc1ee59654983001bf27ebccdf1dce52b1d0b7"
 )
 
 PRIMARY_ROLE_PHRASE = "main review"

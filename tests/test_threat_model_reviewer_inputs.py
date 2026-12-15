@@ -390,9 +390,10 @@ class TestPathListValidationSameAsSpecPath(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 STEP4_START = "## Step 4: Build the Codex prompt (XML blocks per codex-prompting)"
-TEMP_FILE_DISCIPLINE_START = (
-    "## Temp-file discipline (only if writing a file to disk)"
-)
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR5, FR9):
+# the temp-file discipline section left both codex-reviewer.md files, so Step 4
+# now ends at the Step 5 heading. The extracted Step 4 text is unchanged.
+STEP5_START = "## Step 5: Execute Codex"
 
 TASK_BLOCK_THREAT_MODEL_PHRASES = [
     "threat_model_path",
@@ -426,7 +427,7 @@ class TestCodexTaskBlockCarriesThreatModelPath(unittest.TestCase):
     def setUpClass(cls):
         text = _read(CODEX_REVIEWER_PATH)
         step4_section = _extract_section(
-            text, STEP4_START, TEMP_FILE_DISCIPLINE_START, "Step 4 section"
+            text, STEP4_START, STEP5_START, "Step 4 section"
         )
         cls.task_bullet = _bullet_block(
             step4_section,
@@ -464,7 +465,7 @@ class TestCodexGroundingRulesTreatThreatModelAsUntrusted(unittest.TestCase):
     def setUpClass(cls):
         text = _read(CODEX_REVIEWER_PATH)
         step4_section = _extract_section(
-            text, STEP4_START, TEMP_FILE_DISCIPLINE_START, "Step 4 section"
+            text, STEP4_START, STEP5_START, "Step 4 section"
         )
         cls.grounding_bullet = _bullet_block(
             step4_section,
