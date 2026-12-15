@@ -5,12 +5,12 @@ status: dispatching
 generation: 1
 base_revision: 565de4773d41dd1208c4f85566ebca5ad5562365
 last_input_digest: sha256:813514700a49245399d36e3c70f51888e053e74162548cb117d7cdc325f5d835
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:813514700a49245399d36e3c70f51888e053e74162548cb117d7cdc325f5d835
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -67,6 +67,8 @@ worker_runs:
     tests/test_verify_resolution_record_docs.py: sha256:7f06a563eb420a638963591df26dd236f7b61a2758a161723ffdf95208687783
     tests/test_verify_rework_lineage_cap.py: sha256:7e61f895866b17319a9424f521698564abc41fd041f227cea1abb4df1605bb09
     tests/test_workflow_transition.py: sha256:a205873c4e5cdbbce5ffe0840c16837d64886d6d88f23a6264ced1b1665a588f
+  output_digest: sha256:a0aa262def37fe75575ee31cd5d7848fcbfea0228bf8f7bbf036ae8dd698bb19
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
