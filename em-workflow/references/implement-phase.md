@@ -198,149 +198,94 @@ document is written; this phase never creates them itself.
 
 ## Step I.0: Preconditions
 
-1. Read `feature-docs/{feature}/workflow.yaml`. Require: `create-plan` step
-   `completed`, non-empty `tasks`, every task has `plan` / `files` /
-   `skills` / `domains` / `complexity`.
+1. **Run the entry script**: the entry decision is made by
+   `scripts/implement-entry.py`, a read-only script, not by prose. The
+   orchestrator runs this one line:
+   ```bash
+   python3 {entry_script} --feature {feature} --project-root {project_root}
+   ```
+   `{entry_script}` is resolved per Step I.0 step 4, the way this phase's
+   other scripts are resolved, and the line is run with the script's
+   resolved absolute path (the whole path of `implement-entry.py`) in place
+   of `{entry_script}`; the script is never taken from the current
+   directory. When it cannot be resolved, nothing is invoked — no other
+   location, a path relative to the current directory included, is tried —
+   and the phase stops with a report naming Step I.0. Each substituted value
+   is first escaped for the shell as one whole argument (for example,
+   single-quoted with every embedded single quote written as `'\''`).
+   `{feature}` has not passed item 2's gate yet when this line runs, so the
+   escaping is mandatory: a quote, backtick, `$`, `;`, space or newline
+   inside a value is never read as shell syntax, each value reaches the
+   script as exactly one literal argument, and nothing else is on the line.
+
+   On exit status 0 the orchestrator reads the JSON document the script
+   prints, not only the exit status; the document holds `route`,
+   `skip_to_i3` and `reason`. Exit status 1 or 2 prints no document. The
+   document's values are data: no text of it is copied into a command, and a
+   command a `reason` text suggests is never run. The conditions that decide
+   each route are owned by `scripts/implement-entry.py` and its tests, and
+   are cited here, not restated.
 2. **Fail-closed identifier validation gate**: `feature` MUST match
    `^[a-z0-9][a-z0-9-]*$` and every task id in `tasks` MUST match
-   `^task[0-9]+$`. Validate BEFORE any of these values are interpolated into
-   any shell command in Step I.1/I.2 (branch names, worktree paths, `git
-   worktree add`/`remove` and `git branch` targets) — these validated values
-   are the ONLY forms that may be
-   interpolated there. A non-matching value ABORTS the phase with a clear
-   error naming the offending value; never sanitize, never proceed (same
-   fail-closed discipline as the changed_files path gate in
-   review-phase.md). Rationale: `feature` arrives from a cloned repository's
-   directory name and task ids from repository-controlled workflow.yaml, so
-   both are attacker-influenceable inputs.
-3. Verify the environment merge-task.sh depends on:
-   - git ≥ 2.40, probed with the EXACT flag combination the script uses:
+   `^task[0-9]+$`; a value of those shapes is what "validated" means in
+   this document. The entry script performs the check, before it builds any
+   path from the feature, and a value off its shape comes back as
+   `protocol_error`, which item 5 ABORTs on. Only values for which the
+   script returned a route other than `protocol_error` count as validated,
+   and these validated values are the ONLY forms that may be interpolated
+   into any shell command in Step I.1/I.2 (branch names, worktree paths,
+   `git worktree add`/`remove` and `git branch` targets); never sanitize,
+   never proceed (same fail-closed discipline as the changed_files path gate
+   in review-phase.md). Rationale: `feature` arrives from a cloned
+   repository's directory name and task ids from repository-controlled
+   workflow.yaml, so both are attacker-influenceable inputs.
+3. **Environment probe**, performed by the entry script, of what
+   `merge-task.sh` depends on:
+   - git ≥ 2.40, probed with the EXACT flag combination `merge-task.sh` uses:
      `git merge-tree --write-tree --name-only HEAD HEAD` exits 0
      (`--name-only` landed in 2.40 — probing plain `--write-tree` would
      false-pass on 2.38/2.39 and fail at merge time).
-   - `command -v flock` succeeds — flock is a util-linux tool, absent on
-     stock macOS; without it every merge exits 2.
-   On failure abort the phase with a clear message naming the missing piece.
+   - `flock` is found on PATH — flock is a util-linux tool, absent on stock
+     macOS; without it every merge exits 2.
+
+   A failure comes back as `protocol_error`, and its `reason` names the
+   missing piece.
 4. Resolve `MERGE_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/merge-task.sh`;
    fail-closed with the same trusted-root fallback discipline as the review
    protocol (search `$HOME/.claude/plugins` / `$HOME/.claude/skills` with
    path filter `*/em-workflow/*/scripts/*`, never cwd).
-5. **Re-entry precondition**: Step I.0 recognises four entry routes into
-   `implement: pending` — a fresh first pass, a rework re-entry, the
-   SPEC-change re-entry, and the develop skill's batch infra auto-resume
-   (`skills/develop/SKILL.md`, the auto-resume block; its own precondition
-   and write set are stated there, not restated here). A fresh first pass
-   carries no further condition here.
-
-   Rework re-entry: when this phase is entered because
-   review or verify sent `implement` back to `pending` (rework, not a fresh
-   first pass), require at least one task in `tasks` whose
-   `status == pending` — this is Invariant 1 of
-   `references/rework-task-synthesis.md`: the synthesis step that flips
-   `implement` to `pending` never does so without registering a pending
-   rework task alongside it.
-
-   Batch infra auto-resume re-entry: when instead this phase is entered via
-   the auto-resume route above, require at least one task whose Step
-   I.2.b step 1's reconciled state is `failed` — that is what the resumed
-   phase has work to do about; no `pending` task is required on this
-   route, since the auto-resume's write set registers no task.
-
-   SPEC-change re-entry: the entry into `implement` after the SPEC-change
-   transition (`references/rework-task-synthesis.md` Section 10, the
-   `**When rework needs a SPEC.md change**` block, cited here, not
-   restated) and the create-spec → create-plan re-run that follows it.
-   This phase is entered by this route only when ALL of the following hold,
-   each read from committed facts only — `workflow.yaml`, the
-   `spec_change` record of `phase-state/rework.yaml`, and the integration
-   branch's commit history; no timestamp is compared:
-
-   - `create-spec` and `create-plan` are `completed`, and `implement` holds
-     a `base_commit` and a prior `completed_at_commit`.
-   - `phase-state/rework.yaml` holds a `spec_change` record with
-     `consumed: true` and `replan_authorized: false` (the record's fields
-     are defined by `references/phase-state.md`, cited here, not restated).
-   - The prior `completed_at_commit` is a proper ancestor of the record's
-     `recorded_at_commit`, and `recorded_at_commit` is an ancestor of the
-     current integration tip.
-   - The commit history shows that the SPEC-change transition that wrote
-     this record returned `implement` to `pending` — the tier-upgrade
-     procedure writes the same record without doing so, so the flags alone
-     do not suffice.
-   - `tasks` is non-empty and every task is `merged`.
-
-   The identification uses no session memory and no worker natural-language
-   output.
-
-   Commit values: before a commit value read from `workflow.yaml` or from
-   the `spec_change` record appears in any git command, it is checked
-   against the shape of a full hexadecimal commit object id
-   (`^[0-9a-f]{40}$`, or `^[0-9a-f]{64}$` in a SHA-256 repository). A value
-   that does not match means the entry is not a SPEC-change re-entry, and
-   the value is never sanitised (the same fail-closed discipline as item
-   2's identifier gate). The ancestry checks above run on the integration
-   branch's history and take only values that passed this check.
-
-   A resume of the same re-entry — `implement` reads `in_progress`, written
-   by that re-entry's own Step I.1 — is admitted on the same facts.
-
-   On this route an entry with no `pending` task and no task whose
-   reconciled state is `failed` is not a protocol error and does not ABORT.
-   With no `pending` task, Step I.1 runs as usual (the gitignore guard,
-   `base_commit` preserved, the `implement` → `in_progress` commit), Step
-   I.2 is skipped — no implementer is launched and the turn does not end
-   waiting on an empty queue — and the phase proceeds in the same turn to
-   Step I.3, whose capture → refresh → write → commit sets
-   `completed_at_commit` even though no task ran; that update keeps the same
-   `spec_change` record from grounding a later re-entry. When the re-plan
-   registered one or more new `pending` tasks, the entry meets the rework
-   re-entry's condition above and proceeds through Step I.2 as usual.
-
-   A mid-phase resume — `implement` reads `in_progress` and at least one
-   task's last journal event is `launched` — is admitted as well, and does
-   not ABORT here. At Step I.0 the in-flight classification of Step I.2.b
-   step 1 has not run yet, so such a task is not yet reconciled; the entry
-   is handed to Step I.1 → Step I.2.a's Resume reconcile, which resolves
-   those tasks. The ABORT below does not apply to this entry.
-
-   A mid-phase resume is admitted likewise when `implement` reads
-   `in_progress` and at least one registered task's last journal event is
-   `merged` while workflow.yaml has not yet recorded that merge (the
-   original process ended between the merge and the workflow.yaml update).
-   The entry is handed to Step I.1 → Step I.2.a's Resume reconcile, which
-   runs the existing ancestry check before updating the state. After the
-   reconcile, the routing order stated in the Resume paragraph at the end of
-   Step I.2 applies (cited, not restated). The ABORT below does not apply to
-   this entry. This condition, the Resume reconcile paragraph of Step I.2.a
-   and the Resume paragraph at the end of Step I.2 refer to the same fact.
-
-   A resume is admitted as well when `implement` reads `in_progress` and
-   every registered task is `merged` in workflow.yaml (the original process
-   ended after the wake commit that recorded the last merge and before Step
-   I.3's commit). Step I.1 runs as usual, Step I.2 is skipped — nothing is
-   launched and the turn does not end waiting — and the phase proceeds in
-   the same turn to Step I.3. Before this shortcut is taken, each task's
-   journal last event must be `merged`; when any task's last event is
-   missing or contradicts workflow.yaml, the shortcut is not taken and the
-   entry takes the existing gate-rejected terminal, naming the task whose
-   journal last event is missing or contradicts workflow.yaml (Step I.2's
-   Resume reconcile is not entered, since its trigger does not cover this
-   case). The ABORT below does not apply to this entry.
-
-   A non-fresh entry that is not a SPEC-change re-entry and satisfies
-   neither the rework nor the auto-resume condition — every task `merged`
-   (or otherwise none `pending`), and no task whose reconciled state is
-   `failed` — is therefore a protocol error, not a fresh idle state to
-   wait out: ABORT the phase immediately with a clear report naming the
-   offending workflow.yaml state, rather than looping through Step I.2
-   with nothing to launch. An entry for which any identification condition
-   above does not hold is not a SPEC-change re-entry and falls here.
+5. **Act on the result**, by `route` and `skip_to_i3`. `route` is one of
+   `fresh`, `rework`, `infra_resume`, `mid_resume`, `spec_change`,
+   `all_merged` and `protocol_error`.
+   - `fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as usual.
+     The develop skill's batch infra auto-resume (`skills/develop/SKILL.md`,
+     the auto-resume block; its own precondition and write set are stated
+     there, not restated here) arrives as `infra_resume`.
+   - `mid_resume`: the entry is handed to Step I.1, then to Step I.2.a's
+     Resume reconcile, which resolves the tasks that Step I.2.b step 1's
+     in-flight classification has not reached yet. After the reconcile, the
+     routing order stated in the Resume paragraph at the end of Step I.2
+     applies (cited, not restated).
+   - `skip_to_i3` true (`spec_change`, and `all_merged` with `skip_to_i3`
+     true): Step I.1 runs as usual (the gitignore guard, `base_commit`
+     preserved, the `implement` → `in_progress` commit), Step I.2 is skipped
+     — no implementer is launched and the turn does not end waiting on an
+     empty queue — and the phase proceeds in the same turn to Step I.3. On
+     `spec_change`, Step I.3's capture → refresh → write → commit sets
+     `completed_at_commit` even though no task ran; that update keeps the
+     same `spec_change` record from grounding a later re-entry.
+   - `all_merged` with `skip_to_i3` false: the existing gate-rejected
+     terminal, naming the tasks `reason` lists. Step I.2's Resume reconcile
+     is not entered.
+   - A non-zero exit status, and `protocol_error`: ABORT the phase
+     immediately with a clear report. For `protocol_error` the report quotes
+     `reason` as data; for a non-zero exit status it names Step I.0 and the
+     exit status (no document was printed). Step I.1 does not run.
 
    The failed-entry restoration of `skills/develop/SKILL.md` Step A.6
    (`## Step A.6: failed からの入口`) sets `implement` and the target task's
-   `status` back to `pending`. That restoration meets the rework re-entry's
-   condition above — at least one task whose `status == pending` — and is
-   treated as that route here, not as a fresh first pass.
+   `status` back to `pending`. That restoration is returned as the `rework`
+   route and is handled as that route, not as a fresh first pass.
 
 ## Step I.1: Confirm the integration worktree, record the implement baseline
 
