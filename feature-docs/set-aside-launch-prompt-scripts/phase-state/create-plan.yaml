@@ -1,0 +1,33 @@
+schema_version: 1
+feature: set-aside-launch-prompt-scripts
+phase: create-plan
+status: dispatching
+generation: 1
+base_revision: cbec7c8a1ec4dd7c98526f90aca6fbce68652f9f
+last_input_digest: sha256:084673c2759b4c36773975adecc276db135d711ad687b1b021a26c4780b6e0bd
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:084673c2759b4c36773975adecc276db135d711ad687b1b021a26c4780b6e0bd
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:d4e98b058c36c746b0fe51b6bf337049f54234bcdf36315ec58c87ee7c878dd1
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/set-aside-launch-prompt-scripts/REQUIREMENTS.md: sha256:c72a03ae20151e16b07da57501e916e044dc3ecd075ee919704d3f996e460469
+    feature-docs/set-aside-launch-prompt-scripts/SPEC.md: sha256:2ee91f95e02b8de56e623d404d6ae94ddb0a38c1a6f1d14955170160e62213e0
+    feature-docs/set-aside-launch-prompt-scripts/workflow.yaml: sha256:929b4c3e428041fc05a90e292b95036860e997624f298121ec302618b0d3b8b6
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
