@@ -129,9 +129,9 @@ tasks:
     - NFR5
     - NFR7
     - NFR8
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/implement-entry-script/task0001
   task0002:
     title: Step I.0 rewritten to the entry script call
     plan: tasks/task0002.md
@@ -157,9 +157,9 @@ tasks:
     - NFR6
     - NFR7
     - NFR8
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/implement-entry-script/task0002
 review:
   status: pending
   rounds_completed: 0
