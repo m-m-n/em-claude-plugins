@@ -5,7 +5,7 @@ status: in_progress
 generation: 1
 base_revision: 6390a9559a3d0a15bd5eb1f495dd15b81af5339e
 last_input_digest: sha256:0dc50f7dba4fbbea64ffe223f36ce1cf6a4b4cbfea77bb825b2a5451ea680e04
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -13,10 +13,19 @@ worker_runs:
   status: completed
   input_digest: sha256:20a44609a83d389b23b83c2a7150555decaac32346ee0ebbaf7b218407b54b63
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:0dc50f7dba4fbbea64ffe223f36ce1cf6a4b4cbfea77bb825b2a5451ea680e04
   dispatch_digest_inputs: {}
-artifacts: []
+  self_write_set:
+  - feature-docs/classify-codex-output/REQUIREMENTS.md
+  - feature-docs/classify-codex-output/SPEC.md
+artifacts:
+- path: feature-docs/classify-codex-output/REQUIREMENTS.md
+  sha256: sha256:5c2d4d9e5773fe65b3007ca58ab8c838ce0a2842ae0b491ded405e6744db4445
+  produced_by: create-spec-run-0002
+- path: feature-docs/classify-codex-output/SPEC.md
+  sha256: sha256:0948302ec0038e69d94fb465b79d760e8fc73508a4fbfd16b2c2353f1b283c3b
+  produced_by: create-spec-run-0002
 patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
