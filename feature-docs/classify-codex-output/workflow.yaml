@@ -110,7 +110,48 @@ workflow:
   status: completed
   completed_at_commit: d5b25a183f783cd915b239d367d9607419aae2d9
 - id: verify
-  status: in_progress
+  status: completed
+  completed_at_commit: 9c96b56c6f1bfbb7ebf7bc29be53b86e35fb4048
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - TS-17
+  - TS-18
+  - TS-19
+  - TS-20
+  - TS-21
+  - TS-22
+  - TS-23
+  - TS-24
+  - TS-25
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  - SC-7
+  - SC-8
+  - SC-9
+  - SC-10
+  - SC-11
+  failed_items: []
 - id: retrospect
   status: pending
 tasks:
