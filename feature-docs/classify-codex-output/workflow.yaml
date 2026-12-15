@@ -153,7 +153,7 @@ workflow:
   - SC-11
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Classification script and codex-reviewer Steps 5-6 in both plugins
