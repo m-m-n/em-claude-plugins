@@ -293,18 +293,73 @@ def _harness_unavailable_bullet(bullets):
     )
 
 
+# Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7,
+# FR9): the codex part of the `harness_unavailable` bullet names the
+# classification script and its three results, and no longer states the hand
+# conditions (wrapper exit code 124, output that is not parseable JSON). The
+# agy part and the skip object stay word for word.
+AGY_HARNESS_PART = (
+    "agy: wrapper script or CLI missing, or any wrapper exit code other than 0 "
+    "and 75, a timeout (124) included"
+)
+CODEX_HARNESS_PART_PHRASES = (
+    "wrapper script or CLI missing",
+    "the classification script `scripts/classify-codex-output.py` returns its",
+    "timeout",
+    "unsupported-model",
+    "non-JSON-output result",
+    "the script itself fails",
+)
+HAND_CONDITION_PHRASES_IN_HARNESS_BULLET = ("exit code 124", "parseable JSON")
+HARNESS_UNAVAILABLE_OBJECT = (
+    '{"findings": [], "summary": "skipped: codex-cli unavailable", "skipped": true, '
+    '"skip_reason": "harness_unavailable", "source": "codex"}'
+)
+
+
+def _codex_part_of_harness_bullet(bullet, label):
+    """The codex part of the whitespace-normalized `harness_unavailable`
+    bullet: the text after `; codex: ` up to the closing `):`."""
+    marker = "; codex: "
+    if marker not in bullet:
+        raise AssertionError(
+            f"{label}: the `harness_unavailable` bullet has no codex part"
+        )
+    return bullet.split(marker, 1)[1].split("):", 1)[0]
+
+
 def assert_harness_unavailable_names_timeout_and_non_json(text, label):
-    """AC-4 / AC-5: the `harness_unavailable` bullet names the Codex timeout
-    (wrapper exit code 124) and Codex output that is not parseable JSON."""
+    """AC-4 / AC-5 (refreshed by classify-codex-output task0002, FR6, FR7): the
+    codex part of the `harness_unavailable` bullet keeps `wrapper script or CLI
+    missing`, names the classification script with its timeout, unsupported-model
+    and non-JSON-output results and the script's own failure, and states
+    neither `exit code 124` nor `parseable JSON`; the agy part and the skip
+    object stay word for word."""
     bullets = _top_level_bullets(_skip_semantics_section(text))
     bullet = _harness_unavailable_bullet(bullets)
     if bullet is None:
         raise AssertionError(f"{label}: no `harness_unavailable` bullet")
-    for phrase in ("timeout", "exit code 124", "not parseable JSON"):
-        if phrase not in bullet:
+    codex_part = _codex_part_of_harness_bullet(bullet, label)
+    for phrase in CODEX_HARNESS_PART_PHRASES:
+        if phrase not in codex_part:
             raise AssertionError(
-                f"{label}: the `harness_unavailable` bullet does not name {phrase!r}"
+                f"{label}: the codex part of the `harness_unavailable` bullet "
+                f"does not state {phrase!r}"
             )
+    for phrase in HAND_CONDITION_PHRASES_IN_HARNESS_BULLET:
+        if phrase in bullet:
+            raise AssertionError(
+                f"{label}: the `harness_unavailable` bullet still states the "
+                f"hand condition {phrase!r}"
+            )
+    if AGY_HARNESS_PART not in bullet:
+        raise AssertionError(
+            f"{label}: the agy part of the `harness_unavailable` bullet changed"
+        )
+    if HARNESS_UNAVAILABLE_OBJECT not in bullet:
+        raise AssertionError(
+            f"{label}: the `harness_unavailable` skip object changed"
+        )
 
 
 def _retryable_group(bullets):
@@ -479,6 +534,10 @@ class TestEmWorkflowProtocolSkipSemantics(unittest.TestCase):
         cls.text = _read(PROTOCOL_PATHS["em-workflow"])
 
     def test_ac4_harness_unavailable_names_timeout_and_non_json(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR6, FR7, FR9): the matcher requires the classification script
+        # statement and the words timeout and non-JSON in the codex part, and
+        # rejects the hand conditions.
         assert_harness_unavailable_names_timeout_and_non_json(
             self.text, "AC-4 em-workflow"
         )
@@ -503,6 +562,8 @@ class TestEmReviewProtocolSkipSemantics(unittest.TestCase):
         cls.text = _read(PROTOCOL_PATHS["em-review"])
 
     def test_ac5_harness_unavailable_names_timeout_and_non_json(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR6, FR7, FR9): see the AC-4 test of the em-workflow protocol.
         assert_harness_unavailable_names_timeout_and_non_json(
             self.text, "AC-5 em-review"
         )
@@ -821,15 +882,115 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                         )
 
     def test_protocol_without_timeout_and_non_json_cases_is_rejected(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR6, FR7, FR9): the forgeries drop the non-JSON-output result and
+        # the timeout result from the codex part; the text they replace is the
+        # script statement, because `not parseable JSON` left the entry.
+        cases = (
+            (
+                "forged missing non-JSON case",
+                "non-JSON-output result",
+                "unusable result",
+            ),
+            (
+                "forged missing timeout case",
+                "its timeout, unsupported-model or",
+                "its unsupported-model or",
+            ),
+        )
         for plugin, text in self.protocols.items():
-            with self.subTest(plugin=plugin):
-                forged = _replace_flexible(text, "not parseable JSON", "unusable")
-                _assert_rejects(
-                    assert_harness_unavailable_names_timeout_and_non_json,
-                    text,
-                    forged,
-                    "forged missing non-JSON case",
-                )
+            for label, phrase, replacement in cases:
+                with self.subTest(plugin=plugin, case=label):
+                    forged = _replace_flexible(text, phrase, replacement)
+                    _assert_rejects(
+                        assert_harness_unavailable_names_timeout_and_non_json,
+                        text,
+                        forged,
+                        label,
+                    )
+
+    def test_protocol_that_restores_a_hand_condition_is_rejected(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7, FR9): a `harness_unavailable` entry that states the wrapper exit
+        # code 124 rule or the parseable-JSON rule again is rejected, even
+        # when it still names the script.
+        cases = (
+            (
+                "forged restored exit code 124",
+                "or the script itself fails",
+                "a timeout (wrapper exit code 124), or the script itself fails",
+            ),
+            (
+                "forged restored parseable JSON",
+                "or the script itself fails",
+                "output that is not parseable JSON, or the script itself fails",
+            ),
+        )
+        for plugin, text in self.protocols.items():
+            for label, phrase, replacement in cases:
+                with self.subTest(plugin=plugin, case=label):
+                    forged = _replace_flexible(text, phrase, replacement)
+                    _assert_rejects(
+                        assert_harness_unavailable_names_timeout_and_non_json,
+                        text,
+                        forged,
+                        label,
+                    )
+
+    def test_protocol_that_drops_the_script_statement_is_rejected(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7, FR9): the codex part that does not name the classification
+        # script, or drops the script's own failure, is rejected; so is a
+        # change to the agy part or to the skip object.
+        cases = (
+            (
+                "forged script replaced by the wrapper",
+                "the classification script `scripts/classify-codex-output.py` returns its",
+                "the wrapper returns its",
+            ),
+            (
+                "forged script path changed",
+                "`scripts/classify-codex-output.py`",
+                "`scripts/run_codex_exec.sh`",
+            ),
+            (
+                "forged script failure dropped",
+                ", or the script itself fails",
+                "",
+            ),
+            (
+                "forged agy part changed",
+                "a timeout (124) included",
+                "a timeout (124) excluded",
+            ),
+            (
+                "forged skip object changed",
+                '"summary": "skipped: codex-cli unavailable"',
+                '"summary": "skipped: codex unavailable"',
+            ),
+        )
+        for plugin, text in self.protocols.items():
+            for label, phrase, replacement in cases:
+                with self.subTest(plugin=plugin, case=label):
+                    forged = _replace_flexible(text, phrase, replacement)
+                    _assert_rejects(
+                        assert_harness_unavailable_names_timeout_and_non_json,
+                        text,
+                        forged,
+                        label,
+                    )
+
+    def test_codex_part_of_the_harness_entry_is_worded_the_same_in_both_protocols(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7): the codex part of the `harness_unavailable` entry reads the
+        # same in em-workflow and em-review.
+        parts = {}
+        for plugin, text in self.protocols.items():
+            bullet = _harness_unavailable_bullet(
+                _top_level_bullets(_skip_semantics_section(text))
+            )
+            parts[plugin] = _codex_part_of_harness_bullet(bullet, plugin)
+        self.assertEqual(parts["em-workflow"], parts["em-review"])
 
     def test_shard_and_dispatch_cap_mentions_are_found(self):
         self.assertTrue(find_shard_terms("the diff is split into shards"))
