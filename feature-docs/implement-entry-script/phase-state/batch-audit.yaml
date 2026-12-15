@@ -1,0 +1,119 @@
+schema_version: 1
+feature: implement-entry-script
+records:
+- question_id: route.precedence
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - order_a
+  freeform: null
+  normalized_answer: order_a
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose order_a: SPEC変更後のin_progress再開は同じ条件で認められ、失敗タスクの処理は新規起動に優先するため現行動作に最も近い（implement-phase.md:284-297,457-460）。not
+    chosen: order_b, order_c; Opus escalation not run'
+- question_id: route.fresh-detection
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - no_base_commit
+  freeform: null
+  normalized_answer: no_base_commit
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose no_base_commit: base_commitは初回のみ記録され再開・再作業では保持される。未設定にはnullも含める（implement-phase.md:376-382,
+    workflow-transition.py:1174-1176）。not chosen: no_history; Opus escalation not run'
+- question_id: route.all-merged-journal-mismatch
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - all_merged_no_skip
+  freeform: null
+  normalized_answer: all_merged_no_skip
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose all_merged_no_skip: 受け入れ条件のroute語彙を維持し、skip_to_i3=falseと該当タスクIDで既存のgate-rejected終端を区別できる（implement-phase.md:322-328）。not
+    chosen: add_gate_rejected (analyst recommended), protocol_error; Opus escalation not run'
+- question_id: route.spec-change-history-check
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - first_status_commit
+  freeform: null
+  normalized_answer: first_status_commit
+  resolution_note: 'gate create-spec.requirement-clarification; codex 2 turns gave no mapping (turn1 no
+    decision: in-range flip can be fooled by a later rework; turn2 proposed an out-of-options custom rule).
+    Opus escalation ran and chose first_status_commit: tier-upgrade commits the record before its status
+    writes and leaves implement completed, so the first workflow.yaml-changing commit after recorded_at_commit
+    has implement not pending (false); the SPEC-change transition returns implement to pending so it is
+    pending there (true). status_flip_in_range would mistake a tier-upgrade followed by an append_rework
+    for SPEC-change. Scan first-parent commits of the integration branch that change workflow.yaml only;
+    none found -> not a SPEC-change re-entry (fail-closed). Remaining premise: the transition does not
+    split-write other workflow.yaml changes before setting implement pending. not chosen: status_flip_in_range;
+    Opus escalation ran'
+- question_id: scope.item1
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - include
+  freeform: null
+  normalized_answer: include
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose include: 項目1は全経路共通の必須条件で、スクリプトに集約すれば短縮後も全経路で検査を維持できる（implement-phase.md:201-203,228-233）。not
+    chosen: exclude; Opus escalation not run'
+- question_id: cli.arguments
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - feature_and_root
+  freeform: null
+  normalized_answer: feature_and_root
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose feature_and_root: queue-state.pyと同じ引数で、作業ディレクトリに依存せず参照先を統一できる（queue-state.py:121-124,266-272）。not
+    chosen: feature_only; Opus escalation not run'
+- question_id: output.offending-value
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - escaped_value
+  freeform: null
+  normalized_answer: escaped_value
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose escaped_value: 識別子の不正時は問題の値を明示する規定がある。コミットIDの形式不正はSPEC変更経路の不成立として扱い一律にABORTしない（implement-phase.md:210-212,275-282）。not
+    chosen: field_only; Opus escalation not run'
+- question_id: route.other-implement-status
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - failed_as_nonfresh
+  freeform: null
+  normalized_answer: failed_as_nonfresh
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose failed_as_nonfresh: Step I.1は直前の状態がfailedの入口を明示し、一律拒否すると既存の経路を失う（implement-phase.md:384-389,
+    workflow-transition.py:1177-1179）。not chosen: all_protocol_error; Opus escalation not run'
+- question_id: tests.existing-doc-contracts
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-15T23:40:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - rewrite_keep_ids
+  freeform: null
+  normalized_answer: rewrite_keep_ids
+  resolution_note: 'gate create-spec.requirement-clarification; codex (gpt-6.3-astra; agy unavailable
+    exit 75) chose rewrite_keep_ids: 既存テストは削除対象の文言を固定し、別の検査が記録済みのテストIDを解決する。IDを保持して呼び出し契約の検査に書き換え、各分岐はスクリプトのテストへ移す（test_spec_change_implement_reentry.py:384-432,
+    test_tests_yaml_id_resolution.py:1-9,20-33）。not chosen: delete_and_update_records; Opus escalation
+    not run'
