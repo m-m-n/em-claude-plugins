@@ -175,7 +175,7 @@ tasks:
     - FR9
     - NFR3
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/classify-codex-output/task0002
     notes: null
 review:
