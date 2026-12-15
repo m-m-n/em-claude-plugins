@@ -1,7 +1,7 @@
 schema_version: 1
 feature: classify-codex-output
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 04c9524e59850184348a0e9af7deeea7346591de
 last_input_digest: sha256:77e305d8df3201a506e30dd90f4ab7a274b9b9c65d8a01ad6d0f1fec533a79e0

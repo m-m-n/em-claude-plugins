@@ -100,7 +100,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: cc44a2ec391acdf74eb5ef13a53f13d4d7caccf8
 - id: implement
   status: pending
 - id: review
