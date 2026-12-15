@@ -1,0 +1,19 @@
+schema_version: 1
+feature: classify-codex-output
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: 6390a9559a3d0a15bd5eb1f495dd15b81af5339e
+last_input_digest: sha256:20a44609a83d389b23b83c2a7150555decaac32346ee0ebbaf7b218407b54b63
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:20a44609a83d389b23b83c2a7150555decaac32346ee0ebbaf7b218407b54b63
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
