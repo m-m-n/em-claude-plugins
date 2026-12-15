@@ -3,7 +3,7 @@ task_id: task0002
 # file was touched: 20674 tests, OK, no failure and no error.
 baseline_failures: []
 # final_failures: the same command re-executed after implementation and after this record was
-# written; see the run result below (filled in by that re-run).
+# written: 20680 tests (20674 + 6 new), OK, no failure and no error.
 final_failures: []
 acceptance_tests:
   AC-1:
