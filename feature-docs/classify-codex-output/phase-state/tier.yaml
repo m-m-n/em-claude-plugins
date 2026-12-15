@@ -20,7 +20,7 @@ bases:
       '1': 0.02
       '2': 0.7
       '3': 0.28
-  observed_at: '2026-12-15T23:20:00+09:00'
+  observed_at: '2026-12-15T22:58:00+09:00'
 - basis: description_plus_code
   score:
     type: score
@@ -39,7 +39,7 @@ bases:
       '1': 0.0
       '2': 0.57
       '3': 0.43
-  observed_at: '2026-12-15T23:35:00+09:00'
+  observed_at: '2026-12-15T23:06:00+09:00'
 pre_survey_estimate:
   files_expected:
   - em-workflow/scripts/classify-codex-output.py
@@ -75,4 +75,4 @@ pre_survey_estimate:
   caller_and_dependency_count: 10
   changes_external_contract: false
   changes_behavior: false
-decided_at: '2026-12-15T23:36:00+09:00'
+decided_at: '2026-12-15T23:07:00+09:00'
