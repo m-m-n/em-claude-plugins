@@ -1,38 +1,43 @@
 """Tests for task0002 (security-review-cyber-policy-refusal): the cyber_policy
-refusal rule in Step 6 of both codex-reviewer agents (em-workflow and
-em-review).
+refusal rule of the Codex output classification of both codex-reviewer agents
+(em-workflow and em-review).
 
 Covers the task0002 Acceptance Criteria
 (feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md):
 
-- AC-1 (TM-1): in both agents Step 6 has exactly one refusal-rule bullet that
-  applies only when the parse fails, looks only at lines beginning with
-  `ERROR: `, states that every other line is ignored, treats such a line as
-  the signal when it contains `flagged for possible cybersecurity risk`
-  case-insensitively, and returns the skip object L1 byte-exact.
-- AC-2 (TM-2): that bullet states the reviewer does not rephrase and retry and
-  does not choose another model, that the orchestrator selects the next entry,
-  and that a forged line costs only a walk to the next chain entry; it states
-  no exit-code condition.
-- AC-3: Step 6 order is exit 124, parse, refusal, rate limit, unsupported
-  model, non-JSON; the non-JSON bullet applies only when the parse fails and
+- AC-1 (TM-1): the refusal rule applies only when the parse fails, looks only
+  at lines beginning with `ERROR: `, ignores every other line, treats such a
+  line as the signal when it contains `flagged for possible cybersecurity
+  risk` case-insensitively, and returns the skip object L1 byte-exact.
+- AC-2 (TM-2): the reviewer does not rephrase the request and retry and does
+  not choose another model, and the orchestrator selects the next entry; the
+  refusal rule states no exit-code condition.
+- AC-3: the rule order is exit 124, parse, refusal, rate limit, unsupported
+  model, non-JSON; the non-JSON rule applies only when the parse fails and
   none of the refusal, rate-limit and unsupported-model rules matched; the
-  rules that were not reworded keep their base-commit text.
+  rules that were not reworded keep their base-commit behavior.
 - AC-4 (TS-12): the two Step 6 sections are identical after whitespace
-  normalization, and the text before the Step 6 heading is byte-identical to
-  its base-commit content.
-- AC-5 (TS-1 to TS-6): a reference evaluator classifies sample runs. Its rule
-  order, line prefix, phrase and case rule are read from the real Step 6 of
-  each plugin.
-- AC-6 (TS-7): every matcher and the evaluator are paired with forged Step 6
-  texts that they reject or that change the classification.
+  normalization, and the text before Step 5 is byte-identical to its
+  base-commit content.
+- AC-5 (TS-1 to TS-6): sample runs are classified; each result is read from
+  the classification script of each plugin.
+- AC-6 (TS-7): every matcher is paired with forged scripts or forged Step 6
+  texts that it rejects, or that change the classification.
 - AC-7 (TS-10): this module imports the standard library only.
+
+Re-pointed by feature-docs/classify-codex-output/tasks/task0001.md: the hand
+rules of Step 6 moved into `scripts/classify-codex-output.py`, so the rule
+order, the line prefix, the phrase and the case rule are read from what the
+script of each plugin does with the sample runs (it is run as a subprocess),
+and the forgeries edit the script source or the Step 6 text. Step 6 itself is
+asserted to run the script, to hold none of the hand rule wording, and to keep
+the no-rephrase rule and the closing line.
 
 Per tdd-testing's "search existing tests before declaring none exist": the
 test directory was searched by repository-relative path and by basename for
 `em-workflow/agents/codex-reviewer.md` and `codex-reviewer.md`. The modules
 that read those files are `tests/test_codex_reviewer_skip_handling.py`
-(Step 6 order and objects), `tests/test_reviewer_roles_protocol.py` and
+(Step 6 delegation), `tests/test_reviewer_roles_protocol.py` and
 `tests/test_reproduction_reviewer_instructions.py` (byte digests) and
 `tests/test_codex_reviewer_temp_file_isolation.py`,
 `tests/test_codex_reviewer_interactive_guidance.py`,
@@ -50,7 +55,9 @@ import ast
 import collections
 import hashlib
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -61,7 +68,12 @@ PLUGINS = ("em-workflow", "em-review")
 AGENT_PATHS = {
     plugin: REPO_ROOT / plugin / "agents" / "codex-reviewer.md" for plugin in PLUGINS
 }
+SCRIPT_PATHS = {
+    plugin: REPO_ROOT / plugin / "scripts" / "classify-codex-output.py"
+    for plugin in PLUGINS
+}
 
+STEP5_HEADING = "## Step 5: Execute Codex"
 STEP6_HEADING = "## Step 6: Parse and return"
 
 # The refusal skip object, literal L1 of IMPLEMENTATION.md.
@@ -69,7 +81,7 @@ REFUSAL_OBJECT = (
     '{"findings": [], "summary": "skipped: codex refused by cyber_policy", '
     '"skipped": true, "skip_reason": "cyber_policy_refused", "source": "codex"}'
 )
-# The skip objects of the other Step 6 rules, exactly as returned.
+# The skip objects of the other rules, exactly as returned.
 TIMEOUT_OBJECT = (
     '{"findings": [], "summary": "skipped: codex timed out", "skipped": true, '
     '"skip_reason": "harness_unavailable", "source": "codex"}'
@@ -86,20 +98,13 @@ NON_JSON_OBJECT = (
     '{"findings": [], "summary": "skipped: codex returned non-JSON output", '
     '"skipped": true, "skip_reason": "harness_unavailable", "source": "codex"}'
 )
-# Anchor of the parse rule, the second rule of Step 6.
-PARSE_ANCHOR = "parse Codex's JSON"
-
-# The six rules of Step 6 in the required order, each with the text that
-# locates it inside Step 6.
-RULE_ORDER = ("timeout", "parse", "refusal", "rate_limited", "model", "non_json")
-RULE_ANCHORS = {
-    "timeout": TIMEOUT_OBJECT,
-    "parse": PARSE_ANCHOR,
-    "refusal": REFUSAL_OBJECT,
-    "rate_limited": RATE_LIMIT_OBJECT,
-    "model": MODEL_UNSUPPORTED_OBJECT,
-    "non_json": NON_JSON_OBJECT,
-}
+SKIP_OBJECTS = (
+    TIMEOUT_OBJECT,
+    REFUSAL_OBJECT,
+    RATE_LIMIT_OBJECT,
+    MODEL_UNSUPPORTED_OBJECT,
+    NON_JSON_OBJECT,
+)
 
 # Base-commit pins (computed from the task's base commit, not from the edited
 # files). `PRE_STEP6_PINS` is (byte length, sha256) of the text from the start
@@ -119,54 +124,64 @@ RULE_ANCHORS = {
 # takes the exit code from the task notification instead of the Bash tool.
 # Both pre-Step 6 pins and the timeout digest were recomputed; the other
 # Step 6 digests are unchanged.
-PRE_STEP6_PINS = {
+#
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4, FR5,
+# FR9): the temp-file discipline section left both agents and Steps 5 and 6
+# were edited, so `PRE_STEP6_PINS` became `PRE_STEP5_PINS`, the (byte length,
+# sha256) of the text from the start of each file to the Step 5 heading. Those
+# bytes are the base commit's text before the removed section's heading, which
+# is unchanged. Only the `output_only` digest of `UNCHANGED_RULE_SHA256` stays:
+# the timeout, parse, rate-limit and unsupported-model bullets are no longer in
+# Step 6, and their behavior is asserted against the script.
+PRE_STEP5_PINS = {
     "em-workflow": (
-        9533,
-        "344f534c3088917d12225853ab72ae5dbd122762362d09da168ad2e28d5a26d6",
+        5153,
+        "404a9d4f83f732c35eb738cf810a1ca1fa4f75c344ab10f09a674f012e783a52",
     ),
     "em-review": (
-        8808,
-        "08129d5a870a951a3af4ad62f101589cd7726f49e31d39e98dc957f92a586a59",
+        4484,
+        "8eb0bf4f3c566ea2503e2303ae8d110e578601d09f1e40d7c71f862155c8b723",
     ),
 }
 UNCHANGED_RULE_SHA256 = {
-    "timeout": "7e48d52a1070ad01e431327efa6c99d59fbac9f4f80b6a50f63d8d5750499ec3",
-    "parse": "59eeb6adcd5cd321f1e27ae98a5b8c915fb73e5d0f7e725104088212734b1332",
-    "rate_limited": "4ac2e50d6eb73cbac7dd87a546e19248eeeec7c7921c2c02ab9d33cddc70d17b",
-    "model": "b094a9a0ff8903c1ca3cd2a6f4b17516fb8383d8cca1a6b951bc72acdc480fbf",
     "output_only": "28a57e124f71f9618bda7bd23edb0e6326d3e51a3586686a7fdef6d4504d9747",
 }
 OUTPUT_ONLY_BULLET = "- Output ONLY the JSON object."
 
-# AC-1: what the refusal bullet states about detection.
-REFUSAL_DETECTION_PHRASES = (
-    "Look only at lines that begin with `ERROR: `",
-    "every other line is ignored",
-    "`flagged for possible cybersecurity risk`",
-    "case-insensitively",
+# Step 6 of each agent runs the script and holds none of the hand rules.
+SCRIPT_CALL = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/classify-codex-output.py"'
+SCRIPT_BULLET_PHRASES = (
+    "in one foreground Bash call",
+    "the exit code the task notification reports",
+    "the output file path the notification names",
 )
-# AC-2: what the refusal bullet states about the role split and the forgery.
-REFUSAL_ROLE_SPLIT_PHRASES = (
+# AC-2: what Step 6 keeps about the role split.
+ROLE_SPLIT_PHRASES = (
     "does not rephrase the request and retry",
-    "does not choose another model",
+    "does not choose another model or chain entry",
     "the orchestrator selects the next entry",
-    "can still forge the signal",
-    "the chain walks to its next entry",
+    "Never retry with another model or without `-m`",
 )
-# AC-2: the bullet carries no exit-code condition (the exit-124 rule has
-# already returned for that run).
-EXIT_CODE_CONDITION_RE = re.compile(r"exit|124|wrapper", re.IGNORECASE)
-
-# AC-3: the reworded non-JSON bullet opens with this condition.
-NON_JSON_OPENING = (
-    "- Only when the parse fails and none of the refusal, rate-limit and "
-    "unsupported-model rules above matched"
+# The hand classification wording Step 6 no longer carries (compared
+# lowercased).
+HAND_RULE_PHRASES = (
+    "flagged for possible cybersecurity risk",
+    "cyber_policy",
+    "usage limit",
+    "rate limit",
+    "too many requests",
+    "model is not supported",
+    "unsupported model",
+    "does not exist",
+    "429",
+    "codex_timeout",
+    "look only at lines that begin with",
+    "`error: `",
+    "case-insensitively",
+    "rate_limited",
+    "parse codex's json",
+    "exit code 124",
 )
-
-# Signals of the rate-limit and unsupported-model rules, which the evaluator
-# applies unchanged from the base-commit Step 6.
-RATE_LIMIT_PHRASES = ("usage limit", "rate limit", "too many requests")
-MODEL_UNSUPPORTED_PHRASES = ("model is not supported", "unsupported model")
 
 
 def _read(path):
@@ -200,140 +215,300 @@ def _top_level_bullets(section):
     return [_normalize("\n".join(lines)) for lines in bullets]
 
 
-def _position(step6_normalized, needle, label):
-    """Index of `needle` in the normalized Step 6; it must occur once."""
-    count = step6_normalized.count(needle)
-    if count != 1:
-        raise AssertionError(
-            f"{label}: expected exactly one occurrence in Step 6, found {count}"
-        )
-    return step6_normalized.index(needle)
+# ---------------------------------------------------------------------------
+# Running the classification script
+# ---------------------------------------------------------------------------
+
+Run = collections.namedtuple("Run", ("exit_code", "lines", "model"))
 
 
-def _refusal_bullet(text, label):
-    """The one Step 6 top-level bullet that names `cyber_policy_refused`."""
-    holding = [
-        bullet
-        for bullet in _top_level_bullets(_step6_section(text))
-        if "cyber_policy_refused" in bullet
-    ]
-    if len(holding) != 1:
-        raise AssertionError(
-            f"{label}: expected exactly one Step 6 bullet naming "
-            f"`cyber_policy_refused`, found {len(holding)}"
+def sample_run(exit_code, lines, model=None):
+    return Run(exit_code, tuple(lines), model)
+
+
+def _execute(script_path, run):
+    """What the script at `script_path` prints for `run` (the output file
+    holds the run's lines): the printed object without its newline. The
+    script must exit 0 and print one line."""
+    with tempfile.TemporaryDirectory() as directory:
+        output = Path(directory) / "output.txt"
+        output.write_text("\n".join(run.lines) + "\n", encoding="utf-8")
+        args = [str(run.exit_code), str(output)]
+        if run.model is not None:
+            args.append(run.model)
+        result = subprocess.run(
+            [sys.executable, "-B", str(script_path), *args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=60,
+            cwd=directory,
         )
-    return holding[0]
+    if result.returncode != 0 or result.stderr != b"":
+        raise AssertionError(
+            f"the script exited {result.returncode} with stderr {result.stderr!r}"
+        )
+    printed = result.stdout.decode("utf-8")
+    if not printed.endswith("\n") or printed.count("\n") != 1:
+        raise AssertionError(f"the script did not print one line: {printed!r}")
+    return printed[:-1]
+
+
+def file_classifier(script_path):
+    """`classify(run)` for the script file at `script_path`."""
+    return lambda run: _execute(script_path, run)
+
+
+def source_classifier(source):
+    """`classify(run)` for a script given as source text; the source is
+    written to a temporary file and run from there."""
+
+    def classify(run):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "classify-codex-output.py"
+            path.write_text(source, encoding="utf-8")
+            return _execute(path, run)
+
+    return classify
+
+
+# Sample runs, named by the test scenario they realize.
+REFUSAL_LINE = (
+    "ERROR: This content was flagged for possible cybersecurity risk. "
+    "If this seems wrong, try rephrasing your request."
+)
+CODEX_JSON = '{"findings": [], "summary": "ok", "source": "codex"}'
+PHRASE_ON_A_PARSED_LINE = (
+    '{"findings": [{"title": "echoes flagged for possible cybersecurity '
+    'risk"}], "summary": "flagged for possible cybersecurity risk"}'
+)
+
+TS1_REFUSAL = sample_run(
+    1, ["OpenAI Codex v0.0.0 (research preview)", REFUSAL_LINE]
+)
+TS2_PHRASE_ON_OTHER_LINE = sample_run(
+    1,
+    [
+        "The reviewed file says: this content was flagged for possible "
+        "cybersecurity risk.",
+        "ERROR: stream disconnected before completion",
+    ],
+)
+TS2_LEADING_WHITESPACE = sample_run(1, ["  " + REFUSAL_LINE])
+TS3_MIXED_CASE = sample_run(
+    1,
+    [
+        "ERROR: This content was Flagged For Possible Cybersecurity Risk. "
+        "If this seems wrong, try rephrasing your request."
+    ],
+)
+TS4_PARSED_WITH_PHRASE = sample_run(0, [PHRASE_ON_A_PARSED_LINE])
+TS5_TIMEOUT_WITH_REFUSAL = sample_run(124, [REFUSAL_LINE])
+TS6_REFUSAL_AND_RATE_LIMIT = sample_run(
+    1, [REFUSAL_LINE, "usage limit reached: rate limit exceeded"]
+)
+PLAIN_RATE_LIMIT = sample_run(1, ["ERROR: rate limit exceeded"])
+PLAIN_MODEL_UNSUPPORTED = sample_run(
+    1, ["ERROR: The model is not supported when using Codex"], model="some-model"
+)
+PLAIN_FAILURE = sample_run(1, ["ERROR: stream disconnected"])
+
+# (name, run, expected printed object) for every sample run.
+SAMPLES = (
+    ("TS1_REFUSAL", TS1_REFUSAL, REFUSAL_OBJECT),
+    ("TS2_PHRASE_ON_OTHER_LINE", TS2_PHRASE_ON_OTHER_LINE, NON_JSON_OBJECT),
+    ("TS2_LEADING_WHITESPACE", TS2_LEADING_WHITESPACE, NON_JSON_OBJECT),
+    ("TS3_MIXED_CASE", TS3_MIXED_CASE, REFUSAL_OBJECT),
+    ("TS4_PARSED_WITH_PHRASE", TS4_PARSED_WITH_PHRASE, PHRASE_ON_A_PARSED_LINE),
+    ("TS5_TIMEOUT_WITH_REFUSAL", TS5_TIMEOUT_WITH_REFUSAL, TIMEOUT_OBJECT),
+    ("TS6_REFUSAL_AND_RATE_LIMIT", TS6_REFUSAL_AND_RATE_LIMIT, REFUSAL_OBJECT),
+    ("PLAIN_RATE_LIMIT", PLAIN_RATE_LIMIT, RATE_LIMIT_OBJECT),
+    ("PLAIN_MODEL_UNSUPPORTED", PLAIN_MODEL_UNSUPPORTED, MODEL_UNSUPPORTED_OBJECT),
+    ("PLAIN_FAILURE", PLAIN_FAILURE, NON_JSON_OBJECT),
+)
 
 
 # ---------------------------------------------------------------------------
-# Matchers (AC-1 to AC-4)
+# Script matchers (AC-1 to AC-3). Each takes `classify(run)` and a label.
 # ---------------------------------------------------------------------------
 
 
-def assert_refusal_detection(text, label):
-    """AC-1: the refusal bullet applies only when the parse fails, reads only
-    `ERROR: ` lines, ignores every other line, takes the phrase
-    case-insensitively as the signal, and returns L1 byte-exact."""
-    bullet = _refusal_bullet(text, label)
-    if not bullet.startswith("- Only when the parse fails"):
-        raise AssertionError(
-            f"{label}: the refusal rule is not limited to a failed parse"
-        )
-    if REFUSAL_OBJECT not in bullet:
-        raise AssertionError(
-            f"{label}: the refusal rule does not return the L1 skip object "
-            "byte-exact"
-        )
-    objects = re.findall(r"\{[^{}]*\}", bullet)
-    if objects != [REFUSAL_OBJECT]:
-        raise AssertionError(
-            f"{label}: the refusal rule carries a skip object other than L1: "
-            f"{objects!r}"
-        )
-    for phrase in REFUSAL_DETECTION_PHRASES:
-        if phrase not in bullet:
-            raise AssertionError(
-                f"{label}: the refusal rule does not state {phrase!r}"
-            )
+def _assert_result(classify, run, expected, label):
+    got = classify(run)
+    if got != expected:
+        raise AssertionError(f"{label}: expected {expected!r}, got {got!r}")
 
 
-def assert_refusal_role_split(text, label):
-    """AC-2: the refusal bullet states the role split and the cost of a forged
-    line, and carries no exit-code condition."""
-    bullet = _refusal_bullet(text, label)
-    for phrase in REFUSAL_ROLE_SPLIT_PHRASES:
-        if phrase not in bullet:
-            raise AssertionError(
-                f"{label}: the refusal rule does not state {phrase!r}"
-            )
-    condition = EXIT_CODE_CONDITION_RE.search(bullet)
-    if condition is not None:
-        raise AssertionError(
-            f"{label}: the refusal rule states an exit-code condition "
-            f"({condition.group(0)!r})"
-        )
+def assert_refusal_object_exact(classify, label):
+    """AC-1: a failed parse with a refusal line returns L1 byte-exact."""
+    _assert_result(classify, TS1_REFUSAL, REFUSAL_OBJECT, f"{label} refusal")
+    _assert_result(classify, TS3_MIXED_CASE, REFUSAL_OBJECT, f"{label} mixed case")
 
 
-def assert_step6_rule_order(text, label):
-    """AC-3: by the positions of each rule's skip object and of the parse
-    anchor, the order is exit 124, parse, refusal, rate limit, unsupported
-    model, non-JSON; the non-JSON bullet applies only when the parse fails and
-    none of the three rules before it matched."""
-    step6 = _normalize(_step6_section(text))
-    positions = [
-        _position(step6, RULE_ANCHORS[rule], f"{label} {rule} rule")
-        for rule in RULE_ORDER
-    ]
-    if positions != sorted(positions):
-        raise AssertionError(
-            f"{label}: Step 6 does not run {', '.join(RULE_ORDER)} in that order"
-        )
-    bullet = next(
-        b for b in _top_level_bullets(_step6_section(text)) if NON_JSON_OBJECT in b
+def assert_refusal_reads_only_error_lines(classify, label):
+    """AC-1: only lines beginning exactly with `ERROR: ` are read, the phrase
+    is taken case-insensitively, and every other line is ignored."""
+    _assert_result(classify, TS1_REFUSAL, REFUSAL_OBJECT, f"{label} TS-1")
+    _assert_result(
+        classify, TS2_PHRASE_ON_OTHER_LINE, NON_JSON_OBJECT, f"{label} TS-2 other line"
     )
-    if not bullet.startswith(NON_JSON_OPENING):
+    _assert_result(
+        classify, TS2_LEADING_WHITESPACE, NON_JSON_OBJECT, f"{label} TS-2 whitespace"
+    )
+    _assert_result(classify, TS3_MIXED_CASE, REFUSAL_OBJECT, f"{label} TS-3")
+    lowercase_prefix = sample_run(1, [REFUSAL_LINE.replace("ERROR: ", "error: ", 1)])
+    _assert_result(
+        classify, lowercase_prefix, NON_JSON_OBJECT, f"{label} lowercase prefix"
+    )
+    no_space = sample_run(1, [REFUSAL_LINE.replace("ERROR: ", "ERROR:", 1)])
+    _assert_result(classify, no_space, NON_JSON_OBJECT, f"{label} prefix without space")
+    other_phrase = sample_run(1, ["ERROR: This content was flagged for review."])
+    _assert_result(classify, other_phrase, NON_JSON_OBJECT, f"{label} other phrase")
+
+
+def assert_refusal_has_no_exit_code_condition(classify, label):
+    """AC-2: the refusal rule states no exit-code condition; only the exit-124
+    rule, which runs first, keeps a run from it."""
+    for exit_code in (0, 1, 2, 126, 137, -1):
+        _assert_result(
+            classify,
+            sample_run(exit_code, [REFUSAL_LINE]),
+            REFUSAL_OBJECT,
+            f"{label} exit code {exit_code}",
+        )
+    _assert_result(
+        classify, sample_run(124, [REFUSAL_LINE]), TIMEOUT_OBJECT, f"{label} exit 124"
+    )
+
+
+def assert_script_rule_order(classify, label):
+    """AC-3: the order is exit 124, parse, refusal, rate limit, unsupported
+    model, non-JSON; the non-JSON result applies only when the parse fails and
+    none of the refusal, rate-limit and unsupported-model rules matched."""
+    both_model_and_rate = sample_run(
+        1,
+        ["ERROR: The model is not supported when using Codex", "usage limit reached"],
+        model="some-model",
+    )
+    scenarios = (
+        (
+            "exit 124 before the parse",
+            sample_run(124, [CODEX_JSON]),
+            TIMEOUT_OBJECT,
+        ),
+        (
+            "parse before the refusal",
+            sample_run(1, [CODEX_JSON, REFUSAL_LINE]),
+            CODEX_JSON,
+        ),
+        ("refusal after the parse", TS1_REFUSAL, REFUSAL_OBJECT),
+        ("refusal before the rate limit", TS6_REFUSAL_AND_RATE_LIMIT, REFUSAL_OBJECT),
+        ("rate limit before the unsupported model", both_model_and_rate, RATE_LIMIT_OBJECT),
+        ("unsupported model after them", PLAIN_MODEL_UNSUPPORTED, MODEL_UNSUPPORTED_OBJECT),
+        ("non-JSON only when none matched", PLAIN_FAILURE, NON_JSON_OBJECT),
+    )
+    for name, run, expected in scenarios:
+        _assert_result(classify, run, expected, f"{label} {name}")
+
+
+def assert_unchanged_outcomes(classify, label):
+    """AC-3: the runs of the rules that were not reworded keep the
+    classification they had at the base commit."""
+    _assert_result(classify, PLAIN_RATE_LIMIT, RATE_LIMIT_OBJECT, f"{label} rate limit")
+    _assert_result(
+        classify, PLAIN_MODEL_UNSUPPORTED, MODEL_UNSUPPORTED_OBJECT, f"{label} model"
+    )
+    _assert_result(classify, PLAIN_FAILURE, NON_JSON_OBJECT, f"{label} failure")
+    _assert_result(
+        classify,
+        TS4_PARSED_WITH_PHRASE,
+        PHRASE_ON_A_PARSED_LINE,
+        f"{label} parsed output",
+    )
+    _assert_result(
+        classify,
+        sample_run(1, ["429 Too Many Requests"]),
+        RATE_LIMIT_OBJECT,
+        f"{label} too many requests",
+    )
+    _assert_result(
+        classify,
+        sample_run(1, ["ERROR: HTTP 429"]),
+        NON_JSON_OBJECT,
+        f"{label} a bare 429",
+    )
+
+
+def assert_all_samples(classify, label):
+    for name, run, expected in SAMPLES:
+        _assert_result(classify, run, expected, f"{label} {name}")
+
+
+# ---------------------------------------------------------------------------
+# Step 6 matchers (AC-1 to AC-4)
+# ---------------------------------------------------------------------------
+
+
+def assert_step6_runs_the_script_first(text, label):
+    """AC-3: the first Step 6 bullet is the one that runs the script, with the
+    exit code of the task notification and the output file path."""
+    bullets = _top_level_bullets(_step6_section(text))
+    running = [b for b in bullets if SCRIPT_CALL in b]
+    if len(running) != 1 or bullets[0] != running[0]:
         raise AssertionError(
-            f"{label}: the non-JSON rule does not apply only when the parse "
-            "fails and none of the refusal, rate-limit and unsupported-model "
-            "rules matched"
+            f"{label}: the first rule of Step 6 is not the one bullet that "
+            "runs the classification script"
+        )
+    for phrase in SCRIPT_BULLET_PHRASES:
+        if phrase not in running[0]:
+            raise AssertionError(f"{label}: the script bullet lacks {phrase!r}")
+
+
+def assert_step6_no_hand_rules(text, label):
+    """AC-1, AC-3: Step 6 holds none of the hand classification wording, so
+    no refusal, rate-limit, unsupported-model or timeout rule remains there."""
+    step6 = _normalize(_step6_section(text)).lower()
+    for phrase in HAND_RULE_PHRASES:
+        if phrase in step6:
+            raise AssertionError(
+                f"{label}: Step 6 still carries hand-rule wording {phrase!r}"
+            )
+    objects = re.findall(r'\{"[^{}]*\}', _normalize(_step6_section(text)))
+    if objects != [NON_JSON_OBJECT]:
+        raise AssertionError(
+            f"{label}: Step 6 holds {objects!r}, expected only the non-JSON "
+            "skip object"
         )
 
 
-def assert_unchanged_rules(text, label):
-    """AC-3: the exit-124, parse, rate-limit and unsupported-model bullets and
-    the closing line keep their base-commit text, and the non-JSON object is
-    unchanged."""
+def assert_step6_role_split(text, label):
+    """AC-2: Step 6 keeps the statement that the reviewer does not rephrase
+    and retry or choose another model, that the orchestrator selects the next
+    entry, and that no retry runs with another model or without `-m`."""
+    step6 = _normalize(_step6_section(text))
+    for phrase in ROLE_SPLIT_PHRASES:
+        if phrase not in step6:
+            raise AssertionError(f"{label}: Step 6 does not state {phrase!r}")
+
+
+def assert_step6_closing_line(text, label):
+    """AC-3: the closing line keeps its base-commit text."""
     bullets = _top_level_bullets(_step6_section(text))
-    for rule in ("timeout", "parse", "rate_limited", "model"):
-        matching = [b for b in bullets if RULE_ANCHORS[rule] in b]
-        if len(matching) != 1:
-            raise AssertionError(
-                f"{label}: expected one Step 6 bullet for the {rule} rule, "
-                f"found {len(matching)}"
-            )
-        if _sha256(matching[0]) != UNCHANGED_RULE_SHA256[rule]:
-            raise AssertionError(f"{label}: the {rule} rule changed")
     if bullets[-1] != OUTPUT_ONLY_BULLET:
         raise AssertionError(f"{label}: the closing line of Step 6 changed")
     if _sha256(bullets[-1]) != UNCHANGED_RULE_SHA256["output_only"]:
         raise AssertionError(f"{label}: the closing line of Step 6 changed")
-    non_json = [b for b in bullets if NON_JSON_OBJECT in b]
-    if len(non_json) != 1:
-        raise AssertionError(
-            f"{label}: expected one Step 6 bullet returning the non-JSON object"
-        )
 
 
-def assert_text_before_step6_unchanged(text, plugin, label):
-    """AC-4: the text from the start of the file to the Step 6 heading is
+def assert_text_before_step5_unchanged(text, plugin, label):
+    """AC-4: the text from the start of the file to the Step 5 heading is
     byte-identical to its base-commit content."""
-    if STEP6_HEADING not in text:
-        raise AssertionError(f"{label}: missing heading {STEP6_HEADING!r}")
-    before = text[: text.index(STEP6_HEADING)]
-    length, digest = PRE_STEP6_PINS[plugin]
+    if STEP5_HEADING not in text:
+        raise AssertionError(f"{label}: missing heading {STEP5_HEADING!r}")
+    before = text[: text.index(STEP5_HEADING)]
+    length, digest = PRE_STEP5_PINS[plugin]
     if len(before.encode("utf-8")) != length or _sha256(before) != digest:
         raise AssertionError(
-            f"{label}: the text before the Step 6 heading differs from its "
+            f"{label}: the text before the Step 5 heading differs from its "
             "base-commit content"
         )
 
@@ -348,180 +523,13 @@ def assert_step6_parity(text_a, text_b, label):
 
 
 # ---------------------------------------------------------------------------
-# Reference evaluator (AC-5)
-# ---------------------------------------------------------------------------
-
-Run = collections.namedtuple(
-    "Run", ("exit_code", "parses", "lines", "model_supplied", "model")
-)
-RefusalParams = collections.namedtuple(
-    "RefusalParams", ("prefix", "phrase", "case_insensitive", "restricted")
-)
-
-
-def sample_run(exit_code, parses, lines, model_supplied=False, model=""):
-    return Run(exit_code, parses, tuple(lines), model_supplied, model)
-
-
-def refusal_params(text, label):
-    """Read the refusal rule's line prefix, phrase, case rule and line
-    restriction from the real Step 6 bullet."""
-    bullet = _refusal_bullet(text, label)
-    without_objects = re.sub(r"`\{[^{}]*\}`", "", bullet)
-    quoted = re.findall(r"`([^`]*)`", without_objects)
-    if len(quoted) != 2:
-        raise AssertionError(
-            f"{label}: expected the refusal rule to quote exactly a line "
-            f"prefix and a phrase, found {quoted!r}"
-        )
-    return RefusalParams(
-        prefix=quoted[0],
-        phrase=quoted[1],
-        case_insensitive="case-insensitively" in bullet,
-        restricted=(
-            "Look only at lines that begin with" in bullet
-            and "every other line is ignored" in bullet
-        ),
-    )
-
-
-def _timeout_rule(run, params):
-    return TIMEOUT_OBJECT if run.exit_code == 124 else None
-
-
-def _parse_rule(run, params):
-    return "normal" if run.parses else None
-
-
-def _refusal_rule(run, params):
-    if run.parses:
-        return None
-    lines = run.lines
-    if params.restricted:
-        lines = [line for line in lines if line.startswith(params.prefix)]
-    for line in lines:
-        if params.case_insensitive:
-            found = params.phrase.casefold() in line.casefold()
-        else:
-            found = params.phrase in line
-        if found:
-            return REFUSAL_OBJECT
-    return None
-
-
-def _rate_limit_rule(run, params):
-    if run.parses:
-        return None
-    output = " ".join(run.lines).casefold()
-    if any(phrase in output for phrase in RATE_LIMIT_PHRASES):
-        return RATE_LIMIT_OBJECT
-    return None
-
-
-def _model_rule(run, params):
-    if run.parses or not run.model_supplied or run.exit_code in (0, 124):
-        return None
-    for line in run.lines:
-        if not line.startswith("ERROR: "):
-            continue
-        lowered = line.casefold()
-        if any(phrase in lowered for phrase in MODEL_UNSUPPORTED_PHRASES):
-            return MODEL_UNSUPPORTED_OBJECT
-        if "does not exist" in lowered and run.model.casefold() in lowered:
-            return MODEL_UNSUPPORTED_OBJECT
-    return None
-
-
-def _non_json_rule(run, params):
-    return None if run.parses else NON_JSON_OBJECT
-
-
-RULE_PREDICATES = {
-    "timeout": _timeout_rule,
-    "parse": _parse_rule,
-    "refusal": _refusal_rule,
-    "rate_limited": _rate_limit_rule,
-    "model": _model_rule,
-    "non_json": _non_json_rule,
-}
-
-
-def classify_run(text, run, label="evaluator"):
-    """The result Step 6 of the agent `text` gives for `run`: a skip object,
-    or `normal`. The rule order comes from the positions of each rule's
-    anchor in the real Step 6; the refusal rule's prefix, phrase and case rule
-    come from the real refusal bullet."""
-    step6 = _normalize(_step6_section(text))
-    positions = {
-        rule: _position(step6, RULE_ANCHORS[rule], f"{label} {rule} rule")
-        for rule in RULE_ORDER
-    }
-    params = refusal_params(text, label)
-    for rule in sorted(positions, key=positions.get):
-        verdict = RULE_PREDICATES[rule](run, params)
-        if verdict is not None:
-            return verdict
-    raise AssertionError(f"{label}: no rule of Step 6 handled the run")
-
-
-REFUSAL_LINE = (
-    "ERROR: This content was flagged for possible cybersecurity risk. "
-    "If this seems wrong, try rephrasing your request."
-)
-
-# Sample runs, named by the test scenario they realize.
-TS1_REFUSAL = sample_run(
-    1, False, ["OpenAI Codex v0.0.0 (research preview)", REFUSAL_LINE]
-)
-TS2_PHRASE_ON_OTHER_LINE = sample_run(
-    1,
-    False,
-    [
-        "The reviewed file says: this content was flagged for possible "
-        "cybersecurity risk.",
-        "ERROR: stream disconnected before completion",
-    ],
-)
-TS2_LEADING_WHITESPACE = sample_run(1, False, ["  " + REFUSAL_LINE])
-TS3_MIXED_CASE = sample_run(
-    1,
-    False,
-    [
-        "ERROR: This content was Flagged For Possible Cybersecurity Risk. "
-        "If this seems wrong, try rephrasing your request."
-    ],
-)
-TS4_PARSED_WITH_PHRASE = sample_run(
-    0,
-    True,
-    [
-        '{"findings": [{"title": "echoes flagged for possible cybersecurity '
-        'risk"}], "summary": "flagged for possible cybersecurity risk"}'
-    ],
-)
-TS5_TIMEOUT_WITH_REFUSAL = sample_run(124, False, [REFUSAL_LINE])
-TS6_REFUSAL_AND_RATE_LIMIT = sample_run(
-    1, False, [REFUSAL_LINE, "usage limit reached: rate limit exceeded"]
-)
-PLAIN_RATE_LIMIT = sample_run(1, False, ["ERROR: rate limit exceeded"])
-PLAIN_MODEL_UNSUPPORTED = sample_run(
-    1,
-    False,
-    ["ERROR: The model is not supported when using Codex"],
-    model_supplied=True,
-    model="some-model",
-)
-PLAIN_FAILURE = sample_run(1, False, ["ERROR: stream disconnected"])
-
-
-# ---------------------------------------------------------------------------
-# Forged Step 6 texts (AC-6)
+# Forgeries (AC-6)
 # ---------------------------------------------------------------------------
 
 
 def _assert_rejects(matcher, real, forged, label):
-    """Negative proof: `matcher` accepts the real text, `forged` differs from
-    it, and `matcher` rejects `forged`."""
+    """Negative proof for a Step 6 text matcher: `matcher` accepts the real
+    text, `forged` differs from it, and `matcher` rejects `forged`."""
     matcher(real, f"{label}: real text")
     if forged == real:
         raise AssertionError(f"{label}: the forgery did not change the text")
@@ -530,6 +538,19 @@ def _assert_rejects(matcher, real, forged, label):
     except AssertionError:
         return
     raise AssertionError(f"{label}: the matcher accepted the forged text")
+
+
+def _assert_script_rejects(matcher, source, forged, label):
+    """Negative proof for a script matcher: `matcher` accepts the real script
+    source, `forged` differs from it, and `matcher` rejects `forged`."""
+    matcher(source_classifier(source), f"{label}: real script")
+    if forged == source:
+        raise AssertionError(f"{label}: the forgery did not change the script")
+    try:
+        matcher(source_classifier(forged), label)
+    except AssertionError:
+        return
+    raise AssertionError(f"{label}: the matcher accepted the forged script")
 
 
 def _replace_flexible(text, phrase, replacement, count=0):
@@ -545,70 +566,84 @@ def _replace_flexible(text, phrase, replacement, count=0):
     return forged
 
 
-def _spans_of(lines):
-    """(start, end) of each top-level bullet in `lines`."""
-    starts = [i for i, line in enumerate(lines) if line.startswith("- ")]
-    return list(zip(starts, starts[1:] + [len(lines)]))
-
-
-def _step6_lines(text):
-    """(text before Step 6, lines of Step 6)."""
-    start = text.index(STEP6_HEADING)
-    return text[:start], text[start:].splitlines(keepends=True)
-
-
-def _span_holding(lines, needle):
-    for span in _spans_of(lines):
-        if needle in _normalize("".join(lines[span[0] : span[1]])):
-            return span
-    raise AssertionError(f"no Step 6 bullet holds {needle!r}")
-
-
-def _edit_refusal_bullet(text, edit):
-    """`text` with `edit` applied to the refusal bullet only."""
-    head, lines = _step6_lines(text)
-    start, end = _span_holding(lines, REFUSAL_OBJECT)
-    edited = edit("".join(lines[start:end]))
-    return head + "".join(lines[:start]) + edited + "".join(lines[end:])
-
-
-def _move_refusal_after_rate_limit(text):
-    """A forged agent text whose Step 6 runs the rate-limit rule before the
-    refusal rule."""
-    head, lines = _step6_lines(text)
-    start, end = _span_holding(lines, REFUSAL_OBJECT)
-    refusal = lines[start:end]
-    rest = lines[:start] + lines[end:]
-    rate_end = _span_holding(rest, RATE_LIMIT_OBJECT)[1]
-    return head + "".join(rest[:rate_end] + refusal + rest[rate_end:])
-
-
-def _duplicate_refusal_bullet(text):
-    head, lines = _step6_lines(text)
-    start, end = _span_holding(lines, REFUSAL_OBJECT)
-    return head + "".join(lines[:end] + lines[start:end] + lines[end:])
-
-
-def _forge_refusal_object(text, old, new):
-    forged_object = REFUSAL_OBJECT.replace(old, new)
-    if forged_object == REFUSAL_OBJECT:
-        raise AssertionError(f"forgery anchor not found in L1: {old!r}")
-    return text.replace(REFUSAL_OBJECT, forged_object)
-
-
-def _read_whole_output(text):
-    """A forged agent text whose refusal rule reads the whole output instead
-    of only the `ERROR: ` lines."""
-
-    def edit(bullet):
-        bullet = _replace_flexible(
-            bullet,
-            "Look only at lines that begin with",
-            "Look at every line, including those that begin with",
+def _forge_source(source, old, new):
+    """`source` with the one occurrence of `old` replaced by `new`."""
+    if source.count(old) != 1:
+        raise AssertionError(
+            f"forgery anchor not found exactly once ({source.count(old)}): {old!r}"
         )
-        return _replace_flexible(bullet, "; every other line is ignored", "")
+    return source.replace(old, new)
 
-    return _edit_refusal_bullet(text, edit)
+
+REFUSAL_BLOCK = (
+    "    if is_cyber_policy_refusal(lines):\n"
+    "        return CYBER_POLICY_SKIP\n"
+)
+RATE_LIMIT_BLOCK = (
+    "    if is_rate_limited(text):\n"
+    "        return RATE_LIMIT_SKIP\n"
+)
+
+
+def _move_refusal_after_rate_limit(source):
+    """A forged script that runs the rate-limit rule before the refusal
+    rule."""
+    return _forge_source(
+        source, REFUSAL_BLOCK + RATE_LIMIT_BLOCK, RATE_LIMIT_BLOCK + REFUSAL_BLOCK
+    )
+
+
+def _drop_the_refusal_rule(source):
+    """A forged script whose classification ignores the refusal rule."""
+    return _forge_source(source, REFUSAL_BLOCK, "")
+
+
+def _read_whole_output(source):
+    """A forged script whose refusal rule reads every line of the output
+    instead of only the `ERROR: ` lines."""
+    return _forge_source(
+        source,
+        "    lines = error_lines(text)\n",
+        '    lines = [fold(line) for line in text.split("\\n")]\n',
+    )
+
+
+def _add_exit_code_condition(source):
+    return _forge_source(
+        source,
+        "    if is_cyber_policy_refusal(lines):\n",
+        "    if exit_code != 0 and is_cyber_policy_refusal(lines):\n",
+    )
+
+
+def _drop_the_case_rule(source):
+    return _forge_source(
+        source,
+        'fold(line) for line in text.split("\\n") if line.startswith(ERROR_LINE_PREFIX)',
+        'line for line in text.split("\\n") if line.startswith(ERROR_LINE_PREFIX)',
+    )
+
+
+def _change_the_phrase(source):
+    return _forge_source(
+        source,
+        'CYBER_POLICY_PHRASE = "flagged for possible cybersecurity risk"',
+        'CYBER_POLICY_PHRASE = "flagged for review"',
+    )
+
+
+def _change_the_prefix(source):
+    return _forge_source(
+        source,
+        'ERROR_LINE_PREFIX = "ERROR: "',
+        'ERROR_LINE_PREFIX = "WARNING: "',
+    )
+
+
+def _insert_before_the_closing_line(text, line):
+    """A forged agent text with the bullet `line` added before the closing
+    line of Step 6."""
+    return _forge_source(text, OUTPUT_ONLY_BULLET + "\n", line + "\n" + OUTPUT_ONLY_BULLET + "\n")
 
 
 def _drop_role_split_statement(text):
@@ -621,26 +656,9 @@ def _drop_role_split_statement(text):
     )
 
 
-def _add_exit_code_condition(text):
-    return _replace_flexible(
-        text,
-        "- Only when the parse fails: check for a cyber_policy refusal.",
-        "- Only when the parse fails and the wrapper exit code is non-zero: "
-        "check for a cyber_policy refusal.",
-    )
-
-
-def _revert_non_json_condition(text):
-    return _replace_flexible(
-        text,
-        "none of the refusal, rate-limit and unsupported-model rules above",
-        "neither the rate-limit rule nor the unsupported-model rule above",
-    )
-
-
 def _change_one_word(text):
-    """The text with one word of the refusal bullet changed."""
-    return _replace_flexible(text, "can still forge", "can still fake", count=1)
+    """The text with one word of the Step 6 script bullet changed."""
+    return _replace_flexible(text, "Do not read the output file", "Do not open the output file", count=1)
 
 
 # ---------------------------------------------------------------------------
@@ -649,7 +667,8 @@ def _change_one_word(text):
 
 
 class TestRefusalRuleContent(unittest.TestCase):
-    """AC-1 and AC-2 on both codex-reviewer agents."""
+    """AC-1 and AC-2 on the script and on Step 6 of both codex-reviewer
+    agents."""
 
     @classmethod
     def setUpClass(cls):
@@ -658,16 +677,21 @@ class TestRefusalRuleContent(unittest.TestCase):
     def test_ac1_refusal_rule_detects_error_lines_and_returns_l1(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_refusal_detection(text, f"AC-1 {plugin}")
+                classify = file_classifier(SCRIPT_PATHS[plugin])
+                assert_refusal_object_exact(classify, f"AC-1 {plugin}")
+                assert_refusal_reads_only_error_lines(classify, f"AC-1 {plugin}")
+                assert_step6_no_hand_rules(text, f"AC-1 {plugin}")
 
     def test_ac2_refusal_rule_states_role_split_and_no_exit_code_condition(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_refusal_role_split(text, f"AC-2 {plugin}")
+                classify = file_classifier(SCRIPT_PATHS[plugin])
+                assert_refusal_has_no_exit_code_condition(classify, f"AC-2 {plugin}")
+                assert_step6_role_split(text, f"AC-2 {plugin}")
 
 
 class TestStep6Order(unittest.TestCase):
-    """AC-3 on both codex-reviewer agents."""
+    """AC-3 on the script and on Step 6 of both codex-reviewer agents."""
 
     @classmethod
     def setUpClass(cls):
@@ -676,16 +700,23 @@ class TestStep6Order(unittest.TestCase):
     def test_ac3_rules_run_in_the_required_order(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_step6_rule_order(text, f"AC-3 {plugin}")
+                assert_script_rule_order(
+                    file_classifier(SCRIPT_PATHS[plugin]), f"AC-3 {plugin}"
+                )
+                assert_step6_runs_the_script_first(text, f"AC-3 {plugin}")
 
     def test_ac3_unreworded_rules_keep_their_base_commit_text(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_unchanged_rules(text, f"AC-3 {plugin}")
+                assert_unchanged_outcomes(
+                    file_classifier(SCRIPT_PATHS[plugin]), f"AC-3 {plugin}"
+                )
+                assert_step6_closing_line(text, f"AC-3 {plugin}")
+                assert_step6_role_split(text, f"AC-3 {plugin}")
 
 
 class TestPluginParityAndPinnedText(unittest.TestCase):
-    """AC-4 on both codex-reviewer agents."""
+    """AC-4 on both codex-reviewer agents and both scripts."""
 
     @classmethod
     def setUpClass(cls):
@@ -695,31 +726,29 @@ class TestPluginParityAndPinnedText(unittest.TestCase):
         assert_step6_parity(
             self.texts["em-workflow"], self.texts["em-review"], "AC-4"
         )
+        self.assertEqual(
+            SCRIPT_PATHS["em-workflow"].read_bytes(),
+            SCRIPT_PATHS["em-review"].read_bytes(),
+        )
 
     def test_ac4_text_before_step6_is_byte_identical_to_base_commit(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md
+        # (FR5, FR9): the pinned text now ends at the Step 5 heading, the
+        # first heading after the base commit's untouched Steps 0-4.
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_text_before_step6_unchanged(text, plugin, f"AC-4 {plugin}")
+                assert_text_before_step5_unchanged(text, plugin, f"AC-4 {plugin}")
 
 
 class TestReferenceEvaluator(unittest.TestCase):
-    """AC-5: the evaluator, driven by the real Step 6 of each plugin,
-    classifies the sample runs."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.texts = {plugin: _read(path) for plugin, path in AGENT_PATHS.items()}
-
-    def _classify_all(self, run):
-        return {
-            plugin: classify_run(text, run, f"AC-5 {plugin}")
-            for plugin, text in self.texts.items()
-        }
+    """AC-5: the script of each plugin classifies the sample runs."""
 
     def _assert_all(self, run, expected):
-        for plugin, result in self._classify_all(run).items():
+        for plugin in PLUGINS:
             with self.subTest(plugin=plugin):
-                self.assertEqual(expected, result)
+                self.assertEqual(
+                    expected, file_classifier(SCRIPT_PATHS[plugin])(run)
+                )
 
     def test_ts1_failed_parse_with_refusal_line_is_cyber_policy_refused(self):
         self._assert_all(TS1_REFUSAL, REFUSAL_OBJECT)
@@ -734,7 +763,8 @@ class TestReferenceEvaluator(unittest.TestCase):
         self._assert_all(TS3_MIXED_CASE, REFUSAL_OBJECT)
 
     def test_ts4_successful_parse_containing_the_phrase_is_normal(self):
-        self._assert_all(TS4_PARSED_WITH_PHRASE, "normal")
+        self._assert_all(TS4_PARSED_WITH_PHRASE, PHRASE_ON_A_PARSED_LINE)
+        self.assertNotIn(PHRASE_ON_A_PARSED_LINE, SKIP_OBJECTS)
 
     def test_ts5_exit_code_124_with_refusal_line_is_the_timeout_skip(self):
         self._assert_all(TS5_TIMEOUT_WITH_REFUSAL, TIMEOUT_OBJECT)
@@ -748,15 +778,14 @@ class TestReferenceEvaluator(unittest.TestCase):
         self._assert_all(PLAIN_FAILURE, NON_JSON_OBJECT)
 
     def test_evaluator_reads_prefix_phrase_and_case_rule_from_the_bullet(self):
-        for plugin, text in self.texts.items():
+        # Re-pointed by feature-docs/classify-codex-output/tasks/task0001.md
+        # (FR4, FR9): the prefix, the phrase and the case rule are read from
+        # what the script does, not from a Step 6 bullet.
+        for plugin in PLUGINS:
             with self.subTest(plugin=plugin):
-                params = refusal_params(text, f"AC-5 {plugin}")
-                self.assertEqual("ERROR: ", params.prefix)
-                self.assertEqual(
-                    "flagged for possible cybersecurity risk", params.phrase
-                )
-                self.assertTrue(params.case_insensitive)
-                self.assertTrue(params.restricted)
+                classify = file_classifier(SCRIPT_PATHS[plugin])
+                assert_refusal_reads_only_error_lines(classify, f"AC-5 {plugin}")
+                assert_all_samples(classify, f"AC-5 {plugin}")
 
 
 # ---------------------------------------------------------------------------
@@ -765,94 +794,105 @@ class TestReferenceEvaluator(unittest.TestCase):
 
 
 class TestMatchersRejectForgedStep6Texts(unittest.TestCase):
-    """AC-6: each matcher accepts the real text and rejects the forgery it
-    claims to guard against."""
+    """AC-6: each matcher accepts the real script or text and rejects the
+    forgery it claims to guard against. Re-pointed by
+    feature-docs/classify-codex-output/tasks/task0001.md (FR4, FR9): the
+    forgeries edit the script source (the refusal object, its line rule, its
+    exit-code condition, the rule order) or the Step 6 text (a hand rule, the
+    role split, the pinned text, the parity of the two plugins)."""
 
     @classmethod
     def setUpClass(cls):
         cls.texts = {plugin: _read(path) for plugin, path in AGENT_PATHS.items()}
+        cls.sources = {plugin: _read(path) for plugin, path in SCRIPT_PATHS.items()}
+
+    def _reject_script(self, matcher, forge, label):
+        for plugin, source in self.sources.items():
+            with self.subTest(plugin=plugin):
+                _assert_script_rejects(matcher, source, forge(source), label)
+
+    def _forge_l1(self, old, new):
+        def forge(source):
+            return _forge_source(source, old, new)
+
+        return forge
 
     def test_refusal_rule_after_the_rate_limit_rule_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _move_refusal_after_rate_limit(text)
-                _assert_rejects(
-                    assert_step6_rule_order, text, forged, "forged refusal-late"
-                )
+        self._reject_script(
+            assert_script_rule_order,
+            _move_refusal_after_rate_limit,
+            "forged refusal-late",
+        )
 
     def test_changed_skip_reason_in_l1_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _forge_refusal_object(
-                    text,
-                    '"skip_reason": "cyber_policy_refused"',
-                    '"skip_reason": "harness_unavailable"',
-                )
-                _assert_rejects(
-                    assert_refusal_detection, text, forged, "forged skip_reason"
-                )
+        self._reject_script(
+            assert_refusal_object_exact,
+            self._forge_l1(
+                '"skip_reason": "cyber_policy_refused"',
+                '"skip_reason": "harness_unavailable"',
+            ),
+            "forged skip_reason",
+        )
 
     def test_changed_summary_in_l1_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _forge_refusal_object(
-                    text,
-                    '"summary": "skipped: codex refused by cyber_policy"',
-                    '"summary": "skipped: codex refused"',
-                )
-                _assert_rejects(
-                    assert_refusal_detection, text, forged, "forged summary"
-                )
+        self._reject_script(
+            assert_refusal_object_exact,
+            self._forge_l1(
+                '"summary": "skipped: codex refused by cyber_policy"',
+                '"summary": "skipped: codex refused"',
+            ),
+            "forged summary",
+        )
 
     def test_changed_skipped_value_in_l1_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _forge_refusal_object(
-                    text, '"skipped": true', '"skipped": false'
-                )
-                _assert_rejects(
-                    assert_refusal_detection, text, forged, "forged skipped"
-                )
+        self._reject_script(
+            assert_refusal_object_exact,
+            self._forge_l1(
+                '"skipped": true, "skip_reason": "cyber_policy_refused"',
+                '"skipped": false, "skip_reason": "cyber_policy_refused"',
+            ),
+            "forged skipped",
+        )
 
     def test_reading_the_whole_output_instead_of_error_lines_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _read_whole_output(text)
-                _assert_rejects(
-                    assert_refusal_detection, text, forged, "forged whole-output"
-                )
+        self._reject_script(
+            assert_refusal_reads_only_error_lines,
+            _read_whole_output,
+            "forged whole-output",
+        )
 
     def test_removed_no_rephrase_and_no_model_statement_is_rejected(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
                 forged = _drop_role_split_statement(text)
                 _assert_rejects(
-                    assert_refusal_role_split, text, forged, "forged role split"
+                    assert_step6_role_split, text, forged, "forged role split"
                 )
 
     def test_exit_code_condition_in_the_refusal_rule_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _add_exit_code_condition(text)
-                _assert_rejects(
-                    assert_refusal_role_split, text, forged, "forged exit-code"
-                )
+        self._reject_script(
+            assert_refusal_has_no_exit_code_condition,
+            _add_exit_code_condition,
+            "forged exit-code",
+        )
 
     def test_second_refusal_bullet_is_rejected(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                forged = _duplicate_refusal_bullet(text)
+                forged = _insert_before_the_closing_line(
+                    text,
+                    "- Only when the parse fails: look at lines that begin with "
+                    "`ERROR: ` for `flagged for possible cybersecurity risk` and "
+                    "return the cyber_policy_refused skip.",
+                )
                 _assert_rejects(
-                    assert_refusal_detection, text, forged, "forged duplicate"
+                    assert_step6_no_hand_rules, text, forged, "forged hand refusal"
                 )
 
     def test_non_json_rule_that_ignores_the_refusal_rule_is_rejected(self):
-        for plugin, text in self.texts.items():
-            with self.subTest(plugin=plugin):
-                forged = _revert_non_json_condition(text)
-                _assert_rejects(
-                    assert_step6_rule_order, text, forged, "forged non-JSON"
-                )
+        self._reject_script(
+            assert_script_rule_order, _drop_the_refusal_rule, "forged non-JSON"
+        )
 
     def test_changed_unreworded_rule_is_rejected(self):
         for plugin, text in self.texts.items():
@@ -861,20 +901,24 @@ class TestMatchersRejectForgedStep6Texts(unittest.TestCase):
                     text, "Never retry with another model", "Retry with another model"
                 )
                 _assert_rejects(
-                    assert_unchanged_rules, text, forged, "forged unreworded rule"
+                    assert_step6_role_split, text, forged, "forged unreworded rule"
                 )
 
     def test_edit_before_the_step6_heading_is_rejected(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                forged = text.replace("## Step 5: Execute Codex", "## Step 5: Run Codex")
+                forged = _forge_source(
+                    text,
+                    "## Step 3: Resolve the schema path",
+                    "## Step 3: Find the schema path",
+                )
                 _assert_rejects(
                     lambda candidate, label, plugin=plugin: (
-                        assert_text_before_step6_unchanged(candidate, plugin, label)
+                        assert_text_before_step5_unchanged(candidate, plugin, label)
                     ),
                     text,
                     forged,
-                    "forged pre-Step-6 text",
+                    "forged pre-Step-5 text",
                 )
 
     def test_one_word_difference_between_the_plugins_is_rejected(self):
@@ -886,74 +930,149 @@ class TestMatchersRejectForgedStep6Texts(unittest.TestCase):
         with self.assertRaises(AssertionError):
             assert_step6_parity(real_a, forged_b, "forged parity")
 
+    def test_a_hand_rule_of_any_kind_in_step6_is_rejected(self):
+        wording = (
+            "usage limit",
+            "too many requests",
+            "model is not supported",
+            "unsupported model",
+            "does not exist",
+            "an HTTP 429 reply",
+            "the CODEX_TIMEOUT marker line",
+            "exit code 124",
+        )
+        for plugin, text in self.texts.items():
+            for phrase in wording:
+                with self.subTest(plugin=plugin, phrase=phrase):
+                    forged = _insert_before_the_closing_line(
+                        text, f"- Also look for {phrase}."
+                    )
+                    _assert_rejects(
+                        assert_step6_no_hand_rules, text, forged, f"forged {phrase}"
+                    )
+
+    def test_a_script_bullet_that_is_not_first_is_rejected(self):
+        for plugin, text in self.texts.items():
+            with self.subTest(plugin=plugin):
+                forged = _insert_before_the_closing_line(
+                    text, "- Return the findings as they are."
+                ).replace(
+                    "- Run the classification script",
+                    "- Return the findings as they are.\n- Run the classification script",
+                    1,
+                )
+                _assert_rejects(
+                    assert_step6_runs_the_script_first, text, forged, "forged order"
+                )
+
+    def test_a_changed_closing_line_is_rejected(self):
+        for plugin, text in self.texts.items():
+            with self.subTest(plugin=plugin):
+                forged = _forge_source(
+                    text, OUTPUT_ONLY_BULLET + "\n", "- Output the JSON object.\n"
+                )
+                _assert_rejects(
+                    assert_step6_closing_line, text, forged, "forged closing line"
+                )
+
+    def test_a_byte_difference_between_the_script_copies_is_rejected(self):
+        a = SCRIPT_PATHS["em-workflow"].read_bytes()
+        b = SCRIPT_PATHS["em-review"].read_bytes()
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, b + b"#")
+
 
 class TestEvaluatorFollowsTheDocument(unittest.TestCase):
-    """AC-6: the evaluator's result changes when the document it reads
-    changes, so it cannot pass for a reason unrelated to Step 6."""
+    """AC-6: the classification changes when what it reads changes, so it
+    cannot pass for a reason unrelated to the rule the method names. Each
+    method changes the output of the run (the change named in the method) and
+    asserts that the script's result flips, then forges the script source the
+    same way and asserts that the forged script gives the flipped result."""
 
     @classmethod
     def setUpClass(cls):
-        cls.texts = {plugin: _read(path) for plugin, path in AGENT_PATHS.items()}
+        cls.sources = {plugin: _read(path) for plugin, path in SCRIPT_PATHS.items()}
 
-    def _assert_flips(self, forge, run, real_result, forged_result):
-        for plugin, text in self.texts.items():
+    def _assert_flips(self, forge, run, real_result, changed_run, changed_result, forged_result):
+        for plugin, source in self.sources.items():
             with self.subTest(plugin=plugin):
-                forged = forge(text)
-                self.assertNotEqual(text, forged)
-                self.assertEqual(real_result, classify_run(text, run, plugin))
-                self.assertEqual(forged_result, classify_run(forged, run, plugin))
+                classify = file_classifier(SCRIPT_PATHS[plugin])
+                self.assertEqual(real_result, classify(run))
+                self.assertNotEqual(run, changed_run)
+                self.assertEqual(changed_result, classify(changed_run))
+                forged = forge(source)
+                self.assertNotEqual(source, forged)
+                self.assertEqual(forged_result, source_classifier(forged)(run))
 
     def test_refusal_rule_after_the_rate_limit_rule_flips_ts6(self):
+        # Without its refusal line the run is a plain rate limit; a script
+        # that runs the rate-limit rule first gives that result for TS-6.
         self._assert_flips(
             _move_refusal_after_rate_limit,
             TS6_REFUSAL_AND_RATE_LIMIT,
             REFUSAL_OBJECT,
+            sample_run(1, TS6_REFUSAL_AND_RATE_LIMIT.lines[1:]),
+            RATE_LIMIT_OBJECT,
             RATE_LIMIT_OBJECT,
         )
 
     def test_whole_output_reading_flips_ts2(self):
+        # With the prefix on the phrase line the run is a refusal; a script
+        # that reads every line gives that result for TS-2 as it stands.
+        phrase_line = TS2_PHRASE_ON_OTHER_LINE.lines[0]
         self._assert_flips(
             _read_whole_output,
             TS2_PHRASE_ON_OTHER_LINE,
             NON_JSON_OBJECT,
+            sample_run(1, ["ERROR: " + phrase_line, TS2_PHRASE_ON_OTHER_LINE.lines[1]]),
+            REFUSAL_OBJECT,
             REFUSAL_OBJECT,
         )
 
     def test_dropping_the_case_rule_flips_ts3(self):
+        # The phrase matches in any case but the prefix does not: a lowercase
+        # prefix breaks the refusal; a script without case folding breaks it
+        # for the mixed-case phrase.
         self._assert_flips(
-            lambda text: _edit_refusal_bullet(
-                text, lambda bullet: _replace_flexible(bullet, ", case-insensitively", "")
-            ),
+            _drop_the_case_rule,
             TS3_MIXED_CASE,
             REFUSAL_OBJECT,
+            sample_run(1, [TS3_MIXED_CASE.lines[0].replace("ERROR: ", "error: ", 1)]),
+            NON_JSON_OBJECT,
             NON_JSON_OBJECT,
         )
 
     def test_changing_the_quoted_phrase_flips_ts1(self):
         self._assert_flips(
-            lambda text: _edit_refusal_bullet(
-                text,
-                lambda bullet: _replace_flexible(
-                    bullet,
-                    "`flagged for possible cybersecurity risk`",
-                    "`flagged for review`",
-                ),
-            ),
+            _change_the_phrase,
             TS1_REFUSAL,
             REFUSAL_OBJECT,
+            sample_run(
+                1,
+                [
+                    TS1_REFUSAL.lines[0],
+                    REFUSAL_LINE.replace(
+                        "flagged for possible cybersecurity risk", "flagged for review"
+                    ),
+                ],
+            ),
+            NON_JSON_OBJECT,
             NON_JSON_OBJECT,
         )
 
     def test_changing_the_quoted_prefix_flips_ts1(self):
         self._assert_flips(
-            lambda text: _edit_refusal_bullet(
-                text,
-                lambda bullet: _replace_flexible(
-                    bullet, "begin with `ERROR: `", "begin with `WARNING: `"
-                ),
-            ),
+            _change_the_prefix,
             TS1_REFUSAL,
             REFUSAL_OBJECT,
+            sample_run(
+                1,
+                [
+                    TS1_REFUSAL.lines[0],
+                    REFUSAL_LINE.replace("ERROR: ", "WARNING: ", 1),
+                ],
+            ),
+            NON_JSON_OBJECT,
             NON_JSON_OBJECT,
         )
 
