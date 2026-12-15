@@ -117,3 +117,13 @@ records:
     exit 75) chose rewrite_keep_ids: 既存テストは削除対象の文言を固定し、別の検査が記録済みのテストIDを解決する。IDを保持して呼び出し契約の検査に書き換え、各分岐はスクリプトのテストへ移す（test_spec_change_implement_reentry.py:384-432,
     test_tests_yaml_id_resolution.py:1-9,20-33）。not chosen: delete_and_update_records; Opus escalation
     not run'
+- question_id: "implement.deviation-decline.task0002"
+  packet_id: null
+  answered_at: "2026-12-16T00:50:00+09:00"
+  source: "batch-deviation-rule"
+  answer_mode: "select"
+  selected_option_ids:
+  - "decline"
+  freeform: null
+  normalized_answer: "decline"
+  resolution_note: "task0002 deviations declined for auto-addition: tests/test_rework_synthesis_contract.py and tests/test_routeback_reset_scope_consistency.py. Missing evidence part: no AC-n of the task plan or registered requirement id was named as otherwise dropped (rationale given was that the tests pinned a literal the new Step I.0 removes). Left to the containment check."

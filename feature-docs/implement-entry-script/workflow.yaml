@@ -157,7 +157,7 @@ tasks:
     - NFR6
     - NFR7
     - NFR8
-    status: failed
+    status: merged
     notes: null
     branch: em-workflow/implement-entry-script/task0002
 review:
