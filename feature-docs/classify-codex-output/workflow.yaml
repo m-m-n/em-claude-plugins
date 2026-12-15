@@ -151,8 +151,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/classify-codex-output/task0001
     notes: null
   task0002:
     title: Skip Semantics of both review protocols point codex at the classification
@@ -175,8 +175,8 @@ tasks:
     - FR9
     - NFR3
     - NFR5
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/classify-codex-output/task0002
     notes: null
 review:
   status: pending
