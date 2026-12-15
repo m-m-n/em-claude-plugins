@@ -1,0 +1,19 @@
+schema_version: 1
+feature: implement-entry-script
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 5062877aca9c84df22b24a012e69a80c934bb280
+last_input_digest: sha256:da60f10cde3291b2e3662186b90c57a3deef6ec637e790c2a5f64e4d987e204f
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:da60f10cde3291b2e3662186b90c57a3deef6ec637e790c2a5f64e4d987e204f
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
