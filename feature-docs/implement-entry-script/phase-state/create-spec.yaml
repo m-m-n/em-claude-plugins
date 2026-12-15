@@ -1,7 +1,7 @@
 schema_version: 1
 feature: implement-entry-script
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 5062877aca9c84df22b24a012e69a80c934bb280
 last_input_digest: sha256:631fb75ee44a3b0252daba5a721755f001cf2eadfec5f3e5f14064e7806c9f8b

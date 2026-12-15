@@ -1,0 +1,301 @@
+schema_version: 1
+feature: implement-entry-script
+created: '2026-12-15'
+base_branch: main
+goal: |
+  # em-workflow develop: implement の入口判定をスクリプトに移す
+
+  ## やりたいこと
+
+  implement フェーズの入口判定（`references/implement-phase.md:140-279`）をスクリプトに移し、散文は「route が protocol_error なら ABORT する」程度に縮める。
+
+  ## 背景・なぜ
+
+  入口 4 種類、SPEC 変更後の再開 5 条件、SHA 形式の確認、ancestry の確認、再開の 3 変種、ABORT 条件を、約 115 行の散文で判定している。判定材料はすべて commit 済みのファイルと git にあると文書自身が書いている（`:208-209`）。
+
+  ## 受け入れ条件 / 完了の定義
+
+  - [ ] `scripts/implement-entry.py --feature F` が `{route: fresh|rework|infra_resume|spec_change|mid_resume|all_merged|protocol_error, skip_to_i3, reason}` を返す
+  - [ ] 識別子の検証（`:140-151`）と git・flock の事前確認（`:152-159`）も同じスクリプトに含める
+  - [ ] Step I.0 の該当箇所をスクリプトの呼び出しに置き換える
+  - [ ] 今の散文の分岐ごとにテストのケースを先に作り、失敗を確かめてから実装する
+
+  ## 制約・前提
+
+  - 判定の結果は変えない
+
+  ## 追加の指示
+
+  - 不明点は Codex に相談し、相対的に良いと判断した選択肢を採用する
+parent_branch: em-workflow/implement-entry-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.1
+      '2': 0.43
+      '3': 0.47
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.2
+      '3': 0.8
+  at: '2026-12-15T23:07:13+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 781df2a0b27cf6417b8eb610ba6749ee793c8307
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 画面も UI も無く、スクリプトとプロトコル文書だけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: 15091f579f49c3a888f3896055f040a6ce62747b
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 呼び出しと出力
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 参照するファイル
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: feature 名の検証
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: workflow.yaml の前提（項目 1）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: task id の検証（項目 2）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: git と flock の事前確認（項目 3）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: implement の status
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: fresh
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: spec_change
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: SPEC 変更の履歴の確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR11:
+    title: commit 値の形の確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR12:
+    title: all_merged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR13:
+    title: mid_resume
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR14:
+    title: infra_resume
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR15:
+    title: rework
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR16:
+    title: protocol_error（どれにも当たらない場合）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR17:
+    title: 判定の順
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR18:
+    title: 実行時のエラー
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR19:
+    title: Step I.0 の書き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR20:
+    title: 既存の doc-contract テストの書き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 判定結果の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 読み取り専用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 判定の根拠
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: 共通モジュールの利用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: ガードとの両立
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR7:
+    title: 文書の秘匿
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR8:
+    title: version
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
