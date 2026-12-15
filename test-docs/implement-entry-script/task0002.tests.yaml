@@ -1,0 +1,103 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_entry_docs.TestAC1CallLineAndResolution
+      - tests.test_spec_change_implement_reentry.TestAC1NamesTheRoute.test_step_i0_names_four_routes_and_does_not_abort_on_the_new_one
+      - tests.test_spec_change_implement_reentry.TestAC6UnchangedParts.test_no_fenced_command_block_is_added_to_step_i0
+      - tests.test_recycled_task_id_consistency.TestProtectedRawLiteralsSurvive.test_step_i0_pending_literal_survives
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_step_i0_pending_literal_survives
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md (the task's test
+      modules, unchanged document): in tests.test_implement_entry_docs,
+      TestAC1CallLineAndResolution.test_call_line_is_the_only_line_of_the_only_fenced_block_in_item_1
+      fails with "the call line is not in item 1" and
+      test_item_1_states_resolution_escaping_and_the_exit_status_reading
+      fails on the missing item 1 statements; the setUpClass of
+      TestAC4EscapingAndGuards fails with "Step I.0 has no call line".
+      test_step_i0_pending_literal_survives fails in both
+      tests.test_recycled_task_id_consistency and
+      tests.test_routeback_reset_scope_consistency because the raw call-line
+      fenced block is not in Step I.0. In tests.test_spec_change_implement_reentry,
+      TestAC1NamesTheRoute and TestAC6UnchangedParts.test_no_fenced_command_block_is_added_to_step_i0
+      fail against the base document.
+  AC-2:
+    tests:
+      - tests.test_implement_entry_docs.TestAC2GateProbeAndData
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md:
+      TestAC2GateProbeAndData.test_item_2_keeps_the_gate_name_and_the_embedding_rule
+      fails on the missing statement that the entry script performs the gate
+      and that only values with a route other than protocol_error are
+      validated; test_item_3_names_the_exact_probe_and_flock fails on the
+      missing "performed by the entry script" and the protocol_error reason
+      statement; test_step_i0_states_the_documents_values_are_data fails on
+      the missing data statement. test_citations_elsewhere_in_the_document_are_unchanged
+      passes against the base document by design: it guards the citations
+      outside Step I.0 that this task must leave unchanged.
+  AC-3:
+    tests:
+      - tests.test_implement_entry_docs.TestAC3ResultHandling
+      - tests.test_spec_change_implement_reentry.TestAC2Identification
+      - tests.test_spec_change_implement_reentry.TestAC3ZeroTaskPath
+      - tests.test_spec_change_implement_reentry.TestAC4AbortRemains
+      - tests.test_spec_change_implement_reentry.TestAC5CommitValueShapeCheck
+      - tests.test_failed_kind_resume_reentry.TestAC1ThreeEntryRoutes
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3
+      - tests.test_resume_merged_routing.TestScenarioMixedPendingAndFailed
+      - tests.test_resume_merged_routing.TestInterruptionMatcherCanFail
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_step_i0_opening_and_resume_guard_bullets_are_retained
+      - tests.test_write_rejection_parent_docs.TestAC7Restart
+      - tests.test_rework_synthesis_contract.TestImplementPhaseReworkPrecondition
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md:
+      tests.test_implement_entry_docs.TestAC3ResultHandling fails in
+      test_item_5_names_the_seven_routes_and_states_each_handling,
+      test_item_5_names_every_route_in_a_code_span ("'`fresh`' not found" in
+      item 5), test_step_i0_spells_no_failed_kind_and_restates_no_route_condition
+      ("Step I.0 restates a route condition") and
+      test_the_step_a6_paragraph_remains_in_item_5_and_states_the_rework_route.
+      In the rewritten modules: 8 tests of tests.test_failed_kind_resume_reentry.TestAC1ThreeEntryRoutes,
+      13 of tests.test_resume_merged_routing (the setUpClass of
+      TestCitationMatcherCanFail among them), 14 of
+      tests.test_spec_change_implement_reentry, test_step_i0_opening_and_resume_guard_bullets_are_retained
+      and test_step_i0_treats_the_failed_entry_as_the_rework_route of
+      tests.test_write_rejection_parent_docs, and the two tests of
+      tests.test_rework_synthesis_contract.TestImplementPhaseReworkPrecondition
+      fail against the base document, each for the missing new item 5 wording.
+  AC-4:
+    tests:
+      - tests.test_implement_entry_docs.TestAC4EscapingAndGuards
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md: the setUpClass of
+      tests.test_implement_entry_docs.TestAC4EscapingAndGuards fails with
+      "AssertionError: Step I.0 has no call line", so no AC-4 test can run.
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution.TestRecordResolution detects a
+      renamed or removed test ID that any test-docs record cites, this
+      record included; no red state occurred for this change. The class and
+      method name sets of the five modules were compared with the base
+      revision by a one-off AST check (identical for all five).
+  AC-6:
+    tests:
+      - tests.test_implement_entry_docs.TestAC6Hygiene
+      - tests.test_spec_change_implement_reentry.TestAC6UnchangedParts.test_document_holds_no_notion_url_and_no_home_path
+    red_confirmed: false
+    red_reason: >-
+      Regression guard: the criterion holds on the base revision as well
+      (TestAC6Hygiene passes against the base document), so no red state
+      occurred for this change. The tests detect a non-stdlib import, a file
+      write, a Notion URL and a real-home path in the document and the task's
+      modules. "No new failure in the full suite" is verified by the full
+      suite run recorded in final_failures.

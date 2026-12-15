@@ -30,6 +30,15 @@ per scenario:
   registered task `merged`, runs Step I.1, skips Step I.2, proceeds to Step
   I.3 in the same turn, and states that the ABORT does not apply.
 
+Rewritten under implement-entry-script/task0002 (FR20): Step I.0 now calls
+the entry script and acts on the route it returns, so the Step I.0 anchors
+below are the counterparts of the old paragraphs in the new item 5: the
+`mid_resume` bullet (was the unrecorded-merged paragraph), the `skip_to_i3`
+and `all_merged` bullets (was the all-merged resume paragraph), and the ABORT
+bullet for a non-zero exit status and `protocol_error` (was the ABORT
+paragraph). Every class name and every method name is kept; the
+`PRE_CHANGE_I0_*` constants stay as the verbatim negative samples.
+
 Cross-task safety: this module reads only
 `em-workflow/references/implement-phase.md`. It never imports another test
 module; every literal is re-declared locally.
@@ -80,29 +89,48 @@ RESUME_RECONCILE_LABEL = "**Resume reconcile**"
 REGION_L_OPENING = "For each selected task T"
 
 # --- Step I.0 anchors. ---
+# Each opening sits on one source line, so that the raw-text locators below
+# find it.
 
-I0_UNRECORDED_OPENING = "A mid-phase resume is admitted likewise when"
-I0_ABORT_OPENING = "A non-fresh entry that is not a SPEC-change re-entry"
+I0_UNRECORDED_OPENING = "`mid_resume`: the entry is handed to Step I.1"
+I0_ABORT_OPENING = (
+    "A non-zero exit status, and `protocol_error`: ABORT the phase"
+)
 I0_ABORT_SENTENCE_FRAGMENT = (
-    "is therefore a protocol error, not a fresh idle state to wait out: ABORT "
-    "the phase immediately with a clear report naming the offending "
-    "workflow.yaml state, rather than looping through Step I.2 with nothing to "
-    "launch."
+    "ABORT the phase immediately with a clear report. For `protocol_error` "
+    "the report quotes `reason` as data; for a non-zero exit status it names "
+    "Step I.0 and the exit status (no document was printed). Step I.1 does "
+    "not run."
 )
 I0_STEP_A6_OPENING = "The failed-entry restoration of"
-# One source line, so that the raw-text locators below find it.
 I0_ALL_MERGED_OPENING = (
-    "A resume is admitted as well when `implement` reads `in_progress` and"
+    "`skip_to_i3` true (`spec_change`, and `all_merged` with `skip_to_i3`"
 )
 I0_ALL_MERGED_PHRASES = (
-    "A resume is admitted as well when `implement` reads `in_progress` and "
-    "every registered task is `merged` in workflow.yaml",
-    "the original process ended after the wake commit that recorded the last "
-    "merge and before Step I.3's commit",
+    "`skip_to_i3` true (`spec_change`, and `all_merged` with `skip_to_i3` "
+    "true)",
     "Step I.1 runs as usual",
     "Step I.2 is skipped",
     "the phase proceeds in the same turn to Step I.3",
-    "The ABORT below does not apply to this entry.",
+    "`all_merged` with `skip_to_i3` false: the existing gate-rejected "
+    "terminal, naming the tasks `reason` lists",
+    "Step I.2's Resume reconcile is not entered",
+)
+# The new raw bullets, pinned byte for byte (the mid_resume bullet and the
+# ABORT bullet are also what the forged documents below are built from).
+I0_MID_RESUME_BULLET_RAW = (
+    "   - `mid_resume`: the entry is handed to Step I.1, then to Step I.2.a's\n"
+    "     Resume reconcile, which resolves the tasks that Step I.2.b step 1's\n"
+    "     in-flight classification has not reached yet. After the reconcile, the\n"
+    "     routing order stated in the Resume paragraph at the end of Step I.2\n"
+    "     applies (cited, not restated).\n"
+)
+I0_ABORT_BULLET_RAW = (
+    "   - A non-zero exit status, and `protocol_error`: ABORT the phase\n"
+    "     immediately with a clear report. For `protocol_error` the report quotes\n"
+    "     `reason` as data; for a non-zero exit status it names Step I.0 and the\n"
+    "     exit status (no document was printed). Step I.1 does not run.\n"
+    "\n"
 )
 
 # --- Routing order (AC-2). ---
@@ -142,6 +170,14 @@ RECONCILE_ROUTING_CITATION_PHRASE = (
 I0_ROUTING_CITATION_PHRASE = (
     "the routing order stated in the Resume paragraph at the end of Step I.2 "
     "applies (cited, not restated)"
+)
+# The old admission statements, which the live Step I.0 no longer holds (the
+# entry script owns the conditions).
+I0_OLD_ADMISSION_PHRASES = (
+    "at least one registered task's last journal event is `merged` while "
+    "workflow.yaml has not yet recorded that merge",
+    "every registered task is `merged` in workflow.yaml",
+    "The ABORT below does not apply to this entry.",
 )
 
 # --- Unresolved liveness (AC-3). ---
@@ -201,16 +237,18 @@ RESUME_UNCHANGED_ANCHORS = (
     "A turn never ends with no outstanding `Task()` and no task to launch",
 )
 I0_UNCHANGED_ANCHORS = (
-    I0_UNRECORDED_OPENING,
-    "The entry is handed to Step I.1 → Step I.2.a's Resume reconcile",
-    "The ABORT below does not apply to this entry.",
-    I0_ABORT_OPENING,
-    "ABORT the phase immediately with a clear report naming the offending "
-    "workflow.yaml state",
+    "Step I.2.a's Resume reconcile",
+    "ABORT the phase immediately with a clear report",
 )
 
 # --- Verbatim pre-change wording, captured from the base revision by script,
 # not paraphrased. ---
+
+PRE_CHANGE_I0_UNRECORDED_OPENING = "A mid-phase resume is admitted likewise when"
+PRE_CHANGE_I0_ABORT_OPENING = "A non-fresh entry that is not a SPEC-change re-entry"
+PRE_CHANGE_I0_ALL_MERGED_OPENING = (
+    "A resume is admitted as well when `implement` reads `in_progress` and"
+)
 
 PRE_CHANGE_I0_UNRECORDED_MERGED_PARAGRAPH = (
     '   A mid-phase resume is admitted likewise when `implement` reads\n'
@@ -520,17 +558,20 @@ class TestScenarioMixedPendingAndFailed(unittest.TestCase):
         )
 
     def test_ac2_step_i0_unrecorded_paragraph_keeps_its_admission(self):
+        # Now: the `mid_resume` bullet hands the entry to Step I.1 and then
+        # to Step I.2.a's Resume reconcile, and the old admission conditions
+        # (the script's) are not restated.
         text = _normalize_ws(_i0_unrecorded_paragraph(self.step_i0))
         for anchor in (
-            "`in_progress` and at least one registered task's last journal "
-            "event is `merged` while workflow.yaml has not yet recorded that "
-            "merge",
-            "The entry is handed to Step I.1 → Step I.2.a's Resume "
-            "reconcile",
-            "The ABORT below does not apply to this entry.",
+            "`mid_resume`: the entry is handed to Step I.1, then to Step "
+            "I.2.a's Resume reconcile",
+            I0_ROUTING_CITATION_PHRASE,
         ):
             with self.subTest(anchor=anchor[:40]):
                 self.assertIn(anchor, text)
+        for old in I0_OLD_ADMISSION_PHRASES:
+            with self.subTest(old=old[:40]):
+                self.assertNotIn(old, _normalize_ws(self.step_i0))
 
 
 class TestRoutingOrderMatcherCanFail(unittest.TestCase):
@@ -631,11 +672,7 @@ class TestCitationMatcherCanFail(unittest.TestCase):
     ):
         pre_i0 = _normalize_ws(PRE_CHANGE_I0_UNRECORDED_MERGED_PARAGRAPH)
         live_i0 = _normalize_ws(self.i0)
-        for anchor in (
-            "The entry is handed to Step I.1 → Step I.2.a's Resume "
-            "reconcile",
-            "The ABORT below does not apply to this entry.",
-        ):
+        for anchor in ("Step I.2.a's Resume reconcile",):
             with self.subTest(anchor=anchor[:40]):
                 self.assertIn(anchor, pre_i0)
                 self.assertIn(anchor, live_i0)
@@ -973,6 +1010,10 @@ class TestFailedPlusJournalMergedMatcherCanFail(unittest.TestCase):
 
 
 class TestScenarioInterruptionBeforeStepI3(unittest.TestCase):
+    """Now: the `skip_to_i3` and `all_merged` bullets of item 5 admit
+    `in_progress` with every registered task `merged`, skip Step I.2 and go
+    to Step I.3 in the same turn."""
+
     @classmethod
     def setUpClass(cls):
         cls.step_i0 = _step_i0(_read())
@@ -1004,11 +1045,12 @@ class TestScenarioInterruptionBeforeStepI3(unittest.TestCase):
     def test_ac5_the_abort_paragraph_is_byte_identical_to_the_base_revision(
         self,
     ):
-        start = self.step_i0.index("   " + I0_ABORT_OPENING)
+        # Now: the ABORT bullet is pinned byte for byte to its new text, and
+        # the pre-change ABORT paragraph is gone.
+        start = self.step_i0.index("   - " + I0_ABORT_OPENING)
         end = self.step_i0.index("   " + I0_STEP_A6_OPENING)
-        self.assertEqual(
-            self.step_i0[start:end], PRE_CHANGE_I0_ABORT_PARAGRAPH
-        )
+        self.assertEqual(self.step_i0[start:end], I0_ABORT_BULLET_RAW)
+        self.assertNotIn(PRE_CHANGE_I0_ABORT_PARAGRAPH, self.step_i0)
 
 
 class TestInterruptionMatcherCanFail(unittest.TestCase):
@@ -1031,7 +1073,17 @@ class TestInterruptionMatcherCanFail(unittest.TestCase):
                 self.assertIn(anchor, live)
 
     def test_accepts_the_live_step_i0(self):
-        self.assertIsNotNone(_i0_all_merged_resume_paragraph(self.live))
+        paragraph = _i0_all_merged_resume_paragraph(self.live)
+        self.assertIsNotNone(paragraph)
+        # Non-vacuity: the forged skeleton the rejections below are built
+        # from passes when it is well formed (the pinned mid_resume bullet,
+        # the live paragraph, the pinned ABORT bullet, in that order).
+        forged = _forged_step_i0(
+            I0_MID_RESUME_BULLET_RAW,
+            "   - " + paragraph.rstrip("- ").rstrip() + "\n",
+            I0_ABORT_BULLET_RAW,
+        )
+        self.assertIsNotNone(_i0_all_merged_resume_paragraph(forged))
 
     def test_rejects_a_step_i0_built_from_the_pre_change_paragraphs(self):
         forged = _forged_step_i0(
@@ -1039,14 +1091,17 @@ class TestInterruptionMatcherCanFail(unittest.TestCase):
             PRE_CHANGE_I0_ABORT_PARAGRAPH,
         )
         self.assertIsNone(_i0_all_merged_resume_paragraph(forged))
+        self.assertIn(PRE_CHANGE_I0_UNRECORDED_OPENING, forged)
+        self.assertIn(PRE_CHANGE_I0_ABORT_OPENING, forged)
+        self.assertNotIn(I0_ALL_MERGED_OPENING, forged)
 
     def test_rejects_a_step_i0_where_the_paragraph_follows_the_abort(self):
         paragraph = _i0_all_merged_resume_paragraph(self.live)
         self.assertIsNotNone(paragraph)
         forged = _forged_step_i0(
-            PRE_CHANGE_I0_UNRECORDED_MERGED_PARAGRAPH,
-            PRE_CHANGE_I0_ABORT_PARAGRAPH,
-            paragraph,
+            I0_MID_RESUME_BULLET_RAW,
+            I0_ABORT_BULLET_RAW,
+            "   - " + paragraph,
         )
         self.assertIsNone(_i0_all_merged_resume_paragraph(forged))
 
@@ -1056,9 +1111,9 @@ class TestInterruptionMatcherCanFail(unittest.TestCase):
         paragraph = _i0_all_merged_resume_paragraph(self.live)
         self.assertIsNotNone(paragraph)
         forged = _forged_step_i0(
-            paragraph,
-            PRE_CHANGE_I0_UNRECORDED_MERGED_PARAGRAPH,
-            PRE_CHANGE_I0_ABORT_PARAGRAPH,
+            "   - " + paragraph,
+            I0_MID_RESUME_BULLET_RAW,
+            I0_ABORT_BULLET_RAW,
         )
         self.assertIsNone(_i0_all_merged_resume_paragraph(forged))
 
@@ -1066,6 +1121,10 @@ class TestInterruptionMatcherCanFail(unittest.TestCase):
         paragraph = _i0_all_merged_resume_paragraph(self.live)
         self.assertIsNotNone(paragraph)
         normalized = _normalize_ws(paragraph)
+        # The paragraph ends where the ABORT bullet opens, so it carries the
+        # bullet marker that precedes that opening; the forged text below
+        # supplies its own.
+        normalized = normalized.rstrip("- ").strip()
         for phrase in I0_ALL_MERGED_PHRASES:
             with self.subTest(phrase=phrase[:40]):
                 edited = normalized.replace(phrase, "")
@@ -1073,23 +1132,22 @@ class TestInterruptionMatcherCanFail(unittest.TestCase):
                 # The matcher reads the raw text, so the forged document is
                 # rebuilt around the edited paragraph.
                 rebuilt = _forged_step_i0(
-                    PRE_CHANGE_I0_UNRECORDED_MERGED_PARAGRAPH,
-                    "   " + edited + "\n\n",
-                    PRE_CHANGE_I0_ABORT_PARAGRAPH,
+                    I0_MID_RESUME_BULLET_RAW,
+                    "   - " + edited + "\n",
+                    I0_ABORT_BULLET_RAW,
                 )
                 self.assertIsNone(_i0_all_merged_resume_paragraph(rebuilt))
 
     def test_rejects_a_paragraph_that_does_not_skip_step_i2(self):
         paragraph = _i0_all_merged_resume_paragraph(self.live)
         self.assertIsNotNone(paragraph)
-        edited = _normalize_ws(paragraph).replace(
-            "Step I.2 is skipped", "Step I.2 runs"
-        )
-        self.assertNotEqual(edited, _normalize_ws(paragraph))
+        normalized = _normalize_ws(paragraph).rstrip("- ").strip()
+        edited = normalized.replace("Step I.2 is skipped", "Step I.2 runs")
+        self.assertNotEqual(edited, normalized)
         rebuilt = _forged_step_i0(
-            PRE_CHANGE_I0_UNRECORDED_MERGED_PARAGRAPH,
-            "   " + edited + "\n\n",
-            PRE_CHANGE_I0_ABORT_PARAGRAPH,
+            I0_MID_RESUME_BULLET_RAW,
+            "   - " + edited + "\n",
+            I0_ABORT_BULLET_RAW,
         )
         self.assertIsNone(_i0_all_merged_resume_paragraph(rebuilt))
 

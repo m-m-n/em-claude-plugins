@@ -726,11 +726,25 @@ class TestRegressionGuards(unittest.TestCase):
         )
 
     def test_step_i0_pending_literal_survives(self):
-        literal = "in `tasks` whose\n   `status == pending`"
+        # implement-entry-script/task0002: Step I.0 holds no pending-task
+        # condition (the entry script owns it); the raw literal it holds in
+        # its place is the call line's fenced block, and the old line-wrap
+        # literal is gone.
+        start = self.text.index("## Step I.0: Preconditions")
+        step_i0 = self.text[start:self.text.index("## Step I.1:", start)]
+        literal = (
+            "   ```bash\n   python3 {entry_script} --feature {feature} "
+            "--project-root {project_root}\n   ```\n"
+        )
         self.assertIn(
             literal,
+            step_i0,
+            "Step I.0's call line fenced block was reflowed",
+        )
+        self.assertNotIn(
+            "in `tasks` whose\n   `status == pending`",
             self.text,
-            "Step I.0's line-wrap literal was reflowed",
+            "the pre-script pending-task literal is back in the document",
         )
 
 
