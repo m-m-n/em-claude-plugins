@@ -45,6 +45,9 @@ heading to the end of the file.
 """
 
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -57,6 +60,12 @@ AGENT_PATHS = {
 }
 PROTOCOL_PATHS = {
     plugin: REPO_ROOT / plugin / "references" / "review-protocol.md"
+    for plugin in PLUGINS
+}
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4, FR9):
+# the Step 6 rule properties are asserted against the classification script.
+SCRIPT_PATHS = {
+    plugin: REPO_ROOT / plugin / "scripts" / "classify-codex-output.py"
     for plugin in PLUGINS
 }
 
@@ -87,17 +96,59 @@ OLD_NON_JSON_OBJECT = (
     '"skipped": false, "skip_reason": null, "source": "codex"}'
 )
 
-# Anchor of the parse rule, the second rule of Step 6.
-PARSE_ANCHOR = "parse Codex's JSON"
-
-# Key terms the first rule of Step 6 must carry (AC-1).
-FIRST_RULE_PHRASES = (
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4, FR9):
+# Step 6 of both agents runs the classification script and holds no hand
+# classification rule. These terms replace the anchors of the removed rules:
+# the script bullet, the bullet that keeps the agent from classifying, the
+# bullet that returns the script's object, the fallback bullet, the kept
+# no-rephrase rule and the closing line.
+SCRIPT_CALL = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/classify-codex-output.py"'
+SCRIPT_BULLET_PHRASES = (
+    SCRIPT_CALL,
+    "in one foreground Bash call",
+    "the exit code the task notification reports",
+    "the output file path the notification names",
+    "each as its own quoted argument",
+)
+NOT_BYPASSED_PHRASES = (
+    "Do not read the output file or classify the run yourself",
+    "the script decides the result",
+)
+VERBATIM_BULLET_START = (
+    "- When the script exits 0 and prints one JSON object, return that object "
+    "verbatim"
+)
+VERBATIM_BULLET_PHRASES = ("without adding, removing, or rewriting any field",)
+FALLBACK_PHRASES = (
+    "the script exits non-zero",
+    "prints anything other than one JSON object",
+)
+NO_REPHRASE_PHRASES = (
+    "does not rephrase the request and retry",
+    "does not choose another model or chain entry",
+    "the orchestrator selects the next entry",
+    "Never retry with another model or without `-m`",
+)
+OUTPUT_ONLY_BULLET = "- Output ONLY the JSON object."
+# The hand classification wording Step 6 no longer carries (compared
+# lowercased).
+HAND_RULE_PHRASES = (
+    "flagged for possible cybersecurity risk",
+    "usage limit",
+    "rate limit",
+    "too many requests",
+    "model is not supported",
+    "unsupported model",
+    "does not exist",
+    "429",
+    "codex_timeout",
+    "look only at lines that begin with",
+    "`error: `",
+    "case-insensitively",
+    "cyber_policy",
+    "rate_limited",
+    "parse codex's json",
     "exit code 124",
-    "before any JSON parse",
-    "never from the output text",
-    "discard",
-    "partial findings",
-    "valid JSON",
 )
 
 RETRYABLE_STATEMENT_RE = re.compile(
@@ -177,46 +228,74 @@ def _top_level_bullets(section):
 # ---------------------------------------------------------------------------
 
 
-def _position(step6_normalized, needle, label):
-    if step6_normalized.count(needle) != 1:
-        raise AssertionError(
-            f"{label}: expected exactly one occurrence in Step 6, found "
-            f"{step6_normalized.count(needle)}"
-        )
-    return step6_normalized.index(needle)
+def _step6_bullets(text):
+    return _top_level_bullets(_step6_section(text))
 
 
-def assert_exit_124_rule_first(text, label):
-    """AC-1: the first rule of Step 6 checks wrapper exit code 124 before any
-    JSON parse and returns exactly the timeout skip object."""
-    first = _top_level_bullets(_step6_section(text))[0]
-    if TIMEOUT_OBJECT not in first:
+def assert_script_rule_first(text, label):
+    """AC-1: the first rule of Step 6 runs the classification script in one
+    foreground Bash call with the exit code the task notification reports,
+    the output file path and the supplied model; no other bullet runs it."""
+    bullets = _step6_bullets(text)
+    running = [b for b in bullets if SCRIPT_CALL in b]
+    if len(running) != 1 or bullets[0] != running[0]:
         raise AssertionError(
-            f"{label}: the first rule of Step 6 does not return exactly the "
-            "timeout skip object"
+            f"{label}: the first rule of Step 6 is not the one bullet that "
+            "runs the classification script"
         )
-    for phrase in FIRST_RULE_PHRASES:
-        if phrase not in first:
+    for phrase in SCRIPT_BULLET_PHRASES:
+        if phrase not in bullets[0]:
             raise AssertionError(
-                f"{label}: the first rule of Step 6 does not state {phrase!r}"
+                f"{label}: the script bullet of Step 6 does not state {phrase!r}"
             )
 
 
-def assert_exit_124_precedes_parse(text, label):
-    """AC-1: within Step 6 the timeout object comes before the parse rule."""
+def assert_script_does_the_classifying(text, label):
+    """AC-1: the agent neither reads the output file nor classifies the run;
+    the script decides the result."""
     step6 = _normalize(_step6_section(text))
-    timeout_at = _position(step6, TIMEOUT_OBJECT, f"{label} timeout object")
-    parse_at = _position(step6, PARSE_ANCHOR, f"{label} parse rule")
-    if timeout_at > parse_at:
+    for phrase in NOT_BYPASSED_PHRASES:
+        if phrase not in step6:
+            raise AssertionError(f"{label}: Step 6 does not state {phrase!r}")
+
+
+def assert_script_precedes_the_returns(text, label):
+    """AC-1: the script runs before Step 6 returns anything: the script bullet
+    comes before the verbatim-return bullet and the fallback bullet."""
+    step6 = _normalize(_step6_section(text))
+    for needle in (SCRIPT_CALL, VERBATIM_BULLET_START, NON_JSON_OBJECT):
+        if step6.count(needle) != 1:
+            raise AssertionError(
+                f"{label}: expected exactly one occurrence of {needle!r} in "
+                f"Step 6, found {step6.count(needle)}"
+            )
+    script_at = step6.index(SCRIPT_CALL)
+    if not script_at < step6.index(VERBATIM_BULLET_START) < step6.index(
+        NON_JSON_OBJECT
+    ):
         raise AssertionError(
-            f"{label}: the parse rule comes before the exit-124 rule in Step 6"
+            f"{label}: Step 6 does not run the script, then return its object, "
+            "then fall back"
         )
 
 
-def assert_non_json_rule(text, label):
-    """AC-2: the non-JSON rule returns exactly the non-JSON skip object, only
-    after a failed parse that matched none of the refusal, rate-limit and
-    unsupported-model rules; the old object appears nowhere."""
+def assert_script_object_returned_verbatim(text, label):
+    """AC-3: the script's object is returned verbatim, field for field."""
+    matching = [b for b in _step6_bullets(text) if b.startswith(VERBATIM_BULLET_START)]
+    if len(matching) != 1:
+        raise AssertionError(
+            f"{label}: expected one Step 6 bullet that returns the script's "
+            f"object verbatim, found {len(matching)}"
+        )
+    for phrase in VERBATIM_BULLET_PHRASES:
+        if phrase not in matching[0]:
+            raise AssertionError(f"{label}: the verbatim bullet lacks {phrase!r}")
+
+
+def assert_fallback_rule(text, label):
+    """AC-2: when the script fails the agent returns exactly the non-JSON
+    skip object, and no other skip object (nor the old object with `skipped`
+    false) appears anywhere."""
     normalized = _normalize(text)
     if OLD_NON_JSON_OBJECT in normalized:
         raise AssertionError(f"{label}: the old non-JSON object is still present")
@@ -224,62 +303,77 @@ def assert_non_json_rule(text, label):
         raise AssertionError(
             f"{label}: an object with non-JSON output and `skipped` false remains"
         )
-    step6 = _normalize(_step6_section(text))
-    non_json_at = _position(step6, NON_JSON_OBJECT, f"{label} non-JSON object")
-    rate_at = _position(step6, RATE_LIMIT_OBJECT, f"{label} rate-limit object")
-    model_at = _position(
-        step6, MODEL_UNSUPPORTED_OBJECT, f"{label} unsupported-model object"
-    )
-    if non_json_at < rate_at or non_json_at < model_at:
+    step6_objects = re.findall(r'\{"[^{}]*\}', _normalize(_step6_section(text)))
+    if step6_objects != [NON_JSON_OBJECT]:
         raise AssertionError(
-            f"{label}: the non-JSON rule comes before the rate-limit or "
-            "unsupported-model rule"
+            f"{label}: Step 6 holds {step6_objects!r}, expected only the "
+            "non-JSON skip object"
         )
-    bullet = next(
-        b for b in _top_level_bullets(_step6_section(text)) if NON_JSON_OBJECT in b
-    )
-    # Refreshed by feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md
-    # (FR3): the non-JSON bullet now applies only when the parse fails and
-    # none of the refusal, rate-limit and unsupported-model rules matched, so
-    # the condition word is "none of" in place of "neither". The other checks
-    # of this matcher are unchanged.
-    for phrase in ("parse fails", "none of"):
+    bullet = next(b for b in _step6_bullets(text) if NON_JSON_OBJECT in b)
+    for phrase in FALLBACK_PHRASES:
         if phrase not in bullet:
             raise AssertionError(
-                f"{label}: the non-JSON rule does not state {phrase!r}"
+                f"{label}: the fallback bullet does not state {phrase!r}"
             )
 
 
-def assert_rate_limit_and_model_rules_after_parse(text, label):
-    """AC-3: both rules keep their objects and apply only after the exit-124
-    rule and a failed parse."""
+def assert_no_hand_rules(text, label):
+    """AC-3: Step 6 holds none of the hand classification wording."""
+    step6 = _normalize(_step6_section(text)).lower()
+    for phrase in HAND_RULE_PHRASES:
+        if phrase in step6:
+            raise AssertionError(
+                f"{label}: Step 6 still carries hand-rule wording {phrase!r}"
+            )
+
+
+def assert_no_rephrase_rule_kept(text, label):
+    """AC-3: the rule against rephrasing and retrying, choosing another model
+    or chain entry, and running without `-m` stays, and the closing line
+    stays."""
     step6 = _normalize(_step6_section(text))
-    timeout_at = _position(step6, TIMEOUT_OBJECT, f"{label} timeout object")
-    parse_at = _position(step6, PARSE_ANCHOR, f"{label} parse rule")
-    rate_at = _position(step6, RATE_LIMIT_OBJECT, f"{label} rate-limit object")
-    model_at = _position(
-        step6, MODEL_UNSUPPORTED_OBJECT, f"{label} unsupported-model object"
-    )
-    if not (timeout_at < parse_at < rate_at and parse_at < model_at):
-        raise AssertionError(
-            f"{label}: the rate-limit and unsupported-model rules do not both "
-            "follow the exit-124 rule and the parse rule"
+    for phrase in NO_REPHRASE_PHRASES:
+        if phrase not in step6:
+            raise AssertionError(f"{label}: Step 6 does not state {phrase!r}")
+    if _step6_bullets(text)[-1] != OUTPUT_ONLY_BULLET:
+        raise AssertionError(f"{label}: the closing line of Step 6 changed")
+
+
+def assert_step6_delegates_to_the_script(text, label):
+    """Every Step 6 property of this module, for the forgeries that must fail
+    at least one of them."""
+    assert_script_rule_first(text, label)
+    assert_script_does_the_classifying(text, label)
+    assert_script_precedes_the_returns(text, label)
+    assert_script_object_returned_verbatim(text, label)
+    assert_fallback_rule(text, label)
+    assert_no_hand_rules(text, label)
+    assert_no_rephrase_rule_kept(text, label)
+
+
+def run_script(plugin, exit_code, content, model=None):
+    """What the classification script of `plugin` prints for a run whose
+    output file holds `content`; the script must exit 0."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "output.txt"
+        path.write_bytes(
+            content if isinstance(content, bytes) else content.encode("utf-8")
         )
-    bullets = _top_level_bullets(_step6_section(text))
-    rate_bullet = next(b for b in bullets if RATE_LIMIT_OBJECT in b)
-    model_bullet = next(b for b in bullets if MODEL_UNSUPPORTED_OBJECT in b)
-    if not rate_bullet.startswith("- Only when the parse fails:"):
-        raise AssertionError(
-            f"{label}: the rate-limit rule is not limited to a failed parse"
+        args = [str(exit_code), str(path)]
+        if model is not None:
+            args.append(model)
+        result = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT_PATHS[plugin]), *args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=60,
+            cwd=directory,
         )
-    if not model_bullet.startswith("- Only when the parse fails, `model` was supplied"):
+    if result.returncode != 0:
         raise AssertionError(
-            f"{label}: the unsupported-model rule is not limited to a failed parse"
+            f"{plugin}: the script exited {result.returncode}: {result.stderr!r}"
         )
-    if "other than 124" not in model_bullet:
-        raise AssertionError(
-            f"{label}: the unsupported-model rule does not exclude exit code 124"
-        )
+    return result.stdout.decode("utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -423,6 +517,15 @@ def _em_review_text_files():
 class TestStep6ExitCode124Rule(unittest.TestCase):
     """AC-1 on both codex-reviewer agents."""
 
+    # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4,
+    # FR9): the exit-124 rule moved into the classification script. Each
+    # method keeps the property in its name and asserts it against the script
+    # (the output is ignored, partial findings are discarded) and against
+    # Step 6 (the first rule runs the script with the notification's exit
+    # code, before any return).
+
+    VALID = '{"findings": [{"title": "partial"}], "summary": "s", "source": "codex"}\n'
+
     @classmethod
     def setUpClass(cls):
         cls.texts = {plugin: _read(path) for plugin, path in AGENT_PATHS.items()}
@@ -430,12 +533,22 @@ class TestStep6ExitCode124Rule(unittest.TestCase):
     def test_ac1_first_rule_returns_timeout_object_on_exit_124(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_exit_124_rule_first(text, f"AC-1 {plugin}")
+                assert_script_rule_first(text, f"AC-1 {plugin}")
+                self.assertEqual(
+                    TIMEOUT_OBJECT + "\n", run_script(plugin, 124, self.VALID)
+                )
+                self.assertEqual(
+                    TIMEOUT_OBJECT + "\n", run_script(plugin, 124, "ERROR: x\n")
+                )
 
     def test_ac1_exit_124_rule_precedes_the_parse_rule(self):
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_exit_124_precedes_parse(text, f"AC-1 {plugin}")
+                assert_script_precedes_the_returns(text, f"AC-1 {plugin}")
+                self.assertEqual(
+                    TIMEOUT_OBJECT + "\n", run_script(plugin, 124, self.VALID)
+                )
+                self.assertEqual(self.VALID, run_script(plugin, 1, self.VALID))
 
 
 class TestStep6NonJsonRule(unittest.TestCase):
@@ -446,9 +559,18 @@ class TestStep6NonJsonRule(unittest.TestCase):
         cls.texts = {plugin: _read(path) for plugin, path in AGENT_PATHS.items()}
 
     def test_ac2_non_json_returns_skip_object_and_old_object_is_gone(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md
+        # (FR4, FR9): the script returns the non-JSON object for a failed
+        # parse that matches no other rule, and Step 6 returns it when the
+        # script fails; the old object with `skipped` false stays absent from
+        # the agents and is never printed by the script.
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_non_json_rule(text, f"AC-2 {plugin}")
+                assert_fallback_rule(text, f"AC-2 {plugin}")
+                printed = run_script(plugin, 1, "ERROR: stream disconnected\n")
+                self.assertEqual(NON_JSON_OBJECT + "\n", printed)
+                self.assertNotEqual(OLD_NON_JSON_OBJECT + "\n", printed)
+                self.assertNotIn('"skipped": false', printed)
 
 
 class TestStep6RateLimitAndModelRules(unittest.TestCase):
@@ -459,9 +581,33 @@ class TestStep6RateLimitAndModelRules(unittest.TestCase):
         cls.texts = {plugin: _read(path) for plugin, path in AGENT_PATHS.items()}
 
     def test_ac3_rules_keep_objects_and_follow_exit_124_and_parse(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md
+        # (FR4, FR9): the rate-limit and unsupported-model objects are
+        # asserted against the script, which applies them only after the
+        # exit-124 rule and a failed parse; Step 6 holds no hand rule.
+        parsed = '{"findings": [], "summary": "rate limit and 429", "source": "codex"}\n'
         for plugin, text in self.texts.items():
             with self.subTest(plugin=plugin):
-                assert_rate_limit_and_model_rules_after_parse(text, f"AC-3 {plugin}")
+                assert_no_hand_rules(text, f"AC-3 {plugin}")
+                rate = "ERROR: rate limit exceeded\n"
+                model = "ERROR: The model is not supported when using Codex\n"
+                self.assertEqual(
+                    RATE_LIMIT_OBJECT + "\n", run_script(plugin, 1, rate)
+                )
+                self.assertEqual(
+                    MODEL_UNSUPPORTED_OBJECT + "\n",
+                    run_script(plugin, 1, model, model="some-model"),
+                )
+                self.assertEqual(TIMEOUT_OBJECT + "\n", run_script(plugin, 124, rate))
+                self.assertEqual(
+                    TIMEOUT_OBJECT + "\n",
+                    run_script(plugin, 124, model, model="some-model"),
+                )
+                self.assertEqual(parsed, run_script(plugin, 1, parsed))
+                self.assertEqual(
+                    NON_JSON_OBJECT + "\n",
+                    run_script(plugin, 0, model, model="some-model"),
+                )
 
     def test_step6_text_is_identical_in_both_agents(self):
         step6 = {
@@ -563,16 +709,21 @@ def _step6_bullet_line_ranges(text):
 
 
 def _swap_first_two_step6_bullets(text):
-    """A forged agent text whose Step 6 puts the parse rule before the
-    exit-124 rule."""
+    """A forged agent text whose Step 6 returns the script's object before it
+    runs the script (the script bullet and the next two bullets reordered)."""
     head, lines, starts = _step6_bullet_line_ranges(text)
-    first, second, third = starts[0], starts[1], starts[2]
-    swapped = lines[:first] + lines[second:third] + lines[first:second] + lines[third:]
+    first, second, third, fourth = starts[0], starts[1], starts[2], starts[3]
+    swapped = (
+        lines[:first]
+        + lines[third:fourth]
+        + lines[first:third]
+        + lines[fourth:]
+    )
     return head + "".join(swapped)
 
 
 def _move_timeout_rule_last(text):
-    """A forged agent text whose exit-124 rule is the last rule of Step 6."""
+    """A forged agent text whose script bullet is the last rule of Step 6."""
     head, lines, starts = _step6_bullet_line_ranges(text)
     first, second = starts[0], starts[1]
     return head + "".join(lines[:first] + lines[second:] + lines[first:second])
@@ -644,55 +795,69 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
             plugin: _read(path) for plugin, path in PROTOCOL_PATHS.items()
         }
 
+    # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4,
+    # FR9): the Step 6 forgeries below target the delegation to the
+    # classification script. Each method keeps the property in its name: the
+    # forged Step 6 text breaks it, and the matcher that guards it rejects the
+    # forgery after accepting the real text.
+
     def test_parse_first_order_is_rejected(self):
+        # The script's object is returned before the script runs.
         for plugin, text in self.agents.items():
             with self.subTest(plugin=plugin):
                 forged = _swap_first_two_step6_bullets(text)
                 for matcher in (
-                    assert_exit_124_rule_first,
-                    assert_exit_124_precedes_parse,
-                    assert_rate_limit_and_model_rules_after_parse,
+                    assert_script_rule_first,
+                    assert_script_precedes_the_returns,
                 ):
                     _assert_rejects(matcher, text, forged, "forged parse-first")
 
     def test_exit_124_rule_placed_last_is_rejected(self):
+        # The script bullet is the last rule of Step 6.
         for plugin, text in self.agents.items():
             with self.subTest(plugin=plugin):
                 forged = _move_timeout_rule_last(text)
                 for matcher in (
-                    assert_exit_124_rule_first,
-                    assert_exit_124_precedes_parse,
-                    assert_rate_limit_and_model_rules_after_parse,
+                    assert_script_rule_first,
+                    assert_script_precedes_the_returns,
                 ):
                     _assert_rejects(matcher, text, forged, "forged timeout-last")
 
     def test_exit_124_rule_that_reads_output_text_is_rejected(self):
+        # The agent reads and classifies the output itself.
         for plugin, text in self.agents.items():
             with self.subTest(plugin=plugin):
                 forged = _replace_flexible(
-                    text, "never from the output text", "from any text"
+                    text,
+                    "Do not read the output file or classify the run yourself",
+                    "Read the output file and classify the run yourself",
                 )
                 _assert_rejects(
-                    assert_exit_124_rule_first, text, forged, "forged output-text"
+                    assert_script_does_the_classifying, text, forged, "forged output-text"
                 )
 
     def test_exit_124_rule_that_keeps_partial_findings_is_rejected(self):
-        for plugin, text in self.agents.items():
-            with self.subTest(plugin=plugin):
-                forged = _replace_flexible(text, "partial findings", "findings")
-                _assert_rejects(
-                    assert_exit_124_rule_first, text, forged, "forged partial findings"
-                )
-
-    def test_timeout_object_that_is_not_a_skip_is_rejected(self):
+        # The fallback keeps whatever findings the output holds instead of
+        # returning the non-JSON skip object.
         for plugin, text in self.agents.items():
             with self.subTest(plugin=plugin):
                 forged = text.replace(
-                    TIMEOUT_OBJECT,
-                    TIMEOUT_OBJECT.replace('"skipped": true', '"skipped": false'),
+                    NON_JSON_OBJECT, "whatever findings the output holds"
                 )
                 _assert_rejects(
-                    assert_exit_124_rule_first, text, forged, "forged timeout object"
+                    assert_fallback_rule, text, forged, "forged partial findings"
+                )
+
+    def test_timeout_object_that_is_not_a_skip_is_rejected(self):
+        # The skip object the agent returns is not a skip.
+        for plugin, text in self.agents.items():
+            with self.subTest(plugin=plugin):
+                forged = text.replace(
+                    NON_JSON_OBJECT,
+                    NON_JSON_OBJECT.replace('"skipped": true', '"skipped": false'),
+                )
+                _assert_rejects(
+                    assert_fallback_rule, text, forged, "forged skip object"
                 )
 
     def test_old_non_json_object_is_rejected(self):
@@ -700,26 +865,98 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
             with self.subTest(plugin=plugin):
                 replaced = text.replace(NON_JSON_OBJECT, OLD_NON_JSON_OBJECT)
                 _assert_rejects(
-                    assert_non_json_rule, text, replaced, "forged old object replaces new"
+                    assert_fallback_rule, text, replaced, "forged old object replaces new"
                 )
                 both = text.replace(
                     NON_JSON_OBJECT, NON_JSON_OBJECT + "\n  " + OLD_NON_JSON_OBJECT
                 )
                 _assert_rejects(
-                    assert_non_json_rule, text, both, "forged old object alongside new"
+                    assert_fallback_rule, text, both, "forged old object alongside new"
                 )
 
     def test_rate_limit_rule_not_limited_to_a_failed_parse_is_rejected(self):
+        # A hand-applied rate-limit rule is restored in Step 6.
+        for plugin, text in self.agents.items():
+            with self.subTest(plugin=plugin):
+                forged = text.replace(
+                    "- Output ONLY the JSON object.",
+                    "- Check the raw output for `rate limit` wording and return "
+                    "the rate-limit skip.\n- Output ONLY the JSON object.",
+                )
+                _assert_rejects(
+                    assert_no_hand_rules, text, forged, "forged rate-limit rule"
+                )
+
+    def test_a_restored_hand_rule_of_any_kind_is_rejected(self):
+        wording = (
+            "flagged for possible cybersecurity risk",
+            "usage limit",
+            "too many requests",
+            "model is not supported",
+            "unsupported model",
+            "does not exist",
+            "an HTTP 429 reply",
+            "the CODEX_TIMEOUT marker line",
+            "Look only at lines that begin with `ERROR: `",
+        )
+        for plugin, text in self.agents.items():
+            for phrase in wording:
+                with self.subTest(plugin=plugin, phrase=phrase):
+                    forged = text.replace(
+                        "- Output ONLY the JSON object.",
+                        f"- Also look for {phrase}.\n- Output ONLY the JSON object.",
+                    )
+                    _assert_rejects(
+                        assert_no_hand_rules, text, forged, f"forged {phrase}"
+                    )
+
+    def test_a_dropped_no_rephrase_rule_is_rejected(self):
         for plugin, text in self.agents.items():
             with self.subTest(plugin=plugin):
                 forged = _replace_flexible(
-                    text, "- Only when the parse fails: check", "- Check"
+                    text,
+                    "Never retry with another model or without `-m`.",
+                    "",
                 )
                 _assert_rejects(
-                    assert_rate_limit_and_model_rules_after_parse,
+                    assert_no_rephrase_rule_kept, text, forged, "forged no-rephrase"
+                )
+
+    def test_a_dropped_fallback_is_rejected(self):
+        for plugin, text in self.agents.items():
+            with self.subTest(plugin=plugin):
+                forged = _replace_flexible(
+                    text, "prints anything other than one JSON object", "prints anything"
+                )
+                _assert_rejects(
+                    assert_fallback_rule, text, forged, "forged fallback condition"
+                )
+
+    def test_a_rewritten_script_object_return_is_rejected(self):
+        for plugin, text in self.agents.items():
+            with self.subTest(plugin=plugin):
+                forged = _replace_flexible(
+                    text,
+                    "without adding, removing, or rewriting any field",
+                    "after adding the fields you think are missing",
+                )
+                _assert_rejects(
+                    assert_script_object_returned_verbatim,
                     text,
                     forged,
-                    "forged rate-limit rule",
+                    "forged rewritten object",
+                )
+
+    def test_a_script_bullet_that_drops_the_notification_exit_code_is_rejected(self):
+        for plugin, text in self.agents.items():
+            with self.subTest(plugin=plugin):
+                forged = _replace_flexible(
+                    text,
+                    "the exit code the task notification reports",
+                    "the exit code you expect",
+                )
+                _assert_rejects(
+                    assert_script_rule_first, text, forged, "forged exit code source"
                 )
 
     def _forged_four_value_set_cases(self, real, count_word_text):

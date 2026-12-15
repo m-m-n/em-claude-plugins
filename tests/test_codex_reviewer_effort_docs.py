@@ -86,8 +86,12 @@ STEP5_EFFORT_PHRASES = [
     "Without `effort`, add no `--effort`: the wrapper then runs its readonly "
     "default.",
     "Never choose an effort yourself.",
-    "When Codex rejects the effort, the Step 6 non-JSON rule applies and the "
-    "run skips with `harness_unavailable`.",
+    # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4,
+    # FR9): Step 6 no longer holds a non-JSON rule; the classification script
+    # returns the non-JSON skip when Codex rejects the effort, and the run
+    # still skips with `harness_unavailable`.
+    "When Codex rejects the effort, the classification script returns the "
+    "non-JSON skip and the run skips with `harness_unavailable`.",
 ]
 
 # AC-3: what the Inputs effort item must say, whitespace-normalized.
@@ -333,6 +337,9 @@ class TestPinnedDigestModulesCarryRefreshComments(unittest.TestCase):
 # Negative proofs (NFR4): each matcher can fail on forged input.
 # ---------------------------------------------------------------------------
 
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4, FR9):
+# the effort paragraph of this fixture ends with the classification script's
+# non-JSON skip, as the real Step 5 does now.
 GOOD_STEP5 = """\
 ## Step 5: Execute Codex
 
@@ -350,8 +357,8 @@ before `"$PROMPT"`, with the value passed verbatim. When both `model` and
 `effort` are supplied, `-m "<model>"` and `--effort "<effort>"` both come
 before `"$PROMPT"`. Without `effort`, add no `--effort`: the wrapper then
 runs its readonly default. Never choose an effort yourself. When Codex
-rejects the effort, the Step 6 non-JSON rule applies and the run skips with
-`harness_unavailable`.
+rejects the effort, the classification script returns the non-JSON skip and
+the run skips with `harness_unavailable`.
 
 Assign `$PROMPT` with a quoted heredoc.
 
