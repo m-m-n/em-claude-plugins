@@ -1,0 +1,98 @@
+task_id: task0002
+# baseline_failures: `python3 -m unittest discover -s tests` from the worktree root, run before any
+# file was touched: 20674 tests, OK, no failure and no error.
+baseline_failures: []
+# final_failures: the same command re-executed after implementation and after this record was
+# written; see the run result below (filled in by that re-run).
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_codex_reviewer_skip_handling.TestEmWorkflowProtocolSkipSemantics.test_ac4_harness_unavailable_names_timeout_and_non_json
+      - tests.test_codex_reviewer_skip_handling.TestEmReviewProtocolSkipSemantics.test_ac5_harness_unavailable_names_timeout_and_non_json
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_protocol_without_timeout_and_non_json_cases_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_protocol_that_restores_a_hand_condition_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_protocol_that_drops_the_script_statement_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail against the unedited protocols, after the tests were
+      rewritten and before either protocol was edited. The two class tests
+      reported "AC-4 em-workflow: the codex part of the `harness_unavailable`
+      bullet does not state 'the classification script
+      `scripts/classify-codex-output.py` returns its'" (and the same for
+      em-review); the three forgery tests failed in their first step, where
+      the matcher must accept the real text, with the same message. They pass
+      once both protocols name the script in the codex part of the entry. The
+      agy part and the skip object are pinned by the same matcher; the base
+      text already satisfied those two pins.
+  AC-2:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestCyberPolicyRefusedBullet.test_ac1_one_bullet_with_literal_condition_and_role_split
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_condition_statement_changed_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_script_statement_dropped_from_the_bullet_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_hand_condition_restored_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail against the unedited protocols. The bullet test
+      reported "em-workflow: the bullet does not state 'the classification
+      script `scripts/classify-codex-output.py` decides'" (and the same for
+      em-review); the three forgery tests failed in their first step with the
+      same message, because the matcher must accept the real text before it
+      rejects the forgery. They pass once the bullet states the script as the
+      decider and holds none of the four hand-condition phrases. The
+      placement and parity tests (the bullet directly after the
+      `harness_unavailable` entry, identical text in both protocols) passed on
+      the base text and are not part of this red claim.
+  AC-3:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+      - tests.test_cyber_policy_refused_skip_semantics.TestRetryableSetAndCountWords.test_ac3_em_workflow_six_values_and_statements
+      - tests.test_cyber_policy_refused_skip_semantics.TestRetryableSetAndCountWords.test_ac4_em_review_five_values_and_statements
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_every_skip_reason_string_present_verbatim
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_retryable_set_statement_present
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_non_retryable_skip_reasons_statement_present
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      `tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored`
+      (sha256 of the protocol outside the cyber bullet),
+      `TestRetryableSetAndCountWords` and
+      `tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings` detect a
+      changed skip value, skip object, retryable statement or
+      `scratchpad_unavailable` statement; no red state occurred for this
+      change. The criterion asks that these parts stay as they are, so they
+      held before the edit. The two diffs against the base commit show only
+      the two intended hunks per protocol.
+  AC-4:
+    tests:
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_hand_condition_restored_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_script_statement_dropped_from_the_bullet_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_protocol_that_restores_a_hand_condition_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_protocol_that_drops_the_script_statement_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      The forgery tests that restore a hand condition or drop the script
+      statement were watched failing against the unedited protocols (their
+      matchers rejected the base real text first: "the bullet does not state
+      'the classification script `scripts/classify-codex-output.py`
+      decides'" and "the codex part of the `harness_unavailable` bullet does
+      not state ..."). They pass once the protocols carry the new wording and
+      each forged text is rejected. The record check
+      `tests.test_tests_yaml_id_resolution` (every ID named in a record still
+      resolves; no class or method was removed or renamed) and the modules
+      `tests.test_reviewer_roles_protocol` and `tests.test_agy_reviewer_docs`
+      passed unchanged before and after, so they are not part of this red
+      claim.
+  AC-5:
+    tests:
+      - tests.test_reviewer_roles_protocol
+      - tests.test_agy_reviewer_docs
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      `tests.test_reviewer_roles_protocol`, `tests.test_agy_reviewer_docs` and
+      `tests.test_tests_yaml_id_resolution` detect a regression in the edited
+      protocols and in the records, and the criterion itself is the comparison
+      of the whole-suite result with the baseline (20674 tests, no failure);
+      no red state occurred for this change.

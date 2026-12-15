@@ -62,11 +62,23 @@ CYBER_LITERAL_LINE = f"  `{CYBER_OBJECT}`"
 BULLET_LABEL = "- **codex reviewer** when"
 
 # The condition of IMPLEMENTATION.md C2, as the bullet states it.
+# Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7,
+# FR9): the bullet no longer restates the detection condition. It names the
+# refusal under OpenAI's cyber_policy and states that the classification
+# script decides it and returns the cyber_policy refusal result.
 CONDITION_PHRASES = (
     "Codex refused the request under OpenAI's cyber_policy",
+    "the classification script `scripts/classify-codex-output.py` decides",
+    "its cyber_policy refusal result",
+)
+# The hand-applied detection condition the classification script owns now.
+# The bullet states none of it.
+# Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7).
+HAND_CONDITION_PHRASES = (
     "its output did not parse",
-    "a line that begins with `ERROR: `",
-    "`flagged for possible cybersecurity risk`",
+    "a line that begins with",
+    "ERROR: ",
+    "flagged for possible cybersecurity risk",
     "case-insensitively",
 )
 # The role split of IMPLEMENTATION.md C3.
@@ -146,9 +158,15 @@ NON_RETRYABLE_STATEMENTS = {
 # diff mode, gained the handling of a deleted path whose diff is missing or
 # holds content other than the deletion, with the new bullet removed and the
 # count words restored. The em-review protocol is untouched.
+# Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7,
+# FR9): both values are now the digest of the protocol as it stands after the
+# codex part of the `harness_unavailable` entry named the classification
+# script in place of its hand conditions, with the cyber bullet removed and the
+# count words restored. Both values were recomputed from the edited files of
+# this task's worktree.
 BASE_SHA256 = {
-    "em-workflow": "1bd6bf841d8f0304a08ae8484715f3a4bf25426b5b6d796bff36839b9c79b602",
-    "em-review": "434eec64f9822246ecd45f16318f246d1814a9d8d772907b145e97532ad84c7d",
+    "em-workflow": "a511f74e5998035ffe5a2701fa8412af69a3b8af2b73f69550759aa6ea52c0a1",
+    "em-review": "e2eeb64a8904b8c4f19b6ba8a2db265042ebecec6b8214517cd7f3b131e561dc",
 }
 
 
@@ -248,6 +266,13 @@ def assert_bullet_content(text, plugin):
     for phrase in CONDITION_PHRASES:
         if phrase not in bullet:
             raise AssertionError(f"{plugin}: the bullet does not state {phrase!r}")
+    # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+    # FR7, FR9): the bullet holds no hand-applied detection condition.
+    for phrase in HAND_CONDITION_PHRASES:
+        if phrase in bullet:
+            raise AssertionError(
+                f"{plugin}: the bullet restates the detection condition {phrase!r}"
+            )
     for phrase in ROLE_SPLIT_PHRASES:
         if phrase not in bullet:
             raise AssertionError(f"{plugin}: the bullet does not state {phrase!r}")
@@ -659,12 +684,16 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                     )
 
     def test_each_condition_statement_changed_is_rejected(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR6, FR7, FR9): the changed statements are the kept cyber_policy
+        # phrase and the script statement; each one dropped or changed is
+        # rejected, so a bullet that no longer names the classification
+        # script as the decider fails.
         changes = (
             ("Codex refused the request under OpenAI's cyber_policy", "Codex failed"),
-            ("its output did not parse", "its output arrived"),
-            ("a line that begins with `ERROR: `", "a line"),
-            ("`flagged for possible cybersecurity risk`", "a refusal phrase"),
-            ("case-insensitively", "exactly"),
+            ("the classification script", "the reviewer"),
+            ("`scripts/classify-codex-output.py`", "`scripts/run_codex_exec.sh`"),
+            ("its cyber_policy refusal result", "its result"),
         )
         for plugin, real in self.texts.items():
             for phrase, replacement in changes:
@@ -677,7 +706,46 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                         f"condition: {phrase!r} changed",
                     )
 
+    def test_script_statement_dropped_from_the_bullet_is_rejected(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7, FR9): the bullet that states neither the script nor its result
+        # is rejected.
+        for plugin, real in self.texts.items():
+            with self.subTest(plugin=plugin):
+                forged = edit_bullet(
+                    real,
+                    "when the classification script `scripts/classify-codex-output.py` "
+                    "decides that Codex refused the request under OpenAI's "
+                    "cyber_policy and returns its cyber_policy refusal result",
+                    "when Codex refused the request under OpenAI's cyber_policy",
+                )
+                _assert_rejects(
+                    assert_bullet_content, real, forged, plugin, "script statement dropped"
+                )
+
+    def test_each_hand_condition_restored_is_rejected(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7, FR9): a bullet that restates any part of the detection
+        # condition the script owns is rejected, whatever else it states.
+        for plugin, real in self.texts.items():
+            for phrase in HAND_CONDITION_PHRASES:
+                with self.subTest(plugin=plugin, phrase=phrase):
+                    _assert_rejects(
+                        assert_bullet_content,
+                        real,
+                        edit_bullet(
+                            real,
+                            "its cyber_policy refusal result",
+                            f"its cyber_policy refusal result ({phrase})",
+                        ),
+                        plugin,
+                        f"hand condition {phrase!r} restored",
+                    )
+
     def test_shard_and_dispatch_cap_wording_in_the_bullet_is_rejected(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR9): the forgery anchor is the script statement, because the
+        # phrase `case-insensitively` left the bullet.
         for plugin, real in self.texts.items():
             for added in ("in every shard", "within the dispatch cap"):
                 with self.subTest(plugin=plugin, added=added):
@@ -685,7 +753,9 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                         assert_bullet_content,
                         real,
                         edit_bullet(
-                            real, "case-insensitively", f"case-insensitively {added}"
+                            real,
+                            "its cyber_policy refusal result",
+                            f"its cyber_policy refusal result {added}",
                         ),
                         plugin,
                         f"wording {added!r} in the bullet",

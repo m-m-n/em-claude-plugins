@@ -294,15 +294,14 @@ Every skip object sets `skip_reason` to a short machine-stable
 - **A harness reviewer (agy / codex)** when its harness
   cannot be reached at all
   (agy: wrapper script or CLI missing, or any wrapper exit code other than 0
-  and 75, a timeout (124) included; codex: wrapper script or CLI missing, the
-  supplied `model`
-  unsupported, a timeout (wrapper exit code 124), or output that is not
-  parseable JSON):
+  and 75, a timeout (124) included; codex: wrapper script or CLI missing, or
+  the classification script `scripts/classify-codex-output.py` returns its
+  timeout, unsupported-model or non-JSON-output result, or the script itself
+  fails):
   `{"findings": [], "summary": "skipped: codex-cli unavailable", "skipped": true, "skip_reason": "harness_unavailable", "source": "codex"}`
-- **codex reviewer** when Codex refused the request under OpenAI's
-  cyber_policy, so its output did not parse and a line that begins with
-  `ERROR: ` contains `flagged for possible cybersecurity risk`, matched
-  case-insensitively:
+- **codex reviewer** when the classification script
+  `scripts/classify-codex-output.py` decides that Codex refused the request
+  under OpenAI's cyber_policy and returns its cyber_policy refusal result:
   `{"findings": [], "summary": "skipped: codex refused by cyber_policy", "skipped": true, "skip_reason": "cyber_policy_refused", "source": "codex"}`
   The reviewer returns this object and ends. It does not rephrase and retry
   the request and does not choose another model or chain entry; the
