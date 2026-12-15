@@ -11,8 +11,9 @@ Covers task0004 Acceptance Criteria
   Step I.2.c as the rule's owner.
 - AC-2 (FR10): the failure-stops bullet no longer asserts unconditionally
   that every failure stops the run; it names the bounded, counted
-  auto-resume as the exception and cites `skills/develop/SKILL.md` for the
-  branch and the cap.
+  auto-resume as the exception and cites `scripts/next-action.py` for the
+  branch and the cap (develop-next-action-script/task0003 refreshed this
+  pin from `skills/develop/SKILL.md`; FR13).
 - AC-3 (FR10): the `step_needs_intervention` Meaning cell states that an
   `implement` `failed` counts only when `failed_kind` reads the
   decision-required value, and cites `references/workflow-schema.md` for
@@ -253,8 +254,21 @@ class TestFailureStopsBulletNarrowed(BatchModeDocTestCase):
         self.assertIn("counted", bullet)
 
     def test_cites_develop_skill_for_branch_and_cap(self):
+        # develop-next-action-script/task0003 (FR13): the branch and the cap
+        # are decided by `scripts/next-action.py`; the bullet no longer cites
+        # SKILL.md for them.
         bullet = self._bullet()
-        self.assertIn("skills/develop/SKILL.md", bullet)
+        self.assertIn("scripts/next-action.py", bullet)
+        self.assertNotIn("skills/develop/SKILL.md", bullet)
+
+    def test_negative_proof_a_bullet_citing_the_retired_place_is_detected(self):
+        bullet = self._bullet()
+        forged = bullet.replace(
+            "scripts/next-action.py", "skills/develop/SKILL.md", 1
+        )
+        self.assertNotEqual(forged, bullet)
+        self.assertIn("skills/develop/SKILL.md", forged)
+        self.assertNotIn("scripts/next-action.py", forged)
 
     def test_unconditional_phrasing_is_gone(self):
         bullet = self._bullet()
@@ -654,10 +668,16 @@ class TestCapOwnershipCitationNamesEachOwner(unittest.TestCase):
         )
 
     def test_cites_develop_skill_for_the_branch_and_consuming_judgment(self):
+        # develop-next-action-script/task0003 (FR13): the owner is now
+        # `scripts/next-action.py`.
         sentence = _norm(self._cap_sentence())
         self.assertIn(
             "The branch and the cap's consuming judgment are "
-            "`skills/develop/SKILL.md`'s to define",
+            "`scripts/next-action.py`'s to define",
+            sentence,
+        )
+        self.assertNotIn(
+            "consuming judgment are `skills/develop/SKILL.md`'s to define",
             sentence,
         )
 
@@ -676,6 +696,21 @@ class TestCapOwnershipCitationNamesEachOwner(unittest.TestCase):
         text = _norm(_read(BATCH_MODE_PATH))
         self.assertNotIn(
             "the cap are `skills/develop/SKILL.md`'s to define", text
+        )
+
+    def test_negative_proof_the_retired_owner_wording_is_detected(self):
+        # Found-input guard for the assertNotIn in the owner test above: the
+        # live sentence with its owner put back to SKILL.md matches the
+        # forbidden pattern, so its absence now is meaningful.
+        sentence = _norm(self._cap_sentence())
+        forged = sentence.replace(
+            "`scripts/next-action.py`'s to define",
+            "`skills/develop/SKILL.md`'s to define",
+            1,
+        )
+        self.assertNotEqual(forged, sentence)
+        self.assertIn(
+            "consuming judgment are `skills/develop/SKILL.md`'s to define", forged
         )
 
     def test_negative_proof_pre_task_wording_would_have_matched_the_forbidden_pattern(

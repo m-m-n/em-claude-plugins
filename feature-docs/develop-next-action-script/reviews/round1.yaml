@@ -1,0 +1,340 @@
+round: 1
+executed_at: '2026-12-15T21:03:02+09:00'
+scope:
+  review_mode: diff
+  base_commit: 06c64d49ebaa9416bf975edae5d17609ddc6c6eb
+  head_commit: e41c2682edca5eaf5a516ad1648f10d4ea5f678a
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/next-action.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/develop-next-action-script/task0001.tests.yaml
+  - test-docs/develop-next-action-script/task0002.tests.yaml
+  - test-docs/develop-next-action-script/task0003.tests.yaml
+  - tests/test_batch_stop_contract.py
+  - tests/test_develop_once_option.py
+  - tests/test_develop_skill_rewiring.py
+  - tests/test_failed_entry_develop_docs.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_failed_kind_schema.py
+  - tests/test_failed_kind_stop_condition.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_next_action.py
+  - tests/test_next_action_stop_point_coverage.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_orphaned_infra_resume_skill_block.py
+  - tests/test_review_gate_abort_skill_wiring.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_verify_cap_run_continuation.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 622793ed58916ae8
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 544
+  title: --history / --last-commit に workflow.yaml 由来の値を照合も引用もせずに渡す手順になっている
+  description: Step B は、フェーズ後に workflow.yaml から読んだ status を BEFORE / AFTER として Bash のコマンド行に入れるよう指示しているが、呼び出し側で語彙と照合する手順も、各値を 1 引数として引用する手順も無い。next-action.py は語彙外の値を拒否するが、それはシェルが行を展開した後になる。base の文書では status はシェルに渡らなかったので、これはこの変更で生まれた流れ。ただし status を書くのは orchestrator 自身とパッチ適用だけで、workflow.yaml を直接書ける者はすでに同じ権限でコマンドを実行できる。シェル展開が起きるかは LLM のコマンドの組み立て方次第で、コードを読むだけでは追えない（unverifiable）。high から medium へ格下げした。
+  suggestion: SKILL.md の --history / --last-commit の説明に次の 2 点を足す。STEP・BEFORE・AFTER・KIND は next-action の語彙（step id 7 個・status 6 個・KIND 4 個）と完全一致で照合してから渡し、語彙外なら呼ばずに止まって報告する。各値は単一引用符で囲み、1 引数として渡す。
+  reproduction: フェーズ終了後の status にシェル構文を含む文字列がある場合、Step B がそれを AFTER として呼び出し行に展開すると、Bash はその構文を処理してから Python を起動する。スクリプトが後から異常終了しても、シェルで生じた副作用は取り消せない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: b5af613d28cbbc43
+  severity: medium
+  category: security
+  file: em-workflow/scripts/next-action.py
+  line: 260
+  title: workflow[] の工程が欠けていても step_c を返す
+  description: read_steps は各 entry の id と status の語彙だけを確かめ、工程の並びも件数も見ない。review と verify の entry が無く残りがすべて completed の workflow.yaml では first_open が None になり、step_c が返る（reproduced）。base の文書も「配列の全 step が completed」で判定していたので判定結果は変わらない。workflow.yaml を書ける者は status を completed にしても同じ結果を出せるため、攻撃経路を塞ぐものではなく、壊れた入力を Undecidable にする入力検証の抜けとして扱う。high から medium へ格下げした。
+  suggestion: read_steps で workflow[] の id の並びが STEP_IDS と順序・件数とも一致するか確かめ、一致しなければ Undecidable（非ゼロ終了）にする。tier による省略は skipped で表すため、正しい入力の判定は変わらない。欠落・重複・順序違いのケースをテスト表に足す。
+  reproduction: review と verify の項目が欠落し、残りの工程がすべて completed の workflow.yaml を読むと、`read_steps` はその配列を受理する。`first_open` が未完了工程を見つけず、標準出力に通常完了を表す `step_c` が出る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: 5b46f48706cb6ade
+  severity: medium
+  category: security
+  file: em-workflow/scripts/next-action.py
+  line: 440
+  title: JSON 変換が例外処理の外にあり、桁数の大きい回数で絶対パス入りのトレースバックが stderr に出る
+  description: main() は decide() だけを try で囲み、440 行目の json.dumps は外にある。count_member は整数の大きさを制限しないので、batch.infra_resume の rounds と cap に YAML の 16 進で書いた巨大な整数（rounds < cap）を入れると、write_set の rounds + 1 を 10 進に変換するときに CPython の桁数上限で ValueError が起き、捕捉されないままトレースバックが出る（reproduced）。トレースバックにはスクリプトの絶対パス（ホーム配下のプラグインキャッシュ）が入り、TM-3 と NFR3 の「stderr にパスを出さない」に反する。停止報告を経て文書に写り得る。
+  suggestion: json.dumps で文字列にするところまでを try の中で行い、成功してから stdout に書く。変換に失敗したら、フィールド名だけの固定文言を stderr に出して非ゼロで終わる。上限を超える回数を Undecidable にしてもよい。
+  reproduction: '[security@s1#1] batch の自動再開対象で、回数と上限が YAML では読める大きな十六進整数であり、回数が上限を下回る場合、`rounds + 1` が `write_set` に入る。その値の十進表現が CPython の桁数制限を超えると、JSON 変換で未処理例外が発生し、標準エラーに実行元のパスが出る。
+
+    ---
+
+    [security@s2#1] 静的に確認できる。入力元は workflow.yaml の `batch.infra_resume.rounds` で、`count_member` は整数の大きさを制限しない。自動再開時には 376 行目で加算した値が `write_set` に入り、440 行目で JSON に変換される。この位置での `ValueError` を捕捉する処理はなく、CLI の標準エラーに呼び出し元のファイルパスが出る'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: 8dd9c371e94d32b0
+  severity: medium
+  category: security
+  file: em-workflow/scripts/next-action.py
+  line: 269
+  title: failed_kind の語彙検査が implement を評価するときだけで、TM-2 と docstring の約束と食い違う
+  description: docstring（34-41 行）と THREAT-MODEL の TM-2 は、語彙外の failed_kind を Undecidable（非ゼロ終了・stdout なし）にすると書いている。しかし検査は decide_implement_failed の中だけにある。design が pending で implement が failed かつ未知の failed_kind なら design の run_step が、全 step が completed なら step_c が exit 0 で出る（どちらも reproduced。後者は test_next_action.py の 'unknown-failed-kind-on-a-completed-implement-is-not-read' が意図として固定している）。値は stdout に出ないので、TM-2 が防ぐ指示文の混入は起きない。食い違っているのは、約束の文面と実装・テストの間。
+  suggestion: どちらかに揃える。(a) read_steps で implement entry の failed_kind が null 以外なら語彙と照合し、該当テスト行の期待値を非ゼロ終了に変える。(b) 読まない値は検査しない設計を残し、docstring と TM-2 の文面を「判定に読む failed_kind」に絞る。
+  reproduction: '[security@s1#1] design が pending で、その後の implement が failed かつ `failed_kind` が未知の文字列である workflow.yaml を読むと、`first_open` は design を選ぶ。`decide_implement_failed` は呼ばれず、終了コード 0 で design の `run_step` が標準出力に出る。
+
+    ---
+
+    [security@s2#1] 追加された tests/test_next_action.py の 575–577 行目で確認できる。このケースは全工程を completed とし、implement の `failed_kind` に未定義値を設定している。`read_steps` を通過した後、`decide` は `decide_implement_failed` を呼ばずに `step_c` を返し、テストもそれを成功として期待している'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: dbde19e9f06a2e9e
+  severity: medium
+  category: security
+  file: em-workflow/scripts/next-action.py
+  line: 278
+  title: 負の回数を受け付け、自動再開の回数上限を実質的に増やせる
+  description: is_count は負の整数も通す。batch.infra_resume.rounds が負なら rounds < cap が成り立ち続け、auto_resume が rounds + 1 を書き戻すので、cap を変えずに implement の再起動回数が増える（reproduced）。verify_rework の rounds / failed_id_counts も同じく負を通す。正規の書き手（write_set）は 0 以上しか書かず、cap を大きくしても同じ効果が出るので、攻撃経路を塞ぐというより入力検証の抜け。
+  suggestion: count_member と failed_id_counts の検査で 0 以上の整数だけを認め、負の値は Undecidable にする。負の値のケースをテスト表に足す。
+  reproduction: batch で implement が外部要因による失敗状態にあり、`batch.infra_resume.rounds` が負の場合、その値は `count_member` を通過する。同じ失敗が続くと、負の初期値を埋める回数だけ、設定した上限を超えて実装フェーズが再起動される。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: 2fd36959bbd20fb0
+  severity: medium
+  category: security
+  file: em-workflow/scripts/next-action.py
+  line: 230
+  title: 状態ファイルを種類もサイズも確かめずに最後まで読む
+  description: read_workflow_bytes / read_rework_bytes はシンボリックリンクをたどり、通常ファイルかどうかもサイズも見ずに read() で終端まで読む。workflow.yaml が終端の無いデバイスを指すと、YAML の検証より前にメモリを使い続ける（reproduced）。前提は worktree 内のそのパスを書き換えられることで、実害は orchestrator の 1 回の呼び出しが止まること。
+  suggestion: 'open の後に os.fstat で通常ファイルか確かめ、上限バイト数（例: 1 MiB）を超えて読もうとしたら、フィールド名だけの固定文言で Undecidable にする。'
+  reproduction: workflow.yaml が終端のない入力元へのシンボリックリンクである場合、`read_workflow_bytes` はリンク先を開いて読み続ける。読み込みが打ち切られるまで次の工程は決まらず、メモリ不足でプロセスが終了し得る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: 71b85f01de116482
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 798
+  title: 自動再開ブロックの stop の扱いが、next-action の返す停止点と食い違う
+  description: '「batch: implement の failed_kind による自動再開」の 2 は、要ユーザー判断・対話実行・cap 到達の stop を「停止条件 3 が従来どおり発火する」と書く。一方 next-action は、この run の implement 自身の中断経路が failed を書いたとき（--abort-stop-point）に implement-second-failure / implement_task_failed を返す（FR6、batch-terminal-line.md の Precedence rule）。同じ SKILL.md の停止条件 3 の項も「next-action が stop-condition-3 を返したとき」と定義し直している。batch の 2 回目の失敗による中断はよく通る経路なので、この文どおりに構造化結果を書くと停止点を取り違える。cap 到達を報告に明記せよともあるが、next-action は decision と cap 到達で同じ停止点を返すので、区別するには orchestrator が回数を自分で読むしかなく、同じブロックの「自分で分岐しない」とぶつかる。tests/test_orphaned_infra_resume_skill_block.py の NA_ITEM2（259-265 行）がこの文面を固定している（architecture@s2#1 と comprehensive@s2#1 も同じ食い違いをテスト側から指摘）。'
+  suggestion: 2 を「stop → Step B の stop の扱いに従い、返った stop_point と reason_code をそのまま使う」に改め、条件の再掲を外す。cap 到達の明記を残すなら、その根拠（workflow.yaml の rounds と cap を読むこと）を書く。NA_ITEM2 の固定文も同じ変更で直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+- stable_id: 2268a20cbfd334c1
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 547
+  title: workflow.yaml ができる前の create-spec の実行を --history にどう渡すかが決まっていない
+  description: --history は「この起動の中で実行したフェーズごとに」BEFORE（実行開始時の status）を渡すよう書くが、新規 feature では create-spec が workflow.yaml を作るので、開始時の status が無い。next-action.py は語彙外の値を引数検証で拒否し、その検証は --once の境界判定より前に走る（decide() の先頭）。orchestrator が 'none' のような値を補うと、create-spec 直後の呼び出しが非ゼロ終了になり、batch では unmapped_stop で止まる。新規 feature の最初の起動では毎回この場面を通る（architecture@s1#1 も同じ点を指摘）。
+  suggestion: --history の説明に「workflow.yaml が無い状態で始めた create-spec は --history に入れない」と書き足す。--once の境界は --last-commit step-completed create-spec で伝わる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (Phase R4 candidate gate is critical/high only); left for follow-up'
+evaluation:
+  round_summary: 'round 1（diff、cross_validation）: codex の #1 7 run が完了し、agy の #0 7 run は rate_limited で skip した。reviewer の critical/high 6 件は、4 件を false positive で取り下げ、2 件を medium へ格下げした。残るのは medium 8 件で、どれも next-action.py と SKILL.md の局所的な修正で済む。取り下げの根拠: (1) next-action.py:318 の spec_change 互換規則（architecture@s1#1、comprehensive@s1#1）— base の Step B も consumed だけで判定していた。origin ペアの拒否は phase-state.md 888-913 行の定めどおり、使う場所（workflow-patch.md、rework-task-synthesis.md Invariant 6）に残る。schema_version の不一致は、まだ存在しない新しい版から戻したときにしか起きない。(2) tier 昇格後の復帰（SKILL.md:529、next-action.py:401）— 「再生成後の復帰先」ブロックは base と同じ内容で、base の Step B も failed の verify に停止条件 3 を当てていた。この変更による退行ではない。復帰経路に穴があるなら変更前からのもので、NFR1 の範囲外として別途確認を勧める。reproduction の検証: next-action.py の 260・269/275・278・230・440 は reproduced。SKILL.md:544 は unverifiable（シェル展開は LLM のコマンドの組み立て方次第）で、medium として残した。next-action.py:251 の YAML merge key のタグ（security@s1#1、medium）も unverifiable（プロジェクト外の PyYAML 内部）で、false positive として取り下げた。マージ元のタグは捨てられるだけでオブジェクトは作られず、子の値は通常の検証を通るので、TM-1
+    が防ぐコード実行には届かない。spec#1 の medium 4 件（404・395・325・407）も false positive: どれも現行の文書どおりの実装で、NFR1/AC-5 に縛られている（SKILL.md 644-645 は除外を停止条件 3 に限る、cap 例外の箇条は verify の failed だけを外す、「記録が存在し consumed でない間」）。407 の step は step_c では誰も読まない。architecture@s1#1 の SKILL.md:637 も、呼び出し側は返った action に従うだけなので実害は無い。comprehensive@s2#1 の test_next_action.py:602 はカバレッジの不足を言うだけで、判定は 2 つの cap 条件の OR なので欠陥ではない。architecture@s1#1 の SKILL.md:544 と、architecture@s2#1・comprehensive@s2#1 の test:259 は、残した finding の重複。Injection: reviewer 出力に injection の試みは見つからなかった。Coverage: comprehensive — corroborated; security — corroborated; architecture — corroborated; spec — corroborated。'
+  recommended_action: auto_fix
+  action_rationale: critical/high は残っていない。残る medium 8 件は、next-action.py（例外処理の範囲、入力検証、読み込みの上限）と SKILL.md（--history の値の扱い、自動再開ブロックの stop の文面と NA_ITEM2 の固定文、最初の create-spec の --history）の局所的な修正で、rework は要らない。security の 260・278・230・269 は workflow.yaml を書ける者を前提にした入力の堅牢化で、実害は小さい。auto-fix の対象から外す判断もあり得る。
+dismissed_sites:
+- file: em-workflow/scripts/next-action.py
+  line: 318
+  run_id: architecture@s1#1
+  reason: false positive
+- file: em-workflow/scripts/next-action.py
+  line: 318
+  run_id: comprehensive@s1#1
+  reason: false positive
+- file: em-workflow/skills/develop/SKILL.md
+  line: 529
+  run_id: architecture@s1#1
+  reason: false positive
+- file: em-workflow/scripts/next-action.py
+  line: 401
+  run_id: comprehensive@s1#1
+  reason: false positive
+- file: em-workflow/skills/develop/SKILL.md
+  line: 544
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/next-action.py
+  line: 260
+  run_id: security@s1#1
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-develop-next-action-script-20261215T120157Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

@@ -183,10 +183,20 @@ PINNED_SECTION_DIGESTS = {
     "Purpose": "sha256:838d6da869b69608be78a5a8450490d15b2865ebf2ba86d8f8049fbf2e15f4f5",
     "Result format": "sha256:2e2f30fc9d103ee1e0e51e0910c931d7f2b3177e223550b280e5b460f79f2a8d",
     "Escaping": "sha256:5dad5b0263f5a8d33e9239e6e1525c24f4008e79ee9505794cd35331609f73c3",
-    "Stop reason codes": "sha256:1e74941d96772b6b377f03333b5d9a5504ef3e5bf478f61f4172a1056f9ff528",
+    # Refresh note: recomputed from the current document because
+    # develop-next-action-script/task0003 (FR13) moved the
+    # `step_needs_intervention` row's cap citation to `scripts/next-action.py`;
+    # PRE_FR13_STOP_REASON_CODES_DIGEST below is the previous pin.
+    "Stop reason codes": "sha256:5592cb62b969954efc75381cdc706a0f0e56ec586f1a86ae219478635b14d311",
     "Consumer constraints": "sha256:de0b6fd2d8a61dc21d9e311c5512f58fae7b41d1a86b9ccb72557a492b0211f3",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
 }
+# The `## Stop reason codes` pin before develop-next-action-script/task0003. It
+# is kept only to prove that the refreshed pin differs from it in the one
+# citation that task moved (`TestPreservedText`).
+PRE_FR13_STOP_REASON_CODES_DIGEST = (
+    "sha256:1e74941d96772b6b377f03333b5d9a5504ef3e5bf478f61f4172a1056f9ff528"
+)
 PINNED_BULLET_DIGESTS = {
     # Refresh note: recomputed from the current document because a later feature edited the `step` bullet on purpose.
     "step": "sha256:011317319132b149d435ea6717003e399aae926053ff244eb541ce85294dab89",
@@ -1335,6 +1345,23 @@ class TestPreservedText(unittest.TestCase):
 
     def test_every_pinned_region_is_unchanged(self):
         _assert_preserved_text(self, self.text)
+
+    def test_the_stop_reason_codes_pin_differs_from_the_old_one_only_in_the_cap_citation(
+        self,
+    ):
+        # develop-next-action-script/task0003 (FR13): putting the one moved
+        # citation back reproduces the previous pin, so nothing else of the
+        # section changed; the previous pin does not match the live section.
+        section = _sections(self.text)["Stop reason codes"]
+        self.assertEqual(section.count("its cap per `scripts/next-action.py`"), 1)
+        self.assertNotIn("skills/develop/SKILL.md", section)
+        reverted = section.replace(
+            "its cap per `scripts/next-action.py`",
+            "its cap per `skills/develop/SKILL.md`",
+            1,
+        )
+        self.assertEqual(_digest(reverted), PRE_FR13_STOP_REASON_CODES_DIGEST)
+        self.assertNotEqual(_digest(section), PRE_FR13_STOP_REASON_CODES_DIGEST)
 
     def test_the_pin_covers_the_regions_the_plan_names(self):
         # Non-vacuity: the loop above cannot pass over an empty pin set.

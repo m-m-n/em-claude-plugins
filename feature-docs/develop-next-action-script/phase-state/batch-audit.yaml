@@ -1,0 +1,12 @@
+schema_version: 1
+feature: develop-next-action-script
+records:
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-15T01:00:00+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of tests/test_nonterminal_result_contract.py to task0003 files"
+  normalized_answer: "decline auto-addition of tests/test_nonterminal_result_contract.py to task0003 files"
+  resolution_note: "task_id: task0003; deviation path tests/test_nonterminal_result_contract.py declined: the evidence part naming an existing acceptance criterion (AC-n of the task plan) or registered requirement id was missing; the path and the observable failure (a pinned digest test failing) were given. Left to the containment check as an ordinary deviation."

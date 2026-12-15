@@ -24,8 +24,9 @@ Covers task0001 Acceptance Criteria
 - AC-5 (FR7): the `batch` block section defines `batch.infra_resume` with
   both member keys, states `rounds` is monotonic and never reset, states
   the unset-read rule (independently for both defaults), and states the
-  consuming judgment lives in `skills/develop/SKILL.md` and is not
-  restated in the schema.
+  consuming judgment lives in `scripts/next-action.py` and is not
+  restated in the schema (develop-next-action-script/task0003 refreshed this
+  pin from `skills/develop/SKILL.md`; FR13).
 - AC-6 (FR1): the `implement` step's entry in the Full structure block
   names `failed_kind` and points at the defining section, and the `batch`
   mapping in that block names the `infra_resume` record; neither restates
@@ -325,9 +326,38 @@ class TestBatchInfraResumeRecord(SchemaDocTestCase):
         )
 
     def test_cites_develop_skill_as_judgment_owner_not_restated_here(self):
+        # develop-next-action-script/task0003 (FR13): the `infra_resume`
+        # judgment's owner is `scripts/next-action.py`. The `verify_rework`
+        # paragraph still cites SKILL.md 「verify フェーズ」 (SPEC A5).
         section = _norm(self._batch_block_section())
-        self.assertIn("`skills/develop/SKILL.md`", section)
+        self.assertIn(
+            "is defined once in `scripts/next-action.py` and is not restated here",
+            section,
+        )
+        self.assertNotIn("is defined once in `skills/develop/SKILL.md` and is not", section)
         self.assertIn("is not restated here", section)
+
+    def test_keeps_the_verify_rework_citation_of_the_develop_skill(self):
+        section = _norm(self._batch_block_section())
+        self.assertIn(
+            "is defined once in `skills/develop/SKILL.md`「verify フェーズ」and is "
+            "not restated here",
+            section,
+        )
+
+    def test_negative_proof_a_paragraph_citing_the_retired_place_is_detected(self):
+        section = _norm(self._batch_block_section())
+        forged = section.replace(
+            "is defined once in `scripts/next-action.py` and is not",
+            "is defined once in `skills/develop/SKILL.md` and is not",
+            1,
+        )
+        self.assertNotEqual(forged, section)
+        self.assertIn("is defined once in `skills/develop/SKILL.md` and is not", forged)
+        self.assertNotIn(
+            "is defined once in `scripts/next-action.py` and is not restated here",
+            forged,
+        )
 
     def test_mirrors_verify_rework_citation_shape(self):
         # The section already does this for `verify_rework`; the new
@@ -367,6 +397,20 @@ class TestFullStructurePointers(SchemaDocTestCase):
 
     def test_batch_mapping_names_infra_resume_record(self):
         self.assertIn("infra_resume", self._batch_mapping())
+
+    def test_batch_mapping_comment_names_next_action_as_the_judgment_owner(self):
+        # develop-next-action-script/task0003 (FR13).
+        mapping = _norm(self._batch_mapping())
+        self.assertIn("judgment lives in scripts/next-action.py", mapping)
+        self.assertNotIn("skills/develop/SKILL.md", mapping)
+
+    def test_negative_proof_a_comment_citing_the_retired_place_is_detected(self):
+        mapping = _norm(self._batch_mapping())
+        forged = mapping.replace(
+            "lives in scripts/next-action.py", "lives in skills/develop/SKILL.md", 1
+        )
+        self.assertNotEqual(forged, mapping)
+        self.assertIn("skills/develop/SKILL.md", forged)
 
     def test_batch_mapping_does_not_restate_vocabulary(self):
         self.assertEqual(

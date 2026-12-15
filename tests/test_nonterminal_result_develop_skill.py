@@ -98,10 +98,16 @@ NO_RESULT_ANCHOR = "ターンが終わる時点でランが終端状態"
 CAP_ANCHOR = "cap 到達走行（stop point"
 
 # SHA-256 of the block from 「### ターンを終わらせていい唯一の条件」 up to
-# (not including) the batch note, taken from the base revision of SKILL.md:
-# the heading, its lead-in and items 1-8.
+# (not including) the batch note: the heading, its lead-in and items 1-8.
+#
+# develop-next-action-script/task0002 refreshed this value: items 1, 2, 3, 4
+# and 7 now say that next-action decides the condition and name its result
+# (FR12, SPEC A3); items 5, 6 and 8 are byte-identical to the base revision
+# (pinned separately in tests/test_develop_once_option.py). The value was
+# recomputed from the new block text; the digest-sensitivity check below is
+# unchanged and still proves a one-character edit changes it.
 BASE_ITEMS_1_TO_8_SHA256 = (
-    "ad64e95bd321a73394ca4759f2aa8d7a0bcbe12c343f4084c1e38da2f0615a42"
+    "f69c6cb9a5f7a348ce7f8ff7d2b43d90cfe0ad3dbfea67d657a27669861ab177"
 )
 
 # The phrases of the non-boundary note that other modules pin and that stay.

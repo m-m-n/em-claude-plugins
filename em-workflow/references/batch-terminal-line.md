@@ -183,7 +183,7 @@ Closed set of thirteen stop reason codes:
 | Code | Meaning | Applies to `state` |
 |---|---|---|
 | `step_stuck` | A workflow step could not make progress and is stuck | `stopped` |
-| `step_needs_intervention` | A workflow step reported `needs_update`, or reported `failed` — for the `implement` step, `failed` counts when `failed_kind` reads `decision` (including the missing-value case per `references/workflow-schema.md`), or when the automatic-resume attempt count has reached its cap per `skills/develop/SKILL.md`; other steps' `failed` is unchanged | `stopped` |
+| `step_needs_intervention` | A workflow step reported `needs_update`, or reported `failed` — for the `implement` step, `failed` counts when `failed_kind` reads `decision` (including the missing-value case per `references/workflow-schema.md`), or when the automatic-resume attempt count has reached its cap per `scripts/next-action.py`; other steps' `failed` is unchanged | `stopped` |
 | `workflow_yaml_unparseable` | `workflow.yaml` could not be parsed | `stopped` |
 | `git_setup_aborted` | Step 0's git setup aborted (e.g. gitleaks missing) | `stopped` |
 | `gate_fail_closed` | A gate was classified fail-closed: the aborts `references/question-resolution.md` keeps fail-closed in both modes, plus, in interactive, that mode's own additional aborts, plus the command-approval refusal-pattern hard fail `references/batch-policies.yaml` keeps (`create-spec.command-approval`) | `stopped` |
@@ -243,7 +243,7 @@ itself its stop cause. A phase-specific row wins when the current run
 reaches the stop through that phase's own abort route. This includes
 `implement-second-failure`, which the same run realizes through its next
 Step B evaluation when that evaluation reads the `failed` the run wrote.
-When the develop skill's automatic resume (`skills/develop/SKILL.md`)
+When the develop skill's automatic resume (`scripts/next-action.py`)
 admits that `failed` below its cap, the evaluation resumes the phase and
 reaches no stop, so no row applies; at the cap, the stop binds as this
 rule already states: `implement-second-failure` for the run that wrote
@@ -258,7 +258,7 @@ cap), when it was not written through a route that has a row of its own
 (a phase-specific stop point or a gate's abort); and, for the `implement`
 step's `failed`, further restricted to the cases where `failed_kind`
 reads `decision`, or where the automatic-resume attempt count has reached
-its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`
+its cap per `scripts/next-action.py` (see the `step_needs_intervention`
 row above). The one such collision: the batch second-failure abort's
 terminal status commit (Step I.2.c abort-phase terminal status commit)
 returns exit 4 on its first attempt and exit 4 again on its single

@@ -173,7 +173,7 @@ batch:                             # present only after a --batch run touched
   infra_resume:                    # infra auto-resume record — see
     rounds: 0                      #   "## `batch` block" below for the
     cap: 2                         #   unset-read rule; the consuming
-                                   #   judgment lives in skills/develop/SKILL.md
+                                   #   judgment lives in scripts/next-action.py
 ```
 
 ## `goal` block
@@ -315,7 +315,7 @@ of such resumes). No migration runs: an absent `batch` block, an absent
 `infra_resume` block, or an absent member key is read as unset
 (`rounds: 0`, `cap: 2`). The judgment that consumes these keys — when
 `rounds` is incremented, how the cap is compared, and what happens once it
-is reached — is defined once in `skills/develop/SKILL.md` and is not
+is reached — is defined once in `scripts/next-action.py` and is not
 restated here, exactly as this section does for `verify_rework` above.
 The record is materialised by the same orchestrator write that creates
 the `batch` block (`references/batch-mode.md`), with its initial member
