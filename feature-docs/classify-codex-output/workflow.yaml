@@ -107,7 +107,7 @@ workflow:
   base_commit: 11e4ecac34e33407f893d8e176dfa3c96af8f1a7
   completed_at_commit: 43881655042645ef6c465d1f81692186f7d38dc6
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
