@@ -201,7 +201,8 @@ tasks:
     branch: em-workflow/develop-next-action-script/task0003
     notes: null
 review:
-  status: pending
+  status: completed
+  perspectives: [comprehensive, security, architecture, spec]
   plan:
     floor:
     - comprehensive
@@ -210,7 +211,7 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  rounds_completed: 0
+  rounds_completed: 1
   residual_critical_high: 0
   needs_rework: false
 requirements:
