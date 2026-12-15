@@ -1001,227 +1001,82 @@ Triggered whenever a launched implementer's `Task()` call returns.
    script run in this step (Step I.2.a's Queue state script paragraph)
    and cross-check against git actual state, trust-but-verify:
    - Worktree/branch existence, PLUS live-agent absence, for tasks the
-     journal claims are in-flight — the check FAILS when a task's journal
-     last event is `launched` while the task worktree and the task branch
-     both exist. That two-conjunct condition is necessary but not
-     sufficient by itself: it only identifies the candidate set to run the
-     live check against, and the check FAILS only if, in addition, the
-     task's recorded agent is not live. This is the allowed-but-never-started state, since I.2.a
-     creates both artifacts before the launch call that records
-     `launched`, and what distinguishes that stale state from a normally
-     in-flight implementer that also has both artifacts is that the
-     stale one's `Task()` call has already returned without a
-     corresponding journal terminal event, while the in-flight one's has
-     not. A task whose `Task()` call has not yet returned is live by that
-     fact alone and is never touched by this check, regardless of how
-     long it has been running — the orchestrator is single-threaded and
-     never observes such a task except through its own eventual return,
-     which is what keeps this check from conflicting with I.2.c's drain
-     guarantee that a failure never rolls back or cancels siblings
-     already running. Excluding such a task from the candidate set is
-     not the cross-turn memory I.2.a's state-derivation rule bans: that
-     rule bans re-deriving in-flight status from a memory of a prior
-     turn, but a `Task()` call this same reconcile step is still waiting
-     on has not reached a prior turn at all — it is an outstanding call
-     in the current turn, the same same-turn bookkeeping the drain step
-     above already relies on to know how many launches are outstanding.
-     That bookkeeping never survives past this turn: once control
-     returns to the user, or a session ends, no orchestrator process
-     remains holding it, so after any Resume every candidate is
-     evaluated purely by the observable procedure below, with no
-     exemption — this is what Resume's four sources need to record
-     nothing about whether a given `Task()` call ever returned.
-     Consequently, the candidate set is exactly: a task whose journal
-     last event is `launched`, whose worktree and branch both exist, and
-     whose `Task()` call is not among this reconcile step's own
-     currently-outstanding calls. The not-live set is defined
-     independently of the candidate set, not by it: a candidate enters
-     the not-live set only when this check itself performs the Agent
-     index lookup for its recorded agent and that lookup either finds
-     no live match or cannot resolve it at all. The check therefore
-     does consult the Agent index directly, as its own step, not as
-     something deferred to Recovery — Recovery could not otherwise
-     determine which tasks belong in the not-live set to begin with.
-     What the check never does is call the
-     harness stop tool to probe liveness: the stop tool is invoked only
-     in Recovery below, after this check has already placed a task in the
-     not-live set. Two distinct
-     not-live cases exist: the lookup resolves to a candidate for
-     Recovery to hand to the harness stop tool, or the lookup itself is
-     unresolvable or ambiguous, in which case no stop-tool call occurs at
-     all and that case alone falls through to the Residual case below.
-     A failed check does not reclassify
+     journal claims are in-flight. A target is a task whose journal final
+     event is `launched` and whose `Task()` call is not among this
+     reconcile step's own currently-outstanding calls; that exclusion is
+     this turn's own bookkeeping and does not survive the turn, so after
+     any Resume no task is exempt. The task worktree and the task branch
+     are evidence the script below observes itself: their presence never
+     excludes a task, and never proves, by itself, that the agent
+     terminated. The check FAILS for each target, because nothing this
+     step holds shows its agent live. A failed check does not reclassify
      the task by itself: the script's `tasks.{T}.state`, read as Step
      I.2.a's Queue state script paragraph states, stays
      authoritative, cited here rather than restated. Effect of the
      failure: it triggers the recovery below and names the task in the
-     phase report. Recovery: the wake phase resolves that task's recorded
-     agent through the Agent index writer's orchestrator-read rule and
-     stops it through the harness stop tool; the stop-tool recorder —
-     cited from its own bullet under 'Supporting cast: journal, hooks,
-     resume' below, not restated here — records the task's terminal
-     `failed` event, so the next replay reconciles the task as `failed`
-     and it reaches the normal failed handling in I.2.c, where retry and
-     route-back are both available. That next replay is this same
-     wake-phase reconcile step re-reading the journal after the
-     stop-tool call above, not a subsequent wake: step 1 re-replays the
-     journal within this reconcile step, so the task's reconciled state
-     already reads `failed` by the time step 3 and step 5 consume it for
-     this wake. A third case exists alongside the
-     two the previous paragraph defines: the Agent index lookup
-     resolves to a candidate, but the harness stop tool stops nothing,
-     or the stop-tool recorder does not append a terminal event for
-     it. In that case the journal is unchanged exactly as it is in the
-     unresolvable/ambiguous case, so this third case receives the same
-     Residual treatment described next, not the failed handling above.
-     Residual: when the Agent index
-     lookup is unresolvable or ambiguous, the journal is unchanged, the
-     task stays in-flight, `routeback.admissible` is false (the script
-     lists the task as an `in_flight` entry of `routeback.blockers`), and
-     the phase takes the existing gate-rejected terminal, with the task
-     named in the report. A second, independent condition also joins this same not-live
-     determination. All three conjuncts are required: the task's journal
-     last event is `launched`; at least one of the task worktree and the
-     task branch does not exist — covering the both-absent state, where
-     neither the task worktree nor the task branch exists, and each partial
-     state, where the task worktree exists but the task branch does not, or
-     the task branch exists but the task worktree does not; and the task's
-     `Task()` call is not among this reconcile step's own
-     currently-outstanding calls. Such a task joins the same not-live
-     determination as the both-present candidate set above, in this order:
-     the Agent index lookup, keyed by task id and needing no worktree,
-     performed through the Agent index writer's orchestrator-read rule —
-     cited, not restated, IMPLEMENTATION.md D6; Recovery, the harness stop
-     tool, then the stop-tool recorder's terminal `failed`; Orphan
-     recovery, the legacy chain below; the Same-session extension below.
-     Artifact absence here is observed evidence carried into that chain and
-     is never, by itself, proof that the agent terminated. Unchanged by
-     this condition, and named here as unchanged: the outstanding-call
-     exclusion above, the termination conjunct, the stop-result conjunct,
-     the agent-identity binding, and the append-time launch-identity
-     recheck. On proof, a terminal `failed` enters the journal under an
-     existing reason — `orphaned`, `stale-launched`, or the stop-tool
-     recorder's own — step 1 re-replays the journal within this same
-     reconcile step, and steps 3 and 5 and I.2.c see `failed`, with retry
-     and route back to planning both reachable. The Residual case above
-     applies to this condition too, and only when no proof is obtained.
-     Writing the journal is never this phase's own role, except through the
-     Supporting cast Journal bullet's exception below — cited, not
-     restated. This recovery runs during this wake-phase reconcile step,
-     hence before I.2.c's user-facing menu is offered.
+     phase report.
 
-     Orphan recovery: for exactly the not-live candidate set already
-     established above — journal last event `launched`, with the task
-     worktree and the task branch either both present or with at least one
-     of them absent per the condition joined above, and the Agent index
-     lookup resolving to no live agent (unresolvable, ambiguous, or the
-     third case where the stop tool stops nothing) — the orchestrator makes
-     one further attempt before the Residual above is taken as final. It first emits a marker token into
-     its own transcript via a command run immediately before the next step
-     (IMPLEMENTATION.md D2), then invokes
+     Recovery (this step's orphan-recovery attempt, including its
+     stale-`launched` recovery): the orchestrator first emits a marker
+     token into its own transcript via a command run immediately before
+     the next step (IMPLEMENTATION.md D2) — before each plan-mode run, the
+     re-run included — then invokes
      `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`
-     (resolved per Step I.0 step 4) for the candidate task with
-     `{project_root}` (the main working tree) as its working directory,
+     (resolved per Step I.0 step 4) in plan mode with `{project_root}`
+     (the main working tree) as its working directory, with `--plan`,
+     `--feature {feature}`, `--project-root {project_root}` and
+     `--outstanding` listing this reconcile step's own
+     currently-outstanding calls (omitted when there are none), and
      passing that marker (or, when the orchestrator's own session identity
      and start time are already known some other way, those values
-     directly — D2 form 1 takes precedence over the marker scan). That
-     script gathers evidence in this fixed order, stopping at the first
-     unmet condition with the named residual reason code and invoking
-     nothing further: an Agent index entry exists for the task (else
-     `no-agent-entry`); that entry is bound to the launch under recovery,
-     per D7 — its own `at` is not earlier than the `at` of the LAST
-     `launched` journal event recorded for the task by more than D7's
-     tolerance, with both timestamps parsing and comparable, skipped
-     entirely when the journal records no `launched` event for the task at
-     all (else `stale-agent-entry`); the entry carries a session identity
-     (else `no-session-id`); the identity passes SC5's format-validation
-     rule (else `invalid-session-id`); the current session's identity and
-     start time resolve per D2 (else `current-session-unknown`); the
-     recorded identity differs from the current one (else `same-session`);
-     the D1-derived transcripts directory exists and the assembled
-     transcript path resolves inside it (else `transcripts-dir-missing`);
-     the transcript yields at least one usable timestamp (else
-     `transcript-unreadable`); and that newest usable timestamp is strictly
-     older than the current session's start, per D3 (else
-     `transcript-active`). Only when every condition holds does it invoke
-     `em-workflow/scripts/journal-append-failed.py` exactly once, with the
-     task id and reason `orphaned`; that helper takes the journal's
-     exclusive advisory lock, replays it, and appends `failed` only when
-     the task's final event is still `launched` (a no-op when it is
-     already `merged` or `failed`). This invocation is one of the
-     invocation sites of the single helper exception the Supporting cast
-     Journal bullet below states — the other orchestrator-caused site
-     being this step's own ancestor-check branch — cited here, not
-     restated. Any residual outcome from either script leaves the journal
-     byte-identical
-     to its pre-call content: the Residual above stands unchanged as this
-     candidate's outcome. When RECOVER_SCRIPT cannot be resolved, whether
-     for this invocation or for the re-invocation under the Same-session
-     extension below, nothing is invoked — no other location, in
-     particular no cwd-relative path, is tried — and this candidate's
-     outcome is the Residual above, with the journal unchanged. Full
-     contract: IMPLEMENTATION.md's SC2
-     (`journal-append-failed.py`), SC3 (`recover-orphaned-task.py`), SC6
-     (the reason-code set) and D7 (the launch-binding rule).
+     directly — D2 form 1 takes precedence over the marker scan). The
+     script performs the Agent index lookup itself, through the Agent index
+     writer's orchestrator-read rule — cited, not restated — and makes the
+     not-live determination; the order of its checks, its residual reason
+     codes and its record vocabulary are the script's docstring and
+     `--help`, cited here, not restated. For each `taskstop` action in its
+     output, call the harness stop tool once on the action's `target`; the
+     stop tool is called for no other reason in this step. Then re-run the
+     script in plan mode once, with the same arguments plus
+     `--stop-results` naming a file that holds one record per `taskstop`
+     task: `target` and `launched_at` copied from the action, plus the stop
+     result and the harness's launch evidence, classified into the
+     vocabulary the script's `--help` states, an observation never rounded
+     up. The re-run carries that evidence into the script's extended
+     same-session branch. The records travel only in that file: the
+     orchestrator writes it with the Write tool to a path outside the
+     integration worktree, never inside it and never through a Bash
+     heredoc, and passes only its path, so no record value appears on a
+     command line. A `taskstop` action in the re-run's output is not acted
+     on: that task is Residual. The script's own helper call is the
+     orphan-recovery exception: one of the invocation sites of the single
+     helper exception the Supporting cast Journal bullet states, the other
+     orchestrator-caused site being this step's own ancestor-check branch
+     — cited, not restated. The orchestrator never writes the journal
+     itself. This recovery runs during this wake-phase reconcile step,
+     hence before I.2.c's user-facing menu is offered.
 
-     Same-session extension: the `same-session` condition above is no
-     longer necessarily terminal. When the orchestrator can supply
-     explicit evidence beyond what the fixed order above already gathers,
-     it makes one further attempt before treating `same-session` as
-     final. Same-session death is proven ONLY by both of the following
-     conjuncts together: explicit harness evidence that THIS launch's
-     execution terminated, and an explicit not-running (or absent)
-     stop-tool result for the SAME bound agent identity; no elapsed-time
-     threshold and no transcript or output-file idle interval
-     substitutes for either conjunct. This extended chain gathers
-     evidence in this fixed order, stopping at the first unmet condition
-     with the named residual reason code and invoking nothing further:
-     each of the task worktree and the task branch observations is
-     supplied as exactly `yes` or `no` (else `task-artifacts-missing`),
-     with both values carried as evidence and neither one, by itself,
-     ending the chain (SC-2); the stop target's identity is
-     uniquely bound to the selected Agent index entry (else
-     `agent-identity-unproven`); the harness reports THIS launch's
-     execution as terminated (else `agent-termination-unproven`, or
-     `agent-still-live` when the harness instead reports it still
-     running); the stop call reports the bound identity not running
-     (else `stop-result-unproven`); and the launch identity observed
-     when this chain started still matches the launch identity at
-     append time (else `launch-changed`). The recorded session identity
-     is never used as the stop target on this branch, exactly as on the
-     branch above. Only when every condition holds does this branch
-     invoke `em-workflow/scripts/journal-append-failed.py` exactly once,
-     with the task id and reason `stale-launched`, and it leaves the
-     journal unchanged on any residual outcome exactly as the branch
-     above does.
-
-     Invocation contract for this branch: the orchestrator re-invokes
-     the same
-     `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`
-     (resolved per Step I.0 step 4) for the same candidate task with
-     `{project_root}` (the main working tree) as its working directory,
-     and with the same journal, Agent-index and identity inputs the call
-     above already passes, plus at least one of seven evidence inputs —
-     `--worktree-present yes|no`, `--branch-present yes|no`,
-     `--task-worktree` set to the task's expected worktree path
-     (`$WT_ROOT/{T}`), supplied whether or not that path exists and
-     compared by the identity-binding step with the Agent index entry's
-     recorded worktree after resolving links on both sides (SC-2),
-     `--stop-target <the agent identity the stop call was made
-     against>`, `--launch-termination
-     terminated|running|launch-accepted|error|output-idle` (only
-     `terminated` proves the step; `running` yields agent-still-live;
-     `launch-accepted`, `error`, `output-idle`, any unrecognized token and
-     an absent input all yield agent-termination-unproven — never round one
-     of them up to `terminated`), `--stop-result not-running|error`, and
-     `--stop-result-target <the identity the stop result is about>`.
-     Supplying one or more of them is what opts into this extended chain;
-     supplying none reproduces the terminal `same-session` outcome of the
-     branch above unchanged. On full proof that script — never the
-     orchestrator — invokes `em-workflow/scripts/journal-append-failed.py`
-     itself, passing `--launch-at` set to the launch identity observed when
-     this chain started, which is what lets the helper compare launch
-     identity rather than merely the event name inside its own lock.
+     Routing the answers. Append: for a task whose action is `append`, the
+     script's own helper call has recorded `failed`; for a task that
+     dropped out of the re-run, the stop-tool recorder — cited from its own
+     bullet under 'Supporting cast: journal, hooks, resume' below, not
+     restated here — records the task's terminal `failed` event after the
+     stop-tool call. Either way step 1 re-replays the journal within this
+     same reconcile step, so steps 3 and 5 and I.2.c see `failed`, and the
+     task reaches the normal failed handling in I.2.c, where retry and
+     route-back are both available. Residual: the journal is unchanged for
+     that task, the task stays in-flight, `routeback.admissible` is false
+     (the task is an `in_flight` entry of `routeback.blockers`), and the
+     phase takes the existing gate-rejected terminal, with the task named
+     in the report. Mixed appends and residuals: after the appends,
+     re-read `queue-state.py`; Resume takes the residual first and ends,
+     and the appended `failed` events stay. A non-zero exit of
+     RECOVER_SCRIPT, from either run, leaves every target task Residual;
+     after an exit 1, re-read `queue-state.py`, because appends made
+     before the failure stay. When RECOVER_SCRIPT cannot be resolved,
+     nothing is invoked — no other location, in particular no cwd-relative
+     path, is tried — every target task is Residual, and the journal is
+     unchanged.
    - `git merge-base --is-ancestor <task branch> em-workflow/{feature}/integration`
      for tasks the journal (or the implementer's own report) claims are
      `merged` — a claim that fails this check is NOT merged; never mark a
