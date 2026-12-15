@@ -126,7 +126,8 @@ workflow:
   - TM-3
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 0790a07f720342609d2ec92e544217fb8393c109
 tasks:
   task0001:
     title: next-action decision script and its case-table tests
