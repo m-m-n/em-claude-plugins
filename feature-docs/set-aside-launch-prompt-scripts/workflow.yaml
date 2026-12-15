@@ -78,7 +78,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 11f0260a5a61036d0d43b3ce6c8a6d03c4421c7f
 - id: implement
   status: pending
   base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
@@ -92,7 +93,121 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: set-aside-task.py (set-aside, observe and record modes)
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/set-aside-task.py
+    - tests/test_set_aside_task.py
+    skills:
+    - backend-impl
+    domains:
+    - external-io
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - NFR1
+    - NFR3
+    - NFR5
+    status: pending
+    notes: null
+    branch: null
+  task0002:
+    title: build-launch-prompt.py (pre-launch checks and implementer prompt)
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/build-launch-prompt.py
+    - tests/test_build_launch_prompt.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR7
+    - NFR2
+    - NFR3
+    - NFR5
+    status: pending
+    notes: null
+    branch: null
+  task0003:
+    title: shorten the set-aside prose to set-aside-task.py calls
+    plan: tasks/task0003.md
+    files:
+    - tests/test_set_aside_script_docs.py
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/scripts/journal-append-failed.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_partial_artifact_retry_resume_guard_doc_contract.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_queue_state_script_docs.py
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_workflow_schema_journal_readers_doc_contract.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - tests/test_implement_phase_transition_script_docs.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_prelaunch_failed_launch_state.py
+    skills: []
+    domains:
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR4
+    - FR5
+    - FR6
+    - FR9
+    - NFR1
+    - NFR4
+    status: pending
+    notes: null
+    branch: null
+  task0004:
+    title: shorten the launch-prompt prose to build-launch-prompt.py calls
+    plan: tasks/task0004.md
+    files:
+    - tests/test_launch_prompt_script_docs.py
+    - em-workflow/references/implement-phase.md
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_assignment_payload_untrusted_section.py
+    - tests/test_implement_phase_transition_script_docs.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_queue_state_script_docs.py
+    - tests/test_partial_artifact_retry_resume_guard_doc_contract.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    skills: []
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR8
+    - NFR1
+    - NFR2
+    - NFR4
+    status: pending
+    notes: null
+    branch: null
 review:
   status: pending
   rounds_completed: 0
@@ -104,99 +219,160 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
   FR2:
     title: 'set-aside-task.py: read-only observation mode'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
   FR3:
     title: 'set-aside-task.py: record-only mode'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-8
   FR4:
     title: Set-aside failure record timing stays as today
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-8
+    - TS-11
   FR5:
     title: Shortened Resume guard and retry routing
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-11
   FR6:
     title: Route-back cleanup uses the script
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-11
   FR7:
     title: build-launch-prompt.py
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-9
   FR8:
     title: Shortened launch prompt prose
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    tests:
+    - TS-11
   FR9:
     title: Citations of the journal writer
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-11
   NFR1:
     title: No forced operation
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-5
+    - TS-6
+    - TS-11
   NFR2:
     title: Prompt structure unchanged
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0004
+    tests:
+    - TS-9
+    - TS-10
   NFR3:
     title: TDD
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
   NFR4:
     title: Guard compatibility of call lines
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-12
   NFR5:
     title: Test dependencies
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
   NFR6:
     title: Version handling
     status: ok
