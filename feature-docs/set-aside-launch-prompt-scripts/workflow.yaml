@@ -1,0 +1,214 @@
+schema_version: 1
+feature: set-aside-launch-prompt-scripts
+created: '2026-12-16'
+base_branch: main
+goal: |
+  # em-workflow develop: worktree の退避と起動プロンプトの生成をスクリプトに移す
+
+  ## やりたいこと (必須)
+
+  implement の「作業ツリーとブランチの退避（set-aside）」と「起動前の検査と launch prompt の生成」をスクリプトに移す。
+
+  ## 背景・なぜ (必須)
+
+  - 退避の手順（`references/implement-phase.md:498-610`）は 75 行の 1 段落で、親ディレクトリの確認・`{n}` の採番・`worktree move`・`branch -m`・途中で止める条件まで書いている。resume guard の判定（`:1339-1380`）も同様。`cleanup-task.py` の出力の読み方の説明にも 42 行を割いている
+  - 起動前の検査（`:612-683`、realpath・制御文字・symlink・`is_safe_relative_path`）と payload の書式・JSON エスケープ（`:711-767`）を、モデルが散文の手順で実行している
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] `scripts/set-aside-task.py --feature F --task T` が `{result: set_aside|nothing|failed, failed_op, git_message, retired_name}` を返し、失敗時の `journal-append-failed.py` の呼び出しも中で行う
+  - [ ] `scripts/build-launch-prompt.py --feature F --task T` がプロンプト本文、または `{rejected: [task], reason}` を返す。`validate-worker-output.py` の既存のパス検査関数を使い回す
+  - [ ] 該当区間を「retry は both_present なら同じ worktree を再利用し、それ以外は set-aside-task.py の後に作り直す」「プロンプトはスクリプトの出力をそのまま渡す。rejected なら abort する」の形に縮める
+  - [ ] 今の散文のケースを先にテストに落とし、失敗を確かめてから実装する
+
+  ## 制約・前提 (任意)
+
+  - 強制操作（`--force` 系）をしない制約は散文にも残す
+  - プロンプトの構造は hook のパーサーと結びついているので、変えない
+
+  ## 追加の指示
+
+  Once the implementation is finished, push the integration branch to the remote and create a Pull Request against base_branch with gh pr create. Keep the integration branch both locally and on the remote (do not auto-merge it into base_branch).
+  Consult Codex on any unclear points and adopt the option judged to be comparatively better.
+  Record the content of that discussion in Notion.
+parent_branch: em-workflow/set-aside-launch-prompt-scripts/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.5
+      '3': 0.49
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.19
+      '3': 0.81
+  at: '2026-12-16T08:10:37+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: f0cff5321abc18e8ef750215f7c70f04175ae1b4
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 画面も UI も無く、スクリプトとプロトコル文書だけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 'set-aside-task.py: set-aside mode'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 'set-aside-task.py: read-only observation mode'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 'set-aside-task.py: record-only mode'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Set-aside failure record timing stays as today
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Shortened Resume guard and retry routing
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Route-back cleanup uses the script
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: build-launch-prompt.py
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Shortened launch prompt prose
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: Citations of the journal writer
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No forced operation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Prompt structure unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: TDD
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Guard compatibility of call lines
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: Test dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: Version handling
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

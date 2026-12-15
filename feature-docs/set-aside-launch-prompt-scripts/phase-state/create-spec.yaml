@@ -1,7 +1,7 @@
 schema_version: 1
 feature: set-aside-launch-prompt-scripts
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 6dc944446cdf67bf2ccedc1d068c9750085f1ee0
 last_input_digest: sha256:0310e8add2c8e4025a5df6be3d98cbe31ed406903030525e86fc9b5e8b4f80db
