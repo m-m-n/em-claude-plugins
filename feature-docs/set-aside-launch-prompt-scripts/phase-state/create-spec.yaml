@@ -1,0 +1,19 @@
+schema_version: 1
+feature: set-aside-launch-prompt-scripts
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 6dc944446cdf67bf2ccedc1d068c9750085f1ee0
+last_input_digest: sha256:3c18edce8365b823c9c0b0d27d87ea7402228f6aee91c9abd33b9bad2b7c411d
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+  - request_id: create-spec-run-0001
+    status: dispatched
+    input_digest: sha256:3c18edce8365b823c9c0b0d27d87ea7402228f6aee91c9abd33b9bad2b7c411d
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
