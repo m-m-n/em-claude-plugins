@@ -129,7 +129,7 @@ tasks:
     - NFR5
     - NFR7
     - NFR8
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/implement-entry-script/task0001
   task0002:
@@ -157,7 +157,7 @@ tasks:
     - NFR6
     - NFR7
     - NFR8
-    status: in_progress
+    status: failed
     notes: null
     branch: em-workflow/implement-entry-script/task0002
 review:
