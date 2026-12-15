@@ -114,9 +114,9 @@ tasks:
     - NFR1
     - NFR3
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/set-aside-launch-prompt-scripts/task0001
   task0002:
     title: build-launch-prompt.py (pre-launch checks and implementer prompt)
     plan: tasks/task0002.md
@@ -134,9 +134,9 @@ tasks:
     - NFR2
     - NFR3
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/set-aside-launch-prompt-scripts/task0002
   task0003:
     title: shorten the set-aside prose to set-aside-task.py calls
     plan: tasks/task0003.md
@@ -175,9 +175,9 @@ tasks:
     - FR9
     - NFR1
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/set-aside-launch-prompt-scripts/task0003
   task0004:
     title: shorten the launch-prompt prose to build-launch-prompt.py calls
     plan: tasks/task0004.md
@@ -205,9 +205,9 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/set-aside-launch-prompt-scripts/task0004
 review:
   status: pending
   rounds_completed: 0
