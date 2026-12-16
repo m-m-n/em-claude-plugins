@@ -5,7 +5,7 @@ status: in_progress
 generation: 1
 base_revision: d91edf7dfe8dc5fafc7012396e15a8e6682a5c0e
 last_input_digest: sha256:310788e67adbc3080f4d3658524e45d28ba1dcebc39f3070652447c3fa3eb33a
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -25,10 +25,24 @@ worker_runs:
     tests/test_tier_decide_record.py: sha256:0b48ce1465a11860debc3b5c661287d185033f4de4dadad2e09ecb64b975ec32
     tests/test_tier_upgrade.py: sha256:277b81a8eecc722c0c0cec9a6df9df02ec6ec399d67dbc2c497b5ca2c17bac8c
     tests/test_verify_record.py: sha256:a181ded1177b8fffde80d0ae8a885098ba5d7c8131b37fc2262b766e99cbb0b5
+  self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:310788e67adbc3080f4d3658524e45d28ba1dcebc39f3070652447c3fa3eb33a
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/yaml-load-expansion-limits/REQUIREMENTS.md
+  - feature-docs/yaml-load-expansion-limits/SPEC.md
+artifacts:
+- path: feature-docs/yaml-load-expansion-limits/REQUIREMENTS.md
+  sha256: sha256:e8f4b36032072311a31f725bfd94070e2c87ea037db73bedd2c9f1fb45adf7ec
+  produced_by: create-spec-run-0002
+- path: feature-docs/yaml-load-expansion-limits/SPEC.md
+  sha256: sha256:20b81fcda510d186c38143db1a5dcfaa76827945ebf44ff5fa2ffe78c68badf9
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
