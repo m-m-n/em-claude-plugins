@@ -79,7 +79,7 @@ workflow:
   base_commit: 014b492528d4cd00153300788246edff15744247
   completed_at_commit: 70b22c1f606fec701c8aeb377583d85904dfcff6
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
   result: null
@@ -184,13 +184,14 @@ tasks:
     branch: em-workflow/security-attacker-input-reachability/task0004
 review:
   status: pending
-  rounds_completed: 0
+  rounds_completed: 1
   plan:
     floor: [comprehensive, security, architecture, spec]
     discretionary: []
     cross_validation: true
-  residual_critical_high: 0
-  needs_rework: false
+  perspectives: [comprehensive, security, architecture, spec]
+  residual_critical_high: 8
+  needs_rework: true
 requirements:
   FR1:
     title: プロトコルの Severity 規則に攻撃者入力の条件を置く
