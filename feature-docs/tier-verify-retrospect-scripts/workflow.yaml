@@ -287,7 +287,7 @@ tasks:
     branch: em-workflow/tier-verify-retrospect-scripts/task0007
 review:
   status: pending
-  rounds_completed: 0
+  rounds_completed: 1
   plan:
     floor:
     - comprehensive
@@ -297,8 +297,8 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  residual_critical_high: 0
-  needs_rework: false
+  residual_critical_high: 6
+  needs_rework: true
 requirements:
   FR1:
     title: tier.py decide
