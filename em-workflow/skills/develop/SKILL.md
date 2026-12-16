@@ -1110,12 +1110,25 @@ verify step の status 遷移は対話時と変わらない）:
    コマンドがあれば同規律で実行。workflow.yaml で `status: excluded` の
    要件に紐づくシナリオは評価対象外とし、除外一覧（要件 ID +
    excluded_reason）としてレポートに明記する
-4. 結果サマリを workflow.yaml の verify step に記録
-   （`result: pass|fail`、失敗項目リスト）→ Step B の規律どおり
-   commit-docs.sh でコミット。この記録とコミットには、後述の「verify pass
-   による deferred 指摘の解決」の手順が加わる（`round` と `passed_ids` の
-   記録、`pass` の結果ではコミットの前のスクリプト実行）。失敗項目を記録
-   する時点で、orchestrator は
+4. 結果サマリを workflow.yaml の verify step に記録する。orchestrator は
+   `passed_ids` と `failed_items` の 2 つだけを持つ JSON オブジェクト
+   （`failed_items` の各要素は `id`・`category`・任意の `note`）を、
+   integration worktree の外の一時ファイル（`/tmp/` 配下）に書く。この
+   ファイルはコミットしない。続けて
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify-record.py` を
+   `--workflow {integration worktree の絶対パス}/feature-docs/{feature}/workflow.yaml`、
+   `--result {pass または fail}`、`--items {一時ファイルのパス}`、
+   `--mode {interactive または batch}`（この走行のモード）の 4 つの引数で
+   実行する。スクリプトは `result`・`round`・`passed_ids`・`failed_items`
+   と batch のカウンタを 1 回の書き込みで記録し、標準出力の JSON で
+   `cap_reached` を返す（6. の batch 分岐が使う）。終了コードが 0 以外の
+   ときは何も書かれていない。`forbidden-content` のときは、
+   `references/doc-redaction.md` の置換を一時ファイルに適用して、同じ
+   引数でもう一度実行する。それ以外のコードのときは、一時ファイルを直して
+   もう一度実行する。記録できたら Step B の規律どおり commit-docs.sh で
+   コミットする。この記録とコミットには、後述の「verify pass による
+   deferred 指摘の解決」の手順が加わる（`pass` の結果ではコミットの前の
+   スクリプト実行）。失敗項目を記録する時点で、orchestrator は
    その項目の `category` を確定する — 対応する failing な検証シナリオと、
    `verification_index`（`references/rework-task-synthesis.md` 参照）を
    通してそのシナリオが写像する要件 ID から導出する。VERIFICATION.md の
@@ -1151,9 +1164,10 @@ verify step の status 遷移は対話時と変わらない）:
    タスク合成の中身（grouping / task ID 割当 /
    metadata 導出 / 検証カバレッジ等）は同 SSOT が定義し、ここでは繰り返さ
    ない。pass → `completed`
-   （batch: 確認せず自動 rework。cap 判定は次段落「batch 自動 rework の
-   系譜 cap」のとおり系譜 cap と hard cap を独立に評価する。どちらも
-   未到達なら interactive と同じ手順で rework-planner を dispatch し、
+   （batch: 確認せず自動 rework。rework を回すかどうかは、4. のスクリプトが
+   返した `cap_reached` で決める（cap の値とカウントは次段落「batch 自動
+   rework の系譜 cap」のとおり）。`cap_reached` が false なら
+   interactive と同じ手順で rework-planner を dispatch し、
    `${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` に従って
    patch を検証・適用して implement / verify を `pending` に戻す
    （`implement` の `pending` 復帰は同 patch の中で行う — 別書き込みには
@@ -1162,7 +1176,7 @@ verify step の status 遷移は対話時と変わらない）:
    `### Docs-only correction route`、文書のみ修正経路）の場合は、自動 rework でも
    適用した patch は `verify` だけを `pending` に戻し、`implement` は
    `completed` のまま残して、この変更を commit-docs.sh でコミットする。
-   どちらか一方でも到達していれば rework を回さず、
+   `cap_reached` が true なら rework を回さず、
    `verify.status` は `failed` のまま走行を停止せず retrospect フェーズへ
    進む。残った `failed_items` に `deferred` を与えない）。
    いずれの分岐も workflow.yaml 更新後に commit-docs.sh でコミットする。
@@ -1184,10 +1198,10 @@ rework を回すかどうかは次の 2 つの独立した判定で決める。�
   ラウンド数）が 3 に達した時点で到達する。新しい問題が湧き続けることを
   検出する
 
-カウントの更新規則: verify ラウンドが `failed_items` を確定させたら、
-そのラウンドに現れた**全 ID** について `failed_id_counts` の累積出現
-回数を 1 増やす（1 回目のラウンドも含む）。続けて `rounds` を 1 増やす。
-この更新は rework を回すかどうかの判定より先に行う。
+カウントの更新: `verify-record.py` が、4. の記録と同じ書き込みの中で
+`failed_id_counts` と `rounds` を更新する。更新は batch モードの verify
+失敗のときだけ行われ、rework を回すかどうかの判定より先に済む。判定は、
+このスクリプトが返す `cap_reached` で行う。
 
 cap 到達時は走行を停止しない。`verify.status` は `failed` のまま次の
 フェーズ（retrospect）へ進む。残った `failed_items` に `deferred` を
@@ -1199,11 +1213,12 @@ cap 到達時は走行を停止しない。`verify.status` は `failed` のま�
 verify 結果を記録するたびに、次の手順を行う。
 
 1. **記録（`round` と `passed_ids`）**: verify 結果を記録するたびに
-   （`pass` でも `fail` でも、interactive でも batch でも）、`result` を書く
-   のと同じ workflow.yaml の書き込みで、verify step の `round` を直前の値に
-   1 を足した値にし（キーが無ければ 0 として読む）、`passed_ids` をこの
-   ラウンドで pass と評価した ID だけの一覧に置き換える。前のラウンドの値
-   とは合わせない。`status: excluded` の要件に紐づく ID と、評価しなかった
+   （`pass` でも `fail` でも、interactive でも batch でも）、このフェーズの
+   手順 4. のスクリプト `verify-record.py` が、`result` を書くのと同じ
+   workflow.yaml の書き込みで、verify step の `round` と `passed_ids` を
+   書く。orchestrator が判断するのは `passed_ids` に入れる ID で、この
+   ラウンドで pass と評価した ID だけを一時ファイルの `passed_ids` に
+   入れる。`status: excluded` の要件に紐づく ID と、評価しなかった
    ID は入れない。`minimal` tier（VERIFICATION.md が無い）では、TASK.md の
    Expected Result に書かれた ID のうち verify が評価したものだけで一覧を
    作り、該当が無ければ空にする。2 つのキーの意味と ID の書式は
@@ -1252,9 +1267,10 @@ verify 結果を記録するたびに、次の手順を行う。
    実行し直せばよい
 7. **旧形式の workflow.yaml での再実行**: verify step に `round` や
    `passed_ids` が無い workflow.yaml で verify を再実行するときも、同じ手順に
-   従う。`round` が無ければ、`round` は 1 になる（無い `round` は 1. のとおり
-   0 として読み、それに 1 を足すため）。`passed_ids` は、`result` を書くのと
-   同じ workflow.yaml の書き込みで書く。`result: pass` のときは、3. の対応づけと
+   従う。`round` が無ければ、`round` は 1 になる（`verify-record.py` は無い
+   `round` を 0 として読み、それに 1 を足すため）。`passed_ids` は、
+   `verify-record.py` が `result` を書くのと同じ workflow.yaml の書き込みで
+   書く。`result: pass` のときは、3. の対応づけと
    4. の `resolve-verified-findings.py` の実行を行い、続けて 5. のコミットを
    行う。`result` が `pass` でないときは、対応づけもスクリプトの実行も行わない
 8. **モードとゲート**: この手順は interactive でも batch でも同じ。ゲートも
