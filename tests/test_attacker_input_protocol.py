@@ -108,11 +108,22 @@ STATEMENTS = (
         "exactly two parties are not counted as attackers",
         "exactly two parties are not counted as such a party: a party that can "
         "commit to the repository, and a process that runs with the same "
-        "privileges as the user who runs the tool",
+        "privileges as the user who runs the tool, only when what the attack "
+        "gains does not go beyond those user privileges",
+    ),
+    (
+        "a restricted process whose attack gets past the restriction is not excluded",
+        "a process that is restricted by a permission system, a sandbox, or a "
+        "guard hook, and whose attack gets past that restriction, is not excluded",
+    ),
+    (
+        "relayed input is judged by the party that originally supplied it",
+        "input that a party received from someone else and relayed is judged by "
+        "the party that originally supplied it",
     ),
     (
         "when only the excluded parties can supply the input the condition is not met",
-        "when only these two parties can supply the crafted input, the "
+        "when only the two excluded parties can supply the crafted input, the "
         "condition is not met",
     ),
     (
@@ -594,6 +605,36 @@ class TestParagraphStatements(RealProtocolCase):
                 _assert_rejects(
                     assert_statements, self.text, forged, label, "exactly two parties"
                 )
+
+    def test_ac3_a_dropped_same_privileges_limit_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            ", only when what the attack gains does not go beyond those user privileges",
+            "",
+        )
+        _assert_rejects(
+            assert_statements, self.text, forged, "limit dropped", "exactly two parties"
+        )
+
+    def test_ac3_a_dropped_restricted_process_rule_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "A process that is restricted by a permission system, a sandbox, or a guard hook, and whose attack gets past that restriction, is not excluded.",
+            "",
+        )
+        _assert_rejects(
+            assert_statements, self.text, forged, "restricted rule dropped", "restricted process"
+        )
+
+    def test_ac3_a_dropped_relayed_input_rule_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "Input that a party received from someone else and relayed is judged by the party that originally supplied it.",
+            "",
+        )
+        _assert_rejects(
+            assert_statements, self.text, forged, "relay rule dropped", "relayed input"
+        )
 
     def test_ac3_a_changed_count_of_parties_is_rejected(self):
         forged = edit_paragraph(self.text, "exactly two parties", "exactly three parties")
