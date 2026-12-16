@@ -127,7 +127,8 @@ workflow:
       instructions_in_external_tool_output_reaching_a_model: kept; relayed input is judged by the original supplier, who is not excluded
   completed_at_commit: df05919ab27411dd52678c779fbeb955f758d944
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 1e5220b91750f9a6bc53d94839f438347a668aef
 tasks:
   task0001:
     title: Define the attacker-input condition in the protocol's Severity section
