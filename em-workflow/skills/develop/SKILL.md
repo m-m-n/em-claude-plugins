@@ -1364,8 +1364,11 @@ Invariant 6 を参照し、ここでは再定義しない。`title` / `body` は
 
 **収集の実行**: orchestrator は、手元にある implementer の完了報告から、
 implementer 報告ファイルを作る。内容は JSON オブジェクト `{"tasks": [...]}`
-で、各要素は完了報告にある `task`（タスク ID）、`conflict_retries`、
-`deviations` をそのまま持つ。完了報告が無いタスクは含めない。このファイルは
+で、各要素は `{"task": <完了報告の task_id>, "conflict_retries": ...,
+"deviations": ...}` の形にする。完了報告の `task_id` の値を `task` キーに写し、
+`conflict_retries` と `deviations` は完了報告の値をそのまま持つ。完了報告に
+`task` というキーは無いので、報告のキーをそのまま写さない。完了報告が無い
+タスクは含めない。このファイルは
 integration worktree の外の一時ファイル（`/tmp/` 配下）に書き、コミット
 しない。
 
