@@ -59,7 +59,9 @@ STEP4_START = "4. **Clean up**"
 I2C_HEADING = "### I.2.c: Failed handling"
 SUPPORTING_CAST_HEADING = "### Supporting cast: journal, hooks, resume"
 RESUME_GUARD_START = "**Resume guard**"
-CANONICAL_PATH_START = "**Canonical worktree path**"
+# IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
+# so this end anchor is the approval-gate opening.
+CANONICAL_PATH_START = "Before launching, verify every `project_commands`"
 BATCH_PARAGRAPH_START = "Batch mode (`references/batch-mode.md`'s Non-packet gates table,"
 COVERAGE_HEADING = "## Stop point coverage"
 

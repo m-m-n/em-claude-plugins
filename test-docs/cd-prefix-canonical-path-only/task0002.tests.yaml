@@ -4,24 +4,22 @@ final_failures: []             # re-executed after implementation and after this
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_live_document_states_the_canonicalization_step
-      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_without_the_step_fails
-      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_without_the_strict_realpath_fails
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_live_document_states_the_producer_step
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_without_the_paragraph_fails
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_pre_change_region_fails_the_prose_removed_matcher
       - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_that_covers_only_a_new_worktree_fails
       - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_without_the_value_hand_over_fails
-      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_without_the_no_fallback_sentence_fails
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_that_builds_the_path_by_hand_fails
       - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_forged_copy_with_the_step_after_the_approval_gate_fails
     red_confirmed: true
     red_reason: "Against the unchanged implement-phase.md the live-document test failed: AssertionError: Lists differ: ['expected exactly one sentence that resolves `$WT_ROOT/{T}` with a strict realpath once the worktree exists, found 0'] != []. The forged-copy tests that derive their forged text from the live step (without the step, without strict realpath, only a new worktree, step after the approval gate) failed in the derivation guard because the step did not exist yet. The two forged tests that remove the value hand-over sentence and the no-fallback sentence passed before the change, since the unchanged document already lacked those sentences; after the change they detect the removal."
   AC-2:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_live_payload_names_the_canonical_value
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_live_tests_yaml_path_paragraph_derives_from_the_canonical_path
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_pre_change_placeholders_fail
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_pre_change_worktree_path_placeholder_alone_fails
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_pre_change_tests_yaml_path_placeholder_alone_fails
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_pre_change_paragraph_sentence_fails
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders.test_ac2_paragraph_that_builds_from_wt_root_fails
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript.test_ac2_live_section_holds_no_payload_block
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript.test_ac2_live_section_derives_no_record_path
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript.test_ac2_pre_change_placeholders_are_in_the_old_payload
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript.test_ac2_pre_change_payload_is_flagged
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript.test_ac2_forged_section_with_the_payload_block_back_is_flagged
     red_confirmed: true
     red_reason: "Against the unchanged document the live payload test failed: AssertionError: Lists differ: [\"the worktree_path placeholder does not name the canonical value: '{absolute path to $WT_ROOT/{T}}'\", ...] != [], and the live paragraph test failed with 'expected exactly one sentence that derives the record path from the canonical `worktree_path`, found 0'. The pre-change-placeholder cases that replace one placeholder at a time failed there because the unchanged payload already carried both pre-change placeholders (two problems, one expected), and the pre-change paragraph sentence case failed in its guard that the live paragraph holds the derivation sentence. The case that replaces both placeholders and the synthetic wt-root paragraph case passed before the change."
   AC-3:
@@ -41,7 +39,7 @@ acceptance_tests:
     red_reason: "Against the unchanged documents the three live-section tests failed: AssertionError: Lists differ: ['expected exactly one sentence that says worktree_path is assumed to be a canonical absolute path and used exactly as supplied, found 0'] != [] for the Inputs section, and the two-problem list ('... the cd target is `worktree_path` exactly as supplied ... found 0', '... assumes worktree_path is a canonical absolute path, found 0') for Step 3 and for the command execution gate. The two forged cases that drop only the assumption sentence failed there because the unchanged sections already lacked both sentences (two problems, one expected). The other forged cases passed before the change and detect the removal after it."
   AC-4:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt.test_ac4_producer_step_cites_the_rule
+      - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt.test_ac4_launch_prompt_paragraph_restates_no_path_condition
       - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt.test_ac4_step3_cites_the_rule
       - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt.test_ac4_gate_cites_the_rule
       - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt.test_ac4_citation_check_flags_a_block_without_the_citation
