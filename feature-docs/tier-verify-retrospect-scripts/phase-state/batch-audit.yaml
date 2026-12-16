@@ -70,3 +70,30 @@ records:
     batch.verify_rework は batch の自動差し戻し上限の履歴で、next-action.py も batch 時だけ上限を評価する。interactive
     の失敗で batch の予算を消費しない; Codex was consulted (codex, gpt-6.3-astra, effort high);
     the Opus escalation did not run'
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T09:44:38+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of test-docs/task-tier-reduction/task0013.tests.yaml"
+  normalized_answer: "decline auto-addition of test-docs/task-tier-reduction/task0013.tests.yaml"
+  resolution_note: "task_id: task0004; path: test-docs/task-tier-reduction/task0013.tests.yaml; declined: evidence part 2 missing (no AC-n of task0004's plan nor registered requirement id named) and part 3 not stated as a named test that cannot pass without the path (rationale was repairing test IDs that task0004 renamed, so the record-ID resolution test keeps passing). Path passes shape check and is outside workflow control paths. Change stays on the branch as an ordinary deviation for the containment check."
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T09:44:38+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of test-docs/task-tier-reduction/task0014.tests.yaml"
+  normalized_answer: "decline auto-addition of test-docs/task-tier-reduction/task0014.tests.yaml"
+  resolution_note: "task_id: task0004; path: test-docs/task-tier-reduction/task0014.tests.yaml; declined: evidence part 2 missing (no AC-n of task0004's plan nor registered requirement id named) and part 3 not stated as a named test that cannot pass without the path (rationale was repairing test IDs that task0004 renamed, so the record-ID resolution test keeps passing). Path passes shape check and is outside workflow control paths. Change stays on the branch as an ordinary deviation for the containment check."
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T09:44:38+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of test-docs/tier-decision-staged-jev/task0003.tests.yaml"
+  normalized_answer: "decline auto-addition of test-docs/tier-decision-staged-jev/task0003.tests.yaml"
+  resolution_note: "task_id: task0004; path: test-docs/tier-decision-staged-jev/task0003.tests.yaml; declined: evidence part 2 missing (no AC-n of task0004's plan nor registered requirement id named) and part 3 not stated as a named test that cannot pass without the path (rationale was repairing test IDs that task0004 renamed, so the record-ID resolution test keeps passing). Path passes shape check and is outside workflow control paths. Change stays on the branch as an ordinary deviation for the containment check."
