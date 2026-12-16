@@ -195,6 +195,7 @@ tasks:
     - tests/test_queue_state_script_docs.py
     - tests/test_partial_artifact_retry_resume_guard_doc_contract.py
     - tests/test_implement_phase_task_set_aside_docs.py
+    - "tests/test_implement_entry_docs.py"
     skills: []
     domains:
     - input-handling
@@ -205,7 +206,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/set-aside-launch-prompt-scripts/task0004
 review:

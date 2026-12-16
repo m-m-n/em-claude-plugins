@@ -74,3 +74,12 @@ records:
   normalized_answer: design step は skipped（UI が無い）
   resolution_note: 'batch policy create-spec.design-step: decide_autonomously; no
     Codex.'
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T13:00:00+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: null
+  normalized_answer: "declined: task0004 deviation adding six test-docs/<other feature>/*.tests.yaml records"
+  resolution_note: "task_id: task0004; declined deviation paths: test-docs/cd-prefix-canonical-path-only/task0002.tests.yaml, test-docs/control-char-abort-terminal-state/task0001.tests.yaml, test-docs/final-path-plan-binding/task0003.tests.yaml, test-docs/implementer-assignment-untrusted-boundary/task0001.tests.yaml, test-docs/plan-path-backslash-binding/task0001.tests.yaml, test-docs/worktree-path-control-char-stop/task0001.tests.yaml; missing evidence part: the identifier of an acceptance criterion of task0004's plan or a registered requirement id (the report names only the failing test tests.test_tests_yaml_id_resolution); left as an ordinary deviation for the containment check. Admitted: tests/test_implement_entry_docs.py (AC-5 of task0004's plan; the pinned citation count test cannot pass without the path)."
