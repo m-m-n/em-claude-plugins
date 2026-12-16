@@ -1,0 +1,301 @@
+feature: tier-verify-retrospect-scripts
+collected_at: '2026-12-16T14:50:00+09:00'
+session_ids:
+- 01a27d62-5c09-71a1-a8b3-2a2237a6f517.jsonl
+signals:
+  review_critical_high:
+  - stable_id: 3e1dbf73d8c15c1a
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: 完了報告に無い `task` キーを転記させており、収集スクリプトが invalid-reports で止まる
+    resolution: fixed
+  - stable_id: b6e73e59ea0ea553
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: リンク先の非公開 workflow.yaml がコミット対象にコピーされる
+    resolution: fixed
+  - stable_id: c346ee3cad8647be
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: phase-state のリンクを通じて別の feature の昇格記録を上書きできる
+    resolution: fixed
+  - stable_id: 3f7fdf78e31ffc4a
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: レビュー記録のリンク先にある非公開の指摘が振り返りへ転記される
+    resolution: fixed
+  - stable_id: 30b9e7976c828a26
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 'TM-1: workflow.yaml に書き戻す内容の一部が秘匿情報の検査を通らない'
+    resolution: fixed
+  - stable_id: 6fc821c2284a49c9
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 'TM-2: YAML の別名で共有された過去の記録まで検証結果と一緒に変わる'
+    resolution: fixed
+  - stable_id: 559f6a9595a4c52e
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: 別名参照を展開した後の出力サイズに上限がない
+    resolution: fixed
+  - stable_id: f77236006ae71627
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: 一時ファイルの修正では解消できないエラーも再試行する
+    resolution: fixed
+  - stable_id: 76f352f9512f3534
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: 振り返り収集の禁止内容を誤った入力ファイルから除去する
+    resolution: fixed
+  - stable_id: d8c0288ae2f32e9c
+    category: comprehensive
+    file: tests/test_develop_verify_record_calls.py
+    title: 一時ファイルの修正では解消できないエラーにも再実行を要求している
+    resolution: fixed
+  - stable_id: bd7bf06b86f32d28
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: レビュー指摘の展開量に上限がなく、小さな入力で収集処理を停止させられる
+    resolution: fixed
+  - stable_id: 83d500238d3980c5
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: 機能ディレクトリへのリンクを通じて別の機能の振り返りを上書きできる
+    resolution: fixed
+  - stable_id: 2ddef05a9389acad
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 親ディレクトリのリンクを通じて別の機能の記録を書き換えられる
+    resolution: fixed
+  - stable_id: 40bca3ff43028891
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 再開時に別の機能の tier 判定を採用できる
+    resolution: fixed
+  - stable_id: a12ba0955c8df172
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 上位ディレクトリのリンクを経由して作業ツリー外の検証記録を更新できる
+    resolution: fixed
+  - stable_id: 222b34deac0216f1
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: 検証結果の記録後に中断すると再開時に失敗回数が二重計上される
+    resolution: fixed
+  - stable_id: 223d0047d8990a3d
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 既存の tier 記録を再利用する際に YAML の共有値を無制限に展開する
+    resolution: unresolved
+  - stable_id: a2cff41ffa74e9b0
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 別の機能の判定記録をリンク経由で採用できる
+    resolution: unresolved
+  - stable_id: f76f599c393f5f7c
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 再開時に別の機能の tier 判定を読み込める
+    resolution: unresolved
+  - stable_id: 8328cc36d2386697
+    category: architecture
+    file: em-workflow/skills/develop/SKILL.md
+    title: verify の禁止内容検出時に修正対象が一致しない
+    resolution: unresolved
+  - stable_id: d148a21e46599e50
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: 既存の workflow.yaml に禁止内容があると再試行しても解消しない
+    resolution: unresolved
+  - stable_id: 8ce35855144b49cd
+    category: comprehensive
+    file: tests/test_verify_record.py
+    title: 一時ディレクトリのパスにシンボリックリンクが含まれると正常系テストが失敗する
+    resolution: unresolved
+  - stable_id: 8a4620bbf47948bd
+    category: performance
+    file: em-workflow/skills/develop/SKILL.md
+    title: Codex 経由の事前調査出力にバナーが連結され、tier.py decide が常に使用不可と判定する
+    resolution: fixed
+  - stable_id: 216e50e99f0cd8cb
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: レビュー記録のYAMLマージが展開量の検査より先に実行される
+    resolution: deferred
+  - stable_id: 587d29c11e3beee9
+    category: architecture
+    file: tests/test_agy_reviewer_docs.py
+    title: 事前調査の出力処理を検証するテストが手順3の修正に追従していない
+    resolution: fixed
+  - stable_id: 5b47d23bea647cf9
+    category: architecture
+    file: tests/test_develop_tier_script_calls.py
+    title: 事前調査の出力整形に関するテストが旧契約を要求している
+    resolution: fixed
+  - stable_id: abe8146f80a1e5a5
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: 初回の昇格で rework.yaml の初期化が抜けている
+    resolution: fixed
+  - stable_id: 798f3eec77e2b8d2
+    category: comprehensive
+    file: tests/test_agy_reviewer_docs.py
+    title: 事前調査の出力処理を変更した後もテストが旧手順を要求している
+    resolution: fixed
+  - stable_id: 5b47d23bea647cf9
+    category: comprehensive
+    file: tests/test_develop_tier_script_calls.py
+    title: 修正前の出力処理を要求するテストが失敗する
+    resolution: fixed
+  - stable_id: 6007063c2d6923cf
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: tier.yaml の読み込み中は展開量の上限が効かない
+    resolution: fixed
+  - stable_id: 9ff87504a8c7772c
+    category: spec
+    file: em-workflow/skills/develop/SKILL.md
+    title: ステップ3で不正な事前調査出力を有効に変えてしまう
+    resolution: deferred
+  - stable_id: cd8b6de4ef5ebb40
+    category: security
+    file: em-workflow/skills/develop/SKILL.md
+    title: tier 昇格時に別の feature の再計画認可を書き換えられる
+    resolution: fixed
+  - stable_id: d64a32520856f752
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 変更対象外のYAML参照で検証結果の記録を長時間停止させられる
+    resolution: deferred
+  - stable_id: b2917111fc920e69
+    category: comprehensive
+    file: em-workflow/scripts/tier.py
+    title: 昇格開始時に受理した workflow.yaml を完了時に拒否する
+    resolution: deferred
+  - stable_id: 1f09c8ac808bbfe2
+    category: comprehensive
+    file: test-docs/tier-verify-retrospect-scripts/task0008.tests.yaml
+    title: 文字数上限内の記録でも再開できなくなる
+    resolution: deferred
+  - stable_id: a977331af354799e
+    category: comprehensive
+    file: em-workflow/scripts/tier.py
+    title: 昇格開始時に受理した workflow.yaml を完了時に拒否する
+    resolution: deferred
+  - stable_id: f717517f2930042b
+    category: performance
+    file: em-workflow/scripts/tier.py
+    title: YAML のノード数制限を適用する前にメモリ使用量が膨らむ
+    resolution: deferred
+  - stable_id: 3c0f9463942e78ff
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: YAML のノード数制限を判定する前にメモリを使い切れる
+    resolution: deferred
+  - stable_id: 9d0277ca46f2c7ea
+    category: security
+    file: em-workflow/skills/develop/SKILL.md
+    title: 昇格の第2段では別 feature の workflow.yaml を更新できる
+    resolution: deferred
+  - stable_id: fa0132d769cad084
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 昇格・検証・振り返りには YAML の構築前検査が適用されない
+    resolution: deferred
+  - stable_id: 5fe78b2b38b790f3
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 書き込み時に feature ディレクトリを開き直すため、保存先を差し替えられる
+    resolution: deferred
+  - stable_id: 416c6c3f9ee093a4
+    category: security
+    file: em-workflow/scripts/tier.py
+    title: 別の機能の workflow.yaml を根拠に昇格を認可できる
+    resolution: deferred
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0004
+    files:
+    - test-docs/task-tier-reduction/task0013.tests.yaml
+    - test-docs/task-tier-reduction/task0014.tests.yaml
+    - test-docs/tier-decision-staged-jev/task0003.tests.yaml
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: コードを読んだ最終読み（description_plus_code）でバケット 3 の確率が 0.68 と最も高く、閾値行に従って full を採用した
+    bases:
+    - basis: description_only
+      score:
+        probabilities:
+          '0': 0.0
+          '1': 0.01
+          '2': 0.52
+          '3': 0.47
+        expectation_clear: 0.89
+        confidence: 0.52
+      observed_at: '2026-12-16T08:08:49+09:00'
+    - basis: description_plus_code
+      score:
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.32
+          '3': 0.68
+        expectation_clear: 0.82
+        confidence: 0.68
+      observed_at: '2026-12-16T08:10:35+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/scripts/decide-tier.py
+      - em-workflow/skills/develop/SKILL.md
+      - em-workflow/references/phase-state.md
+      - em-workflow/references/tier-rules.yaml
+      - em-workflow/references/workflow-schema.md
+      - tests/test_decide_tier_final_score.py
+      - tests/test_decide_tier_nonfinite_rule_guard.py
+      - tests/test_tier_evaluator_contract.py
+      - tests/test_tier_rules.py
+      - tests/test_tier_rules_buckets_codex_facts.py
+      - tests/test_bytecode_free_loads_other_scripts.py
+      - tests/test_develop_tier_staged_procedure.py
+      - tests/test_tier_decision_step_a.py
+      - tests/test_tier_decision_record.py
+      - tests/test_tier_record_schema_v2.py
+      - tests/test_tier_upgrade_authorization.py
+      - tests/test_tier_reduction_develop_loop.py
+      - tests/test_tier_worktree_bootstrap.py
+      - tests/test_verify_rework_lineage_cap.py
+      - tests/test_verify_pass_resolution_procedure.py
+      - tests/test_retrospect_verification_handoff.py
+      - tests/test_develop_skill_rewiring.py
+      changed_lines_approx: 1800
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - em-workflow/scripts/next-action.py
+      - em-workflow/scripts/resolve-verified-findings.py
+      - em-workflow/scripts/commit-docs.sh
+      - em-workflow/references/pre-survey-output-schema.json
+      - em-workflow/references/phases/create-spec-phase.md
+      - em-workflow/references/rework-task-synthesis.md
+      - em-workflow/references/workflow-patch.md
+      - em-workflow/references/batch-mode.md
+      - em-workflow/skills/retrospect/SKILL.md
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 40
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 16
+      changes_external_contract: true
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- review round 1・2 とも security 観点の high が多く、シンボリックリンク経由の別 feature 書き換えと YAML 別名展開の上限が繰り返し指摘された。round 2 で 13 件が rework cap により deferred になった
+- conflict_retries は implementer の完了報告にしか無く、前セッションの報告が残っていないため retrospect で再取得できなかった

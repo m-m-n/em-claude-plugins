@@ -123,7 +123,8 @@ workflow:
   - G-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 08d18e692bb1575dfc5769b98b02689c63e747e2
 tasks:
   task0001:
     title: tier.py（decide / record / upgrade / upgrade-complete）で decide-tier.py を置き換える
