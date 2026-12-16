@@ -94,7 +94,8 @@ workflow:
   base_commit: 817f2512fdd963bd77b39bd24c6e93cd24f4fc20
   completed_at_commit: cfea7ed67fc9b90e09b4d6c9be6f4a07b497a9b8
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: e71c544c4e46b46f1d1131cc8ed7e97f7e385b99
 - id: verify
   status: pending
 - id: retrospect
@@ -198,8 +199,8 @@ tasks:
       review_round: 1
     branch: em-workflow/yaml-load-expansion-limits/task0003
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   plan:
     floor:
     - comprehensive
@@ -215,8 +216,8 @@ review:
     performance: completed
     architecture: completed
     spec: completed
-  residual_critical_high: 3
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: 共通の読み込み処理
