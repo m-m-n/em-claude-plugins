@@ -75,7 +75,7 @@ workflow:
   status: completed
   completed_at_commit: 8c687a09b18d9b689e42dc30ab9c4e0261d72459
 - id: implement
-  status: completed
+  status: pending
   base_commit: 014b492528d4cd00153300788246edff15744247
   completed_at_commit: 70b22c1f606fec701c8aeb377583d85904dfcff6
 - id: review
@@ -182,14 +182,57 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/security-attacker-input-reachability/task0004
+  task0005:
+    title: Bring the Severity-section contract tests and digests in line with the
+      final protocol text
+    plan: tasks/task0005.md
+    files:
+    - tests/test_attacker_input_protocol.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    - tests/test_occurrence_condition_protocol.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR8
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 9b106c4e60e608ed
+      - c684bf3b4bdae16a
+      - 58c3dc6b3043fb77
+      - 4b6d62f89b9f749f
+      - 9088904134ec9729
+      - 14cc503d76d82780
+      - f1cc6925caecb98f
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
   plan:
-    floor: [comprehensive, security, architecture, spec]
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
     discretionary: []
     cross_validation: true
-  perspectives: [comprehensive, security, architecture, spec]
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
   residual_critical_high: 8
   needs_rework: true
 requirements:
@@ -200,6 +243,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0005
     tests:
     - TS-1
     - TS-5
@@ -212,6 +256,7 @@ requirements:
     tasks:
     - task0001
     - task0003
+    - task0005
     tests:
     - TS-1
     - TS-2
@@ -223,6 +268,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0005
     tests:
     - TS-1
     - TS-6
@@ -272,6 +318,7 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-1
     - TS-2
@@ -297,6 +344,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0005
     tests:
     - TS-1
   NFR3:
@@ -306,6 +354,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0005
     tests:
     - TS-1
     - TS-6
@@ -319,6 +368,7 @@ requirements:
     - task0002
     - task0003
     - task0004
+    - task0005
     tests:
     - TS-1
     - TS-2
@@ -336,7 +386,7 @@ requirements:
     - task0004
     tests: []
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}

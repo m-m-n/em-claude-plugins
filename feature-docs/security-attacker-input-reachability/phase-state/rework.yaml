@@ -1,11 +1,11 @@
 schema_version: 1
 feature: security-attacker-input-reachability
 phase: rework
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 55f5c191a419b56d84d6d24dc15d902bf9783f46
 last_input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -36,7 +36,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: rework-review1-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
   base_workflow_blob: 8f54ac92f913806a9d70f41f8ccc73abadd11c6d
 stale_redispatch_count: 0
