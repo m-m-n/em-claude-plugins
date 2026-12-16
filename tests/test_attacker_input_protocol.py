@@ -85,13 +85,18 @@ C2_PHRASES = (
 # and whitespace-normalized, without the full stop or semicolon that ends them.
 STATEMENTS = (
     (
-        "scope: only findings that depend on attacker-supplied input",
+        "scope: only findings that depend on deliberately crafted input",
         "the condition below applies only to a finding whose result depends on "
-        "input that an attacker supplies",
+        "input that was deliberately crafted to attack, no matter who supplies it",
+    ),
+    (
+        "the supplier and the path are decided",
+        "for such a finding, decide who can supply that input and through "
+        "which path",
     ),
     (
         "kept only when a non-privileged party can supply the input",
-        "such a finding is kept only when a party that does not already hold "
+        "it is kept only when a party that does not already hold "
         "the privileges the attack would gain can supply that input through a "
         "path that really exists",
     ),
@@ -101,9 +106,14 @@ STATEMENTS = (
     ),
     (
         "exactly two parties are not counted as attackers",
-        "exactly two parties are not counted as attackers: a party that can "
+        "exactly two parties are not counted as such a party: a party that can "
         "commit to the repository, and a process that runs with the same "
         "privileges as the user who runs the tool",
+    ),
+    (
+        "when only the excluded parties can supply the input the condition is not met",
+        "when only these two parties can supply the crafted input, the "
+        "condition is not met",
     ),
     (
         "undecided: treated as reachable and kept",
@@ -118,8 +128,9 @@ STATEMENTS = (
     ),
     (
         "a finding without an attacker keeps exemption (b)",
-        "a finding whose result does not depend on input that an attacker "
-        "supplies keeps exemption (b) as before",
+        "a finding whose result does not depend on deliberately crafted input, "
+        "so that no attacker is needed for it to occur, keeps exemption (b) "
+        "as before",
     ),
 )
 
@@ -450,7 +461,7 @@ class TestParagraphStatements(RealProtocolCase):
     def test_ac2_the_condition_applying_to_every_finding_is_rejected(self):
         forged = edit_paragraph(
             self.text,
-            "applies only to a finding whose result depends on input that an attacker supplies",
+            "applies only to a finding whose result depends on input that was deliberately crafted to attack, no matter who supplies it",
             "applies to every finding",
         )
         _assert_rejects(
@@ -465,6 +476,24 @@ class TestParagraphStatements(RealProtocolCase):
         )
         _assert_rejects(
             assert_statements, self.text, forged, "any party", "kept only when a non-privileged"
+        )
+
+    def test_ac2_a_dropped_supplier_decision_step_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "For such a finding, decide who can supply that input and through which path.",
+            "",
+        )
+        _assert_rejects(
+            assert_statements, self.text, forged, "decision dropped", "the supplier and the path"
+        )
+
+    def test_ac3_excluded_parties_alone_meeting_the_condition_is_rejected(self):
+        forged = edit_paragraph(
+            self.text, "the condition is not met", "the condition is met"
+        )
+        _assert_rejects(
+            assert_statements, self.text, forged, "excluded met", "only the excluded parties"
         )
 
     def test_ac2_a_path_that_need_not_exist_is_rejected(self):
@@ -583,7 +612,7 @@ class TestParagraphStatements(RealProtocolCase):
     def test_ac3_a_dropped_exemption_b_statement_is_rejected(self):
         forged = edit_paragraph(
             self.text,
-            "a finding whose result does not depend on input that an attacker supplies keeps exemption (b) as before.",
+            "a finding whose result does not depend on deliberately crafted input, so that no attacker is needed for it to occur, keeps exemption (b) as before.",
             "",
         )
         _assert_rejects(

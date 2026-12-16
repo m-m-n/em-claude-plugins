@@ -220,8 +220,12 @@ hold the privileges the attack would gain can supply that input through a
 path that really exists; this is the attacker-input condition. Exactly two
 parties are not counted as such a party: a party that can commit to the
 repository, and a process that runs with the same privileges as the user who
-runs the tool. When only these two parties can supply the crafted input, the
-condition is not met. When it cannot be decided whether such a path exists,
+runs the tool, only when what the attack gains does not go beyond those
+user privileges. A process that is restricted by a permission system, a
+sandbox, or a guard hook, and whose attack gets past that restriction, is
+not excluded. Input that a party received from someone else and relayed is
+judged by the party that originally supplied it. When only the two excluded
+parties can supply the crafted input, the condition is not met. When it cannot be decided whether such a path exists,
 the input is treated as reachable and the finding is kept. A finding that
 fails the condition does not meet the occurrence condition, is exempt under
 neither (a) nor (b), and is not reported at any severity. A finding whose
