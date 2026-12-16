@@ -1,13 +1,13 @@
 """Tests for em-workflow/references/tier-rules.yaml and
-em-workflow/scripts/decide-tier.py (feature-docs/task-tier-reduction,
+em-workflow/scripts/tier.py (feature-docs/task-tier-reduction,
 task0001).
 
 Behavioural tests (threshold rows, fallback-matrix combinations, the
-degraded-input path) load decide-tier.py via importlib.util and call its
+degraded-input path) load tier.py via importlib.util and call its
 functions directly -- the same technique tests/test_check_plugin_invariants.py
 already uses for check-plugin-invariants.py -- rather than importing PyYAML
 in this test module (NFR7: test code imports no third-party package;
-decide-tier.py's own `import yaml` is a runtime dependency of the plugin,
+tier.py's own `import yaml` is a runtime dependency of the plugin,
 not a test dependency). CLI-contract tests (exit status, stdin/stdout JSON,
 the rule-table path argument) drive the script as a subprocess, matching
 test/README.md's convention for hook/script contract tests.
@@ -58,7 +58,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIER_RULES_PATH = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
-DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "decide-tier.py"
+DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "tier.py"
 THIS_TEST_FILE = Path(__file__).resolve()
 
 JEV_SKILL_DOC = Path.home() / ".claude" / "skills" / "jev" / "SKILL.md"
