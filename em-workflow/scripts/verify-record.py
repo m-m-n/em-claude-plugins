@@ -89,6 +89,7 @@ standard library are imported.
 
 import copy
 import importlib.util
+import io
 import json
 import os
 import re
@@ -442,16 +443,43 @@ def check_expanded_size(value, limit):
             stack.extend(item)
 
 
+class ByteSink:
+    """The stream the emitter writes into: it adds up the UTF-8 byte length of
+    every piece it receives and refuses the piece that takes the total past
+    LIMIT, so the emitter stops there and the whole text is never built."""
+
+    def __init__(self, limit):
+        self.limit = limit
+        self.size = 0
+        self.buffer = io.StringIO()
+
+    def write(self, piece):
+        if piece.isascii():
+            self.size += len(piece)
+        else:
+            self.size += len(piece.encode("utf-8", "surrogatepass"))
+        if self.size > self.limit:
+            raise Failure("edit-failed")
+        self.buffer.write(piece)
+
+    def text(self):
+        return self.buffer.getvalue()
+
+
 def emit(key, value):
     """The YAML text of one mapping member: `key: value`, no indentation, one
-    trailing newline, produced by the emitter."""
+    trailing newline, produced by the emitter. The emitter writes into a sink
+    that counts bytes, so text over the common byte limit is refused while it
+    is written, and the indentation of continuation lines is counted too."""
     module = bounded_yaml()
     if module is None:
         raise Failure("edit-failed")
     check_expanded_size({key: value}, module.MAX_BYTES)
-    return yaml.safe_dump(
-        {key: value}, default_flow_style=False, sort_keys=False,
+    sink = ByteSink(module.MAX_BYTES)
+    yaml.safe_dump(
+        {key: value}, sink, default_flow_style=False, sort_keys=False,
         allow_unicode=True, width=EMIT_WIDTH)
+    return sink.text()
 
 
 def indent_text(text, columns):
@@ -486,41 +514,53 @@ def member(mapping, name):
     return found
 
 
-def last_line(node, lines):
-    """The index of the last line that holds content of NODE."""
+def last_line(node, lines, known=None):
+    """The index of the last line that holds content of NODE. KNOWN maps every
+    node already searched to its answer: the composer returns the same node
+    object for every alias reference, so a node reached many times is searched
+    once. A caller that plans several edits passes one dict for the whole
+    plan; nothing is kept beyond it."""
+    if known is None:
+        known = {}
+    if node in known:
+        return known[node]
     if isinstance(node, yaml.ScalarNode):
         end = node.end_mark
         if node.style in ("|", ">"):
             line = end.line - 1 if end.column == 0 else end.line
             while line > node.start_mark.line and not lines[line].strip():
                 line -= 1
-            return line
-        return end.line
-    if node.flow_style:
-        return node.end_mark.line
-    if isinstance(node, yaml.MappingNode):
-        children = [child for pair in node.value for child in pair]
+            found = line
+        else:
+            found = end.line
+    elif node.flow_style:
+        found = node.end_mark.line
     else:
-        children = node.value
-    return max(last_line(child, lines) for child in children)
+        if isinstance(node, yaml.MappingNode):
+            children = [child for pair in node.value for child in pair]
+        else:
+            children = node.value
+        found = max(last_line(child, lines, known) for child in children)
+    known[node] = found
+    return found
 
 
-def member_range(lines, key_node, value_node):
+def member_range(lines, key_node, value_node, known=None):
     """The half-open line range [start, stop) of one block-mapping member."""
     start = key_node.start_mark.line
     if lines[start][:key_node.start_mark.column].strip():
         raise Failure("edit-failed")
     if value_node.start_mark.line < start:
         raise Failure("edit-failed")
-    stop = last_line(value_node, lines)
+    stop = last_line(value_node, lines, known)
     if stop < start:
         raise Failure("edit-failed")
     return start, stop + 1
 
 
-def replace_member(lines, pair, fragment):
+def replace_member(lines, pair, fragment, known=None):
     key_node, value_node = pair
-    start, stop = member_range(lines, key_node, value_node)
+    start, stop = member_range(lines, key_node, value_node, known)
     return start, stop, indent_text(fragment, key_node.start_mark.column)
 
 
@@ -550,6 +590,9 @@ def plan_edits(text, lines, verify_values, batch_values):
         raise Failure("edit-failed")
     verify = verify_nodes[0]
 
+    # The last line of every node searched during this plan, shared by every
+    # search of the plan and dropped with it.
+    known = {}
     edits = []
     appended = []
     indent = verify.value[0][0].start_mark.column
@@ -559,10 +602,10 @@ def plan_edits(text, lines, verify_values, batch_values):
         if pair is None:
             appended.append(indent_text(fragment, indent))
         else:
-            edits.append(replace_member(lines, pair, fragment))
+            edits.append(replace_member(lines, pair, fragment, known))
     if appended:
         last = max(
-            last_line(child, lines)
+            last_line(child, lines, known)
             for pair in verify.value for child in pair)
         edits.append((last + 1, last + 1, "".join(appended)))
 
@@ -578,12 +621,12 @@ def plan_edits(text, lines, verify_values, batch_values):
             pair = member(batch[1], "verify_rework")
             if pair is None:
                 column = batch[1].value[0][0].start_mark.column
-                after = last_line(batch[1], lines) + 1
+                after = last_line(batch[1], lines, known) + 1
                 edits.append((after, after, indent_text(fragment, column)))
             else:
-                edits.append(replace_member(lines, pair, fragment))
+                edits.append(replace_member(lines, pair, fragment, known))
         else:
-            edits.append(replace_member(lines, batch, emit("batch", whole)))
+            edits.append(replace_member(lines, batch, emit("batch", whole), known))
     return edits
 
 

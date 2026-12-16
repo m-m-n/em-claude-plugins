@@ -1,0 +1,81 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21622 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21629 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_record.TestSharedBlockScalarsAreSearchedOncePerPlan.test_ac1_members_are_appended_after_a_sequence_of_references_to_one_kept_scalar
+    red_confirmed: true
+    red_reason: >-
+      Against the base verify-record.py the test errored with
+      subprocess.TimeoutExpired: the update was still running after the 20
+      second child limit (the last-line search of the edit planning repeated
+      the backward scan over the 200,000 blank lines for each of the 20,000
+      alias references). With the search reused per node the same update
+      finishes in about a second and the file holds exactly the original
+      lines plus the four appended members.
+  AC-2:
+    tests:
+      - tests.test_verify_record.TestSharedBlockScalarsAreSearchedOncePerPlan.test_ac2_a_replaced_member_that_holds_the_references_is_replaced_whole
+    red_confirmed: true
+    red_reason: >-
+      Against the base verify-record.py the test errored with
+      subprocess.TimeoutExpired after the 20 second child limit (the range of
+      the replaced failed_items member repeated the same backward scan for each
+      alias reference).
+  AC-3:
+    tests:
+      - tests.test_verify_record.TestEmissionIsCountedInBytesWhileItIsWritten.test_ac3_a_batch_that_grows_through_continuation_indentation_is_edit_failed
+    red_confirmed: true
+    red_reason: >-
+      Against the base verify-record.py the subtest run with half of the child
+      address space failed: AssertionError 'internal-error\n' != 'edit-failed\n'
+      (the base builds the whole emitted text, about 64 times the byte limit,
+      before it refuses it, and runs out of memory). The subtest run with the
+      full 2 GiB child limit passed against the base script: the text still fit,
+      and the size check of the indentation step then refused it with
+      edit-failed. That subtest is a regression guard with no red state of its
+      own.
+  AC-4:
+    tests:
+      - tests.test_verify_record.TestEmissionIsCountedInBytesWhileItIsWritten.test_ac4_text_over_the_limit_is_refused_within_one_piece_past_the_limit
+      - tests.test_verify_record.TestEmissionIsCountedInBytesWhileItIsWritten.test_ac4_text_one_byte_over_the_limit_is_refused
+      - tests.test_verify_record.TestEmissionIsCountedInBytesWhileItIsWritten.test_ac4_text_of_exactly_the_limit_is_returned_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Against the base verify-record.py the over-limit emission tests failed
+      with AssertionError: Failure not raised (the emitter returned the whole
+      text, 1.5 times the limit and one byte over the limit). The test of text
+      of exactly the limit passed against the base script (a text at the limit
+      was already emitted and returned unchanged), so it is a regression guard
+      with no red state.
+  AC-5:
+    tests:
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_shared_structure_within_the_limits_is_updated_within_the_time_limit
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_fan_out_two_aliases_over_many_levels_are_refused_with_the_file_untouched
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_read_back_of_an_edited_text_holding_a_merge_key_is_edit_failed
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_read_back_of_text_over_a_limit_is_edit_failed
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_read_back_of_a_text_that_equals_the_expectation_passes
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_composition_that_plans_the_edits_refuses_what_the_module_refuses
+      - tests.test_verify_record.TestPreservation.test_an_edit_that_would_change_another_key_writes_nothing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing tests of
+      tests/test_verify_record.py listed here detect the shared-substructure
+      timing, the read-back edit-failed cases and the refusal of an edit that
+      would change a key reached through an alias; no red state occurred for
+      this change. They passed unchanged before and after it.
+  AC-6:
+    tests:
+      - tests.test_verify_record
+    red_confirmed: true
+    red_reason: >-
+      Against the base verify-record.py, python3 -m unittest
+      tests.test_verify_record ended FAILED (failures=3, errors=2) with the
+      five checks of AC-1 to AC-4 named above (the two TimeoutExpired errors,
+      the half-address-space subtest of AC-3 and the two over-limit emission
+      tests of AC-4). The module imports only the standard library. The
+      whole-suite comparison against base_commit has no check that can fail
+      before the change; its outcome is in baseline_failures and
+      final_failures.
