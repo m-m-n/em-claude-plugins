@@ -2,63 +2,37 @@ schema_version: 1
 feature: tier-verify-retrospect-scripts
 created: '2026-12-16'
 base_branch: main
-goal: '# em-workflow develop: tier の決定・昇格と verify / retrospect の記録をスクリプトに移す
-
+goal: |
+  # em-workflow develop: tier の決定・昇格と verify / retrospect の記録をスクリプトに移す
 
   ## やりたいこと (必須)
 
-
   tier の決定と昇格、verify の記録、retrospect の収集をスクリプトに移す。モデルに残すのは jev / agy の起動と、判断の部分だけにする。
-
 
   ## 背景・なぜ (必須)
 
-
-  - tier（`skills/develop/SKILL.md:228-353`、`:785-871`、`references/phase-state.md:554-655`）:
-  jev / agy の結果が使えるかの判定、tier.yaml への書き込み、昇格時の書き込み順序を散文で書いている。評価部分は `scripts/decide-tier.py`
-  にある
-
-  - verify と retrospect（`SKILL.md:1064-1227`）: cap のカウント、round と passed_ids の書き方、signals
-  の収集が決まった手順になっている
-
+  - tier（`skills/develop/SKILL.md:228-353`、`:785-871`、`references/phase-state.md:554-655`）: jev / agy の結果が使えるかの判定、tier.yaml への書き込み、昇格時の書き込み順序を散文で書いている。評価部分は `scripts/decide-tier.py` にある
+  - verify と retrospect（`SKILL.md:1064-1227`）: cap のカウント、round と passed_ids の書き方、signals の収集が決まった手順になっている
 
   ## 受け入れ条件 / 完了の定義 (必須)
 
-
-  - [ ] `decide-tier.py` を `tier.py decide` に広げ、生の出力 2 つから、使えるかの判定・tier.yaml の書き込み・no_work
-  判定までを行う
-
+  - [ ] `decide-tier.py` を `tier.py decide` に広げ、生の出力 2 つから、使えるかの判定・tier.yaml の書き込み・no_work 判定までを行う
   - [ ] `tier.py upgrade --trigger review|verify` が順序付きの write_set を返す
-
-  - [ ] `verify-record.py` が pass/fail と各項目の id・category を受け取り、round / passed_ids
-  / カウンタを更新して `{cap_reached}` を返す
-
+  - [ ] `verify-record.py` が pass/fail と各項目の id・category を受け取り、round / passed_ids / カウンタを更新して `{cap_reached}` を返す
   - [ ] `collect-retrospect.py` が signals と follow_up_drafts の骨組みを作る
-
   - [ ] 該当区間をスクリプトの呼び出しに置き換える
-
   - [ ] 今の散文のケースを先にテストに落とし、失敗を確かめてから実装する
-
 
   ## 制約・前提 (任意)
 
-
   - tier.yaml の schema_version 1 と 2 の互換を保つ
-
   - シナリオの pass / fail、category の決定、指摘と基準の対応づけはモデルに残す。信頼できない入力の扱い（`SKILL.md:1107-1120`）も残す
-
 
   ## 追加の指示
 
-
-  - 実装が終わったら integration ブランチをリモートに push し、gh pr create で base_branch への Pull Request
-  を作る。integration ブランチはローカルにもリモートにも残す（base_branch へ自動マージしない）
-
+  - 実装が終わったら integration ブランチをリモートに push し、gh pr create で base_branch への Pull Request を作る。integration ブランチはローカルにもリモートにも残す（base_branch へ自動マージしない）
   - 不明点は Codex に相談し、相対的に良いと判断した選択肢を採用する
-
   - その議論の内容を Notion に記録する
-
-  '
 parent_branch: em-workflow/tier-verify-retrospect-scripts/integration
 tier: full
 tier_decision:
