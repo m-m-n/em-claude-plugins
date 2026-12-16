@@ -87,7 +87,8 @@ workflow:
   base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
   completed_at_commit: ce752314e54828b6a93802f948396154c42132d7
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: d4471554fa7d8f8c07dff4e77c698ce67a99b3f6
 - id: verify
   status: pending
   result: null
@@ -371,8 +372,8 @@ tasks:
       review_round: 1
     branch: em-workflow/tier-verify-retrospect-scripts/task0010
 review:
-  status: pending
-  rounds_completed: 1
+  status: completed
+  rounds_completed: 2
   plan:
     floor:
     - comprehensive
@@ -382,8 +383,14 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  residual_critical_high: 6
-  needs_rework: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: tier.py decide
