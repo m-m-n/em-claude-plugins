@@ -663,6 +663,9 @@ phase-state file's schema.
 `skills/develop/SKILL.md` Step A's tier-decision procedure makes, following
 the same not-owned-by-one-phase exemption this document already grants
 `backfill.yaml` above (see "## File layout"). One file per feature.
+`scripts/tier.py record` is the writer: it writes the record from the result
+of `scripts/tier.py decide`, and the orchestrator never writes this file
+itself.
 
 ```yaml
 schema_version: 2
@@ -692,11 +695,11 @@ Every field:
 | `decided_at` | When the tier itself was decided. |
 | `fallback_reason` | Present only when the decision was not made by a threshold row -- i.e. the evaluator's `decided_by` value does not start with `threshold_rows:`. Carries that `decided_by` value together with its reason text. |
 
-Written immediately after the decision, before anything else, and committed
-via `commit-docs.sh` (no script change needed — see "## File layout" above,
-which already grants this file the same exemption). A resume that finds
-this file present reads it and reuses the recorded decision rather than
-re-running the tier-decision procedure.
+Written by `scripts/tier.py record` immediately after the decision, before
+anything else, and committed via `commit-docs.sh` (no script change needed —
+see "## File layout" above, which already grants this file the same
+exemption). A resume that finds this file present reads it and reuses the
+recorded decision rather than re-running the tier-decision procedure.
 
 **schema_version 1 compatibility**: an existing `tier.yaml` record at
 `schema_version: 1` predates `fallback_reason` and spells the bases entry's

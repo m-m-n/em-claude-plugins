@@ -251,7 +251,10 @@ class TestNonReviewRoutes(unittest.TestCase):
         step = skill[skill.index("3. **Codex 事前調査**"):skill.index("4. **no-work 停止**")]
         self.assertIn("`run_in_background: true` で起動", step)
         self.assertIn("完了通知が来るまでターンを終えて待", step)
-        self.assertIn("`[exited with code N]`", step)
+        # tier-verify-retrospect-scripts task0004: the orchestrator no longer
+        # strips the harness's trailing exit line; `tier.py decide` does.
+        self.assertIn("`[exited with code N]` の行は decide が除く", step)
+        self.assertIn("ファイルは加工しない", step)
         self.assertNotIn("600000", step)
         self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"', step)
 

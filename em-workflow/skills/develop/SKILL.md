@@ -247,20 +247,28 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
 介さない実行）でも、この規則は同一に適用される — サービスの有無で分岐
 する条件はどこにもない。
 
-1. **永続化済み判定の再利用**: worktree の
-   `feature-docs/{feature}/phase-state/tier.yaml` が既に存在するなら
-   （記録の schema_version が 1 でも 2 でも）判定をやり直さず、その内容を
-   そのまま採用する — 呼び出しは一切行わず、ファイルも書き直さない
-   （中断・再開の経路。フィールドの定義は `references/phase-state.md` の
-   tier decision persistence 節参照）。存在しなければ次へ進む。
+1. **永続化済み判定の再利用**: integration worktree が既に存在するときだけ
+   （再開の経路。新規 feature では worktree がまだ無く、再利用できる記録も
+   無い）、
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tier.py" record --feature-dir {feature_dir}`
+   を `--decision` を付けずに実行する。`{feature_dir}` はその worktree の
+   絶対パス配下の `feature-docs/{feature}`。置換する値は 1 つの引数として
+   丸ごとシェル用にエスケープし、実行する行にプレースホルダを残さない
+   （以降の `tier.py` の呼び出しも同じ）。標準出力の JSON の `record` が
+   null でなければ（記録の schema_version が 1 でも 2 でも）判定をやり直さず、
+   その `record` と `tier` をそのまま採用する — 判定の呼び出しは一切行わず、
+   ファイルも書き直さない（中断・再開の経路。フィールドの定義は
+   `references/phase-state.md` の tier decision persistence 節参照）。
+   `record` が null なら次へ進む。
 2. **1 回目の判定呼び出し（decision-basis `description_only`）**:
    `~/.claude/skills/jev` の判定スキルを `--json-input` / `--json-output`
    で、タスク記述のみを入力として 1 回呼ぶ。送る質問セットの定義
    （バケット 0-3 の記述を含む）は `tier-rules.yaml` の `question_set` を
    参照する（ここでは書き写さない）。`description_only` /
    `description_plus_code` の 2 つの decision-basis 識別子は同ファイルの
-   `decision_basis` 値であり、ここで新しい識別子を作らない。この呼び出し
-   が使用可能かどうかの判定は下記 6. の定義に従う。
+   `decision_basis` 値であり、ここで新しい識別子を作らない。出力はファイルに
+   保存し（コミットしない）、この呼び出しの終了ステータスと出力ファイルは
+   4. の decide に渡すために控える。
 3. **Codex 事前調査**: 読み取り専用の事前調査を 1 回行う（「Codex 事前調査」は
    この調査の名前）。ハーネスは agy → codex の順に試し、各エントリの
    モデルと effort は `tier-rules.yaml` の `codex_output_schema` の
@@ -275,8 +283,11 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `run_in_background: true` で起動する。
    完了通知が来るまでターンを終えて待ち、通知の前に出力ファイルを読んだり
    待機ループを回したりしない。exit code は通知から取り、出力は通知が示す
-   出力ファイルから、末尾にハーネスが付ける `[exited with code N]` の行を
-   除いて取る。2. の判定呼び出しが
+   出力ファイルのパスを控える。ファイルは加工しない（末尾にハーネスが付ける
+   `[exited with code N]` の行は decide が除く）。4. の decide には、答えた
+   エントリの終了ステータスと出力ファイルを渡す。どのエントリも答えなかった
+   ときは、最後に試したエントリのものを渡す。どのエントリも使えなかった
+   ときは、終了ステータス 1 だけを渡し、出力ファイルは付けない。2. の判定呼び出しが
    使用可能かどうかにかかわらず必ず実行する — 使用不可であっても次の
    no-work 停止に到達できるようにするため。求める事実の定義は
    `tier-rules.yaml` の `codex_output_schema` を参照する（ここでは書き
@@ -284,42 +295,39 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    事前調査が返す JSON をファイルに保存する場合、その保存した出力の
    置き場所は `references/question-resolution.md` の Codex consultation
    procedure、step 2（Wrapper invocation）に従う。
-4. **no-work 停止**: 3. の Codex 事前調査が使用可能で、かつ「作業が残って
-   いない」旨を報告した場合、判定を先へ進めず、5. の判定呼び出しも
-   いかなる workflow step も実行せずにここで走行を終える。結果は停止状態を
-   持ち、workflow.yaml の step が 1 つも有効になっていないことを示す
-   `references/batch-terminal-line.md` 定義のセンチネル値を持ち、再開
-   ガイダンスは空にせず「再開は不要」である旨を明文で述べる。Codex 事前
-   調査の根拠は同ガイダンスに含める。この停止点の名は
+4. **no-work 停止**: 2. と 3. の結果を渡して decide を実行する:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tier.py" decide --description-status {2. の終了ステータス} --description-output {2. の出力ファイル} --pre-survey-status {3. の終了ステータス} --pre-survey-output {3. の出力ファイル}`
+   （出力ファイルが無い呼び出しの `--*-output` は付けない。引数と判定の
+   定義は `scripts/tier.py` が持ち、ここでは繰り返さない）。標準出力は 1 つの
+   JSON で、その `outcome` が `no_work`、`need_final_call`、`decided` の
+   いずれかを示す。`outcome` が `no_work` のときは、判定を先へ進めず、5. の
+   判定呼び出しもいかなる workflow step も実行せずにここで走行を終える。
+   結果は停止状態を持ち、workflow.yaml の step が 1 つも有効になっていない
+   ことを示す `references/batch-terminal-line.md` 定義のセンチネル値を持ち、
+   再開ガイダンスは空にせず「再開は不要」である旨を明文で述べる。Codex 事前
+   調査の根拠は同ガイダンスに含める（根拠は decide の結果の
+   `pre_survey_estimate` にある）。この停止点の名は
    `no-work-required`（ハイフン区切り）とする。対応する reason code の
    文字列は `references/batch-terminal-line.md` の所有物であり、この
    ファイルには一切書かない。統合ブランチ・worktree の確保は下記 7. で
    この停止より後にしか行われないため、no-work 停止はブランチも
    worktree も作らずに走行を終える。
 5. **2 回目（最終）の判定呼び出し（decision-basis `description_plus_code`）**:
-   2. の判定呼び出しと 3. の Codex 事前調査の双方が使用可能だった場合に
-   限り、`~/.claude/skills/jev` を再度 `--json-input` / `--json-output`
+   4. の decide が `need_final_call` を返した場合に限り、
+   `~/.claude/skills/jev` を再度 `--json-input` / `--json-output`
    で呼ぶ。入力はタスク記述、2. が返した JSON 結果全体（`confidence` を
    含む）、3. が返した Codex の JSON、および 2. と同じ `question_set` の
-   バケット記述。2. または 3. のいずれかが使用不可なら、この呼び出し自体
-   を行わない。
-6. **可用性の解決と評価器への委譲**: 判定スキルの呼び出し（2. と 5. の
-   どちらも）は、終了ステータスが非 0 の場合、または零終了でも出力が
-   JSON オブジェクトとして解釈できない場合、「使用不可」として扱う。2.
-   が使用不可であっても、3. の Codex 事前調査はそのまま実行する。Codex
-   事前調査は、すべてのエントリが使えないか非 0 で終わった、答えたエントリの出力が JSON として解釈できない、
-   または `codex_output_schema` の必須フィールドが欠けている場合に
-   「使用不可」として扱う。そのときは 5. の最終判定呼び出しを行わず、
-   `codex_available` を false として、何も引かない tier（`full`）を
-   採用する。2. または 5. のいずれかが使用不可のときは `jev_available`
-   を false として、何も引かない tier（`full`）を採用する。評価器
-   （IMPLEMENTATION.md Shared Components `scripts/decide-tier.py` 参照）
-   には、5. が得られていればその最終スコア（`final_score`）、
-   `codex_available`、`jev_available` をまとめて渡す — 呼び出しが行われ
-   なかった経路、使用不可だった経路を含むすべての経路で、この評価器の
-   起動を 1 回だけ必ず行い、返された tier を採用する。上記のフォール
-   バック以外の解決ロジックの詳細は評価器の入力契約が持ち、ここでは
-   繰り返さない。
+   バケット記述。`need_final_call` 以外（`decided`）が返ったときは、この
+   呼び出し自体を行わない。出力はファイルに保存し（コミットしない）、
+   この呼び出しの終了ステータスと出力ファイルは 6. の decide に渡すために
+   控える。
+6. **可用性の解決と評価器への委譲**: 5. の呼び出しを行ったときは、4. と同じ
+   引数に `--final-status {5. の終了ステータス}` と
+   `--final-output {5. の出力ファイル}` を加えて decide をもう一度実行し、
+   返った `decided` の結果の `tier` を採用する。5. を行わなかったときは、
+   4. が返した `decided` の結果の `tier` を採用する。使用可否の判定と、
+   使用不可のときの fallback を含む決定の規則は `scripts/tier.py` と
+   `tier-rules.yaml` が持ち、ここでは書き写さない。
 7. **統合 branch/worktree の確保**: `em-workflow/{feature}/integration`
    ブランチと対応する worktree がまだ存在しなければ、ここで確保する
    （新規 feature 分岐、および「ブートストラップ状態の判定」の
@@ -340,22 +348,24 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `feature-docs/{feature}/phase-state/tier.yaml`
    （すなわち
    `$PROJECT_ROOT/.claude/worktrees/em-workflow/{feature}/integration/feature-docs/{feature}/phase-state/tier.yaml`）
-   へ次の規則で記録し、同じ worktree の絶対パスを対象にした既存の
-   `commit-docs.sh` でコミットする（スクリプト変更は不要 —
-   `commit-docs.sh` は既に feature-docs ツリー全体をステージする）:
-   - `schema_version` は常に `2`。
-   - `bases` には、実際に行われて使用可能だった判定呼び出しの分だけ
-     エントリを積む（`description_only` が先、次に
-     `description_plus_code`）。1 件も無ければ空リストのまま
-     `bases` キー自体は残す。
-   - `pre_survey_estimate` は 3. の Codex 事前調査が使用可能だったときのみ
-     書く。
-   - `decided_at` は常に書く。
-   - `fallback_reason` は、評価器が返した `decided_by` が
-     `threshold_rows:` から始まらないときのみ書く。値は
-     その `decided_by` と理由テキストをまとめたものである。
-   フィールドの詳細な定義は `references/phase-state.md` の tier decision
-   persistence 節参照。
+   へ、`tier.py record` で記録する:
+   - 4. または 6. が返した `decided` の結果（decide の標準出力）を、手を加えず
+     そのまま `/tmp/` 配下の一時ファイルへ書く。integration worktree の外に
+     置き、コミットしない。
+   - `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tier.py" record --feature-dir {feature_dir} --decision {その一時ファイル}`
+     を実行する。`{feature_dir}` は上記 7. で確保した integration worktree の
+     絶対パス配下の `feature-docs/{feature}`
+     （`$PROJECT_ROOT/.claude/worktrees/em-workflow/{feature}/integration/feature-docs/{feature}`）。
+     記録するフィールドの規則は `scripts/tier.py` が持ち、定義は
+     `references/phase-state.md` の tier decision persistence 節にある。
+     ここでは繰り返さない。
+   - `tier.py record` が `forbidden-content` で失敗したとき（標準エラーに
+     固定のコードとフィールド名が出て、何も書かれない）は、
+     `references/doc-redaction.md` の置換を一時ファイルに適用し、同じ引数で
+     もう一度 `tier.py record` を実行する。
+   - 同じ worktree の絶対パスを対象にした既存の
+     `commit-docs.sh` でコミットする（スクリプト変更は不要 —
+     `commit-docs.sh` は既に feature-docs ツリー全体をステージする）。
    `tier_decision.confidence` への転記（バケットが欠けた score の扱いを
    含む）は `references/phases/create-spec-phase.md` の Tier-decision
    record mapping 表に従い、その規則はここでは繰り返さない。
