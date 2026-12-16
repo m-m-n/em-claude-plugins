@@ -204,7 +204,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
@@ -217,6 +217,7 @@ tasks:
       - 14cc503d76d82780
       - f1cc6925caecb98f
       review_round: 1
+    branch: em-workflow/security-attacker-input-reachability/task0005
 review:
   status: pending
   rounds_completed: 1
