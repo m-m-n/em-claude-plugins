@@ -142,7 +142,8 @@ workflow:
   failed_items: []
   completed_at_commit: e2ac47c75902cc0c3354a3d13a4f8c59bbf0b37e
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: f9aa933887cb95e32bce63a0a02e133296fab819
 tasks:
   task0001:
     title: set-aside-task.py (set-aside, observe and record modes)
