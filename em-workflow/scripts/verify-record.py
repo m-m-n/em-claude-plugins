@@ -420,6 +420,13 @@ def check_expanded_size(value, limit):
             total += len(item.encode("utf-8", "surrogatepass"))
             if total > limit:
                 raise Failure("edit-failed")
+        elif isinstance(item, (bytes, bytearray)):
+            # The emitter writes bytes as Base64 text, with a newline per
+            # 76 encoded characters, anew at every reference.
+            encoded = (len(item) + 2) // 3 * 4
+            total += encoded + encoded // 76 + 1
+            if total > limit:
+                raise Failure("edit-failed")
         elif isinstance(item, dict):
             stack.extend(item.keys())
             stack.extend(item.values())

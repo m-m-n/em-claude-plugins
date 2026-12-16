@@ -42,6 +42,13 @@ MAX_NODES = 100000
 
 MERGE_TAG = "tag:yaml.org,2002:merge"
 
+# Tags whose safe constructors read a scalar; on a mapping they would take the
+# value of its `=` key, so a shared scalar could be built many times over.
+_SCALAR_ONLY_TAGS = frozenset(
+    "tag:yaml.org,2002:" + name
+    for name in ("binary", "bool", "int", "float", "timestamp", "str", "null")
+)
+
 
 class BoundedYamlError(Exception):
     """The one refusal of every check of this module."""
@@ -96,6 +103,8 @@ class _CheckedLoader(yaml.SafeLoader):
         if container:
             if event.tag == MERGE_TAG:
                 _refuse("merge keys are not accepted")
+            if event.tag in _SCALAR_ONLY_TAGS:
+                _refuse("scalar tag on a collection is not accepted")
             self._level += 1
             if self._level > MAX_DEPTH:
                 _refuse("nested too deeply")
