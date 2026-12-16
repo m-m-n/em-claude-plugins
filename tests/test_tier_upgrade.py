@@ -23,6 +23,11 @@ Covers task0001 Acceptance Criteria
   the completion record for `reduced` and `full`, a failure for `minimal`.
 - AC-7 (TM-3, NFR2, NFR4): the failure surface and the bytecode check, for the
   upgrade and upgrade-complete subcommands.
+
+Covers task0008 Acceptance Criterion AC-6
+(feature-docs/tier-verify-retrospect-scripts/tasks/task0008.md; TS-12, SC-4,
+SC-11): `upgrade-complete` reads the current feature's own `workflow.yaml`
+without following a link.
 """
 
 import ast
@@ -79,7 +84,7 @@ tier = load_tier_module()
 USER_SITE_BASE = site.getuserbase()
 
 
-def run_tier(*args, bytecode=False, cwd=None):
+def run_tier(*args, bytecode=False, cwd=None, timeout=60):
     env = dict(os.environ)
     env["PYTHONUSERBASE"] = USER_SITE_BASE
     env.pop("PYTHONDONTWRITEBYTECODE", None)
@@ -92,7 +97,7 @@ def run_tier(*args, bytecode=False, cwd=None):
         command,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=timeout,
         env=env,
         cwd=cwd,
         stdin=subprocess.DEVNULL,
@@ -748,6 +753,77 @@ class TestUpgradeComplete(UpgradeTestCase):
                 self.assertEqual(completed.returncode, 0, completed.stderr)
                 written = tier._load_rules(other / "phase-state" / "tier-upgrade.yaml")
                 self.assertEqual(written["feature"], "another-feature")
+
+
+# ---------------------------------------------------------------------------
+# task0008 AC-6 (TS-12, SC-4, SC-11): upgrade-complete reads the feature's own
+# workflow.yaml without following a link and without blocking on a pipe.
+# ---------------------------------------------------------------------------
+
+OTHER_FEATURE = "other-feature"
+PIPE_SECONDS = 10
+
+
+class TestUpgradeCompleteReadsItsOwnWorkflowFile(UpgradeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.other_dir = self.root / "feature-docs" / OTHER_FEATURE
+        self.other_dir.mkdir(parents=True)
+        self.other_workflow = self.other_dir / "workflow.yaml"
+        self.other_workflow.write_text(workflow_text("tier: full"), encoding="utf-8")
+        self.record_path = self.feature_dir / "phase-state" / "tier-upgrade.yaml"
+
+    def assert_unreadable_and_nothing_written(self, timeout=60):
+        before = snapshot(self.root)
+        completed = run_tier(
+            "upgrade-complete", "--feature-dir", str(self.feature_dir), timeout=timeout
+        )
+        self.assert_failure(
+            completed, "workflow-unreadable", absent=(str(self.root), OTHER_FEATURE)
+        )
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_ac6_a_workflow_file_linked_to_another_features_is_unreadable(self):
+        os.symlink(self.other_workflow, self.workflow_path)
+        self.assert_unreadable_and_nothing_written()
+        self.assertFalse(self.record_path.exists())
+        self.assertEqual(listing(self.feature_dir), ["workflow.yaml"])
+
+    def test_ac6_a_workflow_file_linked_inside_the_feature_is_unreadable(self):
+        (self.feature_dir / "workflow-real.yaml").write_text(
+            workflow_text("tier: full"), encoding="utf-8"
+        )
+        os.symlink("workflow-real.yaml", self.workflow_path)
+        self.assert_unreadable_and_nothing_written()
+
+    def test_ac6_a_dangling_workflow_link_is_unreadable(self):
+        os.symlink(self.root / "no-such-file", self.workflow_path)
+        self.assert_unreadable_and_nothing_written()
+
+    def test_ac6_a_linked_workflow_file_keeps_an_existing_completion_record(self):
+        os.symlink(self.other_workflow, self.workflow_path)
+        self.record_path.parent.mkdir()
+        self.record_path.write_text("schema_version: 1\nconsumed: true\n", encoding="utf-8")
+        self.assert_unreadable_and_nothing_written()
+        self.assertEqual(
+            self.record_path.read_text(encoding="utf-8"),
+            "schema_version: 1\nconsumed: true\n",
+        )
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is unavailable")
+    def test_ac6_a_named_pipe_workflow_file_is_unreadable_and_does_not_block(self):
+        os.mkfifo(self.workflow_path)
+        self.assert_unreadable_and_nothing_written(timeout=PIPE_SECONDS)
+
+    def test_a_directory_in_place_of_the_workflow_file_is_unreadable(self):
+        self.workflow_path.mkdir()
+        self.assert_unreadable_and_nothing_written()
+
+    def test_a_regular_workflow_file_is_still_read(self):
+        self.put_workflow(workflow_text("tier: reduced"))
+        completed = run_tier("upgrade-complete", "--feature-dir", str(self.feature_dir))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(strict_json_loads(completed.stdout)["record"]["from_tier"], "minimal")
 
 
 class TestNoBytecodeUnderEmWorkflow(UpgradeTestCase):

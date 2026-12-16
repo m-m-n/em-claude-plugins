@@ -52,6 +52,11 @@ unchanged and writes nothing; without one, a `no_work` decision writes
 nothing, and a `decided` decision (the stdout of `decide`) is written as a
 schema_version 2 record after the doc-redaction check of
 `hooks/doc-redaction-guard.py` (a hit gives `forbidden-content` and the field).
+The existing record is opened through the feature directory's descriptor, one
+component at a time and without following a symbolic link; it is the current
+feature's own regular file, its `feature` names the current feature, and it
+stays within fixed expansion limits (nodes, string characters and nesting; a
+recursive alias is refused) -- anything else is `record-invalid`.
 
 upgrade: from `workflow.yaml` and the trigger, it returns the ordered
 write_set of a one-step tier upgrade (`minimal` to `reduced`, `reduced` to
@@ -59,6 +64,9 @@ write_set of a one-step tier upgrade (`minimal` to `reduced`, `reduced` to
 
 upgrade-complete: writes `phase-state/tier-upgrade.yaml` for the tier now
 recorded in `workflow.yaml`, taking the one-step predecessor as `from_tier`.
+`workflow.yaml` is opened through the feature directory's descriptor without
+following a symbolic link; a link, a file of another type or an absent file is
+`workflow-unreadable`.
 
 Evaluator part. The rest of this docstring describes the carried-over
 evaluator: the functions and constants from `_load_rules` to `_finite_safe`
@@ -150,6 +158,7 @@ uses for check-plugin-invariants.py, rather than importing yaml themselves
 """
 
 import collections
+import contextlib
 import datetime
 import decimal
 import importlib.util
@@ -575,10 +584,22 @@ OUTCOME_NEED_FINAL_CALL = "need_final_call"
 OUTCOME_DECIDED = "decided"
 
 THRESHOLD_DECIDED_BY_PREFIX = "threshold_rows:"
-SPEC_CHANGE_FILE = os.path.join("phase-state", "rework.yaml")
-TIER_RECORD_FILE = os.path.join("phase-state", "tier.yaml")
-UPGRADE_RECORD_FILE = os.path.join("phase-state", "tier-upgrade.yaml")
+PHASE_STATE_DIR = "phase-state"
+TIER_RECORD_NAME = "tier.yaml"
+SPEC_CHANGE_FILE = os.path.join(PHASE_STATE_DIR, "rework.yaml")
+TIER_RECORD_FILE = os.path.join(PHASE_STATE_DIR, TIER_RECORD_NAME)
+UPGRADE_RECORD_FILE = os.path.join(PHASE_STATE_DIR, "tier-upgrade.yaml")
 WORKFLOW_FILE = "workflow.yaml"
+
+# Expansion limits of an existing tier record (SC-2). The record is walked once
+# with every reference to a shared (aliased) value counted as a separate
+# occurrence; the walk stops at the first limit exceeded. A node is each
+# mapping, list and scalar, a mapping key included; the characters are summed
+# over every string, keys included; the root mapping is the first level of
+# nesting and each nested mapping or list adds one.
+RECORD_MAX_NODES = 10000
+RECORD_MAX_CHARACTERS = 1000000
+RECORD_MAX_DEPTH = 32
 
 STATUS_RE = re.compile(r"[0-9]+")
 ID_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
@@ -757,6 +778,41 @@ def _load_yaml_mapping(path, code):
     if not isinstance(loaded, dict):
         raise Failure(code)
     return loaded
+
+
+# --- feature files read without following a link (SC-11) --------------------
+
+
+def _open_component(stack, name, parent_fd=None, directory=False):
+    """A descriptor for `name` (relative to the directory descriptor
+    `parent_fd`, or a path when there is none), opened once without following
+    a symbolic link and without blocking on a named pipe; it is closed with
+    `stack`. None when `name` is absent. Any other open failure (a link, a file
+    of another type where a directory is required) is an OSError. When a
+    regular file is wanted (`directory` false) the descriptor's own status is
+    checked before it is returned, so the type is that of the file actually
+    opened and a named pipe is never read."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    if directory:
+        flags |= os.O_DIRECTORY
+    try:
+        descriptor = os.open(name, flags, dir_fd=parent_fd)
+    except FileNotFoundError:
+        return None
+    stack.callback(os.close, descriptor)
+    if not directory and not stat.S_ISREG(os.fstat(descriptor).st_mode):
+        raise OSError("not a regular file")
+    return descriptor
+
+
+def _load_yaml_document(descriptor, code):
+    """The YAML document of an open regular file, read from the descriptor in
+    safe-load mode; any failure is the given code."""
+    try:
+        with os.fdopen(descriptor, "r", encoding="utf-8", closefd=False) as stream:
+            return yaml.safe_load(stream)
+    except Exception:
+        raise Failure(code)
 
 
 # --- decide -----------------------------------------------------------------
@@ -944,15 +1000,88 @@ def command_decide(argv):
 # --- record -----------------------------------------------------------------
 
 
-def _read_existing_record(path):
-    """The existing tier record, unchanged, when it is a schema_version 1 or 2
-    mapping with a known tier; any other content is an invalid record."""
-    record = _load_yaml_mapping(path, ERR_RECORD_INVALID)
+# Marks the end of a container in the walk of `_check_record_limits`.
+_LEAVE = object()
+
+
+def _check_record_limits(record):
+    """Walk the loaded record once and refuse it as soon as a limit is
+    exceeded: RECORD_MAX_NODES nodes, RECORD_MAX_CHARACTERS string characters
+    and RECORD_MAX_DEPTH levels. Every reference to a shared value is counted
+    as a separate occurrence, so a record that expands far beyond its size is
+    refused before anything is rendered from it. A container that holds itself
+    again on the current path (a recursive alias) is refused."""
+    nodes = 0
+    characters = 0
+    on_path = set()
+    pending = [(record, 1)]
+    while pending:
+        value, depth = pending.pop()
+        if value is _LEAVE:
+            # The container left; `depth` carries its identity in this entry.
+            on_path.discard(depth)
+            continue
+        nodes += 1
+        if nodes > RECORD_MAX_NODES:
+            raise Failure(ERR_RECORD_INVALID)
+        if isinstance(value, (str, bytes)):
+            characters += len(value)
+            if characters > RECORD_MAX_CHARACTERS:
+                raise Failure(ERR_RECORD_INVALID)
+        elif isinstance(value, (dict, list, tuple, set, frozenset)):
+            if depth > RECORD_MAX_DEPTH or id(value) in on_path:
+                raise Failure(ERR_RECORD_INVALID)
+            if isinstance(value, dict):
+                children = [item for pair in value.items() for item in pair]
+            else:
+                children = list(value)
+            if nodes + len(children) > RECORD_MAX_NODES:
+                raise Failure(ERR_RECORD_INVALID)
+            on_path.add(id(value))
+            pending.append((_LEAVE, id(value)))
+            pending.extend((child, depth + 1) for child in reversed(children))
+
+
+def _read_existing_record(directory, feature):
+    """The existing tier record of the feature directory, unchanged, or None
+    when there is none (no feature directory, no `phase-state`, or no
+    `tier.yaml` in a real `phase-state`). The record is reached by opening the
+    feature directory, then `phase-state`, then `tier.yaml`, each relative to
+    its parent's descriptor and without following a link. A `phase-state` or
+    `tier.yaml` that is a link or of another type, a record outside the
+    expansion limits, a record that is not a schema_version 1 or 2 mapping with
+    a known tier, or one whose `feature` is not the current feature's name is
+    an invalid record."""
+    with contextlib.ExitStack() as stack:
+        try:
+            try:
+                feature_fd = _open_component(stack, directory, directory=True)
+            except NotADirectoryError:
+                feature_fd = None
+            if feature_fd is None:
+                return None
+            phase_fd = _open_component(
+                stack, PHASE_STATE_DIR, feature_fd, directory=True
+            )
+            if phase_fd is None:
+                return None
+            record_fd = _open_component(stack, TIER_RECORD_NAME, phase_fd)
+            if record_fd is None:
+                return None
+        except OSError:
+            raise Failure(ERR_RECORD_INVALID)
+        record = _load_yaml_document(record_fd, ERR_RECORD_INVALID)
+    _check_record_limits(record)
+    if not isinstance(record, dict):
+        raise Failure(ERR_RECORD_INVALID)
     version = record.get("schema_version")
     tier = record.get("tier")
     if type(version) is not int or version not in (1, 2):
         raise Failure(ERR_RECORD_INVALID)
     if not isinstance(tier, str) or tier not in TIERS:
+        raise Failure(ERR_RECORD_INVALID)
+    recorded_feature = record.get("feature")
+    if not isinstance(recorded_feature, str) or recorded_feature != feature:
         raise Failure(ERR_RECORD_INVALID)
     try:
         _render(record)
@@ -1044,16 +1173,8 @@ def command_record(argv):
     target = os.path.join(directory, TIER_RECORD_FILE)
     nothing = {"written": False, "tier": None, "record": None}
 
-    try:
-        existing = os.lstat(target)
-    except OSError:
-        existing = None
-    if existing is not None:
-        # A symbolic link or any non-regular file could point at another
-        # feature's document; refuse it rather than read through it.
-        if not stat.S_ISREG(existing.st_mode):
-            raise Failure(ERR_RECORD_INVALID)
-        record = _read_existing_record(target)
+    record = _read_existing_record(directory, feature)
+    if record is not None:
         return {"written": False, "tier": record["tier"], "record": record}
     if "decision" not in options:
         return nothing
@@ -1175,10 +1296,31 @@ def command_upgrade(argv):
 # --- upgrade-complete -------------------------------------------------------
 
 
+def _read_feature_workflow(directory):
+    """The mapping of the feature directory's own `workflow.yaml`, opened
+    through the directory's descriptor without following a link. An absent
+    file, a link, a file of another type or unreadable content is a workflow
+    read failure."""
+    with contextlib.ExitStack() as stack:
+        try:
+            feature_fd = _open_component(stack, directory, directory=True)
+            if feature_fd is None:
+                raise Failure(ERR_WORKFLOW_UNREADABLE)
+            workflow_fd = _open_component(stack, WORKFLOW_FILE, feature_fd)
+            if workflow_fd is None:
+                raise Failure(ERR_WORKFLOW_UNREADABLE)
+        except OSError:
+            raise Failure(ERR_WORKFLOW_UNREADABLE)
+        workflow = _load_yaml_document(workflow_fd, ERR_WORKFLOW_UNREADABLE)
+    if not isinstance(workflow, dict):
+        raise Failure(ERR_WORKFLOW_UNREADABLE)
+    return workflow
+
+
 def command_upgrade_complete(argv):
     options = parse_arguments(argv, required=("feature-dir",))
     directory, feature = _feature_directory(options["feature-dir"])
-    workflow = _read_workflow(os.path.join(directory, WORKFLOW_FILE))
+    workflow = _read_feature_workflow(directory)
     to_tier = workflow.get("tier")
     if not isinstance(to_tier, str) or to_tier not in UPGRADE_SOURCE:
         raise Failure(ERR_TIER_NOT_UPGRADED)
