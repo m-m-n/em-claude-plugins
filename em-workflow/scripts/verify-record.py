@@ -34,8 +34,9 @@ The file is edited at line level, not dumped again: every line outside the
 replaced members (the entry's four members and the `verify_rework` mapping)
 stays byte-identical, comments included. Each emitted value goes through the
 YAML emitter, so a note's characters never become YAML structure. Before the
-write the edited text is parsed again with safe load; it is written only when
-it equals the original document with exactly the intended changes. The write
+write the edited text is read again through the common module (see below); it
+is written only when it equals the original document with exactly the intended
+changes, and a text the module refuses is `edit-failed`. The write
 goes to a temporary file in the target's directory and is renamed over the
 target.
 
@@ -68,10 +69,22 @@ workflow-invalid, forbidden-content, edit-failed, write-failed,
 cap-constants-unavailable, redaction-unavailable, yaml-unavailable and
 internal-error.
 
-YAML is read with safe load only. The script runs no git command, opens no
-network connection and starts no process. The two files it loads as modules are
-loaded with bytecode writing off, so no `__pycache__` appears under
-em-workflow/. Only PyYAML and the Python standard library are imported.
+Every YAML read goes through the common module `bounded_yaml.py` beside this
+file, with safe load only: the workflow read of both forms, the composition that
+plans the line edits and the read-back of the edited text. The input is at most
+8 MiB, the document nests at most 64 levels and holds at most 100,000 nodes with
+every alias occurrence counted, and a recursive alias or a merge key is refused
+before any Python object is built. A workflow.yaml the module refuses is
+`workflow-invalid: --workflow` (update and --cap-status); a composition or a
+read-back it refuses is `edit-failed`. The module is loaded by path from this
+file's own directory at the first YAML read; when it is absent, raises on load
+or lacks a name used here, those reads fail with their own codes, nothing is
+written, and no other loader is tried.
+
+The script runs no git command, opens no network connection and starts no
+process. The three files it loads as modules are loaded with bytecode writing
+off, so no `__pycache__` appears under em-workflow/. Only PyYAML and the Python
+standard library are imported.
 """
 
 import copy
@@ -121,6 +134,17 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PLUGIN_DIR = os.path.dirname(SCRIPT_DIR)
 NEXT_ACTION_PATH = os.path.join(SCRIPT_DIR, "next-action.py")
 GUARD_PATH = os.path.join(PLUGIN_DIR, "hooks", "doc-redaction-guard.py")
+BOUNDED_YAML_PATH = os.path.join(SCRIPT_DIR, "bounded_yaml.py")
+# What this script uses of the common module; one missing is an unusable module.
+BOUNDED_YAML_NAMES = (
+    "MAX_BYTES",
+    "MAX_DEPTH",
+    "MAX_NODES",
+    "BoundedYamlError",
+    "read_limited",
+    "compose_limited",
+    "load_limited",
+)
 
 
 class Failure(Exception):
@@ -252,8 +276,12 @@ def is_count(value):
 
 
 def read_workflow(path):
-    """(text, document) of the workflow file, in safe mode only."""
+    """(text, document) of the workflow file, read through the common module;
+    any refusal or read failure is workflow-invalid for --workflow."""
     try:
+        module = bounded_yaml()
+        if module is None:
+            raise OSError("common module unavailable")
         # Refuse a symlinked workflow file or parent directory: the write
         # renames over the path and would copy the link target's content.
         if os.path.islink(path) or os.path.islink(
@@ -263,9 +291,9 @@ def read_workflow(path):
         if os.path.realpath(path) != os.path.abspath(path):
             raise OSError("symlink")
         with open(path, "rb") as handle:
-            text = handle.read().decode("utf-8")
-        document = yaml.safe_load(text)
-    except Exception:
+            text = module.read_limited(handle).decode("utf-8")
+        document = module.load_limited(text)
+    except (Exception, SystemExit):
         raise Failure("workflow-invalid", "--workflow") from None
     if not isinstance(document, dict):
         raise Failure("workflow-invalid", "--workflow")
@@ -334,6 +362,23 @@ def load_module(name, path):
         return None
     finally:
         sys.dont_write_bytecode = saved
+
+
+# The outcome of the one load of the common module: [] before it, then [module]
+# or [None] when it could not be used.
+_bounded_yaml_slot = []
+
+
+def bounded_yaml():
+    """The common module, loaded on first use, or None when it is absent,
+    raises on load or lacks a name of BOUNDED_YAML_NAMES."""
+    if not _bounded_yaml_slot:
+        module = load_module("bounded_yaml", BOUNDED_YAML_PATH)
+        if module is not None and not all(
+                hasattr(module, name) for name in BOUNDED_YAML_NAMES):
+            module = None
+        _bounded_yaml_slot.append(module)
+    return _bounded_yaml_slot[0]
 
 
 def load_caps():
@@ -438,9 +483,12 @@ def plan_edits(text, lines, verify_values, batch_values):
     """The list of (start, stop, text) line edits: the verify members replaced
     or appended, and, when BATCH_VALUES is given as (section, whole batch), the
     verify_rework mapping replaced or created."""
+    module = bounded_yaml()
+    if module is None:
+        raise Failure("edit-failed")
     try:
-        root = yaml.compose(text, Loader=yaml.SafeLoader)
-    except Exception:
+        root = module.compose_limited(text)
+    except (Exception, SystemExit):
         raise Failure("edit-failed") from None
     if not isinstance(root, yaml.MappingNode) or root.flow_style:
         raise Failure("edit-failed")
@@ -524,9 +572,12 @@ def same(left, right):
 
 
 def check_edited_text(new_text, expected):
+    module = bounded_yaml()
+    if module is None:
+        raise Failure("edit-failed")
     try:
-        reloaded = yaml.safe_load(new_text)
-    except Exception:
+        reloaded = module.load_limited(new_text)
+    except (Exception, SystemExit):
         raise Failure("edit-failed") from None
     if not same(reloaded, expected):
         raise Failure("edit-failed")

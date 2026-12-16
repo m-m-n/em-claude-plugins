@@ -28,6 +28,16 @@ Covers task0008 Acceptance Criterion AC-6
 (feature-docs/tier-verify-retrospect-scripts/tasks/task0008.md; TS-12, SC-4,
 SC-11): `upgrade-complete` reads the current feature's own `workflow.yaml`
 without following a link.
+
+Covers yaml-load-expansion-limits task0001 (feature-docs/yaml-load-expansion-limits/
+tasks/task0001.md; FR1, FR3, FR6; TS-1 to TS-3, TS-6, TS-7): both subcommands
+read `workflow.yaml` through the common module (em-workflow/scripts/
+bounded_yaml.py). `TestWorkflowIsReadThroughTheCommonModule` runs the
+adversarial documents (a circular alias, multi-level wide aliases, fan-out-2
+aliases, a merge-key chain) in a child limited to 20 seconds and 2 GiB of
+address space, the merge-key refusal for both subcommands (the same file
+without the key succeeds for both), and each common limit exactly at the limit
+and one unit over.
 """
 
 import ast
@@ -37,6 +47,7 @@ import importlib.util
 import json
 import os
 import re
+import resource
 import shutil
 import site
 import subprocess
@@ -86,7 +97,9 @@ tier = load_tier_module()
 USER_SITE_BASE = site.getuserbase()
 
 
-def run_tier(*args, bytecode=False, cwd=None, timeout=60):
+def run_tier(*args, bytecode=False, cwd=None, timeout=60, memory_limit=None):
+    """tier.py as a child process; `memory_limit` (bytes of address space)
+    keeps a runaway child from taking the machine's memory."""
     env = dict(os.environ)
     env["PYTHONUSERBASE"] = USER_SITE_BASE
     env.pop("PYTHONDONTWRITEBYTECODE", None)
@@ -95,6 +108,10 @@ def run_tier(*args, bytecode=False, cwd=None, timeout=60):
         command.append("-B")
     command.append(str(TIER_SCRIPT))
     command.extend(str(arg) for arg in args)
+
+    def limit_memory():
+        resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit))
+
     return subprocess.run(
         command,
         capture_output=True,
@@ -103,6 +120,7 @@ def run_tier(*args, bytecode=False, cwd=None, timeout=60):
         env=env,
         cwd=cwd,
         stdin=subprocess.DEVNULL,
+        preexec_fn=limit_memory if memory_limit is not None else None,
     )
 
 
@@ -848,6 +866,233 @@ class TestUpgradeCompleteReadsItsOwnWorkflowFile(UpgradeTestCase):
         completed = run_tier("upgrade-complete", "--feature-dir", str(self.feature_dir))
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(strict_json_loads(completed.stdout)["record"]["from_tier"], "minimal")
+
+
+# ---------------------------------------------------------------------------
+# yaml-load-expansion-limits task0001 (FR1, FR11; TS-1, TS-2, TS-3, TS-5; TM-6):
+# upgrade and upgrade-complete read workflow.yaml through the common module,
+# so they accept and refuse the same documents.
+# ---------------------------------------------------------------------------
+
+BOUNDED_SECONDS = 20
+BOUNDED_MEMORY = 2 * 1024 * 1024 * 1024
+# A run that accepts a document at a limit takes longer.
+AT_LIMIT_SECONDS = 120
+BOUNDED_YAML_PATH = EM_WORKFLOW_DIR / "scripts" / "bounded_yaml.py"
+_COMMON_MODULE = []
+
+
+def common_module():
+    """The common module, loaded by file path with bytecode writing off. Its
+    limits and its composition (to count the nodes of a fixture) are read from
+    it at test time."""
+    if not _COMMON_MODULE:
+        spec = importlib.util.spec_from_file_location(
+            "_bounded_yaml_under_test_upgrade", BOUNDED_YAML_PATH
+        )
+        module = importlib.util.module_from_spec(spec)
+        previous = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(module)
+        finally:
+            sys.dont_write_bytecode = previous
+        _COMMON_MODULE.append(module)
+    return _COMMON_MODULE[0]
+
+
+def expanded_node_count(text):
+    """The nodes of the document TEXT with every alias occurrence expanded."""
+    count = 0
+    pending = [common_module().compose_limited(text)]
+    while pending:
+        node = pending.pop()
+        count += 1
+        if isinstance(node.value, str):
+            continue
+        for item in node.value:
+            if isinstance(item, tuple):
+                pending.extend(item)
+            else:
+                pending.append(item)
+    return count
+
+
+def comment_padding(size):
+    """Exactly SIZE bytes (SIZE at least 2) of one comment line."""
+    return "#" + "x" * (size - 2) + "\n"
+
+
+def circular_alias(elements=5000):
+    return "loop: &a [" + ", ".join(["*a"] * elements) + "]\n"
+
+
+def wide_alias(levels=4, width=5000):
+    lines = ["l0: &l0 [" + ", ".join(["x"] * width) + "]"]
+    for level in range(1, levels):
+        lines.append(
+            f"l{level}: &l{level} [" + ", ".join([f"*l{level - 1}"] * width) + "]"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def fan_out_two(levels=30):
+    lines = ["l0: &l0 [x, x]"]
+    for level in range(1, levels):
+        lines.append(f"l{level}: &l{level} [*l{level - 1}, *l{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+def merge_chain(levels=30):
+    lines = ["m0: &m0 {k: 1}"]
+    for level in range(1, levels):
+        lines.append(f"m{level}: &m{level}\n  <<: [*m{level - 1}, *m{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+ADVERSARIAL_MEMBERS = {
+    "a circular alias of thousands of elements": circular_alias(),
+    "multi-level wide aliases": wide_alias(),
+    "fan-out-2 aliases over many levels": fan_out_two(),
+    "a merge-key chain": merge_chain(),
+}
+
+MERGE_KEY_MEMBERS = {
+    "one plain key": "first: &m {x: 1}\nsecond:\n  <<: *m\n",
+    "an explicit tag": "extra: {!!merge '<<': {x: 1}}\n",
+    "a list of aliases": "first: &m {x: 1}\nsecond:\n  <<: [*m, *m]\n",
+    "a chain": merge_chain(8),
+}
+
+
+class TestWorkflowIsReadThroughTheCommonModule(UpgradeTestCase):
+    def workflow_with(self, extra="", size=None):
+        text = workflow_text("tier: reduced") + extra
+        if size is not None:
+            text += comment_padding(size - len(text.encode("utf-8")))
+        return text
+
+    def both(self, text, timeout=BOUNDED_SECONDS):
+        """(upgrade, upgrade-complete) run on TEXT inside the child limits."""
+        self.put_workflow(text)
+        return self.run_both(timeout)
+
+    def run_both(self, timeout=BOUNDED_SECONDS):
+        """(upgrade, upgrade-complete) run on the workflow.yaml in place."""
+        upgrade = run_tier(
+            *self.upgrade_args(), timeout=timeout, memory_limit=BOUNDED_MEMORY
+        )
+        complete = run_tier(
+            "upgrade-complete",
+            "--feature-dir",
+            str(self.feature_dir),
+            timeout=timeout,
+            memory_limit=BOUNDED_MEMORY,
+        )
+        return upgrade, complete
+
+    def assert_both_unreadable(self, text):
+        self.put_workflow(text)
+        before = snapshot(self.root)
+        upgrade, complete = self.run_both()
+        for completed in (upgrade, complete):
+            self.assert_failure(
+                completed, "workflow-unreadable", absent=(str(self.root),)
+            )
+        self.assertEqual(snapshot(self.root), before)
+
+    def assert_both_succeed(self, text):
+        upgrade, complete = self.both(text, timeout=AT_LIMIT_SECONDS)
+        self.assertEqual(upgrade.returncode, 0, upgrade.stderr)
+        self.assertEqual(complete.returncode, 0, complete.stderr)
+        self.assertEqual(strict_json_loads(upgrade.stdout)["to_tier"], "full")
+        self.assertEqual(
+            strict_json_loads(complete.stdout)["record"]["to_tier"], "reduced"
+        )
+        (self.feature_dir / "phase-state" / "tier-upgrade.yaml").unlink()
+
+    def test_ac3_adversarial_documents_are_unreadable_for_both_inside_the_child_limits(self):
+        for label, members in ADVERSARIAL_MEMBERS.items():
+            with self.subTest(document=label):
+                self.assert_both_unreadable(self.workflow_with(members))
+
+    def test_ac3_a_merge_key_is_unreadable_for_both_and_the_same_file_without_it_succeeds(self):
+        for label, members in MERGE_KEY_MEMBERS.items():
+            with self.subTest(document=label):
+                self.assert_both_succeed(self.workflow_with())
+                self.assert_both_unreadable(self.workflow_with(members))
+
+    def test_ac2_a_quoted_merge_key_is_an_ordinary_key_for_both(self):
+        self.assert_both_succeed(self.workflow_with("extra: {'<<': 1, \"<<\": 2}\n"))
+
+    def test_ac3_both_agree_on_a_set_of_documents(self):
+        documents = {
+            "plain": self.workflow_with(),
+            "shared values": self.workflow_with(
+                "first: &first [1, 2, 3]\nsecond: [*first, *first]\n"
+            ),
+            "a merge key": self.workflow_with(MERGE_KEY_MEMBERS["one plain key"]),
+            "a recursive alias": self.workflow_with("loop: &a [*a]\n"),
+            "a second document": self.workflow_with() + "---\nanother: 1\n",
+        }
+        outcomes = {}
+        for label, text in documents.items():
+            upgrade, complete = self.both(text)
+            outcomes[label] = (upgrade.returncode == 0, complete.returncode == 0)
+            if complete.returncode == 0:
+                (self.feature_dir / "phase-state" / "tier-upgrade.yaml").unlink()
+        for label, (upgraded, completed) in outcomes.items():
+            with self.subTest(document=label):
+                self.assertEqual(upgraded, completed)
+        self.assertEqual(
+            outcomes,
+            {
+                "plain": (True, True),
+                "shared values": (True, True),
+                "a merge key": (False, False),
+                "a recursive alias": (False, False),
+                "a second document": (False, False),
+            },
+        )
+
+    # --- AC-6: exactly at each limit, and one over --------------------------
+
+    def test_ac6_a_workflow_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not(self):
+        limit_bytes = common_module().MAX_BYTES
+        at_limit = self.workflow_with(size=limit_bytes)
+        self.assertEqual(len(at_limit.encode("utf-8")), limit_bytes)
+        self.assert_both_succeed(at_limit)
+        self.assert_both_unreadable(self.workflow_with(size=limit_bytes + 1))
+
+    def test_ac6_a_workflow_exactly_at_the_depth_limit_is_accepted_and_one_more_level_is_not(self):
+        # The root mapping is the first level; each list of `extra` adds one.
+        lists = common_module().MAX_DEPTH - 1
+        self.assert_both_succeed(
+            self.workflow_with("extra: " + "[" * lists + "]" * lists + "\n")
+        )
+        self.assert_both_unreadable(
+            self.workflow_with("extra: " + "[" * (lists + 1) + "]" * (lists + 1) + "\n")
+        )
+
+    def test_ac6_a_workflow_exactly_at_the_node_limit_is_accepted_and_one_more_node_is_not(self):
+        limit_nodes = common_module().MAX_NODES
+        base = expanded_node_count(self.workflow_with("extra: []\n"))
+        items = limit_nodes - base
+
+        def document(count):
+            return self.workflow_with("extra: [" + ", ".join(["0"] * count) + "]\n")
+
+        self.assertEqual(expanded_node_count(document(items)), limit_nodes)
+        self.assert_both_succeed(document(items))
+        self.assert_both_unreadable(document(items + 1))
+
+    def test_ac6_shared_values_that_expand_past_the_node_limit_are_unreadable_for_both(self):
+        items = common_module().MAX_NODES // 2
+        text = self.workflow_with(
+            "first: &first [" + ", ".join(["0"] * items) + "]\n"
+            "second: [*first, *first]\n"
+        )
+        self.assert_both_unreadable(text)
 
 
 class TestNoBytecodeUnderEmWorkflow(UpgradeTestCase):

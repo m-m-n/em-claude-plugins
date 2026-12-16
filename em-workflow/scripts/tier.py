@@ -54,19 +54,34 @@ schema_version 2 record after the doc-redaction check of
 `hooks/doc-redaction-guard.py` (a hit gives `forbidden-content` and the field).
 The existing record is opened through the feature directory's descriptor, one
 component at a time and without following a symbolic link; it is the current
-feature's own regular file, its `feature` names the current feature, and it
-stays within fixed expansion limits (nodes, string characters and nesting; a
-recursive alias is refused) -- anything else is `record-invalid`.
+feature's own regular file, its `feature` names the current feature, it is read
+through the common module `bounded_yaml.py` (the limits of every feature-docs
+YAML read: at most 8 MiB, 64 levels and 100,000 nodes with every alias
+occurrence counted; a recursive alias and a merge key are refused) and it stays
+within the record's own expansion limits (nodes, string characters and nesting)
+-- anything else is `record-invalid`. The text of a record about to be written
+is checked by that same function before the doc-redaction check and before
+anything is written; a refusal is `decision-invalid`, without a field name, and
+nothing is created.
 
 upgrade: from `workflow.yaml` and the trigger, it returns the ordered
 write_set of a one-step tier upgrade (`minimal` to `reduced`, `reduced` to
 `full`; an empty write_set for `full` or no tier) and writes nothing.
+`workflow.yaml` is read through the common module; a document it refuses is
+`workflow-unreadable`.
 
 upgrade-complete: writes `phase-state/tier-upgrade.yaml` for the tier now
 recorded in `workflow.yaml`, taking the one-step predecessor as `from_tier`.
 `workflow.yaml` is opened through the feature directory's descriptor without
-following a symbolic link; a link, a file of another type or an absent file is
+following a symbolic link and read through the common module; a link, a file of
+another type, an absent file or a document the module refuses is
 `workflow-unreadable`.
+
+The common module is loaded by path from this file's own directory, at the
+first read of a feature-docs YAML file and at most once per process, with
+bytecode writing off for the load. When it is absent, raises on load or lacks a
+name this file uses, every such read fails with its own failure code and
+nothing is written: there is no fallback to another loader.
 
 Evaluator part. The rest of this docstring describes the carried-over
 evaluator: the functions and constants from `_load_rules` to `_finite_safe`
@@ -149,8 +164,9 @@ The predecessor feature's two-reading disagreement fallback no longer
 exists: with only one reading, there is nothing left to disagree with.
 
 PyYAML is a runtime dependency of the em-workflow plugin (IMPLEMENTATION.md
-Technology Stack), used here to parse references/tier-rules.yaml and the
-files the subcommands read, in safe-load mode only. It is NOT a test
+Technology Stack), used here to parse references/tier-rules.yaml and, through
+the common module, the files the subcommands read, in safe-load mode only. It
+is NOT a test
 dependency -- tests load this module via importlib and call its functions
 directly, the same technique tests/test_check_plugin_invariants.py already
 uses for check-plugin-invariants.py, rather than importing yaml themselves
@@ -767,14 +783,86 @@ def _feature_directory(value):
     return directory, feature
 
 
-def _load_yaml_mapping(path, code):
-    """The mapping a YAML file holds, read in safe-load mode; any failure is
-    the given code."""
+# --- the common YAML module (yaml-load-expansion-limits) ----------------------
+
+BOUNDED_YAML_FILE = "bounded_yaml.py"
+# What this file uses of the common module; one missing is an unusable module.
+BOUNDED_YAML_NAMES = (
+    "MAX_BYTES",
+    "MAX_DEPTH",
+    "MAX_NODES",
+    "BoundedYamlError",
+    "read_limited",
+    "compose_limited",
+    "load_limited",
+)
+# The outcome of the one load of the common module: [] before it, then [module]
+# or [None] when it could not be used.
+_bounded_yaml_slot = []
+
+
+def _load_bounded_yaml():
+    """The common module, loaded by path from this file's own directory and
+    from nowhere else; bytecode writing is off for the load only. None when it
+    is absent, raises on load or lacks a name of BOUNDED_YAML_NAMES."""
+    saved = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
     try:
-        with open(path, encoding="utf-8") as stream:
-            loaded = yaml.safe_load(stream)
-    except Exception:
+        spec = importlib.util.spec_from_file_location(
+            "bounded_yaml", SCRIPT_DIR / BOUNDED_YAML_FILE
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if not all(hasattr(module, name) for name in BOUNDED_YAML_NAMES):
+            return None
+        return module
+    except (Exception, SystemExit):
+        return None
+    finally:
+        sys.dont_write_bytecode = saved
+
+
+def _bounded_yaml(code):
+    """The common module, loaded on first use; an unusable module is the
+    failure `code`."""
+    if not _bounded_yaml_slot:
+        _bounded_yaml_slot.append(_load_bounded_yaml())
+    if _bounded_yaml_slot[0] is None:
         raise Failure(code)
+    return _bounded_yaml_slot[0]
+
+
+def _read_limited(stream, code):
+    """The bytes of an open binary stream, at most the common byte limit; a
+    refusal or a read failure is the failure `code`."""
+    module = _bounded_yaml(code)
+    try:
+        return module.read_limited(stream)
+    except (Exception, SystemExit):
+        raise Failure(code)
+
+
+def _load_limited(source, code):
+    """The object of the single YAML document in `source` (bytes or text)
+    after every check of the common module; a refusal is the failure `code`
+    and nothing is constructed from a refused document."""
+    module = _bounded_yaml(code)
+    try:
+        return module.load_limited(source)
+    except (Exception, SystemExit):
+        raise Failure(code)
+
+
+def _load_yaml_mapping(path, code):
+    """The mapping a YAML file holds, read through the common module; any
+    failure is the given code."""
+    try:
+        stream = open(path, "rb")
+    except OSError:
+        raise Failure(code)
+    with stream:
+        raw = _read_limited(stream, code)
+    loaded = _load_limited(raw, code)
     if not isinstance(loaded, dict):
         raise Failure(code)
     return loaded
@@ -805,40 +893,21 @@ def _open_component(stack, name, parent_fd=None, directory=False):
     return descriptor
 
 
-def _load_yaml_document(descriptor, code):
-    """The YAML document of an open regular file, read from the descriptor in
-    safe-load mode; any failure is the given code."""
-    max_bytes = 1 << 20
-    max_nodes = 100000
+def _read_descriptor(descriptor, code):
+    """The bytes of an open regular file, read from the descriptor through the
+    common byte limit; any failure is the given code."""
     try:
-        with os.fdopen(descriptor, "rb", closefd=False) as stream:
-            raw = stream.read(max_bytes + 1)
-        if len(raw) > max_bytes:
-            raise ValueError("document too large")
-        node = yaml.compose(raw.decode("utf-8"), Loader=yaml.SafeLoader)
-        if node is None:
-            return None
-        # Walk the node graph before construction; an alias is counted at
-        # every occurrence and merge keys (which expand during construction)
-        # are refused.
-        pending = [node]
-        visited = 0
-        while pending:
-            current = pending.pop()
-            visited += 1
-            if visited > max_nodes:
-                raise ValueError("document has too many nodes")
-            if isinstance(current, yaml.MappingNode):
-                for key_node, value_node in current.value:
-                    if key_node.tag == "tag:yaml.org,2002:merge":
-                        raise ValueError("merge keys are not accepted")
-                    pending.append(key_node)
-                    pending.append(value_node)
-            elif isinstance(current, yaml.SequenceNode):
-                pending.extend(current.value)
-        return yaml.SafeLoader("").construct_document(node)
-    except Exception:
+        stream = os.fdopen(descriptor, "rb", closefd=False)
+    except OSError:
         raise Failure(code)
+    with stream:
+        return _read_limited(stream, code)
+
+
+def _load_yaml_document(descriptor, code):
+    """The YAML document of an open regular file, read from the descriptor
+    through the common module; any failure is the given code."""
+    return _load_limited(_read_descriptor(descriptor, code), code)
 
 
 # --- decide -----------------------------------------------------------------
@@ -1030,13 +1099,14 @@ def command_decide(argv):
 _LEAVE = object()
 
 
-def _check_record_limits(record):
+def _check_record_limits(record, code):
     """Walk the loaded record once and refuse it as soon as a limit is
     exceeded: RECORD_MAX_NODES nodes, RECORD_MAX_CHARACTERS string characters
     and RECORD_MAX_DEPTH levels. Every reference to a shared value is counted
     as a separate occurrence, so a record that expands far beyond its size is
     refused before anything is rendered from it. A container that holds itself
-    again on the current path (a recursive alias) is refused."""
+    again on the current path (a recursive alias) is refused. A refusal is the
+    failure `code`."""
     nodes = 0
     characters = 0
     on_path = set()
@@ -1049,23 +1119,50 @@ def _check_record_limits(record):
             continue
         nodes += 1
         if nodes > RECORD_MAX_NODES:
-            raise Failure(ERR_RECORD_INVALID)
+            raise Failure(code)
         if isinstance(value, (str, bytes)):
             characters += len(value)
             if characters > RECORD_MAX_CHARACTERS:
-                raise Failure(ERR_RECORD_INVALID)
+                raise Failure(code)
         elif isinstance(value, (dict, list, tuple, set, frozenset)):
             if depth > RECORD_MAX_DEPTH or id(value) in on_path:
-                raise Failure(ERR_RECORD_INVALID)
+                raise Failure(code)
             if isinstance(value, dict):
                 children = [item for pair in value.items() for item in pair]
             else:
                 children = list(value)
             if nodes + len(children) > RECORD_MAX_NODES:
-                raise Failure(ERR_RECORD_INVALID)
+                raise Failure(code)
             on_path.add(id(value))
             pending.append((_LEAVE, id(value)))
             pending.extend((child, depth + 1) for child in reversed(children))
+
+
+def _checked_record(source, feature, code):
+    """The tier record in `source` (bytes or text), after every check a record
+    passes: the common module's limits and checks, the record's own expansion
+    limits, a schema_version 1 or 2 mapping with a known tier, a `feature` that
+    is the current feature's name, and a form `_render` accepts. Any refusal is
+    the failure `code`, without a name. The one function of both the read of an
+    existing record and the check of the text about to be written."""
+    record = _load_limited(source, code)
+    _check_record_limits(record, code)
+    if not isinstance(record, dict):
+        raise Failure(code)
+    version = record.get("schema_version")
+    tier = record.get("tier")
+    if type(version) is not int or version not in (1, 2):
+        raise Failure(code)
+    if not isinstance(tier, str) or tier not in TIERS:
+        raise Failure(code)
+    recorded_feature = record.get("feature")
+    if not isinstance(recorded_feature, str) or recorded_feature != feature:
+        raise Failure(code)
+    try:
+        _render(record)
+    except (TypeError, ValueError, RecursionError):
+        raise Failure(code)
+    return record
 
 
 def _read_existing_record(directory, feature):
@@ -1074,10 +1171,10 @@ def _read_existing_record(directory, feature):
     `tier.yaml` in a real `phase-state`). The record is reached by opening the
     feature directory, then `phase-state`, then `tier.yaml`, each relative to
     its parent's descriptor and without following a link. A `phase-state` or
-    `tier.yaml` that is a link or of another type, a record outside the
-    expansion limits, a record that is not a schema_version 1 or 2 mapping with
-    a known tier, or one whose `feature` is not the current feature's name is
-    an invalid record."""
+    `tier.yaml` that is a link or of another type, or a record `_checked_record`
+    refuses (outside the common or the record limits, not a schema_version 1
+    or 2 mapping with a known tier, or whose `feature` is not the current
+    feature's name), is an invalid record."""
     with contextlib.ExitStack() as stack:
         try:
             try:
@@ -1096,24 +1193,8 @@ def _read_existing_record(directory, feature):
                 return None
         except OSError:
             raise Failure(ERR_RECORD_INVALID)
-        record = _load_yaml_document(record_fd, ERR_RECORD_INVALID)
-    _check_record_limits(record)
-    if not isinstance(record, dict):
-        raise Failure(ERR_RECORD_INVALID)
-    version = record.get("schema_version")
-    tier = record.get("tier")
-    if type(version) is not int or version not in (1, 2):
-        raise Failure(ERR_RECORD_INVALID)
-    if not isinstance(tier, str) or tier not in TIERS:
-        raise Failure(ERR_RECORD_INVALID)
-    recorded_feature = record.get("feature")
-    if not isinstance(recorded_feature, str) or recorded_feature != feature:
-        raise Failure(ERR_RECORD_INVALID)
-    try:
-        _render(record)
-    except (TypeError, ValueError, RecursionError):
-        raise Failure(ERR_RECORD_INVALID)
-    return record
+        raw = _read_descriptor(record_fd, ERR_RECORD_INVALID)
+    return _checked_record(raw, feature, ERR_RECORD_INVALID)
 
 
 def _read_decision(path):
@@ -1225,6 +1306,10 @@ def command_record(argv):
         record["fallback_reason"] = f"{decided_by}: {reason}"
 
     text = _dump_yaml(record)
+    # The text about to be written must read back through the very function the
+    # next call reads it with: nothing is written that a later read would
+    # refuse.
+    _checked_record(text, feature, ERR_DECISION_INVALID)
     checks = [(key, _dump_yaml({key: value})) for key, value in record.items()]
     if "fallback_reason" not in record:
         checks.append(("reason", reason))
