@@ -2,47 +2,29 @@ schema_version: 1
 feature: security-attacker-input-reachability
 created: '2026-12-16'
 base_branch: main
-goal: |
-  # em-workflow review: security の指摘も、攻撃する人が入力を用意できるかで現実に起きるかを判断する
-
-  ## やりたいこと (必須)
-
-  review の security 観点の指摘も、「攻撃する人がその入力を実際に用意できるか」で現実に起きるかを判断し、起きない指摘を残さないようにする。
-
-  ## 背景・なぜ (必須)
-
-  - 指摘を残す条件として、`references/review-protocol.md` の `## Severity` に発生条件（普通に使っていて起きること）がある。いくつも特殊な条件が重ならないと起きない指摘は報告しない
-  - ただし同じ節の Exemptions (a) で、`security` / `vulnerability` 観点の指摘はこの条件から丸ごと外されている。評価する側も、外された指摘や外されるか判断できない指摘を `no realistic occurrence` で捨ててはいけない（`references/review-evaluation-contract.md:353-354`）
-  - 2026-12-16、feature `tier-verify-retrospect-scripts`（PR #253）の review が収束しなかった
-    - THREAT-MODEL.md が `feature-docs/` 配下の YAML を信頼できない入力として扱っていた
-    - 「YAML を細工されたらメモリや処理時間を使い切れる」という security の指摘が、high のまま残り続けた
-    - 自動修正で上限を足すと、その上限の穴が次の round の high になった。round2 で high 12 件が残り、PR はマージされずに止まった
-  - `feature-docs/` の YAML を書き換えられるのは、そのリポジトリにコミットできる人で、その人はスクリプトそのものを書き換えられる。攻撃で得られる以上の権限を最初から持っているので、現実の脅威になっていない
-
-  ## 受け入れ条件 / 完了の定義 (必須)
-
-  - [ ] security / vulnerability 観点の指摘も、攻撃する人がその入力を実際に用意できる経路があるかを確かめてから残す
-  - [ ] 攻撃する人が、その攻撃で得られる以上の権限を最初から持っている指摘は、`no realistic occurrence` として捨てる
-  - [ ] 権限の外に出る・秘密が漏れる・外から悪用される・取り返しのつかない操作、に当たる指摘は、経路が現実にあるときは今までどおり発生条件から外す
-  - [ ] 脅威モデル（THREAT-MODEL.md）の信頼境界の書き方が、上の判断に使える形になっている。リポジトリにコミットできる人を攻撃する人として数えない
-  - [ ] 判断の基準をレビュアー（`skills/review-security/SKILL.md` など）と評価する側（`references/review-evaluation-contract.md`）で一致させる
-  - [ ] PR #253 の round2 の high 12 件のうち、`feature-docs/` の YAML の細工を前提にするものが、新しい基準で捨てられることを確かめる
-
-  ## スコープ外 (任意)
-
-  - batch の手直しの上限に達した後の扱い（別タスク: em-workflow batch: review の手直し上限で残った critical/high を、別タスクではなく同じ feature の手直しとして続ける）
-  - PR #253 の指摘そのものの修正
-
-  ## 制約・前提 (任意)
-
-  - 秘密の漏れや権限の外に出る経路は、起きる可能性が低くても見逃さない。外すのは「攻撃する人が最初から持っている権限の範囲で完結する」指摘だけにする
-
-  ## 追加の指示
-
-  Once the implementation is finished, push the integration branch to the remote and create a Pull Request against base_branch with gh pr create. Keep the integration branch both locally and on the remote (do not auto-merge it into base_branch).
-  Consult Codex on any unclear points and adopt the option judged to be comparatively better.
-  Record the content of that discussion in Notion.
-
+goal: "# em-workflow review: security の指摘も、攻撃する人が入力を用意できるかで現実に起きるかを判断する\n\n## やりたいこと\
+  \ (必須)\n\nreview の security 観点の指摘も、「攻撃する人がその入力を実際に用意できるか」で現実に起きるかを判断し、起きない指摘を残さないようにする。\n\
+  \n## 背景・なぜ (必須)\n\n- 指摘を残す条件として、`references/review-protocol.md` の `## Severity`\
+  \ に発生条件（普通に使っていて起きること）がある。いくつも特殊な条件が重ならないと起きない指摘は報告しない\n- ただし同じ節の Exemptions (a)\
+  \ で、`security` / `vulnerability` 観点の指摘はこの条件から丸ごと外されている。評価する側も、外された指摘や外されるか判断できない指摘を\
+  \ `no realistic occurrence` で捨ててはいけない（`references/review-evaluation-contract.md:353-354`）\n\
+  - 2026-12-16、feature `tier-verify-retrospect-scripts`（PR #253）の review が収束しなかった\n\
+  \  - THREAT-MODEL.md が `feature-docs/` 配下の YAML を信頼できない入力として扱っていた\n  - 「YAML を細工されたらメモリや処理時間を使い切れる」という\
+  \ security の指摘が、high のまま残り続けた\n  - 自動修正で上限を足すと、その上限の穴が次の round の high になった。round2\
+  \ で high 12 件が残り、PR はマージされずに止まった\n- `feature-docs/` の YAML を書き換えられるのは、そのリポジトリにコミットできる人で、その人はスクリプトそのものを書き換えられる。攻撃で得られる以上の権限を最初から持っているので、現実の脅威になっていない\n\
+  \n## 受け入れ条件 / 完了の定義 (必須)\n\n- [ ] security / vulnerability 観点の指摘も、攻撃する人がその入力を実際に用意できる経路があるかを確かめてから残す\n\
+  - [ ] 攻撃する人が、その攻撃で得られる以上の権限を最初から持っている指摘は、`no realistic occurrence` として捨てる\n- [ ]\
+  \ 権限の外に出る・秘密が漏れる・外から悪用される・取り返しのつかない操作、に当たる指摘は、経路が現実にあるときは今までどおり発生条件から外す\n- [ ] 脅威モデル（THREAT-MODEL.md）の信頼境界の書き方が、上の判断に使える形になっている。リポジトリにコミットできる人を攻撃する人として数えない\n\
+  - [ ] 判断の基準をレビュアー（`skills/review-security/SKILL.md` など）と評価する側（`references/review-evaluation-contract.md`）で一致させる\n\
+  - [ ] PR #253 の round2 の high 12 件のうち、`feature-docs/` の YAML の細工を前提にするものが、新しい基準で捨てられることを確かめる\n\
+  \n## スコープ外 (任意)\n\n- batch の手直しの上限に達した後の扱い（別タスク: em-workflow batch: review の手直し上限で残った\
+  \ critical/high を、別タスクではなく同じ feature の手直しとして続ける）\n- PR #253 の指摘そのものの修正\n\n## 制約・前提\
+  \ (任意)\n\n- 秘密の漏れや権限の外に出る経路は、起きる可能性が低くても見逃さない。外すのは「攻撃する人が最初から持っている権限の範囲で完結する」指摘だけにする\n\
+  \n## 追加の指示\n\nOnce the implementation is finished, push the integration branch to\
+  \ the remote and create a Pull Request against base_branch with gh pr create. Keep\
+  \ the integration branch both locally and on the remote (do not auto-merge it into\
+  \ base_branch).\nConsult Codex on any unclear points and adopt the option judged\
+  \ to be comparatively better.\nRecord the content of that discussion in Notion.\n"
 parent_branch: em-workflow/security-attacker-input-reachability/integration
 tier: full
 tier_decision:
@@ -90,7 +72,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 8c687a09b18d9b689e42dc30ab9c4e0261d72459
 - id: implement
   status: pending
   base_commit: 014b492528d4cd00153300788246edff15744247
@@ -104,7 +87,100 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Define the attacker-input condition in the protocol's Severity section
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/review-protocol.md
+    - tests/test_occurrence_condition_protocol.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    - tests/test_attacker_input_protocol.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR7
+    - FR8
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    branch: em-workflow/security-attacker-input-reachability/task0001
+  task0002:
+    title: 'review-security skill: establish who supplies the input before reporting'
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/skills/review-security/SKILL.md
+    - tests/test_review_security_prose_reproduction.py
+    - tests/test_reproduction_reviewer_instructions.py
+    - tests/test_threat_model_review_security.py
+    - tests/test_sca_axis_skill_and_version.py
+    - tests/test_attacker_input_review_security.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR4
+    - FR8
+    - NFR1
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    branch: em-workflow/security-attacker-input-reachability/task0002
+  task0003:
+    title: 'Evaluation contract: apply the attacker-input condition when judging occurrence'
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/review-evaluation-contract.md
+    - tests/test_occurrence_condition_evaluation.py
+    - tests/test_attacker_input_evaluation.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR2
+    - FR5
+    - FR8
+    - NFR1
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    branch: em-workflow/security-attacker-input-reachability/task0003
+  task0004:
+    title: 'THREAT-MODEL template and plan-writing: each TB-n names who supplies the
+      input'
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/templates/threat-model.md
+    - em-workflow/skills/plan-writing/SKILL.md
+    - tests/test_threat_model_template.py
+    - tests/test_attacker_input_threat_model.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR6
+    - FR8
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    branch: em-workflow/security-attacker-input-reachability/task0004
 review:
   status: pending
   rounds_completed: 0
@@ -116,91 +192,142 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+    - TS-6
   FR2:
     title: 免除 (a) を絞る
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
+    - TS-5
   FR3:
     title: 実在の経路があれば免除 (b) を保つ
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-6
   FR4:
     title: セキュリティレビュアーの判断基準
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-3
   FR5:
     title: evaluator の判断基準をレビュアーと揃える
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0003
+    tests:
+    - TS-2
   FR6:
     title: THREAT-MODEL.md の信頼境界を判断に使える形にする
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0004
+    tests:
+    - TS-4
   FR7:
     title: 'PR #253 round 2 での確認'
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
   FR8:
     title: 文書契約テストを変更に追従させる
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
   NFR1:
     title: 単一定義
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
   NFR2:
     title: Severity 節の形の維持
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
   NFR3:
     title: 見逃しを出さない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-6
   NFR4:
     title: テスト実行環境
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
   NFR5:
     title: version の扱い
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
     tests: []
 batch:
   review_rework_count: 0

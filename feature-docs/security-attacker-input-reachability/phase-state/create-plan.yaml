@@ -1,7 +1,7 @@
 schema_version: 1
 feature: security-attacker-input-reachability
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 5d91e9296de61db9d91deb79aa39560a18967122
 last_input_digest: sha256:bc7985e39e1b936e2876263ad35264530aa10ae060798ec8888a3624df892f67
@@ -59,7 +59,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: security-attacker-input-reachability-p0001
-  status: pending
+  status: applied
   base_input_digest: sha256:bc7985e39e1b936e2876263ad35264530aa10ae060798ec8888a3624df892f67
   base_workflow_blob: a8bd834e3f9a3f052f1d63553c64ba1021b98824
 stale_redispatch_count: 0
