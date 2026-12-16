@@ -1134,8 +1134,8 @@ verify step の status 遷移は対話時と変わらない）:
    `cap_reached` を返す（6. の batch 分岐が使う）。終了コードが 0 以外の
    ときは何も書かれていない。`forbidden-content` のときは、
    `references/doc-redaction.md` の置換を一時ファイルに適用して、同じ
-   引数でもう一度実行する。それ以外のコードのときは、一時ファイルを直して
-   もう一度実行する。記録できたら Step B の規律どおり commit-docs.sh で
+   引数でもう一度実行する。`items-invalid` のときは、一時ファイルを直してもう一度実行する。
+   それ以外のコードのときは、処理を停止して原因を報告する。記録できたら Step B の規律どおり commit-docs.sh で
    コミットする。この記録とコミットには、後述の「verify pass による
    deferred 指摘の解決」の手順が加わる（`pass` の結果ではコミットの前の
    スクリプト実行）。失敗項目を記録する時点で、orchestrator は
@@ -1390,10 +1390,14 @@ integration worktree の外の一時ファイル（`/tmp/` 配下）に書き、
 メンバーを埋め終えるまで、step は `completed` にしない。
 
 スクリプトの終了コードが 0 でないときは、何も書かれていない（stdout は空で、
-stderr に 1 行）。stderr の行が `forbidden-content` で始まるときは、
-`${CLAUDE_PLUGIN_ROOT}/references/doc-redaction.md` の置き換えを implementer
-報告ファイルに適用し、同じ引数でスクリプトをもう一度実行する。それ以外の
-コードのときは、stderr の行に従って入力を直し、同じ引数でもう一度実行する。
+stderr に 1 行）。stderr の行が `forbidden-content` で始まり、行に出る
+フィールド名が implementer 報告ファイルから写したメンバー
+（`signals.conflict_reworks` / `signals.file_prediction_misses`）のときは、
+`${CLAUDE_PLUGIN_ROOT}/references/doc-redaction.md` の置き換えを
+implementer 報告ファイルに適用し、同じ引数でスクリプトをもう一度実行する。
+`forbidden-content` のフィールド名がそれ以外のメンバーのときは、報告
+ファイルは直さず、止まって stderr の行を報告する。それ以外のコードの
+ときは、stderr の行に従って入力を直し、同じ引数でもう一度実行する。
 
 スキル・ルール表への反映はここでは**行わない**（判断は
 `/em-workflow:retrospect` の手動フローに委ねる）。書き出したら step を

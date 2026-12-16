@@ -107,7 +107,11 @@ STEP4_EXIT_REQUIRED = (
         "`references/doc-redaction.md` の置換を一時ファイルに適用して",
     ),
     ("run again with the same arguments", "同じ引数でもう一度実行する"),
-    ("other codes", "それ以外のコードのときは、一時ファイルを直してもう一度実行する"),
+    ("items-invalid code", "`items-invalid` のときは、一時ファイルを直してもう一度実行する"),
+    (
+        "other codes stop and report",
+        "それ以外のコードのときは、処理を停止して原因を報告する",
+    ),
 )
 
 # TM-4: the category derivation, untrusted-input and sentinel statements of
@@ -590,6 +594,7 @@ class TestAC4ExitHandling(SkillTestCase):
             flat.find(_strip_ws("終了コードが 0 以外のときは何も書かれていない")),
             flat.find(_strip_ws("`forbidden-content` のときは")),
             flat.find(_strip_ws("同じ引数でもう一度実行する")),
+            flat.find(_strip_ws("`items-invalid` のときは")),
             flat.find(_strip_ws("それ以外のコードのときは")),
         ]
         self.assertTrue(all(index >= 0 for index in order))

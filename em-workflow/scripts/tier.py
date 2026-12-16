@@ -681,24 +681,52 @@ def _default_file_mode():
 def _write_atomic(path, text):
     """Write `text` to `path` through a temporary file of the same directory
     renamed over the target; the temporary file is removed on failure."""
+    # The target's directory (phase-state) is opened without following a
+    # symbolic link, and the temporary file is created and renamed relative to
+    # that directory descriptor, so a link cannot redirect the write.
     directory = os.path.dirname(path)
+    parent, name = os.path.split(directory)
+    leaf = os.path.basename(path)
     temporary = None
+    parent_fd = None
+    dir_fd = None
     try:
-        os.makedirs(directory, exist_ok=True)
-        handle, temporary = tempfile.mkstemp(
-            dir=directory, prefix=".tier-", suffix=".tmp"
+        os.makedirs(parent, exist_ok=True)
+        parent_fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.mkdir(name, dir_fd=parent_fd)
+        except FileExistsError:
+            pass
+        dir_fd = os.open(
+            name,
+            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+            dir_fd=parent_fd,
+        )
+        temporary = ".tier-" + os.urandom(8).hex() + ".tmp"
+        handle = os.open(
+            temporary,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            0o600,
+            dir_fd=dir_fd,
         )
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(text)
-        os.chmod(temporary, _default_file_mode())
-        os.replace(temporary, path)
+        os.chmod(temporary, _default_file_mode(), dir_fd=dir_fd)
+        os.replace(temporary, leaf, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
     except OSError:
-        if temporary is not None:
+        if temporary is not None and dir_fd is not None:
             try:
-                os.unlink(temporary)
+                os.unlink(temporary, dir_fd=dir_fd)
             except OSError:
                 pass
         raise Failure(ERR_WRITE_FAILED)
+    finally:
+        for descriptor in (dir_fd, parent_fd):
+            if descriptor is not None:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
 
 
 def _feature_directory(value):

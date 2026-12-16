@@ -220,6 +220,11 @@ def is_count(value):
 def read_workflow(path):
     """(text, document) of the workflow file, in safe mode only."""
     try:
+        # Refuse a symlinked workflow file or parent directory: the write
+        # renames over the path and would copy the link target's content.
+        if os.path.islink(path) or os.path.islink(
+                os.path.dirname(os.path.abspath(path))):
+            raise OSError("symlink")
         with open(path, "rb") as handle:
             text = handle.read().decode("utf-8")
         document = yaml.safe_load(text)
@@ -525,6 +530,32 @@ def record(argv):
     text, document = read_workflow(options["--workflow"])
     state = State(document)
 
+    # Refuse a document in which a mapping this script edits is also reached
+    # through a YAML alias from anywhere else: the edit would change that other
+    # place too, and the comparison after re-parsing could not tell.
+    edited = {id(find_verify(document)), id(state.batch), id(state.section)}
+    edited.discard(id(None))
+    references = {}
+    pending = [document]
+    visited = set()
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            children = list(node.values())
+        elif isinstance(node, list):
+            children = node
+        else:
+            continue
+        for child in children:
+            if isinstance(child, (dict, list)):
+                references[id(child)] = references.get(id(child), 0) + 1
+        if id(node) in visited:
+            continue
+        visited.add(id(node))
+        pending.extend(children)
+    if any(references.get(key, 0) > 1 for key in edited):
+        raise Failure("workflow-invalid", "verify")
+
     verify_values = [
         ("result", result),
         ("round", state.previous_round + 1),
@@ -563,6 +594,7 @@ def record(argv):
     check_redaction([
         ("passed_ids", emit("passed_ids", passed)),
         ("failed_items", emit("failed_items", failed)),
+        ("workflow", new_text),
     ])
     write_file(options["--workflow"], new_text)
     return cap_reached

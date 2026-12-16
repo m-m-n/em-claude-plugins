@@ -95,6 +95,9 @@ MAX_INPUT_BYTES = 8 * 1024 * 1024
 # Bounds on a value copied as it stands: nodes visited and nesting depth.
 MAX_COPY_NODES = 100_000
 MAX_COPY_DEPTH = 64
+# Bound on the total bytes of strings (keys included) in a copied value, each
+# alias reference counted in full.
+MAX_COPY_BYTES = 8 * 1024 * 1024
 # Dump with a width no line reaches, so that no text is re-wrapped.
 DUMP_WIDTH = 2**30
 # Attempts to find a temporary name that is not taken.
@@ -178,11 +181,29 @@ def parse_args(argv):
 # -- reading ------------------------------------------------------------------
 
 
-def read_text(path, code, missing_ok=False):
-    """The UTF-8 text of a regular file of bounded size; `code` on any failure.
-    With `missing_ok` a file that does not exist gives None."""
+def require_real_dir(path, code):
+    """True when PATH is a directory that is not a symbolic link, False when it
+    does not exist; a link or a non-directory is the failure `code`."""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        info = os.lstat(path)
+    except FileNotFoundError:
+        return False
+    except Exception:
+        raise Failure(code)
+    if not stat.S_ISDIR(info.st_mode):
+        raise Failure(code)
+    return True
+
+
+def read_text(path, code, missing_ok=False, follow=False):
+    """The UTF-8 text of a regular file of bounded size; `code` on any failure.
+    With `missing_ok` a file that does not exist gives None. Unless `follow`,
+    a symbolic link as the last component is a failure."""
+    try:
+        flags = os.O_RDONLY | os.O_NONBLOCK
+        if not follow:
+            flags |= os.O_NOFOLLOW
+        fd = os.open(path, flags)
         with os.fdopen(fd, "rb") as handle:
             if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
                 raise Failure(code)
@@ -216,11 +237,18 @@ def copy_plain(value, code):
     than MAX_COPY_NODES nodes is the structural error `code`; aliases are
     expanded into separate copies."""
     visited = [0]
+    size = [0]
 
     def copy(node, depth):
         visited[0] += 1
         if visited[0] > MAX_COPY_NODES or depth > MAX_COPY_DEPTH:
             raise Failure(code)
+        if isinstance(node, str):
+            # Each occurrence counts, so an alias to a long string is charged
+            # once per reference before the expanded output can grow.
+            size[0] += len(node.encode("utf-8", "surrogatepass"))
+            if size[0] > MAX_COPY_BYTES:
+                raise Failure(code)
         if isinstance(node, dict):
             return {copy(key, depth + 1): copy(item, depth + 1) for key, item in node.items()}
         if isinstance(node, list):
@@ -243,7 +271,7 @@ def read_reports(path):
     """(conflict_reworks, file_prediction_misses) from the reports file."""
     code = INVALID_REPORTS
     try:
-        doc = json.loads(read_text(path, code))
+        doc = json.loads(read_text(path, code, follow=True))
     except Failure:
         raise
     except Exception:
@@ -342,6 +370,8 @@ def read_reviews(feature_dir):
     Only the members SC-6 names are copied."""
     code = INVALID_REVIEW_ROUND
     reviews = os.path.join(feature_dir, "reviews")
+    if not require_real_dir(reviews, code):
+        return [], []
     try:
         names = os.listdir(reviews)
     except FileNotFoundError:
@@ -380,7 +410,10 @@ def read_tier_decision(feature_dir):
     """`signals.tier_decision` from phase-state/tier.yaml (record version 1 or
     2), or None when the file is absent. `rationale` is left for the model."""
     code = INVALID_TIER_RECORD
-    text = read_text(os.path.join(feature_dir, "phase-state", "tier.yaml"), code, missing_ok=True)
+    phase_state = os.path.join(feature_dir, "phase-state")
+    if not require_real_dir(phase_state, code):
+        return None
+    text = read_text(os.path.join(phase_state, "tier.yaml"), code, missing_ok=True)
     if text is None:
         return None
     record = load_yaml(text, code)
