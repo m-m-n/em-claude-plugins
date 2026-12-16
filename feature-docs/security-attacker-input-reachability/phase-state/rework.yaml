@@ -1,0 +1,34 @@
+schema_version: 1
+feature: security-attacker-input-reachability
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 55f5c191a419b56d84d6d24dc15d902bf9783f46
+last_input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:47786563fac117d80f65f095a77f5b18fa54fdb5a4ba835c5de8b0fbec4e849c
+    feature-docs/security-attacker-input-reachability/IMPLEMENTATION.md: sha256:1e7449360e655c594915d7aeb2f52a34cd2026072602126f1db27556758e64e8
+    feature-docs/security-attacker-input-reachability/SPEC.md: sha256:e43495f59299b12608dbdf6cffb995fe0597762375eda19454973e9c22b80967
+    feature-docs/security-attacker-input-reachability/VERIFICATION.md: sha256:9d8c6adb34291d2b580a887313fff13d934350be4fe8a4a4e6c981dc9c91d0f6
+    feature-docs/security-attacker-input-reachability/tasks/task0001.md: sha256:09f0b4a9b92c67059e0750e7e14150d3d078ac4f9f46ca00e928d433ae4adb3c
+    feature-docs/security-attacker-input-reachability/tasks/task0002.md: sha256:ed93468ff8a0de13262aed52a0c3e63f5457cdca464b1bab010c658d1268a803
+    feature-docs/security-attacker-input-reachability/tasks/task0003.md: sha256:798714539194d20ed47d210e15d53546612a73ba424f08ae69206a302d862862
+    feature-docs/security-attacker-input-reachability/tasks/task0004.md: sha256:725cc7f6e97fced676e8d2c34f22596b6d1a88e718afeb6d9538f3d888f7a0ec
+    feature-docs/security-attacker-input-reachability/workflow.yaml: sha256:6673505bd21af9bcb89e9b89b32666728faa3309c37d651d30d47848900e9de8
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
