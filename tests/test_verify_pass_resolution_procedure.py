@@ -93,6 +93,7 @@ OLD_EXCLUSION_PHRASE = "未達そのもの以外の内容を含む指摘は対�
 
 # Labels of the numbered steps of the subsection that the assertions below
 # read one step at a time.
+RECORD_STEP_LABEL = "記録（`round` と `passed_ids`）"
 MAPPING_STEP_LABEL = "対応づけ"
 LEGACY_RERUN_STEP_LABEL = "旧形式の workflow.yaml での再実行"
 
@@ -295,16 +296,36 @@ class TestAC1RecordingRule(SkillTestCase):
             self.assertIn(token, self.sub)
 
     def test_ac1_round_increases_by_one_on_pass_and_fail(self):
-        self.assertTrue(_contains(self.sub, "`pass` でも `fail` でも"))
-        self.assertTrue(_contains(self.sub, "`round` を直前の値に 1 を足した値"))
-        self.assertTrue(_contains(self.sub, "キーが無ければ 0 として読む"))
+        # tier-verify-retrospect-scripts task0006: the script adds the one to
+        # `round` (an absent key reads as 0); the document states that the
+        # script writes it for every recorded result, and the schema section
+        # keeps the meaning (one per recorded result, pass and fail alike).
+        step = _step_by_label(self.sub, RECORD_STEP_LABEL)
+        self.assertTrue(_contains(step, "`pass` でも `fail` でも"))
+        schema = _norm(_section_by_heading(_read(SCHEMA_PATH), SCHEMA_SECTION_HEADING))
+        self.assertIn("adds exactly one each time it records a verify result", schema)
+        self.assertIn("pass and fail alike", schema)
+        self.assertTrue(
+            _contains(step, "このフェーズの手順 4. のスクリプト `verify-record.py` が")
+        )
+        self.assertTrue(_contains(step, "verify step の `round` と `passed_ids` を書く"))
 
     def test_ac1_round_is_recorded_in_the_same_write_as_result(self):
         self.assertTrue(_contains(self.sub, "`result` を書くのと同じ workflow.yaml の書き込み"))
 
     def test_ac1_passed_ids_holds_only_pass_outcome_ids_and_is_replaced(self):
-        self.assertTrue(_contains(self.sub, "pass と評価した ID だけの一覧に置き換える"))
-        self.assertTrue(_contains(self.sub, "前のラウンドの値とは合わせない"))
+        # task0006: the replacement itself is the script's, and the schema
+        # section keeps stating it; the judgement that stays here is which IDs
+        # go into the items file.
+        step = _step_by_label(self.sub, RECORD_STEP_LABEL)
+        self.assertTrue(
+            _contains(
+                step,
+                "このラウンドで pass と評価した ID だけを一時ファイルの `passed_ids` に入れる",
+            )
+        )
+        schema = _norm(_section_by_heading(_read(SCHEMA_PATH), SCHEMA_SECTION_HEADING))
+        self.assertIn("replaced each round, never merged", schema)
 
     def test_ac1_excluded_and_unevaluated_ids_are_left_out(self):
         self.assertTrue(_contains(self.sub, "`status: excluded` の要件に紐づく ID"))
@@ -452,6 +473,8 @@ class TestAC4SchemaFields(SchemaTestCase):
     def test_ac4_section_names_the_orchestrator_as_the_only_writer(self):
         section = _norm(_section_by_heading(self.schema_text, SCHEMA_SECTION_HEADING))
         self.assertIn("orchestrator is the only writer", section)
+        # task0006: the writer is the script the orchestrator runs.
+        self.assertIn("running `scripts/verify-record.py`", section)
 
     def test_ac4_section_states_the_id_token_format(self):
         section = _norm(_section_by_heading(self.schema_text, SCHEMA_SECTION_HEADING))
@@ -544,7 +567,8 @@ class TestRerunAC1LegacyRerun(SkillTestCase):
         self.assertTrue(
             _contains(
                 self.step,
-                "`passed_ids` は、`result` を書くのと同じ workflow.yaml の書き込みで書く",
+                "`passed_ids` は、`verify-record.py` が `result` を書くのと同じ"
+                " workflow.yaml の書き込みで書く",
             )
         )
 

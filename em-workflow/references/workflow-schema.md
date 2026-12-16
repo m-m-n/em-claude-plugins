@@ -253,10 +253,11 @@ character is an ASCII letter or digit; the rest are ASCII letters, digits,
 No migration runs: a `workflow.yaml` without `round` is read as `round: 0`,
 and one without `passed_ids` is read as the empty set.
 
-The orchestrator is the only writer of both keys, in the same
-`workflow.yaml` write that records `result`. When they are written, and
-what is done with them in a pass round, is defined once in
-`skills/develop/SKILL.md`「verify フェーズ」and is not restated here.
+The orchestrator is the only writer of both keys. It writes them by
+running `scripts/verify-record.py`, in the same `workflow.yaml` write that
+records `result`. When they are written, and what is done with them in a
+pass round, is defined once in `skills/develop/SKILL.md`「verify フェーズ」
+and is not restated here.
 
 ## `failed_items[].category`
 
@@ -303,9 +304,11 @@ per-invocation job.
 
 `review_rework_count` is unchanged by this feature. `verify_rework`
 carries the history the verify phase's lineage-cap / hard-cap judgment
-reads and updates each round (`rounds`, `failed_id_counts`); the
-judgment itself — cap values, the counting rule, the two caps'
-independent evaluation, and the outcome at cap — is defined once in
+reads and updates each round (`rounds`, `failed_id_counts`). The
+orchestrator writes these counters by running `scripts/verify-record.py`,
+which applies the counting in the same write that records `result`; the
+judgment itself — cap values, the two caps' independent evaluation, and
+the outcome at cap — is defined once in
 `skills/develop/SKILL.md`「verify フェーズ」and is not restated here.
 
 `infra_resume` carries the infra auto-resume record: `rounds` (how many
