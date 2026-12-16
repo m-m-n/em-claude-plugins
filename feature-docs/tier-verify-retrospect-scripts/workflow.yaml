@@ -307,7 +307,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     provenance:
       source: review
