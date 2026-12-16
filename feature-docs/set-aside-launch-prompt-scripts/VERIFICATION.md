@@ -45,8 +45,16 @@ doc-contract modules the documentation tasks re-pinned.
 ## Code Quality Verification
 - Format: none (`format_command` is empty).
 - Static analysis: none configured.
-- Hygiene: after the full test run, no `__pycache__` directory exists under
-  `em-workflow/scripts/`.
+- Hygiene:
+  1. Starting with no `em-workflow/scripts/__pycache__`, run
+     `python3 -m unittest tests.test_set_aside_task tests.test_build_launch_prompt`;
+     afterwards no `__pycache__` directory exists under
+     `em-workflow/scripts/`.
+  2. After the full test run, every file under
+     `em-workflow/scripts/__pycache__` is also left there by the same full
+     run at `implement.base_commit`, starting with no
+     `em-workflow/scripts/__pycache__` (compare by file name), and no file
+     name there starts with `set-aside-task.` or `build-launch-prompt.`.
 
 ## SPEC.md Compliance
 

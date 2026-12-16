@@ -1,16 +1,16 @@
 schema_version: 1
 feature: set-aside-launch-prompt-scripts
 phase: rework
-status: dispatching
+status: completed
 generation: 1
-base_revision: 67ca8d6a028027f58b3c562dd729776701d16d13
+base_revision: c6b81f3978a518dea644ff0c2033d716851c72fa
 last_input_digest: sha256:4c7e034d73da086187c39088f19448f35e80134c93e4db4b7e63a18cc396cab4
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:4c7e034d73da086187c39088f19448f35e80134c93e4db4b7e63a18cc396cab4
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -27,8 +27,17 @@ worker_runs:
     feature-docs/set-aside-launch-prompt-scripts/tasks/task0003.md: sha256:af366cb2e6cbc4a529891c16fa703070ff5c42259691dc875e295b1cac205141
     feature-docs/set-aside-launch-prompt-scripts/tasks/task0004.md: sha256:5ef25f8803febc843fcb8c35c0bb567fb8322af47ffe23e7113eadf7d4b37d5c
     feature-docs/set-aside-launch-prompt-scripts/workflow.yaml: sha256:0a1e75118e6e3afbed5f9f4bc4a077a91a5b8245e3f25fc0e9ebc36f64d1288e
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/set-aside-launch-prompt-scripts/VERIFICATION.md
+artifacts:
+- path: feature-docs/set-aside-launch-prompt-scripts/VERIFICATION.md
+  sha256: sha256:022244aee25bf177b2c6a6fa7175fdae491ddd84d7945914bc316680b11f6084
+  produced_by: rework-run-0001
+patches:
+- patch_id: set-aside-launch-prompt-scripts-rework-p0001
+  status: applied
+  base_input_digest: sha256:4c7e034d73da086187c39088f19448f35e80134c93e4db4b7e63a18cc396cab4
+  base_workflow_blob: ea986da16edd96bde4c2496812cbddea2c208d52
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
