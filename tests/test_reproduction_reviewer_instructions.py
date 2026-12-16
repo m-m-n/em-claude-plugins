@@ -124,8 +124,12 @@ def _assert_digest(text, expected_sha256, label):
 # the pre-edit files. The new section is appended after one blank line, so
 # the text before the `## reproduction` line is the pre-change content plus
 # that one separating newline.
+# Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0002.md
+# (FR8): the em-workflow digest was recomputed because that task adds one
+# paragraph to the "What NOT to flag" section, which sits before the
+# `## reproduction` line. The em-review digest is unchanged.
 SKILL_PRE_CHANGE_SHA256 = {
-    "em-workflow": "eea2fc57de91f03c6fffefa4341c3d53e8c957d0458a8119d8125e766f43b596",
+    "em-workflow": "00dfe8c64d2986db23dcdbb8bfe66ec80504dea8b68a95590834425a3b7debbd",
     "em-review": "d29ed16d0ece2cd06966bae7342135fecee034b06f1749f50e46dede1132943a",
 }
 

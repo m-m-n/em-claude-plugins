@@ -65,10 +65,14 @@ ANY_HEADING_RE = re.compile(r"^#{1,6} ", re.MULTILINE)
 # Byte length and sha256 digest of each skill file at the task's base commit,
 # computed from the file at that commit. The new paragraph is appended, so
 # these bytes are an exact prefix of the current file.
+# Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0002.md
+# (FR8): the em-workflow length and digest were recomputed because that task
+# adds one paragraph to the "What NOT to flag" section, which sits inside the
+# pinned prefix. The em-review entry is unchanged.
 BASE_COMMIT_SKILL = {
     "em-workflow": {
-        "length": 3695,
-        "sha256": "b05937db22dbd18ea03b1a41227504c270a632f7254b1ba98c68023362327c5a",
+        "length": 4314,
+        "sha256": "535d656b4bfb78af31ccea0af619da1ff8c438367c1d0e1b89c530d4965d6ecb",
     },
     "em-review": {
         "length": 2015,
