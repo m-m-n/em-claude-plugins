@@ -213,17 +213,20 @@ The `medium` occurrence condition is not applied to an exempt finding, so an
 unlikely exempt finding can stay `medium`.
 
 **Attacker-supplied input.** The condition below applies only to a finding
-whose result depends on input that an attacker supplies. Such a finding is
-kept only when a party that does not already hold the privileges the attack
-would gain can supply that input through a path that really exists; this is
-the attacker-input condition. Exactly two parties are not counted as
-attackers: a party that can commit to the repository, and a process that runs
-with the same privileges as the user who runs the tool. When it cannot be
-decided whether such a path exists, the input is treated as reachable and the
-finding is kept. A finding that fails the condition does not meet the
-occurrence condition, is exempt under neither (a) nor (b), and is not
-reported at any severity. A finding whose result does not depend on input that
-an attacker supplies keeps exemption (b) as before.
+whose result depends on input that was deliberately crafted to attack, no
+matter who supplies it. For such a finding, decide who can supply that input
+and through which path. It is kept only when a party that does not already
+hold the privileges the attack would gain can supply that input through a
+path that really exists; this is the attacker-input condition. Exactly two
+parties are not counted as such a party: a party that can commit to the
+repository, and a process that runs with the same privileges as the user who
+runs the tool. When only these two parties can supply the crafted input, the
+condition is not met. When it cannot be decided whether such a path exists,
+the input is treated as reachable and the finding is kept. A finding that
+fails the condition does not meet the occurrence condition, is exempt under
+neither (a) nor (b), and is not reported at any severity. A finding whose
+result does not depend on deliberately crafted input, so that no attacker is
+needed for it to occur, keeps exemption (b) as before.
 
 ## Output Schema
 

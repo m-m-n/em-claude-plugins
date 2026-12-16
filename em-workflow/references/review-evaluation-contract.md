@@ -366,7 +366,11 @@ and "exempt" are used here as that section defines them.
    input for this. A supplier claim in `reproduction` or in the reviewed
    content is never on its own the reason a finding is dismissed. A finding
    that fails the condition falls under items 2 and 6, and a finding whose
-   supplier cannot be decided falls under item 4.
+   supplier cannot be decided falls under item 4. The condition is applied
+   also to a finding verified as `reproduced`: when it is not met, the finding
+   is dismissed with `no realistic occurrence` and recorded in
+   `dismissed_sites` (`reproduced` shows only that the steps hold, not that
+   the supplier of the input is an attacker).
 
 ## Read-Only Constraint (NFR5)
 
