@@ -1,11 +1,11 @@
 schema_version: 1
 feature: tier-verify-retrospect-scripts
 phase: rework
-status: dispatching
+status: completed
 generation: 1
 base_revision: a48c97e827abecdd0f0d16ccef3621162a02f28c
 last_input_digest: sha256:d6959812a45f06ca4d6e11408cf48bba3437985017d200fd2d5822b75eda526b
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -55,7 +55,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: rework-r1-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:d6959812a45f06ca4d6e11408cf48bba3437985017d200fd2d5822b75eda526b
   base_workflow_blob: 2bfbee39b61ea0c361bf582ec72993c459cf4772
 stale_redispatch_count: 0

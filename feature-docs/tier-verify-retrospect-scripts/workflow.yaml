@@ -83,11 +83,11 @@ workflow:
   status: completed
   completed_at_commit: d758750c1ce7a8732f608f8bb991da77cc86a017
 - id: implement
-  status: completed
+  status: pending
   base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
   completed_at_commit: 10d342eafb153fcd15cf6e26939c249056721841
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
   result: null
@@ -285,6 +285,88 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/tier-verify-retrospect-scripts/task0007
+  task0008:
+    title: tier.py の既存ファイル読み込みをリンク追跡なし・展開上限付きにする（record の再利用 / upgrade-complete）
+    plan: tasks/task0008.md
+    files:
+    - em-workflow/scripts/tier.py
+    - tests/test_tier_decide_record.py
+    - tests/test_tier_upgrade.py
+    - tests/test_tier_evaluator_contract.py
+    - tests/test_bytecode_free_loads_other_scripts.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR6
+    - NFR1
+    - NFR3
+    - NFR4
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 223d0047d8990a3d
+      - a2cff41ffa74e9b0
+      - f76f599c393f5f7c
+      review_round: 1
+  task0009:
+    title: verify 手順 4 の forbidden-content をフィールドで分岐し、再開時は cap_reached を読み取り専用で再判定する
+    plan: tasks/task0009.md
+    files:
+    - em-workflow/scripts/verify-record.py
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_verify_record.py
+    - tests/test_develop_verify_record_calls.py
+    - tests/test_bytecode_free_loads_other_scripts.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR3
+    - FR5
+    - FR6
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 8328cc36d2386697
+      - d148a21e46599e50
+      review_round: 1
+  task0010:
+    title: スクリプトのテストが一時ディレクトリの実パスでフィクスチャを作る
+    plan: tasks/task0010.md
+    files:
+    - tests/test_verify_record.py
+    - tests/test_tier_decide_record.py
+    - tests/test_tier_upgrade.py
+    - tests/test_collect_retrospect.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: low
+    requirements:
+    - FR6
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 8ce35855144b49cd
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -308,6 +390,7 @@ requirements:
     tasks:
     - task0001
     - task0004
+    - task0008
     tests:
     - TS-1
     - TS-2
@@ -315,6 +398,7 @@ requirements:
     - TS-4
     - TS-5
     - TS-10
+    - TS-11
   FR2:
     title: tier.py upgrade --trigger review|verify
     status: assumed
@@ -323,9 +407,11 @@ requirements:
     tasks:
     - task0001
     - task0005
+    - task0008
     tests:
     - TS-6
     - TS-10
+    - TS-12
   FR3:
     title: verify-record.py
     status: assumed
@@ -334,10 +420,13 @@ requirements:
     tasks:
     - task0002
     - task0006
+    - task0009
     tests:
     - TS-7
     - TS-8
     - TS-10
+    - TS-13
+    - TS-14
   FR4:
     title: collect-retrospect.py
     status: assumed
@@ -360,8 +449,10 @@ requirements:
     - task0005
     - task0006
     - task0007
+    - task0009
     tests:
     - TS-10
+    - TS-14
   FR6:
     title: TDD
     status: ok
@@ -375,6 +466,9 @@ requirements:
     - task0005
     - task0006
     - task0007
+    - task0008
+    - task0009
+    - task0010
     tests:
     - TS-1
     - TS-2
@@ -386,6 +480,11 @@ requirements:
     - TS-8
     - TS-9
     - TS-10
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-14
+    - TS-15
   NFR1:
     title: tier.yaml schema_version 1 / 2 の互換
     status: ok
@@ -394,8 +493,10 @@ requirements:
     tasks:
     - task0001
     - task0004
+    - task0008
     tests:
     - TS-5
+    - TS-11
   NFR2:
     title: 依存とテストの読み込み方法
     status: ok
@@ -418,10 +519,13 @@ requirements:
     - task0001
     - task0002
     - task0003
+    - task0008
     tests:
     - TS-3
     - TS-5
     - TS-8
+    - TS-11
+    - TS-12
   NFR4:
     title: stderr の出力内容
     status: ok
@@ -431,8 +535,12 @@ requirements:
     - task0001
     - task0002
     - task0003
+    - task0008
+    - task0009
     tests:
     - TS-8
+    - TS-11
+    - TS-13
   NFR5:
     title: verify の cap 値の一元定義
     status: ok
@@ -441,8 +549,10 @@ requirements:
     tasks:
     - task0002
     - task0006
+    - task0009
     tests:
     - TS-7
+    - TS-13
   NFR6:
     title: 決定的な動作
     status: ok
@@ -457,7 +567,7 @@ requirements:
     - TS-7
     - TS-9
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}
