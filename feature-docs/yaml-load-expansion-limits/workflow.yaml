@@ -90,7 +90,8 @@ workflow:
   status: completed
   completed_at_commit: 3212cf4d9c38077853aa2a8bc82d2269c36ed359
 - id: implement
-  status: pending
+  status: in_progress
+  base_commit: 817f2512fdd963bd77b39bd24c6e93cd24f4fc20
 - id: review
   status: pending
 - id: verify
