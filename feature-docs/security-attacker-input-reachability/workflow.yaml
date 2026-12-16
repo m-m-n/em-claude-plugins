@@ -82,11 +82,50 @@ workflow:
   status: completed
   completed_at_commit: 22127d15b21cd9bb961d31cc057ec0d097664206
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
+  status: completed
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  - SC-7
+  - SC-8
+  - NFR3
+  - TM-1
+  - TM-2
   failed_items: []
+  manual_results:
+    TS-5:
+      dismissed_attacker_input_condition:
+      - 216e50e99f0cd8cb
+      - d64a32520856f752
+      - 3c0f9463942e78ff
+      - fa0132d769cad084
+      - 9d0277ca46f2c7ea
+      - 416c6c3f9ee093a4
+      - 5fe78b2b38b790f3
+      dismissed_existing_occurrence_condition:
+      - f717517f2930042b
+      unaffected_kept:
+      - 9ff87504a8c7772c
+      - b2917111fc920e69
+      - a977331af354799e
+      - 1f09c8ac808bbfe2
+    TS-6:
+      accidental_home_path_leak_to_stderr: exempt under (b); no crafted input, condition not applied
+      temp_file_readable_by_other_local_user: kept; that user is not an excluded party and gains privileges it does not hold
+      instructions_in_external_tool_output_reaching_a_model: kept; relayed input is judged by the original supplier, who is not excluded
+  completed_at_commit: df05919ab27411dd52678c779fbeb955f758d944
 - id: retrospect
   status: pending
 tasks:
