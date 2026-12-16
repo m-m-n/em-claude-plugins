@@ -1309,8 +1309,10 @@ def command_record(argv):
     # The text about to be written must read back through the very function the
     # next call reads it with: nothing is written that a later read would
     # refuse.
-    _checked_record(text, feature, ERR_DECISION_INVALID)
-    checks = [(key, _dump_yaml({key: value})) for key, value in record.items()]
+    read_back = _checked_record(text, feature, ERR_DECISION_INVALID)
+    if read_back != record or _dump_yaml(read_back) != text:
+        raise Failure(ERR_DECISION_INVALID)
+    checks =[(key, _dump_yaml({key: value})) for key, value in record.items()]
     if "fallback_reason" not in record:
         checks.append(("reason", reason))
     checks.append(("record", text))

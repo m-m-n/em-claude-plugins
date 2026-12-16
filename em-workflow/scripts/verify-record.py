@@ -427,6 +427,14 @@ def check_expanded_size(value, limit):
             total += encoded + encoded // 76 + 1
             if total > limit:
                 raise Failure("edit-failed")
+        elif isinstance(item, (bool, int, float)):
+            # The emitter writes these in full at every reference too.
+            try:
+                total += len(str(item))
+            except ValueError:
+                raise Failure("edit-failed") from None
+            if total > limit:
+                raise Failure("edit-failed")
         elif isinstance(item, dict):
             stack.extend(item.keys())
             stack.extend(item.values())
@@ -447,10 +455,18 @@ def emit(key, value):
 
 
 def indent_text(text, columns):
+    module = bounded_yaml()
+    if module is None:
+        raise Failure("edit-failed")
+    lines = text.rstrip("\n").split("\n")
+    added = columns * sum(1 for line in lines if line.strip())
+    size = len(text.encode("utf-8", "surrogatepass")) + len(lines) + added
+    if size > module.MAX_BYTES:
+        raise Failure("edit-failed")
     pad = " " * columns
     return "".join(
         (pad + line if line.strip() else line) + "\n"
-        for line in text.rstrip("\n").split("\n"))
+        for line in lines)
 
 
 def key_text(node):

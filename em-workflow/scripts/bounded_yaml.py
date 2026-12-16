@@ -42,6 +42,13 @@ MAX_NODES = 100000
 
 MERGE_TAG = "tag:yaml.org,2002:merge"
 
+# Sexagesimal numbers (1:59:59) are one node however many parts they have, and
+# their conversion time grows quadratically with the part count.
+MAX_SEXAGESIMAL_SEPARATORS = 16
+_NUMERIC_TAGS = frozenset(
+    ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+)
+
 # Tags whose safe constructors read a scalar; on a mapping they would take the
 # value of its `=` key, so a shared scalar could be built many times over.
 _SCALAR_ONLY_TAGS = frozenset(
@@ -123,6 +130,7 @@ _LEAVE = object()
 def _walk(root):
     """Step 3 on the graph below ROOT."""
     nodes = 1
+    checked_scalars = set()
     on_path = set()
     pending = [(root, 1)]
     while pending:
@@ -134,6 +142,13 @@ def _walk(root):
         if node.tag == MERGE_TAG:
             _refuse("merge keys are not accepted")
         if isinstance(node, yaml.ScalarNode):
+            if (
+                node.tag in _NUMERIC_TAGS
+                and id(node) not in checked_scalars
+            ):
+                checked_scalars.add(id(node))
+                if node.value.count(":") > MAX_SEXAGESIMAL_SEPARATORS:
+                    _refuse("sexagesimal number has too many parts")
             continue
         if depth > MAX_DEPTH:
             _refuse("nested too deeply")
