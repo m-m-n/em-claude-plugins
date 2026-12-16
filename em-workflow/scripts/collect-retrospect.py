@@ -508,23 +508,40 @@ def read_reviews(feature_dir):
             rounds.append(((len(match.group(1)), match.group(1)), name))
     critical_high = []
     declined = []
+    # Running totals over every round file, so that many files cannot get
+    # around the per-file limits of the common module.
+    total_bytes = [0]
+    total_nodes = [0]
+
+    def charge(entry):
+        for key, value in entry.items():
+            total_nodes[0] += 2
+            total_bytes[0] += scalar_bytes(key, code) + scalar_bytes(value, code)
+        if total_nodes[0] > MAX_COPY_NODES or total_bytes[0] > MAX_COPY_BYTES:
+            raise Failure(code)
+        return entry
+
     for _, name in sorted(rounds):
         for finding in read_round(os.path.join(reviews, name)):
             severity = text_or_none(finding.get("severity"), code)
             resolution = text_or_none(finding.get("resolution"), code)
             if severity in SEVERITIES:
                 critical_high.append(
-                    {
-                        key: text_or_none(finding.get(key), code)
-                        for key in ("stable_id", "category", "file", "title", "resolution")
-                    }
+                    charge(
+                        {
+                            key: text_or_none(finding.get(key), code)
+                            for key in ("stable_id", "category", "file", "title", "resolution")
+                        }
+                    )
                 )
             if resolution == "declined":
                 declined.append(
-                    {
-                        key: text_or_none(finding.get(key), code)
-                        for key in ("stable_id", "category", "resolution_reason")
-                    }
+                    charge(
+                        {
+                            key: text_or_none(finding.get(key), code)
+                            for key in ("stable_id", "category", "resolution_reason")
+                        }
+                    )
                 )
     return critical_high, declined
 
