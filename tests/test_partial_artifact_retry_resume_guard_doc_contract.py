@@ -82,7 +82,9 @@ RETRY_BULLET_OPENING = "- Retry on the same worktree"
 CLEAN_BULLET_OPENING = (
     "- Clean re-attempt (fresh implementer, no prior branch state to keep):"
 )
-CANONICAL_PATH_LABEL = "**Canonical worktree path**"
+# IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
+# so this end anchor is the approval-gate opening.
+CANONICAL_PATH_LABEL = "Before launching, verify every `project_commands`"
 
 # The existing worktree creation command: the only git command span the
 # introduction may hold (FR6).

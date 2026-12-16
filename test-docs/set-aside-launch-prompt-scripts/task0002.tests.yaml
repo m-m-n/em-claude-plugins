@@ -1,0 +1,81 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20932 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21002 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_build_launch_prompt.TestPromptShape
+    red_confirmed: true
+    red_reason: >-
+      Run with em-workflow/scripts/build-launch-prompt.py absent, every case
+      of the class failed: the cases that read the prompt failed with
+      AssertionError "2 != 0" (the interpreter could not open the script),
+      the exact line-sequence cases failed with AssertionError "'' !=
+      '# Task assignment\ntask_id: ...'" (empty stdout), and the label-line
+      case failed with IndexError on the empty output.
+  AC-2:
+    tests:
+      - tests.test_build_launch_prompt.TestPromptEscaping
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent, all five cases failed with AssertionError
+      "2 != 0" (the interpreter could not open the script). The case that
+      checks for raw control characters asserts the exit status first, so it
+      does not pass on the empty stdout of a missing script.
+  AC-3:
+    tests:
+      - tests.test_build_launch_prompt.TestWorktreePathCheck
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent, every control-character case failed with
+      AssertionError "2 != 1" (the interpreter could not open the script
+      where exit 1 and the rejection object were expected), and the
+      reason-set checks failed with "0 != 1".
+  AC-4:
+    tests:
+      - tests.test_build_launch_prompt.TestPlanPathCheck
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent, the rejection cases failed with
+      AssertionError "2 != 1", the admitted-value cases with "2 != 0", the
+      validator-copy cases with FileNotFoundError at shutil.copy, and the
+      test that the script defines no path helper of its own with
+      FileNotFoundError reading the script.
+  AC-5:
+    tests:
+      - tests.test_build_launch_prompt.TestOtherRejections
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent, the rejection cases (zero and two
+      components, unreadable and unparsable workflow.yaml, absent task,
+      missing worktree, non-string commands, bad skills and files, missing
+      PyYAML) failed with AssertionError "2 != 1"; the exactly-one-component
+      and absent-lists cases failed with "2 != 0".
+  AC-6:
+    tests:
+      - tests.test_build_launch_prompt.TestQueueHooksReadTheGenuineIdentity
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent, the launch guard, agent index and failure
+      net cases all failed with AssertionError "2 != 0" while building the
+      prompt (the interpreter could not open the script), so no hook ran.
+  AC-7:
+    tests:
+      - tests.test_build_launch_prompt.TestArgumentShape
+      - tests.test_build_launch_prompt.TestRejectionReasons
+      - tests.test_build_launch_prompt.TestOwnDirectoryResolution
+      - tests.test_build_launch_prompt.TestHygiene.test_no_bytecode_cache_appears_beside_a_plugin_copy
+      - tests.test_build_launch_prompt.TestHygiene.test_the_load_turns_bytecode_off_and_puts_the_callers_setting_back
+    red_confirmed: true
+    red_reason: >-
+      Run with the script absent, the argument-shape cases got the
+      interpreter's own exit status 2 but failed the fixed-text check
+      (AssertionError "False is not true": stderr was not a
+      `build-launch-prompt:` line); the rejection-reason, own-directory and
+      bytecode cases failed with "2 != 1", "2 != 0" and FileNotFoundError at
+      shutil.copy. One AC-7 check is not listed:
+      TestHygiene.test_this_module_imports_only_the_standard_library was
+      green from its first run, because the module imported only the standard
+      library from the start, so it has no observed red. The last part of
+      AC-7, no new failure in the whole suite compared with base_commit, is
+      what baseline_failures and final_failures record.

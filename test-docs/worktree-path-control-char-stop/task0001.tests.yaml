@@ -5,9 +5,9 @@ acceptance_tests:
   AC-1:
     tests:
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_applies_to_every_selected_task
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_names_the_full_rejected_set
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_the_rejected_set_of_characters_is_not_restated_in_the_prose
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_stops_before_any_launch_prompt
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_the_check_paragraph_is_one_block
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_the_launch_prompt_paragraph_is_one_block
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_section_yields_no_problem
     red_confirmed: true
     red_reason: >-
@@ -17,10 +17,9 @@ acceptance_tests:
       checks, and AssertionError: 0 != 1 for the one-block test.
   AC-2:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac2_live_check_sits_between_the_canonicalization_and_the_launch
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_check_after_the_launch_loop_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_check_before_the_canonicalization_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_check_after_the_approval_gate_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac2_live_check_sits_between_the_worktree_creation_and_the_launch
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_paragraph_after_the_launch_loop_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_paragraph_after_the_approval_gate_fails
     red_confirmed: true
     red_reason: >-
       Against the unchanged document the live placement test failed:
@@ -31,9 +30,9 @@ acceptance_tests:
   AC-3:
     tests:
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_applies_to_every_selected_task
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_names_the_full_rejected_set
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_the_rejected_set_of_characters_is_not_restated_in_the_prose
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_stops_before_any_launch_prompt
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac2_live_check_sits_between_the_canonicalization_and_the_launch
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac2_live_check_sits_between_the_worktree_creation_and_the_launch
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_section_yields_no_problem
     red_confirmed: true
     red_reason: >-
@@ -45,17 +44,14 @@ acceptance_tests:
       block, found 0').
   AC-4:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_without_the_check_paragraph_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_rejected_set_reduced_to_the_line_feed_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_names_one_range_less_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_escapes_the_characters_and_continues_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_check_after_the_launch_loop_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_without_the_paragraph_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_pre_change_control_character_check_fails_every_new_matcher
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_names_one_check_less_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_repairs_the_value_and_continues_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_paragraph_after_the_launch_loop_fails
       - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_scope_narrowed_to_one_task_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_with_the_scope_narrowed_to_the_current_task_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_without_the_report_of_the_offending_ids_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_still_builds_a_launch_prompt_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_allows_stripping_fails
-      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_falls_back_to_the_unresolved_path_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_drops_one_stop_clause_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_forged_copy_that_still_launches_the_clean_tasks_fails
       - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies.test_ac4_replace_phrase_fails_loudly_when_nothing_matches
     red_confirmed: true
     red_reason: >-
@@ -73,7 +69,7 @@ acceptance_tests:
     tests:
       - tests.test_canonical_worktree_path_docs.TestSectionLocation
       - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes
-      - tests.test_canonical_worktree_path_docs.TestAC2PayloadPlaceholders
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript
       - tests.test_canonical_worktree_path_docs.TestAC3ConsumerProcedures
       - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt
     red_confirmed: false

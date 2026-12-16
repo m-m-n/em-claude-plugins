@@ -6,16 +6,15 @@ final_failures:                # re-executed after implementation and after this
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_final_path_correction_docs.TestPlanPathPayloadLine.test_the_live_payload_block_is_sound
-      - tests.test_final_path_correction_docs.TestPlanPathPayloadLine.test_the_line_gives_the_feature_directory_joined_with_the_stored_value
-      - tests.test_final_path_correction_docs.TestPlanPathBackslashBindingPins.test_the_live_line_joins_the_segments_and_not_the_stored_value
+      - tests.test_final_path_correction_docs.TestPlanPathLineIsTheScripts.test_the_live_step_i2a_holds_none_of_the_prose_the_script_owns
+      - tests.test_final_path_correction_docs.TestPlanPathLineIsTheScripts.test_the_launch_prompt_paragraph_does_not_derive_the_plan_path
+      - tests.test_final_path_correction_docs.TestPlanPathBackslashBindingPins.test_the_live_step_i2a_names_no_segments_derivation
     red_confirmed: true
     red_reason: "Run against the unchanged implement-phase.md with the pins already updated. test_the_live_payload_block_is_sound failed with AssertionError: Lists differ, the task_plan_path line lacked 'joined with the segments that path_segments of scripts/validate-worker-output.py returns for the stored tasks.{T}.plan value' and held the pre-fix phrase 'joined with the stored tasks.{T}.plan value'. The other two tests failed on the same missing wording. The place of the line (directly after worktree_path, directly before implementation_md_path, before the untrusted-data label) is already pinned by test_exactly_one_task_plan_path_line_before_the_untrusted_data_label, which passed before the change and is a guard."
   AC-2:
     tests:
-      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_it_states_the_four_rules_as_four_bullets_of_one_sentence_each
-      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_the_symlink_rule_and_the_containment_rule_are_separate_bullets
-      - tests.test_final_path_correction_docs.TestPlanPathBackslashBindingPins.test_the_live_rules_two_and_three_name_the_path_that_task_plan_path_carries
+      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_the_four_rules_are_not_stated_in_step_i2a
+      - tests.test_final_path_correction_docs.TestPlanPathBackslashBindingPins.test_the_live_step_i2a_names_no_segments_derivation
     red_confirmed: true
     red_reason: "Run against the unchanged implement-phase.md with the pins already updated. test_it_states_the_four_rules_as_four_bullets_of_one_sentence_each failed with AssertionError: Lists differ, rule 'no symlink' and rule 'containment' lacked the new target wording and each joined the stored value as-is ('Joined to the integration worktree's', 'the joined path'). The other two tests failed on the same missing wording. Rule 1, rule 4 and the paragraph's other sentences are byte-identical to the base revision (git diff -U0 shows only the two bullets changed); the existing needles of test_it_runs_after_the_control_character_check_over_each_selected_task, test_it_states_why_the_path_may_stand_in_the_trusted_part and the TestPlanPathCheckAbort tests pin them and passed before and after."
   AC-3:

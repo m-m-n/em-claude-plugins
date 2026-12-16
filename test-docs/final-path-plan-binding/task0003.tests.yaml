@@ -4,20 +4,18 @@ final_failures: []             # re-executed after implementation and after this
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_final_path_correction_docs.TestPlanPathPayloadLine.test_the_live_payload_block_is_sound
-      - tests.test_final_path_correction_docs.TestPlanPathPayloadLine.test_the_line_gives_the_feature_directory_joined_with_the_stored_value
-      - tests.test_final_path_correction_docs.TestPlanPathPayloadLine.test_no_text_of_the_payload_block_names_the_fixed_task_document
+      - tests.test_final_path_correction_docs.TestPlanPathLineIsTheScripts.test_the_live_step_i2a_holds_none_of_the_prose_the_script_owns
+      - tests.test_final_path_correction_docs.TestPlanPathLineIsTheScripts.test_the_launch_prompt_paragraph_does_not_derive_the_plan_path
     red_confirmed: true
     red_reason: "Run against the unchanged implement-phase.md. The soundness test failed with AssertionError: Lists differ, four problems: the task_plan_path line lacked 'joined with', 'tasks.{T}.plan' and 'the value the Plan-path check admitted', and the payload block named tasks/{T}.md. The two content tests failed on the same missing wording. The one-line-before-the-label structure was already true of the old payload and is covered by test_exactly_one_task_plan_path_line_before_the_untrusted_data_label, which passed before the change."
   AC-2:
     tests:
       - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_the_paragraph_exists_and_sits_between_its_neighbours
-      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_it_runs_after_the_control_character_check_over_each_selected_task
-      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_it_states_why_the_path_may_stand_in_the_trusted_part
-      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_it_states_the_four_rules_as_four_bullets_of_one_sentence_each
-      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_the_symlink_rule_and_the_containment_rule_are_separate_bullets
+      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_it_names_the_plan_path_check_as_a_rejection_of_the_script
+      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_no_paragraph_opens_with_the_plan_path_check_label_any_more
+      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph.test_the_four_rules_are_not_stated_in_step_i2a
       - tests.test_final_path_correction_docs.TestPlanPathCheckWording.test_the_paragraph_holds_none_of_the_neighbours_phrases
-      - tests.test_final_path_correction_docs.TestPlanPathCheckWording.test_the_control_character_check_locator_stays_unique_in_step_i2a
+      - tests.test_final_path_correction_docs.TestPlanPathCheckWording.test_the_control_character_check_locator_is_not_in_step_i2a
     red_confirmed: true
     red_reason: "Run against the unchanged implement-phase.md. The placement test failed with AssertionError: unexpectedly None (no Plan-path check paragraph exists), and the content and wording tests of the paragraph errored with TypeError: expected string or bytes-like object, got 'NoneType', for the same reason. The locator-uniqueness guard is a check that the new text leaves the Control-character check locator alone; it held before the change and is kept as a non-vacuity guard, not as a red."
   AC-3:
@@ -53,7 +51,7 @@ acceptance_tests:
     tests:
       - tests.test_final_path_correction_docs.TestPlanBindingTestsUseOnlyTheStandardLibrary.test_every_import_of_this_module_is_a_standard_library_module
       - tests.test_final_path_correction_docs.TestPlanBindingTestsUseOnlyTheStandardLibrary.test_negative_a_third_party_import_is_detected
-      - tests.test_final_path_correction_docs.TestPlanPathPayloadLine.test_negative_the_pre_change_block_is_flagged
+      - tests.test_final_path_correction_docs.TestPlanPathLineIsTheScripts.test_negative_the_pre_change_block_is_flagged
       - tests.test_final_path_correction_docs.TestPlanPathSection2a.test_negative_the_pre_change_wording_is_flagged
       - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_negative_a_document_without_the_paragraph_is_flagged
     red_confirmed: false
