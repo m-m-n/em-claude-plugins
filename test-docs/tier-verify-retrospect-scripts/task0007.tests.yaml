@@ -1,0 +1,87 @@
+task_id: task0007
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_retrospect_collect_calls.TestAC1CollectCall.test_call_and_three_inputs_present
+      - tests.test_develop_retrospect_collect_calls.TestAC1ReportsFile.test_reports_file_statements_present
+      - tests.test_develop_retrospect_collect_calls.TestAC1ModelFill.test_fill_statements_present
+      - tests.test_develop_retrospect_collect_calls.TestAC1Order.test_order_is_kept
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md. test_call_and_three_inputs_present
+      failed with "Lists differ: ['the call to scripts/collect-retrospect.py is
+      missing', ...] != []" (the section named no script call and none of the
+      three inputs). test_reports_file_statements_present failed listing the
+      four missing reports-file statements. test_fill_statements_present
+      failed with "Lists differ: ['the model-fill statement with Edit is
+      missing', ...] != []". test_order_is_kept failed with "Lists differ:
+      ['the reports file statement is missing', ...] != []". The completion
+      statement (step completed, commit-docs.sh, the commit message
+      `docs({feature}): retrospect signals`) is kept verbatim, so
+      tests.test_develop_retrospect_collect_calls.TestAC1Completion was green
+      at the base; the existing
+      tests.test_retrospect_verification_handoff.TestRetrospectSectionRegression.test_write_then_commit_procedure_unchanged
+      and
+      tests.test_tier_reduction_develop_loop.TestRegionOwnershipUnchanged.test_retrospect_concluding_sentence_present_verbatim
+      detect that sentence, and no red state occurred for it.
+  AC-2:
+    tests:
+      - tests.test_develop_retrospect_collect_calls.TestAC2Template.test_every_member_is_present_and_marked_by_who_fills_it
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, the test failed with "Lists differ:
+      [\"member 'feature' is marked [], expected ['script']\", ...] != []":
+      no template member carried a [script] or [model] marker. Every member
+      and the tier_decision block are kept; the existing
+      tests.test_tier_record_schema_v2.TestRetrospectTierDecisionBlock and
+      tests.test_tier_decision_step_a.TestAC5RetrospectSignals detect them
+      (and the rationale description, which stays on one line), and no red
+      state occurred for those parts.
+  AC-3:
+    tests:
+      - tests.test_develop_retrospect_collect_calls.TestAC3KeptStatements.test_no_kept_statement_is_missing
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, the test failed with "Lists differ:
+      ['the statement is missing: verification_failures is copied from
+      failed_items verbatim by the script'] != []": the base text left the
+      copy to the verify phase's record, with no script as its subject. That
+      is the only kept statement whose wording changed. The untrusted-input
+      statement, the external-service sentence, the follow-up population
+      statements, the Invariant 6 pointer, the tier_decision source and the
+      no-rule-table-changes statement are kept verbatim, so no red state
+      occurred for them; the existing
+      tests.test_retrospect_verification_handoff.TestUntrustedInputHandoff,
+      TestGenerationPopulationStated and TestOriginPairReferencesInvariant6
+      detect them.
+  AC-4:
+    tests:
+      - tests.test_develop_retrospect_collect_calls.TestAC4FailureReaction.test_failure_statements_present
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, the test failed with "Lists differ:
+      ['the statement is missing: a non-zero exit means nothing was written',
+      ...] != []": the section said nothing about a non-zero exit, the
+      forbidden-content reaction or the other codes.
+  AC-5:
+    tests:
+      - tests.test_retrospect_verification_handoff.TestRetrospectSectionRegression.test_lessons_candidates_present_and_unchanged
+    red_confirmed: true
+    red_reason: >-
+      The one assertion that asserted replaced text now asserts the template
+      line with its [model] marker. Run against the unchanged SKILL.md it
+      failed with "AssertionError: 'lessons_candidates: []       # [model]
+      気づきがあれば生メモを残す（分析は /retrospect で）' not found in ...".
+      No other planned test module asserted replaced text:
+      tests.test_tier_record_schema_v2, tests.test_tier_decision_step_a,
+      tests.test_tier_decision_record, tests.test_verify_rework_lineage_cap
+      and tests.test_batch_quiet_output_skill_wiring stay unchanged and
+      green against the new text (the retrospect clause, the tier_decision
+      block, its members and the heading are kept), so none needed a changed
+      assertion. One test outside the planned files pins the retrospect
+      concluding sentence verbatim
+      (tests.test_tier_reduction_develop_loop.TestRegionOwnershipUnchanged);
+      the sentence is kept verbatim, so it needed no change either. The full
+      suite result is in final_failures.
