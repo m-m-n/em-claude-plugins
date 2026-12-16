@@ -1,0 +1,125 @@
+task_id: task0009
+baseline_failures: []          # python3 -m unittest discover -s tests before any edit: Ran 21421 tests, OK
+final_failures: []             # same command after the implementation and after this record was written: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_record.TestCapStatusValues.test_a_document_without_verify_rework_is_not_at_a_cap
+      - tests.test_verify_record.TestCapStatusValues.test_zero_counters_are_not_at_a_cap
+      - tests.test_verify_record.TestCapStatusValues.test_counters_below_both_caps_are_false
+      - tests.test_verify_record.TestCapStatusValues.test_a_count_at_the_lineage_cap_is_true
+      - tests.test_verify_record.TestCapStatusValues.test_a_count_above_the_lineage_cap_is_true
+      - tests.test_verify_record.TestCapStatusValues.test_rounds_at_the_hard_cap_is_true
+      - tests.test_verify_record.TestCapStatusValues.test_rounds_one_below_the_hard_cap_is_false
+      - tests.test_verify_record.TestCapStatusValues.test_a_counts_member_without_rounds_is_judged_too
+      - tests.test_verify_record.TestCapStatusValues.test_the_verify_entry_is_not_read
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged verify-record.py (before any edit to it), every
+      test of the class failed with "AssertionError: 2 != 0 : usage": the
+      script refused --cap-status as an unknown option.
+  AC-2:
+    tests:
+      - tests.test_verify_record.TestCapStatusAgreesWithRecord.test_a_first_failure
+      - tests.test_verify_record.TestCapStatusAgreesWithRecord.test_a_repeated_id
+      - tests.test_verify_record.TestCapStatusAgreesWithRecord.test_a_third_round_of_new_ids
+      - tests.test_verify_record.TestCapStatusAgreesWithRecord.test_several_ids_in_one_round
+      - tests.test_verify_record.TestCapStatusSharedDecision.test_the_output_follows_a_function_forced_to_the_opposite_answer
+      - tests.test_verify_record.TestCapStatusSharedDecision.test_the_output_follows_a_function_forced_to_each_constant_answer
+      - tests.test_verify_record.TestCapStatusSharedDecision.test_the_output_follows_the_cap_constants_of_the_next_action_beside_it
+      - tests.test_verify_record.TestCapStatusSharedDecision.test_the_source_calls_the_decision_function_of_next_action
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged verify-record.py, the agreement tests and the
+      forced-answer tests failed with "AssertionError: 2 != 0 : usage" (the
+      read-only form did not exist), and
+      test_the_source_calls_the_decision_function_of_next_action failed with
+      "'verify_cap_reached' not found" in the script source.
+  AC-3:
+    tests:
+      - tests.test_verify_record.TestCapStatusUsage.test_the_form_without_other_options_is_accepted
+      - tests.test_verify_record.TestCapStatusUsage.test_the_option_order_does_not_matter
+      - tests.test_verify_record.TestCapStatusUsage.test_each_record_option_given_with_the_flag_is_refused
+      - tests.test_verify_record.TestCapStatusUsage.test_the_flag_given_twice_is_refused
+      - tests.test_verify_record.TestCapStatusUsage.test_the_flag_without_workflow_is_refused
+      - tests.test_verify_record.TestCapStatusFailures.test_ill_typed_counters_exit_one
+      - tests.test_verify_record.TestCapStatusFailures.test_a_workflow_that_does_not_parse_exits_one
+      - tests.test_verify_record.TestCapStatusFailures.test_a_missing_workflow_file_exits_one
+      - tests.test_verify_record.TestCapStatusFailures.test_a_symbolic_link_workflow_file_is_refused
+      - tests.test_verify_record.TestCapStatusFailures.test_a_workflow_file_in_a_symbolic_link_directory_is_refused
+      - tests.test_verify_record.TestCapStatusFailures.test_next_action_that_cannot_be_loaded_gives_its_own_code
+      - tests.test_verify_record.TestCapStatusFailures.test_a_missing_next_action_gives_its_own_code
+      - tests.test_verify_record.TestCapStatusFailures.test_an_answer_that_is_not_a_boolean_gives_its_own_code
+      - tests.test_verify_record.TestCapStatusFailures.test_a_function_that_fails_maps_to_workflow_invalid
+      - tests.test_verify_record.TestCapStatusFailures.test_a_failed_run_leaves_the_directory_without_a_temporary_file
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged verify-record.py, the acceptance and failure
+      tests failed with exit status 2 and stderr "usage" where the read-only
+      form had to succeed or fail with its own fixed code, and
+      test_the_flag_given_twice_is_refused failed with
+      "AssertionError: 'usage\n' != 'usage: --cap-status\n'". The remaining
+      usage tests of TestCapStatusUsage (a value after the flag, a repeated
+      workflow option, unknown and abbreviated options, the record form's four
+      required options) were green on the base script because the old parser
+      refuses any unknown option with "usage"; they pin that the new parser
+      keeps those refusals. The record form's existing TS-7 / TS-8 tests
+      (TestRejections, TestFailureSurface) are unchanged and still pass.
+  AC-4:
+    tests:
+      - tests.test_develop_verify_record_calls.TestForbiddenContentReactionByField.test_the_live_reaction_has_no_defect
+      - tests.test_develop_verify_record_calls.TestForbiddenContentReactionByField.test_the_reaction_splits_by_the_field_name_after_the_code
+      - tests.test_develop_verify_record_calls.TestForbiddenContentReactionByField.test_redact_and_rerun_apply_to_passed_ids_and_failed_items_only
+      - tests.test_develop_verify_record_calls.TestForbiddenContentReactionByField.test_the_workflow_field_stops_and_reports_the_cause
+      - tests.test_develop_verify_record_calls.TestForbiddenContentReactionByField.test_the_reaction_order_of_the_other_codes_is_kept
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_a_copy_without_the_workflow_branch_is_detected
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_a_copy_where_redact_and_rerun_apply_to_every_field_is_detected
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_a_copy_that_redacts_for_workflow_too_is_detected
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_a_copy_that_reruns_for_workflow_is_detected
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_each_statement_of_the_workflow_branch_is_required
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_a_copy_without_the_field_split_is_detected
+      - tests.test_develop_verify_record_calls.TestAC4ExitHandling.test_ac4_the_reaction_reads_in_order
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, test_the_live_reaction_has_no_defect
+      failed (the defect list held "one workflow branch" and the missing field
+      split), test_redact_and_rerun_apply_to_passed_ids_and_failed_items_only
+      failed with "'フィールド名が`passed_ids`または`failed_items`のときは、' not
+      found" in the base reaction sentence (redact-and-rerun applied to every
+      field), and test_the_reaction_order_of_the_other_codes_is_kept failed
+      with "False is not true : [549, 572, -1, -1, 641, -1, 655, 694]". The
+      forged-copy tests failed because the base text holds none of the
+      statements they cut out. The existing order test
+      (test_ac4_the_reaction_reads_in_order) was green on the base text and is
+      still green: it pins the order the rewrite keeps.
+  AC-5:
+    tests:
+      - tests.test_develop_verify_record_calls.TestResumeUsesTheReadOnlyForm.test_the_live_resume_instruction_has_no_defect
+      - tests.test_develop_verify_record_calls.TestResumeUsesTheReadOnlyForm.test_the_resume_instruction_names_the_read_only_form
+      - tests.test_develop_verify_record_calls.TestResumeUsesTheReadOnlyForm.test_the_resume_instruction_no_longer_uses_a_recorded_cap_reached
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_each_statement_of_the_resume_instruction_is_required
+      - tests.test_develop_verify_record_calls.TestStep4ReactionAndResumeMatchersCanFail.test_a_copy_that_keeps_the_old_resume_wording_is_detected
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, test_the_resume_instruction_names_the_read_only_form
+      failed with "'`--cap-status`' not found" in the base resume sentence,
+      test_the_resume_instruction_no_longer_uses_a_recorded_cap_reached failed
+      with "True is not false" (the base sentence tells the orchestrator to use
+      the recorded `cap_reached`), and test_the_live_resume_instruction_has_no_defect
+      failed on every required statement. test_each_statement_of_the_resume_instruction_is_required
+      failed because the base text holds none of the statements it cuts out.
+      test_a_copy_that_keeps_the_old_resume_wording_is_detected forges the old
+      wording itself, so it was green before the edit by construction; it pins
+      that the detector rejects that wording.
+  AC-6:
+    tests:
+      - tests.test_verify_record.TestCapStatusNoBytecode.test_a_run_in_the_repository_writes_no_bytecode
+      - tests.test_verify_record.TestCapStatusNoBytecode.test_a_run_in_a_fresh_copy_leaves_no_pycache
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged verify-record.py, both bytecode tests failed
+      with "AssertionError: 2 != 0 : usage" (the read-only form did not exist).
+      Every new test of this record was run against the unchanged script and
+      SKILL.md before the implementation and the failures are listed under
+      AC-1 to AC-5; the full suite (python3 -m unittest discover -s tests)
+      ended with no failure outside the empty baseline.

@@ -8,6 +8,7 @@ and given once):
 
   verify-record.py --workflow FILE --result pass|fail --items FILE
                    --mode interactive|batch
+  verify-record.py --cap-status --workflow FILE
 
   FILE after --workflow is the feature's workflow.yaml. FILE after --items is
   a JSON object with exactly two members: `passed_ids` (a list of IDs) and
@@ -16,6 +17,10 @@ and given once):
   the rest ASCII letters, digits, `.`, `_` or `-`. A `category` is one of the
   seven values of references/workflow-schema.md "`failed_items[].category`".
   A `note` is a string without a line break.
+
+  The second form is read-only (see "Read-only form" below): --cap-status takes
+  no value and is given once, and --result, --items and --mode are refused with
+  it.
 
 One write of workflow.yaml sets, on the single `verify` entry: `result`;
 `round` = the previous value + 1 (absent reads as 0); `passed_ids` replaced;
@@ -40,6 +45,16 @@ least the lineage cap or `rounds` is at least the hard cap. Both caps are the
 LINEAGE_CAP and HARD_CAP constants of the next-action.py beside this file; this
 script holds no cap value of its own. Otherwise it is false and the counters
 are unchanged.
+
+Read-only form (--cap-status --workflow FILE): reads workflow.yaml with the same
+refusals and the same type checks of `batch`, `batch.verify_rework`, `rounds` and
+`failed_id_counts` as the update, judges the persisted counters with the
+`verify_cap_reached` function of the next-action.py beside this file, prints
+`{"cap_reached": bool}` and writes nothing. After a batch `fail` update it
+prints the value that update printed. A resume that finds the update already
+committed uses this form for `cap_reached` instead of running the update again,
+which would count the round and the failed IDs twice. This form holds no cap
+value and no cap comparison of its own.
 
 The text about to be written for `passed_ids` and `failed_items` is checked by
 the content-findings function of the doc-redaction-guard.py hook (the Notion
@@ -82,6 +97,10 @@ CATEGORIES = (
 RESULTS = ("pass", "fail")
 MODES = ("interactive", "batch")
 OPTIONS = ("--workflow", "--result", "--items", "--mode")
+# The flag of the read-only form: no value, and none of the record options but
+# --workflow beside it.
+CAP_STATUS = "--cap-status"
+RECORD_ONLY_OPTIONS = ("--result", "--items", "--mode")
 ITEM_MEMBERS = ("id", "category", "note")
 REQUIRED_ITEM_MEMBERS = ("id", "category")
 # The verify members this script writes, in the order they are appended.
@@ -126,16 +145,31 @@ def usage_failure(name=None):
 # --- Arguments ------------------------------------------------------------------
 
 def parse_arguments(argv):
+    """The option values; CAP_STATUS is a key (value True) only for the
+    read-only form."""
     values = {}
     index = 0
     while index < len(argv):
         name = argv[index]
+        if name == CAP_STATUS:
+            if CAP_STATUS in values:
+                raise usage_failure(name)
+            values[CAP_STATUS] = True
+            index += 1
+            continue
         if name not in OPTIONS:
             raise usage_failure()
         if name in values or index + 1 >= len(argv):
             raise usage_failure(name)
         values[name] = argv[index + 1]
         index += 2
+    if CAP_STATUS in values:
+        for name in RECORD_ONLY_OPTIONS:
+            if name in values:
+                raise usage_failure(name)
+        if "--workflow" not in values:
+            raise usage_failure("--workflow")
+        return values
     for name in OPTIONS:
         if name not in values:
             raise usage_failure(name)
@@ -248,6 +282,30 @@ def find_verify(document):
     return found[0]
 
 
+def read_counters(document):
+    """(batch, verify_rework mapping or None, rounds, failed-ID counts) of the
+    document, every type checked. Shared by the update and the read-only
+    form."""
+    batch = document.get("batch")
+    if batch is not None and not isinstance(batch, dict):
+        raise Failure("workflow-invalid", "batch")
+    section = None if batch is None else batch.get("verify_rework")
+    if section is not None and not isinstance(section, dict):
+        raise Failure("workflow-invalid", "verify_rework")
+    members = section or {}
+    rounds = members.get("rounds")
+    if rounds is not None and not is_count(rounds):
+        raise Failure("workflow-invalid", "rounds")
+    counts = members.get("failed_id_counts")
+    if counts is None:
+        counts = {}
+    if not isinstance(counts, dict) or not all(
+            isinstance(key, str) and is_count(value)
+            for key, value in counts.items()):
+        raise Failure("workflow-invalid", "failed_id_counts")
+    return batch, section, 0 if rounds is None else rounds, counts
+
+
 class State:
     """What the update reads from the document, every type checked."""
 
@@ -257,27 +315,7 @@ class State:
         if previous is not None and not is_count(previous):
             raise Failure("workflow-invalid", "round")
         self.previous_round = 0 if previous is None else previous
-        batch = document.get("batch")
-        if batch is not None and not isinstance(batch, dict):
-            raise Failure("workflow-invalid", "batch")
-        self.batch = batch
-        section = None if batch is None else batch.get("verify_rework")
-        if section is not None and not isinstance(section, dict):
-            raise Failure("workflow-invalid", "verify_rework")
-        self.section = section
-        section = section or {}
-        rounds = section.get("rounds")
-        if rounds is not None and not is_count(rounds):
-            raise Failure("workflow-invalid", "rounds")
-        self.rounds = 0 if rounds is None else rounds
-        counts = section.get("failed_id_counts")
-        if counts is None:
-            counts = {}
-        if not isinstance(counts, dict) or not all(
-                isinstance(key, str) and is_count(value)
-                for key, value in counts.items()):
-            raise Failure("workflow-invalid", "failed_id_counts")
-        self.counts = counts
+        self.batch, self.section, self.rounds, self.counts = read_counters(document)
 
 
 # --- Loading the two sibling files ---------------------------------------------
@@ -523,8 +561,7 @@ def write_file(path, text):
 
 # --- The update -----------------------------------------------------------------
 
-def record(argv):
-    options = parse_arguments(argv)
+def record(options):
     result = options["--result"]
     counting = options["--mode"] == "batch" and result == "fail"
     if yaml is None:
@@ -603,10 +640,34 @@ def record(argv):
     return cap_reached
 
 
+def cap_status(options):
+    """`cap_reached` judged on the persisted counters by next-action.py's
+    `verify_cap_reached`; nothing is written."""
+    if yaml is None:
+        raise Failure("yaml-unavailable")
+    _text, document = read_workflow(options["--workflow"])
+    read_counters(document)
+    module = load_module("next_action", NEXT_ACTION_PATH)
+    judge = getattr(module, "verify_cap_reached", None)
+    if not callable(judge):
+        raise Failure("cap-constants-unavailable")
+    try:
+        cap_reached = judge(document)
+    except (Exception, SystemExit):
+        raise Failure("workflow-invalid", "verify_rework") from None
+    if not isinstance(cap_reached, bool):
+        raise Failure("cap-constants-unavailable")
+    return cap_reached
+
+
 def main(argv=None):
     arguments = sys.argv[1:] if argv is None else list(argv)
     try:
-        cap_reached = record(arguments)
+        options = parse_arguments(arguments)
+        if CAP_STATUS in options:
+            cap_reached = cap_status(options)
+        else:
+            cap_reached = record(options)
     except Failure as failure:
         sys.stderr.write(failure.line() + "\n")
         return failure.exit_code
