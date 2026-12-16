@@ -43,6 +43,7 @@ read-only form `--cap-status --workflow FILE` (TS-13, NFR4, NFR5):
 
 import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -2037,6 +2038,305 @@ class TestWorkflowIsReadThroughTheCommonModule(CommonModuleCase):
         with self.assertRaises(script.Failure) as caught:
             script.plan_edits(deep, deep.splitlines(keepends=True), [("result", "fail")], None)
         self.assertEqual(caught.exception.line(), "edit-failed")
+
+
+# --- yaml-load-expansion-limits task0002 ----------------------------------------
+#
+# FR8, FR10, FR12, NFR3 to NFR5: the edit planning finds the last content line
+# of a composed node once per plan however many alias references reach it, and
+# the emission of one member is counted in bytes while it is written.
+
+# A block scalar kept with its trailing blank lines, and the alias references
+# to it: a last-line search repeated for every reference checks their product
+# in lines.
+ALIAS_REFERENCES = 20_000
+KEPT_BLANK_LINES = 200_000
+REPEATED_SEARCH_LINE_CHECKS = 4 * 10**9
+
+# What a `--result pass` update of `TS-9` appends after the last member of a
+# verify entry that holds none of the four members.
+PASS_MEMBERS = (
+    "  result: pass\n"
+    "  round: 1\n"
+    "  passed_ids:\n"
+    "  - TS-9\n"
+    "  failed_items: []\n"
+)
+
+# The mappings above the multi-line string of the in-process emissions (the
+# emitter indents each continuation line by two columns per mapping), and the
+# factor by which the emitted text of AC-3 exceeds the byte limit.
+EMIT_NESTING = 60
+AMPLIFICATION = 50
+
+
+def shared_scalar_member(name):
+    """A member of a verify entry (members at column 2) whose value is a block
+    sequence: its first item anchors a literal block scalar kept with
+    KEPT_BLANK_LINES trailing blank lines, ALIAS_REFERENCES items are alias
+    references to it, and the last item is a plain scalar. The search of an
+    aliased node returns the line where that node is written, so only a last
+    item that is not an alias makes the end of the member the last content
+    line of the entry."""
+    return (
+        f"  {name}:\n"
+        "  - &kept |+\n"
+        "    kept text\n"
+        + "\n" * KEPT_BLANK_LINES
+        + "  - *kept\n" * ALIAS_REFERENCES
+        + "  - last\n"
+    )
+
+
+def multiline_string(lines, tail=""):
+    """LINES lines of one character, TAIL added to the last line."""
+    return "\n".join(["x"] * lines) + tail
+
+
+def nested_under(depth, leaf):
+    """LEAF as the value of DEPTH one-key mappings, one inside the other."""
+    value = leaf
+    for _ in range(depth):
+        value = {"n": value}
+    return value
+
+
+def batch_with_references(references, depth, lines):
+    """The `batch` value of the in-process emission: besides verify_rework a
+    member `extra` that holds DEPTH nested mappings and, inside, REFERENCES
+    references to one multi-line string."""
+    text = multiline_string(lines)
+    return {
+        "verify_rework": {"rounds": 0, "failed_id_counts": {}},
+        "extra": nested_under(depth, [text] * references),
+    }
+
+
+def flow_batch(references, depth, lines):
+    """The `batch` member of a workflow.yaml in flow style that holds the same
+    value: the first reference anchors the string, the others are aliases."""
+    string = '"' + "\\n".join(["x"] * lines) + '"'
+    items = ["&line " + string] + ["*line"] * (references - 1)
+    value = "[" + ", ".join(items) + "]"
+    for _ in range(depth):
+        value = "{n: " + value + "}"
+    return (
+        "\nbatch: {verify_rework: {rounds: 0, failed_id_counts: {}}, extra: "
+        + value + "}\n"
+    )
+
+
+class PieceRecorder:
+    """The stream the emitter writes to: every piece is recorded and passed on
+    to the stream the script handed over."""
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.pieces = []
+
+    def write(self, piece):
+        self.pieces.append(piece)
+        return self.inner.write(piece)
+
+    def flush(self):
+        flush = getattr(self.inner, "flush", None)
+        if flush is not None:
+            flush()
+
+    def sizes(self):
+        return [len(piece.encode("utf-8", "surrogatepass")) for piece in self.pieces]
+
+
+@contextlib.contextmanager
+def observed_emission(script):
+    """The emitter entry the script reaches (`yaml.safe_dump`) hands the piece
+    recorders of every call it makes to the caller; the entry is put back on
+    every exit. A call that gives the emitter no stream still returns its
+    text, so a script that builds the whole text first is observed too."""
+    recorders = []
+    real = script.yaml.safe_dump
+
+    def safe_dump(data, stream=None, **options):
+        inner = io.StringIO() if stream is None else stream
+        recorder = PieceRecorder(inner)
+        recorders.append(recorder)
+        real(data, recorder, **options)
+        return inner.getvalue() if stream is None else None
+
+    script.yaml.safe_dump = safe_dump
+    try:
+        yield recorders
+    finally:
+        script.yaml.safe_dump = real
+
+
+def emitted_size(script, value):
+    return len(script.emit("k", value).encode("utf-8"))
+
+
+def sized_member(script, size):
+    """A value that `script.emit("k", value)` writes as exactly SIZE bytes: a
+    multi-line string EMIT_NESTING mappings deep, its line count taken from
+    the growth the emitter shows per line and its last line padded."""
+    two = emitted_size(script, nested_under(EMIT_NESTING, multiline_string(2)))
+    three = emitted_size(script, nested_under(EMIT_NESTING, multiline_string(3)))
+    four = emitted_size(script, nested_under(EMIT_NESTING, multiline_string(4)))
+    per_line = three - two
+    if four - three != per_line:
+        raise AssertionError("the emitter's growth per line is not constant")
+    lines = 2 + (size - two) // per_line
+    pad = size - (two + (lines - 2) * per_line)
+    return nested_under(EMIT_NESTING, multiline_string(lines, "y" * pad))
+
+
+class TestSharedBlockScalarsAreSearchedOncePerPlan(CommonModuleCase):
+    """AC-1, AC-2 (FR10, FR12, NFR4): the last content line of a shared block
+    scalar is found once per edit plan."""
+
+    def check_fixture(self, text):
+        common = module_named("common")
+        self.assertLessEqual(len(text.encode("utf-8")), common.MAX_BYTES)
+        self.assertLessEqual(expanded_node_count(text), common.MAX_NODES)
+        self.assertGreaterEqual(
+            ALIAS_REFERENCES * KEPT_BLANK_LINES, REPEATED_SEARCH_LINE_CHECKS)
+
+    def pass_update(self, text):
+        self.check_fixture(text)
+        self.put(text)
+        self.write_items(("TS-9",), [])
+        return self.run_script(
+            self.arguments("pass", "interactive"),
+            timeout=BOUNDED_SECONDS,
+            memory_limit=BOUNDED_MEMORY,
+        )
+
+    def assert_updated_to(self, proc, expected):
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        self.assertEqual(json.loads(proc.stdout), {"cap_reached": False})
+        # Compared as a truth value: a mismatch of these texts is too long to
+        # print as a diff.
+        self.assertTrue(
+            self.stored_text() == expected,
+            "workflow.yaml differs from the text with exactly the intended changes",
+        )
+
+    def test_ac1_members_are_appended_after_a_sequence_of_references_to_one_kept_scalar(self):
+        verify = "- id: verify\n  status: failed\n" + shared_scalar_member("extra")
+        original = workflow_text(verify=verify)
+        proc = self.pass_update(original)
+        self.assert_updated_to(
+            proc, workflow_text(verify=verify + PASS_MEMBERS))
+        # The appended text holds the given values.
+        entry = self.parse("- id: verify\n  status: failed\n" + PASS_MEMBERS)[0][0]
+        self.assertEqual(entry["result"], "pass")
+        self.assertEqual(entry["round"], 1)
+        self.assertEqual(entry["passed_ids"], ["TS-9"])
+        self.assertEqual(entry["failed_items"], [])
+
+    def test_ac2_a_replaced_member_that_holds_the_references_is_replaced_whole(self):
+        verify = (
+            "- id: verify\n  status: failed\n  result: null\n  round: 0\n"
+            "  passed_ids: []\n" + shared_scalar_member("failed_items")
+        )
+        proc = self.pass_update(workflow_text(verify=verify))
+        self.assert_updated_to(
+            proc,
+            workflow_text(verify="- id: verify\n  status: failed\n" + PASS_MEMBERS),
+        )
+
+
+class TestEmissionIsCountedInBytesWhileItIsWritten(CommonModuleCase):
+    """AC-3, AC-4 (FR8, NFR3): the emitter writes into a sink that refuses past
+    the common byte limit, so indentation the per-reference count cannot see is
+    counted too."""
+
+    def test_ac3_a_batch_that_grows_through_continuation_indentation_is_edit_failed(self):
+        script = module_named("script")
+        common = module_named("common")
+        limit = common.MAX_BYTES
+        # The root, the batch, the nested mappings and the sequence reach the
+        # depth limit: the deepest string gets the widest indentation.
+        depth = common.MAX_DEPTH - 3
+        lines = 1000
+        string_bytes = 2 * lines - 1
+        references = limit * 99 // 100 // string_bytes
+        # What the emitter writes per reference, from the emitter itself.
+        one = len(script.emit("batch", batch_with_references(1, depth, lines)))
+        two = len(script.emit("batch", batch_with_references(2, depth, lines)))
+        emitted = one + (references - 1) * (two - one)
+        self.assertGreaterEqual(emitted, AMPLIFICATION * limit)
+        # Counted once per reference, the strings stay within the limit.
+        script.check_expanded_size(
+            {"batch": batch_with_references(references, depth, lines)}, limit)
+
+        text = workflow_text(
+            verify=SHAPED_VERIFY, batch=flow_batch(references, depth, lines))
+        self.assertLessEqual(len(text.encode("utf-8")), limit)
+        self.assertLessEqual(expanded_node_count(text), common.MAX_NODES)
+        self.put(text)
+        self.write_items(("TS-9",), [SC9])
+        before = self.stored()
+        names = listing(self.tmp)
+        # The child limits of the other adversarial runs, and half of the
+        # address space: the emitted text does not fit into the half, so a
+        # script that builds it first ends in internal-error there.
+        for label, memory in (
+            ("child limit", BOUNDED_MEMORY),
+            ("half of the child limit", BOUNDED_MEMORY // 2),
+        ):
+            with self.subTest(address_space=label):
+                proc = self.run_script(
+                    self.arguments("fail", "batch"),
+                    timeout=BOUNDED_SECONDS,
+                    memory_limit=memory,
+                )
+                self.assert_failure(proc, 1)
+                self.assertEqual(proc.stderr, "edit-failed\n")
+                self.assertEqual(self.stored(), before)
+                self.assertEqual(listing(self.tmp), names)
+
+    def test_ac4_text_over_the_limit_is_refused_within_one_piece_past_the_limit(self):
+        script = module_named("script")
+        limit = module_named("common").MAX_BYTES
+        value = sized_member(script, limit * 3 // 2)
+        # The count of the strings of the value does not see the growth.
+        script.check_expanded_size({"k": value}, limit)
+        with observed_emission(script) as recorders:
+            with self.assertRaises(script.Failure) as caught:
+                script.emit("k", value)
+        self.assertEqual(caught.exception.line(), "edit-failed")
+        sizes = recorders[-1].sizes()
+        self.assertGreater(sum(sizes), limit)
+        # Only the last piece crossed the limit, and nothing came after it.
+        self.assertLessEqual(sum(sizes[:-1]), limit)
+        self.assertLessEqual(sum(sizes), limit + sizes[-1])
+
+    def test_ac4_text_of_exactly_the_limit_is_returned_unchanged(self):
+        script = module_named("script")
+        limit = module_named("common").MAX_BYTES
+        value = sized_member(script, limit)
+        with observed_emission(script) as recorders:
+            text = script.emit("k", value)
+        self.assertEqual(len(text.encode("utf-8")), limit)
+        recorder = recorders[-1]
+        self.assertEqual(sum(recorder.sizes()), limit)
+        self.assertTrue(
+            text == "".join(recorder.pieces),
+            "the returned text is not what the emitter wrote",
+        )
+
+    def test_ac4_text_one_byte_over_the_limit_is_refused(self):
+        script = module_named("script")
+        limit = module_named("common").MAX_BYTES
+        value = sized_member(script, limit + 1)
+        with observed_emission(script) as recorders:
+            with self.assertRaises(script.Failure) as caught:
+                script.emit("k", value)
+        self.assertEqual(caught.exception.line(), "edit-failed")
+        sizes = recorders[-1].sizes()
+        self.assertLessEqual(sum(sizes[:-1]), limit)
+        self.assertLessEqual(sum(sizes), limit + sizes[-1])
 
 
 if __name__ == "__main__":
