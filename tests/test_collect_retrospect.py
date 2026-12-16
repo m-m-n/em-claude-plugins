@@ -1607,5 +1607,266 @@ class TestWorkspaceRootIsItsRealPath(FeatureCase):
             self.assertTrue(self.target.is_file())
 
 
+# ---------------------------------------------------------------------------
+# yaml-load-expansion-limits task0003 (FR8, FR13, NFR3, NFR4, NFR5): the text
+# the script emits is bounded, not only the strings it copies. AC-1 to AC-3 run
+# the script as a child process inside the child limits; AC-4 calls the dump
+# in-process; AC-5 is the case a bound that is too eager would break.
+# ---------------------------------------------------------------------------
+
+# A 4,000-digit integer is below the interpreter's default limit on integer
+# string conversion, so the load itself accepts it.
+INTEGER_DIGITS = 4000
+BIG_INTEGER_TEXT = "7" * INTEGER_DIGITS
+BIG_INTEGER = int(BIG_INTEGER_TEXT)
+# The pieces of a multi-line string at a nested level: a line "a" and its break.
+LINE_PAIR = "a\n"
+# The dumped text of a record must be at least this many times MAX_COPY_BYTES.
+DUMP_MULTIPLE = 50
+# Strings of one shared value in the multi-line fixture, in line pairs.
+PAIRS_PER_STRING = 16384
+
+
+def tier_with_shared_integer(references):
+    """A tier record whose bases is a block sequence of REFERENCES aliases to
+    one integer."""
+    return (
+        f"schema_version: 2\nfeature: {FEATURE}\ntier: full\n"
+        f"big: &n {BIG_INTEGER_TEXT}\n"
+        "bases:\n" + "- *n\n" * references
+    )
+
+
+def workflow_with_shared_integer(references, value=None):
+    """A workflow whose verify entry's failed_items is a block sequence of
+    REFERENCES aliases to one integer (the 4,000-digit one unless VALUE, the
+    text of another, is given)."""
+    return (
+        f"schema_version: 1\nfeature: {FEATURE}\n"
+        f"big: &n {BIG_INTEGER_TEXT if value is None else value}\n"
+        "workflow:\n- id: verify\n  status: completed\n  failed_items:\n"
+        + "  - *n\n" * references
+    )
+
+
+def tier_with_multi_line_string(levels, references):
+    """A tier record whose pre_survey_estimate nests LEVELS mappings, the
+    innermost holding REFERENCES aliases to one multi-line string of
+    PAIRS_PER_STRING lines (a double-quoted scalar with `\\n` escapes)."""
+    leaf = "{" + ", ".join(f"k{n}: *s" for n in range(references)) + "}"
+    nested = "{a: " * (levels - 1) + leaf + "}" * (levels - 1)
+    return (
+        f"schema_version: 2\nfeature: {FEATURE}\ntier: full\n"
+        f's: &s "{"a\\n" * PAIRS_PER_STRING}"\n'
+        "bases: []\n"
+        f"pre_survey_estimate: {nested}\n"
+    )
+
+
+class TestEmittedSizeIsBounded(FeatureCase):
+    """AC-1, AC-2, AC-3, AC-5: whatever the per-reference count does not see,
+    the emitted text is bounded all the same."""
+
+    def assert_within_the_common_limits(self, text):
+        common = module_named("common")
+        self.assertLessEqual(len(text.encode("utf-8")), common.MAX_BYTES)
+        # compose_limited refuses a document over the depth or node limit.
+        self.assertLessEqual(expanded_node_count(text), common.MAX_NODES)
+
+    def assert_refused_within_the_child_limits(self, code, **feature):
+        """The run fails with CODE inside the child limits, prints nothing else
+        and leaves the feature directory exactly as it was, both with an
+        existing retrospect.yaml and without one."""
+        for existing in (True, False):
+            with self.subTest(existing=existing):
+                self.new_workspace()
+                self.write_feature(**feature)
+                if existing:
+                    self.target.write_bytes(OLD_CONTENT)
+                before = self.snapshot()
+                try:
+                    proc = self.run_script(
+                        timeout=BOUNDED_SECONDS, memory_limit=BOUNDED_MEMORY
+                    )
+                except subprocess.TimeoutExpired:
+                    self.fail(f"the run did not end within {BOUNDED_SECONDS} seconds")
+                self.assert_failed(proc, 1, code + "\n")
+                self.assertNotIn(str(self.root), proc.stderr)
+                self.assertEqual(self.snapshot(), before)
+                self.assertEqual(self.target.exists(), existing)
+
+    def references_over_the_copy_limit(self):
+        limit = module_named("script").MAX_COPY_BYTES
+        references = limit // INTEGER_DIGITS + 10
+        # Counted once per reference the digits are over the limit; the
+        # strings of the document are a few dozen bytes.
+        self.assertGreater(references * INTEGER_DIGITS, limit)
+        return references
+
+    def test_ac1_a_shared_integer_in_the_tier_bases_is_charged_at_every_reference(self):
+        tier = tier_with_shared_integer(self.references_over_the_copy_limit())
+        self.assert_within_the_common_limits(tier)
+        self.assert_refused_within_the_child_limits("invalid-tier-record", tier=tier)
+
+    def test_ac2_a_shared_integer_in_the_failed_items_is_charged_at_every_reference(self):
+        workflow = workflow_with_shared_integer(self.references_over_the_copy_limit())
+        self.assert_within_the_common_limits(workflow)
+        self.assert_refused_within_the_child_limits("invalid-workflow", workflow=workflow)
+
+    def test_an_integer_too_long_to_be_written_as_text_is_refused_with_the_files_code(self):
+        # Hexadecimal digits are not limited at the load, but the dump cannot
+        # write more decimal digits than the interpreter converts.
+        value = "0x" + "f" * (2 * INTEGER_DIGITS)
+        self.write_feature(workflow=workflow_with_shared_integer(1, value))
+        before = self.snapshot()
+        proc = self.run_script(
+            env={"PYTHONINTMAXSTRDIGITS": "4300"},
+            timeout=BOUNDED_SECONDS,
+            memory_limit=BOUNDED_MEMORY,
+        )
+        self.assert_failed(proc, 1, "invalid-workflow\n")
+        self.assertEqual(self.snapshot(), before)
+
+    def dumped_bytes_per_line_pair(self, levels):
+        """The bytes the script's dump writes for one more line pair of a
+        multi-line string, in the place of the fixture: the innermost of LEVELS
+        mappings under signals.tier_decision.pre_survey_estimate. Measured on
+        two small values, so that nothing near the limit is dumped here."""
+        script = module_named("script")
+
+        def dumped(pairs):
+            value = {"k0": LINE_PAIR * pairs}
+            for _ in range(levels - 1):
+                value = {"a": value}
+            return len(
+                script.dump_yaml(
+                    {"signals": {"tier_decision": {"pre_survey_estimate": value}}}
+                )
+            )
+
+        small, large = 10, 110
+        return (dumped(large) - dumped(small)) / (large - small)
+
+    def test_ac3_indentation_of_a_nested_multi_line_string_cannot_grow_the_emitted_text(self):
+        script = module_named("script")
+        common = module_named("common")
+        levels = min(common.MAX_DEPTH - 1, script.MAX_COPY_DEPTH)
+        per_pair = self.dumped_bytes_per_line_pair(levels)
+        # Enough references that the dumped text is DUMP_MULTIPLE times the
+        # limit (plus one for the rounding), while the strings counted once per
+        # reference stay within it.
+        needed = DUMP_MULTIPLE * script.MAX_COPY_BYTES / per_pair
+        references = int(needed / PAIRS_PER_STRING) + 2
+        counted = references * PAIRS_PER_STRING * len(LINE_PAIR)
+        self.assertLess(counted + 64 * 1024, script.MAX_COPY_BYTES)
+        self.assertGreaterEqual(
+            references * PAIRS_PER_STRING * per_pair,
+            DUMP_MULTIPLE * script.MAX_COPY_BYTES,
+        )
+        tier = tier_with_multi_line_string(levels, references)
+        self.assert_within_the_common_limits(tier)
+        self.assert_refused_within_the_child_limits("invalid-review-round", tier=tier)
+
+    def test_ac5_a_few_references_to_one_integer_are_written_in_full_at_each(self):
+        references = 3
+        self.write_feature(workflow=workflow_with_shared_integer(references))
+        doc, text = self.run_ok(timeout=BOUNDED_SECONDS, memory_limit=BOUNDED_MEMORY)
+        self.assertEqual(
+            doc["signals"]["verification_failures"], [BIG_INTEGER] * references
+        )
+        self.assertEqual(text.count(BIG_INTEGER_TEXT), references)
+
+
+class RecordingTee:
+    """A stream that passes every piece on and notes how many UTF-8 bytes it
+    was handed in all, and in the last piece."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.handed = 0
+        self.last = 0
+
+    def write(self, piece):
+        self.last = len(piece.encode("utf-8", "surrogatepass"))
+        self.handed += self.last
+        self.stream.write(piece)
+
+
+class RecordingYaml:
+    """Stands in for the `yaml` of the script: every attribute is the real
+    one's, but the stream of a dump is handed through a RecordingTee. The test
+    module itself never imports PyYAML."""
+
+    def __init__(self, real):
+        self._real = real
+        self.tees = []
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def dump(self, value, stream=None, **kwargs):
+        if stream is None:
+            raise AssertionError("the dumper was not given a sink to write into")
+        tee = RecordingTee(stream)
+        self.tees.append(tee)
+        return self._real.dump(value, tee, **kwargs)
+
+
+class TestDumpIsBounded(unittest.TestCase):
+    """AC-4: the dump writes into a sink that refuses past MAX_COPY_BYTES, so
+    the dumper never builds more than that."""
+
+    def setUp(self):
+        self.script = load_by_path("_collect_retrospect_dump_test", SCRIPT)
+        self.limit = self.script.MAX_COPY_BYTES
+        self.recording = None
+
+    def assert_refused_at_the_crossing_piece(self, value):
+        if self.recording is None:
+            self.recording = RecordingYaml(self.script.yaml)
+            self.script.yaml = self.recording
+        with self.assertRaises(self.script.Failure) as caught:
+            self.script.dump_yaml(value)
+        self.assertEqual(caught.exception.code, "invalid-review-round")
+        self.assertIsNone(caught.exception.name)
+        tee = self.recording.tees[-1]
+        # What the sink was handed is the limit and at most the one piece
+        # whose addition crossed it.
+        self.assertGreater(tee.handed, self.limit)
+        self.assertLessEqual(tee.handed - tee.last, self.limit)
+
+    def test_ac4_a_dump_past_the_limit_stops_at_the_piece_that_crosses_it(self):
+        piece = 1_000_000
+        self.assertGreater(12 * piece, self.limit)
+        self.assert_refused_at_the_crossing_piece(["x" * piece] * 12)
+
+    def test_ac4_the_sink_counts_utf8_bytes_not_characters(self):
+        # More characters than the limit would be too many; these are fewer.
+        characters = self.limit // 3 + 1
+        self.assertLess(characters, self.limit)
+        self.assert_refused_at_the_crossing_piece({"k": "\u3042" * characters})
+
+    def test_ac4_a_dump_of_exactly_the_limit_is_returned_and_one_byte_more_is_not(self):
+        fixed = len("k: ") + len("\n")
+        text = self.script.dump_yaml({"k": "x" * (self.limit - fixed)})
+        self.assertEqual(len(text.encode("utf-8")), self.limit)
+        self.assertEqual(text, "k: " + "x" * (self.limit - fixed) + "\n")
+        self.assert_refused_at_the_crossing_piece({"k": "x" * (self.limit - fixed + 1)})
+
+    def test_ac4_a_dump_within_the_limit_is_the_same_text_as_before(self):
+        value = {
+            "a": [1, "two", {"b": None}],
+            "c": "multi\nline",
+            "d": 1.5,
+            "e": True,
+            "f": "\u3042 is written as it is",
+        }
+        self.assertEqual(
+            self.script.dump_yaml(value),
+            "a:\n- 1\n- two\n- b: null\nc: 'multi\n\n  line'\nd: 1.5\ne: true\n"
+            "f: \u3042 is written as it is\n",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
