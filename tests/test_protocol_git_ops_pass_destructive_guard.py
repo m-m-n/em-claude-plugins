@@ -36,8 +36,11 @@ and branch aside (`git worktree move`, `git branch -m`) instead of deleting
 them by force, so
 
 - the exclusion list and its machinery are removed; "I.2.a resume guard clean
-  re-attempt" (from the Clean re-attempt bullet to "**Canonical worktree
-  path**") and "I.2.c route-back cleanup" (from "Only once that commit" to
+  re-attempt" (from the Clean re-attempt bullet to the approval-gate opening
+  "Before launching, verify every `project_commands`"; the end anchor was
+  "**Canonical worktree path**" until set-aside-launch-prompt-scripts/task0004
+  removed that paragraph, IMPLEMENTATION.md Decision D2) and "I.2.c
+  route-back cleanup" (from "Only once that commit" to
   "every {T} just reset)") are sites of the table, and each must yield at
   least one worktree move and at least one branch rename;
 - the kind classification knows `worktree move` and `branch -m`, and the
@@ -481,7 +484,10 @@ def _implement_phase_sites(text):
             CLEAN_REATTEMPT_SITE,
             IMPLEMENT_PHASE_PATH,
             "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
-            "**Canonical worktree path**",
+            # set-aside-launch-prompt-scripts/task0004 (IMPLEMENTATION.md
+            # Decision D2): the Canonical worktree path paragraph is gone, so
+            # the end anchor is the approval-gate opening.
+            "Before launching, verify every `project_commands`",
             SET_ASIDE_KINDS,
             search_start=i2a_start,
         ),
@@ -501,8 +507,7 @@ def _implement_phase_sites(text):
 OP_SITE_NAMES = (
     "Step I.1 start op",
     "I.2.a launch op",
-    "I.2.a control-character terminal abort op",
-    "I.2.a plan-path terminal abort op",
+    "I.2.a launch-prompt terminal abort op",
     "I.2.b wake op",
     "I.2.c route-back, rejected path and abort ops",
     "Step I.3 complete op",
@@ -538,19 +543,15 @@ def _op_sites(text):
             "transition_op:launch",
             search_start=i2a_start,
         ),
+        # set-aside-launch-prompt-scripts/task0004: the two terminal abort
+        # sites (the Control-character check and the Plan-path check) became
+        # the one terminal of the Launch prompt paragraph, which runs
+        # build-launch-prompt.py and aborts through the same `abort` op.
         SiteSpec(
-            "I.2.a control-character terminal abort op",
+            "I.2.a launch-prompt terminal abort op",
             IMPLEMENT_PHASE_PATH,
-            "**Control-character check**",
-            "**Plan-path check**",
-            "transition_op:abort",
-            search_start=i2a_start,
-        ),
-        SiteSpec(
-            "I.2.a plan-path terminal abort op",
-            IMPLEMENT_PHASE_PATH,
-            "**Plan-path check**",
-            "A value is admitted only",
+            "**Launch prompt**",
+            "Before launching, verify every `project_commands`",
             "transition_op:abort",
             search_start=i2a_start,
         ),
@@ -876,10 +877,13 @@ class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
             CLEAN_REATTEMPT_SITE,
             IMPLEMENT_PHASE_PATH,
             "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
-            "**Canonical worktree path**",
+            "Before launching, verify every `project_commands`",
             SET_ASIDE_KINDS,
         )
-        sample = OLD_CLEAN_REATTEMPT_BULLET + "\n**Canonical worktree path**"
+        sample = (
+            OLD_CLEAN_REATTEMPT_BULLET
+            + "\nBefore launching, verify every `project_commands`"
+        )
         with self.assertRaises(AssertionError) as ctx:
             _verify_site(spec, text=sample)
         self.assertIn(CLEAN_REATTEMPT_SITE, str(ctx.exception))
@@ -944,8 +948,7 @@ class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
 EXPECTED_OP_KINDS = {
     "Step I.1 start op": ("transition_op:start",),
     "I.2.a launch op": ("transition_op:launch",),
-    "I.2.a control-character terminal abort op": ("transition_op:abort",),
-    "I.2.a plan-path terminal abort op": ("transition_op:abort",),
+    "I.2.a launch-prompt terminal abort op": ("transition_op:abort",),
     "I.2.b wake op": ("transition_op:wake",),
     "I.2.c route-back, rejected path and abort ops": (
         "transition_op:routeback",
@@ -1063,6 +1066,38 @@ class TestOpDrivenSites(unittest.TestCase):
         self.assertEqual(words[words.index("--retry-round") + 1], "1")
         for words in launches:
             self.assertEqual("--retried" in words, "--retry-round" in words)
+
+    def test_the_launch_prompt_site_holds_one_abort_invocation_with_decision(self):
+        # set-aside-launch-prompt-scripts/task0004: the one terminal of the
+        # Launch prompt paragraph runs the abort op with --failed-kind decision.
+        spec = self.sites["I.2.a launch-prompt terminal abort op"]
+        aborts = [
+            shlex.split(expanded)
+            for _raw, expanded, kind in _verify_site(spec, text=self.text)
+            if kind == "transition_op:abort"
+        ]
+        self.assertEqual(len(aborts), 1)
+        words = aborts[0]
+        self.assertEqual(words[words.index("--failed-kind") + 1], "decision")
+
+    def test_the_launch_prompt_site_without_its_abort_invocation_fails(self):
+        spec = self.sites["I.2.a launch-prompt terminal abort op"]
+        start = self.text.index("**Launch prompt**")
+        end = self.text.index("Before launching, verify every `project_commands`")
+        region = self.text[start:end]
+        span_start = region.index("`python3 {transition_script} --op abort")
+        span_end = region.index("`", span_start + 1) + 1
+        forged = (
+            self.text[:start]
+            + region[:span_start]
+            + "the abort op"
+            + region[span_end:]
+            + self.text[end:]
+        )
+        self.assertNotEqual(forged, self.text)
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=forged)
+        self.assertIn(spec.name, str(ctx.exception))
 
     def test_the_kind_of_an_invocation_is_the_op_after_the_op_flag(self):
         for op in ("start", "launch", "wake", "routeback", "gate-rejected", "abort", "complete"):

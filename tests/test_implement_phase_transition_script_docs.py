@@ -113,8 +113,10 @@ ABORT_PHASE_MARKER = "- **abort phase**"
 SKIP_OPTION_MARKER = "There is NO skip option"
 BATCH_MODE_MARKER = "Batch mode (`references/batch-mode.md`'s Non-packet gates table"
 SAME_CAUSE_MARKER = "**Same-cause write rejection**"
-CONTROL_CHAR_MARKER = "**Control-character check**"
-PLAN_PATH_MARKER = "**Plan-path check**"
+# set-aside-launch-prompt-scripts/task0004: the Control-character check and the
+# Plan-path check are the script's rejections, handled by the one
+# `**Launch prompt**` paragraph, which sits before the approval-gate paragraph.
+LAUNCH_PROMPT_MARKER = "**Launch prompt**"
 BEFORE_LAUNCHING_MARKER = "Before launching, verify every `project_commands` string"
 LAUNCH_STATE_MARKER = "**Journal re-read and write set**"
 END_THE_TURN_MARKER = "**End the turn**"
@@ -140,12 +142,8 @@ def _launch_state(text):
     return _slice(text, LAUNCH_STATE_MARKER, END_THE_TURN_MARKER)
 
 
-def _control_char(text):
-    return _slice(text, CONTROL_CHAR_MARKER, PLAN_PATH_MARKER)
-
-
-def _plan_path(text):
-    return _slice(text, PLAN_PATH_MARKER, BEFORE_LAUNCHING_MARKER)
+def _launch_prompt(text):
+    return _slice(text, LAUNCH_PROMPT_MARKER, BEFORE_LAUNCHING_MARKER)
 
 
 def _wake(text):
@@ -259,14 +257,8 @@ SITES = (
     ("I.2.c abort phase", _abort_phase, "abort", _call("abort")),
     ("I.2.c batch abort", _batch_abort, "abort", _call("abort")),
     (
-        "I.2.a control-character terminal",
-        _control_char,
-        "abort",
-        _call("abort", " --failed-kind decision"),
-    ),
-    (
-        "I.2.a plan-path terminal",
-        _plan_path,
+        "I.2.a launch-prompt terminal",
+        _launch_prompt,
         "abort",
         _call("abort", " --failed-kind decision"),
     ),
@@ -330,7 +322,7 @@ class TestAC1SitesInvokeTheScript(unittest.TestCase):
 
     def test_abort_phase_option_passes_no_failed_kind(self):
         # The abort phase takes `failed_kind` from the policy, not from an
-        # argument; only the two decision terminals pass it.
+        # argument; only the launch-prompt decision terminal passes it.
         for label, slicer in (
             ("abort phase", _abort_phase),
             ("batch abort", _batch_abort),
@@ -342,10 +334,7 @@ class TestAC1SitesInvokeTheScript(unittest.TestCase):
                     self.assertNotIn("--failed-kind", item)
 
     def test_decision_terminals_pass_failed_kind_decision(self):
-        for label, slicer in (
-            ("control-character", _control_char),
-            ("plan-path", _plan_path),
-        ):
+        for label, slicer in (("launch-prompt", _launch_prompt),):
             with self.subTest(site=label):
                 items = _invocation_for_op(slicer(self.text), "abort")
                 self.assertTrue(items)
@@ -371,7 +360,7 @@ class TestAC1SitesInvokeTheScript(unittest.TestCase):
 
     def test_no_site_slicer_picks_up_a_neighbouring_sites_invocation(self):
         # Each op's call line is shown in the one site that owns it (the
-        # `abort` op is shared by four sites and is excluded here).
+        # `abort` op is shared by three sites and is excluded here).
         for op in ("start", "launch", "wake", "routeback", "gate-rejected", "complete"):
             owners = [
                 label

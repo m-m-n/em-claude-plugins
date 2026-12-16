@@ -108,7 +108,9 @@ CLEAN_BULLET_OPENING = (
 )
 A6_PARAGRAPH_OPENING = "A task restored by the failed-entry restoration"
 SET_ASIDE_LABEL = "**Set-aside of a task's worktree and branch**"
-CANONICAL_PATH_LABEL = "**Canonical worktree path**"
+# IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
+# so this end anchor is the approval-gate opening.
+CANONICAL_PATH_LABEL = "Before launching, verify every `project_commands`"
 
 # workflow-transition-script/task0003: the route-back commit is the
 # `routeback` op's, so the cleanup opens on the op's result (`committed` is

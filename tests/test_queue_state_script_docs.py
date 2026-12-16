@@ -444,7 +444,9 @@ def _set_aside_paragraph(text):
     return _slice(
         text,
         "**Set-aside of a task's worktree and branch**",
-        "**Canonical worktree path**",
+        # IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph
+        # is gone, so this end anchor is the approval-gate opening.
+        "Before launching, verify every `project_commands`",
     )
 
 
