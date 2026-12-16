@@ -29,7 +29,10 @@ Covers task0013 Acceptance Criteria
   original two-reading disagreement-comparison rule this AC covered no
   longer exists -- the procedure is now three calls (first Jev call, Codex
   pre-survey, final Jev call) with a single final score, not two readings
-  compared against each other.
+  compared against each other. Updated by tier-verify-retrospect-scripts
+  task0004: the decision logic is now attributed to `scripts/tier.py` and
+  `references/tier-rules.yaml` (the evaluator's input contract is gone from
+  the procedure); the class name below keeps its historical spelling.
 - AC-6: this module asserts AC-1 through AC-5, pairs every matcher with a
   negative proof against a forged sample carrying the pre-change text, plus
   a non-vacuity guard, and imports standard-library modules only.
@@ -87,7 +90,13 @@ OLD_MIXED_DISAGREEMENT_PHRASE = (
     "判定結果が割れた場合、あるいはフォールバック表が解決しないその他の条件は"
 )
 
-EVALUATOR_CONTRACT_PHRASE = "評価器の入力契約"
+# Updated by tier-verify-retrospect-scripts task0004: the decision logic the
+# procedure used to attribute to "評価器の入力契約" now lives in
+# `scripts/tier.py` (decide) and `references/tier-rules.yaml`; the procedure
+# names both as the owner instead of restating the logic.
+DECISION_LOGIC_OWNER_PHRASE = (
+    "`scripts/tier.py` と `tier-rules.yaml` が持ち、ここでは書き写さない"
+)
 
 REDUCTION_TABLE_ENUMERATION_NEEDLE = "REQUIREMENTS.md、IMPLEMENTATION.md、design step"
 
@@ -102,6 +111,12 @@ def _norm(text):
     """Whitespace-collapsed rendering, insensitive to Markdown line-wrap
     (same convention as tests/test_tier_workflow_schema.py's ``_norm``)."""
     return re.sub(r"\s+", " ", text)
+
+
+def _squash(text):
+    """Text with every whitespace character removed: insensitive to a hard
+    line wrap inside Japanese prose, where the break has no space."""
+    return re.sub(r"\s+", "", text)
 
 
 def _iter_plugin_text_files():
@@ -414,8 +429,8 @@ class TestStagedProcedureAttributesToEvaluatorContract(unittest.TestCase):
     def test_no_disagreement_resolution_phrase(self):
         self.assertNotIn("何も引かない tier（`full`）を返す", self.section)
 
-    def test_attributes_remaining_decision_logic_to_the_evaluators_input_contract(self):
-        self.assertIn(EVALUATOR_CONTRACT_PHRASE, self.section)
+    def test_attributes_remaining_decision_logic_to_the_script_and_the_rule_table(self):
+        self.assertIn(_squash(DECISION_LOGIC_OWNER_PHRASE), _squash(self.section))
 
     def test_old_mixed_into_availability_fallback_phrasing_is_gone(self):
         self.assertNotIn(OLD_MIXED_DISAGREEMENT_PHRASE, self.section)
@@ -434,7 +449,18 @@ class TestStagedProcedureAttributesToEvaluatorContract(unittest.TestCase):
 
     def test_negative_proof_synthetic_procedure_missing_attribution_is_detected(self):
         synthetic = "集めた値を評価器へ渡し、返された tier を採用する。"
-        self.assertNotIn(EVALUATOR_CONTRACT_PHRASE, synthetic)
+        self.assertNotIn(_squash(DECISION_LOGIC_OWNER_PHRASE), _squash(synthetic))
+
+    def test_negative_proof_pre_change_attribution_is_not_the_new_one(self):
+        # The pre-change sentence attributed the logic to the evaluator's
+        # input contract; it must not satisfy the new attribution check.
+        pre_change = "上記のフォールバック以外の解決ロジックの詳細は評価器の入力契約が持ち、ここでは繰り返さない。"
+        self.assertNotIn(_squash(DECISION_LOGIC_OWNER_PHRASE), _squash(pre_change))
+
+    def test_non_vacuity_the_attribution_is_found_once_the_whitespace_is_squashed(self):
+        wrapped = "決定の規則は `scripts/tier.py` と\n   `tier-rules.yaml` が持ち、ここでは書き写さない。"
+        self.assertNotIn(DECISION_LOGIC_OWNER_PHRASE, wrapped)
+        self.assertIn(_squash(DECISION_LOGIC_OWNER_PHRASE), _squash(wrapped))
 
 
 # --- AC-6 (part 2): stdlib-only imports, discoverable ----------------------
