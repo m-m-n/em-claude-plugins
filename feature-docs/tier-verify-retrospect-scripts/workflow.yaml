@@ -307,7 +307,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
@@ -316,6 +316,7 @@ tasks:
       - a2cff41ffa74e9b0
       - f76f599c393f5f7c
       review_round: 1
+    branch: em-workflow/tier-verify-retrospect-scripts/task0008
   task0009:
     title: verify 手順 4 の forbidden-content をフィールドで分岐し、再開時は cap_reached を読み取り専用で再判定する
     plan: tasks/task0009.md
@@ -338,7 +339,7 @@ tasks:
     - FR6
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
@@ -346,6 +347,7 @@ tasks:
       - 8328cc36d2386697
       - d148a21e46599e50
       review_round: 1
+    branch: em-workflow/tier-verify-retrospect-scripts/task0009
   task0010:
     title: スクリプトのテストが一時ディレクトリの実パスでフィクスチャを作る
     plan: tasks/task0010.md
@@ -360,13 +362,14 @@ tasks:
     complexity: low
     requirements:
     - FR6
-    status: pending
+    status: in_progress
     notes: null
     provenance:
       source: review
       source_ids:
       - 8ce35855144b49cd
       review_round: 1
+    branch: em-workflow/tier-verify-retrospect-scripts/task0010
 review:
   status: pending
   rounds_completed: 1
