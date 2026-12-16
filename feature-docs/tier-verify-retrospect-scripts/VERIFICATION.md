@@ -26,6 +26,11 @@
 | TS-8 | `verify-record.py` with a category outside the vocabulary, an ID outside the format, or a broken `workflow.yaml` (`tests/test_verify_record.py`) | Non-zero exit; nothing written; stderr holds only a fixed code and an argument or field name | Unit |
 | TS-9 | `collect-retrospect.py`: critical / high extraction, declined extraction, `failed_items` copy, `tier.yaml` mapping, follow-up drafts with and without cap reached (`tests/test_collect_retrospect.py`) | The skeleton is built as FR4 states | Unit |
 | TS-10 | The four SKILL.md sections (`tests/test_develop_tier_script_calls.py`, `tests/test_develop_tier_upgrade_script_calls.py`, `tests/test_develop_verify_record_calls.py`, `tests/test_develop_retrospect_collect_calls.py`) | Each calls its script, and the judgement and untrusted-input statements remain | Unit |
+| TS-11 | `tier.py record` reuse with a linked `phase-state`, a linked or named-pipe `tier.yaml`, a record of another feature, a record whose shared YAML values expand beyond the node, character or depth limit, and a recursive alias (`tests/test_tier_decide_record.py`) | Exit 1 with `record-invalid`, empty stdout, nothing written, no blocking; v1 / v2 records of the feature within the limits are still returned unchanged | Unit |
+| TS-12 | `tier.py upgrade-complete` with `workflow.yaml` a symbolic link to another feature's `workflow.yaml` (`tests/test_tier_upgrade.py`) | Non-zero exit, empty stdout, `phase-state/tier-upgrade.yaml` not created or changed | Unit |
+| TS-13 | `verify-record.py --cap-status --workflow FILE` on counters below and at each cap, after a batch fail record, with ill-typed counters and with invalid option combinations (`tests/test_verify_record.py`) | `cap_reached` as next-action.py's `verify_cap_reached` judges and equal to the record call's value; nothing written; fixed-code failures | Unit |
+| TS-14 | The verify step 4 of SKILL.md: the `forbidden-content` reaction and the resume instruction (`tests/test_develop_verify_record_calls.py`) | Redact-and-rerun only for `passed_ids` / `failed_items`; stop and report for `workflow`; a recorded batch fail on resume takes `cap_reached` from `--cap-status` and the record is not run again | Unit |
+| TS-15 | The script test modules with the temporary directory reached through a symbolic link (`tests/test_verify_record.py`, `tests/test_tier_decide_record.py`, `tests/test_tier_upgrade.py`, `tests/test_collect_retrospect.py`) | Fixture roots equal their real paths and one success case per module passes | Unit |
 
 ## Code Quality Verification
 - Format: none configured / Static analysis: none configured
@@ -49,17 +54,17 @@
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
 |-------------|-------|--------------|
-| FR1 | task0001, task0004 | TS-1, TS-2, TS-3, TS-4, TS-5, TS-10 |
-| FR2 | task0001, task0005 | TS-6, TS-10 |
-| FR3 | task0002, task0006 | TS-7, TS-8, TS-10 |
+| FR1 | task0001, task0004, task0008 | TS-1, TS-2, TS-3, TS-4, TS-5, TS-10, TS-11 |
+| FR2 | task0001, task0005, task0008 | TS-6, TS-10, TS-12 |
+| FR3 | task0002, task0006, task0009 | TS-7, TS-8, TS-10, TS-13, TS-14 |
 | FR4 | task0003, task0007 | TS-9, TS-10 |
-| FR5 | task0001, task0004, task0005, task0006, task0007 | TS-10 |
-| FR6 | task0001, task0002, task0003, task0004, task0005, task0006, task0007 | TS-1 to TS-10 (each written and seen failing first) |
-| NFR1 | task0001, task0004 | TS-5 |
+| FR5 | task0001, task0004, task0005, task0006, task0007, task0009 | TS-10, TS-14 |
+| FR6 | task0001, task0002, task0003, task0004, task0005, task0006, task0007, task0008, task0009, task0010 | TS-1 to TS-15 (each written and seen failing first) |
+| NFR1 | task0001, task0004, task0008 | TS-5, TS-11 |
 | NFR2 | task0001, task0002, task0003 | TS-1, TS-7, TS-9 (test modules load by path with bytecode writing off; no `__pycache__` under `em-workflow/`) |
-| NFR3 | task0001, task0002, task0003 | TS-3, TS-5, TS-8 |
-| NFR4 | task0001, task0002, task0003 | TS-8 |
-| NFR5 | task0002, task0006 | TS-7 |
+| NFR3 | task0001, task0002, task0003, task0008 | TS-3, TS-5, TS-8, TS-11, TS-12 |
+| NFR4 | task0001, task0002, task0003, task0008, task0009 | TS-8, TS-11, TS-13 |
+| NFR5 | task0002, task0006, task0009 | TS-7, TS-13 |
 | NFR6 | task0001, task0002, task0003 | TS-4, TS-7, TS-9 |
 
 ## Manual Testing (E2E Not Possible)
@@ -87,12 +92,16 @@
   sections — `tests/test_develop_verify_record_calls.py` and
   `tests/test_develop_retrospect_collect_calls.py` assert each statement and
   fail on a forged copy without it.
+- Feature-file reads of tier.py (IMPLEMENTATION.md SC-11): TS-11 and TS-12
+  show that a linked `phase-state`, `tier.yaml` or `workflow.yaml` never lets
+  another feature's record or tier be adopted, and that an existing record of
+  another feature or beyond the expansion limits is refused.
 
 ## Verification Summary
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
-| Test scenarios | 10 | 10 | 0 | 0 |
+| Test scenarios | 15 | 15 | 0 | 0 |
 | Success criteria | 11 | 10 | 0 | 1 |
 | Requirements coverage | 12 | 12 | 0 | 0 |
-| Security (NFR3, TM-1 to TM-4) | 5 | 5 | 0 | 0 |
+| Security (NFR3, TM-1 to TM-4, SC-11 reads) | 6 | 6 | 0 | 0 |
 | Manual review of the rewritten sections | 1 | 0 | 0 | 1 |

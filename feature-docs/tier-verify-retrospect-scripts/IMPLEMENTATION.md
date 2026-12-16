@@ -31,10 +31,11 @@ the scripts and never restate a rule a script enforces.
 | Component | Responsibility | Contract | Used by tasks |
 |-----------|----------------|----------|---------------|
 | `tier.py decide` | Raw tool output to a tier decision; writes nothing | SC-1 | task0001 (builds), task0004 |
-| `tier.py record` | Reuse check and `phase-state/tier.yaml` write | SC-2 | task0001 (builds), task0004 |
+| `tier.py record` | Reuse check and `phase-state/tier.yaml` write | SC-2 | task0001 (builds), task0004, task0008 (hardens the reuse read) |
 | `tier.py upgrade` | Ordered write_set for a tier upgrade; writes nothing | SC-3 | task0001 (builds), task0005 |
-| `tier.py upgrade-complete` | `phase-state/tier-upgrade.yaml` write | SC-4 | task0001 (builds), task0005 |
-| `verify-record.py` | One write of the verify result and the batch counters | SC-5 | task0002 (builds), task0006 |
+| `tier.py upgrade-complete` | `phase-state/tier-upgrade.yaml` write | SC-4 | task0001 (builds), task0005, task0008 (hardens the workflow.yaml read) |
+| `verify-record.py` | One write of the verify result and the batch counters; read-only cap check | SC-5 | task0002 (builds), task0006, task0009 (adds the read-only form and its SKILL.md use) |
+| Feature-file reads of `tier.py` | Existing files of the feature directory read without following links | SC-11 | task0008 |
 | `collect-retrospect.py` | `retrospect.yaml` skeleton | SC-6 | task0003 (builds), task0007 |
 | Error output and exit status | Same failure surface for all scripts | SC-7 | task0001, task0002, task0003, task0004, task0005, task0006, task0007 |
 | Doc-redaction check | Refuses forbidden content in script writes (THREAT-MODEL.md TM-1) | SC-8 | task0001, task0002, task0003, task0004, task0006, task0007 |
@@ -123,6 +124,15 @@ persistence": `schema_version` 2; `feature` (last segment of DIR); `tier`;
 reason text, present only when `decided_by` does not start with
 `threshold_rows:`. The SC-8 check runs before the write.
 
+Reading an existing `tier.yaml` (the first two rows above): the file is opened
+through SC-11. A `phase-state` or `tier.yaml` that is a symbolic link or not
+of the expected type is `record-invalid`. Before the record is rendered, it is
+walked once with every reference to a shared YAML value counted separately,
+stopping at the first limit exceeded: at most 10000 nodes, 1000000 string
+characters (keys included) and 32 levels of nesting; a recursive alias is
+invalid. The record's `feature` must equal the current feature name. Any of
+these is `record-invalid`.
+
 ### SC-3: `tier.py upgrade`
 
 Arguments: `--workflow FILE`, `--trigger review|verify`, `--origin-id ID`
@@ -152,7 +162,9 @@ The orchestrator applies the stages in order and commits each stage with
 
 ### SC-4: `tier.py upgrade-complete`
 
-Argument: `--feature-dir DIR`. Reads `DIR/workflow.yaml`'s `tier`: `reduced`
+Argument: `--feature-dir DIR`. Reads `DIR/workflow.yaml` (opened through
+SC-11; a symbolic link or a non-regular file is the workflow read failure and
+nothing is written) and its `tier`: `reduced`
 gives `from_tier` `minimal`; `full` gives `from_tier` `reduced`; anything else
 is an error. Writes `DIR/phase-state/tier-upgrade.yaml` afresh, replacing any
 existing file: `schema_version` 1, `feature`, `from_tier`, `to_tier` (the
@@ -186,6 +198,14 @@ untouched.
 stdout: `{"cap_reached": bool}`. With `batch` and `fail`: true when, after the
 update, any count is at least the lineage cap or `rounds` is at least the hard
 cap (SC-10). Otherwise false, the counters unchanged.
+
+Read-only form: `--cap-status` (no value) with `--workflow FILE` and no other
+option; any other combination is a usage error. It reads `workflow.yaml` with
+the same refusal and counter type checks, judges the caps with
+`next-action.py`'s `verify_cap_reached` on the persisted counters, prints
+`{"cap_reached": bool}` and writes nothing. After a batch `fail` record it
+returns the same value the record call printed. SKILL.md's verify resume uses
+this form for a recorded batch `fail` instead of running the record again (D8).
 
 ### SC-6: `collect-retrospect.py`
 
@@ -234,11 +254,13 @@ stdout: `{written: true, follow_up_drafts: N}`. The model fills
   content-findings function. The guard file is not modified.
 - A non-empty result: stderr `forbidden-content` plus the field name, exit 1,
   nothing written. The field is: for `record`, the `tier.yaml` top-level key;
-  for `verify-record.py`, `passed_ids` or `failed_items`; for
+  for `verify-record.py`, `passed_ids` or `failed_items`, or `workflow` when
+  the whole edited `workflow.yaml` holds forbidden content; for
   `collect-retrospect.py`, the top-level key, or the `signals` member.
 - SKILL.md's reaction: apply the replacements of `references/doc-redaction.md`
   to the input file that supplied that field, then run the script again with
-  the same arguments.
+  the same arguments. For `verify-record.py`'s `workflow` field no input file
+  supplied it: the orchestrator stops and reports the cause instead.
 
 ### SC-9: Common formats
 
@@ -256,6 +278,17 @@ stdout: `{written: true, follow_up_drafts: N}`. The model fills
 `LINEAGE_CAP` and `HARD_CAP` constants of `em-workflow/scripts/next-action.py`
 and defines no cap value of its own. SKILL.md's cap bullets keep their wording,
 which existing tests compare with those constants.
+
+### SC-11: Feature-file reads of `tier.py`
+
+`tier.py record` and `tier.py upgrade-complete` open the validated feature
+directory once as a directory descriptor without following a link, and open
+each further component (`phase-state`, then `tier.yaml`; or `workflow.yaml`)
+relative to its parent's descriptor, again without following a link. The file
+is read from the descriptor actually opened, after that descriptor's status
+shows a regular file; a named pipe never blocks the run. An absent component
+means "no such file"; a link or an unexpected file type is a failure (SC-2,
+SC-4). Failures follow SC-7.
 
 ## Conventions
 - YAML is read with safe load only; a document safe load refuses is invalid
@@ -275,6 +308,8 @@ which existing tests compare with those constants.
   no-bytecode flag. A test of the doc-redaction check gives the child process
   a placeholder home directory (`references/doc-redaction.md`); no real home
   path appears in a test file.
+- A script test builds its fixtures under the real path of its temporary
+  directory, because the scripts refuse a path whose real path differs.
 - SKILL.md and reference edits keep every heading, numbered step label, bold
   label and marker sentence that existing tests slice on, replace only the
   procedural prose with the script call, keep the judgement and untrusted-input
@@ -327,6 +362,13 @@ record (SPEC.md A1). Affected: task0001, task0004.
 collect-retrospect.py writes nulls where the model's text goes; the model fills
 them with Edit, which the doc-redaction guard inspects. Affected: task0003,
 task0007.
+
+### D8: cap_reached is re-derived, not persisted
+`verify-record.py` keeps returning `cap_reached` on stdout only. A resume after
+the record commit derives it again from the persisted counters with the
+read-only form (SC-5), which shares `next-action.py`'s `verify_cap_reached`, so
+the record is never run twice and the counters are never added twice.
+Affected: task0002, task0006, task0009.
 
 ## Risk Assessment
 | Risk | Likelihood | Impact | Mitigation |
