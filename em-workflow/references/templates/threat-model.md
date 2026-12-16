@@ -25,6 +25,11 @@ Filling rules:
 - `TB-n` numbers trust-boundary subsections and `TM-n` numbers mitigations,
   both starting at 1 and unique within the document; each `TM-n` appears in
   exactly one table row.
+- Every `TB-n` names, on its `Supplied by:` line, who supplies the input that
+  crosses it.
+- A party that can commit to the repository is not counted as an attacker.
+- A file that only such a party or the local user can write is not a trust
+  boundary on that ground alone.
 - `Implemented by` / `Verified by`: at the full and reduced tiers, name the
   implementing task's ID together with its Acceptance Criterion label, and
   VERIFICATION.md; at the minimal tier, name TASK.md and its Expected
@@ -70,6 +75,7 @@ Crossing: {what crosses this boundary, from which party to which party —
 e.g. user input, an external service, a file from outside the project,
 another process, untrusted text interpolated into an LLM prompt, a
 privilege change}
+Supplied by: {the party that supplies the input crossing this boundary}
 Boundary files: {project-relative paths where this boundary is implemented}
 Depth: {standard|deep} ({the domains that drove a deep depth, when deep})
 
@@ -79,6 +85,7 @@ Depth: {standard|deep} ({the domains that drove a deep depth, when deep})
 
 ### TB-2: {boundary name}
 Crossing: {...}
+Supplied by: {...}
 Boundary files: {...}
 Depth: {...}
 
