@@ -808,9 +808,35 @@ def _open_component(stack, name, parent_fd=None, directory=False):
 def _load_yaml_document(descriptor, code):
     """The YAML document of an open regular file, read from the descriptor in
     safe-load mode; any failure is the given code."""
+    max_bytes = 1 << 20
+    max_nodes = 100000
     try:
-        with os.fdopen(descriptor, "r", encoding="utf-8", closefd=False) as stream:
-            return yaml.safe_load(stream)
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            raw = stream.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ValueError("document too large")
+        node = yaml.compose(raw.decode("utf-8"), Loader=yaml.SafeLoader)
+        if node is None:
+            return None
+        # Walk the node graph before construction; an alias is counted at
+        # every occurrence and merge keys (which expand during construction)
+        # are refused.
+        pending = [node]
+        visited = 0
+        while pending:
+            current = pending.pop()
+            visited += 1
+            if visited > max_nodes:
+                raise ValueError("document has too many nodes")
+            if isinstance(current, yaml.MappingNode):
+                for key_node, value_node in current.value:
+                    if key_node.tag == "tag:yaml.org,2002:merge":
+                        raise ValueError("merge keys are not accepted")
+                    pending.append(key_node)
+                    pending.append(value_node)
+            elif isinstance(current, yaml.SequenceNode):
+                pending.extend(current.value)
+        return yaml.SafeLoader("").construct_document(node)
     except Exception:
         raise Failure(code)
 
