@@ -1,0 +1,50 @@
+task_id: task0010
+baseline_failures: []          # `python3 -m unittest discover -s tests` from the
+                                # worktree root before any file was touched: 21421
+                                # tests, all passing.
+final_failures: []             # the same command after implementation and after this
+                                # record was written: 21430 tests (21421 + 8 new + 1
+                                # generated check of this record), all passing.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_record.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+      - tests.test_tier_decide_record.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+      - tests.test_tier_upgrade.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+      - tests.test_collect_retrospect.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+    red_confirmed: true
+    red_reason: >-
+      Run against the four modules before their fixture setup was changed, each
+      test failed on its first assertion that the workspace root equals its
+      real path, for example "AssertionError:
+      '/tmp/linked-tmp-xxxx/link/tmpxxxx' !=
+      '/tmp/linked-tmp-xxxx/target/tmpxxxx'" (the root stood under the link,
+      not under its target).
+  AC-2:
+    tests:
+      - tests.test_verify_record.TestWorkspaceRootIsItsRealPath.test_ts15_a_record_succeeds_on_fixtures_built_under_a_linked_tmp
+      - tests.test_tier_decide_record.TestWorkspaceRootIsItsRealPath.test_ts15_a_record_write_succeeds_on_fixtures_built_under_a_linked_tmp
+      - tests.test_tier_upgrade.TestWorkspaceRootIsItsRealPath.test_ts15_an_upgrade_complete_write_succeeds_on_fixtures_built_under_a_linked_tmp
+      - tests.test_collect_retrospect.TestWorkspaceRootIsItsRealPath.test_ts15_a_run_succeeds_on_fixtures_built_under_a_linked_tmp
+    red_confirmed: true
+    red_reason: >-
+      Run against the four modules before their fixture setup was changed,
+      each success case failed because the script refused the fixture path:
+      "AssertionError: 1 != 0 : workflow-invalid: --workflow" (verify-record.py),
+      "AssertionError: 2 != 0 : argument-error: --feature-dir" (tier.py record
+      and tier.py upgrade-complete) and "AssertionError: 2 != 0 :
+      invalid-arguments: --feature-dir" (collect-retrospect.py).
+  AC-3:
+    tests:
+      - tests.test_verify_record.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+      - tests.test_tier_decide_record.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+      - tests.test_tier_upgrade.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+      - tests.test_collect_retrospect.TestWorkspaceRootIsItsRealPath.test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp
+    red_confirmed: true
+    red_reason: >-
+      The AC-1 tests were run against the unchanged modules and failed first
+      (see AC-1 for the failures observed). The four modules hold no
+      symbolic-link refusal test at this base (searched for the word
+      "symlink" in each module and for each module's relative path and
+      basename in the test directory), so none is changed. The suite result
+      against the baseline is in final_failures.

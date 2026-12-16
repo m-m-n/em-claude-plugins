@@ -35,6 +35,7 @@ Covers task0001 Acceptance Criteria
 
 import ast
 import datetime
+import contextlib
 import importlib.util
 import json
 import os
@@ -175,6 +176,26 @@ def judgement_text(score, answer_id="q1"):
     return json.dumps({"answers": {answer_id: score}})
 
 
+@contextlib.contextmanager
+def tempdir_through_a_link(case):
+    """Point the standard library's temporary directory setting at a symbolic
+    link that targets a real directory, and put the previous setting back on
+    every exit. The link and its target live in a real temporary directory
+    that CASE removes last. Yields the real path of the link's target."""
+    base = os.path.realpath(tempfile.mkdtemp(prefix="linked-tmp-"))
+    case.addCleanup(shutil.rmtree, base, True)
+    target = os.path.join(base, "target")
+    link = os.path.join(base, "link")
+    os.mkdir(target)
+    os.symlink(target, link)
+    previous = tempfile.tempdir
+    tempfile.tempdir = link
+    try:
+        yield target
+    finally:
+        tempfile.tempdir = previous
+
+
 class WorkspaceTestCase(unittest.TestCase):
     """A temporary directory for raw outputs and a separate feature directory,
     with helpers to run decide through its two calls."""
@@ -182,7 +203,9 @@ class WorkspaceTestCase(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        # The script refuses a path whose real path differs: the root is the
+        # real path of the created directory.
+        self.root = Path(os.path.realpath(temporary.name))
         self.inputs = self.root / "inputs"
         self.inputs.mkdir()
         self.feature_dir = self.root / "feature-docs" / "demo-feature"
@@ -1518,6 +1541,34 @@ class TestThisModuleImportsOnlyTheStandardLibrary(unittest.TestCase):
         non_stdlib = sorted(m for m in modules if m not in sys.stdlib_module_names)
         self.assertEqual(non_stdlib, [])
         self.assertIn("unittest", modules)
+
+
+# ---------------------------------------------------------------------------
+# AC-1, AC-2 (TS-15): the fixtures stand under the real path of the temporary
+# directory.
+# ---------------------------------------------------------------------------
+
+
+class TestWorkspaceRootIsItsRealPath(WorkspaceTestCase):
+    """record refuses a feature directory whose real path differs, so the
+    fixtures are built under the real path of the temporary directory, also
+    when the temporary directory is reached through a symbolic link."""
+
+    def test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self) as target:
+            self.setUp()
+        self.assertEqual(str(self.root), os.path.realpath(self.root))
+        self.assertTrue(str(self.root).startswith(target + os.sep), str(self.root))
+        for path in (self.inputs, self.feature_dir, self.tier_path):
+            self.assertEqual(str(path), os.path.realpath(path))
+
+    def test_ts15_a_record_write_succeeds_on_fixtures_built_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self):
+            self.setUp()
+            decision_text = self.decided_result(MINIMAL_SCORE)
+            completed = self.record(self.decision_file(decision_text))
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertTrue(self.tier_path.is_file())
 
 
 if __name__ == "__main__":
