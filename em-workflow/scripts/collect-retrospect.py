@@ -105,8 +105,8 @@ MAX_REPORTS_BYTES = 8 * 1024 * 1024
 # Bounds on a value copied as it stands: nodes visited and nesting depth.
 MAX_COPY_NODES = 100_000
 MAX_COPY_DEPTH = 64
-# Bound on the total bytes of strings (keys included) in a copied value, each
-# alias reference counted in full.
+# Bound on the total bytes of the scalars (keys included) in a copied value,
+# each alias reference counted in full, and on the bytes of the dumped text.
 MAX_COPY_BYTES = 8 * 1024 * 1024
 # Dump with a width no line reaches, so that no text is re-wrapped.
 DUMP_WIDTH = 2**30
@@ -313,6 +313,28 @@ def load_yaml(data, code):
         raise Failure(code)
 
 
+def scalar_bytes(node, code):
+    """The length in bytes of the text the dump writes for the scalar NODE: a
+    string its UTF-8 bytes, any other scalar the length of its text form. The
+    dump writes a scalar again at every reference, so each reference is charged
+    this much. An integer with more decimal digits than the interpreter converts
+    to text cannot be written at all: the structural error `code`."""
+    if isinstance(node, str):
+        return len(node.encode("utf-8", "surrogatepass"))
+    if node is None:
+        return len("null")
+    if isinstance(node, bool):
+        return len("true") if node else len("false")
+    if isinstance(node, int):
+        try:
+            return len(str(node))
+        except ValueError:
+            raise Failure(code)
+    if isinstance(node, float):
+        return len(repr(node))
+    return len(node.isoformat())
+
+
 def copy_plain(value, code):
     """VALUE rebuilt as plain data (mappings, lists and scalars). A value of
     another kind, a structure nested deeper than MAX_COPY_DEPTH or one with more
@@ -325,17 +347,17 @@ def copy_plain(value, code):
         visited[0] += 1
         if visited[0] > MAX_COPY_NODES or depth > MAX_COPY_DEPTH:
             raise Failure(code)
-        if isinstance(node, str):
-            # Each occurrence counts, so an alias to a long string is charged
-            # once per reference before the expanded output can grow.
-            size[0] += len(node.encode("utf-8", "surrogatepass"))
-            if size[0] > MAX_COPY_BYTES:
-                raise Failure(code)
         if isinstance(node, dict):
             return {copy(key, depth + 1): copy(item, depth + 1) for key, item in node.items()}
         if isinstance(node, list):
             return [copy(item, depth + 1) for item in node]
         if isinstance(node, SCALARS):
+            # Each occurrence counts, so an alias to a long string or to a long
+            # integer is charged once per reference before the expanded output
+            # can grow.
+            size[0] += scalar_bytes(node, code)
+            if size[0] > MAX_COPY_BYTES:
+                raise Failure(code)
             return node
         raise Failure(code)
 
@@ -343,22 +365,22 @@ def copy_plain(value, code):
 
 
 def check_expanded_size(document, code):
-    """The structural error `code` when the strings of DOCUMENT (keys included),
+    """The structural error `code` when the scalars of DOCUMENT (keys included),
     each reference counted in full, total more than MAX_COPY_BYTES."""
     size = 0
     stack = [document]
     while stack:
         node = stack.pop()
-        if isinstance(node, str):
-            size += len(node.encode("utf-8", "surrogatepass"))
-            if size > MAX_COPY_BYTES:
-                raise Failure(code)
-        elif isinstance(node, dict):
+        if isinstance(node, dict):
             for key, item in node.items():
                 stack.append(key)
                 stack.append(item)
         elif isinstance(node, list):
             stack.extend(node)
+        elif isinstance(node, SCALARS):
+            size += scalar_bytes(node, code)
+            if size > MAX_COPY_BYTES:
+                raise Failure(code)
 
 
 def text_or_none(value, code):
@@ -558,21 +580,47 @@ def build_document(feature_dir, session_ids, reports, workflow, reviews, tier_de
     }
 
 
+class BoundedSink:
+    """The stream a dump writes into. It adds up the UTF-8 bytes of every piece
+    it receives and refuses, with the code of the document-wide size check, as
+    soon as the total is over MAX_COPY_BYTES: the text is never built whole
+    first. This counts what the per-reference size cannot see, the indentation
+    of the continuation lines of a multi-line string and all structural text."""
+
+    def __init__(self):
+        self.pieces = []
+        self.size = 0
+
+    def write(self, piece):
+        self.size += len(piece.encode("utf-8", "surrogatepass"))
+        if self.size > MAX_COPY_BYTES:
+            raise Failure(INVALID_REVIEW_ROUND)
+        self.pieces.append(piece)
+
+    def text(self):
+        return "".join(self.pieces)
+
+
 def dump_yaml(value):
-    """YAML text for VALUE: mapping order kept, no alias, no re-wrapping."""
+    """YAML text for VALUE: mapping order kept, no alias, no re-wrapping. Text
+    of more than MAX_COPY_BYTES bytes is the structural error of the
+    document-wide size check."""
 
     class Dumper(yaml.SafeDumper):
         def ignore_aliases(self, data):
             return True
 
-    return yaml.dump(
+    sink = BoundedSink()
+    yaml.dump(
         value,
+        sink,
         Dumper=Dumper,
         sort_keys=False,
         allow_unicode=True,
         default_flow_style=False,
         width=DUMP_WIDTH,
     )
+    return sink.text()
 
 
 def load_guard():
