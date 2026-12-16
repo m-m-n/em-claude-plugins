@@ -157,7 +157,7 @@ tasks:
     - NFR1
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/security-attacker-input-reachability/task0003
   task0004:
