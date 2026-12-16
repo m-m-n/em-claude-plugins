@@ -1,0 +1,34 @@
+schema_version: 1
+feature: set-aside-launch-prompt-scripts
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 67ca8d6a028027f58b3c562dd729776701d16d13
+last_input_digest: sha256:4c7e034d73da086187c39088f19448f35e80134c93e4db4b7e63a18cc396cab4
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:4c7e034d73da086187c39088f19448f35e80134c93e4db4b7e63a18cc396cab4
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/set-aside-launch-prompt-scripts/IMPLEMENTATION.md: sha256:98fc925d78aa42ad99cc2983a0e7c475d7e9ea5fe3f34f9d00875d8e01addf84
+    feature-docs/set-aside-launch-prompt-scripts/SPEC.md: sha256:2ee91f95e02b8de56e623d404d6ae94ddb0a38c1a6f1d14955170160e62213e0
+    feature-docs/set-aside-launch-prompt-scripts/VERIFICATION.md: sha256:14c88dfbe4918fd6cf0e3a4b8c8423060c963b95fafccc2ca15dbe5107bc8fe6
+    feature-docs/set-aside-launch-prompt-scripts/tasks/task0001.md: sha256:f5317956779ddaf93a4b375aa3878fa58041e72c47c49b220f7532cd7df0e316
+    feature-docs/set-aside-launch-prompt-scripts/tasks/task0002.md: sha256:b5f189921ca493721c52115a3f620d6e22ab9f554a8187ffcc298ace2f7121f0
+    feature-docs/set-aside-launch-prompt-scripts/tasks/task0003.md: sha256:af366cb2e6cbc4a529891c16fa703070ff5c42259691dc875e295b1cac205141
+    feature-docs/set-aside-launch-prompt-scripts/tasks/task0004.md: sha256:5ef25f8803febc843fcb8c35c0bb567fb8322af47ffe23e7113eadf7d4b37d5c
+    feature-docs/set-aside-launch-prompt-scripts/workflow.yaml: sha256:0a1e75118e6e3afbed5f9f4bc4a077a91a5b8245e3f25fc0e9ebc36f64d1288e
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
