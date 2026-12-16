@@ -170,8 +170,15 @@ NON_RETRYABLE_STATEMENTS = {
 # condition" and the Severity section gained the paragraph opened by
 # `**Attacker-supplied input.**`, with the cyber bullet removed and the count
 # words restored. The em-review value is unchanged.
+# Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0005.md
+# (FR8): the em-workflow value is now the digest of the protocol as it stands at
+# the integration tip, after review round 1 rewrote the paragraph opened by
+# `**Attacker-supplied input.**`, with the cyber bullet removed and the count
+# words restored by the restoration step of `rebuild_base_text`. Against the
+# implement base commit, the only changes in the protocol are exemption (a) and
+# that paragraph. The em-review value is unchanged.
 BASE_SHA256 = {
-    "em-workflow": "7b193a86fc3ba69ec4b1d4dbfa472bfb83e0fb306bb82f473470981a6dfd8c47",
+    "em-workflow": "31c6b4cb019aa61f5ba1c75a7f8e7b6cd6284cf9957ebd4b683ea302f26909a0",
     "em-review": "e2eeb64a8904b8c4f19b6ba8a2db265042ebecec6b8214517cd7f3b131e561dc",
 }
 
