@@ -1,0 +1,668 @@
+round: 1
+executed_at: '2026-12-17T00:44:08+09:00'
+scope:
+  review_mode: diff
+  base_commit: 014b492528d4cd00153300788246edff15744247
+  head_commit: bfd931281cb3522a190e2bf007ecebad164eefce
+  changed_files:
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/references/templates/threat-model.md
+  - em-workflow/skills/plan-writing/SKILL.md
+  - em-workflow/skills/review-security/SKILL.md
+  - test-docs/security-attacker-input-reachability/task0001.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0002.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0003.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0004.tests.yaml
+  - tests/test_attacker_input_evaluation.py
+  - tests/test_attacker_input_protocol.py
+  - tests/test_attacker_input_review_security.py
+  - tests/test_attacker_input_threat_model.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_occurrence_condition_protocol.py
+  - tests/test_reproduction_reviewer_instructions.py
+  - tests/test_review_security_prose_reproduction.py
+  - tests/test_reviewer_roles_protocol.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: failed
+- run_id: security#loop1.fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: b46091f43ac81f14
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-protocol.md
+  line: 215
+  title: 攻撃者から除外した供給者だけが存在する場合に判定条件を適用できない
+  description: 新しい条件の適用対象を、攻撃者が供給する入力に依存する指摘に限定している。一方で、コミット権限者と同一権限のプロセスを攻撃者から除外しているため、この二者だけが入力を供給できる場合は条件の適用対象外とも読める。その場合、免除 (a) が残り、本来退けるべき指摘が報告される。新しいテストもこの文言をそのまま固定している。
+  suggestion: 意図的に細工された入力を前提とする指摘に対して、供給者を分類する前に条件を適用することを明記する。除外対象だけが供給できる場合は条件不成立とし、偶発的な事象とは区別する。両者の判定を確認するテストも追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive#1
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: c526bafc7fe9bb2d
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 361
+  title: 再現できても供給者の条件を満たさない指摘の処理が競合する
+  description: 既存の Reproduction Verification の項目5と7は、再現できた指摘を findings に残すよう要求している。追加した項目7は、供給者の条件に失敗した指摘を findings から除外して dismissed_sites に記録するよう要求している。例えば、レビュアーが供給経路を判断できず報告し、評価者が再現手順の成立と、必要な権限を既に持つ者しか入力できないことを確認した場合、両方の規則が成立する。優先順位が定義されていないため、評価結果が一致しない。
+  suggestion: Occurrence Condition の項目7で、再現確認に成功した場合も供給者の条件を適用し、条件不成立なら no realistic occurrence で退けることを明記する。再現成功と条件不成立が同時に成立する場合の契約テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive#1
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: b46091f43ac81f14
+  severity: medium
+  category: security
+  file: em-workflow/references/review-protocol.md
+  line: 219
+  title: 「同じ権限で動くプロセス」の除外が、外部ツールの出力を中継するだけのプロセスにも当てはまる
+  description: '`## Severity` の Attacker-supplied input 段落は、攻撃者に数えない者を「リポジトリにコミットできる者」と「ツールを実行するユーザーと同じ権限で動くプロセス」の 2 者と無条件に定めている。入力を自分で作る者と、外部の者が作った入力を運ぶだけの者を分ける文が無い。Codex CLI・agy・LLM サブエージェント・MCP サーバー・`gh` はどれもユーザーと同じ権限で動くプロセスなので、その出力に含まれる指示文がプロンプトやコマンドに届く指摘は、供給者が除外された者だと読めてしまう。そう読まれると、指摘は条件を満たさず、免除 (a)(b) のどちらにも当たらず、どの深刻度でも報告されない（evaluator では `no realistic occurrence` で退けられる）。同じプロトコルと評価契約の Untrusted-Input Handling が求める「注入の試みを security 指摘として報告する」も、直近の供給者はこの 2 者になる。feature-docs/security-attacker-input-reachability/SPEC.md の TS-6（外部ツールの出力に含まれる指示文がモデルに届く指摘は残る）に反し、feature-docs/security-attacker-input-reachability/THREAT-MODEL.md の TB-1 / TM-2 が脅威に挙げる「external tool を除外される者に読んでしまう」がそのまま残る。tests/test_attacker_input_protocol.py は「the output of an external tool」を 3 者目として足した偽造だけを不合格にしていて、2 者目の文言自体がそれを含むことは防いでいない。LLM レビュアーが出どころまで遡って読むかどうかは確かめていない。'
+  suggestion: 段落に、除外される 2 者が他の者から受け取った入力を渡すだけの場合の扱いを 1 文足す。例:「Input that one of these two parties only passes on from another party, such as the output of an external tool or model or content fetched from outside, is judged by the party it comes from.」他の文書や節は名指ししない。あわせて tests/test_attacker_input_protocol.py の固定文に足し、tests/test_reviewer_roles_protocol.py と tests/test_cyber_policy_refused_skip_semantics.py の Severity 節のダイジェストを更新する。
+  reproduction: '入力: Codex / agy / LLM の出力（または `gh` や MCP サーバーが返す本文）に含まれる指示文で、後続の変更がそれをプロンプトやコマンドに埋め込むもの。供給者は、その出力を左右できる外部の者（モデルの提供元、取得した本文の作者）。経路: security レビュアーが em-workflow/skills/review-security/SKILL.md の 53〜61 行に従い、em-workflow/references/review-protocol.md の 215〜226 行の段落を当てはめる。出力を渡すのはユーザーと同じ権限で動く CLI プロセスで、差分を書いたのはコミットできる者なので、219〜221 行の 2 者に当たると判断する。結果: 指摘は条件を満たさないものとして報告されず、evaluator でも em-workflow/references/review-evaluation-contract.md の項目 7 により `no realistic occurrence` で退けられる。確かめ方: 段落を SPEC の TS-6 の場面に当てはめて読む。入力の出どころと運び手を分ける文が無い。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security#2
+  confidence: 65
+  resolution: fixed
+  resolution_reason: addressed by the loop 2 fix (relayed input judged by the original supplier)
+- stable_id: 9b106c4e60e608ed
+  severity: high
+  category: comprehensive
+  file: tests/test_attacker_input_protocol.py
+  line: 86
+  title: 自動修正後の規約とテストの期待値が一致していない
+  description: review-protocol.md の215〜229行では、適用条件を意図的に細工された入力に変更し、供給者を判定する文を追加している。STATEMENTS と文言を置換する異常系テストは修正前の記述を前提としている。test_reviewer_roles_protocol.py の375行と test_cyber_policy_refused_skip_semantics.py の174行のハッシュ値も古い。対象の22テストを実行し、サブテストを含む32件の失敗を確認した。
+  suggestion: 修正後の規約に合わせて STATEMENTS と異常系テストの置換対象を更新し、既存の2つのハッシュ値を再計算する。修正後に対象テストを再実行する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: fix applied in loop 2 left the expected statements behind the protocol text; superseded by the loop 3 re-review finding at line 108
+- stable_id: a1377d70c9268305
+  severity: medium
+  category: comprehensive
+  file: tests/test_attacker_input_evaluation.py
+  line: 258
+  title: 再現済みの指摘にも入力条件を適用する規則がテストされていない
+  description: review-evaluation-contract.md の369〜373行に追加された、reproduced でも入力条件を満たさなければ no realistic occurrence として記録する規則を検証していない。この追加文をメモリ上で削除しても、評価契約の新規テスト48件がすべて成功した。前回修正した再現判定と発生条件の優先関係が失われても検出できない。
+  suggestion: 第7項の検証に、再現済みの指摘への条件適用、却下理由、dismissed_sites への記録を加える。追加文の削除や判定の反転を検出する異常系テストも追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9b106c4e60e608ed
+  severity: high
+  category: architecture
+  file: tests/test_attacker_input_protocol.py
+  line: 86
+  title: 規約の修正後もテストが旧定義を要求している
+  description: review-protocol.md の215〜229行では、入力の提供者を問わず判定を開始する定義に変更され、文の数も7件から9件に増えている。STATEMENTS は旧定義のままで、234〜250行の完全一致判定が現行の規約を拒否する。旧文言を置換する負例テストも成立しない。
+  suggestion: STATEMENTS と負例の置換対象を修正後の規約に合わせ、提供者の判定手順と除外対象だけが入力を提供できる場合の規則も検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - architecture#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: fix applied in loop 2 left the expected statements behind the protocol text; superseded by the loop 3 re-review finding at line 108
+- stable_id: c684bf3b4bdae16a
+  severity: high
+  category: architecture
+  file: tests/test_reviewer_roles_protocol.py
+  line: 375
+  title: 規約を固定する2つのハッシュ値が修正前のままになっている
+  description: 修正後の Severity 節から再計算した SHA-256 は 4242e8ed… で、期待値の cc7cf70c… と一致しない。tests/test_cyber_policy_refused_skip_semantics.py の174行も、復元処理後の実測値が 39c6825f… で、期待値の 7b193a86… と一致しない。両方の契約維持テストが失敗する。
+  suggestion: 最終版の規約を基準に両テストのハッシュ値を再計算して更新し、task0001 の検証結果も再確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - architecture#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted: the editor cannot recompute SHA-256 digests; carried to rework'
+- stable_id: c526bafc7fe9bb2d
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 361
+  title: 入力条件の適用開始基準が規約と利用側で異なる
+  description: review-protocol.md の215〜218行は、攻撃目的で意図的に作られた入力に依存する場合、提供者を問わず判定を開始する。一方、評価契約の項目7と review-security/SKILL.md の53〜55行は、攻撃者が提供する入力に依存することを開始条件としている。提供者がまだ確定していない段階で、提供者を特定する手順自体が適用対象から外れ得る。両文書のテストも旧条件を固定している。
+  suggestion: 評価契約とレビュー手順の適用開始基準を規約の定義への参照に統一し、test_attacker_input_evaluation.py の93行と test_attacker_input_review_security.py の130〜134行の期待値も合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - architecture#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 58c3dc6b3043fb77
+  severity: high
+  category: spec
+  file: tests/test_attacker_input_protocol.py
+  line: 86
+  title: Severity節の改訂で文書契約テストが失敗する
+  description: SPEC FR8は「文書契約テストを変更に追従させる」と定め、成功基準は `python3 -m unittest discover -s tests` の通過を求めている。改訂後の本文を照合すると、`STATEMENTS` が要求する旧文言が4件欠けている。さらに `tests/test_reviewer_roles_protocol.py:375` と `tests/test_cyber_policy_refused_skip_semantics.py:174` の期待ダイジェストも旧版と一致し、現行版とは一致しない。
+  suggestion: 仕様に沿ってSeverity節の最終文面を確定し、文言の照合、偽造文書のテスト、2件のダイジェストを同じ変更で更新する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: fix applied in loop 2 left the expected statements behind the protocol text; superseded by the loop 3 re-review finding at line 108
+- stable_id: a5c56f478293bc6a
+  severity: high
+  category: spec
+  file: em-workflow/references/review-protocol.md
+  line: 220
+  title: 供給者の属性だけで権限外の操作も免除 (b) から外れる
+  description: SPEC FR3は、免除 (b) の指摘を外せるのは、攻撃者が供給する入力を要し、かつ「攻撃者がすでに持つ権限の内側で攻撃が完結するときだけ」と定めている。現行規則は、供給者がコミット可能な者かツール実行者と同権限のプロセスに限られると、攻撃で得る権限にかかわらず (b) を取り消す。たとえば、コミットできるがCIの秘密を読めない者の入力が実際にCIへ届き、秘密が漏れる場合も、この規則では報告されない。
+  suggestion: 免除 (b) を取り消す前に、結果が入力の供給者の既存権限内で完結するかを判定する。実在する経路で既存権限を越える場合は (b) を維持する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3 (exclusions limited to privileges the party already holds)
+- stable_id: b46091f43ac81f14
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-protocol.md
+  line: 215
+  title: 攻撃用に加工していない入力が到達可能性の判定から外れる
+  description: SPEC FR1は「攻撃者が供給する入力を要する指摘」を対象とし、FR2は条件を満たさない指摘の報告を禁じている。現行規則は入力が攻撃用に意図して作られたことを追加条件にしている。コミットできる者だけが既存の設定をそのまま再送でき、指摘された操作もその者の既存権限で行える場合、入力が加工されていないため判定が走らず、免除 (a) が残る。
+  suggestion: 結果が攻撃を試みる側からの入力供給に依存するかで適用範囲を決め、既存の入力をそのまま使う場合も供給者と経路を判定する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop1.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: a4450542b121a354
+  severity: high
+  category: security
+  file: em-workflow/references/review-protocol.md
+  line: 220
+  title: 'TM-2: 同権限プロセスを一律に除外しており、権限ゲートやガードを抜ける指摘まで落ちる'
+  description: (see transcript) Attacker-supplied input 段落 220〜224 行は「ツールを実行するユーザーと同じ権限で動くプロセス」を例外なく攻撃者に数えず、この 2 者だけが入力を供給できるなら条件不成立とし免除 (a)(b) を外す。権限ゲート・サンドボックス・destructive-guard 等のフックの回避のように、ユーザー権限で動くが制限されたエージェントプロセスがその制限を越える指摘まで一律に落ちる。外部内容からの prompt injection を中継した入力も同じ扱いになる。SPEC FR3 / NFR3 と THREAT-MODEL TM-2 に反する。
+  suggestion: 2 つ目の当事者を、攻撃で得るものがそのユーザー権限を超えない場合に限ると限定し、権限システム・サンドボックス・ガードフックに制限されたプロセスがその制限を抜ける攻撃では除外に入らないこと、他者から受け取って中継した入力は元の供給者で判定することを Severity 段落に足す。テストの固定文と 2 つの Severity 節ダイジェストを同じ変更で更新する。
+  reproduction: '入力: destructive-guard.py への変更で、破壊的な部分をパーサーが認識できない形に組み立てたコマンドが allow になる不具合。経路: review 段で security reviewer が Severity 節 215〜229 行を当てはめる。細工したコマンドの供給者はユーザー権限で動く Claude Code のエージェントプロセスなので 220〜223 行の除外に入り、224 行の条件不成立に当たる。226〜227 行で免除 (a)/(b) が外れ報告されない。evaluator でも評価契約の項目 7（370〜373 行）で no realistic occurrence として退けられる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security#loop1.fallback
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 868c4ffc7b345d1d
+  severity: high
+  category: security
+  file: em-workflow/references/review-protocol.md
+  line: 221
+  title: コミット権限だけで、保護された秘密に届く経路まで報告対象から外れる
+  description: 今回の修正は、制限を越えるプロセスを攻撃者として扱う一方、リポジトリにコミットできる人を無条件に除外している。作業ブランチに書き込める人が、保護されたジョブの秘密を読む権限まで持つとは限らない。この権限差をコードから確認できても、入力元がコミット権限者だけなら、レビュー担当者と評価担当者は秘密漏えいの指摘を落としてしまう
+  suggestion: コミット権限者についても、攻撃で得られる権限を本人がすでに持つ場合にだけ除外する。脅威モデルのテンプレートと計画作成手順の除外条件もそろえる
+  reproduction: 作業ブランチの作者が指定した値を、保護されたジョブが処理して秘密を作者に開示する変更をレビュー対象とする。作者にはその秘密の閲覧権限がなく、値の供給者は作者だとコードから確認できる。それでも221行目の除外と228〜231行目の非報告規則を順に適用すると、漏えい経路が確認できた指摘が結果から消える
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security#loop2.1
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 868c4ffc7b345d1d
+  severity: high
+  category: spec
+  file: em-workflow/references/review-protocol.md
+  line: 220
+  title: コミット権限だけで権限外への漏洩を退けてしまう
+  description: SPEC FR3・NFR3 は、実在する経路で秘密の漏洩や権限外の動作に至る指摘を、供給者が結果に必要な権限をすでに持つ場合に限って退けるよう求めている。現行の規則はコミット可能な者を除外し、除外対象しか入力を供給できない場合は免除 (b) も外す。そのため、コミット権限しか持たない共同作業者が、別権限で動くレビュー処理の秘密を漏洩させ得る指摘まで退けられる。
+  suggestion: 免除 (b) に該当する指摘では、コミット可能な供給者についても、攻撃で得る権限をすでに持つ場合に限って退けると `## Severity` に明記する。
+  reproduction: 入力を供給できるのはコミット権限を持つ共同作業者だけで、漏洩する秘密はレビュー実行者だけが読めるという権限関係を規則に当てはめる。現行文面は供給者を除外し、免除 (b) を外す。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop2.1
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 4b6d62f89b9f749f
+  severity: high
+  category: architecture
+  file: tests/test_attacker_input_protocol.py
+  line: 108
+  title: 判定規則の正本と契約テストの期待値が一致していない
+  description: review-protocol.md の223〜228行では、権限を超える場合の除外条件を独立した文で定義している。一方、STATEMENTS は変更前の文を要求し、全文と順序の一致を検査するため現在の正本を拒否する。test_reviewer_roles_protocol.py の375行と test_cyber_policy_refused_skip_semantics.py の174行のハッシュ値も一致しない。
+  suggestion: 正本の判定規則に合わせて STATEMENTS と変更検出用のテストを更新し、関連する2つのハッシュ値を同じ版の正本から再計算する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - architecture#loop3.1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+- stable_id: 4e87d2d0df42929a
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/plan-writing/SKILL.md
+  line: 208
+  title: 計画とレビューでコミット権限を持つ主体の扱いが異なる
+  description: 計画手順と templates/threat-model.md の30行は、コミット権限を持つ主体を無条件に除外する。review-protocol.md の223〜226行は既に持つ権限の範囲内に限って除外する。
+  suggestion: 計画手順とテンプレートの除外規則に、既存の権限を超える場合の例外を反映し、契約テストも合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - architecture#loop3.1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+- stable_id: 9088904134ec9729
+  severity: high
+  category: spec
+  file: tests/test_attacker_input_protocol.py
+  line: 108
+  title: 攻撃者入力のテストが現行の Severity 節を不合格にする
+  description: SPEC FR8 と TS-1 は、現行の Severity 節を受理し、必要な規則を欠く文書を拒否するテストを求めている。テストは除外対象と権限の制限を一文で照合するが、現行のプロトコルはそれらを別々の文で定義している。
+  suggestion: 除外対象と、各対象を既存の権限内に限って除外する規則を別々に検査し、否定テストも現行の文を削るよう更新する。
+  reproduction: assert_statements に現行の review-protocol.md を渡すと AssertionError になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop3.1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+- stable_id: 14cc503d76d82780
+  severity: high
+  category: spec
+  file: tests/test_reviewer_roles_protocol.py
+  line: 375
+  title: プロトコルの固定ハッシュが現行の文面と一致しない
+  description: 現行の Severity 節の SHA-256 は 501caeb4… だが、テストは cc7cf70c… を期待する。test_cyber_policy_refused_skip_semantics.py の174行目も 31c6b4cb… に対して 7b193a86… を期待するため失敗する（SPEC FR8）。
+  suggestion: 現行のプロトコルから両方の固定ハッシュを再計算する。
+  reproduction: Severity 見出しから Output Schema 見出しの直前までをハッシュ化すると固定値と一致しない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop3.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+- stable_id: a1377d70c9268305
+  severity: medium
+  category: spec
+  file: tests/test_attacker_input_evaluation.py
+  line: 258
+  title: 再現済みの指摘にも却下規則を適用する要件をテストしていない
+  description: 評価契約の reproduced にも却下規則を適用する記述を削っても判定関数は文書を受理する（SPEC FR2・FR8）。
+  suggestion: その記述を削った文書が不合格になることを確かめるテストを追加する。
+  reproduction: 評価契約の写しから該当文を除いても claim_and_route_problems は問題を返さない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - spec#loop3.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+- stable_id: f1cc6925caecb98f
+  severity: high
+  category: comprehensive
+  file: tests/test_cyber_policy_refused_skip_semantics.py
+  line: 174
+  title: プロトコル全体のハッシュ値が修正後の内容と一致しない
+  description: 現在のプロトコルから対象の箇条書きを除き、件数表記を戻して計算した SHA-256 は 31c6b4cb... で、固定値の 7b193a86... と一致しない。現状では AC-6 の既存テストが失敗する。
+  suggestion: 最終版のプロトコルからハッシュ値を再計算し、固定値を更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - comprehensive#loop3.1
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+- stable_id: 4e87d2d0df42929a
+  severity: medium
+  category: security
+  file: em-workflow/skills/plan-writing/SKILL.md
+  line: 208
+  title: 脅威モデルの作成手順がコミット権限だけで攻撃者を除外する
+  description: 修正後のレビュー規則は、コミットできる人でも、その人の権限を超える攻撃では攻撃者に含める。一方、計画作成手順と em-workflow/references/templates/threat-model.md の30行目は、コミットできる人を無条件に除外する。このため、設定の作成者には読めない秘密が漏れる脅威と、その対策の検証が計画から抜け得る。
+  suggestion: 計画作成手順とテンプレートの両方で、除外を入力元がすでに持つ権限の範囲に限定する。tests/test_attacker_input_threat_model.py でも確認する。
+  reproduction: コミットできる人が設定を供給し、その設定を本人には読めない秘密を扱うジョブが読み込むケースを両方の手順に当てはめると判定が食い違う。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - security#loop3.1
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop 3 (loop-cap)
+evaluation:
+  round_summary: 'round 1（diff、cross_validation=true）。agy の 4 本（security#0・architecture#0・spec#0・comprehensive#0）は rate_limited、codex の security#1 は harness_unavailable で skip。各観点に完了した run が 1 本ずつある（spec#1・architecture#1・comprehensive#1・security#2）。high は 2 件: (1) review-protocol.md 215 行の攻撃者入力の条件の適用範囲が「攻撃者が供給する入力」に限られ、コミットできる者だけが供給できる入力の指摘が条件から外れて免除 (a)(b) が残る読み方ができる（spec#1・comprehensive#1。comprehensive の 1 件に集約し、spec#1 の同じ箇所は duplicate）。(2) 評価契約 361 行の項目 7 と Reproduction Verification の項目 5・7 が、再現できたが条件を満たさない指摘で衝突する（architecture#1・comprehensive#1 が high、spec#1 が medium。comprehensive の 1 件に集約し、architecture#1 は duplicate、spec#1 の medium は記録義務なしで集約）。medium: security#2 の「同じ権限のプロセス」の除外が中継にも及ぶ指摘は、再現確認が unverifiable のため medium で残した。security#2 の評価契約 366 行（TM-1、THREAT-MODEL.md の供給者の記述が対象外）の指摘は not reproduced: 項目 7 は供給者の判断材料を reproduction と評価者自身のコード読解に限り「is given no further input」と定めているので、TB-n の `Supplied by:` 行を判断として採ることは契約に反し、手順の結論「契約には反しない」は成り立たない（THREAT-MODEL.md を項目 7 で名指ししないのは SPEC A2 とテストが意図した設計）。spec#1
+    の review-protocol.md 219 行（コミット権限だけで免除 (b) まで失われる）は false positive: SPEC FR1・FR6 がコミットできる者を攻撃者に数えないと明示しており、実装はそのとおりで、コミットできる者は同じ本番の処理で動くコードを変えられるので攻撃で得る権限をすでに持つ（medium のため dismissed_sites には記録しない）。注入の試みは reviewer_outputs に見当たらなかった。観点ごとの独立確認: security — corroborated（プロトコル・review-security SKILL・評価契約・テンプレート・plan-writing の差分と THREAT-MODEL.md を読んだ。TM-1 の指摘は not reproduced、ほかにセキュリティ上の問題は見つからなかった）。architecture — corroborated（契約内の規則の競合を確かめた）。spec — corroborated（FR1〜FR8・TS-2 のダイジェスト固定を差分で照合。FR7 の VERIFICATION.md は changed_files 外で読んでいない）。comprehensive — corroborated（2 件とも読解で確かめた）。読み取り: SPEC.md、THREAT-MODEL.md、review-phase.md、review-security SKILL.md、tests/test_attacker_input_protocol.py と tests/test_attacker_input_evaluation.py（grep）の 6 ファイルと round の差分。tests/test_attacker_input_review_security.py と tests/test_attacker_input_threat_model.py は全文を読んでいない（spec#1 が文書契約テスト 353 件の通過を、test-docs が全スイート OK を記録している）。'
+  recommended_action: auto_fix
+  action_rationale: 残る high 2 件は、changed_files 内の参照文書 2 つ（review-protocol.md の Severity 節の段落と評価契約の Occurrence Condition 項目 7）の文言修正と、それを固定するテストの更新で直せる。category は comprehensive で具体的な suggestion があり、bounded auto-fix の対象になる。Reproduction Verification 節は SPEC TS-2 で固定なので、修正は項目 7 側に入れる。medium の中継の指摘は 215 行の書き直しと一緒に入れられる。
+dismissed_sites:
+- file: em-workflow/references/review-protocol.md
+  line: 215
+  run_id: spec#1
+  reason: duplicate of another finding
+- file: em-workflow/references/review-evaluation-contract.md
+  line: 361
+  run_id: architecture#1
+  reason: duplicate of another finding
+- file: em-workflow/references/review-evaluation-contract.md
+  line: 366
+  run_id: security#2
+  reason: not reproduced
+  report_matched: true
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 6
+  termination: loop-cap
+residual_critical_high: 8
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-security-attacker-input-reachability-20261216T154416Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

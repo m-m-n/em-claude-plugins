@@ -193,7 +193,8 @@ requirement, a license conflict, or a layer violation.
 **Exemptions.** The occurrence condition is not applied to an exempt
 finding. A finding is exempt when it is:
 
-- (a) a finding of the `security` or `vulnerability` perspective; or
+- (a) a finding of the `security` or `vulnerability` perspective, unless it
+  fails the attacker-input condition; or
 - (b) a finding of any perspective whose result is one of these:
     - acting outside the granted permissions;
     - a secret leaks;
@@ -210,6 +211,30 @@ dismissal on the ground of the occurrence condition; it is never a basis for
 the severity. `critical` and `high` still need their own definitions above.
 The `medium` occurrence condition is not applied to an exempt finding, so an
 unlikely exempt finding can stay `medium`.
+
+**Attacker-supplied input.** The condition below applies only to a finding
+whose result depends on input that was deliberately crafted to attack, no
+matter who supplies it. For such a finding, decide who can supply that input
+and through which path. It is kept only when a party that does not already
+hold the privileges the attack would gain can supply that input through a
+path that really exists; this is the attacker-input condition. Exactly two
+parties are not counted as such a party: a party that can commit to the
+repository, and a process that runs with the same privileges as the user who
+runs the tool. Each of the two is excluded only when what the attack gains
+stays within the privileges that party already holds. A party that can
+commit but whose attack reaches something beyond its own privileges, such
+as a secret of a protected job that it cannot read, is not excluded. A
+process that is restricted by a permission system, a sandbox, or a guard
+hook, and whose attack gets past that restriction, is not excluded either.
+Input that a party received from someone else and relayed is judged by the
+party that originally supplied it. When only the two excluded parties can
+supply the crafted input, the condition is not met. When it cannot be
+decided whether such a path exists, the input is treated as reachable and
+the finding is kept. A finding that
+fails the condition does not meet the occurrence condition, is exempt under
+neither (a) nor (b), and is not reported at any severity. A finding whose
+result does not depend on deliberately crafted input, so that no attacker is
+needed for it to occur, keeps exemption (b) as before.
 
 ## Output Schema
 

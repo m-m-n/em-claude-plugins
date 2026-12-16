@@ -1,0 +1,254 @@
+round: 2
+executed_at: '2026-12-17T02:10:06+09:00'
+scope:
+  review_mode: diff
+  base_commit: 014b492528d4cd00153300788246edff15744247
+  head_commit: 22127d15b21cd9bb961d31cc057ec0d097664206
+  changed_files:
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/references/templates/threat-model.md
+  - em-workflow/skills/plan-writing/SKILL.md
+  - em-workflow/skills/review-security/SKILL.md
+  - test-docs/security-attacker-input-reachability/task0001.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0002.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0003.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0004.tests.yaml
+  - test-docs/security-attacker-input-reachability/task0005.tests.yaml
+  - tests/test_attacker_input_evaluation.py
+  - tests/test_attacker_input_protocol.py
+  - tests/test_attacker_input_review_security.py
+  - tests/test_attacker_input_threat_model.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_occurrence_condition_protocol.py
+  - tests/test_reproduction_reviewer_instructions.py
+  - tests/test_review_security_prose_reproduction.py
+  - tests/test_reviewer_roles_protocol.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 4e87d2d0df42929a
+  severity: medium
+  category: security
+  file: em-workflow/skills/plan-writing/SKILL.md
+  line: 209
+  title: 計画手順はコミットできる者を無条件で攻撃者から外していて、レビュー規則と合わない
+  description: plan-writing/SKILL.md 209〜211行と templates/threat-model.md 30〜32行は、リポジトリにコミットできる者とローカルユーザーを、条件なしで攻撃者から外している。review-protocol.md 223〜228行は、攻撃で得るものがその者の既存の権限に収まるときだけ外す。保護されたジョブの秘密のように、その者の権限を超えるものに届く場合は外さない。この差のせいで、コミットできる者が書いた設定が、より高い権限のジョブに渡る境界では、計画の段階で緩和策と検証項目が抜けることがある。レビューの段階では protocol が正しく働くので、影響は計画とレビューの間の手戻りで済む。tests/test_attacker_input_threat_model.py 70行が、この無条件の文言を固定している。
+  suggestion: 計画手順とテンプレートの除外にも、protocol と同じく「攻撃で得るものがその者の既存の権限に収まるときだけ」という限定を付ける。コミットできても読めない秘密に届く者を除外しないことも明記する。テストの固定文言を合わせて直し、限定を消した文書を不合格にするケースを足す。
+  reproduction: 作業ブランチの設定を保護されたジョブが読み、その設定で選んだ値をログに出す機能を計画対象にする。設定を書ける開発者にはジョブの秘密を読む権限がない。現行の計画手順を適用すると、設定の提供者がコミットできるという理由で攻撃者から外れ、その設定を経由した秘密漏えいに対する緩和策と検証項目が計画に載らない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate and not counted in residual critical/high'
+- stable_id: 35af9c749b96e08d
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-evaluation-contract.md
+  line: 361
+  title: 条件を当てる対象の書き方が、protocol と評価契約・review-security で違う
+  description: 'review-protocol.md 215〜217行は、対象を「攻撃のために細工された入力に依存する指摘（供給者は問わない）」と定めている。一方、評価契約の項目7（361〜362行）と review-security/SKILL.md 53行は、「攻撃者が供給する入力に依存する指摘」を入口にしている。供給者が攻撃者に当たるかどうかは、条件そのものが決めることになっている。そのため入口の書き方だと、コミットできる者が細工した入力の指摘（PR #253 の型）を「攻撃者の入力ではない」と読み、条件を当てずに免除 (a) で残すことができてしまう。FR5 と NFR1 が求める「独自の境界を持たず、Severity 節だけで定義する」にも合わない。tests/test_attacker_input_evaluation.py の P_DEPENDS が、評価契約側の書き方を固定している。'
+  suggestion: 評価契約の項目7と review-security の段落でも、条件を当てる対象を protocol の `## Severity` 節に任せ、独自の入口の言い回しを持たないようにする。P_DEPENDS など、対応する契約テストの固定文言と review-security の digest 固定を合わせて直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate and not counted in residual critical/high'
+- stable_id: a1377d70c9268305
+  severity: medium
+  category: spec
+  file: tests/test_attacker_input_evaluation.py
+  line: 258
+  title: 再現を確かめた指摘にも条件を当てる規則を、契約テストが確かめていない
+  description: 評価契約の項目7の末尾（369〜373行）は、`reproduced` の指摘にも条件を当て、満たさなければ `no realistic occurrence` で退けると定めている。これは Reproduction Verification の項目5（reproduced の指摘は findings に残す）への例外にあたる。claim_and_route_problems（258〜262行）が照合するのは P_CLAIM / P_FAIL_ROUTE / P_UNDECIDED_ROUTE だけで、ほかの検査にもこの文を見るものがない。ファイル内の "reproduced" は理由リストに出てくるだけ。この文を消しても全テストが通るので、FR8 の「偽造した文書を不合格にする」を満たしていない。
+  suggestion: 項目7のこの文を照合する語句を足し、この文を消した文書や逆の意味に書き換えた文書を不合格にするテストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate and not counted in residual critical/high'
+evaluation:
+  round_summary: 'ラウンド2の結果。agy の primary 7本はすべて rate_limited で skipped になり、同じ観点の codex 7本が完了した。high は4件報告されたが、high のまま残したものはない。残したのは medium 3件。
+
+    - plan-writing のコミット権限の扱い（security@s1#1・comprehensive@s1#1 が high、architecture@s1#1 が medium）: 事実として成り立つ。ただしレビュー時は review-protocol.md 223〜228行で正しく扱われ、影響は計画段階の抜けにとどまるので medium に下げた。security@s1#1 の reproduction はコードを読んで追い、plan-writing 209行と threat-model.md 30行の無条件の除外を確かめて reproduced とした。手順は何も実行していない。
+
+    - spec#1 の中継者の指摘（review-protocol.md 229、high）: false positive とした。中継者が選ぶだけの入力は、細工のない正規の入力なら条件の対象外で、免除 (a) のまま残る。TS-6 の外部ツール出力の指摘も、注入がコミッターの権限を超えるので外れず、指摘のいう食い違いは起きない。
+
+    - spec#1 の TB-3 の指摘（test_attacker_input_threat_model.py 197）: 事実ではあるが、今のテンプレートの全 TB-n と記入規則はテストで固定されている。起きるのは将来の編集が重なったときだけなので、no realistic occurrence とした。
+
+    記録義務のない medium は次の理由で退けた。
+
+    - review-security 53行（comprehensive@s1#1）: 供給者が分からないときは「分からない」と確かめた経路を書けば両方の指示を満たせるので、false positive。
+
+    - VERIFICATION.md 59行（spec#1、changed_files の外）: 結果はレビュー後の verify フェーズで記録するもので、今未記録なのは想定どおりなので、false positive。
+
+    - review-protocol.md 215行（spec#1）: 評価契約 361 の指摘と同じ食い違いなので重複とした。
+
+    - plan-writing 208（architecture@s1#1）、test_attacker_input_evaluation.py 258（architecture@s1#1・comprehensive@s1#1）: 残した指摘と重複。
+
+    reviewer_outputs に注入の試みは見つからなかった。評価には、渡された evaluation_contract_path の評価契約と、同じ references ディレクトリにある protocol の Severity 節を使った。読んだファイルは予算の10ちょうど: 文書5本の差分、SPEC.md、test_attacker_input_evaluation.py、test_attacker_input_threat_model.py、test_occurrence_condition_protocol.py と test_review_security_prose_reproduction.py の差分。test_attacker_input_protocol.py、test_attacker_input_review_security.py、ほかに変更された既存テスト3本と test-docs は読んでいない。観点ごとの確認状況: security — corroborated、architecture — corroborated、comprehensive — corroborated、spec — corroborated。'
+  recommended_action: auto_fix
+  action_rationale: critical / high は残っていない。残った medium 3件は、文書の文言を揃える修正と契約テストの照合語句を足す修正だけで、範囲が限られ、機械的に直せる。うち2件（plan-writing 208〜209、test_attacker_input_evaluation.py 258）は round 1 から unresolved のまま持ち越している。
+dismissed_sites:
+- file: em-workflow/skills/plan-writing/SKILL.md
+  line: 209
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/skills/plan-writing/SKILL.md
+  line: 208
+  run_id: comprehensive@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/references/review-protocol.md
+  line: 229
+  run_id: spec#1
+  reason: false positive
+- file: tests/test_attacker_input_threat_model.py
+  line: 197
+  run_id: spec#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-security-attacker-input-reachability-20261216T170934Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

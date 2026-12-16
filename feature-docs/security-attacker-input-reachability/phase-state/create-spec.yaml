@@ -1,0 +1,31 @@
+schema_version: 1
+feature: security-attacker-input-reachability
+phase: create-spec
+status: completed
+generation: 1
+base_revision: d76f0754c297b50e92cb5b2d32265fe8d7d4f4b4
+last_input_digest: sha256:844328cd16a6aec2152cbd0925f9b1cb818bf55a55706d7d1b8ec67c3d7afc47
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:bfc21966e803b0f1950712238b9c8b57623b2e4f630fa644d8c48917af12fd18
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:844328cd16a6aec2152cbd0925f9b1cb818bf55a55706d7d1b8ec67c3d7afc47
+  self_write_set:
+  - feature-docs/security-attacker-input-reachability/REQUIREMENTS.md
+  - feature-docs/security-attacker-input-reachability/SPEC.md
+artifacts:
+- path: feature-docs/security-attacker-input-reachability/REQUIREMENTS.md
+  sha256: sha256:4f8cc9f68e48fbdd57e614af5ed63af3302a0dcd0578ba18f2a16400833e3c1a
+  produced_by: create-spec-run-0002
+- path: feature-docs/security-attacker-input-reachability/SPEC.md
+  sha256: sha256:e43495f59299b12608dbdf6cffb995fe0597762375eda19454973e9c22b80967
+  produced_by: create-spec-run-0002
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

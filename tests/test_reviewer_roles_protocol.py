@@ -365,10 +365,20 @@ FROZEN_SECTIONS = [
         # condition in the `medium` item, the rule not to report and the
         # exemptions. The `critical` and `high` items and the paragraph of
         # existing exclusions stay word for word.
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0001.md
+        # (FR8): exemption (a) gained the qualifier "unless it fails the
+        # attacker-input condition", and the section gained the last paragraph
+        # opened by `**Attacker-supplied input.**`.
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0005.md
+        # (FR8): the value is the digest of the section as it stands at the
+        # integration tip, after review round 1 rewrote the paragraph opened
+        # by `**Attacker-supplied input.**`. Against the implement base commit,
+        # the only changes in the digested text are exemption (a) and that
+        # paragraph.
         "Severity",
         "## Severity",
         "## Output Schema",
-        "903c32bf4363008a3f64d906da714cbc36b5a387e99f682c407374b9b0b7db66",
+        "501caeb4915890a22837b34b3c59b2cccc5aeb0030f7e9b068d2e3da2b1d4014",
     ),
     (
         # Refreshed by feature-docs/security-review-repro-steps/tasks/task0001.md:
