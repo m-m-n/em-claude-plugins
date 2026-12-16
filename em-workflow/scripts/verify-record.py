@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""em-workflow verify-record script (verify-record.py): records one verify
+result into the `verify` step of a feature's workflow.yaml and, in batch mode
+on a failure, into the `batch.verify_rework` counters, in one validated write.
+
+Usage (long options only, prefix abbreviation disabled, every option required
+and given once):
+
+  verify-record.py --workflow FILE --result pass|fail --items FILE
+                   --mode interactive|batch
+
+  FILE after --workflow is the feature's workflow.yaml. FILE after --items is
+  a JSON object with exactly two members: `passed_ids` (a list of IDs) and
+  `failed_items` (a list of objects with `id`, `category` and, optionally,
+  `note`). An ID is 1 to 64 characters, the first an ASCII letter or digit,
+  the rest ASCII letters, digits, `.`, `_` or `-`. A `category` is one of the
+  seven values of references/workflow-schema.md "`failed_items[].category`".
+  A `note` is a string without a line break.
+
+One write of workflow.yaml sets, on the single `verify` entry: `result`;
+`round` = the previous value + 1 (absent reads as 0); `passed_ids` replaced;
+`failed_items` replaced. With --mode batch and --result fail, the same write
+adds 1 to `batch.verify_rework.failed_id_counts` for every failed ID (absent
+reads as 0), then adds 1 to `batch.verify_rework.rounds` (absent reads as 0),
+creating `batch` and the mapping when absent. The entry's `status` and every
+other key stay as they are.
+
+The file is edited at line level, not dumped again: every line outside the
+replaced members (the entry's four members and the `verify_rework` mapping)
+stays byte-identical, comments included. Each emitted value goes through the
+YAML emitter, so a note's characters never become YAML structure. Before the
+write the edited text is parsed again with safe load; it is written only when
+it equals the original document with exactly the intended changes. The write
+goes to a temporary file in the target's directory and is renamed over the
+target.
+
+Output (exit status 0): `{"cap_reached": bool}` on stdout. With --mode batch
+and --result fail it is true when, after the update, any failed-ID count is at
+least the lineage cap or `rounds` is at least the hard cap. Both caps are the
+LINEAGE_CAP and HARD_CAP constants of the next-action.py beside this file; this
+script holds no cap value of its own. Otherwise it is false and the counters
+are unchanged.
+
+The text about to be written for `passed_ids` and `failed_items` is checked by
+the content-findings function of the doc-redaction-guard.py hook (the Notion
+URL and home-directory rules), located from this file's own position.
+
+Failure (exit status 2 for an argument error, 1 for anything else): nothing on
+stdout and one line on stderr, a fixed code optionally followed by a colon, a
+space and one argument or field name. No input value, input path or file text is
+printed, and nothing is written. The codes are usage, items-invalid,
+workflow-invalid, forbidden-content, edit-failed, write-failed,
+cap-constants-unavailable, redaction-unavailable, yaml-unavailable and
+internal-error.
+
+YAML is read with safe load only. The script runs no git command, opens no
+network connection and starts no process. The two files it loads as modules are
+loaded with bytecode writing off, so no `__pycache__` appears under
+em-workflow/. Only PyYAML and the Python standard library are imported.
+"""
+
+import copy
+import importlib.util
+import json
+import os
+import re
+import stat
+import sys
+import tempfile
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+# The closed vocabulary of references/workflow-schema.md
+# "`failed_items[].category`" (a test compares this tuple with that section).
+CATEGORIES = (
+    "comprehensive", "spec", "security", "performance", "architecture",
+    "license", "unknown",
+)
+RESULTS = ("pass", "fail")
+MODES = ("interactive", "batch")
+OPTIONS = ("--workflow", "--result", "--items", "--mode")
+ITEM_MEMBERS = ("id", "category", "note")
+REQUIRED_ITEM_MEMBERS = ("id", "category")
+# The verify members this script writes, in the order they are appended.
+VERIFY_MEMBERS = ("result", "round", "passed_ids", "failed_items")
+
+ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+# Every character `str.splitlines` and YAML treat as a line break.
+LINE_BREAK_RE = re.compile("[\n\r\x0b\x0c\x1c\x1d\x1e\x85  ]")
+LINE_END_CHARS = "\n\r\x85  "
+
+# A width no emitted note reaches, so the emitter never folds a value.
+EMIT_WIDTH = 1 << 30
+
+EXIT_FAILURE = 1
+EXIT_USAGE = 2
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PLUGIN_DIR = os.path.dirname(SCRIPT_DIR)
+NEXT_ACTION_PATH = os.path.join(SCRIPT_DIR, "next-action.py")
+GUARD_PATH = os.path.join(PLUGIN_DIR, "hooks", "doc-redaction-guard.py")
+
+
+class Failure(Exception):
+    """A failure of the fixed surface: a code and at most one name."""
+
+    def __init__(self, code, name=None, exit_code=EXIT_FAILURE):
+        Exception.__init__(self, code)
+        self.code = code
+        self.name = name
+        self.exit_code = exit_code
+
+    def line(self):
+        if self.name is None:
+            return self.code
+        return "%s: %s" % (self.code, self.name)
+
+
+def usage_failure(name=None):
+    return Failure("usage", name, EXIT_USAGE)
+
+
+# --- Arguments ------------------------------------------------------------------
+
+def parse_arguments(argv):
+    values = {}
+    index = 0
+    while index < len(argv):
+        name = argv[index]
+        if name not in OPTIONS:
+            raise usage_failure()
+        if name in values or index + 1 >= len(argv):
+            raise usage_failure(name)
+        values[name] = argv[index + 1]
+        index += 2
+    for name in OPTIONS:
+        if name not in values:
+            raise usage_failure(name)
+    if values["--result"] not in RESULTS:
+        raise usage_failure("--result")
+    if values["--mode"] not in MODES:
+        raise usage_failure("--mode")
+    return values
+
+
+# --- The items file -------------------------------------------------------------
+
+def reject_duplicate_keys(pairs):
+    keys = [key for key, _value in pairs]
+    if len(set(keys)) != len(keys):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
+def check_id(value, field):
+    if not isinstance(value, str) or ID_RE.fullmatch(value) is None:
+        raise Failure("items-invalid", field)
+
+
+def load_items(path, result):
+    """(passed_ids, failed_items) of the items file, every rule of the items
+    contract checked."""
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+        document = json.loads(
+            data.decode("utf-8"), object_pairs_hook=reject_duplicate_keys)
+    except (OSError, ValueError, RecursionError):
+        raise Failure("items-invalid", "--items") from None
+    if not isinstance(document, dict) or set(document) != {"passed_ids", "failed_items"}:
+        raise Failure("items-invalid")
+    passed = document["passed_ids"]
+    if not isinstance(passed, list):
+        raise Failure("items-invalid", "passed_ids")
+    for value in passed:
+        check_id(value, "passed_ids")
+    if len(set(passed)) != len(passed):
+        raise Failure("items-invalid", "passed_ids")
+    entries = document["failed_items"]
+    if not isinstance(entries, list):
+        raise Failure("items-invalid", "failed_items")
+    failed = []
+    for entry in entries:
+        if (not isinstance(entry, dict)
+                or not set(entry) <= set(ITEM_MEMBERS)
+                or not set(REQUIRED_ITEM_MEMBERS) <= set(entry)):
+            raise Failure("items-invalid", "failed_items")
+        check_id(entry["id"], "id")
+        category = entry["category"]
+        if not isinstance(category, str) or category not in CATEGORIES:
+            raise Failure("items-invalid", "category")
+        item = {"id": entry["id"], "category": category}
+        if "note" in entry:
+            note = entry["note"]
+            if not isinstance(note, str) or LINE_BREAK_RE.search(note):
+                raise Failure("items-invalid", "note")
+            item["note"] = note
+        failed.append(item)
+    failed_ids = [item["id"] for item in failed]
+    if len(set(failed_ids)) != len(failed_ids):
+        raise Failure("items-invalid", "failed_items")
+    if set(failed_ids) & set(passed):
+        raise Failure("items-invalid", "id")
+    if result == "pass" and failed:
+        raise Failure("items-invalid", "failed_items")
+    if result == "fail" and not failed:
+        raise Failure("items-invalid", "failed_items")
+    return passed, failed
+
+
+# --- The workflow file ----------------------------------------------------------
+
+def is_count(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def read_workflow(path):
+    """(text, document) of the workflow file, in safe mode only."""
+    try:
+        with open(path, "rb") as handle:
+            text = handle.read().decode("utf-8")
+        document = yaml.safe_load(text)
+    except Exception:
+        raise Failure("workflow-invalid", "--workflow") from None
+    if not isinstance(document, dict):
+        raise Failure("workflow-invalid", "--workflow")
+    return text, document
+
+
+def find_verify(document):
+    entries = document.get("workflow")
+    if not isinstance(entries, list):
+        raise Failure("workflow-invalid", "verify")
+    found = [e for e in entries if isinstance(e, dict) and e.get("id") == "verify"]
+    if len(found) != 1:
+        raise Failure("workflow-invalid", "verify")
+    return found[0]
+
+
+class State:
+    """What the update reads from the document, every type checked."""
+
+    def __init__(self, document):
+        entry = find_verify(document)
+        previous = entry.get("round")
+        if previous is not None and not is_count(previous):
+            raise Failure("workflow-invalid", "round")
+        self.previous_round = 0 if previous is None else previous
+        batch = document.get("batch")
+        if batch is not None and not isinstance(batch, dict):
+            raise Failure("workflow-invalid", "batch")
+        self.batch = batch
+        section = None if batch is None else batch.get("verify_rework")
+        if section is not None and not isinstance(section, dict):
+            raise Failure("workflow-invalid", "verify_rework")
+        self.section = section
+        section = section or {}
+        rounds = section.get("rounds")
+        if rounds is not None and not is_count(rounds):
+            raise Failure("workflow-invalid", "rounds")
+        self.rounds = 0 if rounds is None else rounds
+        counts = section.get("failed_id_counts")
+        if counts is None:
+            counts = {}
+        if not isinstance(counts, dict) or not all(
+                isinstance(key, str) and is_count(value)
+                for key, value in counts.items()):
+            raise Failure("workflow-invalid", "failed_id_counts")
+        self.counts = counts
+
+
+# --- Loading the two sibling files ---------------------------------------------
+
+def load_module(name, path):
+    """PATH loaded as a module with bytecode writing off for the load only;
+    the caller's setting is put back on every exit. None on any failure."""
+    saved = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except (Exception, SystemExit):
+        return None
+    finally:
+        sys.dont_write_bytecode = saved
+
+
+def load_caps():
+    """(lineage cap, hard cap) from the constants of next-action.py."""
+    module = load_module("next_action", NEXT_ACTION_PATH)
+    lineage = getattr(module, "LINEAGE_CAP", None)
+    hard = getattr(module, "HARD_CAP", None)
+    for value in (lineage, hard):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise Failure("cap-constants-unavailable")
+    return lineage, hard
+
+
+def check_redaction(fragments):
+    """Refuse any (field, text) pair the doc-redaction guard reports on."""
+    module = load_module("doc_redaction_guard", GUARD_PATH)
+    findings = getattr(module, "findings", None)
+    if not callable(findings):
+        raise Failure("redaction-unavailable")
+    for field, text in fragments:
+        try:
+            found = findings(text)
+        except Exception:
+            raise Failure("redaction-unavailable") from None
+        if found:
+            raise Failure("forbidden-content", field)
+
+
+# --- Editing the text -----------------------------------------------------------
+
+def emit(key, value):
+    """The YAML text of one mapping member: `key: value`, no indentation, one
+    trailing newline, produced by the emitter."""
+    return yaml.safe_dump(
+        {key: value}, default_flow_style=False, sort_keys=False,
+        allow_unicode=True, width=EMIT_WIDTH)
+
+
+def indent_text(text, columns):
+    pad = " " * columns
+    return "".join(
+        (pad + line if line.strip() else line) + "\n"
+        for line in text.rstrip("\n").split("\n"))
+
+
+def key_text(node):
+    if isinstance(node, yaml.ScalarNode) and node.tag == "tag:yaml.org,2002:str":
+        return node.value
+    return None
+
+
+def member(mapping, name):
+    """(key node, value node) of the member NAME of a mapping node, or None."""
+    found = None
+    for key_node, value_node in mapping.value:
+        if key_text(key_node) == name:
+            if found is not None:
+                raise Failure("edit-failed")
+            found = (key_node, value_node)
+    return found
+
+
+def last_line(node, lines):
+    """The index of the last line that holds content of NODE."""
+    if isinstance(node, yaml.ScalarNode):
+        end = node.end_mark
+        if node.style in ("|", ">"):
+            line = end.line - 1 if end.column == 0 else end.line
+            while line > node.start_mark.line and not lines[line].strip():
+                line -= 1
+            return line
+        return end.line
+    if node.flow_style:
+        return node.end_mark.line
+    if isinstance(node, yaml.MappingNode):
+        children = [child for pair in node.value for child in pair]
+    else:
+        children = node.value
+    return max(last_line(child, lines) for child in children)
+
+
+def member_range(lines, key_node, value_node):
+    """The half-open line range [start, stop) of one block-mapping member."""
+    start = key_node.start_mark.line
+    if lines[start][:key_node.start_mark.column].strip():
+        raise Failure("edit-failed")
+    if value_node.start_mark.line < start:
+        raise Failure("edit-failed")
+    stop = last_line(value_node, lines)
+    if stop < start:
+        raise Failure("edit-failed")
+    return start, stop + 1
+
+
+def replace_member(lines, pair, fragment):
+    key_node, value_node = pair
+    start, stop = member_range(lines, key_node, value_node)
+    return start, stop, indent_text(fragment, key_node.start_mark.column)
+
+
+def plan_edits(text, lines, verify_values, batch_values):
+    """The list of (start, stop, text) line edits: the verify members replaced
+    or appended, and, when BATCH_VALUES is given as (section, whole batch), the
+    verify_rework mapping replaced or created."""
+    try:
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+    except Exception:
+        raise Failure("edit-failed") from None
+    if not isinstance(root, yaml.MappingNode) or root.flow_style:
+        raise Failure("edit-failed")
+    workflow = member(root, "workflow")
+    if workflow is None or not isinstance(workflow[1], yaml.SequenceNode):
+        raise Failure("edit-failed")
+    verify_nodes = []
+    for node in workflow[1].value:
+        if isinstance(node, yaml.MappingNode):
+            pair = member(node, "id")
+            if pair is not None and key_text(pair[1]) == "verify":
+                verify_nodes.append(node)
+    if len(verify_nodes) != 1 or verify_nodes[0].flow_style:
+        raise Failure("edit-failed")
+    verify = verify_nodes[0]
+
+    edits = []
+    appended = []
+    indent = verify.value[0][0].start_mark.column
+    for name, value in verify_values:
+        fragment = emit(name, value)
+        pair = member(verify, name)
+        if pair is None:
+            appended.append(indent_text(fragment, indent))
+        else:
+            edits.append(replace_member(lines, pair, fragment))
+    if appended:
+        last = max(
+            last_line(child, lines)
+            for pair in verify.value for child in pair)
+        edits.append((last + 1, last + 1, "".join(appended)))
+
+    if batch_values is not None:
+        section, whole = batch_values
+        batch = member(root, "batch")
+        if batch is None:
+            fragment = emit("batch", {"verify_rework": section})
+            column = root.value[0][0].start_mark.column
+            edits.append((len(lines), len(lines), indent_text(fragment, column)))
+        elif isinstance(batch[1], yaml.MappingNode) and not batch[1].flow_style:
+            fragment = emit("verify_rework", section)
+            pair = member(batch[1], "verify_rework")
+            if pair is None:
+                column = batch[1].value[0][0].start_mark.column
+                after = last_line(batch[1], lines) + 1
+                edits.append((after, after, indent_text(fragment, column)))
+            else:
+                edits.append(replace_member(lines, pair, fragment))
+        else:
+            edits.append(replace_member(lines, batch, emit("batch", whole)))
+    return edits
+
+
+def apply_edits(lines, edits):
+    edits = sorted(edits, key=lambda edit: (edit[0], edit[1]))
+    for earlier, later in zip(edits, edits[1:]):
+        if later[0] < earlier[1]:
+            raise Failure("edit-failed")
+    new_lines = list(lines)
+    if any(start >= len(new_lines) for start, _stop, _text in edits):
+        if new_lines and new_lines[-1][-1] not in LINE_END_CHARS:
+            new_lines[-1] += "\n"
+    for start, stop, replacement in reversed(edits):
+        new_lines[start:stop] = [replacement]
+    return "".join(new_lines)
+
+
+def same(left, right):
+    """Equality that also compares the types of every value."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(
+            same(left[key], right[key]) for key in left)
+    if isinstance(left, list):
+        return len(left) == len(right) and all(
+            same(a, b) for a, b in zip(left, right))
+    if isinstance(left, float) and left != left:
+        return right != right
+    return left == right
+
+
+def check_edited_text(new_text, expected):
+    try:
+        reloaded = yaml.safe_load(new_text)
+    except Exception:
+        raise Failure("edit-failed") from None
+    if not same(reloaded, expected):
+        raise Failure("edit-failed")
+
+
+def write_file(path, text):
+    """Replace PATH with TEXT through a temporary file in its directory."""
+    directory = os.path.dirname(os.path.abspath(path))
+    try:
+        mode = stat.S_IMODE(os.stat(path).st_mode)
+        descriptor, temporary = tempfile.mkstemp(
+            dir=directory, prefix=".verify-record-", suffix=".tmp")
+    except OSError:
+        raise Failure("write-failed") from None
+    try:
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(text.encode("utf-8"))
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(temporary, mode)
+            os.replace(temporary, path)
+        except OSError:
+            raise Failure("write-failed") from None
+    finally:
+        if os.path.exists(temporary):
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+
+
+# --- The update -----------------------------------------------------------------
+
+def record(argv):
+    options = parse_arguments(argv)
+    result = options["--result"]
+    counting = options["--mode"] == "batch" and result == "fail"
+    if yaml is None:
+        raise Failure("yaml-unavailable")
+    passed, failed = load_items(options["--items"], result)
+    text, document = read_workflow(options["--workflow"])
+    state = State(document)
+
+    verify_values = [
+        ("result", result),
+        ("round", state.previous_round + 1),
+        ("passed_ids", passed),
+        ("failed_items", failed),
+    ]
+    expected = copy.deepcopy(document)
+    find_verify(expected).update(verify_values)
+
+    cap_reached = False
+    batch_values = None
+    if counting:
+        lineage_cap, hard_cap = load_caps()
+        counts = dict(state.counts)
+        for item in failed:
+            counts[item["id"]] = counts.get(item["id"], 0) + 1
+        rounds = state.rounds + 1
+        section = dict(state.section or {})
+        section["rounds"] = rounds
+        section["failed_id_counts"] = counts
+        whole = dict(state.batch or {})
+        whole["verify_rework"] = section
+        batch_values = (section, whole)
+        expected_batch = expected.get("batch")
+        if not isinstance(expected_batch, dict):
+            expected_batch = {}
+            expected["batch"] = expected_batch
+        expected_batch["verify_rework"] = copy.deepcopy(section)
+        cap_reached = rounds >= hard_cap or any(
+            value >= lineage_cap for value in counts.values())
+
+    lines = text.splitlines(keepends=True)
+    edits = plan_edits(text, lines, verify_values, batch_values)
+    new_text = apply_edits(lines, edits)
+    check_edited_text(new_text, expected)
+    check_redaction([
+        ("passed_ids", emit("passed_ids", passed)),
+        ("failed_items", emit("failed_items", failed)),
+    ])
+    write_file(options["--workflow"], new_text)
+    return cap_reached
+
+
+def main(argv=None):
+    arguments = sys.argv[1:] if argv is None else list(argv)
+    try:
+        cap_reached = record(arguments)
+    except Failure as failure:
+        sys.stderr.write(failure.line() + "\n")
+        return failure.exit_code
+    except Exception:
+        sys.stderr.write("internal-error\n")
+        return EXIT_FAILURE
+    sys.stdout.write(json.dumps({"cap_reached": cap_reached}) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

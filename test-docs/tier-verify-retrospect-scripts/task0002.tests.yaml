@@ -1,0 +1,149 @@
+task_id: task0002
+baseline_failures: []          # `python3 -m unittest discover -s tests` from the
+                                # worktree root before any file was touched: 20932
+                                # tests, all passing.
+final_failures: []             # the same command after implementation and after this
+                                # record was written: 21004 tests (20932 + 72 new),
+                                # all passing.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_each_result_and_mode_updates_exactly_the_verify_members
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_round_is_the_previous_value_plus_one
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_missing_round_and_passed_ids_give_round_one_and_write_the_list
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_absent_members_are_appended_inside_the_entry_in_schema_order
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_both_lists_are_replaced_never_merged
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_a_failed_item_without_a_note_is_written_without_a_note_member
+      - tests.test_verify_record.TestVerifyEntryUpdate.test_a_pass_with_no_passed_ids_writes_the_empty_list
+    red_confirmed: true
+    red_reason: >-
+      With the script absent (run before any implementation), every test of
+      the class failed at its first run of the script with
+      "AssertionError: 2 != 0 : /usr/bin/python3: can't open file
+      '.../em-workflow/scripts/verify-record.py': [Errno 2] No such file or
+      directory".
+  AC-2:
+    tests:
+      - tests.test_verify_record.TestBatchCounters.test_first_failure_creates_batch_and_the_mapping_when_batch_is_absent
+      - tests.test_verify_record.TestBatchCounters.test_first_failure_creates_the_mapping_inside_an_existing_batch
+      - tests.test_verify_record.TestBatchCounters.test_first_failure_updates_the_existing_zero_mapping
+      - tests.test_verify_record.TestBatchCounters.test_an_empty_batch_in_either_form_gets_the_mapping
+      - tests.test_verify_record.TestBatchCounters.test_a_second_failure_of_the_same_id_reaches_the_lineage_cap
+      - tests.test_verify_record.TestBatchCounters.test_new_ids_every_round_reach_the_hard_cap_at_round_three
+      - tests.test_verify_record.TestBatchCounters.test_a_new_id_is_no_cap_while_no_count_and_no_rounds_reached_theirs
+      - tests.test_verify_record.TestBatchCounters.test_every_failed_id_counts_once_and_rounds_counts_once
+      - tests.test_verify_record.TestBatchCounters.test_members_of_the_mapping_beyond_the_two_counters_are_kept
+    red_confirmed: true
+    red_reason: >-
+      With the script absent, every test of the class failed with
+      "AssertionError: 2 != 0 : /usr/bin/python3: can't open file
+      '.../em-workflow/scripts/verify-record.py': [Errno 2] No such file or
+      directory" at the first run of the script.
+  AC-3:
+    tests:
+      - tests.test_verify_record.TestCountersUntouched.test_interactive_pass_and_fail_leave_the_counters_alone
+      - tests.test_verify_record.TestCountersUntouched.test_batch_pass_leaves_the_counters_alone
+      - tests.test_verify_record.TestCountersUntouched.test_an_absent_batch_stays_absent
+    red_confirmed: true
+    red_reason: >-
+      With the script absent, the three tests failed with "AssertionError:
+      2 != 0 : /usr/bin/python3: can't open file
+      '.../em-workflow/scripts/verify-record.py': [Errno 2] No such file or
+      directory".
+  AC-4:
+    tests:
+      - tests.test_verify_record.TestCapConstantsAndVocabulary.test_lineage_cap_is_judged_one_below_and_at_the_value_of_next_action
+      - tests.test_verify_record.TestCapConstantsAndVocabulary.test_hard_cap_is_judged_one_below_and_at_the_value_of_next_action
+      - tests.test_verify_record.TestCapConstantsAndVocabulary.test_the_script_follows_the_cap_constants_of_the_next_action_beside_it
+      - tests.test_verify_record.TestCapConstantsAndVocabulary.test_the_source_assigns_no_integer_literal_to_a_cap_name
+      - tests.test_verify_record.TestCapConstantsAndVocabulary.test_the_category_set_equals_the_vocabulary_of_the_schema_section
+    red_confirmed: true
+    red_reason: >-
+      With the script absent, the two cap-boundary tests failed with
+      "AssertionError: 2 != 0 : ... can't open file
+      '.../em-workflow/scripts/verify-record.py'"; the other three errored with
+      FileNotFoundError (the copy of the script into the plugin-tree copy,
+      the read of the script source, and the in-process load of the script for
+      its category constant). test_the_cap_literal_scan_detects_a_forged_literal
+      is not listed: it exercises only the scan helper of the test module (the
+      negative proof that the scan detects a forged literal) and was green
+      before the script existed.
+  AC-5:
+    tests:
+      - tests.test_verify_record.TestRejections.test_a_category_outside_the_seven_values
+      - tests.test_verify_record.TestRejections.test_a_missing_category
+      - tests.test_verify_record.TestRejections.test_an_id_outside_the_token_format_in_either_list
+      - tests.test_verify_record.TestRejections.test_a_longest_id_and_the_first_character_classes_are_accepted
+      - tests.test_verify_record.TestRejections.test_a_duplicate_id_within_a_list
+      - tests.test_verify_record.TestRejections.test_an_id_in_both_lists
+      - tests.test_verify_record.TestRejections.test_a_pass_with_failed_items
+      - tests.test_verify_record.TestRejections.test_a_fail_without_failed_items
+      - tests.test_verify_record.TestRejections.test_a_note_with_a_line_break
+      - tests.test_verify_record.TestRejections.test_a_note_that_is_not_a_string
+      - tests.test_verify_record.TestRejections.test_an_unknown_member_in_the_items_object
+      - tests.test_verify_record.TestRejections.test_an_unknown_member_in_a_failed_item
+      - tests.test_verify_record.TestRejections.test_a_missing_member_in_the_items_object
+      - tests.test_verify_record.TestRejections.test_items_that_are_not_the_expected_json_shapes
+      - tests.test_verify_record.TestRejections.test_a_workflow_that_does_not_parse
+      - tests.test_verify_record.TestRejections.test_a_workflow_without_a_single_verify_entry
+      - tests.test_verify_record.TestRejections.test_a_missing_workflow_file
+      - tests.test_verify_record.TestRejections.test_ill_typed_counters_in_either_mode
+      - tests.test_verify_record.TestRejections.test_a_valid_workflow_and_valid_items_still_succeed
+    red_confirmed: true
+    red_reason: >-
+      With the script absent, every rejection test failed on its first
+      assertion about the run: "AssertionError: 2 != 1 : /usr/bin/python3:
+      can't open file '.../em-workflow/scripts/verify-record.py': [Errno 2] No
+      such file or directory" (the interpreter exits 2 where the script must
+      exit 1). The two positive controls (the longest ID and a valid run) failed
+      with "2 != 0" the same way.
+  AC-6:
+    tests:
+      - tests.test_verify_record.TestPreservation.test_every_line_outside_the_edited_ranges_is_byte_identical
+      - tests.test_verify_record.TestPreservation.test_a_batch_block_that_is_absent_is_added_at_the_end_of_the_file
+      - tests.test_verify_record.TestPreservation.test_a_file_without_a_final_newline_keeps_its_lines
+      - tests.test_verify_record.TestPreservation.test_a_verify_entry_that_ends_the_file_without_a_final_newline
+      - tests.test_verify_record.TestPreservation.test_an_indented_sequence_style_keeps_its_indentation
+      - tests.test_verify_record.TestPreservation.test_a_block_scalar_note_in_the_old_failed_items_is_replaced_whole
+      - tests.test_verify_record.TestPreservation.test_multi_line_flow_values_are_replaced_whole
+      - tests.test_verify_record.TestPreservation.test_yaml_significant_notes_read_back_as_the_same_strings
+      - tests.test_verify_record.TestPreservation.test_ids_that_look_like_other_scalars_read_back_as_strings
+      - tests.test_verify_record.TestPreservation.test_an_edit_that_would_change_another_key_writes_nothing
+      - tests.test_verify_record.TestPreservation.test_a_verify_entry_in_flow_style_writes_nothing
+      - tests.test_verify_record.TestPreservation.test_the_directory_holds_no_temporary_file_after_a_run
+      - tests.test_verify_record.TestPreservation.test_the_file_mode_is_kept
+    red_confirmed: true
+    red_reason: >-
+      With the script absent, the tests that run the script failed with
+      "AssertionError: 2 != 0 : /usr/bin/python3: can't open file
+      '.../em-workflow/scripts/verify-record.py': [Errno 2] No such file or
+      directory", and the two tests that expect a refusal failed with
+      "2 != 1" for the same reason.
+  AC-7:
+    tests:
+      - tests.test_verify_record.TestForbiddenContent.test_a_notion_url_in_a_note_is_refused
+      - tests.test_verify_record.TestForbiddenContent.test_a_path_under_the_home_directory_in_a_note_is_refused
+      - tests.test_verify_record.TestForbiddenContent.test_a_note_with_neither_is_written
+      - tests.test_verify_record.TestForbiddenContent.test_a_refused_write_leaves_the_counters_alone_too
+      - tests.test_verify_record.TestFailureSurface.test_no_arguments
+      - tests.test_verify_record.TestFailureSurface.test_a_missing_required_option
+      - tests.test_verify_record.TestFailureSurface.test_a_value_outside_its_vocabulary
+      - tests.test_verify_record.TestFailureSurface.test_an_unknown_option_and_a_stray_argument
+      - tests.test_verify_record.TestFailureSurface.test_a_repeated_option
+      - tests.test_verify_record.TestFailureSurface.test_an_option_without_a_value
+      - tests.test_verify_record.TestFailureSurface.test_an_abbreviated_option_is_not_accepted
+      - tests.test_verify_record.TestFailureSurface.test_other_failures_exit_one_and_name_no_input_value
+      - tests.test_verify_record.TestFailureSurface.test_a_failed_write_leaves_the_file_and_the_directory_unchanged
+      - tests.test_verify_record.TestNoBytecode.test_a_run_that_loads_both_files_writes_no_bytecode
+      - tests.test_verify_record.TestNoBytecode.test_a_run_in_a_fresh_copy_leaves_no_pycache
+    red_confirmed: true
+    red_reason: >-
+      With the script absent, the forbidden-content tests failed with
+      "AssertionError: 2 != 1 : ... can't open file
+      '.../em-workflow/scripts/verify-record.py'"; the argument-error tests
+      matched exit status 2 and empty stdout by accident but failed on the
+      stderr line (the interpreter's message is not `usage` plus a name:
+      "AssertionError: unexpectedly None"); the no-bytecode tests failed with
+      "2 != 0" and FileNotFoundError (the copy of the script). The last clause
+      of the criterion (the whole suite shows no new failure) is checked by
+      the full-suite run recorded in final_failures, not by a test of its own.
