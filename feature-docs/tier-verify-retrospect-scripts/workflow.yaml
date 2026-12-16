@@ -128,9 +128,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0001
   task0002:
     title: verify-record.py
     plan: tasks/task0002.md
@@ -152,9 +152,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0002
   task0003:
     title: collect-retrospect.py
     plan: tasks/task0003.md
@@ -175,9 +175,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0003
   task0004:
     title: SKILL.md の tier 決定を tier.py decide / record の呼び出しにする
     plan: tasks/task0004.md
@@ -202,9 +202,9 @@ tasks:
     - FR5
     - FR6
     - NFR1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0004
   task0005:
     title: SKILL.md のアップグレード手順を tier.py upgrade / upgrade-complete の呼び出しにする
     plan: tasks/task0005.md
@@ -225,9 +225,9 @@ tasks:
     - FR2
     - FR5
     - FR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0005
   task0006:
     title: SKILL.md の verify フェーズを verify-record.py の呼び出しにする
     plan: tasks/task0006.md
@@ -257,9 +257,9 @@ tasks:
     - FR5
     - FR6
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0006
   task0007:
     title: SKILL.md の retrospect フェーズを collect-retrospect.py の呼び出しにする
     plan: tasks/task0007.md
