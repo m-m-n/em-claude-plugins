@@ -157,6 +157,7 @@ import json
 import math
 import os
 import re
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -737,6 +738,11 @@ def _feature_directory(value):
     feature = os.path.basename(directory)
     if not feature:
         raise Failure(ERR_ARGUMENT, "--feature-dir")
+    # A feature directory reached through a symbolic link (itself or any
+    # parent) could redirect the workflow.yaml read and the phase-state write
+    # to another feature's directory; refuse it.
+    if os.path.realpath(directory) != directory:
+        raise Failure(ERR_ARGUMENT, "--feature-dir")
     return directory, feature
 
 
@@ -1038,7 +1044,15 @@ def command_record(argv):
     target = os.path.join(directory, TIER_RECORD_FILE)
     nothing = {"written": False, "tier": None, "record": None}
 
-    if os.path.lexists(target):
+    try:
+        existing = os.lstat(target)
+    except OSError:
+        existing = None
+    if existing is not None:
+        # A symbolic link or any non-regular file could point at another
+        # feature's document; refuse it rather than read through it.
+        if not stat.S_ISREG(existing.st_mode):
+            raise Failure(ERR_RECORD_INVALID)
         record = _read_existing_record(target)
         return {"written": False, "tier": record["tier"], "record": record}
     if "decision" not in options:

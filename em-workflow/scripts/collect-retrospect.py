@@ -175,6 +175,10 @@ def parse_args(argv):
     feature_dir = values[FEATURE_DIR]
     if not os.path.basename(os.path.abspath(feature_dir)):
         raise Failure(INVALID_ARGUMENTS, FEATURE_DIR)
+    # A link to another feature's directory would send the reads and the final
+    # replace there; refuse it before anything is read or written.
+    if os.path.islink(feature_dir) or os.path.realpath(feature_dir) != os.path.abspath(feature_dir):
+        raise Failure(INVALID_ARGUMENTS, FEATURE_DIR)
     return feature_dir, values[REPORTS], sessions
 
 
@@ -258,6 +262,25 @@ def copy_plain(value, code):
         raise Failure(code)
 
     return copy(value, 0)
+
+
+def check_expanded_size(document, code):
+    """The structural error `code` when the strings of DOCUMENT (keys included),
+    each reference counted in full, total more than MAX_COPY_BYTES."""
+    size = 0
+    stack = [document]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, str):
+            size += len(node.encode("utf-8", "surrogatepass"))
+            if size > MAX_COPY_BYTES:
+                raise Failure(code)
+        elif isinstance(node, dict):
+            for key, item in node.items():
+                stack.append(key)
+                stack.append(item)
+        elif isinstance(node, list):
+            stack.extend(node)
 
 
 def text_or_none(value, code):
@@ -570,6 +593,7 @@ def run(argv):
     reviews = read_reviews(feature_dir)
     tier_decision = read_tier_decision(feature_dir)
     document = build_document(feature_dir, session_ids, reports, workflow, reviews, tier_decision)
+    check_expanded_size(document, INVALID_REVIEW_ROUND)
     text = dump_yaml(document)
     check_redaction(document, text)
     write_atomically(feature_dir, "retrospect.yaml", text)

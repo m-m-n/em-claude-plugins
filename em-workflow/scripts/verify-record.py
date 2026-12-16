@@ -225,6 +225,9 @@ def read_workflow(path):
         if os.path.islink(path) or os.path.islink(
                 os.path.dirname(os.path.abspath(path))):
             raise OSError("symlink")
+        # Any symlinked ancestor makes the resolved path differ.
+        if os.path.realpath(path) != os.path.abspath(path):
+            raise OSError("symlink")
         with open(path, "rb") as handle:
             text = handle.read().decode("utf-8")
         document = yaml.safe_load(text)

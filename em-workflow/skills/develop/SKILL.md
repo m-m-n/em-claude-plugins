@@ -1135,7 +1135,11 @@ verify step の status 遷移は対話時と変わらない）:
    ときは何も書かれていない。`forbidden-content` のときは、
    `references/doc-redaction.md` の置換を一時ファイルに適用して、同じ
    引数でもう一度実行する。`items-invalid` のときは、一時ファイルを直してもう一度実行する。
-   それ以外のコードのときは、処理を停止して原因を報告する。記録できたら Step B の規律どおり commit-docs.sh で
+   それ以外のコードのときは、処理を停止して原因を報告する。
+   verify が `in_progress` のまま再入され、verify step に現在のラウンドの
+   `result` が記録済み（この 4. のコミットが存在する）のときは、記録
+   スクリプトを再実行しない。記録済みの `result` と `cap_reached` を使って
+   6. から再開する。記録できたら Step B の規律どおり commit-docs.sh で
    コミットする。この記録とコミットには、後述の「verify pass による
    deferred 指摘の解決」の手順が加わる（`pass` の結果ではコミットの前の
    スクリプト実行）。失敗項目を記録する時点で、orchestrator は
