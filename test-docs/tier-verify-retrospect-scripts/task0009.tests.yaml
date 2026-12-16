@@ -1,6 +1,6 @@
 task_id: task0009
-baseline_failures: []          # python3 -m unittest discover -s tests before any edit: Ran 21421 tests, OK
-final_failures: []             # same command after the implementation and after this record was written: no failure
+baseline_failures: []          # python3 -m unittest discover -s tests on the parent-side adoption commit (parent merged in, this task's new test classes of tests/test_verify_record.py not yet re-applied): Ran 21452 tests, no inherited failure. The one failure that run showed was the resolution check of this record itself, whose IDs named the test classes absent from that probe state. Before the merge (own base): Ran 21421 tests, OK
+final_failures: []             # same command after re-implementing the tests on the updated parent and after this record was written: no failure
 acceptance_tests:
   AC-1:
     tests:
