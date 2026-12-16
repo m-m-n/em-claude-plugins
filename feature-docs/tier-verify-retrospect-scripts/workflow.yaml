@@ -281,9 +281,9 @@ tasks:
     - FR4
     - FR5
     - FR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0007
 review:
   status: pending
   rounds_completed: 0
