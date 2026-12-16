@@ -46,6 +46,7 @@ import importlib.util
 import json
 import os
 import re
+import resource
 import shutil
 import site
 import subprocess
@@ -60,6 +61,7 @@ PLUGIN_DIR = REPO_ROOT / "em-workflow"
 SCRIPT = PLUGIN_DIR / "scripts" / "verify-record.py"
 NEXT_ACTION = PLUGIN_DIR / "scripts" / "next-action.py"
 GUARD = PLUGIN_DIR / "hooks" / "doc-redaction-guard.py"
+BOUNDED_YAML = PLUGIN_DIR / "scripts" / "bounded_yaml.py"
 SCHEMA_DOC = PLUGIN_DIR / "references" / "workflow-schema.md"
 
 # A placeholder home directory for every child process: the doc-redaction
@@ -270,12 +272,19 @@ class RecordCase(unittest.TestCase):
         env["PYTHONUSERBASE"] = USER_BASE
         return env
 
-    def run_script(self, args, script=SCRIPT, bytecode=False):
+    def run_script(self, args, script=SCRIPT, bytecode=False, timeout=None,
+                   memory_limit=None):
+        """The script as a child process; `timeout` (seconds) and
+        `memory_limit` (bytes of address space) bound an adversarial run."""
         command = [sys.executable]
         if not bytecode:
             command.append("-B")
         command.append(str(script))
         command.extend(args)
+
+        def limit_memory():
+            resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit))
+
         return subprocess.run(
             command,
             capture_output=True,
@@ -284,6 +293,8 @@ class RecordCase(unittest.TestCase):
             errors="replace",
             env=self.child_env(bytecode),
             cwd=self.tmp,
+            timeout=timeout,
+            preexec_fn=limit_memory if memory_limit is not None else None,
         )
 
     def arguments(self, result, mode):
@@ -650,6 +661,7 @@ class TestCapConstantsAndVocabulary(RecordCase):
             self.assertEqual(count, 1, name)
         (root / "scripts" / NEXT_ACTION.name).write_text(source, encoding="utf-8")
         shutil.copy(SCRIPT, root / "scripts" / SCRIPT.name)
+        shutil.copy(BOUNDED_YAML, root / "scripts" / BOUNDED_YAML.name)
         shutil.copy(GUARD, root / "hooks" / GUARD.name)
         return root
 
@@ -1260,6 +1272,7 @@ class TestNoBytecode(RecordCase):
         (root / "scripts").mkdir(parents=True)
         (root / "hooks").mkdir()
         shutil.copy(SCRIPT, root / "scripts" / SCRIPT.name)
+        shutil.copy(BOUNDED_YAML, root / "scripts" / BOUNDED_YAML.name)
         shutil.copy(NEXT_ACTION, root / "scripts" / NEXT_ACTION.name)
         shutil.copy(GUARD, root / "hooks" / GUARD.name)
         before = listing(root)
@@ -1337,12 +1350,14 @@ class CapStatusCase(RecordCase):
         return payload["cap_reached"]
 
     def plugin_copy(self, next_action_source=None, name="plugin-copy"):
-        """A copy of the files the read-only form reads: verify-record.py and
-        next-action.py (replaced by NEXT_ACTION_SOURCE when given). The
+        """A copy of the files the read-only form reads: verify-record.py, the
+        common module bounded_yaml.py and next-action.py (replaced by
+        NEXT_ACTION_SOURCE when given). The
         doc-redaction guard is left out: a read-only run has no use for it."""
         root = self.tmp / name / "em-workflow"
         (root / "scripts").mkdir(parents=True)
         shutil.copy(SCRIPT, root / "scripts" / SCRIPT.name)
+        shutil.copy(BOUNDED_YAML, root / "scripts" / BOUNDED_YAML.name)
         source = (NEXT_ACTION.read_text(encoding="utf-8")
                   if next_action_source is None else next_action_source)
         (root / "scripts" / NEXT_ACTION.name).write_text(source, encoding="utf-8")
@@ -1732,6 +1747,296 @@ class TestCapStatusNoBytecode(CapStatusCase):
             batch=batch_block(rounds=3), script=copy, bytecode=True))
         self.assertEqual(listing(root), before)
         self.assertEqual(pycache_dirs(root), [])
+
+
+# --- yaml-load-expansion-limits task0001 ----------------------------------------
+#
+# FR1, FR9, FR10, FR12; TS-1 to TS-3, TS-6, TS-7; TM-1 to TM-5, TM-7, TM-9: the
+# workflow read of the update and of `--cap-status`, the composition that plans
+# the line edits and the read-back of the edited text all go through the common
+# module (em-workflow/scripts/bounded_yaml.py).
+
+BOUNDED_SECONDS = 20
+BOUNDED_MEMORY = 2 * 1024 * 1024 * 1024
+# A run that accepts a document at a limit takes longer.
+AT_LIMIT_SECONDS = 120
+WORKFLOW_INVALID = "workflow-invalid: --workflow\n"
+
+# A verify entry that already holds the four members the update writes, with
+# the same shape the update writes them in: an update keeps the node totals.
+SHAPED_VERIFY = (
+    "- id: verify\n"
+    "  status: failed\n"
+    "  result: fail\n"
+    "  round: 1\n"
+    "  passed_ids:\n"
+    "  - TS-1\n"
+    "  failed_items:\n"
+    "  - id: SC-1\n"
+    "    category: spec\n"
+    "    note: boom\n"
+)
+SC9 = {"id": "SC-9", "category": "spec", "note": "boom"}
+
+_MODULES = {}
+
+
+def module_named(key):
+    """The common module ("common") or the script ("script") loaded once
+    in-process; their limits and functions are read from them at test time."""
+    if key not in _MODULES:
+        path = BOUNDED_YAML if key == "common" else SCRIPT
+        _MODULES[key] = load_module(f"_verify_record_test_{key}", path)
+    return _MODULES[key]
+
+
+def expanded_node_count(text):
+    """The nodes of the document TEXT with every alias occurrence expanded."""
+    count = 0
+    pending = [module_named("common").compose_limited(text)]
+    while pending:
+        node = pending.pop()
+        count += 1
+        if isinstance(node.value, str):
+            continue
+        for item in node.value:
+            if isinstance(item, tuple):
+                pending.extend(item)
+            else:
+                pending.append(item)
+    return count
+
+
+def comment_padding(size):
+    """Exactly SIZE bytes (SIZE at least 2) of one comment line."""
+    return "#" + "x" * (size - 2) + "\n"
+
+
+def circular_alias(elements=5000):
+    return "loop: &a [" + ", ".join(["*a"] * elements) + "]\n"
+
+
+def wide_alias(levels=4, width=5000):
+    lines = ["l0: &l0 [" + ", ".join(["x"] * width) + "]"]
+    for level in range(1, levels):
+        lines.append(
+            f"l{level}: &l{level} [" + ", ".join([f"*l{level - 1}"] * width) + "]"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def fan_out_two(levels=30):
+    lines = ["l0: &l0 [x, x]"]
+    for level in range(1, levels):
+        lines.append(f"l{level}: &l{level} [*l{level - 1}, *l{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+def merge_chain(levels=30):
+    lines = ["m0: &m0 {k: 1}"]
+    for level in range(1, levels):
+        lines.append(f"m{level}: &m{level}\n  <<: [*m{level - 1}, *m{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+ADVERSARIAL_MEMBERS = {
+    "a circular alias of thousands of elements": circular_alias(),
+    "multi-level wide aliases": wide_alias(),
+    "fan-out-2 aliases over many levels": fan_out_two(),
+    "a merge-key chain": merge_chain(),
+}
+
+MERGE_KEY_MEMBERS = {
+    "one plain key": "first: &m {x: 1}\nsecond:\n  <<: *m\n",
+    "an explicit tag": "extra: {!!merge '<<': {x: 1}}\n",
+    "a list of aliases": "first: &m {x: 1}\nsecond:\n  <<: [*m, *m]\n",
+    "a chain": merge_chain(8),
+}
+
+
+class CommonModuleCase(RecordCase):
+    def document(self, extra="", size=None, verify=SHAPED_VERIFY):
+        text = workflow_text(verify=verify) + extra
+        if size is not None:
+            text += comment_padding(size - len(text.encode("utf-8")))
+        return text
+
+    def update(self, timeout=BOUNDED_SECONDS, passed=("TS-9",), failed=(SC9,)):
+        self.write_items(passed, list(failed))
+        return self.run_script(
+            self.arguments("fail", "interactive"),
+            timeout=timeout,
+            memory_limit=BOUNDED_MEMORY,
+        )
+
+    def cap_status(self, timeout=BOUNDED_SECONDS):
+        return self.run_script(
+            ["--cap-status", "--workflow", str(self.workflow)],
+            timeout=timeout,
+            memory_limit=BOUNDED_MEMORY,
+        )
+
+    def assert_refused_by_both(self, text):
+        """The update and `--cap-status` both fail with the workflow read
+        code inside the child limits, and workflow.yaml keeps its bytes and its
+        directory its listing."""
+        self.put(text)
+        self.write_items(("TS-9",), [SC9])
+        before = self.stored()
+        names = listing(self.tmp)
+        for label, run in (("update", self.update), ("--cap-status", self.cap_status)):
+            with self.subTest(form=label):
+                proc = run()
+                self.assert_failure(proc, 1)
+                self.assertEqual(proc.stderr, WORKFLOW_INVALID)
+                self.assertEqual(self.stored(), before)
+                self.assertEqual(listing(self.tmp), names)
+
+    def assert_accepted_by_both(self, text):
+        self.put(text)
+        proc = self.cap_status(timeout=AT_LIMIT_SECONDS)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"cap_reached": False})
+        proc = self.update(timeout=AT_LIMIT_SECONDS)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"cap_reached": False})
+        self.assertIn("TS-9", self.stored_text())
+
+
+class TestWorkflowIsReadThroughTheCommonModule(CommonModuleCase):
+    """AC-3, AC-5, AC-6: the workflow read of the update and of
+    `--cap-status`."""
+
+    def test_ac3_adversarial_documents_are_refused_inside_the_child_limits(self):
+        for label, members in ADVERSARIAL_MEMBERS.items():
+            with self.subTest(document=label):
+                self.assert_refused_by_both(self.document(members))
+
+    def test_ac3_a_merge_key_is_refused(self):
+        for label, members in MERGE_KEY_MEMBERS.items():
+            with self.subTest(document=label):
+                self.assert_refused_by_both(self.document(members))
+
+    def test_ac2_a_quoted_merge_key_is_an_ordinary_string_key(self):
+        self.assert_accepted_by_both(self.document("extra: {'<<': 1, \"<<\": 2}\n"))
+        self.assertIn("'<<': 1", self.stored_text())
+
+    def test_ac3_a_second_document_is_refused(self):
+        self.assert_refused_by_both(self.document() + "---\nanother: 1\n")
+
+    def test_ac5_fan_out_two_aliases_over_many_levels_are_refused_with_the_file_untouched(self):
+        # 2 ** 30 expanded leaves: far beyond the node limit.
+        self.assert_refused_by_both(self.document(fan_out_two(30)))
+
+    def test_ac5_shared_structure_within_the_limits_is_updated_within_the_time_limit(self):
+        levels = 14
+        extra = fan_out_two(levels)
+        self.assertLess(
+            expanded_node_count(self.document(extra)), module_named("common").MAX_NODES
+        )
+        self.put(self.document(extra))
+        proc = self.update()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"cap_reached": False})
+        stored = self.stored_text()
+        self.assertTrue(stored.endswith(extra))
+        self.assertEqual(verify_entry(self.stored_doc())["passed_ids"], ["TS-9"])
+        proc = self.cap_status()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    # --- AC-6: exactly at each limit, and one over --------------------------
+
+    def test_ac6_a_file_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not(self):
+        limit_bytes = module_named("common").MAX_BYTES
+        at_limit = self.document(size=limit_bytes)
+        self.assertEqual(len(at_limit.encode("utf-8")), limit_bytes)
+        self.assert_accepted_by_both(at_limit)
+        self.assertEqual(len(self.stored()), limit_bytes)
+        self.assert_refused_by_both(self.document(size=limit_bytes + 1))
+
+    def test_ac6_a_file_exactly_at_the_depth_limit_is_accepted_and_one_more_level_is_not(self):
+        # The root mapping is the first level; each list of `extra` adds one.
+        lists = module_named("common").MAX_DEPTH - 1
+        self.assert_accepted_by_both(
+            self.document("extra: " + "[" * lists + "]" * lists + "\n")
+        )
+        self.assert_refused_by_both(
+            self.document("extra: " + "[" * (lists + 1) + "]" * (lists + 1) + "\n")
+        )
+
+    def test_ac6_a_file_exactly_at_the_node_limit_is_accepted_and_one_more_node_is_not(self):
+        limit_nodes = module_named("common").MAX_NODES
+        base = expanded_node_count(self.document("extra: []\n"))
+        items = limit_nodes - base
+
+        def document(count):
+            return self.document("extra: [" + ", ".join(["0"] * count) + "]\n")
+
+        self.assertEqual(expanded_node_count(document(items)), limit_nodes)
+        self.assert_accepted_by_both(document(items))
+        self.assert_refused_by_both(document(items + 1))
+
+    # --- FR10: the read-back of the edited text ------------------------------
+
+    def test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed(self):
+        limit_nodes = module_named("common").MAX_NODES
+        verify = "- id: verify\n  status: failed\n  result: null\n  round: 0\n  passed_ids: []\n  failed_items: []\n"
+        base = expanded_node_count(self.document("extra: []\n", verify=verify))
+        items = limit_nodes - base
+        text = self.document("extra: [" + ", ".join(["0"] * items) + "]\n", verify=verify)
+        self.assertEqual(expanded_node_count(text), limit_nodes)
+        self.put(text)
+        proc = self.cap_status()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.write_items(("TS-1",), [SC1])
+        before = self.stored()
+        names = listing(self.tmp)
+        proc = self.update(passed=("TS-1",), failed=(SC1,))
+        self.assert_failure(proc, 1)
+        self.assertEqual(proc.stderr, "edit-failed\n")
+        self.assertEqual(self.stored(), before)
+        self.assertEqual(listing(self.tmp), names)
+
+    def test_ac5_the_read_back_of_an_edited_text_holding_a_merge_key_is_edit_failed(self):
+        script = module_named("script")
+        merged = "a: &m {x: 1}\nb:\n  <<: *m\n"
+        # What a loader that expands merge keys would read from the text.
+        expected = {"a": {"x": 1}, "b": {"x": 1}}
+        with self.assertRaises(script.Failure) as caught:
+            script.check_edited_text(merged, expected)
+        self.assertEqual(caught.exception.line(), "edit-failed")
+
+    def test_ac5_the_read_back_of_text_over_a_limit_is_edit_failed(self):
+        script = module_named("script")
+        levels = module_named("common").MAX_DEPTH + 1
+        over = "[" * levels + "]" * levels
+        # The very value a loader without the limit reads from that text.
+        expected = []
+        for _ in range(levels - 1):
+            expected = [expected]
+        with self.assertRaises(script.Failure) as caught:
+            script.check_edited_text(over, expected)
+        self.assertEqual(caught.exception.line(), "edit-failed")
+
+    def test_ac5_the_read_back_of_a_text_that_equals_the_expectation_passes(self):
+        script = module_named("script")
+        self.assertIsNone(script.check_edited_text("a: [1, 2]\n", {"a": [1, 2]}))
+        with self.assertRaises(script.Failure) as caught:
+            script.check_edited_text("a: [1, 3]\n", {"a": [1, 2]})
+        self.assertEqual(caught.exception.line(), "edit-failed")
+
+    def test_ac5_the_composition_that_plans_the_edits_refuses_what_the_module_refuses(self):
+        script = module_named("script")
+        levels = module_named("common").MAX_DEPTH + 1
+        text = workflow_text(verify=SHAPED_VERIFY)
+        lines = text.splitlines(keepends=True)
+        # The same document plans its edits ...
+        script.plan_edits(text, lines, [("result", "fail")], None)
+        # ... until it holds a nesting the module refuses.
+        deep = text + "extra: " + "[" * levels + "]" * levels + "\n"
+        with self.assertRaises(script.Failure) as caught:
+            script.plan_edits(deep, deep.splitlines(keepends=True), [("result", "fail")], None)
+        self.assertEqual(caught.exception.line(), "edit-failed")
 
 
 if __name__ == "__main__":

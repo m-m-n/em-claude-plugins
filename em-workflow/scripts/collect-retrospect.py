@@ -39,12 +39,20 @@ input value, input path or file text is printed. Codes:
 signals member, that holds a Notion URL or a path under the home directory,
 the first one in template order.
 
-Boundaries: YAML is read with safe load only; a document safe load refuses, or
-that holds a member of the wrong type where this script reads one, is a
-failure. Values copied as they stand (`failed_items`, `bases`,
-`pre_survey_estimate`) are rebuilt as plain data with a bound on their size and
-depth, so a document of aliases cannot grow without limit and the output holds
-no YAML anchor. Every input is read and checked, and the whole text passes the
+Boundaries: the three YAML files (workflow.yaml, roundN.yaml and tier.yaml) are
+read through the common module `bounded_yaml.py` beside this file, with safe
+load only: the input is at most 8 MiB, the document nests at most 64 levels and
+holds at most 100,000 nodes with every alias occurrence counted, and a
+recursive alias or a merge key is refused before any Python object is built. A
+document the module refuses, or that holds a member of the wrong type where this
+script reads one, is the failure code of the file that was being read. The
+module is loaded by path from this file's own directory at the first YAML read;
+when it is absent, raises on load or lacks a name used here, every YAML read
+fails with its own code and nothing is written (no other loader is tried).
+Values copied as they stand (`failed_items`, `bases`, `pre_survey_estimate`) are
+rebuilt as plain data with a bound on their size and depth, so a document of
+aliases cannot grow without limit and the output holds no YAML anchor. Every
+input is read and checked, and the whole text passes the
 doc-redaction guard's own detection (hooks/doc-redaction-guard.py, located from
 this file), before the first write. The write goes to a temporary file in
 `DIR` and is renamed over `retrospect.yaml`; a failure removes the temporary
@@ -91,7 +99,9 @@ TEMPLATE_SIGNALS = (
     "tier_decision",
 )
 
-MAX_INPUT_BYTES = 8 * 1024 * 1024
+# The implementer reports (JSON) are read with this byte limit; the YAML files
+# have the common module's.
+MAX_REPORTS_BYTES = 8 * 1024 * 1024
 # Bounds on a value copied as it stands: nodes visited and nesting depth.
 MAX_COPY_NODES = 100_000
 MAX_COPY_DEPTH = 64
@@ -102,6 +112,20 @@ MAX_COPY_BYTES = 8 * 1024 * 1024
 DUMP_WIDTH = 2**30
 # Attempts to find a temporary name that is not taken.
 TEMPORARY_ATTEMPTS = 100
+
+BOUNDED_YAML_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "bounded_yaml.py"
+)
+# What this file uses of the common module; one missing is an unusable module.
+BOUNDED_YAML_NAMES = (
+    "MAX_BYTES",
+    "MAX_DEPTH",
+    "MAX_NODES",
+    "BoundedYamlError",
+    "read_limited",
+    "compose_limited",
+    "load_limited",
+)
 
 GUARD_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), os.pardir, "hooks", "doc-redaction-guard.py"
@@ -199,10 +223,10 @@ def require_real_dir(path, code):
     return True
 
 
-def read_text(path, code, missing_ok=False, follow=False):
-    """The UTF-8 text of a regular file of bounded size; `code` on any failure.
-    With `missing_ok` a file that does not exist gives None. Unless `follow`,
-    a symbolic link as the last component is a failure."""
+def read_file(path, code, reader, missing_ok=False, follow=False):
+    """`reader(handle)` on the open regular file at PATH; `code` on any
+    failure. With `missing_ok` a file that does not exist gives None. Unless
+    `follow`, a symbolic link as the last component is a failure."""
     try:
         flags = os.O_RDONLY | os.O_NONBLOCK
         if not follow:
@@ -211,27 +235,81 @@ def read_text(path, code, missing_ok=False, follow=False):
         with os.fdopen(fd, "rb") as handle:
             if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
                 raise Failure(code)
-            data = handle.read(MAX_INPUT_BYTES + 1)
-        if len(data) > MAX_INPUT_BYTES:
-            raise Failure(code)
-        return data.decode("utf-8")
+            return reader(handle)
     except Failure:
         raise
     except FileNotFoundError:
         if missing_ok:
             return None
         raise Failure(code)
-    except Exception:
+    except (Exception, SystemExit):
         raise Failure(code)
 
 
-def load_yaml(text, code):
-    """Safe load only; whatever safe load refuses is the structural error."""
-    if yaml is None:
-        raise Failure(code)
+def read_text(path, code, missing_ok=False, follow=False):
+    """The UTF-8 text of a regular file of at most MAX_REPORTS_BYTES; `code` on
+    any failure (the reports file; the YAML files go through `read_yaml`)."""
+
+    def reader(handle):
+        data = handle.read(MAX_REPORTS_BYTES + 1)
+        if len(data) > MAX_REPORTS_BYTES:
+            raise Failure(code)
+        return data.decode("utf-8")
+
+    return read_file(path, code, reader, missing_ok, follow)
+
+
+def load_bounded_yaml():
+    """The common module, loaded by path from this file's own directory and
+    from nowhere else; bytecode writing is off for the load only. None when it
+    is absent, raises on load or lacks a name of BOUNDED_YAML_NAMES."""
+    saved = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
     try:
-        return yaml.safe_load(text)
-    except Exception:
+        spec = importlib.util.spec_from_file_location("bounded_yaml", BOUNDED_YAML_PATH)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if not all(hasattr(module, name) for name in BOUNDED_YAML_NAMES):
+            return None
+        return module
+    except (Exception, SystemExit):
+        return None
+    finally:
+        sys.dont_write_bytecode = saved
+
+
+# The outcome of the one load of the common module: [] before it, then [module]
+# or [None] when it could not be used.
+_bounded_yaml_slot = []
+
+
+def bounded_yaml(code):
+    """The common module, loaded on first use; an unusable module is the
+    failure `code`."""
+    if not _bounded_yaml_slot:
+        _bounded_yaml_slot.append(load_bounded_yaml())
+    if _bounded_yaml_slot[0] is None:
+        raise Failure(code)
+    return _bounded_yaml_slot[0]
+
+
+def read_yaml(path, code, missing_ok=False):
+    """The bytes of a YAML file read through the common byte limit, opened as
+    `read_file` opens a file that is not followed through a link; None for an
+    absent file with `missing_ok`; `code` on any failure."""
+    return read_file(
+        path, code, lambda handle: bounded_yaml(code).read_limited(handle), missing_ok
+    )
+
+
+def load_yaml(data, code):
+    """The single YAML document in DATA after every check of the common
+    module; whatever the module refuses is the structural error `code`, and
+    nothing is constructed from a refused document."""
+    module = bounded_yaml(code)
+    try:
+        return module.load_limited(data)
+    except (Exception, SystemExit):
         raise Failure(code)
 
 
@@ -350,7 +428,7 @@ def read_discretionary(doc):
 def read_workflow(feature_dir):
     """(verification_failures, follow_up_drafts, discretionary_perspectives)."""
     code = INVALID_WORKFLOW
-    doc = load_yaml(read_text(os.path.join(feature_dir, "workflow.yaml"), code), code)
+    doc = load_yaml(read_yaml(os.path.join(feature_dir, "workflow.yaml"), code), code)
     if not isinstance(doc, dict) or not isinstance(doc.get("workflow"), list):
         raise Failure(code)
     verify = [s for s in doc["workflow"] if isinstance(s, dict) and s.get("id") == "verify"]
@@ -378,7 +456,7 @@ def read_workflow(feature_dir):
 def read_round(path):
     """The findings list of one round file."""
     code = INVALID_REVIEW_ROUND
-    record = load_yaml(read_text(path, code), code)
+    record = load_yaml(read_yaml(path, code), code)
     if not isinstance(record, dict):
         raise Failure(code)
     findings = record.get("findings")
@@ -436,10 +514,10 @@ def read_tier_decision(feature_dir):
     phase_state = os.path.join(feature_dir, "phase-state")
     if not require_real_dir(phase_state, code):
         return None
-    text = read_text(os.path.join(phase_state, "tier.yaml"), code, missing_ok=True)
-    if text is None:
+    data = read_yaml(os.path.join(phase_state, "tier.yaml"), code, missing_ok=True)
+    if data is None:
         return None
-    record = load_yaml(text, code)
+    record = load_yaml(data, code)
     if not isinstance(record, dict):
         raise Failure(code)
     version = record.get("schema_version")

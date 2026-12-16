@@ -21,9 +21,11 @@ parsed in a child process that has PyYAML, which the script itself requires.
 
 import contextlib
 import datetime
+import importlib.util
 import json
 import os
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -35,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_DIR = REPO_ROOT / "em-workflow"
 SCRIPT = PLUGIN_DIR / "scripts" / "collect-retrospect.py"
 GUARD = PLUGIN_DIR / "hooks" / "doc-redaction-guard.py"
+BOUNDED_YAML = PLUGIN_DIR / "scripts" / "bounded_yaml.py"
 
 PLACEHOLDER_HOME = "/home/alice"
 FEATURE = "demo-feature"
@@ -289,7 +292,11 @@ class FeatureCase(unittest.TestCase):
         script=SCRIPT,
         bytecode=False,
         feature_dir=None,
+        timeout=None,
+        memory_limit=None,
     ):
+        """The script as a child process; `timeout` (seconds) and
+        `memory_limit` (bytes of address space) bound an adversarial run."""
         if args is None:
             args = [
                 "--feature-dir",
@@ -304,11 +311,17 @@ class FeatureCase(unittest.TestCase):
             child_env.pop("PYTHONDONTWRITEBYTECODE", None)
         child_env.update(env or {})
         flags = [] if bytecode else ["-B"]
+
+        def limit_memory():
+            resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit))
+
         return subprocess.run(
             [sys.executable, *flags, str(script), *args],
             capture_output=True,
             text=True,
             env=child_env,
+            timeout=timeout,
+            preexec_fn=limit_memory if memory_limit is not None else None,
         )
 
     def run_ok(self, **kwargs):
@@ -954,6 +967,8 @@ class TestAc6ForbiddenContent(FeatureCase):
         (tree / "scripts").mkdir(parents=True)
         (tree / "hooks").mkdir()
         shutil.copy(SCRIPT, tree / "scripts" / "collect-retrospect.py")
+        # The common YAML module the script loads from its own directory.
+        shutil.copy(BOUNDED_YAML, tree / "scripts" / "bounded_yaml.py")
         shutil.copy(GUARD, tree / "hooks" / "doc-redaction-guard.py")
         return tree
 
@@ -1178,6 +1193,278 @@ class TestAc6InvalidInput(FeatureCase):
         )
 
 
+# ---------------------------------------------------------------------------
+# yaml-load-expansion-limits task0001 (FR1, FR13; TS-1, TS-2, TS-3, TS-7;
+# TM-1 to TM-4, TM-7): the three YAML files are read through the common module.
+# ---------------------------------------------------------------------------
+
+BOUNDED_SECONDS = 20
+BOUNDED_MEMORY = 2 * 1024 * 1024 * 1024
+# A run that accepts a document at a limit takes longer.
+AT_LIMIT_SECONDS = 120
+
+WORKFLOW_YAML = (
+    "schema_version: 1\n"
+    f"feature: {FEATURE}\n"
+    "workflow:\n"
+    "- id: create-spec\n"
+    "  status: completed\n"
+    "- id: verify\n"
+    "  status: completed\n"
+    "  result: pass\n"
+    "  round: 1\n"
+    "  passed_ids: []\n"
+    "  failed_items: []\n"
+)
+ROUND_YAML = "round: 1\nfindings: []\n"
+TIER_YAML = f"schema_version: 2\nfeature: {FEATURE}\ntier: full\nbases: []\n"
+BASE_TEXT = {"workflow": WORKFLOW_YAML, "round": ROUND_YAML, "tier": TIER_YAML}
+# The failure code of each of the three YAML files.
+CODES = {
+    "workflow": "invalid-workflow",
+    "round": "invalid-review-round",
+    "tier": "invalid-tier-record",
+}
+
+
+def load_by_path(name, path):
+    """PATH as a module of its own, with bytecode writing off while the body
+    runs and the previous value put back on every exit."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+    return module
+
+
+_MODULES = {}
+
+
+def module_named(key):
+    """The common module ("common") or the script ("script"), loaded once
+    in-process; their limits are read from them at test time."""
+    if key not in _MODULES:
+        path = BOUNDED_YAML if key == "common" else SCRIPT
+        _MODULES[key] = load_by_path(f"_collect_retrospect_test_{key}", path)
+    return _MODULES[key]
+
+
+def expanded_node_count(text):
+    """The nodes of the document TEXT with every alias occurrence expanded."""
+    count = 0
+    pending = [module_named("common").compose_limited(text)]
+    while pending:
+        node = pending.pop()
+        count += 1
+        if isinstance(node.value, str):
+            continue
+        for item in node.value:
+            if isinstance(item, tuple):
+                pending.extend(item)
+            else:
+                pending.append(item)
+    return count
+
+
+def comment_padding(size):
+    """Exactly SIZE bytes (SIZE at least 2) of one comment line."""
+    return "#" + "x" * (size - 2) + "\n"
+
+
+def circular_alias(elements=5000):
+    return "loop: &a [" + ", ".join(["*a"] * elements) + "]\n"
+
+
+def wide_alias(levels=4, width=5000):
+    lines = ["l0: &l0 [" + ", ".join(["x"] * width) + "]"]
+    for level in range(1, levels):
+        lines.append(
+            f"l{level}: &l{level} [" + ", ".join([f"*l{level - 1}"] * width) + "]"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def fan_out_two(levels=30):
+    lines = ["l0: &l0 [x, x]"]
+    for level in range(1, levels):
+        lines.append(f"l{level}: &l{level} [*l{level - 1}, *l{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+def merge_chain(levels=30):
+    lines = ["m0: &m0 {k: 1}"]
+    for level in range(1, levels):
+        lines.append(f"m{level}: &m{level}\n  <<: [*m{level - 1}, *m{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+ADVERSARIAL_MEMBERS = {
+    "a circular alias of thousands of elements": circular_alias(),
+    "multi-level wide aliases": wide_alias(),
+    "fan-out-2 aliases over many levels": fan_out_two(),
+    "a merge-key chain": merge_chain(),
+}
+
+MERGE_KEY_MEMBERS = {
+    "one plain key": "first: &m {x: 1}\nsecond:\n  <<: *m\n",
+    "an explicit tag": "extra: {!!merge '<<': {x: 1}}\n",
+    "a list of aliases": "first: &m {x: 1}\nsecond:\n  <<: [*m, *m]\n",
+    "a chain": merge_chain(8),
+}
+
+
+class TestYamlIsReadThroughTheCommonModule(FeatureCase):
+    def feature_with(self, kind, extra="", size=None):
+        """The feature directory with the three YAML files in their base
+        form; the file of KIND gets EXTRA (top-level members) and, with SIZE,
+        a trailing comment so that it is exactly SIZE bytes."""
+        texts = dict(BASE_TEXT)
+        texts[kind] = texts[kind] + extra
+        if size is not None:
+            texts[kind] += comment_padding(size - len(texts[kind].encode("utf-8")))
+        self.write_feature(
+            workflow=texts["workflow"],
+            rounds={"round1.yaml": texts["round"]},
+            tier=texts["tier"],
+        )
+
+    def run_bounded(self, timeout=BOUNDED_SECONDS):
+        return self.run_script(timeout=timeout, memory_limit=BOUNDED_MEMORY)
+
+    def assert_refused(self, kind, extra="", size=None):
+        """The run fails with the file's code inside the child limits, prints
+        nothing else and leaves the feature directory exactly as it was."""
+        for existing in (True, False):
+            with self.subTest(existing=existing):
+                self.new_workspace()
+                self.feature_with(kind, extra, size)
+                if existing:
+                    self.target.write_bytes(OLD_CONTENT)
+                before = self.snapshot()
+                proc = self.run_bounded()
+                self.assert_failed(proc, 1, CODES[kind] + "\n")
+                self.assertNotIn(str(self.root), proc.stderr)
+                self.assertEqual(self.snapshot(), before)
+
+    def assert_accepted(self, kind, extra="", size=None):
+        self.new_workspace()
+        self.feature_with(kind, extra, size)
+        proc = self.run_bounded(timeout=AT_LIMIT_SECONDS)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        self.assertEqual(json.loads(proc.stdout), {"written": True, "follow_up_drafts": 0})
+
+    def test_ac3_adversarial_documents_are_refused_with_the_files_code(self):
+        for kind in CODES:
+            for label, members in ADVERSARIAL_MEMBERS.items():
+                with self.subTest(file=kind, document=label):
+                    self.assert_refused(kind, members)
+
+    def test_ac3_a_merge_key_is_refused_with_the_files_code(self):
+        for kind in CODES:
+            for label, members in MERGE_KEY_MEMBERS.items():
+                with self.subTest(file=kind, document=label):
+                    self.assert_refused(kind, members)
+
+    def test_ac2_a_quoted_merge_key_is_an_ordinary_string_key(self):
+        for kind in CODES:
+            with self.subTest(file=kind):
+                self.assert_accepted(kind, "extra: {'<<': 1, \"<<\": 2}\n")
+
+    def test_ac3_a_second_document_in_any_file_is_refused(self):
+        for kind in CODES:
+            with self.subTest(file=kind):
+                self.assert_refused(kind, "---\nanother: 1\n")
+
+    # --- AC-6: exactly at each limit, and one over --------------------------
+
+    def test_ac6_a_file_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not(self):
+        limit_bytes = module_named("common").MAX_BYTES
+        for kind in CODES:
+            with self.subTest(file=kind):
+                self.assert_accepted(kind, size=limit_bytes)
+                self.assert_refused(kind, size=limit_bytes + 1)
+
+    def test_ac6_a_file_exactly_at_the_depth_limit_is_accepted_and_one_more_level_is_not(self):
+        # The root mapping is the first level; each list of `extra` adds one.
+        lists = module_named("common").MAX_DEPTH - 1
+        for kind in CODES:
+            with self.subTest(file=kind):
+                self.assert_accepted(kind, "extra: " + "[" * lists + "]" * lists + "\n")
+                self.assert_refused(
+                    kind, "extra: " + "[" * (lists + 1) + "]" * (lists + 1) + "\n"
+                )
+
+    def test_ac6_a_file_exactly_at_the_node_limit_is_accepted_and_one_more_node_is_not(self):
+        limit_nodes = module_named("common").MAX_NODES
+        for kind in CODES:
+            with self.subTest(file=kind):
+                base = expanded_node_count(BASE_TEXT[kind] + "extra: []\n")
+                items = limit_nodes - base
+
+                def members(count):
+                    return "extra: [" + ", ".join(["0"] * count) + "]\n"
+
+                self.assertEqual(
+                    expanded_node_count(BASE_TEXT[kind] + members(items)), limit_nodes
+                )
+                self.assert_accepted(kind, members(items))
+                self.assert_refused(kind, members(items + 1))
+
+    # --- FR13: the script's own limits still apply -----------------------------
+
+    def long_value(self):
+        """A string of an eighth of MAX_COPY_BYTES: nine references to it are
+        over the limit, four are not."""
+        return "a" * (module_named("script").MAX_COPY_BYTES // 8)
+
+    def workflow_with_references(self, references):
+        items = "".join(f"  - {{id: i{n}, note: *long}}\n" for n in range(references))
+        return (
+            f"schema_version: 1\nfeature: {FEATURE}\n"
+            f"long: &long '{self.long_value()}'\n"
+            "workflow:\n- id: verify\n  status: completed\n  failed_items:\n" + items
+        )
+
+    def test_the_copy_byte_limit_still_refuses_a_value_that_expands_past_it(self):
+        self.write_feature(workflow=self.workflow_with_references(9))
+        before = self.snapshot()
+        proc = self.run_bounded(timeout=AT_LIMIT_SECONDS)
+        self.assert_failed(proc, 1, "invalid-workflow\n")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_the_copy_byte_limit_still_accepts_a_value_within_it(self):
+        self.write_feature(workflow=self.workflow_with_references(4))
+        proc = self.run_bounded(timeout=AT_LIMIT_SECONDS)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        doc = parse_yaml(self.target.read_text(encoding="utf-8"))
+        self.assertEqual(len(doc["signals"]["verification_failures"]), 4)
+        self.assertEqual(
+            doc["signals"]["verification_failures"][3]["note"], self.long_value()
+        )
+
+    def test_the_expanded_size_check_still_refuses_a_document_that_is_too_large_in_all(self):
+        # Each copied value is within MAX_COPY_BYTES; together they are not.
+        references = 5
+        tier = (
+            f"schema_version: 2\nfeature: {FEATURE}\ntier: full\n"
+            f"long: &long '{self.long_value()}'\n"
+            "bases:\n"
+            + "".join(f"- {{basis: b{n}, score: *long}}\n" for n in range(references))
+        )
+        self.write_feature(
+            workflow=self.workflow_with_references(references), tier=tier
+        )
+        before = self.snapshot()
+        proc = self.run_bounded(timeout=AT_LIMIT_SECONDS)
+        self.assert_failed(proc, 1, "invalid-review-round\n")
+        self.assertEqual(self.snapshot(), before)
+
+
 class TestAc7ErrorSurface(FeatureCase):
     """AC-7 (TM-3, NFR2, NFR4): a fixed code and at most one name on stderr,
     nothing on stdout, exit status 2 for an argument error and 1 otherwise."""
@@ -1273,6 +1560,7 @@ class TestAc7ErrorSurface(FeatureCase):
         (tree / "scripts").mkdir(parents=True)
         (tree / "hooks").mkdir()
         shutil.copy(SCRIPT, tree / "scripts" / "collect-retrospect.py")
+        shutil.copy(BOUNDED_YAML, tree / "scripts" / "bounded_yaml.py")
         shutil.copy(GUARD, tree / "hooks" / "doc-redaction-guard.py")
         before = self.snapshot(tree)
         self.write_feature()

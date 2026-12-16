@@ -1275,6 +1275,68 @@ def record_head(version=2):
     return f"schema_version: {version}\nfeature: demo-feature\ntier: full\n"
 
 
+# The common limits of yaml-load-expansion-limits live in the common module
+# (their single definition); the tests read them from it at test time.
+BOUNDED_YAML_PATH = EM_WORKFLOW_DIR / "scripts" / "bounded_yaml.py"
+_COMMON_MODULE = []
+
+
+def common_limit(name):
+    """One common limit (MAX_BYTES, MAX_DEPTH or MAX_NODES), read from the
+    common module loaded by file path with bytecode writing off."""
+    if not _COMMON_MODULE:
+        spec = importlib.util.spec_from_file_location(
+            "_bounded_yaml_under_test_record", BOUNDED_YAML_PATH
+        )
+        module = importlib.util.module_from_spec(spec)
+        previous = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(module)
+        finally:
+            sys.dont_write_bytecode = previous
+        _COMMON_MODULE.append(module)
+    return getattr(_COMMON_MODULE[0], name)
+
+
+def comment_padding(size):
+    """Exactly SIZE bytes (SIZE at least 2) of one comment line."""
+    return "#" + "x" * (size - 2) + "\n"
+
+
+def circular_alias(elements=5000):
+    return "loop: &a [" + ", ".join(["*a"] * elements) + "]\n"
+
+
+def wide_alias(levels=4, width=5000):
+    lines = ["l0: &l0 [" + ", ".join(["x"] * width) + "]"]
+    for level in range(1, levels):
+        lines.append(
+            f"l{level}: &l{level} [" + ", ".join([f"*l{level - 1}"] * width) + "]"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def merge_chain(levels=30):
+    lines = ["m0: &m0 {k: 1}"]
+    for level in range(1, levels):
+        lines.append(f"m{level}: &m{level}\n  <<: [*m{level - 1}, *m{level - 1}]")
+    return "\n".join(lines) + "\n"
+
+
+ADVERSARIAL_MEMBERS = {
+    "a circular alias of thousands of elements": circular_alias(),
+    "multi-level wide aliases": wide_alias(),
+    "a merge-key chain": merge_chain(),
+}
+
+MERGE_KEY_MEMBERS = {
+    "one plain key": "first: &m {x: 1}\nsecond:\n  <<: *m\n",
+    "an explicit tag": "extra: {!!merge '<<': {x: 1}}\n",
+    "a list of aliases": "first: &m {x: 1}\nsecond:\n  <<: [*m, *m]\n",
+}
+
+
 class TestExistingRecordIsReadSafely(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
@@ -1546,6 +1608,147 @@ class TestExistingRecordIsReadSafely(WorkspaceTestCase):
             + "second: [*first, *first]\n"
         )
 
+    # --- yaml-load-expansion-limits task0001: the common module ------------
+
+    def test_ac3_adversarial_documents_are_invalid_inside_the_child_limits(self):
+        for label, members in ADVERSARIAL_MEMBERS.items():
+            with self.subTest(document=label):
+                self.put_record(record_head() + "bases: []\n" + members)
+                self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac3_merge_keys_are_invalid(self):
+        for label, members in MERGE_KEY_MEMBERS.items():
+            with self.subTest(document=label):
+                self.put_record(record_head() + "bases: []\n" + members)
+                self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac2_a_quoted_merge_key_is_an_ordinary_string_key(self):
+        self.assert_returned_unchanged(
+            record_head() + "bases: []\nextra: {'<<': 1, \"<<\": 2}\n"
+        )
+
+    def test_ac6_a_record_file_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not(self):
+        limit_bytes = common_limit("MAX_BYTES")
+        head = record_head() + "bases: []\n"
+        for size, accepted in ((limit_bytes, True), (limit_bytes + 1, False)):
+            with self.subTest(size=size):
+                text = head + comment_padding(size - len(head))
+                self.assertEqual(len(text.encode("utf-8")), size)
+                if accepted:
+                    self.assert_returned_unchanged(text)
+                else:
+                    self.assert_invalid(text)
+
+    def test_ac4_a_record_file_over_the_former_one_mib_read_limit_is_returned(self):
+        head = record_head() + "bases: []\n"
+        text = head + comment_padding((2 << 20) - len(head))
+        self.assertGreater(len(text.encode("utf-8")), 1 << 20)
+        self.assert_returned_unchanged(text)
+
+    def test_ac3_an_empty_record_file_and_a_second_document_are_invalid(self):
+        for label, text in (
+            ("empty", ""),
+            ("a second document", record_head() + "---\nanother: 1\n"),
+        ):
+            with self.subTest(document=label):
+                self.put_record(text)
+                self.assert_invalid_with_and_without_a_decision()
+
+
+# ---------------------------------------------------------------------------
+# yaml-load-expansion-limits task0001 AC-4 (TM-8, FR9): record checks the text
+# it is about to write with the function that validates an existing record, so
+# nothing it writes is refused when it is read back.
+# ---------------------------------------------------------------------------
+
+JAPANESE_CHARACTER = "あ"
+# U+10FFFF is not a printable character for the YAML emitter: it is written as
+# the ten-character escape `\U0010FFFF`.
+ESCAPED_CHARACTER = "\U0010ffff"
+
+
+class TestRecordIsCheckedBeforeItIsWritten(WorkspaceTestCase):
+    def record_bounded(self, decision_path, timeout=BOUNDED_SECONDS):
+        return run_tier(
+            "record",
+            "--feature-dir",
+            str(self.feature_dir),
+            "--decision",
+            decision_path,
+            timeout=timeout,
+            memory_limit=BOUNDED_MEMORY,
+        )
+
+    def decision_with_estimate(self, estimate):
+        decision = json.loads(self.decided_result())
+        decision["pre_survey_estimate"] = estimate
+        return self.decision_file(decision)
+
+    def assert_decision_invalid_and_nothing_created(self, estimate):
+        decision = self.decision_with_estimate(estimate)
+        before = snapshot(self.root)
+        completed = self.record_bounded(decision, timeout=60)
+        self.assert_failure(completed, "decision-invalid", absent=(str(self.root),))
+        self.assertEqual(snapshot(self.root), before)
+        self.assertFalse(self.tier_path.exists())
+
+    def test_ac4_japanese_text_over_one_mib_in_utf8_is_written_and_read_back(self):
+        characters = 400000
+        self.assertLess(characters, limit("RECORD_MAX_CHARACTERS"))
+        estimate = {"summary": JAPANESE_CHARACTER * characters}
+        decision = self.decision_with_estimate(estimate)
+        first = self.record_bounded(decision, timeout=60)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        written = strict_json_loads(first.stdout)
+        self.assertIs(written["written"], True)
+        self.assertGreater(self.tier_path.stat().st_size, 1 << 20)
+        second = self.record_bounded(decision, timeout=60)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        again = strict_json_loads(second.stdout)
+        self.assertIs(again["written"], False)
+        self.assertEqual(again["record"], written["record"])
+        self.assertEqual(again["tier"], written["tier"])
+        third = run_tier(
+            "record",
+            "--feature-dir",
+            str(self.feature_dir),
+            timeout=60,
+            memory_limit=BOUNDED_MEMORY,
+        )
+        self.assertEqual(strict_json_loads(third.stdout), again)
+
+    def test_ac4_a_decision_over_the_node_limit_is_decision_invalid(self):
+        self.assert_decision_invalid_and_nothing_created(
+            {"items": [0] * limit("RECORD_MAX_NODES")}
+        )
+
+    def test_ac4_a_decision_over_the_depth_limit_is_decision_invalid(self):
+        nested = 1
+        for _ in range(limit("RECORD_MAX_DEPTH")):
+            nested = {"a": nested}
+        self.assert_decision_invalid_and_nothing_created(nested)
+
+    def test_ac4_a_decision_over_the_character_limit_is_decision_invalid(self):
+        self.assert_decision_invalid_and_nothing_created(
+            {"text": "a" * (limit("RECORD_MAX_CHARACTERS") + 1)}
+        )
+
+    def test_ac4_a_decision_whose_text_is_over_the_byte_limit_is_decision_invalid(self):
+        characters = 900000
+        self.assertLessEqual(characters, limit("RECORD_MAX_CHARACTERS"))
+        self.assertGreater(characters * 10, common_limit("MAX_BYTES"))
+        self.assert_decision_invalid_and_nothing_created(
+            {"text": ESCAPED_CHARACTER * characters}
+        )
+
+    def test_ac4_the_failure_names_no_field(self):
+        decision = self.decision_with_estimate(
+            {"text": "a" * (limit("RECORD_MAX_CHARACTERS") + 1)}
+        )
+        completed = self.record_bounded(decision, timeout=60)
+        self.assertEqual(completed.stderr, "decision-invalid\n")
+        self.assertEqual(completed.stdout, "")
+
 
 # ---------------------------------------------------------------------------
 # AC-6 (TM-1): record refuses forbidden content.
@@ -1639,6 +1842,8 @@ class TestRecordRefusesWithoutAGuard(WorkspaceTestCase):
         plugin = self.root / "plugin-copy" / "em-workflow"
         (plugin / "scripts").mkdir(parents=True)
         shutil.copy(TIER_SCRIPT, plugin / "scripts" / "tier.py")
+        # The common YAML module tier.py loads from its own directory.
+        shutil.copy(TIER_SCRIPT.parent / "bounded_yaml.py", plugin / "scripts")
         if hook_source is not None:
             (plugin / "hooks").mkdir()
             (plugin / "hooks" / "doc-redaction-guard.py").write_text(
