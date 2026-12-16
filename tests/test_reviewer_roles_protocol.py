@@ -365,10 +365,14 @@ FROZEN_SECTIONS = [
         # condition in the `medium` item, the rule not to report and the
         # exemptions. The `critical` and `high` items and the paragraph of
         # existing exclusions stay word for word.
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0001.md
+        # (FR8): exemption (a) gained the qualifier "unless it fails the
+        # attacker-input condition", and the section gained the last paragraph
+        # opened by `**Attacker-supplied input.**`.
         "Severity",
         "## Severity",
         "## Output Schema",
-        "903c32bf4363008a3f64d906da714cbc36b5a387e99f682c407374b9b0b7db66",
+        "cc7cf70c0ebc0d8e0d3f9fd7c228429bdc40ecc7822185dba1f682f5c3feb8d4",
     ),
     (
         # Refreshed by feature-docs/security-review-repro-steps/tasks/task0001.md:
