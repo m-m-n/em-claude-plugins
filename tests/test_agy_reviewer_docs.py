@@ -252,9 +252,12 @@ class TestNonReviewRoutes(unittest.TestCase):
         self.assertIn("`run_in_background: true` で起動", step)
         self.assertIn("完了通知が来るまでターンを終えて待", step)
         # tier-verify-retrospect-scripts task0004: the orchestrator no longer
-        # strips the harness's trailing exit line; `tier.py decide` does.
-        self.assertIn("`[exited with code N]` の行は decide が除く", step)
-        self.assertIn("ファイルは加工しない", step)
+        # strips the harness's trailing exit line; the caller saves only the
+        # JSON object (no banner, no exit line) and hands that file to decide.
+        self.assertIn("JSON オブジェクトの部分だけを別の一時ファイル", step)
+        self.assertIn("バナーと `[exited with code N]` の行は含めない", step)
+        self.assertIn("JSON の 中身は加工しない", step)
+        self.assertIn("この JSON だけを保存したファイルを渡す", step)
         self.assertNotIn("600000", step)
         self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"', step)
 

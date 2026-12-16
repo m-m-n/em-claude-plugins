@@ -908,7 +908,11 @@ entry のメンバー）を指す。`write_set` が空（tier が `full`、ま�
 無い）のときは昇格ではなく、何も書かず、何もコミットせず、下記の追加手順
 にも進まない。第 1 段（`file` が `phase-state/rework.yaml`）の entry を、
 `workflow.yaml` に触れる**前**に、返された順にその file へ書き、
-`commit-docs.sh` でコミットする。この順序により、記録のコミットと
+`commit-docs.sh` でコミットする。その file が存在しない（初めての rework に
+先立つ昇格）ときは、`references/phase-state.md` の定義に従って
+`schema_version`・`feature`・`phase`・`status` などを初期化したうえで、同じ
+コミットで第 1 段の entry を記録する。既に存在するときは、他の項目を
+そのまま保持して第 1 段の entry だけを書く。この順序により、記録のコミットと
 status 変更の間で中断が起きても、残るのは再エントリを許可する記録で
 あり、エントリ条件が拒否する status ではない。この記録は rework の
 spec-change 遷移が書くものと同一の記録であり、
