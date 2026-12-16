@@ -1,7 +1,7 @@
 schema_version: 1
 feature: security-attacker-input-reachability
 phase: rework
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 55f5c191a419b56d84d6d24dc15d902bf9783f46
 last_input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
@@ -10,7 +10,7 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -27,8 +27,18 @@ worker_runs:
     feature-docs/security-attacker-input-reachability/tasks/task0003.md: sha256:798714539194d20ed47d210e15d53546612a73ba424f08ae69206a302d862862
     feature-docs/security-attacker-input-reachability/tasks/task0004.md: sha256:725cc7f6e97fced676e8d2c34f22596b6d1a88e718afeb6d9538f3d888f7a0ec
     feature-docs/security-attacker-input-reachability/workflow.yaml: sha256:6673505bd21af9bcb89e9b89b32666728faa3309c37d651d30d47848900e9de8
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/security-attacker-input-reachability/tasks/task0005.md
+  output_digest: sha256:f0c4b40537bcc83f12704a5cdf4fe58782e8bea5da6bf66b2370ff029e75e8ce
+artifacts:
+- path: feature-docs/security-attacker-input-reachability/tasks/task0005.md
+  sha256: sha256:e118061c2a16c7776241a6ab89cf8091bcb06572401a914ff0f3b5faad24e5f5
+  produced_by: rework-run-0001
+patches:
+- patch_id: rework-review1-p0001
+  status: validated
+  base_input_digest: sha256:2ae551ac2d104f9ee5d94f1f4e20d00391f2bccb0ca01b9f396bf5dcb0c528f4
+  base_workflow_blob: 8f54ac92f913806a9d70f41f8ccc73abadd11c6d
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
