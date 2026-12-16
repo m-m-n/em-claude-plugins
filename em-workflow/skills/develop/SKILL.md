@@ -874,19 +874,36 @@ integration worktree の維持とは独立した話である。
 
 **認可記録の先行書き込み**: 下記の `minimal` / `reduced` いずれの追加
 手順も、create-spec または create-plan の `status` を書き換える**前**に、
-`phase-state/rework.yaml` の既存の認可記録（`references/phase-state.md`
-の `spec_change` — フィールドも語彙値も新規追加しない）を書いて
-`commit-docs.sh` でコミットする。`reason` にはトリガーとなった中断理由
-を、`origin_kind` / `origin_id` にはトリガーの由来（review の critical
-finding なら `review` とその finding の安定識別子、verify の `failed`
-なら `verify` とその失敗項目の識別子）を記録し、`recorded_at_commit`
-にはこの記録時点の commit を、`consumed` は `false`、
-`replan_authorized` は `true` で書く。この順序により、記録のコミットと
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tier.py upgrade` を実行して認可記録
+を書く。引数は次の 4 つ。
+
+- `--workflow {W}`: 必須。integration worktree の workflow.yaml の絶対パス
+- `--trigger {T}`: 必須。review の critical finding なら `review`、verify の
+  `failed` なら `verify`
+- `--origin-id {ID}`: 必須。トリガーの由来の識別子。review の critical
+  finding ならその finding の安定識別子、verify の `failed` ならその失敗
+  項目の識別子
+- `--recorded-at-commit {SHA}`: 必須。この時点の integration worktree の
+  現在の commit
+
+`tier.py upgrade` はファイルを書かず、コミットも git 操作もしない。stdout
+の JSON の `write_set` が、書く内容を段ごとの順序付きリストで返す。各段は
+`file`（feature ディレクトリからの相対パス）と `entries`（`key` と
+`value` の順序付きリスト）を持ち、`key` は top-level のキー名か、
+`workflow.{step id}.{member}`（`workflow` 配列の `id` が `{step id}` の
+entry のメンバー）を指す。`write_set` が空（tier が `full`、または tier が
+無い）のときは昇格ではなく、何も書かず、何もコミットせず、下記の追加手順
+にも進まない。第 1 段（`file` が `phase-state/rework.yaml`）の entry を、
+`workflow.yaml` に触れる**前**に、返された順にその file へ書き、
+`commit-docs.sh` でコミットする。この順序により、記録のコミットと
 status 変更の間で中断が起きても、残るのは再エントリを許可する記録で
 あり、エントリ条件が拒否する status ではない。この記録は rework の
 spec-change 遷移が書くものと同一の記録であり、
 `references/phase-state.md` はこの手順をその記録のもう一方の writer
-として明記する。
+として明記する。終了コードが 0 でない（stdout は空で、stderr に 1 行）
+ときは、何も書かず、止まって stderr の 1 行を報告する。batch の構造化結果は
+`references/batch-terminal-line.md` の Fallback rule に従う（引用のみで
+ここでは繰り返さない）。
 
 降格の禁止: 昇格後に tier を元へ戻す操作は一切無く、`workflow.yaml`
 `tier` フィールドは単調増加のみを許す（`references/workflow-schema.md` が
@@ -900,7 +917,10 @@ create-spec と create-plan が既に `completed` に達している。この場
 develop のステートマシンが create-spec で再エントリして SPEC.md を作成
 する。create-plan も同様に再実行を含める — create-plan の `status` を
 `needs_update` に設定し、develop のステートマシンが create-plan で再
-エントリして VERIFICATION.md を作成する。create-plan の再実行は
+エントリして VERIFICATION.md を作成する。これらの status の変更と `tier`
+の更新は、`tier.py upgrade` が返した第 2 段（`file` が `workflow.yaml`）
+の entry であり、返された順に `workflow.yaml` へ書いて `commit-docs.sh`
+でコミットする。create-plan の再実行は
 create-plan-phase.md の既定の再計画手順に従い、既にマージ済みの task は
 保持したまま新規追加分のみを計画する。この 2 つの needs_update 遷移は
 上記「停止条件 3 との優先関係」の自動再エントリ carve-out の一員であり、
@@ -923,8 +943,11 @@ requirements_path）も、`full` tier で create-plan の precondition が
 先に書いたのち、create-spec・design・create-plan の順に再実行させる —
 create-spec の `status` を `needs_update` に設定し、design の `skipped`
 の step を `pending` に戻し、create-plan の `status` を `needs_update`
-に設定する。develop のステートマシンはこの順で再エントリし、create-spec
-の再実行がまず要件定義書を作成し、design がそれを入力として実行され、
+に設定する。これらの status の変更と `tier` の更新は、`tier.py upgrade`
+が返した第 2 段（`file` が `workflow.yaml`）の entry であり、返された順に
+`workflow.yaml` へ書いて `commit-docs.sh` でコミットする。develop の
+ステートマシンはこの順で再エントリし、create-spec の再実行がまず要件定義書
+を作成し、design がそれを入力として実行され、
 その完了後に create-plan が要件定義書と design の出力を反映した計画を
 再作成する。この再計画でも既にマージ済みの task は保持したまま新規追加
 分のみを計画する。create-spec と create-plan それぞれの needs_update
@@ -937,11 +960,16 @@ completed の implement と failed の verify はこの再生成だけでは
 あり、昇格手順そのものが rework-planner を dispatch することは無い —
 dispatch は `references/rework-task-synthesis.md` §8a が唯一持つ入口
 （rework 合成の入口）に一本化する。昇格手順は、create-spec・design・
-create-plan の再実行が完了した時点で `phase-state/tier-upgrade.yaml`
-に昇格完了記録を書く（フィールド構成は `references/phase-state.md` の
-定義に従う。この記録の writer は昇格手順のみであり、`phase-state/
-rework.yaml` の `consumed` / `replan_authorized` とは別物で、これらを
-読み替えたり流用したりしない）。§8a の入口はこの昇格完了記録の有無を
+create-plan の再実行が完了した時点で、
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tier.py upgrade-complete --feature-dir {D}`
+（`{D}` は integration worktree の feature ディレクトリの絶対パス）を
+実行して `phase-state/tier-upgrade.yaml` に昇格完了記録を書き、
+`commit-docs.sh` でコミットする（フィールド構成は
+`references/phase-state.md` の定義に従う。この記録の writer は昇格手順
+のみであり、`phase-state/rework.yaml` の `consumed` /
+`replan_authorized` とは別物で、これらを読み替えたり流用したりしない）。
+終了コードが 0 でないときは、上記の認可記録の先行書き込みと同じく、何も
+書かず止まって stderr の 1 行を報告する。§8a の入口はこの昇格完了記録の有無を
 「昇格を先に完了していること」の判定条件として読み、条件を満たした
 状態で rework-planner を dispatch し、その `append_rework` パッチ
 （`references/workflow-patch.md` が定義する）で implement と verify を
