@@ -32,6 +32,15 @@ tests/test_occurrence_condition_protocol.py, and AC-6 (the refreshed digests)
 in tests/test_reviewer_roles_protocol.py and
 tests/test_cyber_policy_refused_skip_semantics.py.
 
+Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0005.md
+(FR1, FR8): the pinned statement list follows the final text of the paragraph.
+The parties not counted as attackers and the limit of that exclusion are two
+statements, a party that can commit but whose attack reaches beyond its own
+privileges is a statement of its own, and the rule for a restricted process
+ends "is not excluded either". Every forgery asserts that the text it targets
+is present in the real text before it edits it, and one forgery per pinned
+statement drops that statement.
+
 The paragraph is read from its bold lead to the end of the Severity section
 (the heading to the next level-2 heading), split into statements at each full
 stop and semicolon, and compared with the planned statements whitespace-
@@ -108,13 +117,24 @@ STATEMENTS = (
         "exactly two parties are not counted as attackers",
         "exactly two parties are not counted as such a party: a party that can "
         "commit to the repository, and a process that runs with the same "
-        "privileges as the user who runs the tool, only when what the attack "
-        "gains does not go beyond those user privileges",
+        "privileges as the user who runs the tool",
+    ),
+    (
+        "the exclusion holds only within the privileges the party already holds",
+        "each of the two is excluded only when what the attack gains stays "
+        "within the privileges that party already holds",
+    ),
+    (
+        "a committer whose attack reaches beyond its own privileges is not excluded",
+        "a party that can commit but whose attack reaches something beyond its "
+        "own privileges, such as a secret of a protected job that it cannot "
+        "read, is not excluded",
     ),
     (
         "a restricted process whose attack gets past the restriction is not excluded",
         "a process that is restricted by a permission system, a sandbox, or a "
-        "guard hook, and whose attack gets past that restriction, is not excluded",
+        "guard hook, and whose attack gets past that restriction, is not "
+        "excluded either",
     ),
     (
         "relayed input is judged by the party that originally supplied it",
@@ -309,32 +329,70 @@ def _flex(phrase):
     return r"\s+".join(re.escape(word) for word in phrase.split())
 
 
+def _require_target(scope_text, phrase, scope_name):
+    """The presence assertion every forgery runs before it edits anything:
+    `phrase` (any case, whatever line wrapping splits it) must be present in
+    `scope_text`, the real text the forgery edits. A target that no longer
+    exists fails the test here, naming the target, instead of producing an
+    unchanged copy that a matcher accepts. Returns the match."""
+    match = re.search(_flex(phrase), scope_text, flags=re.IGNORECASE)
+    if match is None:
+        raise AssertionError(
+            f"forgery target not present in the real {scope_name}: {phrase!r}"
+        )
+    return match
+
+
+def _require_literal(scope_text, literal, scope_name):
+    """Presence assertion for a forgery that moves or removes a whole block
+    that is matched exactly."""
+    if literal not in scope_text:
+        raise AssertionError(
+            f"forgery target not present in the real {scope_name}: {literal!r}"
+        )
+
+
 def edit_paragraph(text, phrase, replacement):
     """Replace the first `phrase` (any case, whatever line wrapping splits it)
-    inside the paragraph opened by the new lead; the phrase must exist there."""
+    inside the paragraph opened by the new lead; the phrase must be present in
+    the real paragraph."""
     paragraph, after = attacker_paragraph(text)
     section = severity_section(text)
+    match = _require_target(paragraph, phrase, "paragraph")
+    forged = paragraph[: match.start()] + replacement + paragraph[match.end() :]
+    return text.replace(section, section.replace(paragraph + after, forged + after, 1), 1)
+
+
+def drop_statement(text, statement):
+    """Remove the first `statement` of the paragraph opened by the new lead,
+    with the full stop or semicolon that ends it and the space after it; the
+    statement must be present in the real paragraph."""
+    paragraph, after = attacker_paragraph(text)
+    section = severity_section(text)
+    _require_target(paragraph, statement, "paragraph")
     forged, count = re.subn(
-        _flex(phrase), lambda _m: replacement, paragraph, count=1, flags=re.IGNORECASE
+        _flex(statement) + r"[.;]?[ \t\r\n]*",
+        lambda _m: "",
+        paragraph,
+        count=1,
+        flags=re.IGNORECASE,
     )
     if count == 0:
-        raise AssertionError(f"forgery phrase {phrase!r} not found in the paragraph")
+        raise AssertionError(f"forgery could not remove the statement {statement!r}")
     return text.replace(section, section.replace(paragraph + after, forged + after, 1), 1)
 
 
 def edit_anywhere(text, phrase, replacement):
-    """Replace the first `phrase` of the whole text (any case, any wrapping)."""
-    forged, count = re.subn(
-        _flex(phrase), lambda _m: replacement, text, count=1, flags=re.IGNORECASE
-    )
-    if count == 0:
-        raise AssertionError(f"forgery phrase {phrase!r} not found")
-    return forged
+    """Replace the first `phrase` of the whole protocol text (any case, any
+    wrapping); the phrase must be present in the real text."""
+    match = _require_target(text, phrase, "protocol text")
+    return text[: match.start()] + replacement + text[match.end() :]
 
 
 def replace_paragraph(text, new_paragraph):
     """Replace the paragraph opened by the new lead with `new_paragraph`."""
     paragraph, _ = attacker_paragraph(text)
+    _require_literal(text, paragraph, "protocol text")
     forged = text.replace(paragraph, new_paragraph, 1)
     if forged == text:
         raise AssertionError("forgery did not change the paragraph")
@@ -343,13 +401,10 @@ def replace_paragraph(text, new_paragraph):
 
 def edit_severity(text, phrase, replacement):
     """Replace the first `phrase` (any case, any wrapping) inside the Severity
-    section; the phrase must exist there."""
+    section; the phrase must be present in the real section."""
     section = severity_section(text)
-    forged, count = re.subn(
-        _flex(phrase), lambda _m: replacement, section, count=1, flags=re.IGNORECASE
-    )
-    if count == 0:
-        raise AssertionError(f"forgery phrase {phrase!r} not found in the Severity section")
+    match = _require_target(section, phrase, "Severity section")
+    forged = section[: match.start()] + replacement + section[match.end() :]
     return text.replace(section, forged, 1)
 
 
@@ -358,6 +413,7 @@ def add_after_paragraph(text, block):
     lead, still inside the Severity section."""
     paragraph, after = attacker_paragraph(text)
     section = severity_section(text)
+    _require_literal(section, paragraph + after, "Severity section")
     forged_section = section.replace(
         paragraph + after, paragraph + "\n\n" + block + after, 1
     )
@@ -368,14 +424,16 @@ def remove_paragraph(text):
     """Remove the paragraph opened by the new lead."""
     paragraph, after = attacker_paragraph(text)
     section = severity_section(text)
+    _require_literal(section, "\n\n" + paragraph + after, "Severity section")
     forged_section = section.replace("\n\n" + paragraph + after, after, 1)
     return text.replace(section, forged_section, 1)
 
 
 def move_paragraph_before(text, lead):
     """Move the paragraph opened by the new lead in front of the paragraph
-    opened by `lead`."""
+    opened by `lead`; `lead` must be present in the real Severity section."""
     paragraph, _ = attacker_paragraph(text)
+    _require_literal(severity_section(text), lead, "Severity section")
     without = remove_paragraph(text)
     return without.replace(lead, paragraph + "\n\n" + lead, 1)
 
@@ -468,6 +526,24 @@ class TestParagraphStatements(RealProtocolCase):
             with self.subTest(statement=label):
                 forged = edit_paragraph(self.text, statement, "x")
                 _assert_rejects(assert_statements, self.text, forged, label, label)
+
+    def test_ac2_each_pinned_statement_dropped_is_rejected(self):
+        for label, statement in STATEMENTS:
+            with self.subTest(statement=label):
+                forged = drop_statement(self.text, statement)
+                _assert_rejects(assert_statements, self.text, forged, label, label)
+
+    def test_ac2_the_pinned_statements_are_the_sentences_of_the_real_paragraph(self):
+        self.assertEqual(
+            [statement for _, statement in STATEMENTS],
+            paragraph_statements(self.text),
+        )
+
+    def test_ac2_each_pinned_statement_is_whole_and_unique_in_the_paragraph(self):
+        found = paragraph_statements(self.text)
+        for label, statement in STATEMENTS:
+            with self.subTest(statement=label):
+                self.assertEqual(1, found.count(statement))
 
     def test_ac2_the_condition_applying_to_every_finding_is_rejected(self):
         forged = edit_paragraph(
@@ -606,20 +682,89 @@ class TestParagraphStatements(RealProtocolCase):
                     assert_statements, self.text, forged, label, "exactly two parties"
                 )
 
-    def test_ac3_a_dropped_same_privileges_limit_is_rejected(self):
+    def test_ac3_a_dropped_parties_sentence_is_rejected(self):
+        # The sentence naming the two parties is pinned on its own: dropping it
+        # while the limit sentence stays is rejected.
         forged = edit_paragraph(
             self.text,
-            ", only when what the attack gains does not go beyond those user privileges",
+            "Exactly two parties are not counted as such a party: a party that can commit to the repository, and a process that runs with the same privileges as the user who runs the tool.",
             "",
         )
         _assert_rejects(
-            assert_statements, self.text, forged, "limit dropped", "exactly two parties"
+            assert_statements, self.text, forged, "parties sentence dropped", "exactly two parties"
+        )
+
+    def test_ac3_a_dropped_same_privileges_limit_is_rejected(self):
+        # The sentence limiting the exclusion to the privileges the parties
+        # already hold is pinned on its own: dropping it while the parties
+        # sentence stays is rejected.
+        forged = edit_paragraph(
+            self.text,
+            "Each of the two is excluded only when what the attack gains stays within the privileges that party already holds.",
+            "",
+        )
+        _assert_rejects(
+            assert_statements,
+            self.text,
+            forged,
+            "limit dropped",
+            "the exclusion holds only within the privileges",
+        )
+
+    def test_ac3_a_weakened_limit_is_rejected(self):
+        for label, replacement in (
+            ("excluded without the limit", "Each of the two is excluded."),
+            (
+                "excluded whatever the attack gains",
+                "Each of the two is excluded whatever the attack gains.",
+            ),
+        ):
+            with self.subTest(forgery=label):
+                forged = edit_paragraph(
+                    self.text,
+                    "Each of the two is excluded only when what the attack gains stays within the privileges that party already holds.",
+                    replacement,
+                )
+                _assert_rejects(
+                    assert_statements,
+                    self.text,
+                    forged,
+                    label,
+                    "the exclusion holds only within the privileges",
+                )
+
+    def test_ac3_a_dropped_committer_beyond_privileges_rule_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "A party that can commit but whose attack reaches something beyond its own privileges, such as a secret of a protected job that it cannot read, is not excluded.",
+            "",
+        )
+        _assert_rejects(
+            assert_statements,
+            self.text,
+            forged,
+            "committer rule dropped",
+            "a committer whose attack reaches beyond",
+        )
+
+    def test_ac3_a_committer_beyond_privileges_that_is_excluded_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "such as a secret of a protected job that it cannot read, is not excluded",
+            "such as a secret of a protected job that it cannot read, is excluded",
+        )
+        _assert_rejects(
+            assert_statements,
+            self.text,
+            forged,
+            "committer excluded",
+            "a committer whose attack reaches beyond",
         )
 
     def test_ac3_a_dropped_restricted_process_rule_is_rejected(self):
         forged = edit_paragraph(
             self.text,
-            "A process that is restricted by a permission system, a sandbox, or a guard hook, and whose attack gets past that restriction, is not excluded.",
+            "A process that is restricted by a permission system, a sandbox, or a guard hook, and whose attack gets past that restriction, is not excluded either.",
             "",
         )
         _assert_rejects(
@@ -684,6 +829,61 @@ class TestParagraphStatements(RealProtocolCase):
         )
         _assert_rejects(
             assert_statements, self.text, forged, "undecided statement dropped", "treated as reachable"
+        )
+
+    def test_ac4_undecided_findings_turned_into_dropped_findings_are_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "the input is treated as reachable and the finding is kept",
+            "the input is treated as unreachable and the finding is dropped",
+        )
+        _assert_rejects(
+            assert_statements, self.text, forged, "undecided dropped", "treated as reachable"
+        )
+
+    def test_ac4_a_dropped_supplier_rule_is_rejected(self):
+        # The rules that decide who supplies the input: the step that decides
+        # the supplier and the path, and the rule for relayed input.
+        for label, sentence in (
+            (
+                "the supplier and the path are decided",
+                "For such a finding, decide who can supply that input and through which path.",
+            ),
+            (
+                "relayed input is judged by the party that originally supplied it",
+                "Input that a party received from someone else and relayed is judged by the party that originally supplied it.",
+            ),
+        ):
+            with self.subTest(rule=label):
+                forged = edit_paragraph(self.text, sentence, "")
+                _assert_rejects(assert_statements, self.text, forged, label, label)
+
+    def test_ac4_a_dropped_only_excluded_parties_rule_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "When only the two excluded parties can supply the crafted input, the condition is not met.",
+            "",
+        )
+        _assert_rejects(
+            assert_statements,
+            self.text,
+            forged,
+            "only-excluded rule dropped",
+            "only the excluded parties",
+        )
+
+    def test_ac4_only_excluded_parties_that_leave_the_finding_kept_is_rejected(self):
+        forged = edit_paragraph(
+            self.text,
+            "the condition is not met.",
+            "the finding is kept.",
+        )
+        _assert_rejects(
+            assert_statements,
+            self.text,
+            forged,
+            "only-excluded kept",
+            "only the excluded parties",
         )
 
     def test_ac4_an_undecided_statement_with_an_extra_condition_is_rejected(self):
@@ -776,6 +976,69 @@ class TestForgeryHelpers(unittest.TestCase):
         attacker_paragraph(real)  # the paragraph exists; only the phrase is missing
         with self.assertRaises(AssertionError):
             edit_paragraph(real, "a phrase the paragraph never holds", "x")
+
+    def test_every_helper_asserts_its_target_is_present_in_the_real_text(self):
+        # AC-2: a forgery target that no longer exists fails the test, naming
+        # the missing target, instead of producing an unchanged copy.
+        real = _read(PROTOCOL_PATH)
+        missing = "a phrase the real text never holds"
+        calls = (
+            ("edit_paragraph", lambda: edit_paragraph(real, missing, "x")),
+            ("edit_severity", lambda: edit_severity(real, missing, "x")),
+            ("edit_anywhere", lambda: edit_anywhere(real, missing, "x")),
+            ("drop_statement", lambda: drop_statement(real, missing)),
+            (
+                "move_paragraph_before",
+                lambda: move_paragraph_before(real, "**A lead the section never holds.**"),
+            ),
+        )
+        for name, call in calls:
+            with self.subTest(helper=name):
+                with self.assertRaisesRegex(AssertionError, "not present in the real"):
+                    call()
+
+    def test_the_scoped_helpers_assert_presence_in_their_own_scope(self):
+        # A phrase that exists in the protocol but outside the scope the helper
+        # edits is a missing target for that helper.
+        real = _read(PROTOCOL_PATH)
+        outside_paragraph = "Do **NOT** report: style, naming"  # in the section
+        outside_section = "Every reviewer outputs"  # below the section
+        for name, call in (
+            ("edit_paragraph", lambda: edit_paragraph(real, outside_paragraph, "x")),
+            ("edit_paragraph", lambda: edit_paragraph(real, outside_section, "x")),
+            ("drop_statement", lambda: drop_statement(real, outside_paragraph)),
+            ("edit_severity", lambda: edit_severity(real, outside_section, "x")),
+        ):
+            with self.subTest(helper=name):
+                with self.assertRaisesRegex(AssertionError, "not present in the real"):
+                    call()
+        # The unscoped helper still finds both.
+        edit_anywhere(real, outside_paragraph, "x")
+        edit_anywhere(real, outside_section, "x")
+
+    def test_a_phrase_of_the_earlier_wording_is_a_missing_target(self):
+        # The wording this module was first written against is gone from the
+        # paragraph; a forgery that still targets it fails loudly.
+        real = _read(PROTOCOL_PATH)
+        for stale in (
+            ", only when what the attack gains does not go beyond those user privileges",
+            "A process that is restricted by a permission system, a sandbox, or a guard hook, and whose attack gets past that restriction, is not excluded.",
+        ):
+            with self.subTest(stale=stale):
+                with self.assertRaisesRegex(AssertionError, "not present in the real"):
+                    edit_paragraph(real, stale, "")
+
+    def test_drop_statement_removes_exactly_that_statement(self):
+        real = _read(PROTOCOL_PATH)
+        planned = [statement for _, statement in STATEMENTS]
+        for index, statement in enumerate(planned):
+            with self.subTest(statement=statement):
+                forged = drop_statement(real, statement)
+                self.assertNotEqual(real, forged)
+                self.assertEqual(
+                    planned[:index] + planned[index + 1 :],
+                    paragraph_statements(forged),
+                )
 
     def test_rejects_helper_fails_when_the_forgery_changes_nothing(self):
         with self.assertRaises(AssertionError):

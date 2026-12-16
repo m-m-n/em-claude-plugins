@@ -369,10 +369,16 @@ FROZEN_SECTIONS = [
         # (FR8): exemption (a) gained the qualifier "unless it fails the
         # attacker-input condition", and the section gained the last paragraph
         # opened by `**Attacker-supplied input.**`.
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0005.md
+        # (FR8): the value is the digest of the section as it stands at the
+        # integration tip, after review round 1 rewrote the paragraph opened
+        # by `**Attacker-supplied input.**`. Against the implement base commit,
+        # the only changes in the digested text are exemption (a) and that
+        # paragraph.
         "Severity",
         "## Severity",
         "## Output Schema",
-        "cc7cf70c0ebc0d8e0d3f9fd7c228429bdc40ecc7822185dba1f682f5c3feb8d4",
+        "501caeb4915890a22837b34b3c59b2cccc5aeb0030f7e9b068d2e3da2b1d4014",
     ),
     (
         # Refreshed by feature-docs/security-review-repro-steps/tasks/task0001.md:
