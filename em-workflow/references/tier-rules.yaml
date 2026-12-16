@@ -2,7 +2,7 @@
 #
 # The single place holding the Jev question set, the three threshold rows,
 # the Codex pre-survey output schema, and the availability fallback matrix.
-# Consumed by scripts/decide-tier.py, a deterministic evaluator that performs
+# Consumed by scripts/tier.py, whose evaluator is deterministic and performs
 # no model inference (NFR1) and no invocation of its own (the orchestrator
 # collects the observations; this file and its evaluator only decide).
 #
@@ -46,9 +46,9 @@ question_set:
 #    `probabilities` map, over buckets `"0"` to `"3"`. The first
 #    (description-only) reading, `expectation_clear` and `confidence` are
 #    never expressed as a threshold anywhere in this file or in
-#    scripts/decide-tier.py (AC-4).
+#    scripts/tier.py (AC-4).
 #
-#    scripts/decide-tier.py reads each row by the threshold members it
+#    scripts/tier.py reads each row by the threshold members it
 #    declares (bucket0_floor, bucket0_1_sum_floor), never by its `id`. A
 #    row declaring no threshold member at all is the only unconditional
 #    fallthrough; a row declaring at least one member always has its
@@ -58,7 +58,7 @@ question_set:
 #    them, so a renamed or removed member makes the row not match rather
 #    than reverting to a stale literal.
 #
-#    scripts/decide-tier.py validates the four-bucket probabilities (all of
+#    scripts/tier.py validates the four-bucket probabilities (all of
 #    "0"-"3" present, each finite and in [0, 1], sum within
 #    probability_sum_tolerance of 1) BEFORE evaluating any row below; a
 #    validation failure gives full with the offending bucket or the sum
@@ -93,7 +93,7 @@ threshold_rows:
       fail-open).
 
 # The maximum absolute difference between the four-bucket probability sum
-# and 1 that scripts/decide-tier.py still accepts. The difference is judged
+# and 1 that scripts/tier.py still accepts. The difference is judged
 # on exact decimal values, so the boundary value itself passes. A missing,
 # non-numeric, non-finite or negative value here is a rule-table defect:
 # the evaluator gives full with a reason naming this member, holding no
