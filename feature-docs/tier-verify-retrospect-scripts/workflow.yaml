@@ -339,7 +339,7 @@ tasks:
     - FR6
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     provenance:
       source: review
