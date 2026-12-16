@@ -59,7 +59,18 @@ STEP4_START = "4. **Clean up**"
 I2C_HEADING = "### I.2.c: Failed handling"
 SUPPORTING_CAST_HEADING = "### Supporting cast: journal, hooks, resume"
 RESUME_GUARD_START = "**Resume guard**"
-CANONICAL_PATH_START = "**Canonical worktree path**"
+# set-aside-launch-prompt-scripts/task0003 (IMPLEMENTATION.md D2): the Resume
+# guard region ends at the set-aside label, a label task0003 owns, and not
+# at the `**Canonical worktree path**` label that task0004 removes.
+SET_ASIDE_START = "**Set-aside of a task's worktree and branch**"
+# The Clean bullet of the base revision (verbatim), the negative proof of the
+# re-pinned bullet assertion.
+PRE_CHANGE_CLEAN_BULLET = (
+    "- Clean re-attempt (fresh implementer, no prior branch state to keep): first\n"
+    "  set T aside by the set-aside paragraph below, then, only when that set-aside\n"
+    "  had no failure, recreate the worktree and branch from the current\n"
+    "  integration branch with the `git worktree add -b` above.\n"
+)
 BATCH_PARAGRAPH_START = "Batch mode (`references/batch-mode.md`'s Non-packet gates table,"
 COVERAGE_HEADING = "## Stop point coverage"
 
@@ -128,7 +139,7 @@ def _step_i0(text):
 
 
 def _resume_guard(text):
-    return _slice(text, RESUME_GUARD_START, CANONICAL_PATH_START)
+    return _slice(text, RESUME_GUARD_START, SET_ASIDE_START)
 
 
 def _failed_task_row(text):
@@ -439,13 +450,20 @@ class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
             normalized,
         )
         self.assertIn(
-            # merged-task-branch-cleanup/task0001: the clean re-attempt sets T
-            # aside by the set-aside paragraph instead of deleting it.
+            # set-aside-launch-prompt-scripts/task0003: the clean re-attempt runs
+            # the set-aside mode of the set-aside script and re-creates only
+            # when its result is not `failed`.
             "- Clean re-attempt (fresh implementer, no prior branch state to keep): "
-            "first set T aside by the set-aside paragraph below, then, only when "
-            "that set-aside had no failure, recreate the worktree and branch from "
-            "the current integration branch with the `git worktree add -b` above.",
+            "run the set-aside mode by the set-aside paragraph below, then, only "
+            "when its result is not `failed`, re-create the worktree and branch "
+            "from the current integration branch with the `git worktree add -b` "
+            "above. A `failed` result follows the set-aside paragraph below.",
             normalized,
+        )
+        # Negative proof: the base revision's Clean bullet does not match.
+        self.assertNotIn(
+            "run the set-aside mode by the set-aside paragraph below",
+            _normalize(PRE_CHANGE_CLEAN_BULLET),
         )
 
     def test_deliverables_hold_no_notion_url_or_home_path(self):
@@ -542,7 +560,7 @@ class TestNegativeProofs(unittest.TestCase):
         )
 
     def test_resume_guard_matcher_rejects_the_guard_without_the_paragraph(self):
-        sample = f"{RESUME_GUARD_START}: x\n- Retry on the same worktree\n\n{CANONICAL_PATH_START}"
+        sample = f"{RESUME_GUARD_START}: x\n- Retry on the same worktree\n\n{SET_ASIDE_START}"
         self._must_fail(_assert_resume_guard_restart, sample)
 
 

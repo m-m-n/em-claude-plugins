@@ -413,7 +413,12 @@ SCHEMA_STALE_LAUNCHED_ADDITIVE_PHRASE = (
 )
 
 WRITER_SET_START_MARKER = "Its writer set is unambiguous"
-WRITER_SET_END_MARKER = "outside this one exception"
+# set-aside-launch-prompt-scripts/task0003: the paragraph's last helper
+# sentence names the record mode of `set-aside-task.py` as the caller of
+# the helper (a caller, adding no writer), so the writer enumeration ends
+# where that sentence begins; the caller is not a sixth writer. That
+# sentence itself is pinned by tests/test_set_aside_script_docs.py.
+WRITER_SET_END_MARKER = "invoked only by the record mode of"
 
 EXPECTED_WRITER_NAMES = frozenset(
     {

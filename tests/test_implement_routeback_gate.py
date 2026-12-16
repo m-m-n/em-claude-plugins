@@ -1367,9 +1367,10 @@ class TestRouteBackWriteSetUnchanged(unittest.TestCase):
         # all three writes, plus the notes-preservation clause, occur
         # before the worktree/branch cleanup starts -- i.e. they belong to
         # one coherent write description, not scattered after cleanup.
-        # merged-task-branch-cleanup/task0001: the cleanup sets the tasks
-        # just reset aside, so its first command is the worktree move.
-        cleanup_idx = section.index("git worktree move")
+        # set-aside-launch-prompt-scripts/task0003: the cleanup sets the tasks
+        # just reset aside through the set-aside script, so it starts at its
+        # clean-up sentence (the worktree move is the script's, not the prose's).
+        cleanup_idx = section.index("Only once the result's `committed` is true")
         for token in (
             "create-plan` to `needs_update`",
             "implement` step back to `pending`",
@@ -1448,6 +1449,9 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
         self.assertNotIn("make one ordered workflow.yaml write set", tail)
         self.assertNotIn("git worktree move", tail)
         self.assertNotIn("git branch -m", tail)
+        # set-aside-launch-prompt-scripts/task0003: nor does the set-aside
+        # script's call line, which replaced the two git spans.
+        self.assertNotIn("{set_aside_script}", tail)
         self.assertNotIn("ROUTEBACK_TIP", tail)
         self.assertNotIn("--op routeback", tail)
 

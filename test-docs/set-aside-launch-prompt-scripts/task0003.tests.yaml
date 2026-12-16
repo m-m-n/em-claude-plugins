@@ -1,0 +1,130 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20932 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21022 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_resume_guard_states_the_observe_call_and_the_two_routes
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_the_only_fenced_line_is_the_observe_call_line
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_the_clean_bullet_creates_only_when_the_result_is_not_failed
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_the_hand_made_observation_and_partial_explanation_left
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_the_resume_guard_label_and_both_bullet_openings_are_kept
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_step_a6_paragraph_is_byte_identical_to_the_base_commit
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_negative_proof_removing_each_phrase_is_detected
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_negative_proof_pre_change_resume_guard_fails_the_matchers
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_negative_proof_a_changed_step_a6_paragraph_is_detected
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_negative_proof_a_second_fenced_block_or_extra_token_is_detected
+      - tests.test_set_aside_script_docs.TestAC1ResumeGuard.test_pre_change_sample_is_the_old_text
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_bullet_sets_t_aside_then_recreates_only_after_no_failure
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet.test_bullet_matcher_flags_the_pre_change_bullet
+    red_confirmed: true
+    red_reason: "Run against the unedited documents (the base commit's implement-phase.md, workflow-schema.md and journal-append-failed.py) with the new module in place: test_resume_guard_states_the_observe_call_and_the_two_routes failed (AssertionError: Lists differ, \"missing: 'the orchestrator runs the observe mode of the set-aside script ...'\"), test_the_only_fenced_line_is_the_observe_call_line failed (Lists differ: [] != [['python3 {set_aside_script} --observe ...']], no fenced line in the Resume guard), test_the_hand_made_observation_and_partial_explanation_left failed (AssertionError: 'the worktree side is present when an entry exists' unexpectedly found), test_the_clean_bullet_creates_only_when_the_result_is_not_failed errored (ValueError: substring not found), test_negative_proof_removing_each_phrase_is_detected failed (the phrase is absent, nothing to remove) and test_pre_change_sample_is_the_old_text failed (1 != 0: the live document still holds the sample). test_bullet_sets_t_aside_then_recreates_only_after_no_failure of the old module, re-pinned by this task, failed in the same run against the base prose; test_bullet_matcher_flags_the_pre_change_bullet runs the matcher over a verbatim pre-change excerpt and passed before the edit, no red state occurred for it. test_the_resume_guard_label_and_both_bullet_openings_are_kept and test_step_a6_paragraph_is_byte_identical_to_the_base_commit assert text that the task leaves unchanged, so they pass before and after by design; the negative proofs that run on verbatim pre-change excerpts or forged copies (pre_change_resume_guard, changed_step_a6, second_fenced_block) test fixed text and also passed before the edit; no red state occurred for them."
+  AC-2:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_set_aside_paragraph_holds_the_calls_the_rule_and_the_branches
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_the_two_fenced_lines_are_the_set_aside_and_the_record_call_lines
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_record_call_line_sits_after_the_launch_loop_sentence
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_no_inline_git_span_and_no_direct_helper_invocation_in_step_i2a
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_the_label_is_kept_once_and_the_paragraph_has_no_blank_line_inside
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_the_paragraph_names_no_label_task0004_owns
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_negative_proof_removing_each_phrase_is_detected
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_negative_proof_pre_change_paragraph_fails_the_matchers
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_negative_proof_a_misplaced_record_call_line_is_detected
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_negative_proof_a_reintroduced_git_span_is_detected
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_negative_proof_a_task0004_label_is_detected
+      - tests.test_set_aside_script_docs.TestAC2SetAsideParagraph.test_pre_change_sample_is_the_old_text
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_argument_words_of_the_commands_equal_the_contract
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC3SetAsideFailureRecord.test_record_statements_are_stated_and_proved
+    red_confirmed: true
+    red_reason: "Run against the unedited documents with the new module in place: test_set_aside_paragraph_holds_the_calls_the_rule_and_the_branches failed (Lists differ: missing the set-aside call statements, 3466 characters of missing phrases), test_the_two_fenced_lines_are_the_set_aside_and_the_record_call_lines failed (Lists differ: [] != [['python3 {set_aside_script} --project-root ...', ...]]), test_record_call_line_sits_after_the_launch_loop_sentence failed (the paragraph does not hold the set-aside call line), test_no_inline_git_span_and_no_direct_helper_invocation_in_step_i2a failed (AssertionError: 'git rev-parse --verify' unexpectedly found in Step I.2.a), test_pre_change_sample_is_the_old_text failed (1 != 0), and the removal and misplacement proofs (removing_each_phrase, misplaced_record_call_line) failed because the phrases and call lines are absent. test_the_label_is_kept_once_and_the_paragraph_has_no_blank_line_inside and test_the_paragraph_names_no_label_task0004_owns assert text the task leaves in place, and the verbatim-excerpt negative proofs (pre_change_paragraph, reintroduced_git_span, task0004_label) test fixed text, so they passed before the edit; no red state occurred for them. The two old-module tests listed (test_argument_words_of_the_commands_equal_the_contract, test_record_statements_are_stated_and_proved) failed against the base prose in their re-pinned form."
+  AC-3:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_route_back_cleanup_runs_the_set_aside_mode_for_each_task_reset
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_the_cleanup_cites_the_set_aside_call_line_as_one_inline_span
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_the_cleanup_names_no_record_mode_run
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_i2c_holds_no_worktree_move_or_branch_rename_span
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_the_route_back_commit_then_cleanup_then_the_report_in_document_order
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_negative_proof_removing_each_phrase_is_detected
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_negative_proof_pre_change_cleanup_fails_the_matchers
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_negative_proof_a_record_mode_run_in_i2c_is_detected
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_negative_proof_cleanup_before_the_commit_is_detected
+      - tests.test_set_aside_script_docs.TestAC3RouteBackCleanup.test_pre_change_sample_is_the_old_text
+      - tests.test_implement_phase_task_set_aside_docs.TestAC5RouteBackCleanup.test_cleanup_sets_aside_every_task_just_reset_by_the_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestAC5RouteBackCleanup.test_cleanup_matchers_flag_the_pre_change_sentence
+    red_confirmed: true
+    red_reason: "Run against the unedited documents with the new module in place: test_route_back_cleanup_runs_the_set_aside_mode_for_each_task_reset failed (Lists differ: missing the cleanup call statements), test_the_cleanup_cites_the_set_aside_call_line_as_one_inline_span failed (the call line is not among the inline spans of Step I.2.c), test_the_cleanup_names_no_record_mode_run failed (AssertionError: 'the record mode is never run here' not found), test_i2c_holds_no_worktree_move_or_branch_rename_span failed (AssertionError: 'git worktree move' unexpectedly found in Step I.2.c), test_the_route_back_commit_then_cleanup_then_the_report_in_document_order errored (ValueError: substring not found), and the removal and record-mode proofs failed for the same absence. The verbatim-excerpt proof test_negative_proof_pre_change_cleanup_fails_the_matchers failed against the unedited document too, because the live document there still is the excerpt. test_cleanup_sets_aside_every_task_just_reset_by_the_paragraph of the old module, re-pinned by this task, failed against the base prose; test_cleanup_matchers_flag_the_pre_change_sentence forges a copy from the verbatim excerpt and passed before the edit, no red state occurred for it."
+  AC-4:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC4NoForcedOperation.test_step_i2a_states_no_forced_operation_and_the_data_rule
+      - tests.test_set_aside_script_docs.TestAC4NoForcedOperation.test_step_i2c_states_no_forced_operation_and_the_data_rule
+      - tests.test_set_aside_script_docs.TestAC4NoForcedOperation.test_each_forced_operation_is_named_in_both_statements
+      - tests.test_set_aside_script_docs.TestAC4NoForcedOperation.test_negative_proof_a_copy_without_either_statement_fails
+      - tests.test_set_aside_script_docs.TestAC4NoForcedOperation.test_negative_proof_a_statement_missing_one_forced_form_fails
+      - tests.test_set_aside_script_docs.TestAC4NoForcedOperation.test_negative_proof_the_pre_change_texts_hold_neither_statement
+      - tests.test_implement_phase_task_set_aside_docs.TestAC3SetAsideFailure.test_failure_statements
+      - tests.test_implement_phase_task_set_aside_docs.TestAC3SetAsideFailure.test_the_paragraph_does_not_spell_the_forced_operations
+    red_confirmed: true
+    red_reason: "Run against the unedited documents with the new module in place: test_step_i2a_states_no_forced_operation_and_the_data_rule failed (AssertionError: 'On any result of any mode, and when the script cannot be resolved, the orchestrator runs no forced operation (`--force`, `-f`, `-D`, `-M`, `worktree remove`) ...' not found in Step I.2.a), test_step_i2c_states_no_forced_operation_and_the_data_rule failed (the same statement for 'that mode' not found in Step I.2.c), and test_each_forced_operation_is_named_in_both_statements and the three copy-and-forge proofs failed because the statements are absent. test_failure_statements of the old module failed in its re-pinned form against the base prose (the statements 'T is not re-created in that entry after a `failed` result' and the failed_op and git_message wording are absent there). test_negative_proof_the_pre_change_texts_hold_neither_statement runs on the verbatim pre-change texts and passed before the edit by design; no red state occurred for it."
+  AC-5:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_the_five_sites_name_the_record_mode_as_the_caller
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_none_of_the_five_sites_names_the_paragraph_as_the_direct_invoker
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_the_record_mode_is_a_caller_and_adds_no_writer
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_the_writer_set_is_still_the_same_five_names
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_the_helper_differs_from_the_base_commit_only_inside_its_docstring
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_negative_proof_pre_change_clauses_fail_the_matchers
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_negative_proof_a_site_swapped_back_to_the_old_clause_is_detected
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_negative_proof_a_sixth_writer_name_is_detected
+      - tests.test_set_aside_script_docs.TestAC5Citations.test_negative_proof_a_changed_helper_code_is_detected
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_journal_bullet_names_the_reason_and_its_caller
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_stale_launched_caveat_names_the_reason_in_the_one_exception
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_workflow_schema_names_the_reason_in_the_journal_writer_paragraph
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC5WriterExceptionWording.test_helper_docstring_names_the_reason_and_its_caller
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005AC4RetryIsTheCleanReattempt.test_retry_statements_are_stated_and_proved
+      - tests.test_stale_launched_doc_contract.TestWorkflowSchemaWriterSetAdditiveAndUnchanged
+      - tests.test_workflow_schema_journal_readers_doc_contract.TestWriterSetNamesMergeUnverifiedReason
+    red_confirmed: true
+    red_reason: "Run against the unedited documents with the new module in place: test_the_five_sites_name_the_record_mode_as_the_caller failed (Lists differ: the schema journal writer paragraph and the other sites hold no citation of the record mode), test_none_of_the_five_sites_names_the_paragraph_as_the_direct_invoker failed (AssertionError: \"invoked only from `em-workflow/references/implement-phase.md`'s Step I.2.a set-aside paragraph\" unexpectedly found in workflow-schema.md), test_the_record_mode_is_a_caller_and_adds_no_writer failed (the schema sentence naming the record mode is absent), test_the_helper_differs_from_the_base_commit_only_inside_its_docstring failed (the docstring sentence naming the record mode is absent), and test_the_writer_set_is_still_the_same_five_names and test_negative_proof_a_sixth_writer_name_is_detected errored (ValueError: substring not found, the writer-set slice end marker is not in the base text). The old-module tests listed, and the two modules whose writer-set slice end marker this task re-pinned (the stale-launched and the schema journal readers contracts), failed in the same run: their setUpClass errored with ValueError: substring not found. test_negative_proof_pre_change_clauses_fail_the_matchers, test_negative_proof_a_site_swapped_back_to_the_old_clause_is_detected and test_negative_proof_a_changed_helper_code_is_detected test fixed text or forged copies and passed before the edit; no red state occurred for them."
+  AC-6:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_each_extracted_call_line_is_the_call_line_of_sc6
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_each_call_line_holds_only_the_four_placeholders
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_each_expanded_line_splits_into_the_intended_words
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_each_expanded_line_passes_both_guards_with_batch_removed_and_set
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_no_call_line_names_the_script_file
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_the_prose_states_resolution_per_step_i0_step4_and_no_other_location
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_the_script_is_never_named_by_a_path_relative_to_the_current_directory
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_negative_proof_a_guarded_command_is_detected
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_negative_proof_a_left_placeholder_or_brace_is_detected
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_negative_proof_a_script_named_relative_to_the_cwd_is_detected
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_negative_proof_pre_change_text_holds_no_call_line_and_no_resolution
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_negative_proof_removing_each_resolution_phrase_is_detected
+      - tests.test_set_aside_script_docs.TestAC6CallLines.test_negative_proof_unescaped_values_are_detected
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_the_set_aside_commands_expand_to_the_contract_words
+    red_confirmed: true
+    red_reason: "Run against the unedited documents with the new module in place: the whole TestAC6CallLines class errored in setUpClass (ValueError: not enough values to unpack (expected 2, got 0)), because the base prose of Step I.2.a and Step I.2.c holds no call line of the set-aside script to extract and expand. In test_protocol_git_ops_pass_destructive_guard, test_every_site_yields_and_passes failed for the sites 'I.2.a resume guard observe', 'I.2.a resume guard clean re-attempt' and 'I.2.c route-back cleanup', and test_the_set_aside_commands_expand_to_the_contract_words failed, because those sites yield no set-aside call line from the base prose (the guard extraction table is re-pinned to the call-line kinds)."
+  AC-7:
+    tests:
+      - tests.test_set_aside_script_docs.TestAC7SliceRules.test_the_labels_task0003_keeps_are_present_once
+      - tests.test_set_aside_script_docs.TestAC7SliceRules.test_the_resume_guard_region_ends_at_the_set_aside_label
+      - tests.test_set_aside_script_docs.TestAC7SliceRules.test_the_set_aside_paragraph_ends_before_any_later_label
+      - tests.test_set_aside_script_docs.TestAC7SliceRules.test_this_module_slices_never_end_at_a_task0004_label
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC1ParentCheckStatement.test_the_paragraph_states_the_parent_check
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0004AC2StepOrderAndFailureHandling.test_the_steps_run_in_the_contract_order
+      - tests.test_implement_phase_task_set_aside_docs.TestAC2SetAsideOperations.test_choice_of_n
+      - tests.test_implement_phase_task_set_aside_docs.TestPreChangeSampleGuards.test_the_base_set_aside_paragraph_retains_its_anchors_and_lacks_the_parent_check
+      - tests.test_implement_phase_task_set_aside_docs.TestTask0005BaseExcerptGuards.test_pre_change_excerpts
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_the_three_partial_states_are_named
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_negative_proof_the_base_clean_bullet_states_none_of_it
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes.test_ac1_the_worktree_move_is_the_set_aside_scripts_not_the_prose
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_step_i0_opening_and_resume_guard_bullets_are_retained
+      - tests.test_routeback_reset_scope_consistency.TestI2cCleanupTargetsConfirmedNotMerged.test_negative_proof_the_base_consequence_holds_the_old_literals_only
+      - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_commit_precedes_cleanup_precedes_end_of_phase
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_each_former_exclusion_yields_a_worktree_move_and_a_branch_rename
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_negative_proof_the_former_git_kinds_are_no_longer_yielded
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestCallLineKindsFailOnTheBaseSites.test_the_base_clean_reattempt_site_yields_no_call_line
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestCallLineKindsFailOnTheBaseSites.test_the_base_routeback_cleanup_site_yields_no_call_line
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution
+    red_confirmed: true
+    red_reason: "Two observations. (1) After the prose edit and before any re-pin, the tests that pinned the replaced prose failed: 126 failures and 31 errors over 11 modules (test_implement_phase_task_set_aside_docs 88, test_partial_artifact_retry_resume_guard_doc_contract 46, test_protocol_git_ops_pass_destructive_guard 7, test_routeback_reset_scope_consistency 6, and one to two each in test_recycled_task_id_consistency, test_implement_entry_docs, test_canonical_worktree_path_docs, test_write_rejection_parent_docs, test_workflow_schema_journal_readers_doc_contract, test_stale_launched_doc_contract and test_implement_routeback_gate). test_implement_entry_docs was brought back to green by rewording the new prose (the citation count of 'Step I.0 step 2 validated' outside Step I.0 stays 1), so that module needed no edit. (2) The re-pinned tests, run against the unedited documents of the base commit, fail: failures=159 and errors=16 over 8 modules (test_implement_phase_task_set_aside_docs 118, test_partial_artifact_retry_resume_guard_doc_contract 31, test_protocol_git_ops_pass_destructive_guard 14, test_routeback_reset_scope_consistency 7, test_canonical_worktree_path_docs 2, test_stale_launched_doc_contract 1, test_workflow_schema_journal_readers_doc_contract 1, test_write_rejection_parent_docs 1). The re-anchored tests of test_implement_routeback_gate and test_recycled_task_id_consistency move an anchor (the cleanup index) to a phrase that exists in both revisions, so their re-pinned form passes on the base prose too; the negative proof for that prose is the pre-change cleanup excerpt in tests.test_set_aside_script_docs (TestAC3RouteBackCleanup) and tests.test_implement_phase_task_set_aside_docs (TestAC5RouteBackCleanup.test_cleanup_matchers_flag_the_pre_change_sentence). test_pre_change_excerpts and the base-site tests of TestCallLineKindsFailOnTheBaseSites run on verbatim pre-change excerpts and passed before the edit; no red state occurred for them. The slice-rule tests of TestAC7SliceRules assert the slices of the new module (the Resume guard region ends at the set-aside label, the paragraph ends at its closing blank line, no slice ends at a label task0004 owns), which hold on the base prose as well; no red state occurred for them. test_tests_yaml_id_resolution.TestRecordResolution passed before and after: it confirms that every test ID cited by an earlier feature's record still resolves after the renames and re-pins (the test names those records cite are kept)."

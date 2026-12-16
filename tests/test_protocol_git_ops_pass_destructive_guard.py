@@ -78,6 +78,26 @@ through the guard like a git command does (`CLAUDE_BATCH` removed and set),
 and the per-site check for kind `reset` or `rev-parse` over their regions
 fails, naming the site.
 
+Later change (set-aside-launch-prompt-scripts/task0003): the set-aside of a
+task's worktree and branch is the set-aside script's, so Step I.2.a's
+Resume guard, Clean re-attempt bullet and set-aside paragraph and Step I.2.c's
+route-back cleanup hold the script's call lines (`python3 {set_aside_script}
+...`) and no `git worktree move` or `git branch -m` span any more. The two
+former set-aside sites are now sites of the table whose kind is the set-aside
+script's call-line invocation (`set_aside_script:<mode>`, the mode being
+`set-aside`, `observe` or `record-failure`): "I.2.a resume guard clean
+re-attempt" (from the Clean re-attempt bullet to the end of the set-aside
+paragraph, IMPLEMENTATION.md D2) yields the set-aside and the record call
+lines, "I.2.c route-back cleanup" (from "result's `committed` is true, clean
+up" to the leftover-state sentence) yields the set-aside call line, and the
+new site "I.2.a resume guard observe" (the Resume guard up to its Retry
+bullet) yields the observe call line. Every extracted invocation runs through
+the guard like a git command does (`CLAUDE_BATCH` removed and set), expands to
+words with no placeholder left, and carries no forced flag; the per-site check
+for the kinds `worktree_move` and `branch_rename` over the two former sites
+fails, naming the site. The git-command machinery for those two kinds stays
+for the synthetic samples of the forced-form negative proofs.
+
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
@@ -249,6 +269,14 @@ def _classify_kind(raw_command):
             words = shlex.split(raw_command)
             if words[1].endswith("/integration-refresh.py"):
                 return "refresh_script"
+            # set-aside-launch-prompt-scripts/task0003: the kind of an
+            # invocation of the set-aside script is its mode.
+            if words[1].endswith("/set-aside-task.py"):
+                if "--observe" in words:
+                    return "set_aside_script:observe"
+                if "--record-failure" in words:
+                    return "set_aside_script:record-failure"
+                return "set_aside_script:set-aside"
             return "transition_op:" + words[words.index("--op") + 1]
         except (ValueError, IndexError):
             return "transition_op:"
@@ -287,7 +315,12 @@ SAMPLE_REFRESH_SCRIPT = (
     f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
     "/scripts/integration-refresh.py"
 )
+SAMPLE_SET_ASIDE_SCRIPT = (
+    f"{SAMPLE_ROOT}/.claude/plugins/cache/em-claude-plugins/em-workflow/1.2.3"
+    "/scripts/set-aside-task.py"
+)
 _OP_PLACEHOLDER_VALUES = {
+    "{set_aside_script}": f"'{SAMPLE_SET_ASIDE_SCRIPT}'",
     "{transition_script}": f"'{SAMPLE_TRANSITION_SCRIPT}'",
     "{refresh_script}": f"'{SAMPLE_REFRESH_SCRIPT}'",
     "{project_root}": f"'{SAMPLE_ROOT}/project'",
@@ -301,16 +334,19 @@ _OP_PLACEHOLDER_VALUES = {
 }
 OP_INVOCATION_PREFIX = "python3 {transition_script} "
 REFRESH_INVOCATION_PREFIX = "python3 {refresh_script} "
+SET_ASIDE_INVOCATION_PREFIX = "python3 {set_aside_script} "
 
 
 def _is_candidate(command):
-    """A git command, one `python3 {transition_script}` invocation, or one
-    `python3 {refresh_script}` invocation."""
+    """A git command, one `python3 {transition_script}` invocation, one
+    `python3 {refresh_script}` invocation, or one `python3 {set_aside_script}`
+    invocation."""
     return (
         command == "git"
         or command.startswith("git ")
         or command.startswith(OP_INVOCATION_PREFIX)
         or command.startswith(REFRESH_INVOCATION_PREFIX)
+        or command.startswith(SET_ASIDE_INVOCATION_PREFIX)
     )
 
 
@@ -452,7 +488,28 @@ def _verify_site(spec, text=None):
 # rename.
 CLEAN_REATTEMPT_SITE = "I.2.a resume guard clean re-attempt"
 ROUTEBACK_CLEANUP_SITE = "I.2.c route-back cleanup"
+OBSERVE_SITE = "I.2.a resume guard observe"
+# The git-command kinds the two former sites yielded (the machinery for them
+# stays for the synthetic forced-form samples below).
 SET_ASIDE_KINDS = ("worktree_move", "branch_rename")
+# set-aside-launch-prompt-scripts/task0003: the kinds the sites yield now, the
+# call lines of the set-aside script.
+SET_ASIDE_CALL_KIND = "set_aside_script:set-aside"
+RECORD_CALL_KIND = "set_aside_script:record-failure"
+OBSERVE_CALL_KIND = "set_aside_script:observe"
+CLEAN_REATTEMPT_KINDS = (SET_ASIDE_CALL_KIND, RECORD_CALL_KIND)
+ROUTEBACK_CLEANUP_KINDS = (SET_ASIDE_CALL_KIND,)
+OBSERVE_KINDS = (OBSERVE_CALL_KIND,)
+# The anchors (IMPLEMENTATION.md D2): the Clean site ends where the set-aside
+# paragraph ends, the cleanup site where its leftover-state sentence begins.
+CLEAN_REATTEMPT_START = (
+    "- Clean re-attempt (fresh implementer, no prior branch state to keep):"
+)
+CLEAN_REATTEMPT_END = "worktree automatically."
+ROUTEBACK_CLEANUP_START = "result's `committed` is true, clean up"
+ROUTEBACK_CLEANUP_END = "this order's one residual leftover state"
+OBSERVE_START = "**Resume guard**"
+OBSERVE_END = "- Retry on the same worktree (user chose"
 
 
 def _implement_phase_sites(text):
@@ -476,21 +533,31 @@ def _implement_phase_sites(text):
             "refresh_script",
         ),
     ] + _op_sites(text) + [
-        # merged-task-branch-cleanup/task0001: the two former exclusions.
+        # merged-task-branch-cleanup/task0001: the two former exclusions;
+        # set-aside-launch-prompt-scripts/task0003: their set-aside is the
+        # set-aside script's call line.
+        SiteSpec(
+            OBSERVE_SITE,
+            IMPLEMENT_PHASE_PATH,
+            OBSERVE_START,
+            OBSERVE_END,
+            OBSERVE_KINDS,
+            search_start=i2a_start,
+        ),
         SiteSpec(
             CLEAN_REATTEMPT_SITE,
             IMPLEMENT_PHASE_PATH,
-            "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
-            "**Canonical worktree path**",
-            SET_ASIDE_KINDS,
+            CLEAN_REATTEMPT_START,
+            CLEAN_REATTEMPT_END,
+            CLEAN_REATTEMPT_KINDS,
             search_start=i2a_start,
         ),
         SiteSpec(
             ROUTEBACK_CLEANUP_SITE,
             IMPLEMENT_PHASE_PATH,
-            "result's `committed` is true, clean up",
-            "every {T} just reset)",
-            SET_ASIDE_KINDS,
+            ROUTEBACK_CLEANUP_START,
+            ROUTEBACK_CLEANUP_END,
+            ROUTEBACK_CLEANUP_KINDS,
             search_start=i2c_start,
         ),
     ]
@@ -796,20 +863,84 @@ class TestNoExclusionListAndSetAsideSites(unittest.TestCase):
     def test_both_former_exclusions_are_sites_of_the_table(self):
         self.assertIn(CLEAN_REATTEMPT_SITE, self.sites)
         self.assertIn(ROUTEBACK_CLEANUP_SITE, self.sites)
-        for name in (CLEAN_REATTEMPT_SITE, ROUTEBACK_CLEANUP_SITE):
+        self.assertIn(OBSERVE_SITE, self.sites)
+        for name, kinds in (
+            (CLEAN_REATTEMPT_SITE, CLEAN_REATTEMPT_KINDS),
+            (ROUTEBACK_CLEANUP_SITE, ROUTEBACK_CLEANUP_KINDS),
+            (OBSERVE_SITE, OBSERVE_KINDS),
+        ):
             with self.subTest(site=name):
-                self.assertEqual(self.sites[name].kinds, SET_ASIDE_KINDS)
+                self.assertEqual(self.sites[name].kinds, kinds)
                 self.assertEqual(self.sites[name].path, IMPLEMENT_PHASE_PATH)
 
     def test_each_former_exclusion_yields_a_worktree_move_and_a_branch_rename(
         self,
     ):
-        for name in (CLEAN_REATTEMPT_SITE, ROUTEBACK_CLEANUP_SITE):
+        """Name kept for the records that cite it (set-aside-launch-prompt-scripts/
+        task0003): each former exclusion now yields the set-aside script's call
+        lines and neither of the two git kinds it held before."""
+        for name, kinds in (
+            (CLEAN_REATTEMPT_SITE, CLEAN_REATTEMPT_KINDS),
+            (ROUTEBACK_CLEANUP_SITE, ROUTEBACK_CLEANUP_KINDS),
+            (OBSERVE_SITE, OBSERVE_KINDS),
+        ):
             with self.subTest(site=name):
                 results = _verify_site(self.sites[name], text=self.text)
-                kinds = [kind for _raw, _expanded, kind in results]
-                self.assertGreaterEqual(kinds.count("worktree_move"), 1, kinds)
-                self.assertGreaterEqual(kinds.count("branch_rename"), 1, kinds)
+                found = [kind for _raw, _expanded, kind in results]
+                for kind in kinds:
+                    self.assertGreaterEqual(found.count(kind), 1, found)
+                # IMPLEMENTATION.md D4: no inline git span of the set-aside
+                # (worktree move, branch rename) is left at these sites.
+                self.assertNotIn("worktree_move", found)
+                self.assertNotIn("branch_rename", found)
+
+    def test_negative_proof_the_former_git_kinds_are_no_longer_yielded(self):
+        # The per-site check for the two git kinds the sites held before the
+        # set-aside script took them over fails over the same regions,
+        # naming the site: the sites are not silently kept as vacuous passes.
+        for name in (CLEAN_REATTEMPT_SITE, ROUTEBACK_CLEANUP_SITE):
+            for kind in SET_ASIDE_KINDS:
+                with self.subTest(site=name, kind=kind):
+                    old = self.sites[name]
+                    spec = SiteSpec(
+                        name,
+                        old.path,
+                        old.start_anchor,
+                        old.end_anchor,
+                        kind,
+                        search_start=old.search_start,
+                    )
+                    with self.assertRaises(AssertionError) as ctx:
+                        _verify_site(spec, text=self.text)
+                    self.assertIn(name, str(ctx.exception))
+                    self.assertIn(
+                        "zero extracted commands of kind %r" % kind, str(ctx.exception)
+                    )
+
+    def test_the_set_aside_commands_expand_to_the_contract_words(self):
+        """Name kept for the records that cite it: the set-aside commands are
+        the script's call lines now, and each expands to the contract's words."""
+        project = f"{SAMPLE_ROOT}/project"
+        common = [
+            "--project-root", project,
+            "--feature", SAMPLE_FEATURE,
+            "--task", SAMPLE_TASK,
+        ]
+        expected = {
+            SET_ASIDE_CALL_KIND: ["python3", SAMPLE_SET_ASIDE_SCRIPT] + common,
+            RECORD_CALL_KIND: [
+                "python3", SAMPLE_SET_ASIDE_SCRIPT, "--record-failure"
+            ] + common,
+            OBSERVE_KINDS[0]: [
+                "python3", SAMPLE_SET_ASIDE_SCRIPT, "--observe"
+            ] + common,
+        }
+        for name in (CLEAN_REATTEMPT_SITE, ROUTEBACK_CLEANUP_SITE, OBSERVE_SITE):
+            results = _verify_site(self.sites[name], text=self.text)
+            for _raw, expanded, kind in results:
+                if kind in expected:
+                    with self.subTest(site=name, kind=kind):
+                        self.assertEqual(shlex.split(expanded), expected[kind])
 
     def test_no_extracted_command_of_any_site_carries_a_forced_flag(self):
         for spec in self.sites.values():
@@ -822,25 +953,93 @@ class TestNoExclusionListAndSetAsideSites(unittest.TestCase):
                 for raw, expanded, _kind in _verify_site(spec, text=text):
                     self.assertIsNone(_forced_flag(expanded), raw)
 
-    def test_the_set_aside_commands_expand_to_the_contract_words(self):
-        results = _verify_site(self.sites[ROUTEBACK_CLEANUP_SITE], text=self.text)
-        by_kind = {kind: expanded for _raw, expanded, kind in results}
-        self.assertEqual(
-            shlex.split(by_kind["worktree_move"]),
-            [
-                "git", "worktree", "move",
-                f"{SAMPLE_WT_ROOT}/{SAMPLE_TASK}",
-                f"{SAMPLE_WT_ROOT}/retired/{SAMPLE_TASK}-{SAMPLE_N}",
-            ],
+
+# set-aside-launch-prompt-scripts/task0003: verbatim excerpts of the base
+# revision (commit d93b70a1f26094e85ede4b9f850d614fb744da0d) of the two sites,
+# before the set-aside script's call lines replaced their git spans. The
+# negative proof of the re-pinned kinds: the per-site check for the call-line
+# kinds fails on them, naming the site.
+BASE_CLEAN_REATTEMPT_BULLET_AND_MOVES = (
+    "- Clean re-attempt (fresh implementer, no prior branch state to keep): first\n"
+    "  set T aside by the set-aside paragraph below, then, only when that set-aside\n"
+    "  had no failure, recreate the worktree and branch from the current\n"
+    "  integration branch with the `git worktree add -b` above.\n"
+    "\n"
+    "Third, only when the worktree source is\n"
+    "present, move the worktree with\n"
+    '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`. Fourth, only\n'
+    "when the branch source is present, rename the branch, with the same `{n}`, with\n"
+    '`git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`.\n'
+)
+BASE_ROUTEBACK_CLEANUP_CONSEQUENCE = (
+    "result's `committed` is true, clean up worktrees and branches for exactly the tasks the\n"
+    "  write set just reset — the gate stays the single owner\n"
+    "  of that decision, this sentence adding no filter of its own, only the\n"
+    "  consequence (Step I.2.a's set-aside paragraph, its worktree move\n"
+    '  `git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"` and its\n'
+    "  branch rename\n"
+    '  `git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`,\n'
+    "  for every {T} just reset) — this order's one residual leftover state is the\n"
+)
+
+
+class TestCallLineKindsFailOnTheBaseSites(unittest.TestCase):
+    """The re-pinned kinds are not vacuous: the base revision's git spans
+    (a worktree move and a branch rename) yield none of them, so the per-site
+    check for the call-line kinds fails on the base text, naming the site."""
+
+    def test_the_base_clean_reattempt_site_yields_no_call_line(self):
+        spec = SiteSpec(
+            CLEAN_REATTEMPT_SITE,
+            IMPLEMENT_PHASE_PATH,
+            CLEAN_REATTEMPT_START,
+            CLEAN_REATTEMPT_END,
+            CLEAN_REATTEMPT_KINDS,
         )
-        self.assertEqual(
-            shlex.split(by_kind["branch_rename"]),
-            [
-                "git", "branch", "-m",
-                f"em-workflow/{SAMPLE_FEATURE}/{SAMPLE_TASK}",
-                f"em-workflow/{SAMPLE_FEATURE}/retired/{SAMPLE_TASK}-{SAMPLE_N}",
-            ],
+        sample = BASE_CLEAN_REATTEMPT_BULLET_AND_MOVES + CLEAN_REATTEMPT_END
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=sample)
+        self.assertIn(CLEAN_REATTEMPT_SITE, str(ctx.exception))
+        self.assertIn("zero extracted commands of kind", str(ctx.exception))
+
+    def test_the_base_routeback_cleanup_site_yields_no_call_line(self):
+        spec = SiteSpec(
+            ROUTEBACK_CLEANUP_SITE,
+            IMPLEMENT_PHASE_PATH,
+            ROUTEBACK_CLEANUP_START,
+            ROUTEBACK_CLEANUP_END,
+            ROUTEBACK_CLEANUP_KINDS,
         )
+        with self.assertRaises(AssertionError) as ctx:
+            _verify_site(spec, text=BASE_ROUTEBACK_CLEANUP_CONSEQUENCE)
+        self.assertIn(ROUTEBACK_CLEANUP_SITE, str(ctx.exception))
+        self.assertIn(
+            "zero extracted commands of kind 'set_aside_script:set-aside'",
+            str(ctx.exception),
+        )
+
+    def test_the_base_spans_are_the_git_commands_the_sites_held(self):
+        for sample in (
+            BASE_CLEAN_REATTEMPT_BULLET_AND_MOVES,
+            BASE_ROUTEBACK_CLEANUP_CONSEQUENCE,
+        ):
+            kinds = {
+                _classify_kind(_expand_placeholders(raw))
+                for raw, _offset in _extract_candidates(sample)
+            }
+            self.assertTrue({"worktree_move", "branch_rename"} <= kinds, kinds)
+
+    def test_the_kind_of_each_call_line_is_its_mode(self):
+        for mode_flag, kind in (
+            ("", SET_ASIDE_CALL_KIND),
+            ("--record-failure ", RECORD_CALL_KIND),
+            ("--observe ", OBSERVE_CALL_KIND),
+        ):
+            command = _expand_placeholders(
+                "python3 {set_aside_script} " + mode_flag
+                + "--project-root {project_root} --feature {feature} --task {T}"
+            )
+            self.assertEqual(_classify_kind(command), kind)
 
 
 class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
@@ -875,11 +1074,11 @@ class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
         spec = SiteSpec(
             CLEAN_REATTEMPT_SITE,
             IMPLEMENT_PHASE_PATH,
-            "- Clean re-attempt (fresh implementer, no prior branch state to keep):",
-            "**Canonical worktree path**",
-            SET_ASIDE_KINDS,
+            CLEAN_REATTEMPT_START,
+            CLEAN_REATTEMPT_END,
+            CLEAN_REATTEMPT_KINDS,
         )
-        sample = OLD_CLEAN_REATTEMPT_BULLET + "\n**Canonical worktree path**"
+        sample = OLD_CLEAN_REATTEMPT_BULLET + "\n" + CLEAN_REATTEMPT_END
         with self.assertRaises(AssertionError) as ctx:
             _verify_site(spec, text=sample)
         self.assertIn(CLEAN_REATTEMPT_SITE, str(ctx.exception))
@@ -890,7 +1089,7 @@ class TestForcedFormsFailTheSiteCheck(unittest.TestCase):
             IMPLEMENT_PHASE_PATH,
             "Only once that commit",
             "every {T} just reset)",
-            SET_ASIDE_KINDS,
+            ROUTEBACK_CLEANUP_KINDS,
         )
         sample = OLD_ROUTEBACK_CONSEQUENCE
         with self.assertRaises(AssertionError) as ctx:
