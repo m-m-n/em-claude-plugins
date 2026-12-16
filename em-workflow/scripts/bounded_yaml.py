@@ -76,6 +76,7 @@ class _CheckedLoader(yaml.SafeLoader):
         super().__init__(stream)
         self._created = 0
         self._level = 0
+        self._tag_chars = 0
 
     def compose_node(self, parent, index):
         self._created += 1
@@ -84,6 +85,11 @@ class _CheckedLoader(yaml.SafeLoader):
         if self.check_event(yaml.AliasEvent):
             return super().compose_node(parent, index)
         event = self.peek_event()
+        tag = getattr(event, "tag", None)
+        if isinstance(tag, str):
+            self._tag_chars += len(tag)
+            if self._tag_chars > MAX_BYTES:
+                _refuse("tags are too large")
         container = isinstance(
             event, (yaml.SequenceStartEvent, yaml.MappingStartEvent)
         )

@@ -409,9 +409,31 @@ def check_redaction(fragments):
 
 # --- Editing the text -----------------------------------------------------------
 
+def check_expanded_size(value, limit):
+    """Refuse a VALUE whose strings, counted once per reference, exceed LIMIT
+    bytes: the emitter writes a shared string in full at every reference."""
+    total = 0
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            total += len(item.encode("utf-8", "surrogatepass"))
+            if total > limit:
+                raise Failure("edit-failed")
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple, set, frozenset)):
+            stack.extend(item)
+
+
 def emit(key, value):
     """The YAML text of one mapping member: `key: value`, no indentation, one
     trailing newline, produced by the emitter."""
+    module = bounded_yaml()
+    if module is None:
+        raise Failure("edit-failed")
+    check_expanded_size({key: value}, module.MAX_BYTES)
     return yaml.safe_dump(
         {key: value}, default_flow_style=False, sort_keys=False,
         allow_unicode=True, width=EMIT_WIDTH)
