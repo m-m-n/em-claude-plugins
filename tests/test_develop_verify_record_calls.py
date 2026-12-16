@@ -29,6 +29,16 @@ Covers task0006 Acceptance Criteria
 - AC-6 (TM-4): the three untrusted-input statements are each detected as
   missing on a forged copy of the section with that one statement removed.
 
+tier-verify-retrospect-scripts task0009 (findings 8328cc36d2386697 and
+d148a21e46599e50; TS-14) adds two checks on step 4 of the phase:
+
+- AC-4: the `forbidden-content` reaction redacts the items file and runs the
+  record again only when the field named after the code is `passed_ids` or
+  `failed_items`; for `workflow` the run stops and reports the cause.
+- AC-5: the resume sentence takes `cap_reached` of a recorded batch `fail` from
+  the read-only form (`--cap-status`), never runs the record form again, and no
+  longer tells the orchestrator to use a recorded `cap_reached`.
+
 Every matcher is shown to fail on a forged copy of the live text with one
 required statement removed, and to pass on the live text (non-vacuity). The
 document text is matched after removing all whitespace, as the neighbouring
@@ -257,6 +267,50 @@ SCHEMA_BATCH_REQUIRED = (
     ("procedure owner", "`skills/develop/SKILL.md`"),
 )
 
+# task0009 AC-4: the `forbidden-content` reaction by the field name.
+FORBIDDEN_START = "`forbidden-content` のときは"
+ITEMS_INVALID_START = "`items-invalid` のときは"
+REDACT_PHRASE = "`references/doc-redaction.md` の置換を一時ファイルに適用して"
+RERUN_PHRASE = "同じ引数でもう一度実行する"
+FIELD_SPLIT_PHRASE = "標準エラーの行でコードの後ろに出るフィールド名で分ける"
+REDACT_CONDITION = "フィールド名が `passed_ids` または `failed_items` のときは、"
+WORKFLOW_BRANCH_SENTENCE = (
+    "フィールド名が `workflow` のときは、禁止された内容がすでに workflow.yaml に"
+    "あり一時ファイルには無いので、一時ファイルを直さず、記録スクリプトを"
+    "再実行せず、処理を停止して原因を報告する。"
+)
+# Each entry: (label, phrase); every phrase sits in the one sentence that
+# starts at the `workflow` field name.
+WORKFLOW_BRANCH_REQUIRED = (
+    ("content already in workflow.yaml", "禁止された内容がすでに workflow.yaml にあり"),
+    ("the temporary file is not edited", "一時ファイルを直さず"),
+    ("the record is not run again", "記録スクリプトを再実行せず"),
+    ("stop and report the cause", "処理を停止して原因を報告する"),
+)
+
+# task0009 AC-5: the resume instruction of step 4.
+RESUME_START = "verify が `in_progress` のまま再入され"
+RESUME_END = "記録できたら Step B の規律どおり"
+RESUME_REQUIRED = (
+    ("the record form is not run again", "記録スクリプトを再実行しない"),
+    (
+        "rerunning would count twice",
+        "再実行すると、ラウンドと失敗した ID のカウントが二重に加算される",
+    ),
+    ("recorded fail in a batch run", "記録済みの `result` が `fail` で batch の走行のときは"),
+    ("the read-only form", "`--cap-status`"),
+    ("the read-only form is given the same workflow file", "記録に使ったものと同じ `--workflow`"),
+    ("the read-only form writes nothing", "この形は何も書かない"),
+    ("cap_reached comes from its output", "標準出力の `cap_reached` を使って 6. から再開する"),
+    (
+        "a pass or an interactive run needs no cap_reached",
+        "`result` が `pass` のとき、または interactive の走行のときは"
+        " `cap_reached` は要らず",
+    ),
+)
+# The wording that sent the orchestrator to a recorded `cap_reached`.
+RESUME_OLD_PHRASE = "記録済みの `result` と `cap_reached` を使って"
+
 
 # ---------------------------------------------------------------------
 # Helpers
@@ -416,6 +470,84 @@ def _script_precedes_commit(step4):
     script = flat.find(_strip_ws("verify-record.py"))
     commit = flat.find(_strip_ws("commit-docs.sh でコミットする"))
     return 0 <= script < commit
+
+
+def _forbidden_reaction_sentences(step4):
+    """The sentences (whitespace removed) from the `forbidden-content` reaction
+    up to the `items-invalid` reaction."""
+    flat = _strip_ws(step4)
+    start = flat.find(_strip_ws(FORBIDDEN_START))
+    stop = flat.find(_strip_ws(ITEMS_INVALID_START), start)
+    if start < 0 or stop < 0:
+        raise AssertionError("the forbidden-content reaction was not found")
+    return [part for part in flat[start:stop].split("。") if part]
+
+
+def _forbidden_reaction_defects(step4):
+    """Labels of what the `forbidden-content` reaction of step 4 lacks: the
+    split by the field name, the redact-and-rerun sentence scoped to
+    `passed_ids` and `failed_items`, and the stop-and-report sentence for
+    `workflow`."""
+    sentences = _forbidden_reaction_sentences(step4)
+    defects = []
+    if not any(_strip_ws(FIELD_SPLIT_PHRASE) in sentence for sentence in sentences):
+        defects.append("the reaction is split by the field name")
+    redact = [s for s in sentences if _strip_ws(REDACT_PHRASE) in s]
+    if len(redact) != 1:
+        defects.append("one redact sentence")
+    else:
+        sentence = redact[0]
+        for name in ("`passed_ids`", "`failed_items`"):
+            if name not in sentence:
+                defects.append("redact is scoped to " + name)
+        if "`workflow`" in sentence:
+            defects.append("redact is not scoped to workflow")
+        if _strip_ws(RERUN_PHRASE) not in sentence:
+            defects.append("the rerun belongs to the redact sentence")
+    if any(
+        _strip_ws(RERUN_PHRASE) in s and _strip_ws(REDACT_PHRASE) not in s
+        for s in sentences
+    ):
+        defects.append("the rerun is only for the redact sentence")
+    branch = [s for s in sentences if "`workflow`" in s]
+    if len(branch) != 1:
+        defects.append("one workflow branch")
+    else:
+        sentence = branch[0]
+        for label, phrase in WORKFLOW_BRANCH_REQUIRED:
+            if _strip_ws(phrase) not in sentence:
+                defects.append("workflow branch: " + label)
+        for phrase in (REDACT_PHRASE, RERUN_PHRASE):
+            if _strip_ws(phrase) in sentence:
+                defects.append("workflow branch does not redact or rerun")
+    return defects
+
+
+def _resume_sentences(step4):
+    """The sentences (whitespace removed) of the resume instruction of step 4,
+    from its first clause up to the commit sentence."""
+    flat = _strip_ws(step4)
+    start = flat.find(_strip_ws(RESUME_START))
+    stop = flat.find(_strip_ws(RESUME_END), start)
+    if start < 0 or stop < 0:
+        raise AssertionError("the resume instruction was not found")
+    return flat[start:stop]
+
+
+def _resume_defects(step4):
+    """Labels of what the resume instruction lacks or still holds."""
+    resume = _resume_sentences(step4)
+    defects = [
+        label for label, phrase in RESUME_REQUIRED
+        if _strip_ws(phrase) not in resume
+    ]
+    if _strip_ws(RESUME_OLD_PHRASE) in _strip_ws(step4):
+        defects.append("the old recorded cap_reached wording is gone")
+    status = resume.find(_strip_ws("`--cap-status`"))
+    used = resume.find(_strip_ws("標準出力の `cap_reached`"))
+    if not 0 <= status < used:
+        defects.append("the read-only form comes before its output is used")
+    return defects
 
 
 def _stdout_constants():
@@ -599,6 +731,195 @@ class TestAC4ExitHandling(SkillTestCase):
         ]
         self.assertTrue(all(index >= 0 for index in order))
         self.assertEqual(order, sorted(order))
+
+
+# ---------------------------------------------------------------------
+# task0009 AC-4: the forbidden-content reaction by the field name
+# ---------------------------------------------------------------------
+
+
+class TestForbiddenContentReactionByField(SkillTestCase):
+    def test_the_live_reaction_has_no_defect(self):
+        self.assertEqual(_forbidden_reaction_defects(self.step4), [])
+
+    def test_the_reaction_splits_by_the_field_name_after_the_code(self):
+        self.assertTrue(_contains(self.step4, FIELD_SPLIT_PHRASE))
+
+    def test_redact_and_rerun_apply_to_passed_ids_and_failed_items_only(self):
+        sentences = _forbidden_reaction_sentences(self.step4)
+        redact = [s for s in sentences if _strip_ws(REDACT_PHRASE) in s]
+        self.assertEqual(len(redact), 1)
+        self.assertIn(_strip_ws(REDACT_CONDITION), redact[0])
+        self.assertIn(_strip_ws(RERUN_PHRASE), redact[0])
+        self.assertNotIn("`workflow`", redact[0])
+
+    def test_the_workflow_field_stops_and_reports_the_cause(self):
+        sentences = _forbidden_reaction_sentences(self.step4)
+        branch = [s for s in sentences if "`workflow`" in s]
+        self.assertEqual(branch, [_strip_ws(WORKFLOW_BRANCH_SENTENCE)[:-1]])
+
+    def test_the_reaction_order_of_the_other_codes_is_kept(self):
+        flat = _strip_ws(self.step4)
+        order = [
+            flat.find(_strip_ws("終了コードが 0 以外のときは何も書かれていない")),
+            flat.find(_strip_ws(FORBIDDEN_START)),
+            flat.find(_strip_ws(FIELD_SPLIT_PHRASE)),
+            flat.find(_strip_ws(REDACT_CONDITION)),
+            flat.find(_strip_ws(RERUN_PHRASE)),
+            flat.find(_strip_ws(WORKFLOW_BRANCH_SENTENCE)),
+            flat.find(_strip_ws(ITEMS_INVALID_START)),
+            flat.find(_strip_ws("それ以外のコードのときは")),
+        ]
+        self.assertTrue(all(index >= 0 for index in order), order)
+        self.assertEqual(order, sorted(order))
+
+
+# ---------------------------------------------------------------------
+# task0009 AC-5: the resume instruction takes cap_reached from --cap-status
+# ---------------------------------------------------------------------
+
+
+class TestResumeUsesTheReadOnlyForm(SkillTestCase):
+    def test_the_live_resume_instruction_has_no_defect(self):
+        self.assertEqual(_resume_defects(self.step4), [])
+
+    def test_the_resume_instruction_names_the_read_only_form(self):
+        resume = _resume_sentences(self.step4)
+        self.assertIn(_strip_ws("`--cap-status`"), resume)
+        self.assertIn(_strip_ws("記録スクリプトを再実行しない"), resume)
+
+    def test_the_resume_instruction_no_longer_uses_a_recorded_cap_reached(self):
+        self.assertFalse(_contains(self.step4, RESUME_OLD_PHRASE))
+
+    def test_the_resume_instruction_sits_before_the_commit_sentence(self):
+        flat = _strip_ws(self.step4)
+        self.assertLess(
+            flat.index(_strip_ws(RESUME_START)), flat.index(_strip_ws(RESUME_END))
+        )
+
+
+# ---------------------------------------------------------------------
+# task0009: negative proofs on forged copies of step 4
+# ---------------------------------------------------------------------
+
+
+class TestStep4ReactionAndResumeMatchersCanFail(SkillTestCase):
+    def forged(self, remove=None, replace=None, by=""):
+        text = self.step4
+        if remove is not None:
+            text = _remove_phrase(text, remove)
+        if replace is not None:
+            text = (
+                _remove_phrase(text, replace)
+                if not by
+                else re.sub(
+                    r"\s*".join(re.escape(c) for c in _strip_ws(replace)),
+                    lambda _m: by, text, count=1,
+                )
+            )
+        self.assertNotEqual(text, self.step4)
+        return text
+
+    def test_a_copy_without_the_workflow_branch_is_detected(self):
+        forged = self.forged(remove=WORKFLOW_BRANCH_SENTENCE)
+        self.assertIn("one workflow branch", _forbidden_reaction_defects(forged))
+
+    def test_a_copy_where_redact_and_rerun_apply_to_every_field_is_detected(self):
+        forged = self.forged(remove=REDACT_CONDITION)
+        defects = _forbidden_reaction_defects(forged)
+        self.assertIn("redact is scoped to `passed_ids`", defects)
+        self.assertIn("redact is scoped to `failed_items`", defects)
+
+    def test_a_copy_that_redacts_for_workflow_too_is_detected(self):
+        forged = self.forged(
+            replace="`passed_ids` または `failed_items` のときは、",
+            by="`passed_ids`、`failed_items` または `workflow` のときは、",
+        )
+        self.assertIn(
+            "redact is not scoped to workflow", _forbidden_reaction_defects(forged)
+        )
+
+    def test_a_copy_that_reruns_for_workflow_is_detected(self):
+        forged = self.forged(
+            replace=WORKFLOW_BRANCH_SENTENCE,
+            by="フィールド名が `workflow` のときも、同じ引数でもう一度実行する。",
+        )
+        defects = _forbidden_reaction_defects(forged)
+        self.assertTrue(defects, defects)
+        self.assertIn("workflow branch does not redact or rerun", defects)
+
+    def test_each_statement_of_the_workflow_branch_is_required(self):
+        for label, phrase in WORKFLOW_BRANCH_REQUIRED:
+            with self.subTest(removed=label):
+                forged = self.forged(remove=phrase)
+                self.assertIn(
+                    "workflow branch: " + label, _forbidden_reaction_defects(forged)
+                )
+
+    def test_a_copy_without_the_field_split_is_detected(self):
+        forged = self.forged(remove=FIELD_SPLIT_PHRASE)
+        self.assertIn(
+            "the reaction is split by the field name",
+            _forbidden_reaction_defects(forged),
+        )
+
+    def test_a_copy_with_the_old_every_field_reaction_is_detected(self):
+        old = (
+            "`forbidden-content` のときは、`references/doc-redaction.md` の置換を"
+            "一時ファイルに適用して、同じ引数でもう一度実行する。"
+        )
+        start = self.step4.index("`forbidden-content` のときは")
+        stop = self.step4.index("`items-invalid` のときは")
+        forged = self.step4[:start] + old + " " + self.step4[stop:]
+        defects = _forbidden_reaction_defects(forged)
+        self.assertIn("one workflow branch", defects)
+        self.assertIn("the reaction is split by the field name", defects)
+        self.assertIn("redact is scoped to `passed_ids`", defects)
+
+    def test_a_copy_that_keeps_the_old_resume_wording_is_detected(self):
+        start = self.step4.index(RESUME_START)
+        stop = self.step4.index(RESUME_END)
+        old = (
+            "verify が `in_progress` のまま再入され、verify step に現在のラウンドの "
+            "`result` が記録済み（この 4. のコミットが存在する）のときは、記録 "
+            "スクリプトを再実行しない。記録済みの `result` と `cap_reached` を使って "
+            "6. から再開する。"
+        )
+        forged = self.step4[:start] + old + self.step4[stop:]
+        defects = _resume_defects(forged)
+        self.assertIn("the old recorded cap_reached wording is gone", defects)
+        self.assertIn("the read-only form", defects)
+        self.assertIn("cap_reached comes from its output", defects)
+
+    def test_each_statement_of_the_resume_instruction_is_required(self):
+        for label, phrase in RESUME_REQUIRED:
+            with self.subTest(removed=label):
+                forged = self.forged(remove=phrase)
+                self.assertIn(label, _resume_defects(forged))
+
+    def test_a_copy_that_runs_the_record_form_again_on_resume_is_detected(self):
+        forged = self.forged(
+            replace="記録スクリプトを再実行しない", by="記録スクリプトをもう一度実行する"
+        )
+        self.assertIn("the record form is not run again", _resume_defects(forged))
+
+    def test_a_copy_that_reads_the_output_before_naming_the_form_is_detected(self):
+        flat_start = self.step4.index(RESUME_START)
+        flat_end = self.step4.index(RESUME_END)
+        resume = self.step4[flat_start:flat_end]
+        swapped = resume.replace("`--cap-status`", "`--x`", 1)
+        swapped += "（`--cap-status`）"
+        forged = self.step4[:flat_start] + swapped + self.step4[flat_end:]
+        self.assertIn(
+            "the read-only form comes before its output is used",
+            _resume_defects(forged),
+        )
+
+    def test_the_locators_reject_a_step_without_the_reaction_or_the_resume(self):
+        with self.assertRaises(AssertionError):
+            _forbidden_reaction_sentences("nothing here")
+        with self.assertRaises(AssertionError):
+            _resume_sentences("nothing here")
 
 
 # ---------------------------------------------------------------------

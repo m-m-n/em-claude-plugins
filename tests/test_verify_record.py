@@ -27,6 +27,18 @@ feature-docs/tier-verify-retrospect-scripts/tasks/task0002.md:
   YAML-significant text (TestPreservation).
 - AC-7 (TM-1, TM-3, NFR2, NFR4): forbidden content, the failure surface, no
   bytecode (TestForbiddenContent, TestFailureSurface, TestNoBytecode).
+
+Covers the Acceptance Criteria of
+feature-docs/tier-verify-retrospect-scripts/tasks/task0009.md for the
+read-only form `--cap-status --workflow FILE` (TS-13, NFR4, NFR5):
+
+- AC-1: the printed `cap_reached` on counters below and at each cap, the file
+  byte-identical (TestCapStatusValues).
+- AC-2: the value equals the record call's, and the decision comes from
+  next-action.py's `verify_cap_reached` (TestCapStatusAgreesWithRecord,
+  TestCapStatusSharedDecision).
+- AC-3: usage errors, fixed-code failures, no bytecode (TestCapStatusUsage,
+  TestCapStatusFailures, TestCapStatusNoBytecode).
 """
 
 import contextlib
@@ -1284,6 +1296,442 @@ class TestWorkspaceRootIsItsRealPath(RecordCase):
             entry = verify_entry(self.stored_doc())
         self.assertEqual(entry["round"], 1)
         self.assertEqual(entry["passed_ids"], ["TS-1"])
+
+
+# --- task0009: the read-only form ----------------------------------------------
+
+
+def next_action_caps():
+    """(lineage cap, hard cap) as next-action.py defines them."""
+    module = load_module("next_action_for_cap_status_tests", NEXT_ACTION)
+    return module.LINEAGE_CAP, module.HARD_CAP
+
+
+class CapStatusCase(RecordCase):
+    """Helpers that run `--cap-status` against a fixture workflow.yaml."""
+
+    def status_args(self):
+        return ["--cap-status", "--workflow", str(self.workflow)]
+
+    def status_run(self, args=None, script=SCRIPT, bytecode=False):
+        return self.run_script(
+            self.status_args() if args is None else args, script, bytecode)
+
+    def status(self, batch=None, script=SCRIPT, bytecode=False, text=None):
+        """Run the read-only form on the fixture and require success: exit 0,
+        no stderr, exactly the one stdout object, and workflow.yaml and its
+        directory unchanged. Returns `cap_reached`."""
+        self.put(workflow_text() if text is None and batch is None
+                 else (workflow_text(batch=batch) if text is None else text))
+        before = self.stored()
+        names = listing(self.tmp)
+        proc = self.status_run(script=script, bytecode=bytecode)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        payload = json.loads(proc.stdout)
+        self.assertEqual(list(payload), ["cap_reached"])
+        self.assertIsInstance(payload["cap_reached"], bool)
+        self.assertEqual(proc.stdout, json.dumps(payload) + "\n")
+        self.assertEqual(self.stored(), before)
+        self.assertEqual(listing(self.tmp), names)
+        return payload["cap_reached"]
+
+    def plugin_copy(self, next_action_source=None, name="plugin-copy"):
+        """A copy of the files the read-only form reads: verify-record.py and
+        next-action.py (replaced by NEXT_ACTION_SOURCE when given). The
+        doc-redaction guard is left out: a read-only run has no use for it."""
+        root = self.tmp / name / "em-workflow"
+        (root / "scripts").mkdir(parents=True)
+        shutil.copy(SCRIPT, root / "scripts" / SCRIPT.name)
+        source = (NEXT_ACTION.read_text(encoding="utf-8")
+                  if next_action_source is None else next_action_source)
+        (root / "scripts" / NEXT_ACTION.name).write_text(source, encoding="utf-8")
+        return root / "scripts" / SCRIPT.name
+
+    def usage_refusal(self, args):
+        self.put(workflow_text())
+        before = self.stored()
+        names = listing(self.tmp)
+        proc = self.run_script(args)
+        self.assert_failure(proc, 2)
+        self.assertTrue(proc.stderr.startswith("usage"), proc.stderr)
+        self.assertEqual(self.stored(), before)
+        self.assertEqual(listing(self.tmp), names)
+        return proc
+
+
+class TestCapStatusValues(CapStatusCase):
+    """AC-1 (TS-13): the value on counters below and at each cap."""
+
+    def test_a_document_without_verify_rework_is_not_at_a_cap(self):
+        self.assertFalse(self.status(batch=""))
+        self.assertFalse(self.status(batch="\nbatch:\n  review_rework_count: 0\n"))
+        self.assertFalse(self.status(batch="\nbatch:\n"))
+        self.assertFalse(self.status(batch="\nbatch: {}\n"))
+
+    def test_zero_counters_are_not_at_a_cap(self):
+        self.assertFalse(self.status(batch=batch_block(rounds=0)))
+        self.assertFalse(self.status())
+
+    def test_counters_below_both_caps_are_false(self):
+        lineage, hard = next_action_caps()
+        self.assertGreaterEqual(lineage, 2)
+        self.assertGreaterEqual(hard, 2)
+        batch = batch_block(
+            rounds=hard - 1, counts={"A": lineage - 1, "B": lineage - 1})
+        self.assertFalse(self.status(batch=batch))
+
+    def test_a_count_at_the_lineage_cap_is_true(self):
+        lineage, _hard = next_action_caps()
+        self.assertTrue(self.status(batch=batch_block(rounds=0, counts={"A": lineage})))
+        self.assertTrue(self.status(
+            batch=batch_block(rounds=0, counts={"A": 1, "B": lineage, "C": 0})))
+
+    def test_a_count_above_the_lineage_cap_is_true(self):
+        lineage, _hard = next_action_caps()
+        self.assertTrue(self.status(
+            batch=batch_block(rounds=0, counts={"A": lineage + 3})))
+
+    def test_rounds_at_the_hard_cap_is_true(self):
+        _lineage, hard = next_action_caps()
+        self.assertTrue(self.status(batch=batch_block(rounds=hard)))
+        self.assertTrue(self.status(batch=batch_block(rounds=hard + 4)))
+
+    def test_rounds_one_below_the_hard_cap_is_false(self):
+        _lineage, hard = next_action_caps()
+        self.assertFalse(self.status(batch=batch_block(rounds=hard - 1)))
+
+    def test_a_counts_member_without_rounds_is_judged_too(self):
+        lineage, _hard = next_action_caps()
+        batch = "\nbatch:\n  verify_rework:\n    failed_id_counts:\n      A: %d\n" % lineage
+        self.assertTrue(self.status(batch=batch))
+        batch = "\nbatch:\n  verify_rework:\n    failed_id_counts:\n      A: 1\n"
+        self.assertFalse(self.status(batch=batch))
+
+    def test_the_verify_entry_is_not_read(self):
+        # The read-only form judges the counters only: a document without a
+        # single verify entry is still answered.
+        lineage, _hard = next_action_caps()
+        text = workflow_text(
+            verify="", batch=batch_block(rounds=0, counts={"A": lineage}))
+        self.assertTrue(self.status(text=text))
+
+
+class TestCapStatusAgreesWithRecord(CapStatusCase):
+    """AC-2 (TS-13, NFR5): after a batch `fail` record the read-only form
+    returns the value the record call printed."""
+
+    def fail_and_compare(self, ids):
+        printed = self.record_ok(
+            "fail", [], [{"id": i, "category": "spec"} for i in ids], mode="batch")
+        self.assertEqual(self.status(text=self.stored_text()), printed)
+        return printed
+
+    def test_a_first_failure(self):
+        self.put(workflow_text(batch=""))
+        self.assertFalse(self.fail_and_compare(["A"]))
+
+    def test_a_repeated_id(self):
+        self.put(workflow_text(batch=""))
+        self.assertFalse(self.fail_and_compare(["A"]))
+        self.assertTrue(self.fail_and_compare(["A"]))
+
+    def test_a_third_round_of_new_ids(self):
+        self.put(workflow_text(batch=""))
+        self.assertFalse(self.fail_and_compare(["A"]))
+        self.assertFalse(self.fail_and_compare(["B"]))
+        self.assertTrue(self.fail_and_compare(["C"]))
+
+    def test_several_ids_in_one_round(self):
+        self.put(workflow_text())
+        self.assertFalse(self.fail_and_compare(["A", "B"]))
+        self.assertTrue(self.fail_and_compare(["B", "C"]))
+
+
+class TestCapStatusSharedDecision(CapStatusCase):
+    """AC-2 (NFR5): the decision is next-action.py's `verify_cap_reached`;
+    verify-record.py holds no cap value or comparison for this form."""
+
+    FORCE_OPPOSITE = (
+        "\n\n_original_verify_cap_reached = verify_cap_reached\n\n\n"
+        "def verify_cap_reached(document):\n"
+        "    return not _original_verify_cap_reached(document)\n"
+    )
+
+    def test_the_output_follows_a_function_forced_to_the_opposite_answer(self):
+        lineage, hard = next_action_caps()
+        copy = self.plugin_copy(
+            NEXT_ACTION.read_text(encoding="utf-8") + self.FORCE_OPPOSITE)
+        below = batch_block(rounds=0, counts={"A": lineage - 1})
+        at_lineage = batch_block(rounds=0, counts={"A": lineage})
+        at_hard = batch_block(rounds=hard)
+        for label, batch, real in (
+                ("below", below, False),
+                ("lineage", at_lineage, True),
+                ("hard", at_hard, True)):
+            with self.subTest(case=label):
+                self.assertEqual(self.status(batch=batch), real)
+                self.assertEqual(self.status(batch=batch, script=copy), not real)
+
+    def test_the_output_follows_a_function_forced_to_each_constant_answer(self):
+        for answer in (True, False):
+            with self.subTest(answer=answer):
+                copy = self.plugin_copy(
+                    NEXT_ACTION.read_text(encoding="utf-8")
+                    + "\n\ndef verify_cap_reached(document):\n    return %r\n" % answer,
+                    name="constant-%s" % answer)
+                self.assertEqual(self.status(batch=batch_block(rounds=0), script=copy), answer)
+
+    def test_the_output_follows_the_cap_constants_of_the_next_action_beside_it(self):
+        source = NEXT_ACTION.read_text(encoding="utf-8")
+        for name, value in (("LINEAGE_CAP", 4), ("HARD_CAP", 6)):
+            source, count = re.subn(
+                r"^%s = \d+$" % name, "%s = %d" % (name, value), source, flags=re.M)
+            self.assertEqual(count, 1, name)
+        copy = self.plugin_copy(source)
+        # Two of the same id: the live lineage cap, not the copy's fourth.
+        self.assertTrue(self.status(batch=batch_block(counts={"A": 2})))
+        self.assertFalse(self.status(batch=batch_block(counts={"A": 2}), script=copy))
+        self.assertTrue(self.status(batch=batch_block(counts={"A": 4}), script=copy))
+        # Three rounds: the live hard cap, not the copy's sixth.
+        self.assertTrue(self.status(batch=batch_block(rounds=3)))
+        self.assertFalse(self.status(batch=batch_block(rounds=3), script=copy))
+        self.assertTrue(self.status(batch=batch_block(rounds=6), script=copy))
+
+    def test_the_source_calls_the_decision_function_of_next_action(self):
+        # The record form keeps its own comparison of the counters it just
+        # updated; the read-only form calls the function of next-action.py.
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("verify_cap_reached", source)
+
+
+class TestCapStatusUsage(CapStatusCase):
+    """AC-3 (TS-13, NFR4): argument errors exit 2 with `usage` and at most an
+    option name; the record form's required options are unchanged."""
+
+    def test_the_form_without_other_options_is_accepted(self):
+        self.assertFalse(self.status())
+
+    def test_the_option_order_does_not_matter(self):
+        self.put(workflow_text())
+        proc = self.run_script(["--workflow", str(self.workflow), "--cap-status"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"cap_reached": False})
+
+    def test_each_record_option_given_with_the_flag_is_refused(self):
+        self.write_items([], [SC1])
+        extras = (
+            ("--result", ["--result", "fail"]),
+            ("--items", ["--items", str(self.items)]),
+            ("--mode", ["--mode", "batch"]),
+        )
+        for name, extra in extras:
+            with self.subTest(option=name):
+                proc = self.usage_refusal(self.status_args() + extra)
+                self.assertEqual(proc.stderr, "usage: %s\n" % name)
+
+    def test_all_four_record_options_with_the_flag_are_refused(self):
+        self.write_items([], [SC1])
+        self.usage_refusal(self.status_args() + self.arguments("fail", "batch")[2:])
+        self.usage_refusal(["--cap-status"] + self.arguments("fail", "batch"))
+
+    def test_the_flag_given_twice_is_refused(self):
+        proc = self.usage_refusal(self.status_args() + ["--cap-status"])
+        self.assertEqual(proc.stderr, "usage: --cap-status\n")
+        self.usage_refusal(["--cap-status", "--cap-status", "--workflow", str(self.workflow)])
+
+    def test_a_value_after_the_flag_is_refused(self):
+        self.usage_refusal(["--cap-status", "x", "--workflow", str(self.workflow)])
+        self.usage_refusal(["--workflow", str(self.workflow), "--cap-status", "x"])
+        self.usage_refusal(["--workflow", str(self.workflow), "--cap-status", "true"])
+
+    def test_the_flag_without_workflow_is_refused(self):
+        proc = self.usage_refusal(["--cap-status"])
+        self.assertEqual(proc.stderr, "usage: --workflow\n")
+
+    def test_a_repeated_workflow_option_is_refused(self):
+        self.usage_refusal(self.status_args() + ["--workflow", str(self.workflow)])
+
+    def test_an_unknown_option_and_a_stray_argument_are_refused(self):
+        self.usage_refusal(self.status_args() + ["--bogus", "x"])
+        self.usage_refusal(self.status_args() + ["stray"])
+
+    def test_an_abbreviated_flag_is_not_accepted(self):
+        self.usage_refusal(["--cap", "--workflow", str(self.workflow)])
+        self.usage_refusal(["--cap-stat", "--workflow", str(self.workflow)])
+
+    def test_a_workflow_option_without_a_value_is_refused(self):
+        self.usage_refusal(["--cap-status", "--workflow"])
+
+    def test_the_record_form_still_requires_its_four_options(self):
+        for name in ("--workflow", "--result", "--items", "--mode"):
+            with self.subTest(option=name):
+                args = self.arguments("fail", "batch")
+                index = args.index(name)
+                self.usage_refusal(args[:index] + args[index + 2:])
+
+    def test_no_stderr_value_names_the_input(self):
+        proc = self.usage_refusal(["--cap-status", "--mode", "secret-value-9"])
+        self.assertNotIn("secret-value-9", proc.stderr)
+
+
+class TestCapStatusFailures(CapStatusCase):
+    """AC-3 (TS-13, NFR4): every other failure exits 1 with one fixed code,
+    nothing on stdout, nothing written."""
+
+    def refuse(self, text, args=None, script=SCRIPT, expect=None):
+        self.put(text)
+        before = self.stored()
+        names = listing(self.tmp)
+        proc = self.status_run(args, script)
+        self.assert_failure(proc, 1)
+        self.assertEqual(self.stored(), before)
+        self.assertEqual(listing(self.tmp), names)
+        if expect is not None:
+            self.assertTrue(proc.stderr.startswith(expect), proc.stderr)
+        return proc
+
+    def test_ill_typed_counters_exit_one(self):
+        cases = (
+            ("batch-scalar", workflow_text(batch="\nbatch: 3\n"), "workflow-invalid: batch"),
+            ("batch-list", workflow_text(batch="\nbatch: [1]\n"), "workflow-invalid: batch"),
+            ("verify-rework-list",
+             workflow_text(batch="\nbatch:\n  verify_rework: [1]\n"),
+             "workflow-invalid: verify_rework"),
+            ("verify-rework-scalar",
+             workflow_text(batch="\nbatch:\n  verify_rework: x\n"),
+             "workflow-invalid: verify_rework"),
+            ("rounds-string", workflow_text(batch=batch_block(rounds="three")),
+             "workflow-invalid: rounds"),
+            ("rounds-bool", workflow_text(batch=batch_block(rounds="true")),
+             "workflow-invalid: rounds"),
+            ("rounds-negative", workflow_text(batch=batch_block(rounds="-1")),
+             "workflow-invalid: rounds"),
+            ("rounds-float", workflow_text(batch=batch_block(rounds="1.5")),
+             "workflow-invalid: rounds"),
+            ("counts-list", workflow_text(
+                batch="\nbatch:\n  verify_rework:\n    rounds: 0\n    failed_id_counts: [A]\n"),
+             "workflow-invalid: failed_id_counts"),
+            ("counts-scalar", workflow_text(
+                batch="\nbatch:\n  verify_rework:\n    rounds: 0\n    failed_id_counts: 7\n"),
+             "workflow-invalid: failed_id_counts"),
+            ("counts-string-value", workflow_text(batch=batch_block(counts={"A": "x"})),
+             "workflow-invalid: failed_id_counts"),
+            ("counts-bool-value", workflow_text(batch=batch_block(counts={"A": "true"})),
+             "workflow-invalid: failed_id_counts"),
+            ("counts-negative-value", workflow_text(batch=batch_block(counts={"A": "-1"})),
+             "workflow-invalid: failed_id_counts"),
+            ("counts-int-key", workflow_text(batch=batch_block(counts={"7": 1})),
+             "workflow-invalid: failed_id_counts"),
+        )
+        for label, text, code in cases:
+            with self.subTest(case=label):
+                self.refuse(text, expect=code + "\n")
+
+    def test_a_workflow_that_does_not_parse_exits_one(self):
+        for label, text in (
+            ("broken", "workflow: [\n"),
+            ("two-documents", "a: 1\n---\nb: 2\n"),
+            ("object-tag", "workflow: !!python/object/apply:os.getcwd []\n"),
+            ("not-a-mapping", "- a\n- b\n"),
+            ("scalar", "just text\n"),
+            ("empty", ""),
+            ("invalid-utf8", b"workflow: [\x80\x81]\n"),
+        ):
+            with self.subTest(workflow=label):
+                self.refuse(text, expect="workflow-invalid: --workflow\n")
+
+    def test_a_missing_workflow_file_exits_one(self):
+        proc = self.status_run()
+        self.assert_failure(proc, 1)
+        self.assertEqual(proc.stderr, "workflow-invalid: --workflow\n")
+        self.assertFalse(self.workflow.exists())
+
+    def test_a_symbolic_link_workflow_file_is_refused(self):
+        target = self.tmp / "real-workflow.yaml"
+        target.write_text(workflow_text(), encoding="utf-8")
+        os.symlink(target, self.workflow)
+        before = target.read_bytes()
+        proc = self.status_run()
+        self.assert_failure(proc, 1)
+        self.assertEqual(proc.stderr, "workflow-invalid: --workflow\n")
+        self.assertEqual(target.read_bytes(), before)
+        self.assertTrue(os.path.islink(self.workflow))
+
+    def test_a_workflow_file_in_a_symbolic_link_directory_is_refused(self):
+        real = self.tmp / "real-dir"
+        real.mkdir()
+        (real / "workflow.yaml").write_text(workflow_text(), encoding="utf-8")
+        link = self.tmp / "link-dir"
+        os.symlink(real, link)
+        before = (real / "workflow.yaml").read_bytes()
+        proc = self.status_run(["--cap-status", "--workflow", str(link / "workflow.yaml")])
+        self.assert_failure(proc, 1)
+        self.assertEqual(proc.stderr, "workflow-invalid: --workflow\n")
+        self.assertEqual((real / "workflow.yaml").read_bytes(), before)
+
+    def test_next_action_that_cannot_be_loaded_gives_its_own_code(self):
+        for label, source in (
+            ("syntax-error", "def verify_cap_reached(document:\n"),
+            ("raises-on-load", "raise RuntimeError('boom')\n"),
+            ("exits-on-load", "import sys\nsys.exit(3)\n"),
+            ("no-function", "LINEAGE_CAP = 2\nHARD_CAP = 3\n"),
+            ("not-callable", "verify_cap_reached = 5\n"),
+        ):
+            with self.subTest(next_action=label):
+                copy = self.plugin_copy(source, name="broken-" + label)
+                proc = self.refuse(
+                    workflow_text(), script=copy, expect="cap-constants-unavailable\n")
+                self.assertEqual(proc.stderr, "cap-constants-unavailable\n")
+
+    def test_a_missing_next_action_gives_its_own_code(self):
+        copy = self.plugin_copy()
+        os.unlink(copy.parent / NEXT_ACTION.name)
+        self.refuse(workflow_text(), script=copy, expect="cap-constants-unavailable\n")
+
+    def test_an_answer_that_is_not_a_boolean_gives_its_own_code(self):
+        copy = self.plugin_copy(
+            NEXT_ACTION.read_text(encoding="utf-8")
+            + "\n\ndef verify_cap_reached(document):\n    return 'yes'\n")
+        self.refuse(workflow_text(), script=copy, expect="cap-constants-unavailable\n")
+
+    def test_a_function_that_fails_maps_to_workflow_invalid(self):
+        for label, body in (
+            ("raises", "raise Undecidable('next-action: /secret/path leaked')"),
+            ("exits", "raise SystemExit('/secret/path leaked')"),
+        ):
+            with self.subTest(failure=label):
+                copy = self.plugin_copy(
+                    NEXT_ACTION.read_text(encoding="utf-8")
+                    + "\n\ndef verify_cap_reached(document):\n    %s\n" % body,
+                    name="failing-" + label)
+                proc = self.refuse(
+                    workflow_text(), script=copy, expect="workflow-invalid")
+                self.assertNotIn("secret", proc.stderr)
+                self.assertNotIn("Undecidable", proc.stderr)
+
+    def test_a_failed_run_leaves_the_directory_without_a_temporary_file(self):
+        self.refuse(workflow_text(batch="\nbatch: 3\n"))
+        self.assertEqual(sorted(os.listdir(self.tmp)), ["workflow.yaml"])
+
+
+class TestCapStatusNoBytecode(CapStatusCase):
+    """AC-3, AC-6 (NFR2): the read-only form loads next-action.py without
+    writing a `__pycache__` under em-workflow/."""
+
+    def test_a_run_in_the_repository_writes_no_bytecode(self):
+        before = listing(PLUGIN_DIR)
+        self.assertTrue(self.status(batch=batch_block(rounds=3), bytecode=True))
+        self.assertEqual(listing(PLUGIN_DIR), before)
+
+    def test_a_run_in_a_fresh_copy_leaves_no_pycache(self):
+        copy = self.plugin_copy(name="fresh")
+        root = copy.parent.parent
+        before = listing(root)
+        self.assertTrue(self.status(
+            batch=batch_block(rounds=3), script=copy, bytecode=True))
+        self.assertEqual(listing(root), before)
+        self.assertEqual(pycache_dirs(root), [])
 
 
 if __name__ == "__main__":

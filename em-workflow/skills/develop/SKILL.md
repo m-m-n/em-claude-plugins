@@ -1132,15 +1132,25 @@ verify step の status 遷移は対話時と変わらない）:
    実行する。スクリプトは `result`・`round`・`passed_ids`・`failed_items`
    と batch のカウンタを 1 回の書き込みで記録し、標準出力の JSON で
    `cap_reached` を返す（6. の batch 分岐が使う）。終了コードが 0 以外の
-   ときは何も書かれていない。`forbidden-content` のときは、
+   ときは何も書かれていない。`forbidden-content` のときは、標準エラーの
+   行でコードの後ろに出るフィールド名で分ける。フィールド名が
+   `passed_ids` または `failed_items` のときは、
    `references/doc-redaction.md` の置換を一時ファイルに適用して、同じ
-   引数でもう一度実行する。`items-invalid` のときは、一時ファイルを直してもう一度実行する。
+   引数でもう一度実行する。フィールド名が `workflow` のときは、禁止された
+   内容がすでに workflow.yaml にあり一時ファイルには無いので、一時ファイルを
+   直さず、記録スクリプトを再実行せず、処理を停止して原因を報告する。
+   `items-invalid` のときは、一時ファイルを直してもう一度実行する。
    それ以外のコードのときは、処理を停止して原因を報告する。
    verify が `in_progress` のまま再入され、verify step に現在のラウンドの
    `result` が記録済み（この 4. のコミットが存在する）のときは、記録
-   スクリプトを再実行しない。記録済みの `result` と `cap_reached` を使って
-   6. から再開する。記録できたら Step B の規律どおり commit-docs.sh で
-   コミットする。この記録とコミットには、後述の「verify pass による
+   スクリプトを再実行しない（再実行すると、ラウンドと失敗した ID の
+   カウントが二重に加算される）。記録済みの `result` が `fail` で batch の
+   走行のときは、同じスクリプトを `--cap-status` と、記録に使ったものと
+   同じ `--workflow` の 2 つの引数だけで実行する。この形は何も書かない。
+   標準出力の `cap_reached` を使って 6. から再開する。`result` が `pass`
+   のとき、または interactive の走行のときは `cap_reached` は要らず、
+   記録済みの `result` で 6. から再開する。記録できたら Step B の規律どおり
+   commit-docs.sh でコミットする。この記録とコミットには、後述の「verify pass による
    deferred 指摘の解決」の手順が加わる（`pass` の結果ではコミットの前の
    スクリプト実行）。失敗項目を記録する時点で、orchestrator は
    その項目の `category` を確定する — 対応する failing な検証シナリオと、
