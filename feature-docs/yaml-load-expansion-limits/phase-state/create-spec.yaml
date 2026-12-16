@@ -1,7 +1,7 @@
 schema_version: 1
 feature: yaml-load-expansion-limits
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: d91edf7dfe8dc5fafc7012396e15a8e6682a5c0e
 last_input_digest: sha256:310788e67adbc3080f4d3658524e45d28ba1dcebc39f3070652447c3fa3eb33a
