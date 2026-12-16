@@ -29,6 +29,7 @@ feature-docs/tier-verify-retrospect-scripts/tasks/task0002.md:
   bytecode (TestForbiddenContent, TestFailureSurface, TestNoBytecode).
 """
 
+import contextlib
 import importlib.util
 import json
 import os
@@ -215,12 +216,34 @@ def clone(value):
     return json.loads(json.dumps(value))
 
 
+@contextlib.contextmanager
+def tempdir_through_a_link(case):
+    """Point the standard library's temporary directory setting at a symbolic
+    link that targets a real directory, and put the previous setting back on
+    every exit. The link and its target live in a real temporary directory
+    that CASE removes last. Yields the real path of the link's target."""
+    base = os.path.realpath(tempfile.mkdtemp(prefix="linked-tmp-"))
+    case.addCleanup(shutil.rmtree, base, True)
+    target = os.path.join(base, "target")
+    link = os.path.join(base, "link")
+    os.mkdir(target)
+    os.symlink(target, link)
+    previous = tempfile.tempdir
+    tempfile.tempdir = link
+    try:
+        yield target
+    finally:
+        tempfile.tempdir = previous
+
+
 class RecordCase(unittest.TestCase):
     """A temporary directory with workflow.yaml and items.json, and the
     helpers that run the script against them."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="verify-record-test-"))
+        # The script refuses a path whose real path differs: the root is the
+        # real path of the created directory.
+        self.tmp = Path(os.path.realpath(tempfile.mkdtemp(prefix="verify-record-test-")))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.workflow = self.tmp / "workflow.yaml"
         self.items = self.tmp / "items.json"
@@ -1235,6 +1258,32 @@ class TestNoBytecode(RecordCase):
         ))
         self.assertEqual(listing(root), before)
         self.assertEqual(pycache_dirs(root), [])
+
+
+# --- TS-15 --------------------------------------------------------------------
+
+
+class TestWorkspaceRootIsItsRealPath(RecordCase):
+    """AC-1, AC-2 (TS-15): the script refuses a path whose real path differs,
+    so the fixtures are built under the real path of the temporary directory,
+    also when the temporary directory is reached through a symbolic link."""
+
+    def test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self) as target:
+            self.setUp()
+        self.assertEqual(str(self.tmp), os.path.realpath(self.tmp))
+        self.assertTrue(str(self.tmp).startswith(target + os.sep), str(self.tmp))
+        for path in (self.workflow, self.items):
+            self.assertEqual(str(path), os.path.realpath(path))
+
+    def test_ts15_a_record_succeeds_on_fixtures_built_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self):
+            self.setUp()
+            self.put(workflow_text())
+            self.assertFalse(self.record_ok("pass", ["TS-1"]))
+            entry = verify_entry(self.stored_doc())
+        self.assertEqual(entry["round"], 1)
+        self.assertEqual(entry["passed_ids"], ["TS-1"])
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ is a YAML subset) or hand-written YAML text; the YAML the script writes is
 parsed in a child process that has PyYAML, which the script itself requires.
 """
 
+import contextlib
 import datetime
 import json
 import os
@@ -214,6 +215,26 @@ V1_TIER = {
 }
 
 
+@contextlib.contextmanager
+def tempdir_through_a_link(case):
+    """Point the standard library's temporary directory setting at a symbolic
+    link that targets a real directory, and put the previous setting back on
+    every exit. The link and its target live in a real temporary directory
+    that CASE removes last. Yields the real path of the link's target."""
+    base = os.path.realpath(tempfile.mkdtemp(prefix="linked-tmp-"))
+    case.addCleanup(shutil.rmtree, base, True)
+    target = os.path.join(base, "target")
+    link = os.path.join(base, "link")
+    os.mkdir(target)
+    os.symlink(target, link)
+    previous = tempfile.tempdir
+    tempfile.tempdir = link
+    try:
+        yield target
+    finally:
+        tempfile.tempdir = previous
+
+
 class FeatureCase(unittest.TestCase):
     """A feature directory in a temporary directory, and the script run against
     it as a child process."""
@@ -224,7 +245,9 @@ class FeatureCase(unittest.TestCase):
     def new_workspace(self, feature=FEATURE):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        # The script refuses a path whose real path differs: the root is the
+        # real path of the created directory.
+        self.root = Path(os.path.realpath(tmp.name))
         self.feature_dir = self.root / "feature-docs" / feature
         self.reports_path = self.root / "scratch" / "implementer-reports.json"
         self.target = self.feature_dir / "retrospect.yaml"
@@ -1268,6 +1291,32 @@ class TestAc7ErrorSurface(FeatureCase):
         for word in ("subprocess", "socket", "urllib", "http.client", "os.system", "Popen"):
             with self.subTest(word=word):
                 self.assertNotIn(word, source)
+
+
+# --- TS-15 --------------------------------------------------------------------
+
+
+class TestWorkspaceRootIsItsRealPath(FeatureCase):
+    """AC-1, AC-2 (TS-15): the script refuses a feature directory whose real
+    path differs, so the fixtures are built under the real path of the
+    temporary directory, also when the temporary directory is reached through a
+    symbolic link."""
+
+    def test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self) as target:
+            self.new_workspace()
+        self.assertEqual(str(self.root), os.path.realpath(self.root))
+        self.assertTrue(str(self.root).startswith(target + os.sep), str(self.root))
+        for path in (self.feature_dir, self.reports_path, self.target):
+            self.assertEqual(str(path), os.path.realpath(path))
+
+    def test_ts15_a_run_succeeds_on_fixtures_built_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self):
+            self.new_workspace()
+            self.write_feature()
+            proc = self.run_script()
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(self.target.is_file())
 
 
 if __name__ == "__main__":

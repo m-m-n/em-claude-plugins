@@ -27,10 +27,12 @@ Covers task0001 Acceptance Criteria
 
 import ast
 import datetime
+import contextlib
 import importlib.util
 import json
 import os
 import re
+import shutil
 import site
 import subprocess
 import sys
@@ -198,11 +200,33 @@ REDUCED_WORKFLOW_STAGE_WITHOUT_DESIGN = {
 }
 
 
+@contextlib.contextmanager
+def tempdir_through_a_link(case):
+    """Point the standard library's temporary directory setting at a symbolic
+    link that targets a real directory, and put the previous setting back on
+    every exit. The link and its target live in a real temporary directory
+    that CASE removes last. Yields the real path of the link's target."""
+    base = os.path.realpath(tempfile.mkdtemp(prefix="linked-tmp-"))
+    case.addCleanup(shutil.rmtree, base, True)
+    target = os.path.join(base, "target")
+    link = os.path.join(base, "link")
+    os.mkdir(target)
+    os.symlink(target, link)
+    previous = tempfile.tempdir
+    tempfile.tempdir = link
+    try:
+        yield target
+    finally:
+        tempfile.tempdir = previous
+
+
 class UpgradeTestCase(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        # The script refuses a path whose real path differs: the root is the
+        # real path of the created directory.
+        self.root = Path(os.path.realpath(temporary.name))
         self.feature_dir = self.root / "feature-docs" / "demo-feature"
         self.feature_dir.mkdir(parents=True)
         self.workflow_path = self.feature_dir / "workflow.yaml"
@@ -777,6 +801,34 @@ class TestThisModuleImportsOnlyTheStandardLibrary(unittest.TestCase):
         non_stdlib = sorted(m for m in modules if m not in sys.stdlib_module_names)
         self.assertEqual(non_stdlib, [])
         self.assertIn("unittest", modules)
+
+
+# ---------------------------------------------------------------------------
+# AC-1, AC-2 (TS-15): the fixtures stand under the real path of the temporary
+# directory.
+# ---------------------------------------------------------------------------
+
+
+class TestWorkspaceRootIsItsRealPath(UpgradeTestCase):
+    """upgrade-complete refuses a feature directory whose real path differs, so
+    the fixtures are built under the real path of the temporary directory, also
+    when the temporary directory is reached through a symbolic link."""
+
+    def test_ts15_the_workspace_root_equals_its_real_path_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self) as target:
+            self.setUp()
+        self.assertEqual(str(self.root), os.path.realpath(self.root))
+        self.assertTrue(str(self.root).startswith(target + os.sep), str(self.root))
+        for path in (self.feature_dir, self.workflow_path):
+            self.assertEqual(str(path), os.path.realpath(path))
+
+    def test_ts15_an_upgrade_complete_write_succeeds_on_fixtures_built_under_a_linked_tmp(self):
+        with tempdir_through_a_link(self):
+            self.setUp()
+            self.put_workflow(workflow_text("tier: reduced"))
+            completed = self.complete()
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertTrue((self.feature_dir / "phase-state" / "tier-upgrade.yaml").is_file())
 
 
 if __name__ == "__main__":
