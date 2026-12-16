@@ -37,9 +37,32 @@ absence of stable phrases, never a line number. Every check is a function
 from a document text to a list of problems. The live document must yield
 none; each forged text, and the verbatim pre-change payload sample, must
 yield the problem the check exists to catch.
+
+Later change (set-aside-launch-prompt-scripts/task0004; IMPLEMENTATION.md
+SC-7, Decisions D2 and D3): the canonicalization step, the Control-character
+check and the payload block left Step I.2.a; `build-launch-prompt.py` builds
+the canonical `worktree_path`, runs the control-character check and prints the
+prompt, and Step I.2.a holds one `**Launch prompt**` paragraph that runs it for
+every selected task and hands each output over as printed. The producer-side
+pins of AC-1, AC-2 and of the control-character stop therefore pin that
+paragraph, each paired with a negative proof that fails on the verbatim
+pre-change excerpt (captured from the base revision and read by file path from
+`tests/test_launch_prompt_script_docs.py`); the pins of the removed sentences,
+the rejected set of control characters and the payload placeholders are gone
+(the script's own tests hold the behaviours). The consumer-side checks (AC-3,
+AC-4: the implementer agent, the worktree-task-workflow skill and the gate)
+are unchanged, as is the check that other uses of the task worktree path are
+kept.
+
+Later change (set-aside-launch-prompt-scripts/task0003): the set-aside of the
+task worktree is the set-aside script's, so the check that other uses of the
+task worktree path are kept expects the script's call line in Step I.2.a and no
+longer a `git worktree move` span of the set-aside paragraph; the verbatim
+pre-change span is the negative proof (PRE_CHANGE_SET_ASIDE_MOVE_SPAN).
 """
 
 import ast
+import importlib.util
 import re
 import sys
 import unittest
@@ -66,17 +89,34 @@ LAUNCH_LOOP_OPENING = "Launch each selected task as a BACKGROUND"
 PAYLOAD_HEADER = "# Task assignment"
 TESTS_YAML_PARAGRAPH_OPENING = "`tests_yaml_path` points INSIDE the task's own worktree"
 
-# The verbatim pre-change placeholders and the closing sentence of the
-# pre-change `tests_yaml_path` paragraph (the negative samples of AC-2).
-PRE_CHANGE_WORKTREE_PATH_LINE = "worktree_path: {absolute path to $WT_ROOT/{T}}"
-PRE_CHANGE_TESTS_YAML_PATH_LINE = (
-    "tests_yaml_path: {absolute path to "
-    "$WT_ROOT/{T}/test-docs/{feature}/{T}.tests.yaml}"
+# The verbatim pre-change region of Step I.2.a (base revision): the Canonical
+# worktree path, Control-character check and Plan-path check paragraphs, and the
+# payload block with the format paragraphs that followed it. Read by file path
+# from the module that owns them, so there is one copy of the excerpts.
+LAUNCH_PROMPT_TEST_PATH = Path(__file__).with_name("test_launch_prompt_script_docs.py")
+
+
+def _load_pre_change_excerpts():
+    spec = importlib.util.spec_from_file_location(
+        "_launch_prompt_pre_change_excerpts", LAUNCH_PROMPT_TEST_PATH
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.PRE_CHANGE_CHECKS, module.PRE_CHANGE_PAYLOAD_AND_FORMAT_PARAGRAPHS
+
+
+PRE_CHANGE_CHECKS, PRE_CHANGE_PAYLOAD_AND_FORMAT = _load_pre_change_excerpts()
+
+# The move span the set-aside paragraph spelled at the base revision of
+# set-aside-launch-prompt-scripts/task0003 (verbatim), before the set-aside
+# script took it over.
+PRE_CHANGE_SET_ASIDE_MOVE_SPAN = (
+    "Third, only when the worktree source is\n"
+    "present, move the worktree with\n"
+    '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`.'
 )
-PRE_CHANGE_TESTS_YAML_SENTENCE = (
-    "Build the path yourself and pass it — the implementer does not know "
-    "`{feature}` and must not derive it from other paths."
-)
+
+LAUNCH_LABEL = "**Launch prompt**"
 
 # Wording of the path-condition statement. A sentence that carries several of
 # these markers restates the conditions instead of citing the rule.
@@ -91,81 +131,61 @@ CONDITION_MARKERS = (
 )
 RESTATEMENT_THRESHOLD = 3
 
-# Control-character check of Step I.2.a (worktree-path-control-char-stop,
-# task0001). The check paragraph is located by the category phrase; the
-# rejected set is pinned range by range; the stop is pinned by phrases.
-CONTROL_CHECK_LOCATOR = "Unicode general category Cc"
-CONTROL_CHECK_SCOPE_PHRASE = "every task selected in this entry into Step I.2.a"
-CONTROL_CHECK_ALL_TASKS_PHRASE = "each of those tasks, not only the first or the current one"
-CONTROL_CHECK_REJECTED_RANGES = (
-    "U+0000–U+001F",
-    "U+007F",
-    "U+0080–U+009F",
-    "U+2028",
-    "U+2029",
+# The Launch prompt paragraph of Step I.2.a (FR8): it runs the script for every
+# selected task once its worktree exists, names the script's two rejections,
+# stops the phase on any rejection and hands each output over as printed.
+LAUNCH_WORKTREE_PHRASE = (
+    "has its worktree, whether it was just created or reused under the Resume "
+    "guard above"
 )
-CONTROL_CHECK_ABORT_PHRASE = "ABORT the implement phase"
-CONTROL_CHECK_REPORT_PHRASE = "report the IDs of the offending tasks"
-CONTROL_CHECK_NO_PROMPT_PHRASE = "build no implementer launch prompt for any selected task"
-CONTROL_CHECK_NO_SANITIZE_PHRASE = "Never strip, escape or replace the characters"
-CONTROL_CHECK_NO_FALLBACK_PHRASE = "never fall back to the unresolved path string"
+LAUNCH_EVERY_TASK_PHRASE = (
+    "run this one line for every selected task, not only the first or the "
+    "current one"
+)
+LAUNCH_HAND_OVER_PHRASES = (
+    "each task's script output is passed as that task's implementer prompt "
+    "exactly as printed",
+    "nothing is added, removed, re-escaped or rebuilt by hand",
+)
+LAUNCH_CHECK_NAME_PHRASES = (
+    "control-character rejection is the Control-character check",
+    "plan-path rejection is the Plan-path check",
+)
+LAUNCH_STOP_PHRASES = (
+    "report the IDs of the rejected tasks",
+    "launch no implementer for any selected task (clean ones included)",
+    "nothing is stripped, repaired or replaced",
+    "no prompt is built by hand",
+)
 
-# Terminal handling of the control-character stop (control-char-abort-terminal-
-# state, task0001). The stop takes the terminal handling of Step I.2.c's abort
-# phase: one committed write that sets the `implement` step to `failed` with
-# `failed_kind` valued `decision`. The four elements below are each absent from
-# the paragraph's text before this feature, so a passing check is never vacuous.
-CONTROL_CHECK_TERMINAL_START_PHRASE = "After the rejection, the phase takes"
-CONTROL_CHECK_TERMINAL_SOURCE_PHRASE = "Step I.2.c's abort phase"
-CONTROL_CHECK_TERMINAL_STATUS_PHRASE = "the `implement` step's `status` to `failed`"
-CONTROL_CHECK_TERMINAL_KIND_PHRASE = "`failed_kind` valued `decision`"
-# workflow-transition-script/task0003: the write and its commit are the
-# `abort` op's, run with `--failed-kind decision`. The commit element is the
-# op's committed write (the hand-written `commit-docs.sh` call of the earlier
-# wording is gone), and the invocation is a fifth element.
-CONTROL_CHECK_TERMINAL_COMMIT_PHRASE = "commits exactly that write"
-CONTROL_CHECK_TERMINAL_INVOCATION_PHRASE = (
+# Terminal handling of the rejection stop: the terminal handling of Step I.2.c's
+# abort phase, through its `abort` op with `--failed-kind decision` added, the
+# one committed write that sets the `implement` step to `failed` with
+# `failed_kind` valued `decision`.
+LAUNCH_TERMINAL_SOURCE_PHRASE = "Step I.2.c's abort phase"
+LAUNCH_TERMINAL_STATUS_PHRASE = "the `implement` step's `status` to `failed`"
+LAUNCH_TERMINAL_KIND_PHRASE = "`failed_kind` valued `decision`"
+LAUNCH_TERMINAL_COMMIT_PHRASE = "commits exactly that write"
+LAUNCH_TERMINAL_INVOCATION_PHRASE = (
     "`python3 {transition_script} --op abort --feature {feature} "
     "--project-root {project_root} --failed-kind decision`"
 )
-CONTROL_CHECK_TERMINAL_ELEMENTS = (
-    ("the abort phase as the source", CONTROL_CHECK_TERMINAL_SOURCE_PHRASE),
-    ("the implement step set to failed", CONTROL_CHECK_TERMINAL_STATUS_PHRASE),
-    ("failed_kind paired with decision", CONTROL_CHECK_TERMINAL_KIND_PHRASE),
-    ("the op's committed write", CONTROL_CHECK_TERMINAL_COMMIT_PHRASE),
-    ("the abort op invocation with decision", CONTROL_CHECK_TERMINAL_INVOCATION_PHRASE),
+LAUNCH_TERMINAL_ELEMENTS = (
+    ("the abort phase as the source", LAUNCH_TERMINAL_SOURCE_PHRASE),
+    ("the implement step set to failed", LAUNCH_TERMINAL_STATUS_PHRASE),
+    ("failed_kind paired with decision", LAUNCH_TERMINAL_KIND_PHRASE),
+    ("the op's committed write", LAUNCH_TERMINAL_COMMIT_PHRASE),
+    ("the abort op invocation with decision", LAUNCH_TERMINAL_INVOCATION_PHRASE),
 )
-CONTROL_CHECK_KIND_UNCONDITIONAL_PHRASE = "`failed_kind` is `decision` unconditionally"
-CONTROL_CHECK_NO_EXTRA_WRITES_PHRASE = (
+LAUNCH_KIND_UNCONDITIONAL_PHRASE = "`failed_kind` is `decision` unconditionally"
+LAUNCH_NO_EXTRA_WRITES_PHRASE = (
     "no `create-plan` `needs_update`, no task status or notes write and no "
     "worktree or branch cleanup"
 )
-CONTROL_CHECK_NO_WAIT_PHRASE = (
+LAUNCH_NO_WAIT_PHRASE = (
     "without waiting for the tasks launched by an earlier refill"
 )
-CONTROL_CHECK_STOP_CONDITION_PHRASE = "develop's stop condition 3"
-
-# The paragraph's text before this feature, kept verbatim: the added text is
-# appended after it and no existing sentence is reworded.
-PRE_CHANGE_CONTROL_CHECK_PARAGRAPH = """\
-**Control-character check**: once every task selected in this entry into
-Step I.2.a has its canonical `worktree_path` (the value the Canonical
-worktree path paragraph above yields, for a worktree just created and for one
-reused under the Resume guard alike), check the value of each of those tasks,
-not only the first or the current one. The check is a test over the
-characters of the resolved value itself, not over how the value looks when
-printed, because most of the characters below are invisible or render as a
-line break. A value is rejected when it contains any character of Unicode
-general category Cc (U+0000–U+001F, U+007F, U+0080–U+009F), U+2028 or U+2029.
-When the value of one or more selected tasks contains such a character, ABORT
-the implement phase, report the IDs of the offending tasks, build no
-implementer launch prompt for any selected task (clean ones included) and
-launch no implementer. Never strip, escape or replace the characters and
-continue, and never fall back to the unresolved path string. The stop follows
-the same fail-closed discipline as Step I.0's identifier validation gate
-(never sanitize, never proceed), and it happens before the approval-gate
-paragraph below asks about any command."""
-RESUME_GUARD_PARAGRAPH_OPENING = "**Resume guard**"
+LAUNCH_STOP_CONDITION_PHRASE = "develop's stop condition 3"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 _BULLET_START = re.compile(r"^\s*(?:[-*]|\d+\.)\s")
@@ -291,14 +311,6 @@ def payload_lines(text):
     return found[0] if len(found) == 1 else None
 
 
-def field_value(lines, name):
-    """The value after `name:` on the one line that starts with it, or None."""
-    hits = [l for l in lines if l.startswith(name + ":")]
-    if len(hits) != 1:
-        return None
-    return hits[0][len(name) + 1 :].strip()
-
-
 # --- Documents ---------------------------------------------------------------
 
 
@@ -325,59 +337,50 @@ def gate_section():
 # --- Checks (text -> list of problems) ----------------------------------------
 
 
-def _producer_sentences(section):
-    return sentences_with(
-        section,
-        "`$WT_ROOT/{T}`",
-        "strict realpath",
-        "worktree exists",
-    )
+def _launch_prompt_blocks(section):
+    """The raw paragraphs of SECTION that open with the Launch prompt label."""
+    return [
+        p for p in raw_paragraphs(section) if _normalize_ws(p).startswith(LAUNCH_LABEL)
+    ]
+
+
+def _one_launch_prompt(section):
+    """The one Launch prompt paragraph, whitespace-normalized, or None."""
+    found = _launch_prompt_blocks(section)
+    return _normalize_ws(found[0]) if len(found) == 1 else None
+
+
+def _missing_in_launch_prompt(section, phrases):
+    """One problem per phrase the Launch prompt paragraph lacks; one problem
+    when there is not exactly one paragraph."""
+    paragraph = _one_launch_prompt(section)
+    if paragraph is None:
+        return [
+            "expected exactly one Launch prompt paragraph, found "
+            f"{len(_launch_prompt_blocks(section))}"
+        ]
+    return [
+        f"the Launch prompt paragraph lacks: {phrase}"
+        for phrase in phrases
+        if phrase not in paragraph
+    ]
 
 
 def check_producer_statement(section):
-    """AC-1: the canonicalization step of Step I.2.a."""
-    problems = []
-    canonical = _producer_sentences(section)
-    if len(canonical) != 1:
-        return problems + [
-            "expected exactly one sentence that resolves `$WT_ROOT/{T}` with a "
-            f"strict realpath once the worktree exists, found {len(canonical)}"
-        ]
-    sentence = canonical[0]
-    for term in (
-        "`git worktree add -b`",
-        "Resume guard",
-        "every component must exist",
-        "links resolved",
-    ):
-        if term not in sentence:
-            problems.append(f"the canonicalization sentence lacks: {term}")
-
-    passed = sentences_with(
-        section, "`worktree_path`", "canonical absolute path", "passed to the implementer"
+    """AC-1: the producer step. The Launch prompt paragraph runs the script once
+    every selected task has its worktree (created, or reused under the Resume
+    guard), hands each output over as printed, and sits with the worktree
+    creation and the Resume guard, before the approval gate."""
+    problems = _missing_in_launch_prompt(
+        section,
+        (LAUNCH_WORKTREE_PHRASE,) + LAUNCH_HAND_OVER_PHRASES,
     )
-    if len(passed) != 1:
-        problems.append(
-            "expected exactly one sentence that makes the canonical value the "
-            f"worktree_path passed to the implementer, found {len(passed)}"
-        )
-
-    no_fallback = sentences_with(
-        section, "unresolved", "`$WT_ROOT/{T}`", "never passed"
-    )
-    if len(no_fallback) != 1:
-        problems.append(
-            "expected exactly one sentence that gives no fallback to the "
-            f"unresolved string, found {len(no_fallback)}"
-        )
-
-    problems.extend(_check_producer_placement(section))
-    return problems
+    return problems + _check_producer_placement(section)
 
 
 def _check_producer_placement(section):
-    """The step sits after the Resume guard items and before the approval-gate
-    paragraph and the launch-loop paragraph."""
+    """The paragraph sits after the Resume guard items and before the
+    approval-gate paragraph and the launch-loop paragraph."""
     problems = []
     all_blocks = blocks(section)
 
@@ -386,93 +389,44 @@ def _check_producer_placement(section):
         return hits[0] if len(hits) == 1 else None
 
     resume_end = index_of(RESUME_GUARD_LAST_ITEM)
+    step = index_of(LAUNCH_LABEL)
     gate = index_of(GATE_PARAGRAPH_OPENING)
     launch = index_of(LAUNCH_LOOP_OPENING)
     for label, idx in (
         ("the last Resume guard item", resume_end),
+        ("the Launch prompt paragraph", step),
         ("the approval-gate paragraph", gate),
         ("the launch-loop paragraph", launch),
     ):
         if idx is None:
             problems.append(f"cannot locate {label} in Step I.2.a")
-    step = [
-        i
-        for i, b in enumerate(all_blocks)
-        if "strict realpath" in b and "`$WT_ROOT/{T}`" in b and "worktree exists" in b
-    ]
-    if len(step) != 1:
-        problems.append("cannot locate the paragraph of the canonicalization step")
     if problems:
         return problems
-    if not resume_end < step[0] < gate < launch:
+    if not resume_end < step < gate < launch:
         problems.append(
-            "the canonicalization step is not between the Resume guard items "
+            "the Launch prompt paragraph is not between the Resume guard items "
             "and the approval-gate paragraph"
         )
     return problems
 
 
-def check_payload_placeholders(section):
-    """AC-2: the two placeholders of the assignment payload."""
-    problems = []
-    lines = payload_lines(section)
-    if lines is None:
-        return ["cannot locate exactly one assignment payload block"]
-
-    worktree = field_value(lines, "worktree_path")
-    if worktree is None:
-        problems.append("the payload has no single worktree_path line")
-    elif not (
-        worktree.startswith("{canonical worktree_path")
-        and "strict realpath" in worktree
-        and "$WT_ROOT/{T}" in worktree
-    ):
-        problems.append(
-            f"the worktree_path placeholder does not name the canonical value: {worktree!r}"
+def check_producer_prose_removed(section):
+    """AC-1, AC-2: the canonicalization sentence, the payload block, the
+    `tests_yaml_path` derivation paragraph and every spelling of the payload
+    path derivation are gone from Step I.2.a: the script owns them."""
+    flat = _normalize_ws(section)
+    problems = [
+        f"Step I.2.a still holds: {phrase}"
+        for phrase in (
+            "**Canonical worktree path**",
+            "strict realpath",
+            TESTS_YAML_PARAGRAPH_OPENING,
+            "$WT_ROOT/{T}/test-docs",
         )
-
-    tests_yaml = field_value(lines, "tests_yaml_path")
-    expected = "{canonical worktree_path}/test-docs/{feature}/{T}.tests.yaml"
-    if tests_yaml is None:
-        problems.append("the payload has no single tests_yaml_path line")
-    elif tests_yaml != expected:
-        problems.append(
-            f"the tests_yaml_path placeholder is not {expected!r}: {tests_yaml!r}"
-        )
-    return problems
-
-
-def check_tests_yaml_paragraph(section):
-    """AC-2: the `tests_yaml_path` paragraph derives the record path from the
-    canonical worktree_path."""
-    paragraphs = blocks_with(section, TESTS_YAML_PARAGRAPH_OPENING)
-    if len(paragraphs) != 1:
-        return [
-            "expected exactly one `tests_yaml_path` paragraph, found "
-            f"{len(paragraphs)}"
-        ]
-    paragraph = paragraphs[0]
-    problems = []
-    derived = [
-        s
-        for s in sentences_of_block(paragraph)
-        if all(
-            t in s
-            for t in (
-                "canonical `worktree_path`",
-                "`test-docs/{feature}/{T}.tests.yaml`",
-            )
-        )
+        if phrase in flat
     ]
-    if len(derived) != 1:
-        problems.append(
-            "expected exactly one sentence that derives the record path from "
-            f"the canonical `worktree_path`, found {len(derived)}"
-        )
-    if "$WT_ROOT/{T}/test-docs" in paragraph:
-        problems.append(
-            "the paragraph still builds the record path from `$WT_ROOT/{T}`"
-        )
+    if payload_lines(section) is not None:
+        problems.append("Step I.2.a still holds the assignment payload block")
     return problems
 
 
@@ -548,142 +502,46 @@ def find_condition_restatements(text):
     ]
 
 
-def _control_check_blocks(section):
-    return blocks_with(section, CONTROL_CHECK_LOCATOR)
-
-
 def check_control_char_scope(section):
-    """The control-character check applies to every selected task."""
-    paragraphs = _control_check_blocks(section)
-    if len(paragraphs) != 1:
-        return [
-            "expected exactly one control-character check paragraph, found "
-            f"{len(paragraphs)}"
-        ]
-    scoped = [
-        s
-        for s in sentences_of_block(paragraphs[0])
-        if all(
-            t in s
-            for t in (
-                CONTROL_CHECK_SCOPE_PHRASE,
-                "canonical `worktree_path`",
-                CONTROL_CHECK_ALL_TASKS_PHRASE,
-            )
-        )
-    ]
-    if len(scoped) != 1:
-        return [
-            "expected exactly one sentence that applies the check to every "
-            f"selected task, found {len(scoped)}"
-        ]
-    return []
+    """The script runs for every selected task and its control-character
+    rejection is named the Control-character check."""
+    return _missing_in_launch_prompt(
+        section, (LAUNCH_EVERY_TASK_PHRASE, LAUNCH_CHECK_NAME_PHRASES[0])
+    )
 
 
-def check_control_char_rejected_set(section):
-    """The check paragraph names Cc and each range of the rejected set."""
-    paragraphs = _control_check_blocks(section)
-    if len(paragraphs) != 1:
-        return [
-            "expected exactly one control-character check paragraph, found "
-            f"{len(paragraphs)}"
-        ]
-    problems = []
-    for code_range in CONTROL_CHECK_REJECTED_RANGES:
-        if code_range not in paragraphs[0]:
-            problems.append(f"the rejected set lacks: {code_range}")
-    return problems
+def check_plan_path_name(section):
+    return _missing_in_launch_prompt(section, (LAUNCH_CHECK_NAME_PHRASES[1],))
 
 
 def check_control_char_stop(section):
-    """The check paragraph aborts the implement phase, reports the offending
-    task IDs and builds no launch prompt for any selected task, and never
-    sanitizes or falls back."""
-    paragraphs = _control_check_blocks(section)
-    if len(paragraphs) != 1:
-        return [
-            "expected exactly one control-character check paragraph, found "
-            f"{len(paragraphs)}"
-        ]
-    paragraph = paragraphs[0]
-    problems = []
-    stops = [
-        s for s in sentences_of_block(paragraph) if CONTROL_CHECK_ABORT_PHRASE in s
-    ]
-    if len(stops) != 1:
-        problems.append(
-            "expected exactly one sentence that ABORTs the implement phase, "
-            f"found {len(stops)}"
-        )
-    else:
-        if CONTROL_CHECK_REPORT_PHRASE not in stops[0]:
-            problems.append("the stop sentence does not report the offending task IDs")
-        if CONTROL_CHECK_NO_PROMPT_PHRASE not in stops[0]:
-            problems.append(
-                "the stop sentence does not build no launch prompt for any selected task"
-            )
-    if CONTROL_CHECK_NO_SANITIZE_PHRASE not in paragraph:
-        problems.append("the paragraph does not rule out stripping, escaping or replacing")
-    if CONTROL_CHECK_NO_FALLBACK_PHRASE not in paragraph:
-        problems.append("the paragraph does not rule out the unresolved path string")
-    return problems
+    """A rejection reports the rejected task IDs, launches no implementer for
+    any selected task and repairs, strips and builds nothing."""
+    return _missing_in_launch_prompt(section, LAUNCH_STOP_PHRASES)
 
 
 def check_control_char_placement(section):
-    """The check paragraph's block sits after the canonicalization block and
-    before the approval-gate paragraph and the launch-loop paragraph."""
-    all_blocks = blocks(section)
-
-    def index_of(opening):
-        hits = [i for i, b in enumerate(all_blocks) if b.startswith(opening)]
-        return hits[0] if len(hits) == 1 else None
-
-    checks = [i for i, b in enumerate(all_blocks) if CONTROL_CHECK_LOCATOR in b]
-    canonical = [
-        i
-        for i, b in enumerate(all_blocks)
-        if "strict realpath" in b and "`$WT_ROOT/{T}`" in b and "worktree exists" in b
-    ]
-    gate = index_of(GATE_PARAGRAPH_OPENING)
-    launch = index_of(LAUNCH_LOOP_OPENING)
-    problems = []
-    if len(checks) != 1:
-        problems.append(
-            f"cannot locate exactly one control-character check block, found {len(checks)}"
-        )
-    if len(canonical) != 1:
-        problems.append("cannot locate the paragraph of the canonicalization step")
-    if gate is None:
-        problems.append("cannot locate the approval-gate paragraph in Step I.2.a")
-    if launch is None:
-        problems.append("cannot locate the launch-loop paragraph in Step I.2.a")
-    if problems:
-        return problems
-    if not canonical[0] < checks[0]:
-        problems.append("the check paragraph does not come after the canonicalization step")
-    if not checks[0] < launch:
-        problems.append("the check paragraph does not come before the launch-loop paragraph")
-    if not checks[0] < gate:
-        problems.append("the check paragraph does not come before the approval-gate paragraph")
-    return problems
+    """The paragraph sits after the Resume guard items and before the
+    approval-gate paragraph and the launch-loop paragraph."""
+    return _check_producer_placement(section)
 
 
 def check_control_char_terminal_handling(section):
-    """The check paragraph takes the terminal handling of Step I.2.c's abort
-    phase: it names the abort phase as the source, sets the `implement`
-    step's `status` to `failed`, pairs `failed_kind` with the `decision`
-    value, runs the `abort` op with `--failed-kind decision` and commits that
-    write. One problem per missing element."""
-    paragraphs = _control_check_blocks(section)
-    if len(paragraphs) != 1:
+    """The paragraph takes the terminal handling of Step I.2.c's abort phase:
+    it names the abort phase as the source, sets the `implement` step's
+    `status` to `failed`, pairs `failed_kind` with the `decision` value, runs
+    the `abort` op with `--failed-kind decision` and commits that write. One
+    problem per missing element."""
+    paragraph = _one_launch_prompt(section)
+    if paragraph is None:
         return [
-            "expected exactly one control-character check paragraph, found "
-            f"{len(paragraphs)}"
+            "expected exactly one Launch prompt paragraph, found "
+            f"{len(_launch_prompt_blocks(section))}"
         ]
     return [
-        f"the control-character check paragraph lacks {label}: {phrase}"
-        for label, phrase in CONTROL_CHECK_TERMINAL_ELEMENTS
-        if phrase not in paragraphs[0]
+        f"the Launch prompt paragraph lacks {label}: {phrase}"
+        for label, phrase in LAUNCH_TERMINAL_ELEMENTS
+        if phrase not in paragraph
     ]
 
 
@@ -729,32 +587,6 @@ def _replace_phrase(text, old, new):
     return forged
 
 
-def _all_control_char_problems(section):
-    return (
-        check_control_char_scope(section)
-        + check_control_char_rejected_set(section)
-        + check_control_char_stop(section)
-        + check_control_char_placement(section)
-        + check_control_char_terminal_handling(section)
-    )
-
-
-def _terminal_handling_text(section):
-    """The raw text of the check paragraph from the start of the terminal
-    handling to the end of the paragraph. Fails loudly when the paragraph or
-    the start of the terminal handling is absent."""
-    hits = [
-        p for p in raw_paragraphs(section) if CONTROL_CHECK_LOCATOR in _normalize_ws(p)
-    ]
-    assert len(hits) == 1, f"expected one check paragraph, found {len(hits)}"
-    pattern = r"\s+".join(
-        re.escape(word) for word in CONTROL_CHECK_TERMINAL_START_PHRASE.split()
-    )
-    match = re.search(pattern, hits[0])
-    assert match, f"no terminal handling text starting with {CONTROL_CHECK_TERMINAL_START_PHRASE!r}"
-    return hits[0][match.start() :].strip()
-
-
 # --- Tests -------------------------------------------------------------------------
 
 
@@ -790,42 +622,80 @@ class TestSectionLocation(unittest.TestCase):
 
 
 class TestAC1ProducerCanonicalizes(unittest.TestCase):
-    """AC-1 (FR8; TS10): Step I.2.a of implement-phase.md."""
+    """AC-1 (FR8; TS10): Step I.2.a of implement-phase.md. Re-pinned by
+    set-aside-launch-prompt-scripts/task0004: the canonical worktree path is
+    the script's, and Step I.2.a runs it through the `**Launch prompt**`
+    paragraph."""
 
-    def test_ac1_live_document_states_the_canonicalization_step(self):
+    def test_ac1_live_document_states_the_producer_step(self):
         self.assertEqual(check_producer_statement(i2a_section()), [])
 
-    def test_ac1_forged_copy_without_the_step_fails(self):
-        forged = _remove_paragraph_with(i2a_section(), "strict realpath", "worktree exists")
+    def test_ac1_live_document_holds_no_canonicalization_sentence_or_payload(self):
+        self.assertEqual(check_producer_prose_removed(i2a_section()), [])
+
+    def test_ac1_forged_copy_without_the_paragraph_fails(self):
+        forged = _remove_paragraph_with(i2a_section(), LAUNCH_LABEL)
         self.assertNotEqual(check_producer_statement(forged), [])
 
-    def test_ac1_forged_copy_without_the_strict_realpath_fails(self):
-        forged = i2a_section().replace("strict realpath", "absolute path")
-        self.assertNotEqual(forged, i2a_section())
-        self.assertNotEqual(check_producer_statement(forged), [])
+    def test_ac1_pre_change_region_fails_the_producer_matcher(self):
+        section = i2a_section()
+        paragraph = _launch_prompt_blocks(section)[0]
+        forged = section.replace(paragraph, PRE_CHANGE_CHECKS)
+        self.assertNotEqual(forged, section)
+        self.assertIn(
+            "expected exactly one Launch prompt paragraph, found 0",
+            check_producer_statement(forged),
+        )
+
+    def test_ac1_pre_change_region_fails_the_prose_removed_matcher(self):
+        forged = i2a_section() + "\n\n" + PRE_CHANGE_CHECKS + "\n\n" + PRE_CHANGE_PAYLOAD_AND_FORMAT
+        problems = check_producer_prose_removed(forged)
+        for phrase in (
+            "**Canonical worktree path**",
+            "strict realpath",
+            TESTS_YAML_PARAGRAPH_OPENING,
+        ):
+            self.assertIn(f"Step I.2.a still holds: {phrase}", problems)
+        # The base payload derived the record path from the canonical value,
+        # not from `$WT_ROOT/{T}`; that spelling is an extra guard.
+        self.assertIn(
+            "Step I.2.a still holds: $WT_ROOT/{T}/test-docs",
+            check_producer_prose_removed(forged + "\n$WT_ROOT/{T}/test-docs"),
+        )
+        self.assertIn("Step I.2.a still holds the assignment payload block", problems)
+
+    def test_ac1_non_vacuity_the_pre_change_excerpts_are_the_old_text(self):
+        self.assertTrue(PRE_CHANGE_CHECKS.startswith("**Canonical worktree path**"))
+        self.assertIn("strict realpath", PRE_CHANGE_CHECKS)
+        self.assertEqual(payload_lines(PRE_CHANGE_PAYLOAD_AND_FORMAT)[0], PAYLOAD_HEADER)
+        self.assertIn(TESTS_YAML_PARAGRAPH_OPENING, PRE_CHANGE_PAYLOAD_AND_FORMAT)
 
     def test_ac1_forged_copy_that_covers_only_a_new_worktree_fails(self):
-        forged = i2a_section().replace("Resume guard above", "earlier step")
+        forged = _replace_phrase(
+            i2a_section(), "or reused under the Resume guard above", "or created"
+        )
         self.assertNotEqual(forged, i2a_section())
         self.assertNotEqual(check_producer_statement(forged), [])
 
     def test_ac1_forged_copy_without_the_value_hand_over_fails(self):
-        forged = without_sentences(
-            i2a_section(), "`worktree_path`", "canonical absolute path", "passed to the implementer"
-        )
-        self.assertNotEqual(forged, "")
-        self.assertNotEqual(check_producer_statement(forged), [])
+        forged = i2a_section()
+        for phrase in LAUNCH_HAND_OVER_PHRASES:
+            forged = _replace_phrase(forged, phrase, "an unrelated phrase")
+        problems = check_producer_statement(forged)
+        self.assertEqual(len(problems), len(LAUNCH_HAND_OVER_PHRASES), problems)
 
-    def test_ac1_forged_copy_without_the_no_fallback_sentence_fails(self):
-        forged = without_sentences(
-            i2a_section(), "unresolved", "`$WT_ROOT/{T}`", "never passed"
+    def test_ac1_forged_copy_that_builds_the_path_by_hand_fails(self):
+        forged = _replace_phrase(
+            i2a_section(),
+            "nothing is added, removed, re-escaped or rebuilt by hand",
+            "the worktree path is rebuilt from `$WT_ROOT/{T}`",
         )
         self.assertNotEqual(check_producer_statement(forged), [])
 
     def test_ac1_forged_copy_with_the_step_after_the_approval_gate_fails(self):
         forged = _move_paragraph_before(
             i2a_section(),
-            ("strict realpath", "worktree exists"),
+            (LAUNCH_LABEL,),
             GATE_PARAGRAPH_OPENING,
         )
         self.assertNotEqual(check_producer_statement(forged), [])
@@ -834,81 +704,78 @@ class TestAC1ProducerCanonicalizes(unittest.TestCase):
         section = _normalize_ws(i2a_section())
         for expected in (
             '"$WT_ROOT/{T}" \\ "em-workflow/{feature}/integration"',
-            # merged-task-branch-cleanup/task0001: the set-aside paragraph
-            # moves the worktree instead of removing it by force.
-            'git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"',
+            # set-aside-launch-prompt-scripts/task0003: the set-aside paragraph
+            # sets the worktree aside through the set-aside script's call line,
+            # not through a `git worktree move` span of its own.
+            "python3 {set_aside_script} --project-root {project_root} "
+            "--feature {feature} --task {T}",
             "whether `em-workflow/{feature}/{T}` and/or `$WT_ROOT/{T}` already exist",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, section)
 
+    def test_ac1_the_worktree_move_is_the_set_aside_scripts_not_the_prose(self):
+        # set-aside-launch-prompt-scripts/task0003: negative proof of the
+        # re-pinned check above. The base revision's set-aside paragraph spelled
+        # the move with the task worktree path; the live Step I.2.a does not.
+        moved = 'git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"'
+        self.assertNotIn(moved, _normalize_ws(i2a_section()))
+        self.assertIn(moved, PRE_CHANGE_SET_ASIDE_MOVE_SPAN)
 
-class TestAC2PayloadPlaceholders(unittest.TestCase):
+
+class TestAC2PayloadMovedToTheScript(unittest.TestCase):
     """AC-2 (FR8; TS10): the payload placeholders and the `tests_yaml_path`
-    paragraph."""
+    paragraph left Step I.2.a (set-aside-launch-prompt-scripts/task0004): the
+    script prints `worktree_path` as the canonical value and derives
+    `tests_yaml_path` from it, and Step I.2.a hands the output over as printed
+    and never builds either path itself."""
 
-    def test_ac2_live_payload_names_the_canonical_value(self):
-        self.assertEqual(check_payload_placeholders(i2a_section()), [])
+    def test_ac2_live_section_holds_no_payload_block(self):
+        self.assertIsNone(payload_lines(i2a_section()))
 
-    def test_ac2_pre_change_placeholders_fail(self):
-        section = i2a_section()
-        forged = section.replace(
-            field_line(section, "worktree_path"), PRE_CHANGE_WORKTREE_PATH_LINE
-        ).replace(
-            field_line(section, "tests_yaml_path"), PRE_CHANGE_TESTS_YAML_PATH_LINE
+    def test_ac2_live_section_derives_no_record_path(self):
+        section = _normalize_ws(i2a_section())
+        self.assertNotIn("$WT_ROOT/{T}/test-docs", section)
+        self.assertNotIn(TESTS_YAML_PARAGRAPH_OPENING, section)
+        self.assertNotIn("tests_yaml_path:", section)
+        self.assertNotIn("worktree_path:", section)
+
+    def test_ac2_live_section_hands_the_outputs_over_as_printed(self):
+        self.assertEqual(
+            _missing_in_launch_prompt(i2a_section(), LAUNCH_HAND_OVER_PHRASES), []
         )
-        problems = check_payload_placeholders(forged)
-        self.assertEqual(len(problems), 2, problems)
 
-    def test_ac2_pre_change_worktree_path_placeholder_alone_fails(self):
-        section = i2a_section()
-        forged = section.replace(
-            field_line(section, "worktree_path"), PRE_CHANGE_WORKTREE_PATH_LINE
+    def test_ac2_pre_change_payload_is_flagged(self):
+        problems = check_producer_prose_removed(PRE_CHANGE_PAYLOAD_AND_FORMAT)
+        self.assertIn("Step I.2.a still holds the assignment payload block", problems)
+        self.assertIn(
+            f"Step I.2.a still holds: {TESTS_YAML_PARAGRAPH_OPENING}", problems
         )
-        self.assertEqual(len(check_payload_placeholders(forged)), 1)
 
-    def test_ac2_pre_change_tests_yaml_path_placeholder_alone_fails(self):
-        section = i2a_section()
-        forged = section.replace(
-            field_line(section, "tests_yaml_path"), PRE_CHANGE_TESTS_YAML_PATH_LINE
+    def test_ac2_pre_change_placeholders_are_in_the_old_payload(self):
+        # Non-vacuity: the base payload block carried the two placeholders the
+        # old matchers pinned, so "no payload block" above is a real change.
+        flat = _normalize_ws(PRE_CHANGE_PAYLOAD_AND_FORMAT)
+        self.assertIn(
+            "worktree_path: {canonical worktree_path: the strict realpath of "
+            "$WT_ROOT/{T}}",
+            flat,
         )
-        self.assertEqual(len(check_payload_placeholders(forged)), 1)
-
-    def test_ac2_live_tests_yaml_path_paragraph_derives_from_the_canonical_path(self):
-        self.assertEqual(check_tests_yaml_paragraph(i2a_section()), [])
-
-    def test_ac2_pre_change_paragraph_sentence_fails(self):
-        section = i2a_section()
-        derived = sentences_with(
-            section, "canonical `worktree_path`", "`test-docs/{feature}/{T}.tests.yaml`"
+        self.assertIn(
+            "tests_yaml_path: {canonical worktree_path}/test-docs/{feature}/"
+            "{T}.tests.yaml",
+            flat,
         )
-        self.assertEqual(len(derived), 1, derived)
-        forged = _normalize_ws(section).replace(derived[0], PRE_CHANGE_TESTS_YAML_SENTENCE)
-        self.assertNotEqual(forged, _normalize_ws(section))
-        self.assertNotEqual(check_tests_yaml_paragraph(forged), [])
 
-    def test_ac2_paragraph_that_builds_from_wt_root_fails(self):
-        forged = (
-            TESTS_YAML_PARAGRAPH_OPENING
-            + ". The path is `$WT_ROOT/{T}/test-docs/{feature}/{T}.tests.yaml`."
+    def test_ac2_forged_section_with_the_payload_block_back_is_flagged(self):
+        forged = i2a_section() + "\n\n" + PRE_CHANGE_PAYLOAD_AND_FORMAT.split(
+            "\n\nKeep this line order."
+        )[0]
+        self.assertIsNotNone(payload_lines(forged))
+        self.assertIn(
+            "Step I.2.a still holds the assignment payload block",
+            check_producer_prose_removed(forged),
         )
-        self.assertNotEqual(check_tests_yaml_paragraph(forged), [])
-
-    def test_ac2_payload_structure_is_kept(self):
-        lines = payload_lines(i2a_section())
-        self.assertIsNotNone(lines)
-        self.assertEqual(lines[0], PAYLOAD_HEADER)
-        self.assertTrue(lines[1].startswith("task_id:"))
-        self.assertTrue(lines[2].startswith("worktree_path:"))
-        self.assertTrue(lines[-1].startswith("expected_files:"))
-
-
-def field_line(section, name):
-    """The full payload line that starts with `name:`."""
-    lines = payload_lines(section)
-    hits = [l for l in lines if l.startswith(name + ":")]
-    assert len(hits) == 1, hits
-    return hits[0]
 
 
 class TestAC3ConsumerProcedures(unittest.TestCase):
@@ -970,10 +837,15 @@ class TestAC4CitesTheRuleAndDoesNotRestateIt(unittest.TestCase):
     """AC-4 (FR7, FR8; TS14): the changed places cite the Verbatim execution
     rule; none restates the path conditions."""
 
-    def test_ac4_producer_step_cites_the_rule(self):
-        self.assertEqual(
-            check_cites_rule(i2a_section(), "strict realpath", "worktree exists"), []
-        )
+    def test_ac4_launch_prompt_paragraph_restates_no_path_condition(self):
+        # set-aside-launch-prompt-scripts/task0004: the path conditions are the
+        # script's; the paragraph that runs it states none of them.
+        paragraph = _one_launch_prompt(i2a_section())
+        self.assertIsNotNone(paragraph)
+        self.assertEqual(find_condition_restatements(paragraph), [])
+        for marker in ("strictly below", "existing directory", "empty component"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, paragraph)
 
     def test_ac4_step3_cites_the_rule(self):
         self.assertEqual(
@@ -1035,239 +907,177 @@ class TestAC4CitesTheRuleAndDoesNotRestateIt(unittest.TestCase):
 
 
 class TestControlCharStopLiveDocument(unittest.TestCase):
-    """AC-3 (worktree-path-control-char-stop task0001): Step I.2.a of
-    implement-phase.md stops the phase when a canonical worktree_path of a
-    selected task carries a control character."""
+    """AC-3 (worktree-path-control-char-stop task0001), re-pinned by
+    set-aside-launch-prompt-scripts/task0004: the `**Launch prompt**`
+    paragraph of Step I.2.a runs the script that rejects a canonical
+    worktree_path carrying a control character (the Control-character check),
+    for every selected task, and stops the phase on any rejection."""
 
     def test_ac3_live_check_applies_to_every_selected_task(self):
         self.assertEqual(check_control_char_scope(i2a_section()), [])
 
-    def test_ac3_live_check_names_the_full_rejected_set(self):
-        self.assertEqual(check_control_char_rejected_set(i2a_section()), [])
+    def test_ac3_live_paragraph_names_the_plan_path_check_too(self):
+        self.assertEqual(check_plan_path_name(i2a_section()), [])
 
     def test_ac3_live_check_stops_before_any_launch_prompt(self):
         self.assertEqual(check_control_char_stop(i2a_section()), [])
 
-    def test_ac2_live_check_sits_between_the_canonicalization_and_the_launch(self):
+    def test_ac2_live_check_sits_between_the_worktree_creation_and_the_launch(self):
         self.assertEqual(check_control_char_placement(i2a_section()), [])
 
     def test_ac3_live_section_yields_no_problem(self):
-        self.assertEqual(_all_control_char_problems(i2a_section()), [])
+        section = i2a_section()
+        self.assertEqual(
+            check_control_char_scope(section)
+            + check_plan_path_name(section)
+            + check_control_char_stop(section)
+            + check_control_char_placement(section)
+            + check_control_char_terminal_handling(section),
+            [],
+        )
 
-    def test_ac3_the_check_paragraph_is_one_block(self):
-        self.assertEqual(len(_control_check_blocks(i2a_section())), 1)
+    def test_ac3_the_launch_prompt_paragraph_is_one_block(self):
+        self.assertEqual(len(_launch_prompt_blocks(i2a_section())), 1)
+
+    def test_ac3_the_rejected_set_of_characters_is_not_restated_in_the_prose(self):
+        # The set of rejected characters is the script's (its tests hold the
+        # ranges); the prose names the check and nothing of the ranges.
+        section = _normalize_ws(i2a_section())
+        for text in ("Unicode general category Cc", "U+2028", "U+2029", "U+007F"):
+            with self.subTest(text=text):
+                self.assertNotIn(text, section)
 
 
 class TestControlCharStopForgedCopies(unittest.TestCase):
     """AC-4: each forged copy is built from the live section, differs from it,
-    and yields at least one problem."""
+    and yields at least one problem; the verbatim pre-change paragraphs yield
+    the problems the new matchers exist to catch."""
 
-    def test_ac4_forged_copy_without_the_check_paragraph_fails(self):
+    def test_ac4_pre_change_control_character_check_fails_every_new_matcher(self):
         section = i2a_section()
-        forged = _remove_paragraph_with(section, CONTROL_CHECK_LOCATOR)
+        paragraph = _launch_prompt_blocks(section)[0]
+        forged = section.replace(paragraph, PRE_CHANGE_CHECKS)
+        self.assertNotEqual(forged, section)
+        for matcher in (
+            check_control_char_scope,
+            check_plan_path_name,
+            check_control_char_stop,
+            check_control_char_placement,
+            check_control_char_terminal_handling,
+        ):
+            with self.subTest(matcher=matcher.__name__):
+                self.assertNotEqual(matcher(forged), [])
+
+    def test_ac4_forged_copy_without_the_paragraph_fails(self):
+        section = i2a_section()
+        forged = _remove_paragraph_with(section, LAUNCH_LABEL)
         self.assertNotEqual(forged, section)
         self.assertNotEqual(check_control_char_scope(forged), [])
-        self.assertNotEqual(check_control_char_rejected_set(forged), [])
         self.assertNotEqual(check_control_char_stop(forged), [])
         self.assertNotEqual(check_control_char_placement(forged), [])
 
-    def test_ac4_forged_copy_with_the_rejected_set_reduced_to_the_line_feed_fails(self):
-        section = i2a_section()
-        forged = section
-        for code_range in CONTROL_CHECK_REJECTED_RANGES:
-            forged = _replace_phrase(forged, code_range, "U+000A")
-        self.assertNotEqual(forged, section)
-        problems = check_control_char_rejected_set(forged)
-        self.assertEqual(len(problems), len(CONTROL_CHECK_REJECTED_RANGES), problems)
-
-    def test_ac4_forged_copy_that_names_one_range_less_fails(self):
-        for code_range in CONTROL_CHECK_REJECTED_RANGES:
-            with self.subTest(code_range=code_range):
+    def test_ac4_forged_copy_that_names_one_check_less_fails(self):
+        for phrase in LAUNCH_CHECK_NAME_PHRASES:
+            with self.subTest(phrase=phrase):
                 section = i2a_section()
-                forged = _replace_phrase(section, code_range, "U+000A")
+                forged = _replace_phrase(section, phrase, "an unrelated phrase")
                 self.assertNotEqual(forged, section)
-                self.assertNotEqual(check_control_char_rejected_set(forged), [])
-
-    def test_ac4_forged_copy_that_escapes_the_characters_and_continues_fails(self):
-        section = i2a_section()
-        forged = _replace_phrase(
-            section,
-            CONTROL_CHECK_ABORT_PHRASE,
-            "escape the characters and continue with the implement phase",
-        )
-        self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_stop(forged), [])
-
-    def test_ac4_forged_copy_with_the_check_after_the_launch_loop_fails(self):
-        section = i2a_section()
-        forged = _move_paragraph_before(
-            section, (CONTROL_CHECK_LOCATOR,), LAUNCH_LOOP_OPENING
-        )
-        self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_placement(forged), [])
-
-    def test_ac4_forged_copy_with_the_check_before_the_canonicalization_fails(self):
-        section = i2a_section()
-        forged = _move_paragraph_before(
-            section, (CONTROL_CHECK_LOCATOR,), RESUME_GUARD_PARAGRAPH_OPENING
-        )
-        self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_placement(forged), [])
-
-    def test_ac4_forged_copy_with_the_check_after_the_approval_gate_fails(self):
-        section = i2a_section()
-        forged = _move_paragraph_before(
-            section, (CONTROL_CHECK_LOCATOR,), GATE_PARAGRAPH_OPENING
-        )
-        self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_placement(forged), [])
+                self.assertNotEqual(
+                    check_control_char_scope(forged) + check_plan_path_name(forged), []
+                )
 
     def test_ac4_forged_copy_with_the_scope_narrowed_to_one_task_fails(self):
-        section = i2a_section()
-        forged = _replace_phrase(
-            section, CONTROL_CHECK_SCOPE_PHRASE, "the task being launched"
-        )
-        forged = _replace_phrase(forged, CONTROL_CHECK_ALL_TASKS_PHRASE, "that task")
-        self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_scope(forged), [])
+        for narrowed in ("the task being launched", "the current task only"):
+            with self.subTest(narrowed=narrowed):
+                section = i2a_section()
+                forged = _replace_phrase(section, LAUNCH_EVERY_TASK_PHRASE, narrowed)
+                self.assertNotEqual(forged, section)
+                self.assertNotEqual(check_control_char_scope(forged), [])
 
-    def test_ac4_forged_copy_with_the_scope_narrowed_to_the_current_task_fails(self):
+    def test_ac4_forged_copy_that_drops_one_stop_clause_fails(self):
+        for phrase in LAUNCH_STOP_PHRASES:
+            with self.subTest(phrase=phrase):
+                section = i2a_section()
+                forged = _replace_phrase(section, phrase, "an unrelated phrase")
+                self.assertNotEqual(forged, section)
+                problems = check_control_char_stop(forged)
+                self.assertEqual(problems, [f"the Launch prompt paragraph lacks: {phrase}"])
+
+    def test_ac4_forged_copy_that_still_launches_the_clean_tasks_fails(self):
         section = i2a_section()
         forged = _replace_phrase(
             section,
-            CONTROL_CHECK_ALL_TASKS_PHRASE,
-            "the current task only",
-        )
-        self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_scope(forged), [])
-
-    def test_ac4_forged_copy_without_the_report_of_the_offending_ids_fails(self):
-        section = i2a_section()
-        forged = _replace_phrase(
-            section, CONTROL_CHECK_REPORT_PHRASE + ",", ""
-        )
-        self.assertNotEqual(forged, section)
-        self.assertNotIn(CONTROL_CHECK_REPORT_PHRASE, _normalize_ws(forged))
-        self.assertNotEqual(check_control_char_stop(forged), [])
-
-    def test_ac4_forged_copy_that_still_builds_a_launch_prompt_fails(self):
-        section = i2a_section()
-        forged = _replace_phrase(
-            section,
-            CONTROL_CHECK_NO_PROMPT_PHRASE,
-            "build the launch prompts of the clean tasks",
+            "launch no implementer for any selected task (clean ones included)",
+            "launch the implementers of the clean tasks",
         )
         self.assertNotEqual(forged, section)
         self.assertNotEqual(check_control_char_stop(forged), [])
 
-    def test_ac4_forged_copy_that_allows_stripping_fails(self):
+    def test_ac4_forged_copy_that_repairs_the_value_and_continues_fails(self):
         section = i2a_section()
         forged = _replace_phrase(
             section,
-            CONTROL_CHECK_NO_SANITIZE_PHRASE,
-            "Strip the characters",
+            "nothing is stripped, repaired or replaced",
+            "the characters are stripped and the phase continues",
         )
         self.assertNotEqual(forged, section)
         self.assertNotEqual(check_control_char_stop(forged), [])
 
-    def test_ac4_forged_copy_that_falls_back_to_the_unresolved_path_fails(self):
+    def test_ac4_forged_copy_with_the_paragraph_after_the_launch_loop_fails(self):
         section = i2a_section()
-        forged = _replace_phrase(
-            section,
-            CONTROL_CHECK_NO_FALLBACK_PHRASE,
-            "fall back to the unresolved path string",
-        )
+        forged = _move_paragraph_before(section, (LAUNCH_LABEL,), LAUNCH_LOOP_OPENING)
         self.assertNotEqual(forged, section)
-        self.assertNotEqual(check_control_char_stop(forged), [])
+        self.assertNotEqual(check_control_char_placement(forged), [])
+
+    def test_ac4_forged_copy_with_the_paragraph_after_the_approval_gate_fails(self):
+        section = i2a_section()
+        forged = _move_paragraph_before(section, (LAUNCH_LABEL,), GATE_PARAGRAPH_OPENING)
+        self.assertNotEqual(forged, section)
+        self.assertNotEqual(check_control_char_placement(forged), [])
 
     def test_ac4_replace_phrase_fails_loudly_when_nothing_matches(self):
         with self.assertRaises(AssertionError):
             _replace_phrase("some text", "absent phrase", "x")
 
 
-def _keeps_pre_change_paragraph(section):
-    """True when the one control-character check paragraph of `section` still
-    begins with the paragraph's pre-change text, sentence for sentence."""
-    paragraphs = _control_check_blocks(section)
-    return len(paragraphs) == 1 and paragraphs[0].startswith(
-        _normalize_ws(PRE_CHANGE_CONTROL_CHECK_PARAGRAPH)
-    )
-
-
 class TestControlCharTerminalHandlingLiveDocument(unittest.TestCase):
-    """AC-1 to AC-4 (control-char-abort-terminal-state task0001): the
-    control-character check paragraph of Step I.2.a ends the implement phase
-    in the terminal state taken from Step I.2.c's abort phase."""
+    """AC-1 to AC-4 (control-char-abort-terminal-state task0001), re-pinned by
+    set-aside-launch-prompt-scripts/task0004: the `**Launch prompt**`
+    paragraph ends the implement phase, on a rejection, in the terminal state
+    taken from Step I.2.c's abort phase."""
 
     def _paragraph(self):
-        paragraphs = _control_check_blocks(i2a_section())
-        self.assertEqual(len(paragraphs), 1)
-        return paragraphs[0]
+        paragraph = _one_launch_prompt(i2a_section())
+        self.assertIsNotNone(paragraph)
+        return paragraph
 
     def test_ac1_live_check_finds_the_abort_phase_write_and_commit(self):
         self.assertEqual(check_control_char_terminal_handling(i2a_section()), [])
 
-    def test_ac1_every_checked_element_is_absent_from_the_pre_change_paragraph(self):
-        pre_change = _normalize_ws(PRE_CHANGE_CONTROL_CHECK_PARAGRAPH)
-        for label, phrase in CONTROL_CHECK_TERMINAL_ELEMENTS:
-            with self.subTest(element=label):
-                self.assertNotIn(phrase, pre_change)
-        for phrase in (
-            CONTROL_CHECK_TERMINAL_START_PHRASE,
-            CONTROL_CHECK_KIND_UNCONDITIONAL_PHRASE,
-            CONTROL_CHECK_NO_EXTRA_WRITES_PHRASE,
-            CONTROL_CHECK_NO_WAIT_PHRASE,
-            CONTROL_CHECK_STOP_CONDITION_PHRASE,
-        ):
-            with self.subTest(phrase=phrase):
-                self.assertNotIn(phrase, pre_change)
-
     def test_ac1_added_text_cites_the_abort_phase_and_does_not_restate_it(self):
-        added = _terminal_handling_text(i2a_section())
-        for restated in ("reset --hard", "rev-parse", "$", "ABORT_TIP", "TERMINAL_TIP"):
+        paragraph = self._paragraph()
+        for restated in ("reset --hard", "rev-parse", "ABORT_TIP", "TERMINAL_TIP"):
             with self.subTest(restated=restated):
-                self.assertNotIn(restated, added)
+                self.assertNotIn(restated, paragraph)
+        self.assertIn("(cited there, not restated here)", paragraph)
 
     def test_ac2_live_paragraph_states_no_needs_update_status_write_or_cleanup(self):
-        self.assertIn(CONTROL_CHECK_NO_EXTRA_WRITES_PHRASE, self._paragraph())
+        self.assertIn(LAUNCH_NO_EXTRA_WRITES_PHRASE, self._paragraph())
 
     def test_ac2_live_paragraph_does_not_wait_for_tasks_of_an_earlier_refill(self):
-        self.assertIn(CONTROL_CHECK_NO_WAIT_PHRASE, self._paragraph())
+        self.assertIn(LAUNCH_NO_WAIT_PHRASE, self._paragraph())
 
     def test_ac2_live_paragraph_returns_control_through_stop_condition_3(self):
-        self.assertIn(CONTROL_CHECK_STOP_CONDITION_PHRASE, self._paragraph())
+        self.assertIn(LAUNCH_STOP_CONDITION_PHRASE, self._paragraph())
 
     def test_ac3_live_paragraph_gives_decision_unconditionally(self):
-        self.assertIn(CONTROL_CHECK_KIND_UNCONDITIONAL_PHRASE, self._paragraph())
+        self.assertIn(LAUNCH_KIND_UNCONDITIONAL_PHRASE, self._paragraph())
 
     def test_ac3_live_paragraph_names_no_other_failed_kind_value(self):
         self.assertNotIn("`infra`", self._paragraph())
 
-    def test_ac4_existing_stop_check_still_passes(self):
-        self.assertEqual(check_control_char_stop(i2a_section()), [])
-
-    def test_ac4_added_text_never_uses_the_abort_sentence_phrase(self):
-        added = _normalize_ws(_terminal_handling_text(i2a_section()))
-        self.assertNotIn(CONTROL_CHECK_ABORT_PHRASE, added)
-
-    def test_ac4_added_text_stays_inside_the_one_paragraph_block(self):
-        added = _terminal_handling_text(i2a_section())
-        self.assertIsNone(re.search(r"\n[ \t]*\n", added))
-        for line in added.splitlines():
-            with self.subTest(line=line):
-                self.assertIsNone(_BULLET_START.match(line))
-        self.assertTrue(self._paragraph().endswith(_normalize_ws(added)))
-
-    def test_ac4_existing_sentences_of_the_paragraph_are_unchanged(self):
-        self.assertTrue(_keeps_pre_change_paragraph(i2a_section()))
-
-    def test_ac4_pre_change_paragraph_text_is_the_paragraph_without_the_added_text(self):
-        section = i2a_section()
-        forged = _replace_phrase(section, _terminal_handling_text(section), "")
-        self.assertEqual(
-            _control_check_blocks(forged),
-            [_normalize_ws(PRE_CHANGE_CONTROL_CHECK_PARAGRAPH)],
-        )
+    def test_ac4_the_terminal_handling_does_not_use_the_old_abort_sentence_phrase(self):
+        self.assertNotIn("ABORT the implement phase", self._paragraph())
 
 
 class TestControlCharTerminalHandlingForgedCopies(unittest.TestCase):
@@ -1275,25 +1085,8 @@ class TestControlCharTerminalHandlingForgedCopies(unittest.TestCase):
     forged copy is built from the live section, differs from it, and yields at
     least one problem."""
 
-    def test_ac1_forged_copy_without_the_terminal_handling_text_fails(self):
-        section = i2a_section()
-        forged = _replace_phrase(section, _terminal_handling_text(section), "")
-        self.assertNotEqual(forged, section)
-        problems = check_control_char_terminal_handling(forged)
-        self.assertEqual(len(problems), len(CONTROL_CHECK_TERMINAL_ELEMENTS), problems)
-        self.assertNotEqual(_all_control_char_problems(forged), [])
-
-    def test_ac1_forged_copy_without_the_terminal_handling_keeps_the_stop_check_green(self):
-        section = i2a_section()
-        forged = _replace_phrase(section, _terminal_handling_text(section), "")
-        self.assertNotEqual(forged, section)
-        self.assertEqual(check_control_char_stop(forged), [])
-        self.assertEqual(check_control_char_scope(forged), [])
-        self.assertEqual(check_control_char_rejected_set(forged), [])
-        self.assertEqual(check_control_char_placement(forged), [])
-
     def test_ac1_forged_copy_that_drops_one_element_names_that_element(self):
-        for label, phrase in CONTROL_CHECK_TERMINAL_ELEMENTS:
+        for label, phrase in LAUNCH_TERMINAL_ELEMENTS:
             with self.subTest(element=label):
                 section = i2a_section()
                 forged = _replace_phrase(section, phrase, "an unrelated phrase")
@@ -1302,9 +1095,9 @@ class TestControlCharTerminalHandlingForgedCopies(unittest.TestCase):
                 self.assertEqual(len(problems), 1, problems)
                 self.assertIn(label, problems[0])
 
-    def test_ac1_forged_copy_without_the_check_paragraph_fails(self):
+    def test_ac1_forged_copy_without_the_paragraph_fails(self):
         section = i2a_section()
-        forged = _remove_paragraph_with(section, CONTROL_CHECK_LOCATOR)
+        forged = _remove_paragraph_with(section, LAUNCH_LABEL)
         self.assertNotEqual(forged, section)
         self.assertNotEqual(check_control_char_terminal_handling(forged), [])
 
@@ -1312,21 +1105,45 @@ class TestControlCharTerminalHandlingForgedCopies(unittest.TestCase):
         section = i2a_section()
         forged = _replace_phrase(
             section,
-            CONTROL_CHECK_TERMINAL_KIND_PHRASE,
+            LAUNCH_TERMINAL_KIND_PHRASE,
             "`failed_kind` valued `infra`",
         )
         self.assertNotEqual(forged, section)
         self.assertNotEqual(check_control_char_terminal_handling(forged), [])
 
-    def test_ac4_forged_copy_with_a_reworded_existing_sentence_fails_the_pin(self):
-        section = i2a_section()
-        forged = _replace_phrase(
-            section,
-            CONTROL_CHECK_NO_FALLBACK_PHRASE,
-            "fall back to the unresolved path string",
+    def test_ac3_forged_copy_that_makes_the_kind_conditional_fails_the_pin(self):
+        paragraph = _one_launch_prompt(i2a_section())
+        forged = paragraph.replace(
+            LAUNCH_KIND_UNCONDITIONAL_PHRASE, "`failed_kind` is `decision` when no journal event exists"
         )
-        self.assertNotEqual(forged, section)
-        self.assertFalse(_keeps_pre_change_paragraph(forged))
+        self.assertNotEqual(forged, paragraph)
+        self.assertNotIn(LAUNCH_KIND_UNCONDITIONAL_PHRASE, forged)
+
+    def test_ac4_each_extra_statement_is_needed(self):
+        paragraph = _one_launch_prompt(i2a_section())
+        for phrase in (
+            LAUNCH_NO_EXTRA_WRITES_PHRASE,
+            LAUNCH_NO_WAIT_PHRASE,
+            LAUNCH_STOP_CONDITION_PHRASE,
+            LAUNCH_KIND_UNCONDITIONAL_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, paragraph)
+                self.assertNotIn(phrase, paragraph.replace(phrase, ""))
+
+    def test_ac4_pre_change_paragraph_holds_the_same_facts_in_the_old_words(self):
+        # Non-vacuity: the pre-change Control-character check paragraph
+        # carried the abort phase, the committed write and stop condition 3,
+        # so the pins above keep the facts and only move them.
+        flat = _normalize_ws(PRE_CHANGE_CHECKS)
+        for phrase in (
+            LAUNCH_TERMINAL_SOURCE_PHRASE,
+            LAUNCH_TERMINAL_COMMIT_PHRASE,
+            LAUNCH_STOP_CONDITION_PHRASE,
+            LAUNCH_NO_WAIT_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, flat)
 
 
 if __name__ == "__main__":

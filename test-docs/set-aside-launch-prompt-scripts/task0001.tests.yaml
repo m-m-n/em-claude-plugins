@@ -1,0 +1,116 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20932 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21017 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_a_dangling_symbolic_link_at_the_task_path_is_a_present_worktree_source
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_an_existing_real_retired_directory_is_used_as_it_is
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_both_sources_are_set_aside_as_t_1_with_exactly_the_four_keys
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_branch_already_set_aside_only_the_worktree_moves_to_the_smallest_free_n
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_branch_name_taken_for_n_1_and_path_taken_for_n_2_makes_n_3
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_branch_only_moves_only_the_branch
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_branch_only_skips_a_number_used_by_a_retired_ref
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_dangling_symbolic_link_at_the_set_aside_path_makes_n_2
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_existing_directory_at_the_set_aside_path_makes_n_2
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_existing_file_at_the_set_aside_path_makes_n_2
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_existing_set_aside_branch_name_makes_n_2
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_neither_source_is_reported_before_the_parent_check
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_neither_source_prints_nothing_with_every_other_key_null
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_neither_source_runs_no_git_write_and_creates_nothing
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_recreation_after_the_set_aside_succeeds_and_starts_at_the_integration_tip
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_repository_redirecting_environment_does_not_change_the_outcome
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_running_from_inside_another_repository_does_not_change_the_outcome
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_the_branch_is_renamed_and_keeps_the_unmerged_tip
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_the_git_calls_are_the_contract_operations_in_order
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_the_names_are_the_contract_names_spelled_out
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_the_worktree_is_at_the_retired_path_with_its_uncommitted_changes
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_worktree_already_set_aside_only_the_branch_is_renamed
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_worktree_only_moves_only_the_worktree
+      - tests.test_set_aside_task.TestAC1SetAsideMode.test_worktree_only_skips_a_number_used_by_an_entry_under_retired
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 24 tests of TestAC1SetAsideMode failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously."
+  AC-2:
+    tests:
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_dangling_symbolic_link_is_refused_and_stays_dangling
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_link_to_a_directory_is_refused_and_the_target_gains_nothing
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_link_to_an_empty_directory_gains_no_entry
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_link_with_only_the_branch_source_is_refused
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_link_with_only_the_worktree_source_is_refused
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_regular_file_is_refused_and_nothing_appears_beside_it
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_the_reason_does_not_echo_the_link_target
+      - tests.test_set_aside_task.TestAC2ParentCheck.test_the_same_link_without_the_check_would_move_the_worktree_through_it
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 8 tests of TestAC2ParentCheck failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously."
+  AC-3:
+    tests:
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_a_retired_directory_that_cannot_be_created_fails_with_mkdir
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_branch_only_rename_failure_has_no_retired_name_because_nothing_moved
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_conflicting_branch_name_fails_the_rename_after_the_move
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_conflicting_branch_name_leaves_the_worktree_set_aside_and_the_branch_in_place
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_conflicting_branch_name_the_rename_is_run_once_and_nothing_runs_after_it
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_locked_worktree_move_fails_with_gits_message_and_no_retired_name
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_locked_worktree_stays_as_it_was
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_locked_worktree_the_branch_is_not_renamed
+      - tests.test_set_aside_task.TestAC3FailureStopsTheSetAside.test_locked_worktree_the_move_is_run_once_and_nothing_runs_after_it
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 9 tests of TestAC3FailureStopsTheSetAside failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously."
+  AC-4:
+    tests:
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_a_failed_set_aside_is_scanned_too
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_a_set_aside_never_starts_the_journal_helper
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_forbidden_scan_accepts_the_contract_operations
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_forbidden_scan_flags_forcing_flags_and_worktree_remove
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_no_journal_is_created_when_there_is_none
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_the_journal_is_byte_identical_after_a_failed_move
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_the_journal_is_byte_identical_after_a_failed_parent_check
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_the_journal_is_byte_identical_after_a_set_aside
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_the_journal_is_byte_identical_after_nothing_to_set_aside
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_the_script_names_no_forcing_token_and_calls_no_deletion
+      - tests.test_set_aside_task.TestAC4NoForcingNoDeletionNoJournal.test_the_shim_records_the_git_calls_of_a_whole_set_aside
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 11 tests of TestAC4NoForcingNoDeletionNoJournal failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously. The static checks of this class (the forbidden-token scan and the script-text scan) also failed in setUp for the same reason; the scan of every logged git argument list runs inside the set-aside scenarios of AC-1 to AC-3."
+  AC-5:
+    tests:
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_a_dangling_symbolic_link_at_the_task_path_is_a_present_worktree_source
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_a_regular_file_at_the_task_path_is_a_present_worktree_source
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_a_retired_task_name_is_not_a_source
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_both_sources_report_true
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_branch_only_reports_false
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_neither_source_reports_false
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_the_mode_runs_from_any_directory_and_ignores_a_redirecting_environment
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_the_output_is_exactly_the_documented_literal
+      - tests.test_set_aside_task.TestAC5ObserveMode.test_worktree_only_reports_false
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 9 tests of TestAC5ObserveMode failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously."
+  AC-6:
+    tests:
+      - tests.test_set_aside_task.TestAC6RecordMode.test_a_helper_exiting_non_zero_reports_its_status_and_diagnostics
+      - tests.test_set_aside_task.TestAC6RecordMode.test_a_helper_outcome_of_each_allowed_kind_is_passed_through
+      - tests.test_set_aside_task.TestAC6RecordMode.test_a_helper_printing_no_outcome_reports_the_error_shape
+      - tests.test_set_aside_task.TestAC6RecordMode.test_a_missing_helper_is_not_found_through_the_path_or_the_project_root
+      - tests.test_set_aside_task.TestAC6RecordMode.test_a_missing_helper_with_another_one_in_the_working_directory_prints_the_error_shape
+      - tests.test_set_aside_task.TestAC6RecordMode.test_a_planted_helper_in_the_working_directory_is_not_used
+      - tests.test_set_aside_task.TestAC6RecordMode.test_an_absent_journal_reports_the_helpers_diagnostics_as_data
+      - tests.test_set_aside_task.TestAC6RecordMode.test_both_kinds_of_outcome_are_covered_by_the_journals
+      - tests.test_set_aside_task.TestAC6RecordMode.test_helper_diagnostics_are_ascii_escaped_json_string_data
+      - tests.test_set_aside_task.TestAC6RecordMode.test_no_git_command_runs
+      - tests.test_set_aside_task.TestAC6RecordMode.test_the_helper_runs_exactly_once_with_the_record_arguments_and_no_launch_identity
+      - tests.test_set_aside_task.TestAC6RecordMode.test_the_journal_changes_exactly_as_the_helper_changes_its_copy
+      - tests.test_set_aside_task.TestAC6RecordMode.test_the_outcome_is_the_one_the_helper_prints_for_that_journal
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 13 tests of TestAC6RecordMode failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously."
+  AC-7:
+    tests:
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_a_flag_given_twice_or_with_a_value_exits_2
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_every_import_of_this_module_is_a_standard_library_module
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_every_off_shape_argument_exits_2_with_empty_stdout_and_changes_nothing
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_git_in_the_fixture_reads_only_the_repository_configuration
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_no_bytecode_is_written_beside_the_script
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_observe_together_with_record_failure_exits_2_in_either_order
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_the_equals_form_of_a_value_option_is_accepted
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_the_isolated_environment_drops_inherited_git_variables_and_pins_home
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_the_repository_lives_under_a_temporary_directory_outside_this_checkout
+      - tests.test_set_aside_task.TestAC7ArgumentShapeAndTestPolicy.test_the_same_arguments_with_a_valid_shape_are_accepted_in_each_mode
+    red_confirmed: true
+    red_reason: "Before em-workflow/scripts/set-aside-task.py existed, all 10 tests of TestAC7ArgumentShapeAndTestPolicy failed in setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/set-aside-task.py. The setUp existence check is what makes the red real: a missing script file makes the Python interpreter itself exit 2 with empty stdout, which would satisfy the exit-2 checks vacuously. The checks of the test module itself (standard-library imports, temporary repository location, isolated git environment, repository configuration scope) share the same setUp, so they too were observed failing only through the missing script. The clause that the whole suite shows no new failure compared with base_commit has no test of its own; it is verified by the full-suite run recorded in final_failures."

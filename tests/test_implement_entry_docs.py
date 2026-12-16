@@ -137,8 +137,10 @@ ITEM_4 = (
 
 # The citations of Step I.0 elsewhere in the document, which keep reading
 # true and are left unchanged: (text, occurrences outside Step I.0).
+# set-aside-launch-prompt-scripts/task0004: the `**Launch prompt**` paragraph
+# of Step I.2.a resolves its script per Step I.0 step 4, one citation more.
 CITATIONS = (
-    ("Step I.0 step 4", 7),
+    ("Step I.0 step 4", 8),
     ("Step I.0 step 2's identifier gate", 1),
     ("Step I.0's identifier validation gate", 1),
     ("Step I.0 step 2 validated", 1),

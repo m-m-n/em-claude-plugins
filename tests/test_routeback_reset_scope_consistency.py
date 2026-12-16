@@ -322,11 +322,26 @@ CLEANUP_CONFIRMED_NOT_MERGED_PHRASE = (
     "whatever workflow.yaml says"
 )
 # merged-task-branch-cleanup/task0001: the cleanup sets each task just reset
-# aside (a worktree move and a branch rename) instead of deleting it, so the
-# anchors that read "git worktree remove --force" and "git branch -D" now read
-# the two set-aside literals. Each occurs exactly once in the I.2.c section.
-CLEANUP_WORKTREE_MOVE_LITERAL = "git worktree move"
-CLEANUP_BRANCH_RENAME_LITERAL = "git branch -m"
+# aside instead of deleting it, so the anchors that read "git worktree remove
+# --force" and "git branch -D" read the two set-aside literals.
+# set-aside-launch-prompt-scripts/task0003: the set-aside is the set-aside
+# script's (its mode is named, its call line cited), so the same two anchors
+# read the set-aside mode and the cited call line. Each occurs exactly once in
+# the I.2.c section.
+CLEANUP_WORKTREE_MOVE_LITERAL = "the set-aside mode of Step I.2.a's set-aside paragraph"
+CLEANUP_BRANCH_RENAME_LITERAL = (
+    "python3 {set_aside_script} --project-root {project_root} "
+    "--feature {feature} --task {T}"
+)
+# The two literals of the base revision (verbatim), the negative proof of the
+# re-anchored literals above.
+PRE_CHANGE_CLEANUP_CONSEQUENCE = (
+    "consequence (Step I.2.a's set-aside paragraph, its worktree move "
+    '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"` and its '
+    "branch rename "
+    '`git branch -m "em-workflow/{feature}/{T}" '
+    '"em-workflow/{feature}/retired/{T}-{n}"`, for every {T} just reset)'
+)
 
 # Site 4 / AC-4 (FR4): the rejected branch's new enumerated blocker.
 REJECTED_PATH_MARKER = "When `routeback.admissible` is false"
@@ -565,9 +580,10 @@ class TestI2cWriteSetResetTargetIsReconciledState(unittest.TestCase):
 class TestI2cCleanupTargetsConfirmedNotMerged(unittest.TestCase):
     """AC-3 / FR3: the cleanup sentence names its targets as exactly the
     tasks the write set just reset and states they are confirmed not
-    merged; the branch rename (`git branch -m`, formerly the forced branch
-    deletion) occurs exactly once in the I.2.c section and only within that
-    sentence; ordering and the leftover-state sentence survive."""
+    merged; the set-aside script's call line (formerly the branch rename
+    `git branch -m`, before that the forced branch deletion) occurs exactly
+    once in the I.2.c section and only within that sentence; ordering and the
+    leftover-state sentence survive."""
 
     @classmethod
     def setUpClass(cls):
@@ -604,6 +620,15 @@ class TestI2cCleanupTargetsConfirmedNotMerged(unittest.TestCase):
         report_idx = section.index("End the phase with a")
         self.assertLess(commit_idx, cleanup_idx)
         self.assertLess(cleanup_idx, report_idx)
+
+    def test_negative_proof_the_base_consequence_holds_the_old_literals_only(self):
+        base = _normalize_ws(PRE_CHANGE_CLEANUP_CONSEQUENCE)
+        self.assertIn("git worktree move", base)
+        self.assertIn("git branch -m", base)
+        self.assertNotIn(CLEANUP_WORKTREE_MOVE_LITERAL, base)
+        self.assertNotIn(CLEANUP_BRANCH_RENAME_LITERAL, base)
+        self.assertNotIn("git worktree move", self.section)
+        self.assertNotIn("git branch -m", self.section)
 
     def test_leftover_state_sentence_survives(self):
         self.assertIn(

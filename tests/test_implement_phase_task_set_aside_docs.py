@@ -57,6 +57,21 @@ The negative proofs of these matchers run over BASE_SET_ASIDE_PARAGRAPH, the
 paragraph captured from the base revision of task0004, with a non-vacuity guard
 in TestPreChangeSampleGuards.
 
+Later change (set-aside-launch-prompt-scripts/task0003; feature-docs/
+set-aside-launch-prompt-scripts/tasks/task0003.md): the set-aside is the
+`em-workflow/scripts/set-aside-task.py` script's, so Step I.2.a's Resume guard
+and set-aside paragraph and Step I.2.c's route-back cleanup read as calls of
+that script (the set-aside mode, `--observe`, `--record-failure`) plus the
+decisions the orchestrator keeps. The behaviour statements that left the prose
+(the two sources, the parent check, the choice of `{n}`, the parent directory,
+the worktree move, the branch rename, the partial-completion rule, the
+first-failing-operation wording and every git span) are pinned here as
+RETIRED: absent from the live document, present in the verbatim pre-change
+excerpts (the PRE3_* constants, captured from the revision before the task),
+and the matchers that found them still recognise them there. The names of the
+tests that other records cite are kept; each docstring says what the test
+proves now. The behaviour itself is tested by the script's own tests.
+
 Matcher -> negative-proof inventory. Every matcher of new wording is paired
 with a negative proof that runs it over a verbatim excerpt of the base
 revision (the old Clean re-attempt bullet, the old cleanup sentence) or over a
@@ -108,7 +123,9 @@ CLEAN_BULLET_OPENING = (
 )
 A6_PARAGRAPH_OPENING = "A task restored by the failed-entry restoration"
 SET_ASIDE_LABEL = "**Set-aside of a task's worktree and branch**"
-CANONICAL_PATH_LABEL = "**Canonical worktree path**"
+# IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
+# so this end anchor is the approval-gate opening.
+CANONICAL_PATH_LABEL = "Before launching, verify every `project_commands`"
 
 # workflow-transition-script/task0003: the route-back commit is the
 # `routeback` op's, so the cleanup opens on the op's result (`committed` is
@@ -182,12 +199,38 @@ FORCED_FORM_SAMPLES = (
 
 # --- Statements of the new wording (each one matcher, each one proof) --------
 
+# set-aside-launch-prompt-scripts/task0003: the Clean re-attempt bullet runs the
+# set-aside mode and recreates only when its result is not `failed`.
 BULLET_STATEMENTS = (
+    "run the set-aside mode by the set-aside paragraph below",
+    "only when its result is not `failed`",
+    "re-create the worktree and branch from the current integration branch "
+    "with the `git worktree add -b` above",
+)
+PRE3_BULLET_STATEMENTS = (
     "first set T aside by the set-aside paragraph below",
     "only when that set-aside had no failure",
     "recreate the worktree and branch from the current integration branch "
     "with the `git worktree add -b` above",
 )
+
+# The three call lines (IMPLEMENTATION.md SC-6) of the set-aside script.
+SET_ASIDE_CALL_LINE = (
+    "python3 {set_aside_script} --project-root {project_root} "
+    "--feature {feature} --task {T}"
+)
+RECORD_CALL_LINE = (
+    "python3 {set_aside_script} --record-failure --project-root {project_root} "
+    "--feature {feature} --task {T}"
+)
+OBSERVE_CALL_LINE = (
+    "python3 {set_aside_script} --observe --project-root {project_root} "
+    "--feature {feature} --task {T}"
+)
+SAMPLE_SCRIPT = "/sample/plugin dir/scripts/set-aside-task.py"
+SAMPLE_PROJECT_ROOT = "/sample/project root"
+NO_FORCED_SENTENCE_START = "the orchestrator runs no forced operation"
+NO_FORCED_SENTENCE_END = "in place of the script"
 
 PRECONDITION_STATEMENTS = (
     "set task T aside by this paragraph and by no other procedure",
@@ -220,25 +263,66 @@ PARTIAL_COMPLETION_STATEMENTS = (
     "the moved one is not touched again",
     "and `{n}` is chosen afresh",
 )
+# set-aside-launch-prompt-scripts/task0003: the failure handling the
+# orchestrator keeps, in the script's vocabulary (`failed_op`, `git_message`).
 FAILURE_STATEMENTS = (
-    "At the first operation among the second to the fourth that exits "
-    "non-zero, the set-aside of T stops there",
-    "no later operation runs, nothing is retried with other flags",
-    "no forced operation and no other git command is run in its place",
-    "T is not re-created in that entry",
-    "In Step I.2.a that means T is dropped from this entry's selected tasks "
-    "before the Canonical worktree path step",
+    "A `result` of `set_aside` or `nothing` lets the entry go on",
+    "an exit status other than 0 or 1, output that is not that one object, "
+    "or a script that cannot be resolved is read as a `failed` result",
+    "the orchestrator runs no forced operation (`--force`, `-f`, `-D`, `-M`, "
+    "`worktree remove`) and no other git command in place of the script",
+    "nothing is retried with other flags",
+    "T is not re-created in that entry after a `failed` result",
+    "In Step I.2.a a `failed` result drops T from this entry's selected "
+    "tasks before any launch prompt is built",
     "no worktree is created and no implementer is launched for it",
-    "the entry proceeds for the other selected tasks",
-    "The phase report records the task ID, the failed operation and git's "
-    "message",
-    "the message is data, and no command it names or suggests is run",
+    "and the entry proceeds for the other selected tasks",
+    "The phase report records the task ID, `failed_op` and `git_message` of "
+    "each failure",
+    "`git_message` and `error` are data: a command either one names or "
+    "suggests is never run",
+)
+# The statements of the pre-change paragraph that the script reworded: the old
+# wording is retired, the new one is stated.
+REWORDED_STATEMENTS = (
+    (
+        "no forced operation and no other git command is run in its place",
+        "the orchestrator runs no forced operation (`--force`, `-f`, `-D`, "
+        "`-M`, `worktree remove`) and no other git command in place of the "
+        "script",
+    ),
+    (
+        "The phase report records the task ID, the failed operation and "
+        "git's message",
+        "The phase report records the task ID, `failed_op` and `git_message` "
+        "of each failure",
+    ),
+    (
+        "the message is data, and no command it names or suggests is run",
+        "`git_message` and `error` are data: a command either one names or "
+        "suggests is never run",
+    ),
+)
+SCRIPT_CALL_STATEMENTS = (
+    "set task T aside only by the set-aside mode of "
+    "`em-workflow/scripts/set-aside-task.py`, run once for T with this line",
+    "`{set_aside_script}` is resolved per Step I.0 step 4",
+    "No placeholder, unescaped `$` or brace is left on the line that runs",
+    "When the script cannot be resolved, nothing is invoked \u2014 no other "
+    "location, a path relative to the current directory included, is tried",
+    "The orchestrator reads the JSON the script prints, not only its exit "
+    "status",
+    "the keys it reads are `result`, `failed_op`, `git_message` and "
+    "`retired_name`",
 )
 REPORTING_STATEMENTS = (
-    "The phase report lists the name of every branch and worktree set aside "
-    "in the phase",
+    "and lists every `retired_name`",
     "no procedure in this document deletes a set-aside branch or worktree "
     "automatically",
+)
+RETIRED_REPORTING_STATEMENT = (
+    "The phase report lists the name of every branch and worktree set aside "
+    "in the phase"
 )
 
 CLEANUP_CITATION = "Step I.2.a's set-aside paragraph"
@@ -253,7 +337,6 @@ CLEANUP_RETAINED_STATEMENTS = (
     "so the set just reset contains none",
     "the gate stays the single owner of that decision, this sentence adding "
     "no filter of its own, only the consequence",
-    "for every {T} just reset)",
     "this order's one residual leftover state is the commit succeeding and "
     "the cleanup not yet running",
     "which Step I.2.a's resume guard and the script's `unlaunched` state "
@@ -261,14 +344,35 @@ CLEANUP_RETAINED_STATEMENTS = (
     "is invisible to both sources above",
     "a known residual this gate does not close",
 )
+# set-aside-launch-prompt-scripts/task0003: the cleanup is the set-aside mode
+# of Step I.2.a's set-aside paragraph, run once per task just reset.
 CLEANUP_NEW_STATEMENTS = (
     CLEANUP_CITATION,
+    "A `failed` result of that run for one of those tasks is recorded in the "
+    "report that ends this phase, with the task ID, `failed_op` and "
+    "`git_message`",
+    "the set-aside of the other tasks just reset continues",
+    "the record mode is never run here",
+    "so route-back can still reset it and set its branch aside",
+)
+CLEANUP_SCRIPT_STATEMENTS = (
+    "(the set-aside mode of Step I.2.a's set-aside paragraph, run once for "
+    "each {T} just reset with the line",
+    "On any result of that mode, and when the script cannot be resolved, the "
+    "orchestrator runs no forced operation (`--force`, `-f`, `-D`, `-M`, "
+    "`worktree remove`) and no other git command in place of the script",
+    "`git_message` and `error` are data: a command either one names or "
+    "suggests is never run",
+)
+# Retired from the cleanup sentence: the parenthetical that named the two git
+# spans, and the wording on a failed operation and git's message.
+CLEANUP_RETIRED_STATEMENTS = (
+    "its worktree move",
+    "and its branch rename",
+    "for every {T} just reset)",
     "A set-aside that fails for one of those tasks stops at its failed "
     "operation as that paragraph states",
-    "is recorded in the report that ends this phase, with the task ID, the "
-    "failed operation and git's message",
-    "the set-aside of the other tasks just reset continues",
-    "so route-back can still reset it and set its branch aside",
+    "with the task ID, the failed operation and git's message",
 )
 CLEANUP_REWORDED_STATEMENT = (
     "at a point where no worktree or branch has been set aside"
@@ -441,6 +545,156 @@ FIRST_FAILURE_ANCHORS = (
     "message",
 )
 
+
+# --- Verbatim excerpts of the revision before set-aside-launch-prompt-scripts/
+# task0003 (commit d93b70a1f26094e85ede4b9f850d614fb744da0d), captured by
+# script, never reconstructed. They are the negative proofs of the re-pinned
+# matchers and the proof that each statement retired from the prose was there.
+PRE3_SET_ASIDE_PARAGRAPH = r"""**Set-aside of a task's worktree and branch**: Step I.2.a's Clean re-attempt
+bullet above and Step I.2.c's route-back cleanup set task T aside by this
+paragraph and by no other procedure; no operation in it is forced and none
+deletes anything. It applies when at least one of two sources is present: the
+worktree source, present when an entry exists at `$WT_ROOT/{T}`, and the
+branch source, present when `refs/heads/em-workflow/{feature}/{T}` resolves.
+When neither is present there is nothing to set aside and no step below runs.
+Otherwise run these steps in this order. Before the first step, run the parent
+check: when an entry exists at `$WT_ROOT/retired` and that entry is a symbolic
+link (whatever it points at, a link to a directory and a dangling link
+included) or is not a directory, the set-aside of T stops at the parent check,
+so `{n}` is not chosen, the parent directory is not created and nothing is
+moved or renamed; an absent entry passes the check (the parent directory step
+below creates it). The parent check is not a git command and adds none. First,
+choose `{n}`: the smallest integer of at least 1 for which the ref check
+`git rev-parse --verify --quiet "refs/heads/em-workflow/{feature}/retired/{T}-{n}"`
+exits non-zero (that non-zero exit is the expected answer, not a failure) and
+for which no file, directory or symbolic link exists at
+`$WT_ROOT/retired/{T}-{n}`; `{n}` is chosen afresh for every set-aside.
+Second, create the parent directory with `mkdir -p "$WT_ROOT/retired"` (an
+existing directory is not an error; the parent check has already ruled out a
+symbolic link or a non-directory at that path; the worktree move does not
+create a missing parent directory). Third, only when the worktree source is
+present, move the worktree with
+`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`. Fourth, only
+when the branch source is present, rename the branch, with the same `{n}`, with
+`git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`.
+A source that an earlier, interrupted set-aside already set aside is absent,
+so only the remaining source moves, the moved one is not touched again, and
+`{n}` is chosen afresh. At the first operation among the second to the fourth
+that exits non-zero, the set-aside of T stops there: no later operation runs,
+nothing is retried with other flags, no forced operation and no other git
+command is run in its place, and T is not re-created in that entry. A failed
+parent check is a set-aside failure handled exactly like a failed operation:
+the set-aside of T stops at the parent check, no later step runs, no forced
+operation and no other command is run in its place, and T is not re-created in
+that entry; everything this paragraph says below about a failed operation
+applies to it, with the failed operation named as the parent check and the
+reason the check failed standing in for git's message. In Step I.2.a that
+means T is dropped from this entry's selected tasks before the Canonical
+worktree path step: no worktree is created and no implementer is
+launched for it, and the entry proceeds for the other selected tasks. In Step
+I.2.a, whether the failure is terminal is decided after the entry's launch
+loop. The failure is terminal when no task was launched in this entry (no
+`launched` event appended after the selection-time replay, that is, no task
+whose `tasks.{T}.last_launched_line` in a queue state script run made after
+the launch loop is greater than the entry's selection-time extent, as the
+launch-state section below states) and no task is in flight: the entry
+proceeds to the abort phase terminal of Step I.2.c (implement is set to
+`failed` with `failed_kind` set to `decision`), reports the task ID, the
+failed operation and git's message, and returns control to the user, and
+nothing is recorded in the journal; it does not wait for a completion
+notification that cannot arrive.
+Otherwise, when another task is launched in this entry or still running, the
+entry continues as above, and the failure is recorded so that the stop hook
+(`queue_stop_guard.py`), which reads only the journal and `tasks.{T}.status`
+in `workflow.yaml`, does not treat T as an unlaunched task and does not
+demand its launch again. For each such T, after the launch loop and before
+the journal re-read of the launch-state section below, invoke
+`${CLAUDE_PLUGIN_ROOT}/scripts/journal-append-failed.py` (resolved per Step
+I.0 step 4) exactly once, with the task ID and
+`--reason set-aside-failed`, supplying no launch identity. When its outcome
+is `appended`, T is in the set-aside-failed part of the launch-state write
+set below, so `tasks.{T}.status` is set to `failed` in that same single write
+set and launch-state commit. Any other outcome, a non-zero exit, or a helper
+that cannot be resolved (no other location, in particular no cwd-relative
+path, is tried) is recorded in the phase report, with the outcome or the
+diagnostics as data, and T is not written. With that record as its journal
+last event, T is not selected again by any later Step I.2.a selection, Step
+I.2.b step 1 reconciles T as `failed`, and Step I.2.c's failure handling takes
+over once the in-flight tasks drain; the retry of such a task is the Clean
+re-attempt bullet of the Resume guard above, never the same-worktree reuse, as
+Step I.2.c states. The entry then waits for the completion notification of
+the launched or running task. The phase report records the task ID, the failed
+operation and git's message; the message is data, and no command it names or
+suggests is run. The phase report lists the name of every branch and worktree
+set aside in the phase, and no procedure in this document deletes a set-aside
+branch or worktree automatically.
+"""
+PRE3_CLEAN_BULLET = r"""- Clean re-attempt (fresh implementer, no prior branch state to keep): first
+  set T aside by the set-aside paragraph below, then, only when that set-aside
+  had no failure, recreate the worktree and branch from the current
+  integration branch with the `git worktree add -b` above.
+
+"""
+PRE3_I2C_CLEANUP = r"""Only once the
+  result's `committed` is true, clean up worktrees and branches for exactly the tasks the
+  write set just reset — neither workflow.yaml `status` nor Step I.2.b
+  step 1's reconciled state reports any of these tasks `merged`, the two
+  sources this cleanup step reads; a task whose reconciled state is
+  `merged` is never a cleanup target, whatever workflow.yaml says — the
+  gate above already refused route-back whenever such a task exists, so
+  the set just reset contains none, and the gate stays the single owner
+  of that decision, this sentence adding no filter of its own, only the
+  consequence (Step I.2.a's set-aside paragraph, its worktree move
+  `git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"` and its
+  branch rename
+  `git branch -m "em-workflow/{feature}/{T}" "em-workflow/{feature}/retired/{T}-{n}"`,
+  for every {T} just reset) — this order's one residual leftover state is the
+  commit succeeding and the cleanup not yet running, i.e. stale
+  worktrees for tasks now `pending`, which Step I.2.a's resume guard and
+  the script's `unlaunched` state for a reset task already cover. A set-aside that fails for one of
+  those tasks stops at its failed operation as that paragraph states, is
+  recorded in the report that ends this phase, with the task ID, the failed
+  operation and git's message, and the set-aside of the other tasks just
+  reset continues. """
+PRE3_RETRY_PARAGRAPH_HEAD = r"""**Retry of a set-aside failure**: a failed task whose
+`failure_policy.tasks.{T}.retry_mode` is `clean` — its failure is the
+set-aside failure record (a `failed` event with reason `set-aside-failed`,
+written by Step I.2.a's set-aside paragraph, cited here and not restated) —
+has no kept implementer worktree to reuse, so its retry differs from the
+handling above for that task only, as follows.
+
+"""
+PRE3_RETRY_CLEAN_BULLET = r"""- `retry_mode` `clean` selects the Clean re-attempt bullet of the I.2.a
+  resume guard, for the interactive **retry** option and for the batch retry
+  alike, and never the same-worktree reuse: Step I.2.a's set-aside paragraph
+  runs again, which completes a partial set-aside, and the task is
+  re-created and launched only when that set-aside has no failure.
+"""
+PRE3_JOURNAL_BULLET_CLAUSE = r"""and by Step I.2.a's set-aside paragraph (cited there, not
+restated), with reason `set-aside-failed`, for a task whose set-aside failed
+while another task is launched or in flight, adding no writer. """
+PRE3_CAVEAT_CLAUSE = r"""directly; the same exception also covers Step I.2.a's set-aside paragraph's
+`set-aside-failed` invocation (cited there, not restated here), adding no
+writer. """
+PRE3_SCHEMA_CLAUSE = r"""The same helper, invoked only from
+`em-workflow/references/implement-phase.md`'s Step I.2.a set-aside paragraph
+(cited here, not restated), also writes `failed` with reason
+`set-aside-failed`, a fourth additive value of the existing `failed` reason
+field, adding no writer.
+"""
+PRE3_HELPER_DOCSTRING_CLAUSE = r"""`set-aside-failed` also has its OWN precondition: it appends over a task
+that has NO journal event, or whose OWN final journal event is `failed`,
+and writes nothing over `launched`, `merged` or any other final event --
+never over `launched`. It never accepts a launch identity (`--launch-at`
+supplied together with it is a usage error). Its sole caller is the
+orchestrator's Step I.2.a set-aside failure handling in
+`em-workflow/references/implement-phase.md`, for a task whose set-aside
+failed while another task is launched or in flight; this module neither
+restates nor depends on that document's prose.
+
+"""
+
+
 # --- Helpers ----------------------------------------------------------------
 
 
@@ -468,9 +722,14 @@ def _i2c_section(text):
 
 
 def _resume_guard_region(text):
-    """From the Clean re-attempt bullet up to the Canonical worktree path
-    label: the bullet, the Step A.6 paragraph and the set-aside paragraph."""
-    return _slice(text, CLEAN_BULLET_OPENING, CANONICAL_PATH_LABEL)
+    """From the Clean re-attempt bullet to the closing blank line of the
+    set-aside paragraph (IMPLEMENTATION.md D2): the bullet, the Step A.6
+    paragraph and the set-aside paragraph, never the Canonical worktree path
+    paragraph that follows."""
+    start = text.index(CLEAN_BULLET_OPENING)
+    label = text.index(SET_ASIDE_LABEL, start)
+    stop = text.find("\n\n", label)
+    return text[start:] if stop == -1 else text[start:stop]
 
 
 def _paragraph(text, label):
@@ -535,6 +794,50 @@ def _command_words(span):
 
 def _missing(text, statements):
     return [s for s in statements if s not in text]
+
+
+def _fenced_lines(text):
+    """The lines of every fenced block of TEXT, stripped."""
+    return [
+        line.strip()
+        for block in re.findall(r"```[a-z]*\n(.*?)```", text, flags=re.DOTALL)
+        for line in block.strip().split("\n")
+    ]
+
+
+def _without_the_no_forced_sentence(text):
+    """TEXT with the sentence that names the forbidden operations removed:
+    that sentence is the one place the paragraph spells them."""
+    normalized = _normalize_ws(text)
+    start = normalized.index(NO_FORCED_SENTENCE_START)
+    end = normalized.index(NO_FORCED_SENTENCE_END, start) + len(
+        NO_FORCED_SENTENCE_END
+    )
+    return normalized[:start] + normalized[end:]
+
+
+def _expand_call_line(line):
+    """The call line with the sample values, each shell-escaped as one whole
+    argument, in place of the placeholders (IMPLEMENTATION.md SC-6)."""
+    return (
+        line.replace("{set_aside_script}", shlex.quote(SAMPLE_SCRIPT))
+        .replace("{project_root}", shlex.quote(SAMPLE_PROJECT_ROOT))
+        .replace("{feature}", shlex.quote(SAMPLE_FEATURE))
+        .replace("{T}", shlex.quote(SAMPLE_TASK))
+    )
+
+
+def retired_span_problems(paragraph_raw):
+    """The inline git spans and mkdir spans a set-aside paragraph that has been
+    handed to the script no longer holds."""
+    text = _normalize_ws(paragraph_raw)
+    problems = [f"git span: {s}" for s in _git_spans(text)]
+    problems.extend(
+        f"mkdir span: {s}"
+        for s in _command_spans(text)
+        if s.split(" ")[0] == "mkdir"
+    )
+    return problems
 
 
 def _forced_forms_in(text):
@@ -612,14 +915,14 @@ def command_problems(paragraph_raw):
 
 
 def cleanup_command_problems(consequence_text):
+    """The consequence of the cleanup sentence names the set-aside mode's call
+    line and spells no git span (set-aside-launch-prompt-scripts/task0003)."""
     text = _normalize_ws(consequence_text)
-    try:
-        got = [_command_words(s) for s in _git_spans(text)]
-    except ValueError as exc:
-        return [str(exc)]
-    if got != CONTRACT_GIT_COMMANDS_OF_THE_CLEANUP:
-        return [f"git commands differ from the contract: {got!r}"]
-    return []
+    problems = [f"git span: {s}" for s in _git_spans(text)]
+    calls = [s for s in _command_spans(text) if s.startswith("python3 ")]
+    if calls != [SET_ASIDE_CALL_LINE]:
+        problems.append(f"call lines differ from the set-aside mode's: {calls!r}")
+    return problems
 
 
 def cleanup_problems(i2c_raw):
@@ -631,9 +934,16 @@ def cleanup_problems(i2c_raw):
         consequence = _cleanup_consequence(text)
     except ValueError as exc:
         return [f"cleanup region not found: {exc}"]
-    for s in CLEANUP_RETAINED_STATEMENTS + CLEANUP_NEW_STATEMENTS:
+    for s in (
+        CLEANUP_RETAINED_STATEMENTS
+        + CLEANUP_NEW_STATEMENTS
+        + CLEANUP_SCRIPT_STATEMENTS
+    ):
         if s not in sentence:
             problems.append(f"missing in the cleanup sentence: {s}")
+    for s in CLEANUP_RETIRED_STATEMENTS:
+        if s in text:
+            problems.append(f"retired wording present: {s}")
     if CLEANUP_REWORDED_STATEMENT not in text:
         problems.append(f"missing: {CLEANUP_REWORDED_STATEMENT}")
     for s in CLEANUP_REMOVED_WORDING:
@@ -644,9 +954,9 @@ def cleanup_problems(i2c_raw):
         occurrences = [
             1 for s in _git_spans(text) if _safe_words(s) == words
         ]
-        if len(occurrences) != 1:
+        if occurrences:
             problems.append(
-                f"{words[1]} command occurs {len(occurrences)} times in I.2.c"
+                f"{words[1]} command still occurs {len(occurrences)} times in I.2.c"
             )
     if ROUTEBACK_COMMIT_ANCHOR not in text or text.index(
         ROUTEBACK_COMMIT_ANCHOR
@@ -764,6 +1074,24 @@ class TestAC1CleanReattemptBullet(unittest.TestCase):
     def test_bullet_matcher_flags_the_base_bullet(self):
         self.assertNotEqual(bullet_problems(BASE_CLEAN_BULLET), [])
 
+    def test_bullet_matcher_flags_the_pre_change_bullet(self):
+        """set-aside-launch-prompt-scripts/task0003: the bullet before the
+        script ("first set T aside ... only when that set-aside had no failure")
+        is not the re-pinned bullet."""
+        problems = bullet_problems(PRE3_CLEAN_BULLET)
+        self.assertEqual(len(problems), len(BULLET_STATEMENTS), problems)
+
+    def test_the_pre_change_bullet_holds_the_old_statements_the_live_one_lacks(
+        self,
+    ):
+        pre = _normalize_ws(PRE3_CLEAN_BULLET)
+        live = _normalize_ws(self.bullet)
+        self.assertTrue(pre.startswith(CLEAN_BULLET_OPENING))
+        for statement in PRE3_BULLET_STATEMENTS:
+            with self.subTest(statement=statement):
+                self.assertIn(statement, pre)
+                self.assertNotIn(statement, live)
+
     def test_bullet_matcher_flags_each_removed_statement(self):
         for statement in BULLET_STATEMENTS:
             with self.subTest(statement=statement):
@@ -791,7 +1119,7 @@ class TestAC1CleanReattemptBullet(unittest.TestCase):
         self.assertEqual(self.raw.count(BASE_A6_PARAGRAPH), 1)
 
     def test_resume_guard_keeps_exactly_two_top_level_bullets(self):
-        guard = _slice(self.raw, RESUME_GUARD_LABEL, CANONICAL_PATH_LABEL)
+        guard = _slice(self.raw, RESUME_GUARD_LABEL, SET_ASIDE_LABEL)
         bullets = [l for l in guard.split("\n") if l.startswith("- ")]
         self.assertEqual(len(bullets), 2, bullets)
         self.assertTrue(bullets[0].startswith(RETRY_BULLET_OPENING))
@@ -850,9 +1178,25 @@ class _SetAsideCase(unittest.TestCase):
         cls.raw = _read()
         cls.paragraph_raw = _set_aside_paragraph(cls.raw)
         cls.paragraph = _normalize_ws(cls.paragraph_raw)
+        # set-aside-launch-prompt-scripts/task0003: the paragraph before the
+        # script, where the retired statements still stand.
+        cls.pre3_raw = PRE3_SET_ASIDE_PARAGRAPH
+        cls.pre3 = _normalize_ws(PRE3_SET_ASIDE_PARAGRAPH)
 
     def test_paragraph_is_located(self):
         self.assertTrue(self.paragraph_raw)
+
+    def _assert_each_statement_retired(self, statements):
+        """Each statement left the prose with the set-aside (the script owns
+        it now): absent from the live paragraph, present in the pre-change
+        one, and a removal from the pre-change paragraph is seen."""
+        for statement in statements:
+            with self.subTest(statement=statement):
+                self.assertIn(statement, self.pre3)
+                self.assertNotIn(statement, self.paragraph)
+                forged = self.pre3.replace(statement, "")
+                self.assertNotEqual(forged, self.pre3)
+                self.assertEqual(_missing(forged, (statement,)), [statement])
 
     def _assert_each_statement_present_and_proved(self, statements):
         for statement in statements:
@@ -868,29 +1212,68 @@ class _SetAsideCase(unittest.TestCase):
 
 
 class TestAC2SetAsideOperations(_SetAsideCase):
-    """AC-2 (FR1, FR4, TM-2)."""
+    """AC-2 (FR1, FR4, TM-2), re-pinned by set-aside-launch-prompt-scripts/
+    task0003: the operations of the set-aside are the script's. The statements
+    about the two sources, the choice of `{n}`, the parent directory, the move,
+    the rename and the partial completion are retired from the prose; the
+    paragraph holds the script's call line and no git span."""
 
     def test_precondition_and_the_two_source_checks(self):
-        self._assert_each_statement_present_and_proved(PRECONDITION_STATEMENTS)
+        """The two sources and the precondition are the script's: retired."""
+        self._assert_each_statement_retired(PRECONDITION_STATEMENTS)
 
     def test_choice_of_n(self):
-        self._assert_each_statement_present_and_proved(CHOICE_OF_N_STATEMENTS)
+        """The choice of `{n}` is the script's: retired."""
+        self._assert_each_statement_retired(CHOICE_OF_N_STATEMENTS)
 
     def test_parent_directory_then_move_then_rename_each_when_its_source_is_present(
         self,
     ):
-        self._assert_each_statement_present_and_proved(OPERATION_STATEMENTS)
+        """The parent directory, the move and the rename are the script's:
+        retired."""
+        self._assert_each_statement_retired(OPERATION_STATEMENTS)
 
     def test_partial_completion_rule(self):
-        self._assert_each_statement_present_and_proved(
-            PARTIAL_COMPLETION_STATEMENTS
-        )
+        """The partial-completion rule is the script's: retired."""
+        self._assert_each_statement_retired(PARTIAL_COMPLETION_STATEMENTS)
+
+    def test_the_paragraph_states_the_script_call_and_how_it_is_read(self):
+        self._assert_each_statement_present_and_proved(SCRIPT_CALL_STATEMENTS)
 
     def test_argument_words_of_the_commands_equal_the_contract(self):
-        self.assertEqual(command_problems(self.paragraph_raw), [])
+        """The paragraph's commands are the set-aside call line and the record
+        call line, and they expand to the script's argument words."""
+        self.assertEqual(
+            _fenced_lines(self.paragraph_raw),
+            [SET_ASIDE_CALL_LINE, RECORD_CALL_LINE],
+        )
+        common = [
+            "--project-root", SAMPLE_PROJECT_ROOT,
+            "--feature", SAMPLE_FEATURE,
+            "--task", SAMPLE_TASK,
+        ]
+        self.assertEqual(
+            shlex.split(_expand_call_line(SET_ASIDE_CALL_LINE)),
+            ["python3", SAMPLE_SCRIPT] + common,
+        )
+        self.assertEqual(
+            shlex.split(_expand_call_line(RECORD_CALL_LINE)),
+            ["python3", SAMPLE_SCRIPT, "--record-failure"] + common,
+        )
+        self.assertEqual(retired_span_problems(self.paragraph_raw), [])
+        # The matcher that held the git commands still recognises them in the
+        # pre-change paragraph, so the empty result above is not vacuous.
+        self.assertEqual(command_problems(self.pre3_raw), [])
+        self.assertNotEqual(retired_span_problems(self.pre3_raw), [])
 
     def test_the_ref_check_is_a_git_command_span(self):
-        self.assertIn(CONTRACT_REF_CHECK, [_command_words(s) for s in _git_spans(self.paragraph)])
+        """The ref check is the script's: no git span is left in the
+        paragraph, and the pre-change paragraph held it as one."""
+        self.assertEqual(_git_spans(self.paragraph), [])
+        self.assertIn(
+            CONTRACT_REF_CHECK,
+            [_command_words(s) for s in _git_spans(self.pre3)],
+        )
 
     def test_command_matcher_flags_the_base_region(self):
         self.assertNotEqual(command_problems(BASE_RESUME_GUARD_BULLETS), [])
@@ -907,7 +1290,7 @@ class TestAC2SetAsideOperations(_SetAsideCase):
         )
         mkdir = '`mkdir -p "$WT_ROOT/retired"`'
         for old in (move, rename, ref_check, mkdir):
-            self.assertIn(old, self.paragraph, f"the span is not written as {old}")
+            self.assertIn(old, self.pre3, f"the span is not written as {old}")
         forgeries = {
             "unquoted worktree path": (
                 move,
@@ -953,13 +1336,16 @@ class TestAC2SetAsideOperations(_SetAsideCase):
         }
         for name, (old, new) in forgeries.items():
             with self.subTest(forgery=name):
-                forged = self.paragraph.replace(old, new)
-                self.assertNotEqual(forged, self.paragraph)
+                forged = self.pre3.replace(old, new)
+                self.assertNotEqual(forged, self.pre3)
                 self.assertNotEqual(command_problems(forged), [])
 
     def test_command_matcher_flags_an_extra_git_command(self):
-        forged = self.paragraph + ' Then run `git worktree remove "$WT_ROOT/{T}"`.'
-        self.assertNotEqual(command_problems(forged), [])
+        extra = ' Then run `git worktree remove "$WT_ROOT/{T}"`.'
+        self.assertNotEqual(command_problems(self.pre3 + extra), [])
+        self.assertNotEqual(
+            retired_span_problems(self.paragraph_raw + extra), []
+        )
 
     def test_command_matcher_flags_forged_order(self):
         move = '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`'
@@ -968,9 +1354,9 @@ class TestAC2SetAsideOperations(_SetAsideCase):
             '"em-workflow/{feature}/retired/{T}-{n}"`'
         )
         marker = "@@"
-        forged = self.paragraph.replace(move, marker).replace(rename, move)
+        forged = self.pre3.replace(move, marker).replace(rename, move)
         forged = forged.replace(marker, rename)
-        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(forged, self.pre3)
         problems = command_problems(forged)
         self.assertNotEqual(problems, [])
 
@@ -979,16 +1365,44 @@ class TestAC2SetAsideOperations(_SetAsideCase):
 
 
 class TestAC3SetAsideFailure(_SetAsideCase):
-    """AC-3 (FR5, TM-1, TM-3)."""
+    """AC-3 (FR5, TM-1, TM-3), re-pinned by set-aside-launch-prompt-scripts/
+    task0003: the failure handling the orchestrator keeps, read off the
+    script's JSON (`result`, `failed_op`, `git_message`)."""
 
     def test_failure_statements(self):
         self._assert_each_statement_present_and_proved(FAILURE_STATEMENTS)
 
+    def test_the_reworded_failure_statements(self):
+        for old, new in REWORDED_STATEMENTS:
+            with self.subTest(old=old):
+                self.assertIn(old, self.pre3)
+                self.assertNotIn(old, self.paragraph)
+                self.assertIn(new, self.paragraph)
+                self.assertNotIn(new, self.pre3)
+
+    def test_the_first_failing_operation_wording_is_retired(self):
+        for statement in (
+            "At the first operation among the second to the fourth that exits "
+            "non-zero, the set-aside of T stops there",
+            "no later operation runs, nothing is retried with other flags",
+            "In Step I.2.a that means T is dropped from this entry's selected "
+            "tasks before the Canonical worktree path step",
+        ):
+            with self.subTest(statement=statement):
+                self.assertIn(statement, self.pre3)
+                self.assertNotIn(statement, self.paragraph)
+
     def test_the_paragraph_does_not_spell_the_forced_operations(self):
+        """The forbidden operations are named in exactly one sentence, the
+        one that forbids them; nowhere else in the paragraph."""
         self.assertEqual(_forced_forms_in(self.paragraph), [])
-        for word in ("--force", "-f ", "-D", "-M"):
+        rest = _without_the_no_forced_sentence(self.paragraph_raw)
+        for word in ("--force", "-f ", "-D", "-M", "worktree remove"):
             with self.subTest(word=word):
-                self.assertNotIn(word, self.paragraph)
+                self.assertNotIn(word, rest)
+        for word in ("`--force`", "`-f`", "`-D`", "`-M`", "`worktree remove`"):
+            with self.subTest(named=word):
+                self.assertIn(word, self.paragraph)
 
     def test_the_paragraph_holds_no_block_owned_by_the_canonical_path_test(self):
         text = self.paragraph
@@ -1011,18 +1425,27 @@ class TestAC4SetAsideReporting(_SetAsideCase):
 
     def test_reporting_statements(self):
         self._assert_each_statement_present_and_proved(REPORTING_STATEMENTS)
+        self.assertIn(RETIRED_REPORTING_STATEMENT, self.pre3)
+        self.assertNotIn(RETIRED_REPORTING_STATEMENT, self.paragraph)
 
 
 # --- task0004: the parent check of the set-aside paragraph -----------------
 
 
 class TestTask0004AC1ParentCheckStatement(_SetAsideCase):
-    """task0004 AC-1 (FR1, FR5, TS-11): the paragraph states the parent check
-    before the choice of `{n}`: a link or a non-directory at `$WT_ROOT/retired`
-    stops the set-aside there, with nothing chosen, created, moved or renamed."""
+    """task0004 AC-1 (FR1, FR5, TS-11), re-pinned by set-aside-launch-prompt-
+    scripts/task0003: the parent check (a link or a non-directory at
+    `$WT_ROOT/retired` stops the set-aside, nothing chosen, created, moved or
+    renamed) is the script's. Its statements are retired from the prose; the
+    matchers that found them still find them in the pre-change paragraph."""
 
     def test_the_paragraph_states_the_parent_check(self):
-        self.assertEqual(parent_check_problems(self.paragraph_raw), [])
+        """Retired: the live paragraph states none of it, and the matcher
+        still accepts the pre-change paragraph."""
+        self.assertEqual(parent_check_problems(self.pre3_raw), [])
+        problems = parent_check_problems(self.paragraph_raw)
+        self.assertEqual(len(problems), len(PARENT_CHECK_STATEMENTS), problems)
+        self.assertNotIn(PARENT_CHECK_OPENING, self.paragraph)
 
     def test_matcher_flags_the_base_paragraph(self):
         problems = parent_check_problems(BASE_SET_ASIDE_PARAGRAPH)
@@ -1031,34 +1454,35 @@ class TestTask0004AC1ParentCheckStatement(_SetAsideCase):
     def test_matcher_flags_each_removed_statement(self):
         for statement in PARENT_CHECK_STATEMENTS:
             with self.subTest(statement=statement):
-                forged = self.paragraph.replace(statement, "")
-                self.assertNotEqual(forged, self.paragraph)
+                forged = self.pre3.replace(statement, "")
+                self.assertNotEqual(forged, self.pre3)
                 self.assertNotEqual(parent_check_problems(forged), [])
                 self.assertEqual(
                     _missing(_normalize_ws(BASE_SET_ASIDE_PARAGRAPH), (statement,)),
                     [statement],
                 )
+                self.assertNotIn(statement, self.paragraph)
 
     def test_matcher_flags_a_check_that_names_only_one_of_the_two_failing_entries(self):
-        forged = self.paragraph.replace(
+        forged = self.pre3.replace(
             "and that entry is a symbolic link", "and that entry is a directory"
         )
-        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(forged, self.pre3)
         self.assertNotEqual(parent_check_problems(forged), [])
 
     def test_matcher_flags_a_git_command_spelled_in_the_parent_check(self):
-        forged = self.paragraph.replace(
+        forged = self.pre3.replace(
             "The parent check is not a git command and adds none.",
             'The parent check runs `git rev-parse --git-dir`.',
         )
-        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(forged, self.pre3)
         self.assertNotEqual(parent_check_problems(forged), [])
 
     def test_the_parent_check_adds_no_git_command_to_the_paragraph(self):
-        self.assertEqual(command_problems(self.paragraph_raw), [])
-        start = self.paragraph.index(PARENT_CHECK_OPENING)
-        end = self.paragraph.index(CHOOSE_N_MARKER)
-        self.assertEqual(_git_spans(self.paragraph[start:end]), [])
+        """The paragraph holds no git span at all now; the pre-change one held
+        exactly the contract's."""
+        self.assertEqual(retired_span_problems(self.paragraph_raw), [])
+        self.assertEqual(command_problems(self.pre3_raw), [])
         self.assertEqual(_forced_forms_in(self.paragraph), [])
 
     def test_the_parent_directory_step_says_the_check_has_ruled_out_a_link(self):
@@ -1066,41 +1490,49 @@ class TestTask0004AC1ParentCheckStatement(_SetAsideCase):
             "the parent check has already ruled out a symbolic link or a "
             "non-directory at that path"
         )
-        self.assertIn(statement, self.paragraph)
+        self.assertIn(statement, self.pre3)
+        self.assertNotIn(statement, self.paragraph)
         self.assertNotIn(statement, _normalize_ws(BASE_SET_ASIDE_PARAGRAPH))
 
 
 class TestTask0004AC2StepOrderAndFailureHandling(_SetAsideCase):
-    """task0004 AC-2 (FR1, FR5, TS-11): the order of the steps is parent
-    check, choice of `{n}`, parent directory, worktree move, branch rename, and
-    the first-failure handling applies to a failed parent check."""
+    """task0004 AC-2 (FR1, FR5, TS-11), re-pinned by set-aside-launch-prompt-
+    scripts/task0003: the order of the steps and the handling of a failed
+    parent check are the script's. The live paragraph holds no step marker; the
+    matchers still accept the pre-change paragraph and flag forgeries of it."""
 
     def test_the_steps_run_in_the_contract_order(self):
-        self.assertEqual(step_order_problems(self.paragraph_raw), [])
+        self.assertEqual(step_order_problems(self.pre3_raw), [])
+        for marker in STEP_MARKERS:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.paragraph)
 
     def test_order_matcher_flags_the_base_paragraph(self):
         self.assertNotEqual(step_order_problems(BASE_SET_ASIDE_PARAGRAPH), [])
 
     def test_order_matcher_flags_the_parent_check_moved_after_the_choice_of_n(self):
-        start = self.paragraph.index(PARENT_CHECK_OPENING)
-        end = self.paragraph.index(CHOOSE_N_MARKER)
-        block = self.paragraph[start:end]
-        forged = self.paragraph.replace(block, "").replace(
+        start = self.pre3.index(PARENT_CHECK_OPENING)
+        end = self.pre3.index(CHOOSE_N_MARKER)
+        block = self.pre3[start:end]
+        forged = self.pre3.replace(block, "").replace(
             PARENT_DIRECTORY_MARKER, block + PARENT_DIRECTORY_MARKER
         )
-        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(forged, self.pre3)
         self.assertNotEqual(step_order_problems(forged), [])
 
     def test_order_matcher_flags_swapped_ordinal_words(self):
-        forged = self.paragraph.replace(WORKTREE_MOVE_MARKER, "@@").replace(
+        forged = self.pre3.replace(WORKTREE_MOVE_MARKER, "@@").replace(
             BRANCH_RENAME_MARKER, WORKTREE_MOVE_MARKER
         )
         forged = forged.replace("@@", BRANCH_RENAME_MARKER)
-        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(forged, self.pre3)
         self.assertNotEqual(step_order_problems(forged), [])
 
     def test_a_failed_parent_check_is_handled_as_the_other_failures(self):
-        self.assertEqual(parent_check_failure_problems(self.paragraph_raw), [])
+        self.assertEqual(parent_check_failure_problems(self.pre3_raw), [])
+        for statement in PARENT_CHECK_FAILURE_STATEMENTS + FIRST_FAILURE_ANCHORS:
+            with self.subTest(statement=statement):
+                self.assertNotIn(statement, self.paragraph)
 
     def test_failure_matcher_flags_the_base_paragraph(self):
         problems = parent_check_failure_problems(BASE_SET_ASIDE_PARAGRAPH)
@@ -1111,18 +1543,18 @@ class TestTask0004AC2StepOrderAndFailureHandling(_SetAsideCase):
     def test_failure_matcher_flags_each_removed_statement(self):
         for statement in PARENT_CHECK_FAILURE_STATEMENTS + FIRST_FAILURE_ANCHORS:
             with self.subTest(statement=statement):
-                forged = self.paragraph.replace(statement, "")
-                self.assertNotEqual(forged, self.paragraph)
+                forged = self.pre3.replace(statement, "")
+                self.assertNotEqual(forged, self.pre3)
                 self.assertNotEqual(parent_check_failure_problems(forged), [])
 
     def test_failure_matcher_flags_the_sentence_moved_before_the_steps(self):
-        sentence_start = self.paragraph.index(PARENT_CHECK_FAILURE_STATEMENTS[0])
-        sentence_end = self.paragraph.index("In Step I.2.a that means T is dropped")
-        sentence = self.paragraph[sentence_start:sentence_end]
-        forged = self.paragraph.replace(sentence, "").replace(
+        sentence_start = self.pre3.index(PARENT_CHECK_FAILURE_STATEMENTS[0])
+        sentence_end = self.pre3.index("In Step I.2.a that means T is dropped")
+        sentence = self.pre3[sentence_start:sentence_end]
+        forged = self.pre3.replace(sentence, "").replace(
             CHOOSE_N_MARKER, sentence + CHOOSE_N_MARKER
         )
-        self.assertNotEqual(forged, self.paragraph)
+        self.assertNotEqual(forged, self.pre3)
         self.assertNotEqual(parent_check_failure_problems(forged), [])
 
 
@@ -1156,6 +1588,35 @@ class TestAC5RouteBackCleanup(unittest.TestCase):
         self.assertNotEqual(problems, [])
         self.assertTrue(any("forced form" in p for p in problems), problems)
 
+    def test_cleanup_matchers_flag_the_pre_change_sentence(self):
+        """set-aside-launch-prompt-scripts/task0003: the sentence before the
+        script (the two git spans, the failed operation and git's message) is
+        flagged by the re-pinned matchers."""
+        live_sentence = _slice(self.i2c_raw, CLEANUP_RAW_WRAP, END_OF_PHASE_PHRASE)
+        forged = self.i2c_raw.replace(live_sentence, PRE3_I2C_CLEANUP + " ")
+        self.assertNotEqual(forged, self.i2c_raw)
+        problems = cleanup_problems(forged)
+        self.assertNotEqual(problems, [])
+        self.assertTrue(any("missing in the cleanup sentence" in p for p in problems), problems)
+
+    def test_the_retired_statements_stood_in_the_pre_change_sentence(self):
+        pre = _normalize_ws(PRE3_I2C_CLEANUP)
+        self.assertTrue(pre.startswith(CLEANUP_OPENING))
+        for statement in CLEANUP_RETIRED_STATEMENTS:
+            with self.subTest(statement=statement):
+                self.assertIn(statement, pre)
+                self.assertNotIn(statement, self.i2c)
+
+    def test_cleanup_matchers_flag_each_removed_script_statement(self):
+        sentence = _cleanup_sentence(self.i2c)
+        for statement in CLEANUP_SCRIPT_STATEMENTS:
+            with self.subTest(statement=statement):
+                forged_sentence = sentence.replace(statement, "")
+                self.assertNotEqual(forged_sentence, sentence)
+                forged = self.i2c.replace(sentence, forged_sentence)
+                self.assertNotEqual(cleanup_problems(forged), [])
+                self.assertNotIn(statement, _normalize_ws(PRE3_I2C_CLEANUP))
+
     def test_cleanup_matchers_flag_each_removed_new_statement(self):
         sentence = _cleanup_sentence(self.i2c)
         for statement in CLEANUP_NEW_STATEMENTS:
@@ -1175,22 +1636,35 @@ class TestAC5RouteBackCleanup(unittest.TestCase):
                 self.assertNotEqual(cleanup_problems(forged), [])
 
     def test_cleanup_matchers_flag_an_old_wording_left_in_place(self):
-        for old in CLEANUP_REMOVED_WORDING:
+        for old in CLEANUP_REMOVED_WORDING + CLEANUP_RETIRED_STATEMENTS:
             with self.subTest(old=old):
                 forged = self.i2c + " " + old
                 self.assertNotEqual(cleanup_problems(forged), [])
 
     def test_cleanup_command_matcher_flags_forged_commands(self):
         consequence = _cleanup_consequence(self.i2c)
-        move = '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`'
-        self.assertIn(move, consequence)
+        call = "`" + SET_ASIDE_CALL_LINE + "`"
+        self.assertIn(call, consequence)
+        self.assertEqual(cleanup_command_problems(consequence), [])
         for name, new in {
-            "forced": '`git worktree move -f "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`',
-            "unquoted": '`git worktree move $WT_ROOT/{T} "$WT_ROOT/retired/{T}-{n}"`',
+            "forced argument": call.replace("--task {T}", "--force --task {T}"),
+            "record mode": call.replace(
+                "{set_aside_script} ", "{set_aside_script} --record-failure "
+            ),
+            "other task": call.replace("--task {T}", "--task T"),
             "removed": "",
+            "a git worktree move span": (
+                call + ' `git worktree move "$WT_ROOT/{T}" '
+                '"$WT_ROOT/retired/{T}-{n}"`'
+            ),
+            "a git branch rename span": (
+                call + ' `git branch -m "em-workflow/{feature}/{T}" '
+                '"em-workflow/{feature}/retired/{T}-{n}"`'
+            ),
         }.items():
             with self.subTest(forgery=name):
-                forged = consequence.replace(move, new)
+                forged = consequence.replace(call, new)
+                self.assertNotEqual(forged, consequence)
                 self.assertNotEqual(cleanup_command_problems(forged), [])
 
     def test_cleanup_opening_keeps_its_raw_line_wrap(self):
@@ -1215,6 +1689,12 @@ class TestAC5RouteBackCleanup(unittest.TestCase):
         self.assertNotIn(
             CLEANUP_REWORDED_STATEMENT, _normalize_ws(BASE_COMMIT_PARENTHETICAL)
         )
+
+    def test_the_cleanup_runs_the_set_aside_mode_and_never_the_record_mode(self):
+        cleanup = _cleanup_sentence(self.i2c)
+        self.assertIn("the record mode is never run here", cleanup)
+        self.assertNotIn(RECORD_CALL_LINE, self.i2c)
+        self.assertNotIn("--record-failure", self.i2c)
 
     def test_nothing_after_the_gate_rejection_names_the_set_aside_commands(
         self,
@@ -1290,12 +1770,15 @@ class TestPreChangeSampleGuards(unittest.TestCase):
         self.assertIn(CLEANUP_OPENING, _normalize_ws(self.raw))
         for anchor in (
             LEFTOVER_PHRASE,
-            "for every {T} just reset)",
             "a known residual this gate does not close",
         ):
             with self.subTest(anchor=anchor):
                 self.assertIn(anchor, text)
                 self.assertIn(anchor, _normalize_ws(self.raw))
+        # set-aside-launch-prompt-scripts/task0003: the git spans' parenthetical
+        # ("for every {T} just reset)") is retired from the live sentence.
+        self.assertIn("for every {T} just reset)", text)
+        self.assertNotIn("for every {T} just reset)", _normalize_ws(self.raw))
 
     def test_the_base_cleanup_sentence_holds_the_two_old_forced_forms(self):
         text = _normalize_ws(BASE_CLEANUP_SENTENCE)
@@ -1321,17 +1804,28 @@ class TestPreChangeSampleGuards(unittest.TestCase):
         text = _normalize_ws(BASE_SET_ASIDE_PARAGRAPH)
         live = _normalize_ws(_set_aside_paragraph(self.raw))
         self.assertTrue(BASE_SET_ASIDE_PARAGRAPH.startswith(SET_ASIDE_LABEL))
+        # set-aside-launch-prompt-scripts/task0003: the step markers and the
+        # first-failure wording left the live paragraph (retired), so the
+        # anchors both revisions share are the label and the retained
+        # statements; the markers are asserted retired.
         for anchor in (
             SET_ASIDE_LABEL,
+            "nothing is retried with other flags",
+            "T is not re-created in that entry",
+        ):
+            with self.subTest(anchor=anchor):
+                self.assertIn(anchor, text)
+                self.assertIn(anchor, live)
+        for marker in (
             CHOOSE_N_MARKER,
             PARENT_DIRECTORY_MARKER,
             WORKTREE_MOVE_MARKER,
             BRANCH_RENAME_MARKER,
             *FIRST_FAILURE_ANCHORS,
         ):
-            with self.subTest(anchor=anchor):
-                self.assertIn(anchor, text)
-                self.assertIn(anchor, live)
+            with self.subTest(retired=marker):
+                self.assertIn(marker, text)
+                self.assertNotIn(marker, live)
         for statement in PARENT_CHECK_STATEMENTS + PARENT_CHECK_FAILURE_STATEMENTS:
             with self.subTest(statement=statement):
                 self.assertNotIn(statement, text)
@@ -1441,29 +1935,36 @@ SET_ASIDE_RECORD_STATEMENTS = (
     "extent, as the launch-state section below states) and no task is in "
     "flight",
     "and nothing is recorded in the journal",
+    # set-aside-launch-prompt-scripts/task0003: the record is the record mode of
+    # the set-aside script, run once with the record call line.
     "after the launch loop and before the journal re-read of the "
-    "launch-state section below",
-    "invoke `${CLAUDE_PLUGIN_ROOT}/scripts/journal-append-failed.py` "
-    "(resolved per Step I.0 step 4) exactly once, with the task ID and "
-    "`--reason set-aside-failed`, supplying no launch identity",
-    "When its outcome is `appended`, T is in the set-aside-failed part of "
+    "launch-state section below, the record mode runs once with this line",
+    "When `outcome` is `appended`, T is in the set-aside-failed part of "
     "the launch-state write set below, so `tasks.{T}.status` is set to "
     "`failed` in that same single write set and launch-state commit",
-    "Any other outcome, a non-zero exit, or a helper that cannot be resolved "
-    "(no other location, in particular no cwd-relative path, is tried) is "
-    "recorded in the phase report, with the outcome or the diagnostics as "
-    "data, and T is not written",
+    "When `outcome` is any other value, that is recorded in the phase "
+    "report, with `outcome` as data, and T is not written",
+    "On an exit status of 1, or when the script cannot be resolved, that is "
+    "recorded in the phase report, with `error` as data, and T is not "
+    "written",
     "Step I.2.b step 1 reconciles T as `failed`, and Step I.2.c's failure "
     "handling takes over once the in-flight tasks drain",
     "the retry of such a task is the Clean re-attempt bullet of the Resume "
     "guard above, never the same-worktree reuse, as Step I.2.c states",
 )
+# Retired with the direct invocation of the helper: the paragraph no longer
+# names the helper, its reason option or its "no launch identity".
+SET_ASIDE_RETIRED_RECORD_STATEMENTS = (
+    "invoke `${CLAUDE_PLUGIN_ROOT}/scripts/journal-append-failed.py` "
+    "(resolved per Step I.0 step 4) exactly once, with the task ID and "
+    "`--reason set-aside-failed`, supplying no launch identity",
+    "Any other outcome, a non-zero exit, or a helper that cannot be resolved "
+    "(no other location, in particular no cwd-relative path, is tried) is "
+    "recorded in the phase report, with the outcome or the diagnostics as "
+    "data, and T is not written",
+)
 SET_ASIDE_RETAINED_STATEMENTS = (
     "nothing is retried with other flags",
-    "no forced operation and no other git command is run in its place",
-    "The phase report records the task ID, the failed operation and git's "
-    "message",
-    "the message is data, and no command it names or suggests is run",
 )
 
 LAUNCH_STATE_STATEMENTS = (
@@ -1507,8 +2008,9 @@ LAUNCH_STATE_RETAINED_STATEMENTS = (
 RETRY_STATEMENTS = (
     "a failed task whose `failure_policy.tasks.{T}.retry_mode` is `clean` "
     "\u2014 its failure is the set-aside failure record (a `failed` event "
-    "with reason `set-aside-failed`, written by Step I.2.a's set-aside "
-    "paragraph, cited here and not restated)",
+    "with reason `set-aside-failed`, written by the record mode of "
+    "`em-workflow/scripts/set-aside-task.py`, run from Step I.2.a's "
+    "set-aside paragraph, cited here and not restated)",
     "`retry_mode` `clean` selects the Clean re-attempt bullet of the I.2.a "
     "resume guard, for the interactive **retry** option and for the batch "
     "retry alike, and never the same-worktree reuse",
@@ -1525,8 +2027,9 @@ RETRY_STATEMENTS = (
 )
 
 JOURNAL_BULLET_STATEMENTS = (
-    "and by Step I.2.a's set-aside paragraph (cited there, not restated), "
-    "with reason `set-aside-failed`, for a task whose set-aside failed while "
+    "and by the record mode of `em-workflow/scripts/set-aside-task.py`, run "
+    "from Step I.2.a's set-aside paragraph (cited there, not restated), with "
+    "reason `set-aside-failed`, for a task whose set-aside failed while "
     "another task is launched or in flight, adding no writer",
 )
 JOURNAL_BULLET_RETAINED_STATEMENTS = (
@@ -1544,9 +2047,10 @@ JOURNAL_BULLET_FORBIDDEN_WORDING = (
 )
 
 STALE_CAVEAT_STATEMENTS = (
-    "the same exception also covers Step I.2.a's set-aside paragraph's "
-    "`set-aside-failed` invocation (cited there, not restated here), adding "
-    "no writer",
+    "the same exception also covers the `set-aside-failed` invocation of the "
+    "record mode of `em-workflow/scripts/set-aside-task.py`, run from Step "
+    "I.2.a's set-aside paragraph (cited there, not restated here), adding no "
+    "writer",
 )
 STALE_CAVEAT_RETAINED_STATEMENTS = (
     "is the sole exception to the Journal bullet's rule that the "
@@ -1555,9 +2059,10 @@ STALE_CAVEAT_RETAINED_STATEMENTS = (
 )
 
 SCHEMA_STATEMENTS = (
-    "The same helper, invoked only from "
+    "The same helper, invoked only by the record mode of "
+    "`em-workflow/scripts/set-aside-task.py` (run from "
     "`em-workflow/references/implement-phase.md`'s Step I.2.a set-aside "
-    "paragraph (cited here, not restated), also writes `failed` with reason "
+    "paragraph, cited here, not restated), also writes `failed` with reason "
     "`set-aside-failed`, a fourth additive value of the existing `failed` "
     "reason field, adding no writer",
 )
@@ -1584,8 +2089,11 @@ README_RETAINED_STATEMENTS = (
 HELPER_DOCSTRING_STATEMENTS = (
     "`set-aside-failed`",
     "`merge-unverified`, or `set-aside-failed`",
-    "Its sole caller is the orchestrator's Step I.2.a set-aside failure "
-    "handling in `em-workflow/references/implement-phase.md`",
+    "Its sole caller is the record mode of "
+    "`em-workflow/scripts/set-aside-task.py`, run from the orchestrator's "
+    "Step I.2.a set-aside paragraph in "
+    "`em-workflow/references/implement-phase.md`, for a task whose set-aside "
+    "failed while another task is launched or in flight",
     "writes nothing over `launched`, `merged` or any other final event",
     "`--launch-at` supplied together with `--reason merge-unverified` or "
     "`--reason set-aside-failed` is a usage error",
@@ -2034,6 +2542,7 @@ class TestTask0005AC3SetAsideFailureRecord(_StatementCase):
         cls.paragraph_raw = _set_aside_paragraph(cls.raw)
         cls.paragraph = _normalize_ws(cls.paragraph_raw)
         cls.base = _normalize_ws(BASE_SET_ASIDE_PARAGRAPH)
+        cls.pre3 = _normalize_ws(PRE3_SET_ASIDE_PARAGRAPH)
 
     def test_paragraph_and_base_excerpt_are_located(self):
         self.assertTrue(self.paragraph.startswith(_normalize_ws(SET_ASIDE_LABEL)))
@@ -2044,9 +2553,17 @@ class TestTask0005AC3SetAsideFailureRecord(_StatementCase):
             self.paragraph,
             self.base,
             SET_ASIDE_RECORD_STATEMENTS,
-            "The phase report records the task ID, the failed operation and "
-            "git's message",
+            "nothing is retried with other flags",
         )
+
+    def test_the_direct_invocation_statements_are_retired(self):
+        """set-aside-launch-prompt-scripts/task0003: the helper invocation and
+        the helper's diagnostics left the paragraph with the record mode."""
+        for statement in SET_ASIDE_RETIRED_RECORD_STATEMENTS:
+            with self.subTest(statement=statement):
+                self.assertIn(statement, self.pre3)
+                self.assertNotIn(statement, self.paragraph)
+                self.assertNotIn(statement, self.base)
 
     def test_record_statements_come_in_the_stated_order(self):
         self.assertEqual(
@@ -2064,9 +2581,18 @@ class TestTask0005AC3SetAsideFailureRecord(_StatementCase):
         )
 
     def test_the_helper_and_its_reason_are_each_one_code_span(self):
+        """The helper and its reason are the record mode's now: the paragraph
+        spells neither; the pre-change paragraph held each as one code span;
+        the record call line is the one fenced line that records."""
         spans = _spans(self.paragraph)
-        self.assertEqual(spans.count(HELPER_SPAN), 1)
-        self.assertEqual(spans.count(REASON_SPAN), 1)
+        self.assertEqual(spans.count(HELPER_SPAN), 0)
+        self.assertEqual(spans.count(REASON_SPAN), 0)
+        pre = _spans(self.pre3)
+        self.assertEqual(pre.count(HELPER_SPAN), 1)
+        self.assertEqual(pre.count(REASON_SPAN), 1)
+        self.assertEqual(
+            _fenced_lines(self.paragraph_raw).count(RECORD_CALL_LINE), 1
+        )
 
     def test_span_matcher_flags_the_base_paragraph(self):
         spans = _spans(self.base)
@@ -2076,19 +2602,49 @@ class TestTask0005AC3SetAsideFailureRecord(_StatementCase):
     def test_the_helper_is_named_by_the_plugin_root_path_not_a_cwd_relative_one(
         self,
     ):
-        self.assertNotIn("`em-workflow/scripts/journal-append-failed.py`", self.paragraph)
-        self.assertEqual(self.paragraph.count("journal-append-failed.py"), 1)
+        """The paragraph names neither the helper nor a plugin-root path: the
+        script is resolved per Step I.0 step 4 and no other location is tried."""
+        self.assertNotIn("journal-append-failed.py", self.paragraph)
+        self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", self.paragraph)
+        self.assertIn("`{set_aside_script}` is resolved per Step I.0 step 4", self.paragraph)
+        self.assertIn(
+            "no other location, a path relative to the current directory "
+            "included, is tried",
+            self.paragraph,
+        )
+        self.assertEqual(self.pre3.count("journal-append-failed.py"), 1)
 
     def test_the_paragraph_adds_no_git_command_and_no_second_mkdir(self):
-        text = self.paragraph
-        self.assertEqual(command_problems(self.paragraph_raw), [])
+        """No git span and no mkdir span; the only python3 lines are the two
+        call lines of the script."""
+        self.assertEqual(retired_span_problems(self.paragraph_raw), [])
         self.assertEqual(
-            [s for s in _spans(text) if s.startswith("python")], []
+            [
+                line
+                for line in _fenced_lines(self.paragraph_raw)
+                if line.startswith("python")
+            ],
+            [SET_ASIDE_CALL_LINE, RECORD_CALL_LINE],
+        )
+        self.assertEqual(
+            [s for s in _command_spans(self.paragraph) if s.startswith("python")],
+            [],
         )
 
     def test_the_paragraph_never_passes_a_launch_identity(self):
-        self.assertIn("supplying no launch identity", self.paragraph)
+        """The record call line carries no flag beyond the mode and the three
+        identifying arguments; the helper's `--launch-at` is never named."""
         self.assertNotIn("--launch-at", self.paragraph)
+        flags = [
+            word
+            for word in shlex.split(_expand_call_line(RECORD_CALL_LINE))
+            if word.startswith("--")
+        ]
+        self.assertEqual(
+            flags, ["--record-failure", "--project-root", "--feature", "--task"]
+        )
+        self.assertIn("supplying no launch identity", self.pre3)
+        self.assertNotIn("supplying no launch identity", self.paragraph)
 
     def test_the_sentence_that_made_step_a6_the_only_way_back_is_absent(self):
         self.assertNotIn(REMOVED_ONLY_WAY_BACK, self.paragraph)
@@ -2255,7 +2811,7 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
         self.assertEqual(self.raw.count(BASE_A6_PARAGRAPH), 1)
 
     def test_the_resume_guard_still_holds_exactly_two_top_level_bullets(self):
-        guard = _slice(self.raw, RESUME_GUARD_LABEL, CANONICAL_PATH_LABEL)
+        guard = _slice(self.raw, RESUME_GUARD_LABEL, SET_ASIDE_LABEL)
         bullets = [l for l in guard.split("\n") if l.startswith("- ")]
         self.assertEqual(len(bullets), 2, bullets)
 
@@ -2266,6 +2822,27 @@ class TestTask0005AC4RetryIsTheCleanReattempt(_StatementCase):
     def test_the_paragraph_adds_no_forced_form_and_no_git_command(self):
         self.assertEqual(_forced_forms_in(self.paragraph), [])
         self.assertEqual(_git_spans(self.paragraph), [])
+
+    def test_the_retry_paragraph_head_and_bullet_name_the_record_mode(self):
+        """set-aside-launch-prompt-scripts/task0003: the paragraph cites the
+        record mode of the script as the writer of the failure it retries, not
+        the set-aside paragraph's own invocation of the helper."""
+        pre_head = _normalize_ws(PRE3_RETRY_PARAGRAPH_HEAD)
+        self.assertIn(
+            "written by Step I.2.a's set-aside paragraph, cited here and not "
+            "restated",
+            pre_head,
+        )
+        self.assertNotIn(
+            "written by Step I.2.a's set-aside paragraph, cited here and not "
+            "restated",
+            self.paragraph,
+        )
+        self.assertIn(RETRY_STATEMENTS[0], self.paragraph)
+        self.assertIn(
+            "Step I.2.a's set-aside paragraph runs again",
+            _normalize_ws(PRE3_RETRY_CLEAN_BULLET),
+        )
 
     def test_the_paragraph_leaves_the_failed_kind_rule_to_the_abort_rule(self):
         # The paragraph names no value of its own: the abort phase writes the
@@ -2358,6 +2935,29 @@ class TestTask0005AC5WriterExceptionWording(_StatementCase):
             "tool",
         )
 
+    def test_the_pre_change_citations_named_the_set_aside_paragraph_as_the_caller(
+        self,
+    ):
+        """set-aside-launch-prompt-scripts/task0003: each of the five sites
+        now names the record mode of the script as the caller; the pre-change
+        clause of each named the set-aside paragraph (or its handling) and is
+        gone from the live text."""
+        sites = (
+            ("journal bullet", PRE3_JOURNAL_BULLET_CLAUSE, self.journal_bullet,
+             "and by Step I.2.a's set-aside paragraph (cited there, not restated)"),
+            ("stale caveat", PRE3_CAVEAT_CLAUSE, self.stale_caveat,
+             "also covers Step I.2.a's set-aside paragraph's `set-aside-failed` invocation"),
+            ("schema paragraph", PRE3_SCHEMA_CLAUSE, self.schema,
+             "invoked only from `em-workflow/references/implement-phase.md`'s Step I.2.a set-aside paragraph"),
+            ("helper docstring", PRE3_HELPER_DOCSTRING_CLAUSE, self.docstring,
+             "Its sole caller is the orchestrator's Step I.2.a set-aside failure handling in"),
+        )
+        for name, clause, live, old in sites:
+            with self.subTest(site=name):
+                self.assertIn(old, _normalize_ws(clause))
+                self.assertNotIn(old, live)
+                self.assertIn("`em-workflow/scripts/set-aside-task.py`", live)
+
     def test_helper_docstring_does_not_restate_the_documents_prose(self):
         self.assertIn(
             "this module neither restates nor depends on that document's prose",
@@ -2389,19 +2989,30 @@ class TestTask0005AC6RetainedAndProved(_StatementCase):
     def test_the_paragraph_keeps_its_message_is_data_and_nothing_forced_statements(
         self,
     ):
+        """What the paragraph keeps word for word is "nothing is retried with
+        other flags"; the other three statements are reworded in the script's
+        vocabulary and pinned as such (TestAC3SetAsideFailure)."""
         self._assert_retained(self.paragraph, SET_ASIDE_RETAINED_STATEMENTS)
+        for old, new in REWORDED_STATEMENTS:
+            with self.subTest(statement=new):
+                self._assert_retained(self.paragraph, (new,))
+                self.assertNotIn(old, self.paragraph)
 
     def test_the_retained_statements_are_in_the_base_excerpt_too(self):
         base = _normalize_ws(BASE_SET_ASIDE_PARAGRAPH)
         for statement in SET_ASIDE_RETAINED_STATEMENTS:
             with self.subTest(statement=statement):
                 self.assertIn(statement, base)
+        for old, _new in REWORDED_STATEMENTS:
+            with self.subTest(reworded=old):
+                self.assertIn(old, base)
 
     def test_the_paragraph_still_names_no_forced_or_alternative_command(self):
         self.assertEqual(_forced_forms_in(self.paragraph), [])
+        rest = _without_the_no_forced_sentence(_set_aside_paragraph(self.raw))
         for word in ("--force", "-f ", "-D", "-M"):
             with self.subTest(word=word):
-                self.assertNotIn(word, self.paragraph)
+                self.assertNotIn(word, rest)
 
     def test_the_forced_form_matcher_still_flags_a_forged_forced_command(self):
         forged = self.paragraph + ' Then run `git branch -D "em-workflow/{feature}/{T}"`.'
@@ -2411,6 +3022,7 @@ class TestTask0005AC6RetainedAndProved(_StatementCase):
         self,
     ):
         forged = self.paragraph + ' Then run `git worktree remove "$WT_ROOT/{T}"`.'
+        self.assertNotEqual(retired_span_problems(forged), [])
         self.assertNotEqual(command_problems(forged), [])
 
 
@@ -2466,8 +3078,41 @@ class TestTask0005BaseExcerptGuards(unittest.TestCase):
     def test_set_aside_excerpt(self):
         base = _normalize_ws(BASE_SET_ASIDE_PARAGRAPH)
         self.assertTrue(base.startswith(_normalize_ws(SET_ASIDE_LABEL)))
+        self.assertIn("nothing is retried with other flags", base)
+        self.assertIn("nothing is retried with other flags", self.live)
         self.assertIn("The phase report lists the name of every branch", base)
-        self.assertIn("The phase report lists the name of every branch", self.live)
+        self.assertNotIn("The phase report lists the name of every branch", self.live)
+
+    def test_pre_change_excerpts(self):
+        """set-aside-launch-prompt-scripts/task0003: each PRE3 excerpt starts
+        at its own label or opening and shares a retained anchor with the live
+        document, so no retired-statement proof runs on foreign text."""
+        for name, excerpt, opening, anchor in (
+            ("set-aside paragraph", PRE3_SET_ASIDE_PARAGRAPH,
+             SET_ASIDE_LABEL, "nothing is retried with other flags"),
+            ("clean bullet", PRE3_CLEAN_BULLET,
+             CLEAN_BULLET_OPENING, "`git worktree add -b` above"),
+            ("cleanup sentence", PRE3_I2C_CLEANUP,
+             CLEANUP_OPENING, LEFTOVER_PHRASE),
+            ("retry head", PRE3_RETRY_PARAGRAPH_HEAD,
+             RETRY_PARAGRAPH_LABEL, "has no kept implementer worktree to reuse"),
+            ("retry bullet", PRE3_RETRY_CLEAN_BULLET,
+             "- `retry_mode` `clean` selects", "never the same-worktree reuse"),
+        ):
+            with self.subTest(excerpt=name):
+                normalized = _normalize_ws(excerpt).strip()
+                self.assertTrue(normalized.startswith(opening), normalized[:60])
+                self.assertIn(anchor, normalized)
+                self.assertIn(anchor, self.live)
+        for name, excerpt in (
+            ("journal clause", PRE3_JOURNAL_BULLET_CLAUSE),
+            ("caveat clause", PRE3_CAVEAT_CLAUSE),
+            ("schema clause", PRE3_SCHEMA_CLAUSE),
+            ("helper docstring clause", PRE3_HELPER_DOCSTRING_CLAUSE),
+        ):
+            with self.subTest(excerpt=name):
+                self.assertIn("set-aside", _normalize_ws(excerpt))
+                self.assertNotIn("set-aside-task.py", excerpt)
 
     def test_launch_state_excerpt(self):
         base = _normalize_ws(BASE_LAUNCH_STATE_TEXT)
