@@ -152,7 +152,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/tier-verify-retrospect-scripts/task0002
   task0003:
