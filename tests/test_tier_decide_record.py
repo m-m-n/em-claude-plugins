@@ -31,6 +31,19 @@ Covers task0001 Acceptance Criteria
 - AC-6 (TM-1): record refuses forbidden content.
 - AC-7 (TM-3, NFR2, NFR4): the failure surface and the bytecode check, for the
   decide and record subcommands.
+
+Covers task0008 Acceptance Criteria
+(feature-docs/tier-verify-retrospect-scripts/tasks/task0008.md), for `record`'s
+read of an existing `phase-state/tier.yaml` (IMPLEMENTATION.md SC-2, SC-11):
+
+- AC-1 (TS-11): a linked `phase-state` is an invalid record.
+- AC-2 (TS-11): a linked or named-pipe `tier.yaml` is an invalid record and
+  never blocks the run.
+- AC-3 (TS-11): the record's `feature` must be the current feature's name.
+- AC-4 (TS-11): the expansion limits (nodes, characters, nesting, recursive
+  alias).
+- AC-5 (TS-5, TS-11, NFR1): records within the limits, and exactly at each of
+  them, are returned unchanged.
 """
 
 import ast
@@ -40,6 +53,7 @@ import importlib.util
 import json
 import os
 import re
+import resource
 import shutil
 import site
 import subprocess
@@ -99,9 +113,19 @@ REQUIRED_PRE_SURVEY_NAMES = list(RULES["codex_output_schema"]["fields"]) + list(
 USER_SITE_BASE = site.getuserbase()
 
 
-def run_tier(*args, home=PLACEHOLDER_HOME, bytecode=False, script=None, cwd=None):
+def run_tier(
+    *args,
+    home=PLACEHOLDER_HOME,
+    bytecode=False,
+    script=None,
+    cwd=None,
+    timeout=60,
+    memory_limit=None,
+):
     """tier.py as a child process: no-bytecode flag unless `bytecode`, and a
-    placeholder home directory (the doc-redaction check reads it)."""
+    placeholder home directory (the doc-redaction check reads it). A run that
+    outlives `timeout` seconds raises; `memory_limit` (bytes of address space)
+    keeps a runaway child from taking the machine's memory."""
     env = dict(os.environ)
     env["HOME"] = home
     env["PYTHONUSERBASE"] = USER_SITE_BASE
@@ -111,14 +135,19 @@ def run_tier(*args, home=PLACEHOLDER_HOME, bytecode=False, script=None, cwd=None
         command.append("-B")
     command.append(str(script or TIER_SCRIPT))
     command.extend(str(arg) for arg in args)
+
+    def limit_memory():
+        resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit))
+
     return subprocess.run(
         command,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=timeout,
         env=env,
         cwd=cwd,
         stdin=subprocess.DEVNULL,
+        preexec_fn=limit_memory if memory_limit is not None else None,
     )
 
 
@@ -1103,15 +1132,21 @@ class TestRecordWritesNothing(WorkspaceTestCase):
         )
         self.assertFalse(self.feature_dir.exists())
 
+    @unittest.skipIf(os.geteuid() == 0, "a root user can write into a read-only directory")
     def test_a_write_that_cannot_happen_fails_and_leaves_no_temporary_file(self):
-        self.feature_dir.mkdir(parents=True)
-        blocker = self.feature_dir / "phase-state"
-        blocker.write_text("a file where the directory should be", encoding="utf-8")
+        # task0008: a `phase-state` that is not a directory is now an invalid
+        # record found by the reuse check (TestExistingRecordIsReadSafely), so
+        # the write failure is provoked with a real directory that cannot be
+        # written to.
+        phase_state = self.feature_dir / "phase-state"
+        phase_state.mkdir(parents=True)
+        phase_state.chmod(0o500)
+        self.addCleanup(phase_state.chmod, 0o700)
         decision = self.decision_file(self.decided_result())
         completed = self.record(decision)
         self.assert_failure(completed, "write-failed", absent=(str(self.root),))
         self.assertEqual(listing(self.feature_dir), ["phase-state"])
-        self.assertEqual(blocker.read_text(encoding="utf-8"), "a file where the directory should be")
+        self.assertEqual(listing(phase_state), [])
 
 
 class TestExistingRecordIsReturnedUnchanged(WorkspaceTestCase):
@@ -1213,6 +1248,303 @@ class TestExistingRecordIsReturnedUnchanged(WorkspaceTestCase):
         self.tier_path.mkdir(parents=True)
         completed = self.record()
         self.assert_failure(completed, "record-invalid")
+
+
+# ---------------------------------------------------------------------------
+# task0008 AC-1 to AC-5 (SC-2, SC-11, TS-11): the existing record is opened
+# through descriptors without following a link, and walked within fixed
+# expansion limits before it is used.
+# ---------------------------------------------------------------------------
+
+OTHER_FEATURE = "other-feature"
+OTHER_RECORD_TEXT = V2_RECORD_TEXT.replace("demo-feature", OTHER_FEATURE)
+
+# A child run that has to finish quickly, with its address space capped so a
+# regression that expands a shared value cannot take the machine's memory.
+BOUNDED_SECONDS = 20
+BOUNDED_MEMORY = 2 * 1024 * 1024 * 1024
+PIPE_SECONDS = 10
+
+
+def limit(name):
+    """One expansion limit, read from the script's constant at test time."""
+    return getattr(tier, name)
+
+
+def record_head(version=2):
+    return f"schema_version: {version}\nfeature: demo-feature\ntier: full\n"
+
+
+class TestExistingRecordIsReadSafely(WorkspaceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.other_dir = self.root / "feature-docs" / OTHER_FEATURE
+        self.other_tier = self.other_dir / "phase-state" / "tier.yaml"
+
+    def put_other_record(self):
+        self.other_tier.parent.mkdir(parents=True)
+        self.other_tier.write_text(OTHER_RECORD_TEXT, encoding="utf-8")
+
+    def put_record(self, text):
+        self.tier_path.parent.mkdir(parents=True, exist_ok=True)
+        self.tier_path.write_text(text, encoding="utf-8")
+
+    def record_bounded(self, decision_path=None, timeout=BOUNDED_SECONDS):
+        args = ["record", "--feature-dir", str(self.feature_dir)]
+        if decision_path is not None:
+            args += ["--decision", decision_path]
+        return run_tier(*args, timeout=timeout, memory_limit=BOUNDED_MEMORY)
+
+    def assert_invalid_with_and_without_a_decision(
+        self, absent=(), timeout=BOUNDED_SECONDS
+    ):
+        """record-invalid, nothing on stdout, nothing written anywhere, for
+        the reuse check and for a call that carries a decided decision."""
+        decision = self.decision_file(self.decided_result())
+        before = snapshot(self.root)
+        for with_decision in (False, True):
+            with self.subTest(decision=with_decision):
+                completed = self.record_bounded(
+                    decision if with_decision else None, timeout=timeout
+                )
+                self.assert_failure(
+                    completed,
+                    "record-invalid",
+                    absent=(str(self.root),) + tuple(absent),
+                )
+                self.assertEqual(snapshot(self.root), before)
+
+    # --- AC-1: a linked phase-state --------------------------------------
+
+    def test_ac1_a_phase_state_linked_to_another_features_is_an_invalid_record(self):
+        self.put_other_record()
+        self.feature_dir.mkdir(parents=True)
+        os.symlink(self.other_dir / "phase-state", self.feature_dir / "phase-state")
+        self.assert_invalid_with_and_without_a_decision(absent=(OTHER_FEATURE,))
+        self.assertEqual(
+            listing(self.other_dir), ["phase-state", "phase-state/tier.yaml"]
+        )
+        self.assertEqual(listing(self.feature_dir), ["phase-state"])
+
+    def test_ac1_a_phase_state_linked_inside_the_feature_is_an_invalid_record(self):
+        self.feature_dir.mkdir(parents=True)
+        real = self.feature_dir / "phase-state-real"
+        real.mkdir()
+        (real / "tier.yaml").write_text(V2_RECORD_TEXT, encoding="utf-8")
+        os.symlink("phase-state-real", self.feature_dir / "phase-state")
+        self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac1_a_dangling_phase_state_link_is_an_invalid_record(self):
+        self.feature_dir.mkdir(parents=True)
+        os.symlink(self.root / "no-such-directory", self.feature_dir / "phase-state")
+        self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac1_a_phase_state_that_is_not_a_directory_is_an_invalid_record(self):
+        self.feature_dir.mkdir(parents=True)
+        blocker = self.feature_dir / "phase-state"
+        blocker.write_text("a file where the directory should be", encoding="utf-8")
+        self.assert_invalid_with_and_without_a_decision()
+        self.assertEqual(
+            blocker.read_text(encoding="utf-8"), "a file where the directory should be"
+        )
+
+    def test_a_missing_phase_state_means_no_existing_record(self):
+        self.feature_dir.mkdir(parents=True)
+        before = snapshot(self.root)
+        completed = self.record_bounded()
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            strict_json_loads(completed.stdout),
+            {"written": False, "tier": None, "record": None},
+        )
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_a_missing_tier_record_in_a_real_phase_state_means_no_existing_record(self):
+        (self.feature_dir / "phase-state").mkdir(parents=True)
+        completed = self.record_bounded()
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            strict_json_loads(completed.stdout),
+            {"written": False, "tier": None, "record": None},
+        )
+        decision = self.decision_file(self.decided_result())
+        completed = self.record_bounded(decision)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIs(strict_json_loads(completed.stdout)["written"], True)
+        self.assertEqual(tier._load_rules(self.tier_path)["feature"], "demo-feature")
+
+    # --- AC-2: a linked tier.yaml, or a named pipe -----------------------
+
+    def test_ac2_a_tier_record_linked_to_another_features_is_an_invalid_record(self):
+        self.put_other_record()
+        self.tier_path.parent.mkdir(parents=True)
+        os.symlink(self.other_tier, self.tier_path)
+        self.assert_invalid_with_and_without_a_decision(absent=(OTHER_FEATURE,))
+
+    def test_ac2_a_tier_record_linked_inside_the_feature_is_an_invalid_record(self):
+        self.tier_path.parent.mkdir(parents=True)
+        (self.tier_path.parent / "tier-real.yaml").write_text(
+            V2_RECORD_TEXT, encoding="utf-8"
+        )
+        os.symlink("tier-real.yaml", self.tier_path)
+        self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac2_a_dangling_tier_record_link_is_an_invalid_record(self):
+        self.tier_path.parent.mkdir(parents=True)
+        os.symlink(self.root / "no-such-file", self.tier_path)
+        self.assert_invalid_with_and_without_a_decision()
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is unavailable")
+    def test_ac2_a_named_pipe_tier_record_is_an_invalid_record_and_does_not_block(self):
+        self.tier_path.parent.mkdir(parents=True)
+        os.mkfifo(self.tier_path)
+        self.assert_invalid_with_and_without_a_decision(timeout=PIPE_SECONDS)
+
+    # --- AC-3: the record's feature is the current feature ---------------
+
+    def test_ac3_a_record_without_the_current_feature_name_is_an_invalid_record(self):
+        other_name = UNIQUE_VALUE
+        cases = {
+            "v2 without a feature": "schema_version: 2\ntier: full\nbases: []\n",
+            "v1 without a feature": "schema_version: 1\ntier: minimal\nbases: []\n",
+            "v2 of another feature": V2_RECORD_TEXT.replace("demo-feature", other_name),
+            "v1 of another feature": V1_RECORD_TEXT.replace("demo-feature", other_name),
+            "feature null": "schema_version: 2\nfeature:\ntier: full\n",
+            "feature a number": "schema_version: 2\nfeature: 7\ntier: full\n",
+            "feature a list": "schema_version: 2\nfeature: [demo-feature]\ntier: full\n",
+            "feature in another case": "schema_version: 2\nfeature: Demo-Feature\ntier: full\n",
+            "feature with a trailing space": "schema_version: 2\nfeature: 'demo-feature '\ntier: full\n",
+            "feature of a parent directory": "schema_version: 2\nfeature: feature-docs\ntier: full\n",
+        }
+        for label, text in cases.items():
+            with self.subTest(record=label):
+                self.put_record(text)
+                self.assert_invalid_with_and_without_a_decision(absent=(other_name,))
+
+    # --- AC-4: the expansion limits --------------------------------------
+
+    def alias_levels(self, levels, fan_out):
+        """Each level a list holding `fan_out` references to the previous
+        level; the expansion has fan_out ** levels leaves."""
+        lines = [record_head().rstrip("\n"), "bases: []"]
+        previous = None
+        for index in range(levels):
+            name = f"level{index}"
+            items = ["x" if previous is None else f"*{previous}"] * fan_out
+            lines.append(f"{name}: &{name} [{', '.join(items)}]")
+            previous = name
+        return "\n".join(lines) + "\n"
+
+    def test_ac4_shared_values_that_expand_beyond_the_node_limit_are_invalid(self):
+        self.put_record(self.alias_levels(levels=9, fan_out=9))
+        self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac4_repeated_references_to_one_long_string_exceed_the_character_limit(self):
+        chunk = limit("RECORD_MAX_CHARACTERS") // 8
+        references = ", ".join(["*long"] * 9)
+        self.put_record(
+            record_head() + f"long: &long '{'a' * chunk}'\ncopies: [{references}]\n"
+        )
+        self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac4_nesting_deeper_than_the_depth_limit_is_invalid(self):
+        depth = limit("RECORD_MAX_DEPTH")
+        cases = {
+            "lists": "extra: " + "[" * depth + "]" * depth + "\n",
+            "mappings": "extra: " + "{a: " * depth + "1" + "}" * depth + "\n",
+        }
+        for label, text in cases.items():
+            with self.subTest(nesting=label):
+                self.put_record(record_head() + text)
+                self.assert_invalid_with_and_without_a_decision()
+
+    def test_ac4_a_recursive_alias_is_invalid(self):
+        cases = {
+            "list holding itself": "loop: &a [*a]\n",
+            "mapping holding itself": "loop: &a {self: *a}\n",
+            "two levels": "loop: &a [&b [*a]]\n",
+        }
+        for label, text in cases.items():
+            with self.subTest(alias=label):
+                self.put_record(record_head() + text)
+                self.assert_invalid_with_and_without_a_decision()
+
+    # --- AC-5: within the limits, and exactly at each of them ------------
+
+    def assert_returned_unchanged(self, text):
+        self.put_record(text)
+        before = snapshot(self.root)
+        completed = self.record_bounded(timeout=60)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        output = strict_json_loads(completed.stdout)
+        self.assertIs(output["written"], False)
+        self.assertEqual(output["tier"], "full")
+        self.assertEqual(output["record"], tier._load_rules(self.tier_path))
+        self.assertEqual(snapshot(self.root), before)
+
+    def assert_invalid(self, text):
+        self.put_record(text)
+        before = snapshot(self.root)
+        completed = self.record_bounded(timeout=60)
+        self.assert_failure(completed, "record-invalid", absent=(str(self.root),))
+        self.assertEqual(snapshot(self.root), before)
+
+    # The boundary records hold the root mapping, the keys schema_version,
+    # feature, tier and extra, and their four values: nine nodes, and the
+    # strings below. The items or padding of `extra` bring the total to the
+    # limit.
+    BOUNDARY_NODES = 9
+    BOUNDARY_STRINGS = (
+        "schema_version",
+        "feature",
+        "tier",
+        "extra",
+        "demo-feature",
+        "full",
+    )
+
+    def boundary_text(self, version, extra):
+        return f"schema_version: {version}\nfeature: demo-feature\ntier: full\nextra: {extra}\n"
+
+    def test_ac5_a_record_exactly_at_the_node_limit_is_accepted_and_one_more_is_not(self):
+        items = limit("RECORD_MAX_NODES") - self.BOUNDARY_NODES
+        for version in (1, 2):
+            with self.subTest(schema_version=version):
+                at_limit = ", ".join(["0"] * items)
+                self.assert_returned_unchanged(self.boundary_text(version, f"[{at_limit}]"))
+                over = ", ".join(["0"] * (items + 1))
+                self.assert_invalid(self.boundary_text(version, f"[{over}]"))
+
+    def test_ac5_a_record_exactly_at_the_character_limit_is_accepted_and_one_more_is_not(self):
+        padding = limit("RECORD_MAX_CHARACTERS") - sum(map(len, self.BOUNDARY_STRINGS))
+        for version in (1, 2):
+            with self.subTest(schema_version=version):
+                self.assert_returned_unchanged(
+                    self.boundary_text(version, f"'{'a' * padding}'")
+                )
+                self.assert_invalid(
+                    self.boundary_text(version, f"'{'a' * (padding + 1)}'")
+                )
+
+    def test_ac5_a_record_exactly_at_the_depth_limit_is_accepted_and_one_more_is_not(self):
+        # The root mapping is the first level; each list of `extra` adds one.
+        lists = limit("RECORD_MAX_DEPTH") - 1
+        for version in (1, 2):
+            with self.subTest(schema_version=version):
+                self.assert_returned_unchanged(
+                    self.boundary_text(version, "[" * lists + "]" * lists)
+                )
+                self.assert_invalid(
+                    self.boundary_text(version, "[" * (lists + 1) + "]" * (lists + 1))
+                )
+
+    def test_ac5_shared_values_within_the_limits_are_returned_unchanged(self):
+        self.assert_returned_unchanged(
+            record_head()
+            + "bases: []\n"
+            + "first: &first [1, 2, 3]\n"
+            + "second: [*first, *first]\n"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1466,6 +1798,22 @@ class TestFailureSurface(WorkspaceTestCase):
             absent=(UNIQUE_PATH, UNIQUE_VALUE, str(self.root)),
         )
         self.assertFalse((self.root / UNIQUE_PATH).exists())
+
+    def test_task0008_an_invalid_existing_record_never_echoes_its_text_or_path(self):
+        feature_dir = self.root / UNIQUE_PATH / "feature-docs" / "demo-feature"
+        tier_path = feature_dir / "phase-state" / "tier.yaml"
+        tier_path.parent.mkdir(parents=True)
+        tier_path.write_text(
+            V2_RECORD_TEXT.replace("demo-feature", UNIQUE_VALUE), encoding="utf-8"
+        )
+        before = snapshot(self.root)
+        completed = run_tier("record", "--feature-dir", str(feature_dir))
+        self.assert_failure(
+            completed,
+            "record-invalid",
+            absent=(UNIQUE_PATH, UNIQUE_VALUE, str(self.root)),
+        )
+        self.assertEqual(snapshot(self.root), before)
 
 
 class TestNoBytecodeUnderEmWorkflow(WorkspaceTestCase):
