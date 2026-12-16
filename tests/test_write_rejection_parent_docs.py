@@ -62,6 +62,14 @@ RESUME_GUARD_START = "**Resume guard**"
 # IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
 # so this end anchor is the approval-gate opening.
 CANONICAL_PATH_START = "Before launching, verify every `project_commands`"
+# set-aside-launch-prompt-scripts/task0003: the Clean bullet of the base revision (verbatim), the negative proof of the
+# re-pinned bullet assertion.
+PRE_CHANGE_CLEAN_BULLET = (
+    "- Clean re-attempt (fresh implementer, no prior branch state to keep): first\n"
+    "  set T aside by the set-aside paragraph below, then, only when that set-aside\n"
+    "  had no failure, recreate the worktree and branch from the current\n"
+    "  integration branch with the `git worktree add -b` above.\n"
+)
 BATCH_PARAGRAPH_START = "Batch mode (`references/batch-mode.md`'s Non-packet gates table,"
 COVERAGE_HEADING = "## Stop point coverage"
 
@@ -441,13 +449,20 @@ class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
             normalized,
         )
         self.assertIn(
-            # merged-task-branch-cleanup/task0001: the clean re-attempt sets T
-            # aside by the set-aside paragraph instead of deleting it.
+            # set-aside-launch-prompt-scripts/task0003: the clean re-attempt runs
+            # the set-aside mode of the set-aside script and re-creates only
+            # when its result is not `failed`.
             "- Clean re-attempt (fresh implementer, no prior branch state to keep): "
-            "first set T aside by the set-aside paragraph below, then, only when "
-            "that set-aside had no failure, recreate the worktree and branch from "
-            "the current integration branch with the `git worktree add -b` above.",
+            "run the set-aside mode by the set-aside paragraph below, then, only "
+            "when its result is not `failed`, re-create the worktree and branch "
+            "from the current integration branch with the `git worktree add -b` "
+            "above. A `failed` result follows the set-aside paragraph below.",
             normalized,
+        )
+        # Negative proof: the base revision's Clean bullet does not match.
+        self.assertNotIn(
+            "run the set-aside mode by the set-aside paragraph below",
+            _normalize(PRE_CHANGE_CLEAN_BULLET),
         )
 
     def test_deliverables_hold_no_notion_url_or_home_path(self):

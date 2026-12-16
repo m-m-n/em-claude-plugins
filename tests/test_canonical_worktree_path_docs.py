@@ -53,6 +53,12 @@ the rejected set of control characters and the payload placeholders are gone
 AC-4: the implementer agent, the worktree-task-workflow skill and the gate)
 are unchanged, as is the check that other uses of the task worktree path are
 kept.
+
+Later change (set-aside-launch-prompt-scripts/task0003): the set-aside of the
+task worktree is the set-aside script's, so the check that other uses of the
+task worktree path are kept expects the script's call line in Step I.2.a and no
+longer a `git worktree move` span of the set-aside paragraph; the verbatim
+pre-change span is the negative proof (PRE_CHANGE_SET_ASIDE_MOVE_SPAN).
 """
 
 import ast
@@ -100,6 +106,15 @@ def _load_pre_change_excerpts():
 
 
 PRE_CHANGE_CHECKS, PRE_CHANGE_PAYLOAD_AND_FORMAT = _load_pre_change_excerpts()
+
+# The move span the set-aside paragraph spelled at the base revision of
+# set-aside-launch-prompt-scripts/task0003 (verbatim), before the set-aside
+# script took it over.
+PRE_CHANGE_SET_ASIDE_MOVE_SPAN = (
+    "Third, only when the worktree source is\n"
+    "present, move the worktree with\n"
+    '`git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"`.'
+)
 
 LAUNCH_LABEL = "**Launch prompt**"
 
@@ -689,13 +704,23 @@ class TestAC1ProducerCanonicalizes(unittest.TestCase):
         section = _normalize_ws(i2a_section())
         for expected in (
             '"$WT_ROOT/{T}" \\ "em-workflow/{feature}/integration"',
-            # merged-task-branch-cleanup/task0001: the set-aside paragraph
-            # moves the worktree instead of removing it by force.
-            'git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"',
+            # set-aside-launch-prompt-scripts/task0003: the set-aside paragraph
+            # sets the worktree aside through the set-aside script's call line,
+            # not through a `git worktree move` span of its own.
+            "python3 {set_aside_script} --project-root {project_root} "
+            "--feature {feature} --task {T}",
             "whether `em-workflow/{feature}/{T}` and/or `$WT_ROOT/{T}` already exist",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, section)
+
+    def test_ac1_the_worktree_move_is_the_set_aside_scripts_not_the_prose(self):
+        # set-aside-launch-prompt-scripts/task0003: negative proof of the
+        # re-pinned check above. The base revision's set-aside paragraph spelled
+        # the move with the task worktree path; the live Step I.2.a does not.
+        moved = 'git worktree move "$WT_ROOT/{T}" "$WT_ROOT/retired/{T}-{n}"'
+        self.assertNotIn(moved, _normalize_ws(i2a_section()))
+        self.assertIn(moved, PRE_CHANGE_SET_ASIDE_MOVE_SPAN)
 
 
 class TestAC2PayloadMovedToTheScript(unittest.TestCase):
