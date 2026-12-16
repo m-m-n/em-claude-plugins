@@ -1,7 +1,7 @@
 schema_version: 1
 feature: security-attacker-input-reachability
 phase: create-spec
-status: in_progress
+status: dispatching
 generation: 1
 base_revision: d76f0754c297b50e92cb5b2d32265fe8d7d4f4b4
 last_input_digest: sha256:bfc21966e803b0f1950712238b9c8b57623b2e4f630fa644d8c48917af12fd18
