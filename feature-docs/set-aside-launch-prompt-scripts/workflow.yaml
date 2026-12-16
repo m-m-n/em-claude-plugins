@@ -88,9 +88,9 @@ workflow:
   status: completed
   completed_at_commit: 1ca95418debfc774ba38fe004b411b809536a518
 - id: verify
-  status: in_progress
-  result: fail
-  round: 1
+  status: completed
+  result: pass
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
@@ -138,10 +138,9 @@ workflow:
   - TM-9
   - TM-10
   - TM-11
-  failed_items:
-  - id: CQ-hygiene
-    note: 'VERIFICATION.md Code Quality Verification hygiene item: after the full test run (python3 -m unittest discover -s tests, 21258 tests OK), em-workflow/scripts/__pycache__ exists with validate-worker-output.cpython-314.pyc and report-name-entry.cpython-314.pyc. The two new test modules alone (tests.test_build_launch_prompt, tests.test_set_aside_task) leave no __pycache__; pre-existing tests (tests.test_report_name_entry, tests.test_feature_docs_entry, tests.test_final_path_correction) produce it at implement.base_commit as well.'
-    category: unknown
+  - CQ-hygiene
+  failed_items: []
+  completed_at_commit: e2ac47c75902cc0c3354a3d13a4f8c59bbf0b37e
 - id: retrospect
   status: pending
 tasks:
