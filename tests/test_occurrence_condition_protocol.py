@@ -125,9 +125,13 @@ EXEMPTION_STATEMENTS = (
             "the condition is not applied to exempt findings",
             "the occurrence condition is not applied to an exempt finding",
         ),
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0001.md
+        # (FR2, FR8): exemption (a) carries the qualifier "unless it fails the
+        # attacker-input condition"; the pin is the whole new wording.
         (
             "exemption (a)",
-            "(a) a finding of the `security` or `vulnerability` perspective",
+            "(a) a finding of the `security` or `vulnerability` perspective, "
+            "unless it fails the attacker-input condition",
         ),
         (
             "exemption (b) covers any perspective",
@@ -641,6 +645,24 @@ class TestExemptions(RealProtocolCase):
         )
         _assert_rejects(
             assert_exemption_statements, self.text, forged, "undecidable dropped", "treated as exempt"
+        )
+
+    def test_ac3_exemption_a_without_the_qualifier_is_rejected(self):
+        # security-attacker-input-reachability task0001 (FR2, FR8, AC-1): the
+        # exemption (a) pin is the whole new wording, so an exemption (a) that
+        # is unconditional again is rejected.
+        forged = edit_after(
+            self.text,
+            LEAD_EXEMPTIONS,
+            ", unless it fails the attacker-input condition",
+            "",
+        )
+        _assert_rejects(
+            assert_exemption_statements,
+            self.text,
+            forged,
+            "(a) without the qualifier",
+            "unless it fails the attacker-input condition",
         )
 
     def test_ac3_exemption_limited_to_one_perspective_is_rejected(self):
