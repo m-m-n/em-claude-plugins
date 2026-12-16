@@ -1,11 +1,11 @@
 schema_version: 1
 feature: yaml-load-expansion-limits
 phase: rework
-status: dispatching
+status: completed
 generation: 1
 base_revision: d3b6992f0a48388707b1ce6900f88c00d47b5621
 last_input_digest: sha256:376e96bb64e0066171cfad88c3163c73951f7bc440d3af1ce6289891b8afadbf
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -41,7 +41,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: rework-review-r1-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:376e96bb64e0066171cfad88c3163c73951f7bc440d3af1ce6289891b8afadbf
   base_workflow_blob: c2724b76209acd87ce00f78d372fd9ec976bd9bb
 progress_fingerprint: null

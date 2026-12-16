@@ -90,11 +90,11 @@ workflow:
   status: completed
   completed_at_commit: 3212cf4d9c38077853aa2a8bc82d2269c36ed359
 - id: implement
-  status: completed
+  status: pending
   base_commit: 817f2512fdd963bd77b39bd24c6e93cd24f4fc20
   completed_at_commit: fcd3d224d320888e2fc3c56b4c593a3d2e4be423
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
 - id: retrospect
@@ -143,6 +143,58 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/yaml-load-expansion-limits/task0001
+  task0002:
+    title: Bound the edit planning and the value emission of verify-record.py
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/verify-record.py
+    - tests/test_verify_record.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR8
+    - FR10
+    - FR12
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - ad123f688920631a
+      - d23a844d48664203
+      review_round: 1
+  task0003:
+    title: Bound the emitted size of the retrospect record in collect-retrospect.py
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/scripts/collect-retrospect.py
+    - tests/test_collect_retrospect.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR8
+    - FR13
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 35249d7109d49fbb
+      review_round: 1
 review:
   status: pending
   rounds_completed: 1
@@ -239,10 +291,14 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests:
     - TS-1
     - TS-2
     - TS-6
+    - TS-10
+    - TS-11
   FR9:
     title: tier.py record の保存前検査
     status: ok
@@ -259,8 +315,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-6
+    - TS-10
   FR11:
     title: upgrade と upgrade-complete の一致
     status: ok
@@ -277,8 +335,10 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-6
+    - TS-10
   FR13:
     title: スクリプト固有の上限は残す
     status: ok
@@ -286,9 +346,11 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0003
     tests:
     - TS-4
     - TS-7
+    - TS-11
   NFR1:
     title: Dependencies
     status: ok
@@ -314,9 +376,13 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests:
     - TS-1
     - TS-6
+    - TS-10
+    - TS-11
   NFR4:
     title: Adversarial test execution
     status: ok
@@ -324,9 +390,13 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests:
     - TS-1
     - TS-6
+    - TS-10
+    - TS-11
   NFR5:
     title: Compatibility
     status: ok
@@ -334,11 +404,15 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
+    - task0003
     tests:
     - TS-3
     - TS-7
+    - TS-10
+    - TS-11
 batch:
-  review_rework_count: 0
+  review_rework_count: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}
