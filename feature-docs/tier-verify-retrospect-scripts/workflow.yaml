@@ -362,7 +362,7 @@ tasks:
     complexity: low
     requirements:
     - FR6
-    status: in_progress
+    status: merged
     notes: null
     provenance:
       source: review
