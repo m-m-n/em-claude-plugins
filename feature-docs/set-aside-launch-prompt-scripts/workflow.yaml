@@ -85,7 +85,8 @@ workflow:
   base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
   completed_at_commit: a74a53b34cdefe7e2684e71781443a9f922119a8
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 1ca95418debfc774ba38fe004b411b809536a518
 - id: verify
   status: pending
   result: null
@@ -211,12 +212,18 @@ tasks:
     notes: null
     branch: em-workflow/set-aside-launch-prompt-scripts/task0004
 review:
-  status: in_progress
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor: [comprehensive, security, performance, architecture, spec]
     discretionary: []
     cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
   residual_critical_high: 0
   needs_rework: false
 requirements:
