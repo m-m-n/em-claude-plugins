@@ -175,7 +175,7 @@ tasks:
     - FR9
     - NFR1
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/set-aside-launch-prompt-scripts/task0003
   task0004:
