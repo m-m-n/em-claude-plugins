@@ -142,8 +142,15 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # The digest also covers the edits review round 1 made to the document after
 # the line above. The construction (the document without the L2 line) is
 # unchanged.
+# Refreshed by task0002 of rework-review-expected-status (FR2): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R5's interactive rework path, batch paragraph and
+# spec-change gate abort block stated that the `review.status = pending` write
+# targets the `review:` summary block and leaves the review step in
+# `workflow[]` at `in_progress`. The construction (the document without the L2
+# line) is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "148a09c7e290c15ba170778846f3a7597a4d2d9b5850e7659d28e67c8635ac1b"
+    "425d99417881b494414ebb39492589738a14d151dbb178666ab71cd9c96be5c1"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.
