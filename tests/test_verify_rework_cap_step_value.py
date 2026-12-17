@@ -550,12 +550,14 @@ class TestExistingWordingAndPlacementHold(_LiveDocuments):
     def test_live_edit_adds_no_top_level_bullet_to_field_values(self):
         section = _level2_section(self.contract_text, "Field values")
         keys = re.findall(r"^- `([a-z_]+)` — ", section, re.MULTILINE)
+        # emit-batch-result-script/task0002: the `reason` bullet is gone (the
+        # script derives `reason` from `stop_point`), so the edit adds no
+        # bullet to the remaining seven.
         self.assertEqual(
             keys,
             [
                 "state",
                 "step",
-                "reason",
                 "detail",
                 "feature",
                 "branch",
