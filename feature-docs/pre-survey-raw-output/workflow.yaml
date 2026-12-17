@@ -2,32 +2,54 @@ schema_version: 1
 feature: pre-survey-raw-output
 created: '2026-12-17'
 base_branch: em-workflow/tier-verify-retrospect-scripts/integration
-goal: |
-  # em-workflow develop: tier 決定の手順 3 がコード枠付きの事前調査出力を有効な JSON に変え、誤って no-work で終わる
+goal: '# em-workflow develop: tier 決定の手順 3 がコード枠付きの事前調査出力を有効な JSON に変え、誤って no-work
+  で終わる
+
 
   ## 現象
-  develop の tier 決定の手順 3 が、Codex 事前調査の出力から「JSON オブジェクトの部分だけ」を取り出すよう指示している。Markdown のコード枠で囲まれた応答のように、仕様上は「JSON として解釈できない＝使用不可」になる出力が有効な JSON に変わる。`work_still_required: false` なら、本来 `full` にフォールバックする場面で no-work として走行を終える。
+
+  develop の tier 決定の手順 3 が、Codex 事前調査の出力から「JSON オブジェクトの部分だけ」を取り出すよう指示している。Markdown
+  のコード枠で囲まれた応答のように、仕様上は「JSON として解釈できない＝使用不可」になる出力が有効な JSON に変わる。`work_still_required:
+  false` なら、本来 `full` にフォールバックする場面で no-work として走行を終える。
+
 
   ## 再現手順
+
   1. Codex 事前調査が終了ステータス 0 で、必須項目を満たす JSON をコード枠で囲んで返す
+
   2. SKILL.md 手順 3 に従って JSON 部分を取り出し `tier.py decide` に渡す
+
   3. `work_still_required` が `false` だと no-work 停止になる
 
+
   ## 期待する挙動
+
   SPEC FR1・A1・TS-2 のとおり、生の出力を `decide` に渡し、JSON オブジェクトとして解釈できない出力は事前調査を使用不可として扱う（既知の診断行の除去に留める）。
 
+
   ## 完了の定義
+
   - 再現手順で現象が起きない
+
   - 再発を検出するテストがある
 
+
   ## 該当箇所
+
   `em-workflow/skills/develop/SKILL.md:286` 付近（tier 決定の手順 3）。レビュー指摘の stable_id: 9ff87504a8c7772c
 
+
   ## 実害・発生条件
+
   作業が残っているのに走行が no-work で終わり、タスクが実装されないまま閉じる。
 
+
   ## 判断
-  手順 3 を「既知の診断行（ラッパーのバナーと `[exited with code N]` の行）だけを除き、生の出力を decide に渡す」に改め、コード枠付きの出力が使用不可になることを確かめる回帰テストを足す。現在のブランチ（em-workflow/tier-verify-retrospect-scripts/integration）上で直す。base_branch はそのブランチ。PR は作らない。
+
+  手順 3 を「既知の診断行（ラッパーのバナーと `[exited with code N]` の行）だけを除き、生の出力を decide に渡す」に改め、コード枠付きの出力が使用不可になることを確かめる回帰テストを足す。現在のブランチ（em-workflow/tier-verify-retrospect-scripts/integration）上で直す。base_branch
+  はそのブランチ。PR は作らない。
+
+  '
 parent_branch: em-workflow/pre-survey-raw-output/integration
 tier: reduced
 tier_decision:
@@ -71,13 +93,15 @@ workflow:
   - DESIGN.md
   - design/
   status: skipped
-  skipped_reason: reduced tier subtracts the design step; also no UI is involved (requirements-analyst recommendation)
+  skipped_reason: reduced tier subtracts the design step; also no UI is involved (requirements-analyst
+    recommendation)
 - id: create-plan
   artifacts:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 729726c71c22942759e1007403b9d84b4515fed7
 - id: implement
   status: pending
   base_commit: c01a8670feb0b0257831c1e12a4af018b52bf61a
@@ -91,7 +115,51 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Step 3 hands the raw pre-survey output to decide
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_develop_pre_survey_raw_output.py
+    - tests/test_develop_tier_script_calls.py
+    - tests/test_agy_reviewer_docs.py
+    - tests/test_develop_tier_staged_procedure.py
+    skills:
+    - infra-impl
+    domains:
+    - input-handling
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+    branch: null
+  task0002:
+    title: decide-level regression test for a fenced pre-survey output
+    plan: tasks/task0002.md
+    files:
+    - tests/test_tier_decide_fenced_pre_survey.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: low
+    requirements:
+    - FR4
+    - NFR1
+    - NFR3
+    status: pending
+    notes: null
+    branch: null
 review:
   status: pending
   rounds_completed: 0
@@ -105,71 +173,107 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-5
   FR2:
     title: JSON オブジェクトとして読めない出力は使用不可
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-7
   FR3:
     title: それ以外の決まりは変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
   FR4:
     title: decide のレベルの回帰テスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
   FR5:
     title: 手順書のレベルの回帰テスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-6
   NFR1:
     title: tier.py の挙動を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-9
   NFR2:
     title: 手順 3 に新しいシェル変数と置き場所の規則の語を入れない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
   NFR3:
     title: テストは標準ライブラリの unittest だけを使う
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-7
   NFR4:
     title: em-workflow の version を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-9
   NFR5:
     title: 手順の見出しと順序を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-8
 batch:
   review_rework_count: 0
   verify_rework:
