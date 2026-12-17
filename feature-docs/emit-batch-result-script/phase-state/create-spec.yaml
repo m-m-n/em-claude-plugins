@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: ea773ec62a5e98f3516b37e178a4468c21acf69d
 last_input_digest: sha256:84fc7a0ec19f834b0b344e72931d36aefe5fbcbe4b013911669913ae605d6675
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -73,14 +73,23 @@ worker_runs:
     tests/test_verify_rework_cap_step_value.py: sha256:c38fdc3d42c3f2c5a703e5f8be9451fff943a95d0201b5b27488af637326f92c
     tests/test_write_rejection_parent_docs.py: sha256:23694f6fcd159bba8b659cb4fdbeb869839c55ff80a2bcd13928f16bacfd996e
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:9bb050bc02c6fc522cca5c4294ad3256abce6822f16dd38b90d531a7b4e55873
   output_digest: null
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/emit-batch-result-script/REQUIREMENTS.md
+  - feature-docs/emit-batch-result-script/SPEC.md
+artifacts:
+- path: feature-docs/emit-batch-result-script/REQUIREMENTS.md
+  sha256: sha256:9e38890e73c6dd8cdc979dcad4d49d5a9f6dff747c93b07196d4b56b99adc64b
+  produced_by: create-spec-run-0002
+- path: feature-docs/emit-batch-result-script/SPEC.md
+  sha256: sha256:88d68165205426c08fe8c2196f07dbfd9ea8d58d8dbeac03c4532f10e9b54b73
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
