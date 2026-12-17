@@ -1563,8 +1563,14 @@ review-sourced rework — the orchestrator writes `review.needs_rework = true`
 and `review.status = pending` directly to workflow.yaml FIRST (this write is
 the orchestrator's own; it is NEVER carried inside a worker patch), THEN
 dispatches rework-planner, THEN validates and applies rework-planner's patch
-(`tasks_patch` + `step_patches` + `preserve`). `implement` returning to
-`pending` is carried inside that patch's `step_patches` in the last step —
+(`tasks_patch` + `step_patches` + `preserve`). The `review.status = pending`
+write targets the `status` of the top-level `review:` summary block. It does
+not touch the status of the review step in `workflow[]`
+(`workflow[review].status`), which stays `in_progress` after the write. The
+`step_patches` of rework-planner's patch return that review step to
+`pending` when the orchestrator applies the patch; this write does not.
+`implement` returning to `pending` is carried inside that patch's
+`step_patches` in the last step —
 it is never a separate write, and it never happens before the patch has
 registered at least one pending rework task
 (`references/rework-task-synthesis.md` Invariant 1). Task synthesis itself —
@@ -1584,8 +1590,14 @@ pending` directly, dispatch rework-planner to synthesize rework tasks from
 the residual critical/high findings per `references/rework-task-synthesis.md`,
 then validate and apply its patch (`implement` returning to `pending` is
 carried inside that patch, exactly as in the interactive path — never a
-separate write here either), and increment the counter. When the counter is
-already ≥ 1: mark each residual finding `resolution: deferred` with
+separate write here either), and increment the counter. The
+`review.status = pending` write targets the `status` of the top-level
+`review:` summary block. It does not touch the status of the review step in
+`workflow[]` (`workflow[review].status`), which stays `in_progress` after the
+write. The `step_patches` of rework-planner's patch return that review step
+to `pending` when the orchestrator applies the patch; this write does not.
+When the counter is already ≥ 1: mark each residual finding
+`resolution: deferred` with
 `resolution_reason: "batch mode: rework cap reached"` and complete the step
 — the round record keeps them visible for the human evaluator. In the
 auto-rework above, a review-sourced docs-only round (the docs-only
@@ -1602,7 +1614,11 @@ output.
 **Spec-change gate abort (review-sourced rework)**: in review-sourced
 rework, after step 1 of `references/rework-task-synthesis.md` Section 10
 has written `review.needs_rework = true` and `review.status = pending`, a
-spec-change question that ends the run is a gate abort. Exactly four stops
+spec-change question that ends the run is a gate abort. The
+`review.status = pending` write targets the `status` of the top-level
+`review:` summary block. It does not touch the status of the review step in
+`workflow[]` (`workflow[review].status`), which stays `in_progress` after the
+write. Exactly four stops
 are gate aborts, each defined in `references/question-resolution.md` and
 not restated here: the Classification gate's verdict stop (including the
 stop that verdict (a), goal not met, produces), the Classification gate's
