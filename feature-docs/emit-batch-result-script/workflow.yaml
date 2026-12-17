@@ -202,7 +202,7 @@ tasks:
     - FR6
     - FR7
     - FR9
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/emit-batch-result-script/task0004
 review:
