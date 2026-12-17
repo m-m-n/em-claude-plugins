@@ -1,0 +1,130 @@
+feature: yaml-load-expansion-limits
+collected_at: '2026-12-17T01:44:09+09:00'
+session_ids:
+- baa88d6f-6e41-4b6f-a213-e17903b47944.jsonl
+signals:
+  review_critical_high:
+  - stable_id: 2f28196965a14865
+    category: security
+    file: em-workflow/scripts/bounded_yaml.py
+    title: '%TAG で定義した接頭辞がノードごとに展開され、ノード数の上限内でメモリを使い切れる'
+    resolution: fixed
+  - stable_id: 22b2979725f2fd90
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: batch 失敗時、verify_rework の共有文字列が参照ごとに全文出力され、サイズ検査より前にメモリを使い切る
+    resolution: fixed
+  - stable_id: b7b297b3a5239408
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: バイナリ値の別名参照で、検証記録の更新時にメモリを使い切る
+    resolution: fixed
+  - stable_id: be74d65e0b50be63
+    category: security
+    file: em-workflow/scripts/bounded_yaml.py
+    title: 共有スカラーから構築するバイナリ値の合計サイズが制限されない
+    resolution: fixed
+  - stable_id: a141f18b49781547
+    category: comprehensive
+    file: em-workflow/scripts/tier.py
+    title: 保存前検査が読み戻した記録の内容変化を見逃す
+    resolution: fixed
+  - stable_id: e346dfea86e34fd7
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 整数の別名参照を出力サイズに計上していない
+    resolution: fixed
+  - stable_id: ca99b37aa79c4223
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 入力由来の字下げによって、サイズ検査後の編集結果が膨張する
+    resolution: fixed
+  - stable_id: 61ef805cebc6a1d8
+    category: security
+    file: em-workflow/scripts/bounded_yaml.py
+    title: 長い六十進整数の変換がバッチ処理を占有する
+    resolution: fixed
+  - stable_id: ad123f688920631a
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: 同じブロックスカラーの末尾を参照のたびに走査し直す
+    resolution: unresolved
+  - stable_id: 35249d7109d49fbb
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: 整数を繰り返し参照すると振り返り記録の出力上限を超えられる
+    resolution: unresolved
+  - stable_id: d23a844d48664203
+    category: security
+    file: em-workflow/scripts/verify-record.py
+    title: YAML 出力時の字下げがサイズ検査より先にメモリを消費する
+    resolution: unresolved
+  - stable_id: 540777ecee5bf934
+    category: security
+    file: em-workflow/scripts/collect-retrospect.py
+    title: 複数の roundN.yaml の指摘を、累計の上限なしにメモリへ溜め続ける
+    resolution: fixed
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: コードを読んだ最終読み（description_plus_code）でバケット 2 の確率が 0.89 と最も高く、閾値行に従って full
+      を採用した
+    bases:
+    - basis: description_only
+      score:
+        probabilities:
+          '0': 0.0
+          '1': 0.01
+          '2': 0.95
+          '3': 0.04
+        expectation_clear: 0.85
+        confidence: 0.95
+      observed_at: '2026-12-16T20:19:19+09:00'
+    - basis: description_plus_code
+      score:
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.89
+          '3': 0.11
+        expectation_clear: 0.84
+        confidence: 0.89
+      observed_at: '2026-12-16T20:20:40+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/scripts/tier.py
+      - em-workflow/scripts/collect-retrospect.py
+      - em-workflow/scripts/verify-record.py
+      - em-workflow/scripts/bounded_yaml.py
+      - tests/test_tier_decide_record.py
+      - tests/test_tier_upgrade.py
+      - tests/test_collect_retrospect.py
+      - tests/test_verify_record.py
+      changed_lines_approx: 450
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - em-workflow/references/phase-state.md
+      - em-workflow/references/workflow-schema.md
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 22
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 16
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- review round 1 で security 観点の high が 10 件出た。YAML の別名・タグ・六十進整数・字下げなど、読み込み後の値の出力や変換でもメモリや
+  CPU を使い切る経路が続けて見つかり、3 件は rework（task0002 / task0003）で直した
+- round 2 の high は collect-retrospect.py の複数 roundN.yaml にわたる累計上限の 1 件のみで、auto-fix
+  で直った
+- conflict_retries と deviations は implementer の完了報告にしか無く、journal に残っていないため retrospect
+  で再取得できなかった。マージ差分と計画の files を比べると、計画外のファイルは各タスクの test-docs の記録だけだった

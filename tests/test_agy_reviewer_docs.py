@@ -251,7 +251,22 @@ class TestNonReviewRoutes(unittest.TestCase):
         step = skill[skill.index("3. **Codex 事前調査**"):skill.index("4. **no-work 停止**")]
         self.assertIn("`run_in_background: true` で起動", step)
         self.assertIn("完了通知が来るまでターンを終えて待", step)
-        self.assertIn("`[exited with code N]`", step)
+        # pre-survey-raw-output task0001: the orchestrator removes only the
+        # known diagnostic lines (the wrapper's banner and the harness's
+        # trailing exit line), keeps every other line unchanged, saves that
+        # result to an uncommitted file and hands it to decide, which judges an
+        # output that cannot be read as a JSON object unusable. It no longer
+        # extracts the JSON object part.
+        self.assertNotIn("JSON オブジェクトの部分だけ", step)
+        self.assertNotIn("この JSON だけを保存したファイルを渡す", step)
+        self.assertNotIn("除くのは、この 2 つの既知の診断行だけにする", step)
+        self.assertIn("この診断出力のまとまり全体（複数行なら全行）", step)
+        self.assertIn("の行だけにする", step)
+        self.assertIn("削らず書き換えずにそのまま残す", step)
+        self.assertIn("コミットしない一時ファイルに保存する", step)
+        self.assertIn("この保存したファイルを `--pre-survey-output` として渡す", step)
+        self.assertIn("JSON オブジェクトとして読めないとき", step)
+        self.assertIn("その事前調査は使用不可として扱う", step)
         self.assertNotIn("600000", step)
         self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"', step)
 

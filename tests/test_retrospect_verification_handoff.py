@@ -617,8 +617,12 @@ class TestRetrospectSectionRegression(unittest.TestCase):
         self.assertIn("{stable_id, category, resolution_reason}", self.section)
 
     def test_lessons_candidates_present_and_unchanged(self):
+        # tier-verify-retrospect-scripts task0007: the template line now
+        # carries the `[model]` marker (the model fills this member after
+        # collect-retrospect.py wrote the skeleton); the note itself is
+        # unchanged.
         self.assertIn(
-            "lessons_candidates: []       # 気づきがあれば生メモを残す（分析は /retrospect で）",
+            "lessons_candidates: []       # [model] 気づきがあれば生メモを残す（分析は /retrospect で）",
             self.section,
         )
 

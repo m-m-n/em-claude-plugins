@@ -247,20 +247,28 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
 介さない実行）でも、この規則は同一に適用される — サービスの有無で分岐
 する条件はどこにもない。
 
-1. **永続化済み判定の再利用**: worktree の
-   `feature-docs/{feature}/phase-state/tier.yaml` が既に存在するなら
-   （記録の schema_version が 1 でも 2 でも）判定をやり直さず、その内容を
-   そのまま採用する — 呼び出しは一切行わず、ファイルも書き直さない
-   （中断・再開の経路。フィールドの定義は `references/phase-state.md` の
-   tier decision persistence 節参照）。存在しなければ次へ進む。
+1. **永続化済み判定の再利用**: integration worktree が既に存在するときだけ
+   （再開の経路。新規 feature では worktree がまだ無く、再利用できる記録も
+   無い）、
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tier.py" record --feature-dir {feature_dir}`
+   を `--decision` を付けずに実行する。`{feature_dir}` はその worktree の
+   絶対パス配下の `feature-docs/{feature}`。置換する値は 1 つの引数として
+   丸ごとシェル用にエスケープし、実行する行にプレースホルダを残さない
+   （以降の `tier.py` の呼び出しも同じ）。標準出力の JSON の `record` が
+   null でなければ（記録の schema_version が 1 でも 2 でも）判定をやり直さず、
+   その `record` と `tier` をそのまま採用する — 判定の呼び出しは一切行わず、
+   ファイルも書き直さない（中断・再開の経路。フィールドの定義は
+   `references/phase-state.md` の tier decision persistence 節参照）。
+   `record` が null なら次へ進む。
 2. **1 回目の判定呼び出し（decision-basis `description_only`）**:
    `~/.claude/skills/jev` の判定スキルを `--json-input` / `--json-output`
    で、タスク記述のみを入力として 1 回呼ぶ。送る質問セットの定義
    （バケット 0-3 の記述を含む）は `tier-rules.yaml` の `question_set` を
    参照する（ここでは書き写さない）。`description_only` /
    `description_plus_code` の 2 つの decision-basis 識別子は同ファイルの
-   `decision_basis` 値であり、ここで新しい識別子を作らない。この呼び出し
-   が使用可能かどうかの判定は下記 6. の定義に従う。
+   `decision_basis` 値であり、ここで新しい識別子を作らない。出力はファイルに
+   保存し（コミットしない）、この呼び出しの終了ステータスと出力ファイルは
+   4. の decide に渡すために控える。
 3. **Codex 事前調査**: 読み取り専用の事前調査を 1 回行う（「Codex 事前調査」は
    この調査の名前）。ハーネスは agy → codex の順に試し、各エントリの
    モデルと effort は `tier-rules.yaml` の `codex_output_schema` の
@@ -275,8 +283,19 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `run_in_background: true` で起動する。
    完了通知が来るまでターンを終えて待ち、通知の前に出力ファイルを読んだり
    待機ループを回したりしない。exit code は通知から取り、出力は通知が示す
-   出力ファイルから、末尾にハーネスが付ける `[exited with code N]` の行を
-   除いて取る。2. の判定呼び出しが
+   出力ファイルのパスを控える。ラッパーは返答の後ろに診断出力（複数行になる
+   ことがある）を連結し、ハーネスが末尾に `[exited with code N]` の行を付ける。
+   出力ファイルから除くのは、この診断出力のまとまり全体（複数行なら全行）と、
+   `[exited with code N]` の行だけにする。それ以外の行は、コード枠や
+   返答の前後の文も含め、削らず書き換えずにそのまま残す。この結果を、
+   コミットしない一時ファイルに保存する。4. の decide には、答えたエントリの
+   終了ステータスと、この保存したファイルを `--pre-survey-output` として渡す。
+   どのエントリも答えなかったときは、最後に試したエントリのものを渡す。
+   どのエントリも使えなかったときは、終了ステータス 1 だけを渡し、
+   出力ファイルは付けない。
+   診断行を除いた後の出力が JSON オブジェクトとして読めないとき（コード枠で
+   囲まれた出力を含む）、その事前調査は使用不可として扱う。この判定の定義は
+   `scripts/tier.py` が持ち、ここでは書き写さない。2. の判定呼び出しが
    使用可能かどうかにかかわらず必ず実行する — 使用不可であっても次の
    no-work 停止に到達できるようにするため。求める事実の定義は
    `tier-rules.yaml` の `codex_output_schema` を参照する（ここでは書き
@@ -284,42 +303,39 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    事前調査が返す JSON をファイルに保存する場合、その保存した出力の
    置き場所は `references/question-resolution.md` の Codex consultation
    procedure、step 2（Wrapper invocation）に従う。
-4. **no-work 停止**: 3. の Codex 事前調査が使用可能で、かつ「作業が残って
-   いない」旨を報告した場合、判定を先へ進めず、5. の判定呼び出しも
-   いかなる workflow step も実行せずにここで走行を終える。結果は停止状態を
-   持ち、workflow.yaml の step が 1 つも有効になっていないことを示す
-   `references/batch-terminal-line.md` 定義のセンチネル値を持ち、再開
-   ガイダンスは空にせず「再開は不要」である旨を明文で述べる。Codex 事前
-   調査の根拠は同ガイダンスに含める。この停止点の名は
+4. **no-work 停止**: 2. と 3. の結果を渡して decide を実行する:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tier.py" decide --description-status {2. の終了ステータス} --description-output {2. の出力ファイル} --pre-survey-status {3. の終了ステータス} --pre-survey-output {3. の出力ファイル}`
+   （出力ファイルが無い呼び出しの `--*-output` は付けない。引数と判定の
+   定義は `scripts/tier.py` が持ち、ここでは繰り返さない）。標準出力は 1 つの
+   JSON で、その `outcome` が `no_work`、`need_final_call`、`decided` の
+   いずれかを示す。`outcome` が `no_work` のときは、判定を先へ進めず、5. の
+   判定呼び出しもいかなる workflow step も実行せずにここで走行を終える。
+   結果は停止状態を持ち、workflow.yaml の step が 1 つも有効になっていない
+   ことを示す `references/batch-terminal-line.md` 定義のセンチネル値を持ち、
+   再開ガイダンスは空にせず「再開は不要」である旨を明文で述べる。Codex 事前
+   調査の根拠は同ガイダンスに含める（根拠は decide の結果の
+   `pre_survey_estimate` にある）。この停止点の名は
    `no-work-required`（ハイフン区切り）とする。対応する reason code の
    文字列は `references/batch-terminal-line.md` の所有物であり、この
    ファイルには一切書かない。統合ブランチ・worktree の確保は下記 7. で
    この停止より後にしか行われないため、no-work 停止はブランチも
    worktree も作らずに走行を終える。
 5. **2 回目（最終）の判定呼び出し（decision-basis `description_plus_code`）**:
-   2. の判定呼び出しと 3. の Codex 事前調査の双方が使用可能だった場合に
-   限り、`~/.claude/skills/jev` を再度 `--json-input` / `--json-output`
+   4. の decide が `need_final_call` を返した場合に限り、
+   `~/.claude/skills/jev` を再度 `--json-input` / `--json-output`
    で呼ぶ。入力はタスク記述、2. が返した JSON 結果全体（`confidence` を
    含む）、3. が返した Codex の JSON、および 2. と同じ `question_set` の
-   バケット記述。2. または 3. のいずれかが使用不可なら、この呼び出し自体
-   を行わない。
-6. **可用性の解決と評価器への委譲**: 判定スキルの呼び出し（2. と 5. の
-   どちらも）は、終了ステータスが非 0 の場合、または零終了でも出力が
-   JSON オブジェクトとして解釈できない場合、「使用不可」として扱う。2.
-   が使用不可であっても、3. の Codex 事前調査はそのまま実行する。Codex
-   事前調査は、すべてのエントリが使えないか非 0 で終わった、答えたエントリの出力が JSON として解釈できない、
-   または `codex_output_schema` の必須フィールドが欠けている場合に
-   「使用不可」として扱う。そのときは 5. の最終判定呼び出しを行わず、
-   `codex_available` を false として、何も引かない tier（`full`）を
-   採用する。2. または 5. のいずれかが使用不可のときは `jev_available`
-   を false として、何も引かない tier（`full`）を採用する。評価器
-   （IMPLEMENTATION.md Shared Components `scripts/decide-tier.py` 参照）
-   には、5. が得られていればその最終スコア（`final_score`）、
-   `codex_available`、`jev_available` をまとめて渡す — 呼び出しが行われ
-   なかった経路、使用不可だった経路を含むすべての経路で、この評価器の
-   起動を 1 回だけ必ず行い、返された tier を採用する。上記のフォール
-   バック以外の解決ロジックの詳細は評価器の入力契約が持ち、ここでは
-   繰り返さない。
+   バケット記述。`need_final_call` 以外（`decided`）が返ったときは、この
+   呼び出し自体を行わない。出力はファイルに保存し（コミットしない）、
+   この呼び出しの終了ステータスと出力ファイルは 6. の decide に渡すために
+   控える。
+6. **可用性の解決と評価器への委譲**: 5. の呼び出しを行ったときは、4. と同じ
+   引数に `--final-status {5. の終了ステータス}` と
+   `--final-output {5. の出力ファイル}` を加えて decide をもう一度実行し、
+   返った `decided` の結果の `tier` を採用する。5. を行わなかったときは、
+   4. が返した `decided` の結果の `tier` を採用する。使用可否の判定と、
+   使用不可のときの fallback を含む決定の規則は `scripts/tier.py` と
+   `tier-rules.yaml` が持ち、ここでは書き写さない。
 7. **統合 branch/worktree の確保**: `em-workflow/{feature}/integration`
    ブランチと対応する worktree がまだ存在しなければ、ここで確保する
    （新規 feature 分岐、および「ブートストラップ状態の判定」の
@@ -340,22 +356,24 @@ feature 名が fail-closed 識別子ゲートを通過した直後、`workflow.y
    `feature-docs/{feature}/phase-state/tier.yaml`
    （すなわち
    `$PROJECT_ROOT/.claude/worktrees/em-workflow/{feature}/integration/feature-docs/{feature}/phase-state/tier.yaml`）
-   へ次の規則で記録し、同じ worktree の絶対パスを対象にした既存の
-   `commit-docs.sh` でコミットする（スクリプト変更は不要 —
-   `commit-docs.sh` は既に feature-docs ツリー全体をステージする）:
-   - `schema_version` は常に `2`。
-   - `bases` には、実際に行われて使用可能だった判定呼び出しの分だけ
-     エントリを積む（`description_only` が先、次に
-     `description_plus_code`）。1 件も無ければ空リストのまま
-     `bases` キー自体は残す。
-   - `pre_survey_estimate` は 3. の Codex 事前調査が使用可能だったときのみ
-     書く。
-   - `decided_at` は常に書く。
-   - `fallback_reason` は、評価器が返した `decided_by` が
-     `threshold_rows:` から始まらないときのみ書く。値は
-     その `decided_by` と理由テキストをまとめたものである。
-   フィールドの詳細な定義は `references/phase-state.md` の tier decision
-   persistence 節参照。
+   へ、`tier.py record` で記録する:
+   - 4. または 6. が返した `decided` の結果（decide の標準出力）を、手を加えず
+     そのまま `/tmp/` 配下の一時ファイルへ書く。integration worktree の外に
+     置き、コミットしない。
+   - `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tier.py" record --feature-dir {feature_dir} --decision {その一時ファイル}`
+     を実行する。`{feature_dir}` は上記 7. で確保した integration worktree の
+     絶対パス配下の `feature-docs/{feature}`
+     （`$PROJECT_ROOT/.claude/worktrees/em-workflow/{feature}/integration/feature-docs/{feature}`）。
+     記録するフィールドの規則は `scripts/tier.py` が持ち、定義は
+     `references/phase-state.md` の tier decision persistence 節にある。
+     ここでは繰り返さない。
+   - `tier.py record` が `forbidden-content` で失敗したとき（標準エラーに
+     固定のコードとフィールド名が出て、何も書かれない）は、
+     `references/doc-redaction.md` の置換を一時ファイルに適用し、同じ引数で
+     もう一度 `tier.py record` を実行する。
+   - 同じ worktree の絶対パスを対象にした既存の
+     `commit-docs.sh` でコミットする（スクリプト変更は不要 —
+     `commit-docs.sh` は既に feature-docs ツリー全体をステージする）。
    `tier_decision.confidence` への転記（バケットが欠けた score の扱いを
    含む）は `references/phases/create-spec-phase.md` の Tier-decision
    record mapping 表に従い、その規則はここでは繰り返さない。
@@ -874,19 +892,45 @@ integration worktree の維持とは独立した話である。
 
 **認可記録の先行書き込み**: 下記の `minimal` / `reduced` いずれの追加
 手順も、create-spec または create-plan の `status` を書き換える**前**に、
-`phase-state/rework.yaml` の既存の認可記録（`references/phase-state.md`
-の `spec_change` — フィールドも語彙値も新規追加しない）を書いて
-`commit-docs.sh` でコミットする。`reason` にはトリガーとなった中断理由
-を、`origin_kind` / `origin_id` にはトリガーの由来（review の critical
-finding なら `review` とその finding の安定識別子、verify の `failed`
-なら `verify` とその失敗項目の識別子）を記録し、`recorded_at_commit`
-にはこの記録時点の commit を、`consumed` は `false`、
-`replan_authorized` は `true` で書く。この順序により、記録のコミットと
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tier.py upgrade` を実行して認可記録
+を書く。引数は次の 4 つ。
+
+- `--workflow {W}`: 必須。integration worktree の workflow.yaml の絶対パス
+- `--trigger {T}`: 必須。review の critical finding なら `review`、verify の
+  `failed` なら `verify`
+- `--origin-id {ID}`: 必須。トリガーの由来の識別子。review の critical
+  finding ならその finding の安定識別子、verify の `failed` ならその失敗
+  項目の識別子
+- `--recorded-at-commit {SHA}`: 必須。この時点の integration worktree の
+  現在の commit
+
+`tier.py upgrade` はファイルを書かず、コミットも git 操作もしない。stdout
+の JSON の `write_set` が、書く内容を段ごとの順序付きリストで返す。各段は
+`file`（feature ディレクトリからの相対パス）と `entries`（`key` と
+`value` の順序付きリスト）を持ち、`key` は top-level のキー名か、
+`workflow.{step id}.{member}`（`workflow` 配列の `id` が `{step id}` の
+entry のメンバー）を指す。`write_set` が空（tier が `full`、または tier が
+無い）のときは昇格ではなく、何も書かず、何もコミットせず、下記の追加手順
+にも進まない。第 1 段（`file` が `phase-state/rework.yaml`）の entry を、
+`workflow.yaml` に触れる**前**に、返された順にその file へ書き、
+`commit-docs.sh` でコミットする。その file が存在しない（初めての rework に
+先立つ昇格）ときは、`references/phase-state.md` の定義に従って
+`schema_version`・`feature`・`phase`・`status` などを初期化したうえで、同じ
+コミットで第 1 段の entry を記録する。既に存在するときは、その記録の
+`feature` が現在の feature と一致することを確かめてから、他の項目を
+そのまま保持して第 1 段の entry だけを書く。一致しないときは、何も書かず、
+止めて報告する。書き込み先は、現在の feature のディレクトリを起点に、
+各パス要素をシンボリックリンクをたどらずに開く。`phase-state` や
+`rework.yaml` がシンボリックリンクであるとき、または現在の feature の
+ディレクトリの外に解決されるときは、何も書かず、止めて報告する。この順序により、記録のコミットと
 status 変更の間で中断が起きても、残るのは再エントリを許可する記録で
 あり、エントリ条件が拒否する status ではない。この記録は rework の
 spec-change 遷移が書くものと同一の記録であり、
 `references/phase-state.md` はこの手順をその記録のもう一方の writer
-として明記する。
+として明記する。終了コードが 0 でない（stdout は空で、stderr に 1 行）
+ときは、何も書かず、止まって stderr の 1 行を報告する。batch の構造化結果は
+`references/batch-terminal-line.md` の Fallback rule に従う（引用のみで
+ここでは繰り返さない）。
 
 降格の禁止: 昇格後に tier を元へ戻す操作は一切無く、`workflow.yaml`
 `tier` フィールドは単調増加のみを許す（`references/workflow-schema.md` が
@@ -900,7 +944,10 @@ create-spec と create-plan が既に `completed` に達している。この場
 develop のステートマシンが create-spec で再エントリして SPEC.md を作成
 する。create-plan も同様に再実行を含める — create-plan の `status` を
 `needs_update` に設定し、develop のステートマシンが create-plan で再
-エントリして VERIFICATION.md を作成する。create-plan の再実行は
+エントリして VERIFICATION.md を作成する。これらの status の変更と `tier`
+の更新は、`tier.py upgrade` が返した第 2 段（`file` が `workflow.yaml`）
+の entry であり、返された順に `workflow.yaml` へ書いて `commit-docs.sh`
+でコミットする。create-plan の再実行は
 create-plan-phase.md の既定の再計画手順に従い、既にマージ済みの task は
 保持したまま新規追加分のみを計画する。この 2 つの needs_update 遷移は
 上記「停止条件 3 との優先関係」の自動再エントリ carve-out の一員であり、
@@ -923,8 +970,11 @@ requirements_path）も、`full` tier で create-plan の precondition が
 先に書いたのち、create-spec・design・create-plan の順に再実行させる —
 create-spec の `status` を `needs_update` に設定し、design の `skipped`
 の step を `pending` に戻し、create-plan の `status` を `needs_update`
-に設定する。develop のステートマシンはこの順で再エントリし、create-spec
-の再実行がまず要件定義書を作成し、design がそれを入力として実行され、
+に設定する。これらの status の変更と `tier` の更新は、`tier.py upgrade`
+が返した第 2 段（`file` が `workflow.yaml`）の entry であり、返された順に
+`workflow.yaml` へ書いて `commit-docs.sh` でコミットする。develop の
+ステートマシンはこの順で再エントリし、create-spec の再実行がまず要件定義書
+を作成し、design がそれを入力として実行され、
 その完了後に create-plan が要件定義書と design の出力を反映した計画を
 再作成する。この再計画でも既にマージ済みの task は保持したまま新規追加
 分のみを計画する。create-spec と create-plan それぞれの needs_update
@@ -937,11 +987,16 @@ completed の implement と failed の verify はこの再生成だけでは
 あり、昇格手順そのものが rework-planner を dispatch することは無い —
 dispatch は `references/rework-task-synthesis.md` §8a が唯一持つ入口
 （rework 合成の入口）に一本化する。昇格手順は、create-spec・design・
-create-plan の再実行が完了した時点で `phase-state/tier-upgrade.yaml`
-に昇格完了記録を書く（フィールド構成は `references/phase-state.md` の
-定義に従う。この記録の writer は昇格手順のみであり、`phase-state/
-rework.yaml` の `consumed` / `replan_authorized` とは別物で、これらを
-読み替えたり流用したりしない）。§8a の入口はこの昇格完了記録の有無を
+create-plan の再実行が完了した時点で、
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tier.py upgrade-complete --feature-dir {D}`
+（`{D}` は integration worktree の feature ディレクトリの絶対パス）を
+実行して `phase-state/tier-upgrade.yaml` に昇格完了記録を書き、
+`commit-docs.sh` でコミットする（フィールド構成は
+`references/phase-state.md` の定義に従う。この記録の writer は昇格手順
+のみであり、`phase-state/rework.yaml` の `consumed` /
+`replan_authorized` とは別物で、これらを読み替えたり流用したりしない）。
+終了コードが 0 でないときは、上記の認可記録の先行書き込みと同じく、何も
+書かず止まって stderr の 1 行を報告する。§8a の入口はこの昇格完了記録の有無を
 「昇格を先に完了していること」の判定条件として読み、条件を満たした
 状態で rework-planner を dispatch し、その `append_rework` パッチ
 （`references/workflow-patch.md` が定義する）で implement と verify を
@@ -1082,12 +1137,39 @@ verify step の status 遷移は対話時と変わらない）:
    コマンドがあれば同規律で実行。workflow.yaml で `status: excluded` の
    要件に紐づくシナリオは評価対象外とし、除外一覧（要件 ID +
    excluded_reason）としてレポートに明記する
-4. 結果サマリを workflow.yaml の verify step に記録
-   （`result: pass|fail`、失敗項目リスト）→ Step B の規律どおり
-   commit-docs.sh でコミット。この記録とコミットには、後述の「verify pass
-   による deferred 指摘の解決」の手順が加わる（`round` と `passed_ids` の
-   記録、`pass` の結果ではコミットの前のスクリプト実行）。失敗項目を記録
-   する時点で、orchestrator は
+4. 結果サマリを workflow.yaml の verify step に記録する。orchestrator は
+   `passed_ids` と `failed_items` の 2 つだけを持つ JSON オブジェクト
+   （`failed_items` の各要素は `id`・`category`・任意の `note`）を、
+   integration worktree の外の一時ファイル（`/tmp/` 配下）に書く。この
+   ファイルはコミットしない。続けて
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify-record.py` を
+   `--workflow {integration worktree の絶対パス}/feature-docs/{feature}/workflow.yaml`、
+   `--result {pass または fail}`、`--items {一時ファイルのパス}`、
+   `--mode {interactive または batch}`（この走行のモード）の 4 つの引数で
+   実行する。スクリプトは `result`・`round`・`passed_ids`・`failed_items`
+   と batch のカウンタを 1 回の書き込みで記録し、標準出力の JSON で
+   `cap_reached` を返す（6. の batch 分岐が使う）。終了コードが 0 以外の
+   ときは何も書かれていない。`forbidden-content` のときは、標準エラーの
+   行でコードの後ろに出るフィールド名で分ける。フィールド名が
+   `passed_ids` または `failed_items` のときは、
+   `references/doc-redaction.md` の置換を一時ファイルに適用して、同じ
+   引数でもう一度実行する。フィールド名が `workflow` のときは、禁止された
+   内容がすでに workflow.yaml にあり一時ファイルには無いので、一時ファイルを
+   直さず、記録スクリプトを再実行せず、処理を停止して原因を報告する。
+   `items-invalid` のときは、一時ファイルを直してもう一度実行する。
+   それ以外のコードのときは、処理を停止して原因を報告する。
+   verify が `in_progress` のまま再入され、verify step に現在のラウンドの
+   `result` が記録済み（この 4. のコミットが存在する）のときは、記録
+   スクリプトを再実行しない（再実行すると、ラウンドと失敗した ID の
+   カウントが二重に加算される）。記録済みの `result` が `fail` で batch の
+   走行のときは、同じスクリプトを `--cap-status` と、記録に使ったものと
+   同じ `--workflow` の 2 つの引数だけで実行する。この形は何も書かない。
+   標準出力の `cap_reached` を使って 6. から再開する。`result` が `pass`
+   のとき、または interactive の走行のときは `cap_reached` は要らず、
+   記録済みの `result` で 6. から再開する。記録できたら Step B の規律どおり
+   commit-docs.sh でコミットする。この記録とコミットには、後述の「verify pass による
+   deferred 指摘の解決」の手順が加わる（`pass` の結果ではコミットの前の
+   スクリプト実行）。失敗項目を記録する時点で、orchestrator は
    その項目の `category` を確定する — 対応する failing な検証シナリオと、
    `verification_index`（`references/rework-task-synthesis.md` 参照）を
    通してそのシナリオが写像する要件 ID から導出する。VERIFICATION.md の
@@ -1123,9 +1205,10 @@ verify step の status 遷移は対話時と変わらない）:
    タスク合成の中身（grouping / task ID 割当 /
    metadata 導出 / 検証カバレッジ等）は同 SSOT が定義し、ここでは繰り返さ
    ない。pass → `completed`
-   （batch: 確認せず自動 rework。cap 判定は次段落「batch 自動 rework の
-   系譜 cap」のとおり系譜 cap と hard cap を独立に評価する。どちらも
-   未到達なら interactive と同じ手順で rework-planner を dispatch し、
+   （batch: 確認せず自動 rework。rework を回すかどうかは、4. のスクリプトが
+   返した `cap_reached` で決める（cap の値とカウントは次段落「batch 自動
+   rework の系譜 cap」のとおり）。`cap_reached` が false なら
+   interactive と同じ手順で rework-planner を dispatch し、
    `${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` に従って
    patch を検証・適用して implement / verify を `pending` に戻す
    （`implement` の `pending` 復帰は同 patch の中で行う — 別書き込みには
@@ -1134,7 +1217,7 @@ verify step の status 遷移は対話時と変わらない）:
    `### Docs-only correction route`、文書のみ修正経路）の場合は、自動 rework でも
    適用した patch は `verify` だけを `pending` に戻し、`implement` は
    `completed` のまま残して、この変更を commit-docs.sh でコミットする。
-   どちらか一方でも到達していれば rework を回さず、
+   `cap_reached` が true なら rework を回さず、
    `verify.status` は `failed` のまま走行を停止せず retrospect フェーズへ
    進む。残った `failed_items` に `deferred` を与えない）。
    いずれの分岐も workflow.yaml 更新後に commit-docs.sh でコミットする。
@@ -1156,10 +1239,10 @@ rework を回すかどうかは次の 2 つの独立した判定で決める。�
   ラウンド数）が 3 に達した時点で到達する。新しい問題が湧き続けることを
   検出する
 
-カウントの更新規則: verify ラウンドが `failed_items` を確定させたら、
-そのラウンドに現れた**全 ID** について `failed_id_counts` の累積出現
-回数を 1 増やす（1 回目のラウンドも含む）。続けて `rounds` を 1 増やす。
-この更新は rework を回すかどうかの判定より先に行う。
+カウントの更新: `verify-record.py` が、4. の記録と同じ書き込みの中で
+`failed_id_counts` と `rounds` を更新する。更新は batch モードの verify
+失敗のときだけ行われ、rework を回すかどうかの判定より先に済む。判定は、
+このスクリプトが返す `cap_reached` で行う。
 
 cap 到達時は走行を停止しない。`verify.status` は `failed` のまま次の
 フェーズ（retrospect）へ進む。残った `failed_items` に `deferred` を
@@ -1171,11 +1254,12 @@ cap 到達時は走行を停止しない。`verify.status` は `failed` のま�
 verify 結果を記録するたびに、次の手順を行う。
 
 1. **記録（`round` と `passed_ids`）**: verify 結果を記録するたびに
-   （`pass` でも `fail` でも、interactive でも batch でも）、`result` を書く
-   のと同じ workflow.yaml の書き込みで、verify step の `round` を直前の値に
-   1 を足した値にし（キーが無ければ 0 として読む）、`passed_ids` をこの
-   ラウンドで pass と評価した ID だけの一覧に置き換える。前のラウンドの値
-   とは合わせない。`status: excluded` の要件に紐づく ID と、評価しなかった
+   （`pass` でも `fail` でも、interactive でも batch でも）、このフェーズの
+   手順 4. のスクリプト `verify-record.py` が、`result` を書くのと同じ
+   workflow.yaml の書き込みで、verify step の `round` と `passed_ids` を
+   書く。orchestrator が判断するのは `passed_ids` に入れる ID で、この
+   ラウンドで pass と評価した ID だけを一時ファイルの `passed_ids` に
+   入れる。`status: excluded` の要件に紐づく ID と、評価しなかった
    ID は入れない。`minimal` tier（VERIFICATION.md が無い）では、TASK.md の
    Expected Result に書かれた ID のうち verify が評価したものだけで一覧を
    作り、該当が無ければ空にする。2 つのキーの意味と ID の書式は
@@ -1224,9 +1308,10 @@ verify 結果を記録するたびに、次の手順を行う。
    実行し直せばよい
 7. **旧形式の workflow.yaml での再実行**: verify step に `round` や
    `passed_ids` が無い workflow.yaml で verify を再実行するときも、同じ手順に
-   従う。`round` が無ければ、`round` は 1 になる（無い `round` は 1. のとおり
-   0 として読み、それに 1 を足すため）。`passed_ids` は、`result` を書くのと
-   同じ workflow.yaml の書き込みで書く。`result: pass` のときは、3. の対応づけと
+   従う。`round` が無ければ、`round` は 1 になる（`verify-record.py` は無い
+   `round` を 0 として読み、それに 1 を足すため）。`passed_ids` は、
+   `verify-record.py` が `result` を書くのと同じ workflow.yaml の書き込みで
+   書く。`result: pass` のときは、3. の対応づけと
    4. の `resolve-verified-findings.py` の実行を行い、続けて 5. のコミットを
    行う。`result` が `pass` でないときは、対応づけもスクリプトの実行も行わない
 8. **モードとゲート**: この手順は interactive でも batch でも同じ。ゲートも
@@ -1234,51 +1319,56 @@ verify 結果を記録するたびに、次の手順を行う。
 
 ### retrospect フェーズ（収集は自動・承認不要）
 
-`{integration worktree}/feature-docs/{feature}/retrospect.yaml` を機械的に
-書き出す軽量ステップ（batch:
+`{integration worktree}/feature-docs/{feature}/retrospect.yaml` の骨組みを
+`collect-retrospect.py` で書き出し、スクリプトが埋められないメンバーだけを
+モデルが埋める軽量ステップ（batch:
 `${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の出力抑制規律により、
 進捗のナラティブと結果サマリ本文はランニング出力に出さない。
 retrospect.yaml への書き込み・commit-docs.sh でのコミット・ゲート解決・
-status 遷移は対話時と変わらない）:
+status 遷移は対話時と変わらない）。
+
+下のテンプレートは `retrospect.yaml` の形と各メンバーの出所を示す。コメントの
+`[script]` は `collect-retrospect.py` が埋めるメンバー、`[model]` はモデルが
+埋めるメンバーである:
 
 ```yaml
-feature: {feature}
-collected_at: "{RFC 3339 with offset}"
-session_ids: [{basename of latest ~/.claude/projects/{encoded-cwd}/*.jsonl}]
+feature: {feature}           # [script]
+collected_at: "{RFC 3339 with offset}"   # [script]
+session_ids: [{basename of latest ~/.claude/projects/{encoded-cwd}/*.jsonl}]   # [script] --session-id の値
 signals:
-  review_critical_high:      # reviews/round*.yaml から severity ∈ {critical, high}
+  review_critical_high:      # [script] reviews/round*.yaml から severity ∈ {critical, high}
     - {stable_id, category, file, title, resolution}
-  conflict_reworks:          # implementer 報告から conflict_retries > 0 のもの
+  conflict_reworks:          # [script] implementer 報告から conflict_retries > 0 のもの
     - {task, retries}
-  file_prediction_misses:    # implementer 報告の deviations
+  file_prediction_misses:    # [script] implementer 報告の deviations
     - {task, files}
-  verification_failures:     # verify フェーズの failed_items をそのまま列挙
+  verification_failures:     # [script] verify フェーズの failed_items をそのまま列挙
     - {...}                  # 各要素は failed_items の要素そのもの（下記参照）
-  discretionary_perspectives: # review plan の Layer-2 追加と理由
+  discretionary_perspectives: # [script] review plan の Layer-2 追加と理由
     - {perspective, reason}
-  declined_findings:         # resolution: declined の findings（誤検知候補）
+  declined_findings:         # [script] resolution: declined の findings（誤検知候補）
     - {stable_id, category, resolution_reason}
-  tier_decision:              # Step A「tier 決定」が記録した内容
-    tier: reduced
-    rationale: "..."          # 決定を下した最終読みの一文要約、またはフォールバックの理由（fallback_reason 由来）
-    bases:
+  tier_decision:              # [script] Step A「tier 決定」が記録した内容
+    tier: reduced             # [script]
+    rationale: "..."          # [model] 決定を下した最終読みの一文要約、またはフォールバックの理由（fallback_reason 由来）
+    bases:                    # [script]
       - basis: description_only
         score: {...}
         observed_at: "..."
       - basis: description_plus_code
         score: {...}
         observed_at: "..."
-    pre_survey_estimate: {...}
-follow_up_drafts:           # cap 到達時点で未解決の failed_items 全件（下記参照）
-  - origin_kind: verify
-    origin_id: {failed item の ID}
-    title: "{1 行の要約}"
-    body: "{再現手順・証拠・該当箇所}"
-lessons_candidates: []       # 気づきがあれば生メモを残す（分析は /retrospect で）
+    pre_survey_estimate: {...}   # [script]
+follow_up_drafts:           # [script] cap 到達時点で未解決の failed_items 全件（下記参照）
+  - origin_kind: verify     # [script]
+    origin_id: {failed item の ID}   # [script]
+    title: "{1 行の要約}"      # [model]
+    body: "{再現手順・証拠・該当箇所}"   # [model]
+lessons_candidates: []       # [model] 気づきがあれば生メモを残す（分析は /retrospect で）
 ```
 
-`signals.verification_failures` の各要素は、verify フェーズが
-workflow.yaml に記録した `failed_items` の要素をそのまま写す。フィールドの
+`signals.verification_failures` の各要素は、スクリプトが workflow.yaml の
+verify step の `failed_items` の要素をそのまま写す。フィールドの
 定義（`category` の閉じた語彙を含む）は
 `references/workflow-schema.md` の `failed_items[].category` 節が唯一の
 定義元であり、ここでは再定義しない。ビルド・フォーマット・非 race 実行等の
@@ -1302,6 +1392,43 @@ Invariant 6 を参照し、ここでは再定義しない。`title` / `body` は
 入力として扱う（`references/contracts/worker-envelope.md` の
 「Untrusted-Input Handling」節が定義する扱いに従う）。外部サービスへ命令と
 して解釈され得る形で出力しない。
+
+**収集の実行**: orchestrator は、手元にある implementer の完了報告から、
+implementer 報告ファイルを作る。内容は JSON オブジェクト `{"tasks": [...]}`
+で、各要素は `{"task": <完了報告の task_id>, "conflict_retries": ...,
+"deviations": ...}` の形にする。完了報告の `task_id` の値を `task` キーに写し、
+`conflict_retries` と `deviations` は完了報告の値をそのまま持つ。完了報告に
+`task` というキーは無いので、報告のキーをそのまま写さない。完了報告が無い
+タスクは含めない。このファイルは
+integration worktree の外の一時ファイル（`/tmp/` 配下）に書き、コミット
+しない。
+
+次に `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/collect-retrospect.py` を実行して、
+上のテンプレートの `[script]` のメンバーを `retrospect.yaml` に書かせる。
+引数は次のとおり。
+
+- `--feature-dir {D}`: 必須。integration worktree の
+  `feature-docs/{feature}` ディレクトリの絶対パス
+- `--implementer-reports {FILE}`: 必須。上で作った implementer 報告
+  ファイルのパス
+- `--session-id {ID}`: セッション ID。上のテンプレートの `session_ids` に
+  載せる ID の数だけ繰り返す
+
+スクリプトが書いた `retrospect.yaml` のうち `[model]` のメンバー、つまり
+`signals.tier_decision.rationale`、`follow_up_drafts` の各要素の `title` と
+`body`、`lessons_candidates` を、モデルが Edit で埋める。
+`lessons_candidates` は、残す気づきがあるときだけ埋める。`[model]` の
+メンバーを埋め終えるまで、step は `completed` にしない。
+
+スクリプトの終了コードが 0 でないときは、何も書かれていない（stdout は空で、
+stderr に 1 行）。stderr の行が `forbidden-content` で始まり、行に出る
+フィールド名が implementer 報告ファイルから写したメンバー
+（`signals.conflict_reworks` / `signals.file_prediction_misses`）のときは、
+`${CLAUDE_PLUGIN_ROOT}/references/doc-redaction.md` の置き換えを
+implementer 報告ファイルに適用し、同じ引数でスクリプトをもう一度実行する。
+`forbidden-content` のフィールド名がそれ以外のメンバーのときは、報告
+ファイルは直さず、止まって stderr の行を報告する。それ以外のコードの
+ときは、stderr の行に従って入力を直し、同じ引数でもう一度実行する。
 
 スキル・ルール表への反映はここでは**行わない**（判断は
 `/em-workflow:retrospect` の手動フローに委ねる）。書き出したら step を

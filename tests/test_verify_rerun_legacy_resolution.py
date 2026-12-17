@@ -26,6 +26,12 @@ scripts need PyYAML at run time all the same).
 
 The orchestrator's mapping judgment is not under test: the mapping file is
 written by the test. Nothing here returns verify to pending.
+
+The verify record write: in the rewritten step 7 of the document procedure,
+`scripts/verify-record.py` writes `result`, `round` and `passed_ids` in one
+write. This scenario starts at the state that write leaves behind, so
+`record_rerun` writes that state directly (round 1, the passed IDs, result
+pass) and does not run the script; the script has its own tests.
 """
 
 import ast
@@ -239,7 +245,8 @@ class Scenario:
     # -- the orchestrator's side of the re-run ------------------------------
 
     def record_rerun(self):
-        """One workflow.yaml write: round 1, the passed IDs and result pass."""
+        """The state `verify-record.py` leaves after a re-run on a legacy file,
+        in one workflow.yaml write: round 1, the passed IDs and result pass."""
         self.workflow_path.write_text(dump_yaml(make_workflow(rerun=True)), encoding="utf-8")
 
     def write_mapping(self):

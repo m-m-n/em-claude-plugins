@@ -31,7 +31,7 @@ acceptance_tests:
       みを基準に）", splitting the required contiguous phrase
       "1 回目はタスク記述のみを基準に" with the identifier and parenthesis.
   AC-2:
-    tests: [tests.test_tier_decision_step_a.TestAC2AvailabilityAndThresholds.test_unresolved_conditions_give_removes_nothing_tier]
+    tests: [tests.test_tier_decision_step_a.TestAC2AvailabilityAndThresholds.test_unresolved_conditions_are_delegated_to_the_script]
     red_confirmed: true
     red_reason: >-
       Ran before any edit (4a baseline): AssertionError: False is not true.

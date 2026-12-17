@@ -1,0 +1,72 @@
+schema_version: 2
+feature: tier-verify-retrospect-scripts
+tier: full
+bases:
+- basis: description_only
+  score:
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.52
+      '3': 0.47
+    expectation_clear: 0.89
+    confidence: 0.52
+  observed_at: '2026-12-16T08:08:49+09:00'
+- basis: description_plus_code
+  score:
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.32
+      '3': 0.68
+    expectation_clear: 0.82
+    confidence: 0.68
+  observed_at: '2026-12-16T08:10:35+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/decide-tier.py
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/tier-rules.yaml
+  - em-workflow/references/workflow-schema.md
+  - tests/test_decide_tier_final_score.py
+  - tests/test_decide_tier_nonfinite_rule_guard.py
+  - tests/test_tier_evaluator_contract.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_rules_buckets_codex_facts.py
+  - tests/test_bytecode_free_loads_other_scripts.py
+  - tests/test_develop_tier_staged_procedure.py
+  - tests/test_tier_decision_step_a.py
+  - tests/test_tier_decision_record.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_upgrade_authorization.py
+  - tests/test_tier_reduction_develop_loop.py
+  - tests/test_tier_worktree_bootstrap.py
+  - tests/test_verify_rework_lineage_cap.py
+  - tests/test_verify_pass_resolution_procedure.py
+  - tests/test_retrospect_verification_handoff.py
+  - tests/test_develop_skill_rewiring.py
+  changed_lines_approx: 1800
+  new_functions_needed: true
+  new_files_needed: true
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/scripts/next-action.py
+  - em-workflow/scripts/resolve-verified-findings.py
+  - em-workflow/scripts/commit-docs.sh
+  - em-workflow/references/pre-survey-output-schema.json
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/references/rework-task-synthesis.md
+  - em-workflow/references/workflow-patch.md
+  - em-workflow/references/batch-mode.md
+  - em-workflow/skills/retrospect/SKILL.md
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 40
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 16
+  changes_external_contract: true
+  changes_behavior: true
+decided_at: '2026-12-16T08:10:50+09:00'
