@@ -130,7 +130,7 @@ workflow:
   - AC4
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Step 3 hands the raw pre-survey output to decide
