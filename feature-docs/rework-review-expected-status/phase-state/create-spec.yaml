@@ -1,7 +1,7 @@
 schema_version: 1
 feature: rework-review-expected-status
 phase: create-spec
-status: in_progress
+status: completed
 generation: 1
 base_revision: ca8b39b313d52054943db43ba8a9cc1047020bcc
 last_input_digest: sha256:8391122d6d40d1d4528a5209705ea15604b4f9f1a3932a416c5e5389d35052b4
