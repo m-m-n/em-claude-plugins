@@ -1,7 +1,7 @@
 schema_version: 1
 feature: pre-survey-raw-output
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 2e21ec5c1123caa81ca84f805ce1b500d4f7c15f
 last_input_digest: sha256:420cfe096c6edb46b72ac9fceddac74150bac703340d9a19f1961e4ad6c79521
