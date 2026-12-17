@@ -161,6 +161,7 @@ tasks:
     - tests/test_resume_steps_actor_labels.py
     - tests/test_review_gate_abort_skill_wiring.py
     - tests/test_develop_docs_only_rework_doc.py
+    - "tests/test_spec_change_verify_pending.py"
     skills: []
     domains:
     - api-contract
@@ -171,7 +172,7 @@ tasks:
     - FR7
     - FR8
     - FR9
-    status: failed
+    status: merged
     notes: null
     branch: em-workflow/emit-batch-result-script/task0003
   task0004:
