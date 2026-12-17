@@ -4,14 +4,20 @@ phase: create-spec
 status: in_progress
 generation: 1
 base_revision: b3b5c434ac60eb464f8d828ed011556de8db09b4
-last_input_digest: sha256:253cc0bc76f998d9d7619562aa8a7bc8933430c0c33876831d26ac426accf2fe
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:848e42e4cd70fcdc7548ccdc9731cfe98b54679e8fb709fd8ae10aa7a36237cf
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:253cc0bc76f998d9d7619562aa8a7bc8933430c0c33876831d26ac426accf2fe
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:848e42e4cd70fcdc7548ccdc9731cfe98b54679e8fb709fd8ae10aa7a36237cf
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 stale_redispatch_count: 0
