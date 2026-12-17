@@ -157,7 +157,7 @@ tasks:
     - FR4
     - NFR1
     - NFR3
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/pre-survey-raw-output/task0002
 review:
