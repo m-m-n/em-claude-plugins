@@ -1,0 +1,42 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21611 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21623 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_next_action.TestReviewReworkKinds.test_review_rework_rows
+    red_confirmed: true
+    red_reason: "Against the unchanged script, 13 pending-stop rows of the review-rework group failed: every one of them (without --once, with --once, with --batch, with an unparseable workflow, with an absent workflow file, with a failed review, before the stuck stop, naming the given step) failed in test_review_rework_rows with AssertionError: 1 != 0 and stderr 'next-action: --last-commit has a value outside its vocabulary', because the script rejected the kind review-rework-pending as undecidable input."
+  AC-2:
+    tests:
+      - tests.test_next_action.TestOnceBoundary.test_once_rows
+      - tests.test_next_action.TestReviewReworkKinds.test_review_rework_rows
+    red_confirmed: true
+    red_reason: "Against the unchanged script, the three review-rework rows of the once group (boundary, boundary before stop condition 3, ignored without --once) failed in test_once_rows, and the review-rework rows of the review-rework group (boundary with an unparseable workflow, with an absent workflow file, ignored without --once with implement pending, ignored with --batch) failed in test_review_rework_rows; each reported AssertionError: 1 != 0 and stderr 'next-action: --last-commit has a value outside its vocabulary'."
+  AC-3:
+    tests:
+      - tests.test_next_action.TestReviewReworkKinds.test_review_rework_rows
+    red_confirmed: false
+    red_reason: "The four state rows (the state the review rework-pending stop commits and the state after the Pending review rework's patch, each in interactive and batch arguments) passed against the unchanged script, because without --last-commit the script decides from the step statuses alone and has never read the review members; no red state occurred for this change. They are regression guards for the contract D1 relies on."
+  AC-4:
+    tests:
+      - tests.test_next_action.TestLastCommitVocabulary.test_the_kind_constant_equals_the_scripts_six_kinds
+      - tests.test_next_action.TestLastCommitVocabulary.test_every_kind_of_the_constant_is_accepted_with_once
+      - tests.test_next_action.TestLastCommitVocabulary.test_a_kind_outside_the_constant_is_rejected_naming_the_option
+      - tests.test_next_action.TestCaseTableShape.test_every_required_branch_has_a_row
+      - tests.test_next_action.TestCaseTableShape.test_every_group_has_rows
+      - tests.test_next_action.TestUndecidableInput.test_undecidable_rows
+    red_confirmed: true
+    red_reason: "Against the unchanged script, test_the_kind_constant_equals_the_scripts_six_kinds failed with AssertionError: 4 != 6 (the script held four kinds), test_every_kind_of_the_constant_is_accepted_with_once failed for review-rework and review-rework-pending (exit status 1, stderr naming --last-commit), and test_undecidable_rows failed on the row bad-history-is-rejected-before-the-review-rework-pending-stop ('--history' not found in the --last-commit rejection). The rejection of an unknown kind (test_a_kind_outside_the_constant_is_rejected_naming_the_option) and the tag and group coverage checks passed before the change and stay green."
+  AC-5:
+    tests:
+      - tests.test_next_action.TestReviewStateMembersAreNotRead.test_the_members_change_no_row_result
+      - tests.test_next_action.TestReviewStateMembersAreNotRead.test_the_extension_adds_the_three_members_to_every_group
+      - tests.test_next_action.TestReviewStateMembersAreNotRead.test_the_extension_keeps_a_batch_block_a_mapping
+    red_confirmed: false
+    red_reason: "The property held against the unchanged script, because the script never reads the three members; no red state occurred for this change. Non-vacuity was observed instead: with a temporary change that made the script stop at stop condition 3 when batch.review_rework_count was at least 3, test_the_members_change_no_row_result failed with 143 subtest failures, and the change was removed afterwards."
+  AC-6:
+    tests:
+      - tests.test_next_action.TestReviewReworkKinds.test_the_two_kinds_add_no_stop_point_and_no_reason_code
+    red_confirmed: true
+    red_reason: "Against the unchanged script, the check errored for the 20 rows that pass one of the two kinds (json.decoder.JSONDecodeError on the empty stdout of the rejected kind); after the change every such row has stop_point null, reason_code none or null and an empty write_set. The existing tests.test_next_action_stop_point_coverage checks (every stop point and reason code returned is a declared pair or none) stay green and add nothing to the declared pairs. The no-new-failure part is checked by the full-suite run recorded in final_failures; the diff-scope part (no plugin.json, no marketplace.json, nothing under em-review/) has no executable check and is read from git diff --name-only."

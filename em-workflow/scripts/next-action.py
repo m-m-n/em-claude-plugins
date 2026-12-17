@@ -19,8 +19,11 @@ Usage (long options only, prefix abbreviation disabled):
                      status before and after one phase execution of this
                      invocation (only the last two executions are passed).
   --last-commit      at most once: KIND is one of step-completed,
-                     retrospect-completed, verify-rework, auto-reentry; STEP
-                     is the step whose execution made that committed change.
+                     retrospect-completed, verify-rework, auto-reentry,
+                     review-rework, review-rework-pending; STEP is the step
+                     whose execution made that committed change.
+                     review-rework-pending ends the turn with or without
+                     --once; every other kind ends it only with --once.
   --abort-stop-point at most once: implement-second-failure.
 
 Output (exit status 0): exactly one JSON object and nothing else, with the
@@ -47,11 +50,14 @@ Both YAML files are loaded in the YAML library's safe mode only, which builds
 plain mappings, sequences and scalars; a document that carries a
 language-specific object-construction tag fails to load.
 
-Evaluation order: (1) the --once boundary, decided before the workflow file is
-read; (2) parsing the workflow file; (3) the first step whose status is
-neither completed nor skipped, or completion; (4) stop condition 3 and its
-exceptions; (5) stop condition 2; (6) run_step. The first matching result is
-returned.
+Evaluation order: (1) the review rework-pending stop, decided before the
+--once boundary and before the workflow file is read, from the last-commit
+kind review-rework-pending alone; (2) the --once boundary, decided before the
+workflow file is read; (3) parsing the workflow file; (4) the first step whose
+status is neither completed nor skipped, or completion; (5) stop condition 3
+and its exceptions; (6) stop condition 2; (7) run_step. The first matching
+result is returned. The script reads no review rework member of the workflow
+file and decides nothing about the review caps.
 """
 
 import json
@@ -74,7 +80,10 @@ DONE_STATUSES = ("completed", "skipped")
 FAILED_KINDS = ("infra", "decision")
 LAST_COMMIT_KINDS = (
     "step-completed", "retrospect-completed", "verify-rework", "auto-reentry",
+    "review-rework", "review-rework-pending",
 )
+# The one kind that ends the turn whether or not --once is given.
+KIND_REVIEW_REWORK_PENDING = "review-rework-pending"
 ABORT_STOP_POINTS = ("implement-second-failure",)
 MAX_HISTORY = 2
 
@@ -414,6 +423,9 @@ def evaluate(index, steps, document, options):
 
 def decide(argv):
     options = parse_arguments(argv)
+    if (options.last_commit is not None
+            and options.last_commit[0] == KIND_REVIEW_REWORK_PENDING):
+        return outcome("stop", options.last_commit[1], None, REASON_NONE)
     if options.once and options.last_commit is not None:
         return outcome("stop", options.last_commit[1], None, REASON_NONE)
     try:
