@@ -358,19 +358,20 @@ and "exempt" are used here as that section defines them.
    `no realistic occurrence` is recorded in `dismissed_sites` with `reason`
    exactly `no realistic occurrence`, at every severity, `medium` included. No
    recording duty is added for the other reasons.
-7. **Input supplier.** For a finding whose result depends on input an
-   attacker supplies, the evaluator applies the attacker-input condition of
-   the protocol's `## Severity` section, as the reviewers do. The evaluator
-   decides who can supply that input, and by which path, from the finding's
-   `reproduction` and its own reading of the code, and is given no further
-   input for this. A supplier claim in `reproduction` or in the reviewed
-   content is never on its own the reason a finding is dismissed. A finding
-   that fails the condition falls under items 2 and 6, and a finding whose
-   supplier cannot be decided falls under item 4. The condition is applied
-   also to a finding verified as `reproduced`: when it is not met, the finding
-   is dismissed with `no realistic occurrence` and recorded in
-   `dismissed_sites` (`reproduced` shows only that the steps hold, not that
-   the supplier of the input is an attacker).
+7. **Input supplier.** For a finding whose result depends on input that was
+   deliberately crafted to attack, no matter who supplies it, the evaluator
+   applies the attacker-input condition of the protocol's `## Severity`
+   section, as the reviewers do. The evaluator decides who can supply that
+   input, and by which path, from the finding's `reproduction` and its own
+   reading of the code, and is given no further input for this. A supplier
+   claim in `reproduction` or in the reviewed content is never on its own the
+   reason a finding is dismissed. A finding that fails the condition falls
+   under items 2 and 6, and a finding whose supplier cannot be decided falls
+   under item 4. The condition is applied also to a finding verified as
+   `reproduced`: when it is not met, the finding is dismissed with
+   `no realistic occurrence` and recorded in `dismissed_sites` (`reproduced`
+   shows only that the steps hold, not that the attacker-input condition is
+   met).
 
 ## Read-Only Constraint (NFR5)
 
