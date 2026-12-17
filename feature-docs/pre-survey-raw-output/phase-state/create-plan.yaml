@@ -1,18 +1,18 @@
 schema_version: 1
 feature: pre-survey-raw-output
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
-base_revision: 01d09b63dd60557e0b2919c0a8e54c9a490a7cbd
+base_revision: b89fe07ce285f5b6e7defc10c05c20930d04e879
 last_input_digest: sha256:13fe2e42609aadc588517e904cc20eacfa271c300df71e23bc1ebb6b5baee364
 active_request_id: create-plan-run-0001
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:13fe2e42609aadc588517e904cc20eacfa271c300df71e23bc1ebb6b5baee364
-  output_digest: null
+  output_digest: sha256:d205db940886945e90cc9d3c5790d96f1b0540aadce3cafdf9a1194ff2d25f8b
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -24,10 +24,31 @@ worker_runs:
     em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
     feature-docs/pre-survey-raw-output/SPEC.md: sha256:266f19d901cf0ae2515d91483ca8004113b1285baa7206925cad73c38cc1bce7
     feature-docs/pre-survey-raw-output/workflow.yaml: sha256:58aea84a873074059ccffa7c02b4ec3371e77dcbafe18d2cf91741f9dfb5f957
-artifacts: []
+  self_write_set:
+  - feature-docs/pre-survey-raw-output/THREAT-MODEL.md
+  - feature-docs/pre-survey-raw-output/VERIFICATION.md
+  - feature-docs/pre-survey-raw-output/tasks/task0001.md
+  - feature-docs/pre-survey-raw-output/tasks/task0002.md
+artifacts:
+- path: feature-docs/pre-survey-raw-output/VERIFICATION.md
+  sha256: sha256:32d17089f65abb4100ec7da8541d41fb768211de490e166ba70d0ba95174a642
+  produced_by: create-plan-run-0001
+- path: feature-docs/pre-survey-raw-output/THREAT-MODEL.md
+  sha256: sha256:58cd947f5b516b1d043375b1b1206fa56a30854c82f02bc5d38f540f56edcdd3
+  produced_by: create-plan-run-0001
+- path: feature-docs/pre-survey-raw-output/tasks/task0001.md
+  sha256: sha256:dddab64854689efd25fd89666fa23d1ed4ce6eb4dcc63e653243e2ac9fcab108
+  produced_by: create-plan-run-0001
+- path: feature-docs/pre-survey-raw-output/tasks/task0002.md
+  sha256: sha256:0c946702776b143259ac7404e7d7c26cda34f4eca644a25237929eb83c77d316
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
-patches: []
+patches:
+- patch_id: pre-survey-raw-output-p0001
+  status: validated
+  base_input_digest: sha256:13fe2e42609aadc588517e904cc20eacfa271c300df71e23bc1ebb6b5baee364
+  base_workflow_blob: 666f501cc85f4bda93288c9d094859f453d1465c
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
