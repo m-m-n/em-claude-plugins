@@ -115,8 +115,6 @@ task0001's module (NFR1). No consumer-side change is made.
 | The model writes the input document inside the integration worktree or builds it in a shell | Low | Medium | The input document rule (TM-4) is stated in all three documents the model reads |
 
 ## Open Questions
-- [ ] Rule (h) of FR5 rejects terminal-control code points in the normalized
-  `detail`; U+2028 and U+2029 are not terminal-control, so they pass and are
-  emitted as escapes. The removed em-workflow-side rule also rejected line
-  terminators in `detail`. The plan follows SPEC.md; confirm that this
-  relaxation is intended.
+- [x] Rule (h) of FR5 rejects both line terminators and terminal-control code
+  points in the normalized `detail`, keeping the removed em-workflow-side rule.
+  U+2028 and U+2029 survive normalization, so rule (h) rejects them.

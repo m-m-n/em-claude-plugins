@@ -56,7 +56,11 @@ artifacts:
   sha256: sha256:cb658e98a5f8a9f2932a1688a30871017ffac0bce46656376e54847c2990fae9
   produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
-orchestrator_doc_edits: []
+orchestrator_doc_edits:
+- path: feature-docs/emit-batch-result-script/SPEC.md
+  sha256: sha256:dc909298333f214ee6bb3d5e0d1a2ebbf836e1542e95ab279c1a28528ac8692e
+  reason: 'FR5 rule (h): also reject line terminators (U+2028/U+2029) in the normalized
+    detail, following the planner''s open question and the Codex consultation'
 patches:
 - patch_id: create-plan-p0001
   status: applied

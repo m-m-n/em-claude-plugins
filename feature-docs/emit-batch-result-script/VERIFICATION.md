@@ -73,7 +73,7 @@ traceability checks compare these as literal strings.
 ## Performance / Security Verification (if applicable)
 - FR5 (l): the output size bound is 65536 bytes UTF-8 including line ends — TS-8.
 - TM-1: values are escaped in one pass and the output is exactly eight lines in fixed order; state and reason come only from stop_point. Checked by TS-4: no adversarial value adds a line or key. Checked by TS-7: the result's state and reason follow from stop_point alone.
-- TM-2: terminal-control code points in branch, pr_url, normalized detail and resume_conditions (other than CR, LF, TAB there), and line terminators in branch and pr_url, are rejected — checked by TS-6: exit 1 with an empty stdout for each.
+- TM-2: terminal-control code points in branch, pr_url, normalized detail and resume_conditions (other than CR, LF, TAB there), and line terminators in branch, pr_url and normalized detail, are rejected — checked by TS-6: exit 1 with an empty stdout for each.
 - TM-3: the stderr line carries only the rule letter, a closed-set field name and fixed text — checked by TS-6: no input value, no input-supplied key name and no input path in stderr.
 - TM-4: the input document is written with the file-writing tool under `/tmp`, and only its path is passed — checked by TS-9, TS-11 and TS-12: all three documents state the rule.
 
