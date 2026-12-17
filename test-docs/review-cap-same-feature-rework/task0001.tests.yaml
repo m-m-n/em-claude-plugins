@@ -1,6 +1,7 @@
 task_id: task0001
-baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21611 tests, OK (before any file was touched)
-final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21698 tests, OK
+baseline_failures:             # refreshed after the parent-side adoption (parent integration branch merged in): python3 -m unittest discover -s tests at that tree -> Ran 21867 tests, 1 failure. The first run before any change (Ran 21611 tests) was OK.
+  - tests.test_step_c_verify_failed_default.TestReviewPhaseCapNonRegression.test_review_cap_regression_markers_present
+final_failures: []             # re-executed after the re-implementation on the updated parent: python3 -m unittest discover -s tests -> Ran 21870 tests, OK
 acceptance_tests:
   AC-1:
     tests:
