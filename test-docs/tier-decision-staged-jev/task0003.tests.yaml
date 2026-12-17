@@ -46,12 +46,12 @@ acceptance_tests:
   AC-3:
     tests:
       - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_step6_exists_and_nonempty
-      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_presurvey_unusable_skips_final_call_and_yields_full
-      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_either_jev_call_nonzero_exit_yields_full
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_final_call_runs_only_on_need_final_call
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_step6_attributes_usability_and_fallback_rules_to_the_script
       - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_unusable_first_call_still_lets_presurvey_run
-      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_codex_usability_criteria_named
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_usability_rules_are_not_restated_in_the_section
       - tests.test_develop_tier_staged_procedure.TestAC3MatchersCanFail.test_non_vacuity_real_step6_passes_every_matcher
-      - tests.test_tier_decision_step_a.TestAC2AvailabilityAndThresholds.test_unresolved_conditions_give_removes_nothing_tier
+      - tests.test_tier_decision_step_a.TestAC2AvailabilityAndThresholds.test_unresolved_conditions_are_delegated_to_the_script
     red_confirmed: true
     red_reason: >-
       Against the pre-implementation SKILL.md, step 6 ("6. **可用性の解決と
@@ -83,8 +83,8 @@ acceptance_tests:
       "ValueError: substring not found" building the forged sample.
   AC-5:
     tests:
-      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_evaluator_payload_is_single_final_score_plus_flags
-      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_records_schema_version_2_with_presence_rules
+      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_decide_receives_single_final_output
+      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_step8_records_through_the_script_and_keeps_no_field_rule
       - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_states_resume_reuse
       - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_no_rule_comparing_two_readings
       - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_no_rule_comparing_two_readings

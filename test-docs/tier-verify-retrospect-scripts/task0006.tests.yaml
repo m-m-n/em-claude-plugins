@@ -1,0 +1,154 @@
+task_id: task0006
+baseline_failures: []          # python3 -m unittest discover -s tests before any edit: Ran 20932 tests, OK
+final_failures: []             # same command after the implementation and after this record was written: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_step4_runs_the_script_with_its_four_inputs
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_the_script_runs_before_the_commit
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_the_hand_written_result_recording_is_gone
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_category_derivation_and_owner_pointer_stay
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_the_three_untrusted_input_statements_are_present
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_step4_names_no_category_vocabulary_in_backticks
+    red_confirmed: true
+    red_reason: >-
+      Run against the base_commit documents (SKILL.md before the edit):
+      test_ac1_step4_runs_the_script_with_its_four_inputs failed with
+      "Lists differ: ['script', 'workflow option', 'result option', ...] != []"
+      (every required statement missing), test_ac1_the_script_runs_before_the_commit
+      failed with "False is not true", and
+      test_ac1_the_hand_written_result_recording_is_gone failed with
+      "True is not false". The category, untrusted-input and no-vocabulary
+      tests were green on the base documents by design: those statements
+      pre-exist and the tests pin that the rewrite keeps them.
+  AC-2:
+    tests:
+      - tests.test_develop_verify_record_calls.TestAC2Step6BatchBranchUsesCapReached.test_ac2_the_batch_branch_decides_from_cap_reached
+      - tests.test_develop_verify_record_calls.TestAC2Step6BatchBranchUsesCapReached.test_ac2_the_replaced_cap_decision_wording_is_gone_from_step6
+      - tests.test_develop_verify_record_calls.TestAC2Step6BatchBranchUsesCapReached.test_ac2_cap_reached_is_named_in_step4_and_step6
+      - tests.test_develop_verify_record_calls.TestAC2Step6BatchBranchUsesCapReached.test_ac2_the_interactive_branch_does_not_use_cap_reached
+      - tests.test_develop_verify_record_calls.TestAC2CapBlock.test_ac2_the_label_paragraph_and_both_bullets_are_unchanged
+      - tests.test_develop_verify_record_calls.TestAC2CapBlock.test_ac2_the_cap_reached_outcome_paragraph_is_unchanged
+      - tests.test_develop_verify_record_calls.TestAC2CapBlock.test_ac2_the_cap_values_equal_the_next_action_constants
+      - tests.test_develop_verify_record_calls.TestAC2CapBlock.test_ac2_the_counting_paragraph_is_the_script_statement
+      - tests.test_develop_verify_record_calls.TestAC2CapBlock.test_ac2_the_counting_paragraph_sits_between_the_bullets_and_the_outcome
+      - tests.test_develop_verify_record_calls.TestAC2CapBlock.test_ac2_the_old_counting_rule_is_gone_from_the_whole_section
+      - tests.test_develop_docs_only_rework_doc.TestVerifyBatchSegmentDocsOnly.test_clause_is_inside_the_automatic_rework_text
+      - tests.test_develop_docs_only_rework_doc.TestVerifyCapParagraphUnchanged.test_cap_block_is_byte_identical_to_the_base_revision
+      - tests.test_next_action_stop_point_coverage.TestVerifyCapThresholds.test_the_script_constants_equal_the_values_read_from_skill_md
+    red_confirmed: true
+    red_reason: >-
+      Run against the base_commit documents: test_ac2_the_batch_branch_decides_from_cap_reached
+      failed with "Lists differ: ['rework decision uses cap_reached', 'false
+      dispatches', 'true does not rework'] != []";
+      test_ac2_the_counting_paragraph_is_the_script_statement failed with
+      "expected exactly one counting paragraph, found 0";
+      test_ac2_the_old_counting_rule_is_gone_from_the_whole_section failed
+      listing the three replaced counting phrases;
+      test_ac2_the_replaced_cap_decision_wording_is_gone_from_step6 failed
+      listing both replaced step 6 phrases. The updated existing tests
+      test_clause_is_inside_the_automatic_rework_text (ValueError: substring
+      not found, the new cap_reached sentence is absent) and
+      test_cap_block_is_byte_identical_to_the_base_revision (pinned copy now
+      carries the script statement) failed against the base documents. The
+      label, bullet, outcome and constants tests were green on the base
+      documents by design: that text is unchanged and they pin it.
+  AC-3:
+    tests:
+      - tests.test_develop_verify_record_calls.TestAC3ResolutionProcedure.test_ac3_step1_states_the_script_writes_round_and_passed_ids
+      - tests.test_develop_verify_record_calls.TestAC3ResolutionProcedure.test_ac3_step1_no_longer_describes_the_hand_written_round
+      - tests.test_develop_verify_record_calls.TestAC3ResolutionProcedure.test_ac3_step3_keeps_its_untrusted_mapping_inputs
+      - tests.test_develop_verify_record_calls.TestAC3ResolutionProcedure.test_ac3_step4_keeps_the_script_then_commit_order
+      - tests.test_develop_verify_record_calls.TestAC3ResolutionProcedure.test_ac3_step7_agrees_with_the_script_on_an_old_format_file
+      - tests.test_develop_verify_record_calls.TestAC3ResolutionProcedure.test_ac3_step7_restates_no_schema_reading_rule
+      - tests.test_verify_pass_resolution_procedure.TestAC1RecordingRule.test_ac1_round_increases_by_one_on_pass_and_fail
+      - tests.test_verify_pass_resolution_procedure.TestAC1RecordingRule.test_ac1_passed_ids_holds_only_pass_outcome_ids_and_is_replaced
+      - tests.test_verify_pass_resolution_procedure.TestRerunAC1LegacyRerun.test_ac1_passed_ids_is_written_in_the_same_write_as_result
+    red_confirmed: true
+    red_reason: >-
+      Run against the base_commit documents:
+      test_ac3_step1_states_the_script_writes_round_and_passed_ids failed with
+      "Lists differ: ['script writes both keys', 'same write as result',
+      'pointer to the phase step'] != []";
+      test_ac3_step1_no_longer_describes_the_hand_written_round failed listing
+      the three replaced step 1 phrases;
+      test_ac3_step7_agrees_with_the_script_on_an_old_format_file failed with
+      "Lists differ: ['script reads an absent round as 0', ...] != []". The
+      three updated existing tests in tests.test_verify_pass_resolution_procedure
+      failed against the base documents. The step 3 and step 4 tests and
+      test_ac3_step7_restates_no_schema_reading_rule were green on the base
+      documents by design: that text is unchanged and they pin it.
+  AC-4:
+    tests:
+      - tests.test_develop_verify_record_calls.TestAC4ExitHandling.test_ac4_a_non_zero_exit_wrote_nothing_and_forbidden_content_is_redacted
+      - tests.test_develop_verify_record_calls.TestAC4ExitHandling.test_ac4_the_reaction_reads_in_order
+    red_confirmed: true
+    red_reason: >-
+      Run against the base_commit documents:
+      test_ac4_a_non_zero_exit_wrote_nothing_and_forbidden_content_is_redacted
+      failed with "Lists differ: ['non-zero exit wrote nothing',
+      'forbidden-content code', ...] != []" and
+      test_ac4_the_reaction_reads_in_order failed with "False is not true".
+  AC-5:
+    tests:
+      - tests.test_develop_verify_record_calls.TestAC5SchemaNamesTheScript.test_ac5_round_and_passed_ids_names_the_script_as_the_writer
+      - tests.test_develop_verify_record_calls.TestAC5SchemaNamesTheScript.test_ac5_batch_block_names_the_script_for_the_counters
+      - tests.test_develop_verify_record_calls.TestAC5SchemaNamesTheScript.test_ac5_the_batch_block_no_longer_lists_the_counting_rule_as_skill_owned
+      - tests.test_develop_verify_record_calls.TestAC5SchemaNamesTheScript.test_ac5_the_round_section_keeps_its_meaning_and_format_text
+      - tests.test_verify_pass_resolution_procedure.TestAC4SchemaFields.test_ac4_section_names_the_orchestrator_as_the_only_writer
+      - tests.test_failed_items_category.TestSchemaDefinesCategoryField.test_vocabulary_exact_seven_values_in_order
+      - tests.test_verify_pass_resolution_procedure.TestAC4SchemaFields.test_ac4_section_states_the_id_token_format
+    red_confirmed: true
+    red_reason: >-
+      Run against the base_commit workflow-schema.md:
+      test_ac5_round_and_passed_ids_names_the_script_as_the_writer failed with
+      "Lists differ: ['orchestrator is the only writer', 'by running the
+      script'] != []", test_ac5_batch_block_names_the_script_for_the_counters
+      failed with "Lists differ: ['the script writes the counters', 'counting
+      in the same write'] != []", and the updated existing
+      test_ac4_section_names_the_orchestrator_as_the_only_writer failed with
+      "'running `scripts/verify-record.py`' not found". The meaning, ID format
+      and vocabulary tests were green on the base document by design: that
+      text is unchanged and they pin it.
+  AC-6:
+    tests:
+      - tests.test_develop_verify_record_calls.TestAC6UntrustedInputStatementsAreGuarded.test_ac6_the_rewritten_section_passes
+      - tests.test_develop_verify_record_calls.TestAC6UntrustedInputStatementsAreGuarded.test_ac6_each_statement_removed_from_a_forged_copy_is_detected
+      - tests.test_develop_verify_record_calls.TestAC6UntrustedInputStatementsAreGuarded.test_ac6_the_worker_envelope_pointer_of_step4_removed_is_detected
+      - tests.test_develop_verify_record_calls.TestAC6UntrustedInputStatementsAreGuarded.test_ac6_a_statement_moved_into_the_wrong_step_is_not_accepted
+    red_confirmed: true
+    red_reason: >-
+      The three statements exist in the base documents, so the module is green
+      against them and the red was observed on the guard instead: with the
+      matcher _untrusted_statements_missing stubbed to return an empty list
+      (no implementation of the guard), the removal tests failed with
+      "Lists differ: [] != ['sentinel on detected instructions']",
+      "[] != ['step 4 untrusted inputs']" and "[] != ['step 3 untrusted
+      mapping inputs']", and the wrong-step test failed with "'step 3
+      untrusted mapping inputs' not found in []". The stub was removed
+      afterwards.
+  AC-7:
+    tests:
+      - tests.test_verify_pass_resolution_procedure.TestAC1RecordingRule.test_ac1_round_increases_by_one_on_pass_and_fail
+      - tests.test_verify_pass_resolution_procedure.TestAC1RecordingRule.test_ac1_passed_ids_holds_only_pass_outcome_ids_and_is_replaced
+      - tests.test_verify_pass_resolution_procedure.TestRerunAC1LegacyRerun.test_ac1_passed_ids_is_written_in_the_same_write_as_result
+      - tests.test_verify_pass_resolution_procedure.TestAC4SchemaFields.test_ac4_section_names_the_orchestrator_as_the_only_writer
+      - tests.test_develop_docs_only_rework_doc.TestVerifyBatchSegmentDocsOnly.test_clause_is_inside_the_automatic_rework_text
+      - tests.test_develop_docs_only_rework_doc.TestVerifyCapParagraphUnchanged.test_cap_block_is_byte_identical_to_the_base_revision
+      - tests.test_develop_docs_only_rework_doc.TestDocsOnlyReworkAssertionsCanFail.test_cap_block_comparison_detects_an_added_counting_sentence
+    red_confirmed: true
+    red_reason: >-
+      The six changed assertions that read the documents were run against the
+      base_commit SKILL.md and workflow-schema.md and all failed (one with
+      ValueError: substring not found, five with AssertionError). The seventh,
+      test_cap_block_comparison_detects_an_added_counting_sentence, reads no
+      document: with its anchor sentence left at the old counting wording it
+      failed with "assertNotEqual" (the replacement found nothing to change in
+      the new pinned copy), and it passes with the new anchor. The other
+      modules under Files to Modify (test_verify_rerun_legacy_resolution,
+      test_verify_rework_lineage_cap, test_failed_items_category,
+      test_verify_resolution_record_docs, test_spec_change_verify_pending,
+      test_develop_skill_rewiring, test_step_c_verify_failed_default,
+      test_batch_quiet_output_skill_wiring, test_failed_run_cleanup_guard,
+      test_next_action_stop_point_coverage) asserted no replaced text and
+      stayed green on the rewritten documents, so no assertion in them changed.

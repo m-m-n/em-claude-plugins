@@ -1,0 +1,55 @@
+schema_version: 1
+feature: pre-survey-raw-output
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 729726c71c22942759e1007403b9d84b4515fed7
+last_input_digest: sha256:13fe2e42609aadc588517e904cc20eacfa271c300df71e23bc1ebb6b5baee364
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:13fe2e42609aadc588517e904cc20eacfa271c300df71e23bc1ebb6b5baee364
+  output_digest: sha256:d205db940886945e90cc9d3c5790d96f1b0540aadce3cafdf9a1194ff2d25f8b
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:be0efe6d54058d86072d143f071b2fb0847a339a6b890aee5a331c077b894dc1
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/pre-survey-raw-output/SPEC.md: sha256:266f19d901cf0ae2515d91483ca8004113b1285baa7206925cad73c38cc1bce7
+    feature-docs/pre-survey-raw-output/workflow.yaml: sha256:58aea84a873074059ccffa7c02b4ec3371e77dcbafe18d2cf91741f9dfb5f957
+  self_write_set:
+  - feature-docs/pre-survey-raw-output/THREAT-MODEL.md
+  - feature-docs/pre-survey-raw-output/VERIFICATION.md
+  - feature-docs/pre-survey-raw-output/tasks/task0001.md
+  - feature-docs/pre-survey-raw-output/tasks/task0002.md
+artifacts:
+- path: feature-docs/pre-survey-raw-output/VERIFICATION.md
+  sha256: sha256:32d17089f65abb4100ec7da8541d41fb768211de490e166ba70d0ba95174a642
+  produced_by: create-plan-run-0001
+- path: feature-docs/pre-survey-raw-output/THREAT-MODEL.md
+  sha256: sha256:58cd947f5b516b1d043375b1b1206fa56a30854c82f02bc5d38f540f56edcdd3
+  produced_by: create-plan-run-0001
+- path: feature-docs/pre-survey-raw-output/tasks/task0001.md
+  sha256: sha256:dddab64854689efd25fd89666fa23d1ed4ce6eb4dcc63e653243e2ac9fcab108
+  produced_by: create-plan-run-0001
+- path: feature-docs/pre-survey-raw-output/tasks/task0002.md
+  sha256: sha256:0c946702776b143259ac7404e7d7c26cda34f4eca644a25237929eb83c77d316
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: pre-survey-raw-output-p0001
+  status: applied
+  base_input_digest: sha256:13fe2e42609aadc588517e904cc20eacfa271c300df71e23bc1ebb6b5baee364
+  base_workflow_blob: 666f501cc85f4bda93288c9d094859f453d1465c
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

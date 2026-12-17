@@ -1,0 +1,56 @@
+schema_version: 1
+feature: yaml-load-expansion-limits
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 8cebdb51c84ea18ced30c6f9d1882667758c01c0
+last_input_digest: sha256:917e53aa4fb4ce29e662a1f0d30ca417888935403dab1780fc6dc3f061bcc65b
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:917e53aa4fb4ce29e662a1f0d30ca417888935403dab1780fc6dc3f061bcc65b
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:be0efe6d54058d86072d143f071b2fb0847a339a6b890aee5a331c077b894dc1
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/yaml-load-expansion-limits/REQUIREMENTS.md: sha256:e8f4b36032072311a31f725bfd94070e2c87ea037db73bedd2c9f1fb45adf7ec
+    feature-docs/yaml-load-expansion-limits/SPEC.md: sha256:20b81fcda510d186c38143db1a5dcfaa76827945ebf44ff5fa2ffe78c68badf9
+    feature-docs/yaml-load-expansion-limits/workflow.yaml: sha256:3fd95cf007c1177cb73daceab18898a9d79b60f01bef219d88fa8459cd83c2af
+  output_digest: sha256:a8c185ab09a576cb80727a78cfc482ac16b324e0eba5a6a9fa67f1c017771b7b
+  self_write_set:
+  - feature-docs/yaml-load-expansion-limits/IMPLEMENTATION.md
+  - feature-docs/yaml-load-expansion-limits/THREAT-MODEL.md
+  - feature-docs/yaml-load-expansion-limits/VERIFICATION.md
+  - feature-docs/yaml-load-expansion-limits/tasks/task0001.md
+artifacts:
+- path: feature-docs/yaml-load-expansion-limits/IMPLEMENTATION.md
+  sha256: sha256:880b1acaa9d29142629886118052eba2f6a2b3bd0c707ea47fb58587c78ee698
+  produced_by: create-plan-run-0001
+- path: feature-docs/yaml-load-expansion-limits/VERIFICATION.md
+  sha256: sha256:5a638955610ac71ae32cb7cde8ee45fcaa5f2ed48c23eb32e1d1d449c04c7ff1
+  produced_by: create-plan-run-0001
+- path: feature-docs/yaml-load-expansion-limits/THREAT-MODEL.md
+  sha256: sha256:bbc9b58e0e67cd47438d84adaeaf4034f88b1457fc11ea6f5a8d611e3374d09b
+  produced_by: create-plan-run-0001
+- path: feature-docs/yaml-load-expansion-limits/tasks/task0001.md
+  sha256: sha256:c71dd4a22092bc019bbdf502853df58994fb8fb0ec24c8ddd89f6a7a6fdf0968
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: create-plan-p0001
+  status: applied
+  base_input_digest: sha256:917e53aa4fb4ce29e662a1f0d30ca417888935403dab1780fc6dc3f061bcc65b
+  base_workflow_blob: af5588200a705ade60f359e4f3ba20105cc52b66
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

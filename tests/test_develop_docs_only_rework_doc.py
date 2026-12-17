@@ -13,8 +13,10 @@ of VERIFICATION.md):
   `references/rework-task-synthesis.md`.
 - AC-2 (FR8, NFR1): the batch segment states the same for the automatic
   rework path, and the lineage cap / hard cap paragraph with its counting
-  rule is byte-identical to the base revision (a docs-only round is counted
-  like any other round, with no new counting text).
+  statement is byte-identical to the pinned copy below (a docs-only round is
+  counted like any other round, with no docs-only counting text; the
+  counting statement itself is the script statement of
+  tier-verify-retrospect-scripts task0006).
 - AC-3 (NFR1): the existing line-broken text 「新しい\\n   rework task が 1
   件以上 workflow.yaml へ登録されるまで戻さない」 and the strings
   `tests/test_develop_skill_rewiring.py` pins for this section remain.
@@ -147,9 +149,12 @@ INVARIANT_LINE_BREAK = (
     "新しい\n   rework task が 1 件以上 workflow.yaml へ登録されるまで戻さない"
 )
 
-# The lineage cap / hard cap paragraph and counting rule of the base
-# revision, byte for byte. A docs-only round is counted like any other
-# round, so this block gains no text.
+# The lineage cap / hard cap paragraph and its counting statement, byte for
+# byte. The counting statement is the one tier-verify-retrospect-scripts
+# task0006 wrote (`verify-record.py` counts in the same write as the
+# record); the label, the intro and both bullets are the base revision's. A
+# docs-only round is counted like any other round, so this block gains no
+# docs-only text.
 CAP_BLOCK_START = "**batch 自動 rework の系譜 cap**"
 CAP_BLOCK_END = "「検証の偽装」になるため）。"
 BASE_CAP_BLOCK = """**batch 自動 rework の系譜 cap**: batch モードの verify 失敗時、自動
@@ -165,10 +170,10 @@ rework を回すかどうかは次の 2 つの独立した判定で決める。�
   ラウンド数）が 3 に達した時点で到達する。新しい問題が湧き続けることを
   検出する
 
-カウントの更新規則: verify ラウンドが `failed_items` を確定させたら、
-そのラウンドに現れた**全 ID** について `failed_id_counts` の累積出現
-回数を 1 増やす（1 回目のラウンドも含む）。続けて `rounds` を 1 増やす。
-この更新は rework を回すかどうかの判定より先に行う。
+カウントの更新: `verify-record.py` が、4. の記録と同じ書き込みの中で
+`failed_id_counts` と `rounds` を更新する。更新は batch モードの verify
+失敗のときだけ行われ、rework を回すかどうかの判定より先に済む。判定は、
+このスクリプトが返す `cap_reached` で行う。
 
 cap 到達時は走行を停止しない。`verify.status` は `failed` のまま次の
 フェーズ（retrospect）へ進む。残った `failed_items` に `deferred` を
@@ -347,18 +352,18 @@ class TestVerifyBatchSegmentDocsOnly(unittest.TestCase):
         )
 
     def test_clause_is_inside_the_automatic_rework_text(self):
-        # The clause precedes the cap-reached branch's "どちらか一方でも到達
-        # していれば" sentence, i.e. it belongs to the path that runs rework.
+        # The clause precedes the cap-reached branch's "`cap_reached` が true
+        # なら" sentence, i.e. it belongs to the path that runs rework.
         stripped = _strip_ws(self.batch)
         self.assertLess(
             stripped.index(_strip_ws(VERIFY_CLAUSE_START)),
-            stripped.index(_strip_ws("どちらか一方でも到達していれば rework を回さず")),
+            stripped.index(_strip_ws("`cap_reached` が true なら rework を回さず")),
         )
 
 
 class TestVerifyCapParagraphUnchanged(unittest.TestCase):
     """AC-2 (second half): the lineage cap / hard cap paragraph and its
-    counting rule are byte-identical to the base revision."""
+    counting statement are byte-identical to the pinned copy."""
 
     @classmethod
     def setUpClass(cls):
@@ -371,6 +376,9 @@ class TestVerifyCapParagraphUnchanged(unittest.TestCase):
         return section[start:end]
 
     def test_cap_block_is_byte_identical_to_the_base_revision(self):
+        # The pinned copy is the base revision's block except for the counting
+        # statement (see BASE_CAP_BLOCK); the name stays because other
+        # features' test records cite it.
         self.assertEqual(self._block(self.section), BASE_CAP_BLOCK)
 
     def test_cap_block_has_no_docs_only_counting_text(self):
@@ -564,8 +572,8 @@ class TestDocsOnlyReworkAssertionsCanFail(unittest.TestCase):
 
     def test_cap_block_comparison_detects_an_added_counting_sentence(self):
         mutated = BASE_CAP_BLOCK.replace(
-            "この更新は rework を回すかどうかの判定より先に行う。",
-            "この更新は rework を回すかどうかの判定より先に行う。"
+            "このスクリプトが返す `cap_reached` で行う。",
+            "このスクリプトが返す `cap_reached` で行う。"
             "文書のみの回は数えない。",
         )
         self.assertNotEqual(mutated, BASE_CAP_BLOCK)

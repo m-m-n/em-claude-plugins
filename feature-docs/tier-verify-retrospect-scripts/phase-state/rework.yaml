@@ -1,0 +1,63 @@
+schema_version: 1
+feature: tier-verify-retrospect-scripts
+phase: rework
+status: completed
+generation: 1
+base_revision: a48c97e827abecdd0f0d16ccef3621162a02f28c
+last_input_digest: sha256:d6959812a45f06ca4d6e11408cf48bba3437985017d200fd2d5822b75eda526b
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: completed
+  input_digest: sha256:d6959812a45f06ca4d6e11408cf48bba3437985017d200fd2d5822b75eda526b
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/tier-verify-retrospect-scripts/IMPLEMENTATION.md: sha256:2dc7d415e0c45960947e6f744d17ea8cff58255c586c1391a14684d5221eec0a
+    feature-docs/tier-verify-retrospect-scripts/SPEC.md: sha256:46d9a6251cc86bbbdb3498539d787b8ddca0e66fadb48f560167086eda8a53a2
+    feature-docs/tier-verify-retrospect-scripts/VERIFICATION.md: sha256:bbd4c0cc1f6ffab734da40a70f45d283c0ef24e0733b0786600dec9a16787561
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0001.md: sha256:a43e8d50c00b05db0fe44a1ea32aaaafe22342b2d0f6cbbc60c52456675df3b5
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0002.md: sha256:dedbc02c523727d35c04a6b5c475f06e6a8ea6ec7340d76196e1f33b9b70a2fc
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0003.md: sha256:25d8e2324e67cba82b3cdb10fbdd61e099de832760e09fa38e092d8628fae823
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0004.md: sha256:5445bab5b691d7fd9d82f04356dc1525d87651ae975412321cda21739764f4e0
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0005.md: sha256:76cb190c4bc0ae7a806bb11990a25f43d6748c273aea398eba87f84f73912e9a
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0006.md: sha256:995e2709ae065f55e0f8f67f99fd422342e44e44fe8b76c1f857d648e944aca3
+    feature-docs/tier-verify-retrospect-scripts/tasks/task0007.md: sha256:caa3cccb3a3699f99da1fb29a1a8614f152cb7ff0a8f19251e2a2abb3c88596c
+    feature-docs/tier-verify-retrospect-scripts/workflow.yaml: sha256:596a1932138d563d751509b92a3353e2dd07375cec4b026ca92c3ea657ea4e35
+  self_write_set:
+  - feature-docs/tier-verify-retrospect-scripts/IMPLEMENTATION.md
+  - feature-docs/tier-verify-retrospect-scripts/VERIFICATION.md
+  - feature-docs/tier-verify-retrospect-scripts/tasks/task0008.md
+  - feature-docs/tier-verify-retrospect-scripts/tasks/task0009.md
+  - feature-docs/tier-verify-retrospect-scripts/tasks/task0010.md
+  output_digest: sha256:05544e5f26baefa9e954d910fe71d8909a332efe250efa110e000d28c8bdc224
+artifacts:
+- path: feature-docs/tier-verify-retrospect-scripts/tasks/task0008.md
+  sha256: sha256:3f8292a4e8cfe76d01fe6cbd5ada25ebe61bc3bca0a54a7e1a7c184780c14752
+  produced_by: rework-run-0001
+- path: feature-docs/tier-verify-retrospect-scripts/tasks/task0009.md
+  sha256: sha256:c6090d1a163bf1fd6bb83e8491ca8c0d3ca1458492def41677622b0f7a80ab97
+  produced_by: rework-run-0001
+- path: feature-docs/tier-verify-retrospect-scripts/tasks/task0010.md
+  sha256: sha256:896b01982ea5919f82659a81c8f81ddca9ac6dfba4bcfaecddcd3646e8960ec2
+  produced_by: rework-run-0001
+- path: feature-docs/tier-verify-retrospect-scripts/IMPLEMENTATION.md
+  sha256: sha256:c5a6e1257d10f48e52946d32e42347386a51c7314eb1bde9b32ffec6dd8dd324
+  produced_by: rework-run-0001
+- path: feature-docs/tier-verify-retrospect-scripts/VERIFICATION.md
+  sha256: sha256:3b03bd3db2bff63f9f1c830fbcd9a4572574730ef713c35aa65b090301eb7e02
+  produced_by: rework-run-0001
+patches:
+- patch_id: rework-r1-p0001
+  status: applied
+  base_input_digest: sha256:d6959812a45f06ca4d6e11408cf48bba3437985017d200fd2d5822b75eda526b
+  base_workflow_blob: 2bfbee39b61ea0c361bf582ec72993c459cf4772
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

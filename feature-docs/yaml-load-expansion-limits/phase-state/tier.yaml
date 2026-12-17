@@ -1,0 +1,51 @@
+schema_version: 2
+feature: yaml-load-expansion-limits
+tier: full
+bases:
+- basis: description_only
+  score:
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.95
+      '3': 0.04
+    expectation_clear: 0.85
+    confidence: 0.95
+  observed_at: '2026-12-16T20:19:19+09:00'
+- basis: description_plus_code
+  score:
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.89
+      '3': 0.11
+    expectation_clear: 0.84
+    confidence: 0.89
+  observed_at: '2026-12-16T20:20:40+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/tier.py
+  - em-workflow/scripts/collect-retrospect.py
+  - em-workflow/scripts/verify-record.py
+  - em-workflow/scripts/bounded_yaml.py
+  - tests/test_tier_decide_record.py
+  - tests/test_tier_upgrade.py
+  - tests/test_collect_retrospect.py
+  - tests/test_verify_record.py
+  changed_lines_approx: 450
+  new_functions_needed: true
+  new_files_needed: true
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/workflow-schema.md
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 22
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 16
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-16T20:21:30+09:00'

@@ -33,6 +33,16 @@ Covers this task's Acceptance Criteria
   bounded by its own heading and the next heading of the same or higher
   level; `python3 -m unittest discover -s tests` passes.
 
+Updated by tier-verify-retrospect-scripts task0004 (FR5, FR6): the procedure
+now calls `scripts/tier.py` (decide / record), so the AC-3 consequences
+(usability, fail-safe to `full`) and the AC-5 evaluator payload and record
+field rules are no longer stated in the section. AC-3 now pins that the final
+call runs only on `need_final_call`, that step 6 re-runs decide with the final
+output and adopts the `decided` tier, and that the usability rules are not
+restated; AC-5 now pins decide's single final output and that step 8 records
+through `tier.py record` without field rules. The script-call checks proper
+live in tests/test_develop_tier_script_calls.py.
+
 Test Notes: locates the section generically (own heading to the next heading
 of level <= 3, not a hardcoded sibling heading) so the retrospect block
 (owned elsewhere, IMPLEMENTATION.md SC-6) can never affect these tests.
@@ -270,12 +280,28 @@ class TestAC2MatchersCanFail(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-3: usability consequences -- pre-survey unusable skips the final call
-# and yields full; a non-zero exit of either Jev call yields full; an
-# unusable first Jev call still lets the pre-survey run.
+# AC-3: usability consequences. Rewritten by tier-verify-retrospect-scripts
+# task0004 (FR5, FR6): `scripts/tier.py decide` now judges usability and the
+# fail-safe to `full`, so SKILL.md no longer states those rules. What stays
+# checkable in the document: the final call is made only when decide returned
+# `need_final_call` (an unusable pre-survey or judgement call never yields
+# it), step 6 re-runs decide with the final output and adopts the `decided`
+# tier, the rules are attributed to `scripts/tier.py` and `tier-rules.yaml`
+# instead of restated, and an unusable first call still lets the pre-survey
+# run.
 # ---------------------------------------------------------------------------
 
 STEP6_MARKER = "6. **可用性の解決と評価器への委譲**"
+
+# The prose the document carried before decide took the rules over: the
+# usability definitions and the availability flags handed to the evaluator.
+RESTATED_USABILITY_PHRASES = (
+    "終了ステータスが非 0 の場合",
+    "JSON オブジェクトとして解釈できない",
+    "必須フィールドが欠けている",
+    "いずれかが使用不可のときは",
+    "何も引かない tier",
+)
 
 
 def _step6_section(text):
@@ -284,25 +310,44 @@ def _step6_section(text):
     return text[start:end]
 
 
-def _presurvey_unusable_skips_final_call_and_yields_full(text):
+def _final_call_runs_only_on_need_final_call(text):
+    return _contains(
+        text, "4. の decide が `need_final_call` を返した場合に限り"
+    ) and _contains(
+        text, "`need_final_call` 以外（`decided`）が返ったときは、この呼び出し自体を行わない"
+    )
+
+
+def _step6_reruns_decide_with_final_output_and_adopts_tier(step6):
     return (
-        _contains(text, "5. の最終判定呼び出しを行わず")
-        and _contains(text, "codex_available")
-        and _contains(text, "何も引かない tier（`full`）を採用する")
+        _contains(step6, "`--final-status {5. の終了ステータス}`")
+        and _contains(step6, "`--final-output {5. の出力ファイル}`")
+        and _contains(step6, "decide をもう一度実行し")
+        and _contains(step6, "返った `decided` の結果の `tier` を採用する")
     )
 
 
-def _either_jev_call_nonzero_exit_yields_full(text):
-    return _contains(text, "2. または 5. のいずれかが使用不可のときは") and _contains(
-        text, "jev_available"
+def _step6_attributes_the_rules_to_the_script(step6):
+    return _contains(
+        step6, "`scripts/tier.py` と `tier-rules.yaml` が持ち、ここでは書き写さない"
     )
+
+
+def _restates_usability_rules(text):
+    return [p for p in RESTATED_USABILITY_PHRASES if _contains(text, p)]
+
+
+# The sentence step 6 used to repeat; the rule is now stated once, in step 3.
+OLD_STEP6_PRESURVEY_RULE = (
+    "2. が使用不可であっても、3. の Codex 事前調査はそのまま実行する"
+)
 
 
 def _unusable_first_call_still_lets_presurvey_run(text):
     return _contains(
         text,
-        "2. が使用不可であっても、3. の Codex 事前調査はそのまま実行する",
-    )
+        "2. の判定呼び出しが使用可能かどうかにかかわらず必ず実行する",
+    ) and not _contains(text, OLD_STEP6_PRESURVEY_RULE)
 
 
 class TestAC3UsabilityConsequences(unittest.TestCase):
@@ -310,16 +355,19 @@ class TestAC3UsabilityConsequences(unittest.TestCase):
         section = _step6_section(TIER_SECTION)
         self.assertGreater(len(section.strip()), 100)
 
-    def test_presurvey_unusable_skips_final_call_and_yields_full(self):
+    def test_final_call_runs_only_on_need_final_call(self):
+        self.assertTrue(_final_call_runs_only_on_need_final_call(TIER_SECTION))
+
+    def test_step6_reruns_decide_with_final_output_and_adopts_tier(self):
         self.assertTrue(
-            _presurvey_unusable_skips_final_call_and_yields_full(
+            _step6_reruns_decide_with_final_output_and_adopts_tier(
                 _step6_section(TIER_SECTION)
             )
         )
 
-    def test_either_jev_call_nonzero_exit_yields_full(self):
+    def test_step6_attributes_usability_and_fallback_rules_to_the_script(self):
         self.assertTrue(
-            _either_jev_call_nonzero_exit_yields_full(_step6_section(TIER_SECTION))
+            _step6_attributes_the_rules_to_the_script(_step6_section(TIER_SECTION))
         )
 
     def test_unusable_first_call_still_lets_presurvey_run(self):
@@ -327,43 +375,55 @@ class TestAC3UsabilityConsequences(unittest.TestCase):
             _unusable_first_call_still_lets_presurvey_run(TIER_SECTION)
         )
 
-    def test_codex_usability_criteria_named(self):
-        section = _step6_section(TIER_SECTION)
-        self.assertTrue(_contains(section, "終了ステータスが非 0"))
-        self.assertTrue(_contains(section, "JSON として解釈できない"))
-        self.assertTrue(_contains(section, "必須フィールドが欠けている"))
+    def test_usability_rules_are_not_restated_in_the_section(self):
+        self.assertEqual(_restates_usability_rules(TIER_SECTION), [])
 
 
 class TestAC3MatchersCanFail(unittest.TestCase):
-    def test_presurvey_matcher_fails_on_forged_copy(self):
+    def test_final_call_matcher_fails_on_forged_copy(self):
+        self.assertFalse(_final_call_runs_only_on_need_final_call("何も書いていない"))
+
+    def test_final_call_matcher_fails_when_the_condition_is_dropped(self):
+        forged = TIER_SECTION.replace("`need_final_call` を返した場合に限り", "を返したとき")
+        self.assertNotEqual(forged, TIER_SECTION)
+        self.assertFalse(_final_call_runs_only_on_need_final_call(forged))
+
+    def test_step6_rerun_matcher_fails_on_forged_copy(self):
         self.assertFalse(
-            _presurvey_unusable_skips_final_call_and_yields_full("何も書いていない")
+            _step6_reruns_decide_with_final_output_and_adopts_tier("何も書いていない")
         )
 
-    def test_jev_nonzero_matcher_fails_on_forged_copy(self):
-        self.assertFalse(_either_jev_call_nonzero_exit_yields_full("何も書いていない"))
+    def test_step6_rerun_matcher_fails_without_the_final_output_arguments(self):
+        forged = _step6_section(TIER_SECTION).replace("--final-output", "--other")
+        self.assertFalse(
+            _step6_reruns_decide_with_final_output_and_adopts_tier(forged)
+        )
+
+    def test_attribution_matcher_fails_on_forged_copy(self):
+        self.assertFalse(_step6_attributes_the_rules_to_the_script("何も書いていない"))
 
     def test_first_call_unusable_matcher_fails_on_forged_copy(self):
         self.assertFalse(
             _unusable_first_call_still_lets_presurvey_run("何も書いていない")
         )
 
-    def test_step6_still_calling_final_jev_is_detected(self):
-        # Test Notes forged sample: "a step 6 that still calls the final
-        # Jev" -- a step 6 lacking the skip statement must fail the
-        # presurvey-unusable matcher.
-        forged_step6 = (
-            STEP6_MARKER
-            + "\nCodex 事前調査が使用不可でも 5. の最終判定呼び出しを行う。\n"
-        )
-        self.assertFalse(
-            _presurvey_unusable_skips_final_call_and_yields_full(forged_step6)
-        )
+    def test_first_call_unusable_matcher_fails_when_step6_repeats_the_rule(self):
+        forged = TIER_SECTION + "\n" + OLD_STEP6_PRESURVEY_RULE + "。\n"
+        self.assertFalse(_unusable_first_call_still_lets_presurvey_run(forged))
+
+    def test_restatement_detector_fires_on_each_old_phrase(self):
+        # Forged sample: a step 6 that states the usability rules again.
+        for phrase in RESTATED_USABILITY_PHRASES:
+            with self.subTest(phrase=phrase):
+                forged = _step6_section(TIER_SECTION) + "\n" + phrase + "\n"
+                self.assertEqual(_restates_usability_rules(forged), [phrase])
 
     def test_non_vacuity_real_step6_passes_every_matcher(self):
         section = _step6_section(TIER_SECTION)
-        self.assertTrue(_presurvey_unusable_skips_final_call_and_yields_full(section))
-        self.assertTrue(_either_jev_call_nonzero_exit_yields_full(section))
+        self.assertTrue(_step6_reruns_decide_with_final_output_and_adopts_tier(section))
+        self.assertTrue(_step6_attributes_the_rules_to_the_script(section))
+        self.assertTrue(_final_call_runs_only_on_need_final_call(TIER_SECTION))
+        self.assertEqual(_restates_usability_rules(section), [])
 
 
 # ---------------------------------------------------------------------------
@@ -419,21 +479,50 @@ class TestAC4MatchersCanFail(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-def _evaluator_payload_is_single_final_score_plus_flags(text):
+def _decide_receives_single_final_output(text):
+    # Rewritten by tier-verify-retrospect-scripts task0004: the evaluator
+    # payload (`final_score` plus the two availability flags) is gone from the
+    # document; decide takes the one final call's status and output file.
     return (
-        _contains(text, "final_score")
-        and _contains(text, "codex_available")
-        and _contains(text, "jev_available")
+        _contains(text, "--final-status")
+        and _contains(text, "--final-output")
         and "readings" not in text
+        and "final_score" not in text
     )
 
 
-def _records_schema_version_2_with_presence_rules(text):
+STEP8_START_PATTERN = r"(?m)^8\. \*\*永続化\*\*"
+
+# The field rules step 8 stated before `tier.py record` took them over.
+OLD_STEP8_FIELD_RULE_PHRASES = (
+    "`schema_version` は常に `2`",
+    "使用可能だった判定呼び出しの分だけ",
+    "使用可能だったときのみ書く",
+    "`threshold_rows:` から始まらないときのみ書く",
+)
+
+
+def _step8_item(text):
+    match = re.search(STEP8_START_PATTERN, text)
+    if match is None:
+        raise ValueError("step 8 list item not found")
+    start = match.start()
+    lines = text[start:].splitlines(keepends=True)
+    consumed = len(lines[0])
+    for line in lines[1:]:
+        if line.strip() and not line[0].isspace():
+            break
+        consumed += len(line)
+    return text[start : start + consumed]
+
+
+def _step8_records_through_the_script_and_keeps_no_field_rule(text):
+    item = _step8_item(text)
     return (
-        _contains(text, "`schema_version` は常に `2`")
-        and _contains(text, "使用可能だった判定呼び出しの分だけ")
-        and _contains(text, "使用可能だったときのみ書く")
-        and _contains(text, "`threshold_rows:` から始まらないときのみ書く")
+        _contains(item, 'scripts/tier.py" record')
+        and _contains(item, "--decision")
+        and _contains(item, "記録するフィールドの規則は `scripts/tier.py` が持ち")
+        and not any(_contains(item, p) for p in OLD_STEP8_FIELD_RULE_PHRASES)
     )
 
 
@@ -444,13 +533,13 @@ def _states_resume_reuse(text):
 
 
 class TestAC5EvaluatorPayloadAndRecord(unittest.TestCase):
-    def test_evaluator_payload_is_single_final_score_plus_flags(self):
-        self.assertTrue(
-            _evaluator_payload_is_single_final_score_plus_flags(TIER_SECTION)
-        )
+    def test_decide_receives_single_final_output(self):
+        self.assertTrue(_decide_receives_single_final_output(TIER_SECTION))
 
-    def test_records_schema_version_2_with_presence_rules(self):
-        self.assertTrue(_records_schema_version_2_with_presence_rules(TIER_SECTION))
+    def test_step8_records_through_the_script_and_keeps_no_field_rule(self):
+        self.assertTrue(
+            _step8_records_through_the_script_and_keeps_no_field_rule(TIER_SECTION)
+        )
 
     def test_states_resume_reuse(self):
         self.assertTrue(_states_resume_reuse(TIER_SECTION))
@@ -463,12 +552,36 @@ class TestAC5EvaluatorPayloadAndRecord(unittest.TestCase):
 
 
 class TestAC5MatchersCanFail(unittest.TestCase):
-    def test_evaluator_payload_matcher_fails_on_forged_two_reading_copy(self):
+    def test_decide_payload_matcher_fails_on_forged_two_reading_copy(self):
         forged = TIER_SECTION + "\nreadings: [...]\n"
-        self.assertFalse(_evaluator_payload_is_single_final_score_plus_flags(forged))
+        self.assertFalse(_decide_receives_single_final_output(forged))
+
+    def test_decide_payload_matcher_fails_on_forged_final_score_copy(self):
+        forged = TIER_SECTION + "\n評価器には `final_score` を渡す。\n"
+        self.assertFalse(_decide_receives_single_final_output(forged))
+
+    def test_decide_payload_matcher_fails_on_forged_blank_copy(self):
+        self.assertFalse(_decide_receives_single_final_output("何も書いていない"))
 
     def test_record_matcher_fails_on_forged_copy(self):
-        self.assertFalse(_records_schema_version_2_with_presence_rules("何も書いていない"))
+        self.assertFalse(
+            _step8_records_through_the_script_and_keeps_no_field_rule(
+                "8. **永続化**: 何も書いていない\n"
+            )
+        )
+
+    def test_record_matcher_fails_when_a_field_rule_returns_to_step8(self):
+        for phrase in OLD_STEP8_FIELD_RULE_PHRASES:
+            with self.subTest(phrase=phrase):
+                forged = TIER_SECTION.replace(
+                    "   `tier_decision.confidence` への転記",
+                    "   - " + phrase + "\n   `tier_decision.confidence` への転記",
+                    1,
+                )
+                self.assertNotEqual(forged, TIER_SECTION)
+                self.assertFalse(
+                    _step8_records_through_the_script_and_keeps_no_field_rule(forged)
+                )
 
     def test_resume_matcher_fails_on_forged_copy(self):
         self.assertFalse(_states_resume_reuse("何も書いていない"))
