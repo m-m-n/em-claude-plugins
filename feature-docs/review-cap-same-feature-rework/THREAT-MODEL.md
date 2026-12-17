@@ -1,0 +1,15 @@
+# Threat Model: review-cap-same-feature-rework
+
+## Verdict
+no-applicable-threat
+
+## Rationale
+Inspected SPEC.md and REQUIREMENTS.md (tier: full; DESIGN.md is absent because the design step was skipped). The feature changes the prose of `em-workflow/references/review-phase.md`, `em-workflow/references/batch-mode.md`, `em-workflow/references/workflow-schema.md`, `em-workflow/references/batch-terminal-line.md` and `em-workflow/skills/develop/SKILL.md`, adds two values to the closed `--last-commit` vocabulary of `em-workflow/scripts/next-action.py`, and adds and refreshes tests.
+
+Three trust boundaries relate to the feature, and all three already exist:
+
+- Reviewer and evaluator output (LLM text produced while reading the integration diff) enters the round record. The feature does not change how that output is gated (Phase R3b). The values the feature adds to persisted state — the round number of the pending rework, the per-finding counts keyed by `stable_id`, and the `rework_cap` record — are computed by the orchestrator: a `stable_id` is the digest prefix Phase R3b computes, never reviewer-written text, so no reviewer text reaches a YAML key or the batch structured result through these fields. The reviewed diff is written by the feature's own implementers from the user's specification; per the attacker-input condition of the `## Severity` section of `em-workflow/references/review-protocol.md`, a party that can commit to the repository is not counted, and the caps the feature adds (FR4) only shorten how long the review can repeat, so no STRIDE category gains a realistic threat here.
+- The orchestrator passes findings to the `file-tasks` subcommand of `em-workflow/scripts/scan-dependencies.py`, which files tasks in an external task system. The feature only removes findings from that input (FR5) and suppresses repeats by `stable_id` within one launch (FR7). It adds no data, no field and no destination to what crosses the boundary, and the script, its duplicate detection and its receipt are unchanged.
+- The orchestrator passes arguments to `em-workflow/scripts/next-action.py`. The two new `--last-commit` kinds go through the same closed-vocabulary check as the existing four, and their only effect is a stop with a null stop point and the reason `none`. Only the orchestrator, running with the user's own privileges, supplies these arguments, so an early stop it could cause stays within those privileges.
+
+Three tasks declare one of the four depth domains and their files appear in no `Boundary files` line, because the short form has none: task0001 (`external-io` for the narrowed filing input, `data-persistence` for the new state fields), task0002 (`data-persistence` for the schema of those fields) and task0003 (`input-handling` for the argument vocabulary). Each was analysed at the deeper depth above and no threat was found. `em-workflow/scripts/merge-preflight.py` is unchanged (NFR1), so the merge gate that treats `deferred` as unresolved keeps blocking a merge with residual findings (NFR2).
