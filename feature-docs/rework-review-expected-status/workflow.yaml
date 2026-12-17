@@ -195,7 +195,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
     notes: null
     branch: em-workflow/rework-review-expected-status/task0001
   task0002:
@@ -230,7 +230,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
     notes: null
     branch: em-workflow/rework-review-expected-status/task0002
 review:
