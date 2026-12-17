@@ -18,8 +18,9 @@ of VERIFICATION.md):
 - AC-3 (NFR1): the existing line-broken text 「新しい\\n   rework task が 1
   件以上 workflow.yaml へ登録されるまで戻さない」 and the strings
   `tests/test_develop_skill_rewiring.py` pins for this section remain.
-- AC-4 (FR8): the `--once` phase-boundary table keeps exactly its four rows
-  and labels; a note directly below it (not a row) states that a docs-only
+- AC-4 (FR8): the `--once` phase-boundary table keeps its four rows and
+  labels (a fifth row follows them since
+  review-cap-same-feature-rework/task0004); a note directly below it (not a row) states that a docs-only
   verify rework round ends the turn once its patch is applied and committed
   and that the next invocation resumes at `verify`.
 - AC-5 (FR9): in `references/review-phase.md`'s Phase R5 section, both the
@@ -33,6 +34,13 @@ Documentation task: structural assertions over the markdown's raw text,
 following tests/test_develop_skill_rewiring.py and
 tests/test_develop_once_option.py (same target files, self-contained
 helpers, no cross-module import).
+
+Refreshed by review-cap-same-feature-rework/task0004 (FR3): the `--once`
+phase-boundary table gains a fifth row, the consumption of the pending review
+rework (kind `review-rework`), and the intro sentence counts five kinds. The
+table checks below (`TestOnceNoteBelowBoundaryTable`, the `_GOOD_ONCE_SECTION`
+sample and the negative proofs) are updated in place to five rows; the docs-only
+note stays directly below the table. Test names are unchanged.
 """
 
 import ast
@@ -57,10 +65,12 @@ BOUNDARY_KIND_LABELS = (
     "`retrospect`",
     "verify 失敗時の rework",
     "自動再エントリ",
+    # review-cap-same-feature-rework/task0004: the fifth row.
+    "review の rework 待ちの消費",
 )
 NON_BOUNDARY_MARKER = "**非境界**"
 ONCE_INTRO_SENTENCE = (
-    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、"
+    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 5 種。いずれも、"
 )
 
 R5_START = "## Phase R5: Persist the round record"
@@ -393,8 +403,9 @@ class TestVerifyExistingTextRetained(unittest.TestCase):
 
 
 class TestOnceNoteBelowBoundaryTable(unittest.TestCase):
-    """AC-4: the table keeps its four rows and labels; a note directly below
-    it states the docs-only round's turn end and the resume position."""
+    """AC-4: the table keeps its four rows and labels, followed by the fifth
+    row of review-cap-same-feature-rework/task0004; a note directly below it
+    states the docs-only round's turn end and the resume position."""
 
     @classmethod
     def setUpClass(cls):
@@ -402,7 +413,9 @@ class TestOnceNoteBelowBoundaryTable(unittest.TestCase):
         cls.section = _section(cls.text, ONCE_SECTION_HEADING, ONCE_SECTION_END)
 
     def test_table_has_exactly_four_rows(self):
-        self.assertEqual(len(_boundary_rows(self.section)), 4)
+        # review-cap-same-feature-rework/task0004: five rows now (the name is
+        # kept: the four rows of this feature stay, the fifth follows them).
+        self.assertEqual(len(_boundary_rows(self.section)), 5)
 
     def test_table_rows_keep_their_labels_in_order(self):
         for label, row in zip(BOUNDARY_KIND_LABELS, _boundary_rows(self.section)):
@@ -469,7 +482,7 @@ _GOOD_VERIFY_SEGMENT = (
     "   タスク合成の中身は同 SSOT が定義する。\n"
 )
 _GOOD_ONCE_SECTION = (
-    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、\n"
+    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 5 種。いずれも、\n"
     "\n"
     "| 境界 | ターンが終わる条件 | 次の起動が再開する位置 |\n"
     "|---|---|---|\n"
@@ -477,6 +490,7 @@ _GOOD_ONCE_SECTION = (
     "| `retrospect` | 条件 コミット済み | Step C |\n"
     "| verify 失敗時の rework | 条件 コミット済み | `implement` |\n"
     "| 自動再エントリ | 条件 コミット済み | 再エントリした step |\n"
+    "| review の rework 待ちの消費 | 条件 コミット済み | `implement` |\n"
     "\n"
     "文書のみの回（`${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` の\n"
     "`### Docs-only correction route`）の verify rework は、同じ境界でターンを終える。\n"
@@ -567,7 +581,7 @@ class TestDocsOnlyReworkAssertionsCanFail(unittest.TestCase):
         self.assertNotIn(INVARIANT_LINE_BREAK, reindented)
 
     def test_once_matcher_accepts_the_well_formed_sample(self):
-        self.assertEqual(len(_boundary_rows(_GOOD_ONCE_SECTION)), 4)
+        self.assertEqual(len(_boundary_rows(_GOOD_ONCE_SECTION)), 5)
         self.assertEqual(_once_note_problems(_GOOD_ONCE_SECTION), [])
 
     def test_once_matcher_rejects_a_missing_note(self):
@@ -584,13 +598,15 @@ class TestDocsOnlyReworkAssertionsCanFail(unittest.TestCase):
         self.assertIn("`verify` から再開する", _once_note_problems(sample))
 
     def test_once_matcher_rejects_a_note_that_is_a_fifth_table_row(self):
+        # review-cap-same-feature-rework/task0004: the table has five rows now,
+        # so the forged note-as-a-row is the sixth row.
         sample = _GOOD_ONCE_SECTION.replace(
-            "| 自動再エントリ | 条件 コミット済み | 再エントリした step |\n\n文書のみの回",
-            "| 自動再エントリ | 条件 コミット済み | 再エントリした step |\n"
+            "| review の rework 待ちの消費 | 条件 コミット済み | `implement` |\n\n文書のみの回",
+            "| review の rework 待ちの消費 | 条件 コミット済み | `implement` |\n"
             "| 文書のみの回 | 条件 コミット済み | `verify` |\n\n文書のみの回",
         )
         self.assertNotEqual(sample, _GOOD_ONCE_SECTION)
-        self.assertEqual(len(_boundary_rows(sample)), 5)
+        self.assertEqual(len(_boundary_rows(sample)), 6)
 
     def test_once_matcher_rejects_a_note_that_is_not_directly_below_the_table(self):
         sample = _GOOD_ONCE_SECTION.replace(

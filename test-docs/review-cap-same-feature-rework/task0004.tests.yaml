@@ -1,0 +1,74 @@
+task_id: task0004
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_cap_rework_develop_skill.TestTurnEndListItem9.test_ac2_the_list_has_items_1_to_9_and_item_9_is_wired
+      - tests.test_review_cap_rework_develop_skill.TestStepBLastCommitAndStopBullets.test_ac3_last_commit_bullet_names_the_six_kinds_and_when_each_new_kind_is_passed
+      - tests.test_review_cap_rework_develop_skill.TestOnceBoundarySection.test_ac4_the_table_has_five_rows_and_the_intro_says_five_kinds
+      - tests.test_review_cap_rework_develop_skill.TestStopReportSection.test_ac5_the_section_ends_with_the_new_paragraph_and_keeps_its_text_as_prefix
+      - tests.test_review_cap_rework_develop_skill.TestStructuredResultOccasion.test_ac6_the_occasion_list_adds_the_review_rework_pending_stop
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_items_1_to_8_in_order_with_next_action_results
+      - tests.test_develop_once_option.TestBoundaryTableMapsLastCommitKinds.test_table_has_the_kind_column_and_each_row_names_its_kind
+      - tests.test_develop_skill_rewiring.TestStepBCallsNextAction.test_call_names_the_script_and_every_c1_argument
+      - tests.test_develop_docs_only_rework_doc.TestOnceNoteBelowBoundaryTable.test_table_has_exactly_four_rows
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_items_1_to_8_digest_matches_the_base_revision
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+    red_confirmed: true
+    red_reason: "before em-workflow/skills/develop/SKILL.md was edited, the new module and the rewritten assertions of the five existing modules were run against the base document and failed: the new module (53 tests ran, 35 failed and 3 errored; among them the acceptance tests: items are numbered [1..8], expected 1-9 in order; the bullet names the kinds [4 kinds]; the intro sentence does not say five kinds; the section does not end with exactly one new paragraph; the occasion paragraph does not say the review rework-pending stop), test_develop_once_option 12 tests (the table has 4 rows, expected 5; items are numbered 1-8, expected 1-9), test_develop_skill_rewiring 2 tests (--last-commit names 4 of the 6 kinds), test_develop_docs_only_rework_doc 2 tests (4 != 5 rows; the intro sentence naming five kinds is not found), test_nonterminal_result_develop_skill 2 tests and test_spec_change_verify_pending 2 tests (digest f69c6cb9... / 2c18d775... differs from the refreshed digest)"
+  AC-2:
+    tests:
+      - tests.test_review_cap_rework_develop_skill.TestTurnEndListItem9.test_ac2_the_list_has_items_1_to_9_and_item_9_is_wired
+      - tests.test_review_cap_rework_develop_skill.TestTurnEndListItem9.test_ac2_items_1_to_8_are_a_byte_exact_prefix_of_the_list
+      - tests.test_review_cap_rework_develop_skill.TestTurnEndListItem9.test_ac2_item_9_sits_after_item_8_and_before_the_batch_note
+      - tests.test_review_cap_rework_develop_skill.TestTurnEndListMatcherCanFail.test_the_base_commit_list_is_rejected
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_items_1_to_8_in_order_with_next_action_results
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_batch_note_follows_item_8_unchanged
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_items_1_to_8_digest_matches_the_base_revision
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_ac2_the_list_has_items_1_to_9_and_item_9_is_wired failed with items are numbered [1, 2, 3, 4, 5, 6, 7, 8], expected 1-9 in order; test_ac2_items_1_to_8_are_a_byte_exact_prefix_of_the_list failed (no item 9 follows item 8); test_ac2_item_9_sits_after_item_8_and_before_the_batch_note raised ValueError: substring not found; test_batch_note_follows_item_8_unchanged failed (item 8 is followed by the blank line, not by item 9); the two refreshed digest tests failed with the base digest differing from the refreshed one"
+  AC-3:
+    tests:
+      - tests.test_review_cap_rework_develop_skill.TestStepBLastCommitAndStopBullets.test_ac3_last_commit_bullet_names_the_six_kinds_and_when_each_new_kind_is_passed
+      - tests.test_review_cap_rework_develop_skill.TestStepBLastCommitAndStopBullets.test_ac3_stop_bullet_tells_the_rework_pending_stop_from_the_once_boundary_end
+      - tests.test_review_cap_rework_develop_skill.TestStepBMatchersCanFail.test_the_base_commit_last_commit_bullet_is_rejected
+      - tests.test_review_cap_rework_develop_skill.TestStepBMatchersCanFail.test_the_base_commit_stop_bullet_is_rejected
+      - tests.test_develop_skill_rewiring.TestStepBCallsNextAction.test_call_names_the_script_and_every_c1_argument
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_the_live_text_is_accepted_by_every_matcher
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_ac3_last_commit_bullet_names_the_six_kinds_and_when_each_new_kind_is_passed failed (the bullet names the kinds [auto-reentry, retrospect-completed, step-completed, verify-rework]; it does not state when review-rework-pending and review-rework are passed), test_ac3_stop_bullet_tells_the_rework_pending_stop_from_the_once_boundary_end failed (the stop bullet does not say review-rework-pending), and the two test_develop_skill_rewiring tests failed with --last-commit names the kinds [4 of the 6]; the check that the call region writes no snake_case name beyond the allowed ones (test_ac3_call_region_writes_no_snake_case_name_beyond_the_allowed_ones) is a negative constraint that passed before and after"
+  AC-4:
+    tests:
+      - tests.test_review_cap_rework_develop_skill.TestOnceBoundarySection.test_ac4_the_table_has_five_rows_and_the_intro_says_five_kinds
+      - tests.test_review_cap_rework_develop_skill.TestOnceBoundarySection.test_ac4_the_review_rework_row_is_the_last_row
+      - tests.test_review_cap_rework_develop_skill.TestOnceBoundaryMatcherCanFail.test_the_base_commit_table_is_rejected
+      - tests.test_develop_once_option.TestBoundaryTableMapsLastCommitKinds.test_table_has_the_kind_column_and_each_row_names_its_kind
+      - tests.test_develop_once_option.TestBoundaryTableMapsLastCommitKinds.test_the_four_kinds_stay_the_four_rows_of_the_table
+      - tests.test_develop_once_option.TestOnceSectionCoversAllFourPhaseBoundaryKinds.test_covers_all_four_phase_boundary_kinds
+      - tests.test_develop_docs_only_rework_doc.TestOnceNoteBelowBoundaryTable.test_table_has_exactly_four_rows
+      - tests.test_develop_docs_only_rework_doc.TestOnceNoteBelowBoundaryTable.test_intro_sentence_naming_four_kinds_stays
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_ac4_the_table_has_five_rows_and_the_intro_says_five_kinds failed (the intro sentence does not say five kinds; the table has 4 rows, expected 5), test_table_has_exactly_four_rows failed with AssertionError: 4 != 5, test_intro_sentence_naming_four_kinds_stays failed (the five-kind intro sentence is not found), and test_table_has_the_kind_column_and_each_row_names_its_kind failed with the table has 4 rows, expected 5"
+  AC-5:
+    tests:
+      - tests.test_review_cap_rework_develop_skill.TestStopReportSection.test_ac5_the_section_ends_with_the_new_paragraph_and_keeps_its_text_as_prefix
+      - tests.test_review_cap_rework_develop_skill.TestStopReportMatcherCanFail.test_the_base_commit_section_is_rejected
+      - tests.test_review_cap_rework_develop_skill.TestStopReportMatcherCanFail.test_a_paragraph_citing_the_legacy_recovery_is_rejected
+      - tests.test_review_cap_rework_develop_skill.TestStopReportMatcherCanFail.test_a_paragraph_naming_only_the_location_is_rejected
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_ac5_the_section_ends_with_the_new_paragraph_and_keeps_its_text_as_prefix failed with the section does not end with exactly one new paragraph"
+  AC-6:
+    tests:
+      - tests.test_review_cap_rework_develop_skill.TestStructuredResultOccasion.test_ac6_the_occasion_list_adds_the_review_rework_pending_stop
+      - tests.test_review_cap_rework_develop_skill.TestStructuredResultMatcherCanFail.test_the_base_commit_paragraph_is_rejected
+      - tests.test_review_cap_rework_develop_skill.TestStructuredResultMatcherCanFail.test_a_paragraph_naming_a_terminal_value_is_rejected
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_ac6_the_occasion_list_adds_the_review_rework_pending_stop failed with the occasion paragraph does not say 'review の rework 待ちの停止で終わるターン'; the check that the section names no terminal-line value (test_ac6_the_section_names_no_terminal_line_value) is a negative constraint that passed before and after"
+  AC-7:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_items_1_to_8_digest_matches_the_base_revision
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+    red_confirmed: true
+    red_reason: "only the digest-refresh part has an executable red: against the base SKILL.md the two refreshed stop-list digest pins failed (the base digest f69c6cb9... / 2c18d775... differs from the refreshed digest). The no-new-failure comparison with base_commit is the baseline versus final run of the full suite (python3 -m unittest discover -s tests: baseline_failures and final_failures both empty), and the untouched plugin.json, .claude-plugin/marketplace.json and em-review/ are checked on the task diff by git, so those parts have no executable check that fails first"
