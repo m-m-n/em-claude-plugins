@@ -184,7 +184,7 @@ tasks:
     - FR3
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/review-cap-same-feature-rework/task0003
   task0004:
@@ -237,7 +237,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/review-cap-same-feature-rework/task0005
 review:
