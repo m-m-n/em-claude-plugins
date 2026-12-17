@@ -1,0 +1,34 @@
+schema_version: 1
+feature: review-cap-same-feature-rework
+phase: create-plan
+status: dispatching
+generation: 1
+base_revision: 082ddf3181a41eea3fe8cb5d57666cdacd9a723e
+last_input_digest: sha256:bd57df9e6540446b3c495be9b17ad7d237eb0f490526a082134d07cd20898df4
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:bd57df9e6540446b3c495be9b17ad7d237eb0f490526a082134d07cd20898df4
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    em-workflow/references/workflow-schema.md: sha256:3ab8c15c9a6884b0b8dcf254f1e774b3486d819bf88b9d262446f70f18b6f648
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/review-cap-same-feature-rework/REQUIREMENTS.md: sha256:36231a572e47c2f600444346f9a9fa668492f5c4559cc40c49655bd04c6fa290
+    feature-docs/review-cap-same-feature-rework/SPEC.md: sha256:8905524644c7b6ab360d7de80ae32cd2ec7e4853fc855c1004b065b6e0f0df64
+    feature-docs/review-cap-same-feature-rework/workflow.yaml: sha256:2a7a60d8efe8fae355b8bcef12c35c579b54fb8bc5b6570e88c07c83ded6c8cb
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
