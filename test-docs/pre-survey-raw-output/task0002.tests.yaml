@@ -1,0 +1,85 @@
+task_id: task0002
+baseline_failures: []          # python3 -m unittest discover -s tests: Ran 21639 tests, OK
+final_failures: []             # full discover run re-executed after the implementation (new module included)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_tier_decide_fenced_pre_survey.TestAc1FencedOutputWithUsableDescription.test_ac1_ts1_the_run_is_not_stopped_as_no_work
+      - tests.test_tier_decide_fenced_pre_survey.TestAc1FencedOutputWithUsableDescription.test_ac1_ts1_the_tier_is_full_by_the_jev_only_usable_fallback
+      - tests.test_tier_decide_fenced_pre_survey.TestAc1FencedOutputWithUsableDescription.test_ac1_ts1_codex_is_unavailable_and_the_estimate_is_null
+    red_confirmed: false
+    red_reason: >-
+      The behaviour already holds in the unchanged em-workflow/scripts/tier.py
+      (NFR1: this task adds a regression test and changes no script), so the new
+      tests passed on their first run and no red state occurred for this change.
+      No existing test covers it: tests.test_tier_decide_record reads
+      non-JSON, array and empty outputs as unusable but never a complete
+      pre-survey object inside a code fence. Non-vacuity, checked once and not
+      kept: with the JSON parse in tier.py temporarily changed to read the text
+      between the first "{" and the last "}", these tests failed ("'no_work' ==
+      'no_work'", "None != 'full'", "True is not False"); the edit was reverted
+      and tier.py shows no diff.
+  AC-2:
+    tests:
+      - tests.test_tier_decide_fenced_pre_survey.TestAc2FencedOutputWithUnusableDescription.test_ac2_ts2_the_run_is_not_stopped_as_no_work
+      - tests.test_tier_decide_fenced_pre_survey.TestAc2FencedOutputWithUnusableDescription.test_ac2_ts2_the_tier_is_full_by_the_jev_unusable_fallback
+      - tests.test_tier_decide_fenced_pre_survey.TestAc2FencedOutputWithUnusableDescription.test_ac2_ts2_codex_is_unavailable
+    red_confirmed: false
+    red_reason: >-
+      The behaviour already holds in the unchanged tier.py (NFR1), so the tests
+      passed on their first run and no red state occurred for this change.
+      tests.test_tier_decide_record covers an unusable description call with
+      other pre-survey forms, not a fenced complete object. With the same
+      temporary change to the JSON parse as for AC-1, these tests failed
+      ("'no_work' == 'no_work'", "None != 'full'"); the edit was reverted.
+  AC-3:
+    tests:
+      - tests.test_tier_decide_fenced_pre_survey.TestAc3UnfencedControl.test_ac3_ts3_the_unfenced_object_stops_the_run_as_no_work
+      - tests.test_tier_decide_fenced_pre_survey.TestAc3UnfencedControl.test_ac3_ts3_codex_is_available_and_the_estimate_is_the_object
+      - tests.test_tier_decide_fenced_pre_survey.TestAc3UnfencedControl.test_ac3_ts3_the_fence_alone_changes_the_outcome
+      - tests.test_tier_decide_fenced_pre_survey.TestOutputsDifferOnlyByTheirWrapping.test_fenced_body_is_the_unfenced_object_text
+    red_confirmed: false
+    red_reason: >-
+      The unfenced object stopping the run as no_work is existing behaviour of
+      the unchanged tier.py (NFR1), so the control passed on its first run and
+      no red state occurred for this change. tests.test_tier_decide_record
+      test_ts3_a_usable_pre_survey_without_remaining_work_gives_no_work covers
+      the no_work outcome for a plain object, not the pairing with the fenced
+      form. The control passing confirms the object is complete (a decide that
+      found it incomplete would not return no_work).
+  AC-4:
+    tests:
+      - tests.test_tier_decide_fenced_pre_survey.TestAc4ProseAroundTheObject.test_ac4_ts4_a_sentence_before_or_after_the_object_is_not_no_work
+    red_confirmed: false
+    red_reason: >-
+      The behaviour already holds in the unchanged tier.py (NFR1), so the test
+      passed on its first run and no red state occurred for this change. With
+      the same temporary change to the JSON parse as for AC-1, both subtests
+      (sentence_before, sentence_after) failed with "'no_work' == 'no_work'";
+      the edit was reverted.
+  AC-5:
+    tests:
+      - tests.test_tier_decide_fenced_pre_survey.TestAc5PreSurveyObjectFollowsTheSchema.test_ac5_guard_rejects_an_empty_required_list
+      - tests.test_tier_decide_fenced_pre_survey.TestAc5PreSurveyObjectFollowsTheSchema.test_ac5_guard_rejects_a_list_without_work_still_required
+      - tests.test_tier_decide_fenced_pre_survey.TestAc5PreSurveyObjectFollowsTheSchema.test_ac5_guard_rejects_a_list_of_only_a_handful_of_names
+      - tests.test_tier_decide_fenced_pre_survey.TestAc5PreSurveyObjectFollowsTheSchema.test_ac5_guard_accepts_the_list_of_the_schema
+      - tests.test_tier_decide_fenced_pre_survey.TestAc5PreSurveyObjectFollowsTheSchema.test_ac5_object_holds_every_required_name_with_the_flag_false
+    red_confirmed: true
+    red_reason: >-
+      Run before the guard and the object builder existed, all five errored:
+      "NameError: name 'check_required_names' is not defined" (four tests) and
+      "NameError: name 'build_pre_survey_object' is not defined" (the object
+      test).
+  AC-6:
+    tests:
+      - tests.test_tier_decide_fenced_pre_survey.TestAc6ThisModuleImportsOnlyTheStandardLibrary.test_ac6_only_standard_library_imports
+      - tests.test_tier_decide_fenced_pre_survey.TestAc6RunLeavesNoBytecodeUnderEmWorkflow.test_ac6_a_decide_run_leaves_the_plugin_directory_listing_unchanged
+    red_confirmed: false
+    red_reason: >-
+      No red state occurred for this change: the module imports only the
+      standard library and a decide run under the no-bytecode flag leaves the
+      listing of em-workflow/ unchanged from the first run, because tier.py is
+      not modified. That tier.py is unmodified is checked with git diff against
+      the base commit (no executable check in the suite can fail for it); the
+      full discover run showing no failure beyond the empty baseline is
+      recorded in final_failures.
