@@ -259,7 +259,9 @@ class TestNonReviewRoutes(unittest.TestCase):
         # extracts the JSON object part.
         self.assertNotIn("JSON オブジェクトの部分だけ", step)
         self.assertNotIn("この JSON だけを保存したファイルを渡す", step)
-        self.assertIn("除くのは、この 2 つの既知の診断行だけにする", step)
+        self.assertNotIn("除くのは、この 2 つの既知の診断行だけにする", step)
+        self.assertIn("この診断出力のまとまり全体（複数行なら全行）", step)
+        self.assertIn("の行だけにする", step)
         self.assertIn("削らず書き換えずにそのまま残す", step)
         self.assertIn("コミットしない一時ファイルに保存する", step)
         self.assertIn("この保存したファイルを `--pre-survey-output` として渡す", step)
