@@ -158,7 +158,7 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # is unchanged; the README digest is unchanged.
 # Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_BASE_SHA256 = (
-    "fb3b04c68c4e7551a85769efb8c88133d4913fb8949eacbd74592ea6a119f338"
+    "fe75f7acbdcb6929d1fea18b4be044c5f16a95b2a10fed650fd1471b8b01af9d"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.

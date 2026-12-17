@@ -572,7 +572,7 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # the Rework-pending stop, Pending review rework and Rework cap stop blocks.
 # Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_SHA256 = (
-    "3fb19ddc4b62e74e50be5d7b5f1a9a68ac677e053b00a1ebc67be8e5e27fc42f"
+    "a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

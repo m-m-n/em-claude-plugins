@@ -1685,11 +1685,10 @@ Right after that commit the orchestrator passes the `review-rework` kind to
 is reached while this rework is built, the commit of that abort removes
 `review.rework_pending_round` as well, so the resume path of the gate abort
 block below, a new round, holds unchanged. When the SPEC.md-change path of
-Section 10 ("When rework needs a SPEC.md change") is chosen instead, whether
-by the user in interactive mode or by the question-resolution.md
-classification gate in batch mode, the commit that applies that transition
-(the one that sets create-spec to `needs_update`) removes
-`review.rework_pending_round` if it is set, without applying any patch. The
+Section 10 ("When rework needs a SPEC.md change") is chosen instead, the
+commit that applies that transition (the one that sets create-spec to
+`needs_update`) removes `review.rework_pending_round` if it is set, without
+applying any patch. The
 re-entry after the spec update, re-plan and re-implementation then starts the
 review phase at a new round, not at the Pending review rework of the round
 before the spec change.
