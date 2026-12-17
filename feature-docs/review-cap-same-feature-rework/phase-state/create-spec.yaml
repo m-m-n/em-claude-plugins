@@ -1,7 +1,7 @@
 schema_version: 1
 feature: review-cap-same-feature-rework
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 8721bd9a89e49c1f72b830bdbabadbb3e6e74eb2
 last_input_digest: sha256:222c2ebbeda3130f17d65d24feb8bbcb7bab2e6f94cfc6701f0d057c5f6747ab

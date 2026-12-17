@@ -1,0 +1,214 @@
+schema_version: 1
+feature: review-cap-same-feature-rework
+created: '2026-12-17'
+base_branch: main
+goal: |
+  # em-workflow batch: review の手直し上限で残った critical/high を、別タスクではなく同じ feature の手直しとして続ける
+
+  ## やりたいこと (必須)
+
+  batch の review で手直しの上限に達して critical / high が残ったとき、残った指摘を別タスクとして起票するのをやめる。同じ feature の手直しのタスクとして足し、同じ integration ブランチの上で直してからマージに進むようにする。
+
+  ## 背景・なぜ (必須)
+
+  - 2026-12-16、feature `tier-verify-retrospect-scripts`（PR #253）で次のことが起きた
+    - review round2 で、batch の手直しの上限（`batch.review_rework_count` が 1）に達し、high 12 件が `deferred` のまま review が完了した（`references/review-phase.md:1579-1590`、`references/batch-mode.md:71`）
+    - 完了処理まで進んで PR を作ったが、ディスパッチャーのマージ前の確認が `unresolved_findings` で止め、タスクは中断になった
+    - 残った指摘は別の Notion タスクとして起票された。ディスパッチャーはどのタスクも main から始めるので、3 件とも直す対象（PR #253 にしか無い `tier.py` など）が見つからず、着手直後に止まった（`feature_resolution_aborted` / `unmapped_stop` / `no_work_required`）
+  - 残った指摘を直すには PR #253 のブランチの上で作業するしかないが、別タスクにはその経路が無い。一方で、欠陥が残ったまま PR #253 をマージすることはできない
+  - 同じ実行で、関連する不具合も 2 つ見つかった
+    - round2 の記録が、high 12 件を `deferred` にしたまま `residual_critical_high: 0` になっていた。完了報告も「residual critical/high 0」と書いていた
+    - review フェーズ（5 件）と完了処理（3 件）が、同じ指摘を 2 回起票していた。重複が 3 組ある
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] batch で手直しの上限に達して critical / high が残ったとき、review を完了にせず、同じ feature の手直しとして続けられる形で止まる
+  - [ ] 止まった後の次の起動（feature 名での再開）で、残った指摘から手直しのタスクが同じ feature に足され、同じ integration ブランチの上で実装・review・verify まで進む
+  - [ ] 同じ指摘で手直しを無限に繰り返さない上限がある
+  - [ ] 残った critical / high を、main から始まる別の Notion タスクとして起票しない
+  - [ ] round の記録の `residual_critical_high` が、`deferred` を含めて残った critical / high の件数と一致する
+  - [ ] 同じ指摘を 1 回の実行の中で 2 回起票しない
+  - [ ] 今の散文のケースを先にテストに落とし、失敗を確かめてから実装する
+
+  ## スコープ外 (任意)
+
+  - ディスパッチャー（loop-develop）に、Notion のタスクから親ブランチを指定する仕組みを足すこと
+  - PR #253 の 12 件そのものの修正
+
+  ## 制約・前提 (任意)
+
+  - 欠陥が残ったまま main にマージされる経路を作らない。ディスパッチャーの `unresolved_findings` の確認はそのまま残す
+  - 上限に達した後の止まり方は、ディスパッチャーが同じ feature を再開できる停止理由にする。loop-develop 側の変更が要るなら、別タスクとして切り出す
+parent_branch: em-workflow/review-cap-same-feature-rework/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.29
+      '2': 0.71
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.98
+      '3': 0.02
+  at: '2026-12-17T21:59:01+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 5fe028a515d36bf2e8a9d25636a679348f30582f
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無く、プラグインの参照文書・スクリプト・テストだけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Do not complete review at the rework cap
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Stop result that lets the dispatcher resume the same feature
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Same-feature rework on the next launch
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Cap on reworking the same finding
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Do not file residual critical/high as separate tasks
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Correct residual_critical_high count
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: No double filing within one run
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Pin the current prose as tests first
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: merge-preflight.py checks unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: No route to merge with residual critical/high
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: No loop-develop change in this feature
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Tests use stdlib unittest in tests/test_*.py
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: Plugin version not touched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: Interactive review behaviour unchanged except FR6 count
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
