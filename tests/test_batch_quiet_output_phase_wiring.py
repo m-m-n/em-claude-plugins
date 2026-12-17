@@ -98,6 +98,15 @@ new wording restates no literal the SSOT owns. The AC-1 test methods keep
 their identifiers, because earlier features' test records name them; the
 sentence they assert changed, not their purpose (the turn-ending sentence of
 each batch turn).
+
+Retargeted again by emit-batch-result-script/task0004 (FR6, FR7): the
+result is produced by `scripts/emit-batch-result.py`, so the two turn-ending
+sentences now state that the turn's final assistant message is the
+`scripts/emit-batch-result.py` output (with the stop point chosen by the
+first-match rule of `## Result on a non-terminal turn` in I.2.a, and stop
+point `wake` in I.2.b) and nothing else. The AC-1 matcher follows that
+sentence and keeps its exactly-once-per-region count; the base-commit
+sentence (the result defined by the SSOT section) is a second negative proof.
 """
 
 import re
@@ -194,15 +203,15 @@ def _normalize_ws(text):
 
 _NONTERMINAL_RESULT_TURN_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
-    r"message is the result `references/batch-terminal-line\.md` defines "
-    r"under `## Result on a non-terminal turn` and nothing else"
+    r"message is the `scripts/emit-batch-result\.py` output with "
+    r".{0,250}?and nothing else"
 )
 
 
 def _nonterminal_result_turn_matches(text):
     """AC-1 matcher: every turn-ending clause stating that in `--batch` the
-    turn's final assistant message is the result the structured-result SSOT
-    defines under `## Result on a non-terminal turn` and nothing else."""
+    turn's final assistant message is the `scripts/emit-batch-result.py`
+    output (with its stop point) and nothing else."""
     return _NONTERMINAL_RESULT_TURN_RE.findall(_normalize_ws(text))
 
 
@@ -278,20 +287,64 @@ PRE_CHANGE_MARKER_LINE_SENTENCE = (
 )
 
 
+# The turn-ending sentence at the base commit of emit-batch-result-script
+# (the result the SSOT section defines), verbatim.
+BASE_RESULT_SENTENCE = (
+    "In a `--batch`\n"
+    "run, this turn's final assistant message is the result\n"
+    "`references/batch-terminal-line.md` defines under\n"
+    "`## Result on a non-terminal turn` and nothing else."
+)
+
+
 class TestNonterminalResultTurnMatcher(unittest.TestCase):
     def test_rejects_sample_missing_and_nothing_else(self):
         forged = (
             "In a `--batch` run, this turn's final assistant message is "
-            "the result `references/batch-terminal-line.md` defines under "
-            "`## Result on a non-terminal turn`."
+            "the `scripts/emit-batch-result.py` output with the stop point "
+            "that the first-match rule of `references/batch-terminal-line.md`'s "
+            "`## Result on a non-terminal turn` selects."
         )
         self.assertEqual(_nonterminal_result_turn_matches(forged), [])
 
     def test_rejects_sample_missing_the_heading_citation(self):
+        # Name kept; the sample now omits the script citation, the part of
+        # the sentence that replaced the SSOT heading citation.
         forged = (
             "In a `--batch` run, this turn's final assistant message is "
             "the result `references/batch-terminal-line.md` defines and "
             "nothing else."
+        )
+        self.assertEqual(_nonterminal_result_turn_matches(forged), [])
+
+    def test_rejects_the_base_result_sentence(self):
+        # emit-batch-result-script/task0004: the sentence that named the
+        # result the SSOT section defines is retired.
+        self.assertEqual(
+            _nonterminal_result_turn_matches(BASE_RESULT_SENTENCE), []
+        )
+        # Non-vacuity: the sample is the base sentence, which the previous
+        # shape of the matcher accepted.
+        self.assertRegex(
+            _normalize_ws(BASE_RESULT_SENTENCE),
+            r"this turn's final assistant message is the result "
+            r"`references/batch-terminal-line\.md` defines under "
+            r"`## Result on a non-terminal turn` and nothing else",
+        )
+
+    def test_rejects_sample_missing_the_script_output_wording(self):
+        forged = (
+            "In a `--batch` run, this turn's final assistant message is "
+            "the output with the stop point that the first-match rule "
+            "selects, and nothing else."
+        )
+        self.assertEqual(_nonterminal_result_turn_matches(forged), [])
+
+    def test_rejects_sample_missing_and_nothing_else_after_the_script(self):
+        forged = (
+            "In a `--batch` run, this turn's final assistant message is "
+            "the `scripts/emit-batch-result.py` output with stop point "
+            "`wake`."
         )
         self.assertEqual(_nonterminal_result_turn_matches(forged), [])
 
@@ -311,8 +364,8 @@ class TestNonterminalResultTurnMatcher(unittest.TestCase):
     def test_accepts_well_formed_forged_sample(self):
         forged = (
             "In a `--batch` run, this wake turn's final assistant message "
-            "is the result `references/batch-terminal-line.md` defines "
-            "under `## Result on a non-terminal turn` and nothing else."
+            "is the `scripts/emit-batch-result.py` output with stop point "
+            "`wake` and nothing else."
         )
         self.assertEqual(len(_nonterminal_result_turn_matches(forged)), 1)
 

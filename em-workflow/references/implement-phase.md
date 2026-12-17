@@ -836,9 +836,11 @@ set-aside-failed-part task each read `pending` with journal last event
 
 **End the turn** after the launch-state commit, or after its omission when
 the write set is empty — no polling, no synchronous wait. In a `--batch`
-run, this turn's final assistant message is the result
-`references/batch-terminal-line.md` defines under
-`## Result on a non-terminal turn` and nothing else.
+run, this turn's final assistant message is the
+`scripts/emit-batch-result.py` output with the stop point that the
+first-match rule of `references/batch-terminal-line.md`'s
+`## Result on a non-terminal turn` selects (`launch`, or `wake` for a wake
+turn that re-enters I.2.a), and nothing else.
 
 ### I.2.b: Wake phase (on completion notification)
 
@@ -1201,9 +1203,8 @@ Triggered whenever a launched implementer's `Task()` call returns.
 
 **Batch mode**: in a `--batch` run, this applies only when step 5 re-enters
 the launch phase (I.2.a) and ends the turn again — in that case, this wake
-turn's final assistant message is the result
-`references/batch-terminal-line.md` defines under
-`## Result on a non-terminal turn` and nothing else: step 1's reconcile
+turn's final assistant message is the `scripts/emit-batch-result.py` output
+with stop point `wake` and nothing else: step 1's reconcile
 enumeration, step 4's cleanup listing and step 5's refill narration
 are withheld from the main context, while the reconcile itself,
 the wake commit in step 3, the journal it records against,
@@ -1806,8 +1807,10 @@ running). The six routes:
 - `launch`: launch `selectable` (Step I.2.a).
 - `stop_unreceivable`: Step I.3 is not entered, and the turn takes the stop
   branch instead of waiting for a wake that will not arrive. The result's
-  `reason` is derived from `references/batch-terminal-line.md`'s stop-point
-  table and fallback rule (cited, not restated).
+  stop point is the one that `references/batch-terminal-line.md`'s
+  `## Stop point coverage` (table and Fallback rule) selects, and
+  `scripts/emit-batch-result.py` derives `reason` from it (cited, not
+  restated).
 - `phase_complete`: the phase proceeds to Step I.3 in the same turn.
 - `none`: wait for the outstanding `Task()` notifications.
 

@@ -156,6 +156,24 @@ ROUTING_BRANCH_ANCHORS = (
     "- `none`: wait for the outstanding `Task()` notifications.",
 )
 NO_PENDING_SELECTED_PHRASE = "No `pending` task is selected in this entry"
+# emit-batch-result-script/task0004 (FR7): the second sentence of the
+# `stop_unreceivable` bullet. The stop point is the one that
+# `## Stop point coverage` (table and Fallback rule) selects, and the script
+# derives `reason` from it. The first sentence stays byte-identical (the
+# anchor above).
+STOP_UNRECEIVABLE_SECOND_SENTENCE = (
+    "The result's stop point is the one that "
+    "`references/batch-terminal-line.md`'s `## Stop point coverage` (table "
+    "and Fallback rule) selects, and `scripts/emit-batch-result.py` derives "
+    "`reason` from it (cited, not restated)."
+)
+# The second sentence at the base commit of emit-batch-result-script: it
+# named the stop-point table and fallback rule as the source of `reason`.
+BASE_STOP_UNRECEIVABLE_SECOND_SENTENCE = (
+    "The result's `reason` is derived from "
+    "`references/batch-terminal-line.md`'s stop-point table and fallback "
+    "rule (cited, not restated)."
+)
 # The sentence the live document replaced: it names no precedence.
 OLD_ROUTING_SENTENCE = (
     "a `failed` task goes to I.2.c, `pending` tasks go to selection"
@@ -463,6 +481,33 @@ def _cites_routing_order_without_restating(paragraph, citation_phrase):
     ) and OLD_ROUTING_SENTENCE not in text
 
 
+def _stop_unreceivable_bullet(text):
+    """The `stop_unreceivable` bullet of the routing paragraph, normalized:
+    from its pinned first sentence up to the next route bullet; None when the
+    first sentence or the next bullet is missing."""
+    normalized = _normalize_ws(text)
+    start = normalized.find(ROUTING_BRANCH_ANCHORS[3])
+    end = normalized.find(ROUTING_BRANCH_ANCHORS[4], start)
+    if start == -1 or end == -1:
+        return None
+    return normalized[start:end]
+
+
+def _stop_unreceivable_names_stop_point_coverage(text):
+    """AC-4: the bullet keeps its first sentence, then states that the stop
+    point is chosen by `## Stop point coverage` (table and Fallback rule) and
+    that the script derives the reason; the retired derivation sentence is
+    gone."""
+    bullet = _stop_unreceivable_bullet(text)
+    if bullet is None:
+        return False
+    return (
+        bullet.startswith(ROUTING_BRANCH_ANCHORS[3])
+        and STOP_UNRECEIVABLE_SECOND_SENTENCE in bullet
+        and BASE_STOP_UNRECEIVABLE_SECOND_SENTENCE not in bullet
+    )
+
+
 def _states_unresolved_liveness_exit(section):
     """AC-3: the four statements plus the gate-rejected terminal naming the
     task, and neither the old clause nor a deferred cleanup."""
@@ -572,6 +617,94 @@ class TestScenarioMixedPendingAndFailed(unittest.TestCase):
         for old in I0_OLD_ADMISSION_PHRASES:
             with self.subTest(old=old[:40]):
                 self.assertNotIn(old, _normalize_ws(self.step_i0))
+
+
+class TestStopUnreceivableStopPoint(unittest.TestCase):
+    """AC-4 (emit-batch-result-script/task0004; FR7): the `stop_unreceivable`
+    bullet keeps its first sentence and its second sentence follows the new
+    owner of the derivation."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read()
+
+    def test_bullet_keeps_the_first_sentence_byte_identical(self):
+        # The pinned sentence is matched on the raw text with its line
+        # breaks, so a rewrap of the bullet is noticed.
+        raw_first_sentence = (
+            "- `stop_unreceivable`: Step I.3 is not entered, and the turn "
+            "takes the stop\n  branch instead of waiting for a wake that "
+            "will not arrive."
+        )
+        self.assertEqual(self.text.count(raw_first_sentence), 1)
+
+    def test_bullet_names_stop_point_coverage_and_the_script(self):
+        self.assertTrue(_stop_unreceivable_names_stop_point_coverage(self.text))
+
+    def test_bullet_no_longer_derives_reason_from_the_stop_point_table(self):
+        self.assertNotIn(
+            BASE_STOP_UNRECEIVABLE_SECOND_SENTENCE,
+            _stop_unreceivable_bullet(self.text),
+        )
+
+    def test_stop_unreceivable_second_sentence_occurs_once(self):
+        self.assertEqual(
+            _normalize_ws(self.text).count(STOP_UNRECEIVABLE_SECOND_SENTENCE), 1
+        )
+
+
+class TestStopUnreceivableMatcherCanFail(unittest.TestCase):
+    """Negative proof and non-vacuity guard for
+    `_stop_unreceivable_names_stop_point_coverage`."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.live = _read()
+        cls.bullet = _stop_unreceivable_bullet(cls.live)
+
+    def _with_second_sentence(self, sentence):
+        edited = self.bullet.replace(STOP_UNRECEIVABLE_SECOND_SENTENCE, sentence)
+        return _normalize_ws(self.live).replace(self.bullet, edited)
+
+    def test_live_bullet_is_accepted(self):
+        self.assertTrue(_stop_unreceivable_names_stop_point_coverage(self.live))
+
+    def test_base_second_sentence_is_rejected(self):
+        # Non-vacuity: the base sentence carries the same citation of the
+        # contract document and "(cited, not restated)", so the rejection is
+        # about the missing stop-point selection and the missing script.
+        self.assertIn("(cited, not restated)", BASE_STOP_UNRECEIVABLE_SECOND_SENTENCE)
+        self.assertIn(
+            "`references/batch-terminal-line.md`",
+            BASE_STOP_UNRECEIVABLE_SECOND_SENTENCE,
+        )
+        forged = self._with_second_sentence(BASE_STOP_UNRECEIVABLE_SECOND_SENTENCE)
+        self.assertNotEqual(forged, _normalize_ws(self.live))
+        self.assertFalse(_stop_unreceivable_names_stop_point_coverage(forged))
+
+    def test_second_sentence_without_the_script_is_rejected(self):
+        forged = self._with_second_sentence(
+            STOP_UNRECEIVABLE_SECOND_SENTENCE.replace(
+                "`scripts/emit-batch-result.py` derives", "the turn derives"
+            )
+        )
+        self.assertFalse(_stop_unreceivable_names_stop_point_coverage(forged))
+
+    def test_second_sentence_without_the_table_and_fallback_rule_is_rejected(self):
+        forged = self._with_second_sentence(
+            STOP_UNRECEIVABLE_SECOND_SENTENCE.replace(
+                " (table and Fallback rule)", ""
+            )
+        )
+        self.assertFalse(_stop_unreceivable_names_stop_point_coverage(forged))
+
+    def test_a_changed_first_sentence_is_rejected(self):
+        forged = _normalize_ws(self.live).replace(
+            "instead of waiting for a wake that will not arrive.",
+            "instead of waiting for a wake.",
+        )
+        self.assertNotEqual(forged, _normalize_ws(self.live))
+        self.assertFalse(_stop_unreceivable_names_stop_point_coverage(forged))
 
 
 class TestRoutingOrderMatcherCanFail(unittest.TestCase):

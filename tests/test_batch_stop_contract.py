@@ -1946,6 +1946,30 @@ class TestBatchModePointerSc5Compliance(unittest.TestCase):
     def test_restates_no_sc5_literal(self):
         _assert_no_sc5_literals(self, _read(BATCH_MODE_PATH))
 
+    def test_names_the_emitting_script_alongside_the_contract_document(self):
+        # emit-batch-result-script/task0004 (FR1, FR7): `batch-mode.md` runs
+        # `scripts/emit-batch-result.py` and still cites the contract
+        # document for the input values. Text-only: the script is never run,
+        # imported or stat'ed here.
+        text = _read(BATCH_MODE_PATH)
+        self.assertIn(
+            "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py "
+            "INPUT_JSON_PATH",
+            text,
+        )
+        self.assertIn("references/batch-terminal-line.md", text)
+
+    def test_holds_no_result_line_shaped_line(self):
+        # emit-batch-result-script/task0004 (AC-1): naming the script adds no
+        # `key: "value"` result line to the pointer document.
+        text = _read(BATCH_MODE_PATH)
+        for key in SC1_KEYS:
+            with self.subTest(key=key):
+                self.assertIsNone(
+                    re.search(rf'^\s*{key}: "', text, re.MULTILINE),
+                    f"a result line for {key!r} was found",
+                )
+
 
 class TestStopReasonCodes(unittest.TestCase):
     """AC-4, retargeted by emit-batch-result-script/task0002 (D2):

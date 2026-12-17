@@ -455,8 +455,12 @@ def _assert_marker_line_definition_absent(test, text):
         all(f"`{field}`" in text for field in MARKER_FIELDS),
         "a field list naming both marker fields remains",
     )
+    # Retargeted by emit-batch-result-script/task0004 (FR6): the stop points
+    # `wait`, `launch` and `wake` are legitimately named, as the input of
+    # `scripts/emit-batch-result.py`. What stays forbidden is the marker's
+    # `point` field with its value set.
     test.assertFalse(
-        all(f"`{value}`" in text for value in POINT_VALUES),
+        "`point`" in text and all(f"`{value}`" in text for value in POINT_VALUES),
         "the marker's point-value set remains",
     )
     test.assertNotIn("one physical line", normalized)
@@ -505,6 +509,28 @@ class TestMarkerFormatMatcherNegativeProof(unittest.TestCase):
         self.assertIn(MARKER_PREFIX, self.FORGED_PREFIX_ONLY)
         self.assertIn("`phase`", self.FORGED_PREFIX_ONLY)
         _assert_marker_line_definition_absent(self, self.WELL_FORMED_NON_TERMINAL_TEXT)
+
+    def test_point_value_set_alone_is_rejected(self):
+        # emit-batch-result-script/task0004: the `point` field with its
+        # closed value set is rejected even without the prefix literal and
+        # without the `phase` field.
+        forged = (
+            "Each such turn carries a `point` field, one of the closed set "
+            "`wait`, `launch`, `wake`."
+        )
+        self.assertNotIn(MARKER_PREFIX, forged)
+        self.assertNotIn("`phase`", forged)
+        with self.assertRaises(AssertionError):
+            _assert_marker_line_definition_absent(self, forged)
+
+    def test_stop_point_names_without_a_point_field_are_accepted(self):
+        # emit-batch-result-script/task0004: naming the three stop points as
+        # the script's input is not a marker-line definition.
+        accepted = (
+            "The stop point is `wait`, `launch` or `wake`, chosen by the "
+            "first-match rule of the SSOT."
+        )
+        _assert_marker_line_definition_absent(self, accepted)
 
     def test_incomplete_marker_section_is_rejected(self):
         with self.assertRaises(AssertionError):
@@ -865,6 +891,29 @@ class TestNonTerminalTurnsAndMarkerLine(unittest.TestCase):
         self.assertIn("## Result on a non-terminal turn", paragraph)
         self.assertIn("final assistant message", paragraph)
         self.assertIn("and nothing else", paragraph)
+
+    def test_non_terminal_turns_paragraph_names_the_script_output(self):
+        # Added by emit-batch-result-script/task0004 (FR6, FR7): the
+        # paragraph names the output of `scripts/emit-batch-result.py` with
+        # the stop point `wait`, `launch` or `wake`, chosen by the
+        # first-match rule of `## Result on a non-terminal turn`, and no
+        # longer says that the SSOT owns the result's format.
+        paragraph = self.section[self.section.index("**Non-terminal turns.**"):]
+        paragraph = _normalize(paragraph.split("\n\n", 1)[0])
+        self.assertIn("ONLY the output of `scripts/emit-batch-result.py`", paragraph)
+        for stop_point in ("`wait`", "`launch`", "`wake`"):
+            with self.subTest(stop_point=stop_point):
+                self.assertIn(stop_point, paragraph)
+        self.assertTrue(
+            any(
+                "first-match rule" in sentence
+                and "references/batch-terminal-line.md" in sentence
+                and "## Result on a non-terminal turn" in sentence
+                for sentence in re.split(r"(?<=[.!?])\s+", paragraph)
+            ),
+            "no sentence names the first-match rule of the SSOT's section",
+        )
+        self.assertNotIn("owns the result's format and values", paragraph)
 
     def test_whole_file_absence_of_terminal_prefix(self):
         self.assertNotIn(TERMINAL_PREFIX, self.text)

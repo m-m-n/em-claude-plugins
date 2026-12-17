@@ -1415,10 +1415,28 @@ class TestBatchModeTerminalLineWiring(unittest.TestCase):
         # bare-relative-path convention (matching its pre-existing mention
         # in this same section) rather than SKILL.md's ${CLAUDE_PLUGIN_ROOT}
         # convention.
-        self.assertTrue(
-            _has_read_instruction_for_contract_doc(self.section, CONTRACT_DOC_REFERENCE),
-            "expected an instruction to Read the contract document "
-            "immediately before emitting the line",
+        #
+        # Retargeted by emit-batch-result-script/task0004 (FR1, FR7; method
+        # name kept because records cite it): the result is now produced by
+        # `scripts/emit-batch-result.py`, so the section instructs running
+        # the script instead of reading the contract document before
+        # emitting, and still names the contract document for the input
+        # values.
+        normalized = re.sub(r"\s+", " ", self.section)
+        self.assertIn(
+            "the final assistant message is exactly the stdout of "
+            "`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py "
+            "INPUT_JSON_PATH`",
+            normalized,
+        )
+        self.assertNotIn("Immediately before emitting it, Read", normalized)
+        self.assertIsNone(
+            re.search(r"\bRead\b", self.section),
+            "the section still instructs reading a document before emitting",
+        )
+        self.assertIn(
+            f"the input values are chosen per `{CONTRACT_DOC_REFERENCE}`",
+            normalized,
         )
 
     def test_section_restates_no_contract_literal(self):
