@@ -19,7 +19,10 @@ Covers task0004 Acceptance Criteria
 - AC-5 (FR10): review-phase.md's Phase R5 batch paragraph still carries its
   three elements (`batch.review_rework_count` / `resolution: deferred` /
   the `"batch mode: rework cap reached"` reason string), and batch-mode.md's
-  `review.residual-critical-high` row is unchanged.
+  `review.residual-critical-high` row is unchanged. (Refreshed by
+  review-cap-same-feature-rework/task0002: the row now states the
+  same-feature rework and no longer the defer-at-cap behaviour; see
+  TestBatchModeResidualCriticalHighRowUnchanged.)
 - AC-6 (FR10): review-phase.md never references the verify-side lineage
   counter names.
 - AC-7 (NFR2): `rework-task-synthesis.md`'s Invariant 7 wording is present
@@ -469,39 +472,81 @@ class TestReviewCapRegressionMatcherCanFail(unittest.TestCase):
 
 
 class TestBatchModeResidualCriticalHighRowUnchanged(unittest.TestCase):
-    """AC-5 (FR10): batch-mode.md's `review.residual-critical-high`
-    Non-packet gates row is unchanged. Scoped to this single row (Test
-    Notes: task0001 changes other rows/sections of this same file, e.g. the
-    `verify.failed` row and the `batch` block section, so a whole-file
-    check would break on task0001's unrelated changes)."""
+    """AC-5 (FR10), refreshed by review-cap-same-feature-rework/task0002
+    (FR1, FR8): batch-mode.md's `review.residual-critical-high` Non-packet
+    gates row. The class and its first two method names are kept so the
+    earlier feature's test record still resolves them; the row itself is
+    no longer unchanged: its right cell now states the same-feature rework
+    (at most one automatic rework per launch, the Rework-pending stop, the
+    Rework cap stop, nothing deferred in batch) instead of the defer-at-cap
+    behaviour. The left cell, the gate description, is unchanged. Scoped to
+    this single row (Test Notes: other tasks change other rows/sections of
+    this same file, so a whole-file check would break on their unrelated
+    changes)."""
+
+    # The pre-task0002 defer-at-cap wording, none of which may remain.
+    OLD_DEFER_AT_CAP_PHRASES = (
+        "Auto-rework once (`batch.review_rework_count` cap 1)",
+        "at cap, mark residuals `deferred`",
+        "batch mode: rework cap reached",
+        "complete the step",
+    )
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(BATCH_MODE_PATH)
-        cls.row_line = next(
+        rows = [
             line
             for line in cls.text.splitlines()
             if "`review.residual-critical-high`" in line
-        )
+        ]
+        cls.row_line = rows[0]
+        cls.row_count = len(rows)
+        cells = cls.row_line.strip().strip("|").split("|")
+        cls.left_cell = cells[0].strip()
+        cls.right_cell = " ".join(cells[1].split())
 
     def test_row_present(self):
+        self.assertEqual(self.row_count, 1)
         self.assertIn("`review.residual-critical-high`", self.row_line)
 
     def test_row_states_completion_gate_and_auto_rework_cap_behaviour(self):
         self.assertIn(
             "Phase R5 completion gate when `residual_critical_high > 0`",
-            self.row_line,
+            self.left_cell,
         )
+        self.assertIn("At most one automatic rework per launch", self.right_cell)
         self.assertIn(
-            "Auto-rework once (`batch.review_rework_count` cap 1)",
-            self.row_line,
+            "the run stops at the Rework-pending stop and the next launch "
+            "reworks the same feature",
+            self.right_cell,
         )
+        self.assertIn("finding cap", self.right_cell)
+        self.assertIn("total cap", self.right_cell)
+        self.assertIn("the review is left `failed`", self.right_cell)
         self.assertIn(
-            'mark residuals `deferred` with reason '
-            '`"batch mode: rework cap reached"`',
-            self.row_line,
+            "Residual findings are never marked `deferred` in batch",
+            self.right_cell,
         )
-        self.assertIn("references/review-phase.md` Phase R5", self.row_line)
+        self.assertIn("references/review-phase.md` Phase R5", self.right_cell)
+
+    def test_row_no_longer_carries_the_defer_at_cap_wording(self):
+        for phrase in self.OLD_DEFER_AT_CAP_PHRASES:
+            with self.subTest(phrase):
+                self.assertNotIn(phrase, self.right_cell)
+
+    def test_old_defer_at_cap_row_is_what_the_check_rejects(self):
+        # Non-vacuity / negative proof: the base_commit row text carries
+        # every phrase the check above forbids.
+        base_right_cell = (
+            "Auto-rework once (`batch.review_rework_count` cap 1); at cap, "
+            "mark residuals `deferred` with reason "
+            "`\"batch mode: rework cap reached\"` and complete the step. "
+            "Full detail: `references/review-phase.md` Phase R5"
+        )
+        for phrase in self.OLD_DEFER_AT_CAP_PHRASES:
+            with self.subTest(phrase):
+                self.assertIn(phrase, base_right_cell)
 
 
 class TestReviewPhaseNeverReferencesVerifySideCounters(unittest.TestCase):
