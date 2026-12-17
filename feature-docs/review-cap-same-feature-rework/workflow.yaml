@@ -163,7 +163,7 @@ tasks:
     - NFR2
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/review-cap-same-feature-rework/task0002
   task0003:
