@@ -107,7 +107,8 @@ workflow:
   base_commit: c01a8670feb0b0257831c1e12a4af018b52bf61a
   completed_at_commit: 7eb1aefbbad63d8d839cd6c85ac50af3ac059fa3
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 897e5e67d3253be080574b057854b10ffdecbee4
 - id: verify
   status: pending
   result: null
@@ -162,8 +163,8 @@ tasks:
     notes: null
     branch: em-workflow/pre-survey-raw-output/task0002
 review:
-  status: in_progress
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor:
     - comprehensive
@@ -171,7 +172,10 @@ review:
     - spec
     discretionary: []
     cross_validation: false
-  perspectives: {}
+  perspectives:
+    comprehensive: completed
+    security: completed
+    spec: completed
   residual_critical_high: 0
   needs_rework: false
 requirements:
