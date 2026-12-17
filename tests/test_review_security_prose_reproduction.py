@@ -69,10 +69,15 @@ ANY_HEADING_RE = re.compile(r"^#{1,6} ", re.MULTILINE)
 # (FR8): the em-workflow length and digest were recomputed because that task
 # adds one paragraph to the "What NOT to flag" section, which sits inside the
 # pinned prefix. The em-review entry is unchanged.
+# Refreshed again by
+# feature-docs/attacker-input-rule-alignment/tasks/task0003.md:
+# the em-workflow length and digest were recomputed because that task
+# rewords the scope clause of the attacker-input paragraph, which sits inside
+# the pinned prefix. The prefix boundary did not move.
 BASE_COMMIT_SKILL = {
     "em-workflow": {
-        "length": 4314,
-        "sha256": "535d656b4bfb78af31ccea0af619da1ff8c438367c1d0e1b89c530d4965d6ecb",
+        "length": 4360,
+        "sha256": "13fb05392e5d53219b31e3298418202e981fbdd0f9a9d95d9ed3442b7a99ed56",
     },
     "em-review": {
         "length": 2015,
