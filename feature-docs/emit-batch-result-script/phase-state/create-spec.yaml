@@ -1,7 +1,7 @@
 schema_version: 1
 feature: emit-batch-result-script
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: ea773ec62a5e98f3516b37e178a4468c21acf69d
 last_input_digest: sha256:84fc7a0ec19f834b0b344e72931d36aefe5fbcbe4b013911669913ae605d6675

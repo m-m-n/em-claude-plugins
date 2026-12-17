@@ -1,0 +1,185 @@
+schema_version: 1
+feature: emit-batch-result-script
+created: '2026-12-17'
+base_branch: main
+goal: |
+  # em-workflow develop: batch の構造化結果をスクリプトで出力する
+
+  ## やりたいこと (必須)
+
+  batch の構造化結果（8 キーの終端行）をスクリプトで出力し、モデルが書くのは detail と resume_conditions の文面だけにする。
+
+  ## 背景・なぜ (必須)
+
+  `references/batch-terminal-line.md:19-210`、`:344-473` が、8 キーの並び順・エスケープ・値の正規化・64KiB と制御文字の検査・stop point から reason code への対応表を、モデルが手で守る前提で書いている。`skills/develop/SKILL.md:1337-1419` も「いつ出すか」を書き直している。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] `scripts/emit-batch-result.py` が `{stop_point, step, detail, resume_conditions, feature, branch, pr_url}` を受け取り、エスケープ済みの 8 行を出す。制約に違反したら exit 1 で何も出さない
+  - [ ] 非終端ターンの結果も同じスクリプトで出す
+  - [ ] 今の出力例でゴールデンテストを作り、先に失敗を確かめてから実装する
+  - [ ] 該当区間を「終端のターンの最後のメッセージは emit-batch-result の出力だけにする」の形に縮める
+
+  ## 制約・前提 (任意)
+
+  - 受け手（claude-batch）との互換を壊さない
+parent_branch: em-workflow/emit-batch-result-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.12
+      '2': 0.53
+      '3': 0.35
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.6
+      '3': 0.4
+  at: '2026-12-17T23:34:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 632a9201451b7da88ffc0744daed5f150598a49c
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI も画面も無い。CLI スクリプトと文書・テストの変更だけ
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: Script and invocation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Deriving state and reason from stop_point
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Output format
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: detail normalization and the non-terminal lead
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Constraint checks
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Non-terminal turns use the same script
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Shortening the documents
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: When the script exits 1
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: Golden tests and updating the existing tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Compatibility with the consumer
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Dependencies and side effects
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Error output
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Testing
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
