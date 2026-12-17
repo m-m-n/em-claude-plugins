@@ -141,9 +141,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/pre-survey-raw-output/task0001
   task0002:
     title: decide-level regression test for a fenced pre-survey output
     plan: tasks/task0002.md
@@ -157,9 +157,9 @@ tasks:
     - FR4
     - NFR1
     - NFR3
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/pre-survey-raw-output/task0002
 review:
   status: pending
   rounds_completed: 0
