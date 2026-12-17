@@ -156,8 +156,9 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # `rework_cap` key, the residual count definition, the reworded completion
 # gate, the batch decision order and the three new blocks. The construction
 # is unchanged; the README digest is unchanged.
+# Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_BASE_SHA256 = (
-    "d39a97a5e42df1d715577089a7d773b6d38d4760da5823c36657511e9e9124f3"
+    "fb3b04c68c4e7551a85769efb8c88133d4913fb8949eacbd74592ea6a119f338"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.

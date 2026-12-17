@@ -570,8 +570,9 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # and Phase R5 gained the `rework_cap` root key and paragraph, the residual
 # count definition, the reworded completion gate, the batch decision order and
 # the Rework-pending stop, Pending review rework and Rework cap stop blocks.
+# Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_SHA256 = (
-    "dd02327c43a0b05817daa49a697837cce72987499035ee0a5d6a8178af77a07e"
+    "3fb19ddc4b62e74e50be5d7b5f1a9a68ac677e053b00a1ebc67be8e5e27fc42f"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

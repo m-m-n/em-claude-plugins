@@ -582,6 +582,18 @@ PENDING_REWORK_REQUIREMENTS = [
         r"the resume path of the gate abort block below, a new round, "
         r"holds unchanged",
     ),
+    (
+        "spec-change-removal",
+        r"the commit that applies that transition \(the one that sets "
+        r"create-spec to `needs_update`\) removes "
+        r"`review\.rework_pending_round` if it is set, without applying any "
+        r"patch",
+    ),
+    (
+        "spec-change-new-round",
+        r"then starts the review phase at a new round, not at the Pending "
+        r"review rework of the round before the spec change",
+    ),
 ]
 
 CAP_STOP_REQUIREMENTS = [
