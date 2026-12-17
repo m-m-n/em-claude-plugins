@@ -560,8 +560,12 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # review-protocol.md and review-evaluation-contract.md for a deleted path whose
 # diff is missing or holds content other than the deletion. The digest also
 # covers the edits review round 1 made to the document after the line above.
+# Refreshed by task0002 of rework-review-expected-status (FR2): Phase R5's
+# interactive rework path, batch paragraph and spec-change gate abort block
+# state that the `review.status = pending` write targets the `review:` summary
+# block and leaves the review step in `workflow[]` at `in_progress`.
 REVIEW_PHASE_SHA256 = (
-    "36a4010f9ac421f3ad6c89eab13c7d9ae1d71a19316a6552f4d24fd66fbf8f5d"
+    "2be936127c85188d6d10f5907413fc0f6113161ce701c6636c3c84078c62f604"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"
