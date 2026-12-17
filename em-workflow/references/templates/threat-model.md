@@ -27,9 +27,16 @@ Filling rules:
   exactly one table row.
 - Every `TB-n` names, on its `Supplied by:` line, who supplies the input that
   crosses it.
-- A party that can commit to the repository is not counted as an attacker.
-- A file that only such a party or the local user can write is not a trust
-  boundary on that ground alone.
+- Who is not counted as an attacker follows the attacker-input condition in the
+  `## Severity` section of `references/review-protocol.md`.
+- A party that can commit to the repository is excluded only where that
+  condition excludes it; a path by which its attack reaches beyond its own
+  privileges is not excluded.
+- Whether a file that only such a party or the local user can write is a trust
+  boundary follows the same condition; a file through which an attack gets
+  beyond the writer's own privileges is not excluded. This covers a process
+  restricted by a permission system, a sandbox or a guard hook whose attack
+  gets past that restriction.
 - `Implemented by` / `Verified by`: at the full and reduced tiers, name the
   implementing task's ID together with its Acceptance Criterion label, and
   VERIFICATION.md; at the minimal tier, name TASK.md and its Expected

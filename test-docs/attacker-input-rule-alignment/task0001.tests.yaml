@@ -1,0 +1,83 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21458 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21495 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_old_sentences_are_absent_from_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_negative_proof_rejects_each_old_sentence_restored_into_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_negative_proof_old_sentence_matching_ignores_case_and_line_wrapping
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_a_conditional_rewording_is_not_the_old_sentence
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_an_old_sentence_placed_only_outside_the_region_does_not_count
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_subsection_states_each_point
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_rejects_plan_writing_missing_each_point
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_point_placed_only_outside_the_subsection_does_not_count
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_a_weakened_rule_is_rejected
+      - tests.test_attacker_input_threat_model.TestTask0001CitationTargetsExist.test_task0001_the_cited_path_resolves_from_the_plugin_root
+      - tests.test_attacker_input_threat_model.TestTask0001CitationTargetsExist.test_task0001_the_cited_section_heading_exists_in_the_protocol
+      - tests.test_attacker_input_threat_model.TestTask0001CitationTargetsExist.test_task0001_the_cited_term_exists_in_the_protocol
+    red_confirmed: true
+    red_reason: "Against the unchanged plan-writing, test_task0001_old_sentences_are_absent_from_the_region failed for both old sentences, for example AssertionError: `### Finding trust boundaries` still holds: 'A party that can commit to the repository is not counted as an attacker.'. test_ac3_subsection_states_each_point failed for citation-term, citation-source, committer-range and committer-limit, for example AssertionError: `### Finding trust boundaries` lacks: 'who is not counted as an attacker follows the attacker-input condition'. test_task0001_a_conditional_rewording_is_not_the_old_sentence and test_task0001_an_old_sentence_placed_only_outside_the_region_does_not_count failed because the old sentence was still in the region. The negative-proof tests that insert an old sentence into the region and the three TestTask0001CitationTargetsExist checks passed before the change: they read the protocol or probe checks that already existed, so no red state occurred for them."
+  AC-2:
+    tests:
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_old_sentences_are_absent_from_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_negative_proof_rejects_each_old_sentence_restored_into_the_region
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_subsection_states_each_point
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_rejects_plan_writing_missing_each_point
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_a_weakened_rule_is_rejected
+    red_confirmed: true
+    red_reason: "Against the unchanged plan-writing, test_ac3_subsection_states_each_point failed for file-range, file-limit and restricted-process, for example AssertionError: `### Finding trust boundaries` lacks: 'whether a file that only such a party or the local user can write is a trust boundary follows the same condition'. test_task0001_old_sentences_are_absent_from_the_region failed for the old file sentence: AssertionError: `### Finding trust boundaries` still holds: 'A file that only such a party or the local user can write is not a trust boundary on that ground alone.'. The weakened-rule and missing-statement proofs failed with AssertionError: cannot forge, phrase not found, because the statements did not exist yet."
+  AC-3:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_filling_rules_state_each_rule
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_rejects_template_missing_each_rule
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_rule_placed_outside_the_comment_does_not_count
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_a_weakened_rule_is_rejected
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_old_sentences_are_absent_from_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_negative_proof_rejects_each_old_sentence_restored_into_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_a_conditional_rewording_is_not_the_old_sentence
+      - tests.test_attacker_input_threat_model.TestTask0001SkeletonsUnchanged.test_task0001_full_form_skeleton_equals_the_base_text
+      - tests.test_attacker_input_threat_model.TestTask0001SkeletonsUnchanged.test_task0001_short_form_skeleton_equals_the_base_text
+      - tests.test_attacker_input_threat_model.TestTask0001SkeletonsUnchanged.test_task0001_negative_proof_rejects_a_changed_full_form_skeleton
+    red_confirmed: true
+    red_reason: "Against the unchanged template, test_ac2_filling_rules_state_each_rule failed for all seven new statements, for example AssertionError: filling rules lack: 'a party that can commit to the repository is excluded only where that condition excludes it'. test_task0001_old_sentences_are_absent_from_the_region failed for both old sentences, for example AssertionError: filling rules still hold: 'A party that can commit to the repository is not counted as an attacker.'. The Supplied by: statement is the supplier-named entry of RULES, which stayed green. The two skeleton-equality tests passed before the change by design: they pin text this task must leave unchanged, so no red state occurred for them."
+  AC-4:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_a_weakened_rule_is_rejected
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_a_weakened_rule_is_rejected
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_rejects_template_missing_each_rule
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_rejects_plan_writing_missing_each_point
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_negative_proof_rejects_each_old_sentence_restored_into_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_negative_proof_rejects_each_old_sentence_restored_into_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_an_old_sentence_placed_only_outside_the_region_does_not_count
+      - tests.test_attacker_input_threat_model.TestTask0001ForgeryHelpersFailLoudly.test_each_forgery_target_of_this_module_is_found_in_the_real_documents
+      - tests.test_attacker_input_threat_model.TestTask0001ForgeryHelpersFailLoudly.test_remove_phrase_raises_when_the_phrase_is_absent
+      - tests.test_attacker_input_threat_model.TestTask0001ForgeryHelpersFailLoudly.test_replace_phrase_raises_when_the_phrase_is_absent
+      - tests.test_attacker_input_threat_model.TestTask0001ForgeryHelpersFailLoudly.test_insert_after_raises_when_the_anchor_is_absent
+    red_confirmed: true
+    red_reason: "Before the documents changed, test_ac2_negative_proof_a_weakened_rule_is_rejected and test_ac3_negative_proof_a_weakened_rule_is_rejected failed with AssertionError: cannot forge, phrase not found: 'a party that can commit to the repository is excluded only where that condition excludes it' (and the same for the other three weakened statements), and test_each_forgery_target_of_this_module_is_found_in_the_real_documents failed the same way for every new statement, so a forgery whose target is absent fails loudly. test_task0001_an_old_sentence_placed_only_outside_the_region_does_not_count failed because the old sentence was still in the region. The old-sentence-restored proofs and the helper tests for _remove_phrase, _replace_phrase and _insert_after on text without the target passed before the change, because they test helpers and checks that exist independent of the document wording; no red state occurred for those."
+  AC-5:
+    tests:
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_definition_phrases_are_absent_from_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_negative_proof_rejects_each_definition_phrase_placed_in_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_negative_proof_definition_phrase_matching_ignores_case_and_line_wrapping
+      - tests.test_attacker_input_threat_model.TestTask0001TemplateRegion.test_task0001_a_definition_phrase_placed_only_outside_the_region_does_not_count
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_definition_phrases_are_absent_from_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_negative_proof_rejects_each_definition_phrase_placed_in_the_region
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_negative_proof_definition_phrase_matching_ignores_case_and_line_wrapping
+      - tests.test_attacker_input_threat_model.TestTask0001PlanWritingRegion.test_task0001_a_definition_phrase_placed_only_outside_the_region_does_not_count
+      - tests.test_attacker_input_threat_model.TestTask0001CitationTargetsExist.test_task0001_the_protocol_holds_each_definition_phrase
+      - tests.test_attacker_input_threat_model.TestTask0001CitationTargetsExist.test_task0001_negative_proof_rejects_a_protocol_missing_a_definition_phrase
+      - tests.test_attacker_input_protocol
+    red_confirmed: false
+    red_reason: "The definition phrases were never in either region at the base commit, so the absence checks and their negative proofs passed before any change; a dedicated new module is out of scope, but the existing tests.test_attacker_input_protocol detects an edit to the protocol's attacker-input paragraph, including these three phrases (the protocol is not edited by this task); no red state occurred for this change."
+  AC-6:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC4ShortFormAndPlacement.test_ac4_threat_modeling_section_stays_between_domains_and_verification_template
+      - tests.test_attacker_input_threat_model.TestAC4ShortFormAndPlacement.test_ac4_verification_template_section_gains_nothing
+      - tests.test_attacker_input_threat_model.TestAC4ShortFormAndPlacement.test_ac4_negative_proof_rejects_a_rule_added_to_the_verification_template
+      - tests.test_attacker_input_threat_model.TestAC5StdlibOnly.test_ac5_only_standard_library_imports
+      - tests.test_attacker_input_threat_model.TestAC5StdlibOnly.test_ac5_negative_proof_detects_a_third_party_import
+      - tests.test_threat_model_template
+    red_confirmed: false
+    red_reason: "The placement checks and the standard-library import check passed before any change, because they assert properties that the new statements must keep and that the module already had; a dedicated new module is out of scope, but the existing tests.test_attacker_input_threat_model placement tests and tests.test_threat_model_template detect the section placement, the VERIFICATION.md template section and the skeleton shapes; no red state occurred for this change. The no-new-failure part is a comparison of two full runs of python3 -m unittest discover -s tests, which has no executable check that can be made to fail first."
