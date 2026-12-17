@@ -110,22 +110,22 @@ flag's job, per-invocation).
 
 ## Structured result
 
-A batch turn's final assistant message carries the structured result
-`references/batch-terminal-line.md` defines in two cases. In the
-first, the turn reaches one of the terminal states that document
-defines. In the second, the turn ends as a non-terminal turn (stop
-condition 5's wait turn, the implement phase's launch turn, or its
-wake turn), and its final assistant message is the result
-`references/batch-terminal-line.md` defines under
-`## Result on a non-terminal turn`. Normal completion, every
+A batch turn's final assistant message carries the structured result in
+two cases. In the first, the turn reaches one of the terminal states
+`references/batch-terminal-line.md` defines. In the second, the turn ends
+as a non-terminal turn (stop condition 5's wait turn, the implement
+phase's launch turn, or its wake turn). Normal completion, every
 terminating stop, a turn that ends at
 a `--once` phase boundary, and each non-terminal turn are occasions
 on which the matching condition holds, not additional limits on it.
-`references/batch-terminal-line.md` is the sole owner of the
-result's format and is referenced here rather than restated.
-Immediately before emitting it, Read
-`references/batch-terminal-line.md` and use the format it defines
-as-is.
+On every one of these occasions the final assistant message is exactly
+the stdout of
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH`
+and nothing else. `scripts/emit-batch-result.py` is the sole owner of the
+result's format and is referenced here rather than restated; the input
+values are chosen per `references/batch-terminal-line.md`. The input
+document is written with the file-writing tool under `/tmp`, and only its
+path is given on the command line; it is never built in a shell.
 
 ## Reporting
 
@@ -190,11 +190,14 @@ follow the same path as before.
 
 **Non-terminal turns.** A turn that ends without the run reaching any
 terminal state `references/batch-terminal-line.md` defines emits, as its
-final assistant message, ONLY the result that document defines under
-`## Result on a non-terminal turn`, and nothing else. The turns in scope:
-stop condition 5's wait turn (both forms), the implement phase's launch
-turn, and its wake turn. That document owns the result's format and
-values, and they are not restated here. The suppression of such a turn's
+final assistant message, ONLY the output of `scripts/emit-batch-result.py`
+for that turn, and nothing else. The stop point is `wait`, `launch` or
+`wake`, chosen by the first-match rule of
+`references/batch-terminal-line.md`'s `## Result on a non-terminal turn`.
+The turns in scope: stop condition 5's wait turn (both forms), the
+implement phase's launch turn, and its wake turn. The script owns the
+result's format, and `references/batch-terminal-line.md` owns the input
+values; neither is restated here. The suppression of such a turn's
 narration is unchanged.
 
 A consumer that sees no result at the end of a run reads that absence as

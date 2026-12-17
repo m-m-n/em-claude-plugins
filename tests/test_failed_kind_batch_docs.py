@@ -42,6 +42,19 @@ vocabulary's meanings or the missing-value read rule -- both live in
 `em-workflow/references/workflow-schema.md` (task0001), cited here by path
 only.
 
+emit-batch-result-script/task0002 addendum: `## Stop reason codes` and
+`## Consumer constraints` are removed from `batch-terminal-line.md`. The
+reason-code set is the Reason code column of the coverage table, so AC-5's
+code check reads that column (`_reason_code_state_pairs` pairs each distinct
+code with the `stopped` state that `## Result format` gives every stop point
+of the table). The `step_needs_intervention` Meaning cell is gone with the
+table; AC-3's `failed_kind` restriction (the `implement` step's `failed`
+counts only when `failed_kind` reads `decision`, with the missing-value case
+cited to `references/workflow-schema.md`) now lives in the Precedence rule
+paragraph, where `TestStepNeedsInterventionMeaningNarrowed` reads it. The
+"Precedence rule:" slice of AC-4 now ends at `## Result on a non-terminal
+turn`, after the rest of `## Stop point coverage`.
+
 batch-nonterminal-turn-result/task0001 addendum: the "Precedence rule:"
 slice of AC-4 ends at the heading that follows `## Consumer constraints`.
 That task renames this heading from `## No result on a wait turn` to
@@ -128,11 +141,29 @@ def _parse_pipe_rows(section_text):
     return rows
 
 
+STOPPED_STATE_SENTENCE = (
+    "Each gives `state` `stopped` and the reason code of its row in that table"
+)
+
+
+def _coverage_table_section(text):
+    return _section(text, "## Stop point coverage", "Precedence rule:")
+
+
 def _reason_code_state_pairs(text):
-    section = _section(text, "## Stop reason codes", "## Stop point coverage")
-    rows = _parse_pipe_rows(section)
-    data_rows = [r for r in rows if re.match(r"^`[a-z_]+`$", r[0])]
-    return [(r[0].strip("`"), r[-1].strip("`")) for r in data_rows]
+    """Retargeted by emit-batch-result-script/task0002: the distinct codes of
+    the coverage table's Reason code column, in table order, each paired with
+    the `stopped` state that `## Result format` gives every stop point of the
+    table (the pair is empty-stated when that sentence is absent)."""
+    rows = _parse_pipe_rows(_coverage_table_section(text))
+    data_rows = [r for r in rows if re.match(r"^`[a-z0-9_-]+`$", r[0])]
+    state = "stopped" if STOPPED_STATE_SENTENCE in _norm(text) else ""
+    codes = []
+    for row in data_rows:
+        code = row[1].strip("`")
+        if code not in codes:
+            codes.append(code)
+    return [(code, state) for code in codes]
 
 
 def backtick_quoted_vocab_terms_present(text):
@@ -290,15 +321,23 @@ class TestFailureStopsBulletNarrowed(BatchModeDocTestCase):
 
 
 class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
+    """Retargeted by emit-batch-result-script/task0002 (D2): the Meaning cell
+    of the `step_needs_intervention` row is removed with the reason-code
+    table. The `failed_kind` restriction is stated by the Precedence rule
+    paragraph's `stop-condition-3` restriction sentence, which this class
+    reads in place of the row. The class and method names are kept because
+    records cite them."""
+
     def _row(self):
-        return _table_row(self.text, "| `step_needs_intervention` |")
+        return _norm(_section(
+            self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR))
 
     def test_doc_exists(self):
         self.assertTrue(os.path.isfile(TERMINAL_LINE_PATH))
 
     def test_row_restricts_implement_failed_to_decision(self):
         row = self._row()
-        self.assertIn("for the `implement` step", row)
+        self.assertIn("for the `implement` step's `failed`", row)
         self.assertIn("`failed_kind` reads `decision`", row)
 
     def test_row_cites_schema_for_missing_value_case_without_restating(self):
@@ -310,9 +349,12 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
         self.assertNotRegex(row, MISSING_VALUE_RESTATEMENT_RE)
 
     def test_row_code_and_state_columns_unchanged(self):
-        row = self._row()
-        self.assertTrue(row.startswith("| `step_needs_intervention` |"))
-        self.assertTrue(row.rstrip().endswith("| `stopped` |"))
+        # The code column keeps its coverage row; the state is the `stopped`
+        # that `## Result format` gives every stop point of the table.
+        self.assertIn(EXPECTED_COVERAGE_ROW, self.text)
+        self.assertNotIn("Stop reason codes", self.text)
+        self.assertIn(("step_needs_intervention", "stopped"),
+                      _reason_code_state_pairs(self.text))
 
     def test_row_does_not_name_the_infra_value(self):
         row = self._row()
@@ -322,7 +364,8 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
 # --- AC-4: precedence paragraph states both restrictions coherently -------
 
 # The heading that ends the "Precedence rule:" slice (the section after
-# `## Consumer constraints`).
+# `## Stop point coverage`; it was the one after `## Consumer constraints`
+# before emit-batch-result-script/task0002).
 PRECEDENCE_SLICE_END_ANCHOR = "\n\n## Result on a non-terminal turn"
 PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR = "\n\n## No result on a wait turn"
 
@@ -396,7 +439,8 @@ class TestPrecedenceSliceEndAnchor(TerminalLineDocTestCase):
     def test_slice_is_non_empty_and_stops_before_the_new_heading(self):
         paragraph = _section(self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR)
         self.assertTrue(paragraph.startswith("Precedence rule:"))
-        self.assertIn("## Consumer constraints", paragraph)
+        self.assertNotIn("## Consumer constraints", self.text)
+        self.assertIn("`context_budget_reached`", paragraph)
         self.assertNotIn("## Result on a non-terminal turn", paragraph)
 
     def test_document_with_the_old_heading_is_not_sliced_silently(self):
@@ -422,18 +466,21 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
         )
 
     def test_negative_proof_added_code_is_detected(self):
-        section = _section(self.text, "## Stop reason codes", "## Stop point coverage")
+        section = _coverage_table_section(self.text)
         synthetic = self.text.replace(
-            section, section + "| `extra_code` | Something new | `stopped` |\n"
+            section,
+            section.rstrip("\n")
+            + "\n| `extra-stop` | `extra_code` | `references/x.md` |\n\n",
         )
+        self.assertNotEqual(synthetic, self.text)
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), EXPECTED_REASON_CODE_STATE_PAIRS
         )
 
     def test_negative_proof_removed_code_is_detected(self):
         removed_row = (
-            "| `docs_commit_conflict_aborted` | A phase aborted after a "
-            "second consecutive `commit-docs.sh` exit 4 | `stopped` |\n"
+            "| `docs-commit-conflict` | `docs_commit_conflict_aborted` | "
+            "`references/phase-state.md` |\n"
         )
         self.assertIn(removed_row, self.text)
         synthetic = self.text.replace(removed_row, "")

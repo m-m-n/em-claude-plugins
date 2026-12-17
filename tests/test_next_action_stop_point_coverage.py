@@ -6,12 +6,14 @@ Two document-reading checks, each with a negative proof on forged text:
 1. Stop point coverage. The script declares, in one module-level collection
    (`DECLARED_STOP_PAIRS`), every (stop_point, reason_code) pair it can return
    with a non-null stop_point. This module reads the Stop point coverage table
-   and the Stop reason codes table of `references/batch-terminal-line.md` and
-   checks that every declared pair is a coverage row, that every non-null
-   stop_point result the case table of `tests/test_next_action.py` produces is
-   a declared pair, that every declared pair is produced by some row, and that
-   every non-null reason_code returned is `none` or a code of the Stop reason
-   codes table. The matcher is shown to report a mismatch on a copy of the
+   of `references/batch-terminal-line.md` and checks that every declared pair
+   is a coverage row, that every non-null stop_point result the case table of
+   `tests/test_next_action.py` produces is a declared pair, that every
+   declared pair is produced by some row, and that every non-null reason_code
+   returned is `none` or a code of the table's Reason code column. (The
+   document has no separate Stop reason codes table since
+   emit-batch-result-script/task0002: the reason-code set is that column plus
+   `none`.) The matcher is shown to report a mismatch on a copy of the
    document with one coverage row rewritten.
 
 2. Verify cap thresholds. The lineage cap count and the hard cap round count
@@ -45,7 +47,6 @@ BATCH_TERMINAL_LINE = (
 SKILL = REPO_ROOT / "em-workflow" / "skills" / "develop" / "SKILL.md"
 
 COVERAGE_HEADING = "## Stop point coverage"
-REASON_CODES_HEADING = "## Stop reason codes"
 CAP_LABEL = "**batch 自動 rework の系譜 cap**"
 
 _CASE_TABLE = None
@@ -120,10 +121,12 @@ def coverage_rows(text):
 
 
 def reason_codes(text):
+    """The Reason code column of the coverage table, each code once, in table
+    order. `none` is not in the column; callers add it."""
     codes = []
-    for cells in table_cells(section_lines(text, REASON_CODES_HEADING)):
-        if cells and unticked(cells[0]):
-            codes.append(unticked(cells[0]))
+    for _, reason_code in coverage_rows(text):
+        if reason_code not in codes:
+            codes.append(reason_code)
     return codes
 
 
@@ -168,19 +171,13 @@ FORGED_DOCUMENT = """\
 |---|---|---|
 | `a-stop` | `a_code` | `x.md` |
 | `b-stop` | `b_code` | `y.md` |
+| `c-stop` | `a_code` | `z.md` |
 
-Prose between the tables.
-
-## Stop reason codes
-
-| Code | Meaning | Applies to `state` |
-|---|---|---|
-| `a_code` | A | `stopped` |
-| `b_code` | B \\| escaped | `stopped` |
+Prose after the table.
 
 ## Later section
 
-| `c-stop` | `c_code` | `z.md` |
+| `d-stop` | `d_code` | `z.md` |
 """
 
 FORGED_CAP_PARAGRAPH = """\
@@ -227,9 +224,35 @@ class TestStopPointCoverage(unittest.TestCase):
         rows = coverage_rows(self.text)
         declared = [tuple(pair) for pair in self.script.DECLARED_STOP_PAIRS]
         self.assertGreaterEqual(len(rows), len(declared))
-        self.assertGreaterEqual(len(reason_codes(self.text)), len(declared))
+        self.assertGreaterEqual(
+            len(reason_codes(self.text)), len({code for _, code in declared}))
         for _, reason_code in declared:
             self.assertIn(reason_code, reason_codes(self.text))
+
+    def test_the_reason_code_set_is_the_coverage_column_and_no_other_table(self):
+        """emit-batch-result-script/task0002 AC-6: the document has no
+        `## Stop reason codes` table, so the closed reason-code set this
+        module checks against is the coverage table's Reason code column
+        (each code once, in table order) plus `none`."""
+        self.assertNotIn("## Stop reason codes", self.text)
+        self.assertEqual(
+            reason_codes(self.text),
+            [
+                "step_stuck",
+                "step_needs_intervention",
+                "workflow_yaml_unparseable",
+                "git_setup_aborted",
+                "gate_fail_closed",
+                "gate_option_unavailable",
+                "implement_task_failed",
+                "verify_rework_cap_reached",
+                "completion_aborted",
+                "feature_resolution_aborted",
+                "docs_commit_conflict_aborted",
+                "no_work_required",
+                "unmapped_stop",
+            ],
+        )
 
     def test_every_stop_point_result_of_the_case_table_is_a_declared_pair(self):
         declared = {tuple(pair) for pair in self.script.DECLARED_STOP_PAIRS}
@@ -284,7 +307,8 @@ class TestStopPointCoverage(unittest.TestCase):
     def test_the_readers_read_a_forged_document(self):
         self.assertEqual(
             coverage_rows(FORGED_DOCUMENT),
-            [("a-stop", "a_code"), ("b-stop", "b_code")])
+            [("a-stop", "a_code"), ("b-stop", "b_code"), ("c-stop", "a_code")])
+        # Each code once: `a_code` names two rows.
         self.assertEqual(reason_codes(FORGED_DOCUMENT), ["a_code", "b_code"])
         self.assertEqual(
             coverage_mismatches(FORGED_DOCUMENT, [("a-stop", "a_code")]), [])

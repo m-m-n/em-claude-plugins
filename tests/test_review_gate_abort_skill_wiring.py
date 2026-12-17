@@ -668,6 +668,80 @@ class TestStopReportSectionCitesLegacyRecovery(unittest.TestCase):
                 )
 
 
+# emit-batch-result-script/task0003 (AC-3): the stop report's pointer to the
+# stop points listed by 「バッチ構造化結果」 still resolves. The stop report is
+# unchanged (pinned by TestStopReportSectionCitesLegacyRecovery and the module
+# that owns its text); this feature changes the section the pointer names.
+WIRING_STOP_POINT_POINTER = "下記「バッチ構造化結果」が列挙する停止点のすべてを含む"
+WIRING_RESULT_END_MARKER = "$ARGUMENTS"
+WIRING_CONTRACT_PATH_ANCHOR = "references/batch-terminal-line.md"
+WIRING_COVERAGE_TABLE_CITATION = "`## Stop point coverage` 表が列挙する停止点のすべて"
+
+
+def _wiring_result_section(text):
+    start = text.find(STOP_REPORT_END)
+    if start < 0:
+        return None
+    end = text.find(WIRING_RESULT_END_MARKER, start)
+    return text[start:] if end < 0 else text[start:end]
+
+
+def _wiring_stop_report_pointer_resolves(text):
+    """True iff the stop report carries the pointer 「下記「バッチ構造化結果」が
+    列挙する停止点のすべてを含む」 and the section it names names its terminal
+    occasions by citing the contract document's `## Stop point coverage`
+    table."""
+    if STOP_REPORT_START not in text or STOP_REPORT_END not in text:
+        return False
+    section = _wiring_stop_report_section(text)
+    result = _wiring_result_section(text)
+    stripped = _wiring_strip_ws(result)
+    return (
+        _wiring_strip_ws(WIRING_STOP_POINT_POINTER) in _wiring_strip_ws(section)
+        and _wiring_strip_ws(WIRING_CONTRACT_PATH_ANCHOR) in stripped
+        and _wiring_strip_ws(WIRING_COVERAGE_TABLE_CITATION) in stripped
+    )
+
+
+class TestStopReportPointerResolves(unittest.TestCase):
+    """AC-3 of emit-batch-result-script/task0003: the stop report keeps its
+    pointer to 「バッチ構造化結果」, and that section names its terminal
+    occasions by citing the coverage table, so the pointer resolves."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _wiring_read_skill_text()
+
+    def test_live_pointer_resolves_to_a_section_citing_the_coverage_table(self):
+        self.assertTrue(_wiring_stop_report_pointer_resolves(self.text))
+
+    def test_pointer_does_not_resolve_when_the_section_does_not_cite_the_table(self):
+        # Non-vacuity: the pre-change stop report carries the pointer and the
+        # section after it exists, but names no coverage table.
+        forged = (
+            PRE_CHANGE_STOP_REPORT_SECTION
+            + STOP_REPORT_END
+            + "\n\n対象は停止条件 2 と 3 と 4 と 6 である。\n\n"
+            + WIRING_RESULT_END_MARKER
+            + "\n"
+        )
+        self.assertIn(
+            _wiring_strip_ws(WIRING_STOP_POINT_POINTER),
+            _wiring_strip_ws(PRE_CHANGE_STOP_REPORT_SECTION),
+        )
+        self.assertFalse(_wiring_stop_report_pointer_resolves(forged))
+
+    def test_pointer_does_not_resolve_when_the_stop_report_loses_the_pointer(self):
+        forged = self.text.replace(
+            "下記「バッチ構造化結果」が列挙する停止点のすべてを含む", "下記の停止点を含む"
+        )
+        self.assertNotEqual(forged, self.text)
+        self.assertFalse(_wiring_stop_report_pointer_resolves(forged))
+
+    def test_pointer_does_not_resolve_without_the_section(self):
+        self.assertFalse(_wiring_stop_report_pointer_resolves("# develop\n\nbody\n"))
+
+
 class TestStopConditionThreeTextsUnchanged(unittest.TestCase):
     """AC-5: the stop-condition-3 texts NFR1 protects are untouched, and the
     priority block's enumeration still holds exactly three bullets."""

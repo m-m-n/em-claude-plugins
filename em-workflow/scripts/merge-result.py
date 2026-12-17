@@ -7,9 +7,8 @@ Turns a JSON input document into the one conformant result that ends a
 key set and order, the vocabularies, the reason-code table, the value rules,
 the confidentiality rule and the fixed fallback result -- is owned by
 `references/merge-result.md`; the layout, quoting and escaping are those of
-`references/batch-terminal-line.md` (its `## Result format` and `## Escaping`
-sections). This module documents only the command line and carries the
-constants the contract names.
+`scripts/emit-batch-result.py` (its module docstring). This module documents
+only the command line and carries the constants the contract names.
 
 Command line:
     python3 merge-result.py INPUT_JSON_PATH
@@ -130,7 +129,7 @@ SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 PR_URL_PATTERN = re.compile(r"https://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+")
 
 # U+0000-U+001F, U+007F-U+009F, U+2028, U+2029, U+FFFE and U+FFFF are the
-# characters `batch-terminal-line.md`'s `## Escaping` turns into `\uXXXX`;
+# characters `emit-batch-result.py` turns into `\uXXXX`;
 # unpaired surrogates cannot be written as UTF-8 at all. `detail` turns every
 # one of them into a space before escaping.
 _DETAIL_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f  ￾￿\ud800-\udfff]")
@@ -166,8 +165,8 @@ _ARGUMENTS_DETAIL = "invalid renderer input: expected exactly one document path"
 
 
 def _escape(value):
-    """`batch-terminal-line.md`'s `## Escaping`: one left-to-right pass that
-    never re-processes a character it generated."""
+    """The escaping of `scripts/emit-batch-result.py`: one left-to-right pass
+    that never re-processes a character it generated."""
 
     def one(match):
         char = match.group(0)

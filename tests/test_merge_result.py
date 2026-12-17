@@ -929,11 +929,47 @@ class TestAc6ContractDocument(RendererTestCase):
         self.assertEqual(text, self.mod.FALLBACK_RESULT)
 
     def test_the_document_cites_the_terminal_line_format_sections_instead_of_restating_them(self):
+        # Name kept (records cite it). Retargeted by
+        # emit-batch-result-script/task0004 (TS-13, FR7): the layout, quoting
+        # and escaping are those of `scripts/emit-batch-result.py`, so the
+        # document cites the script, no longer cites the removed
+        # `## Result format` / `## Escaping` sections of the terminal-line
+        # document, and still cites its `## Responsibility boundary`.
+        self.assertIn("scripts/emit-batch-result.py", self.doc)
         self.assertIn("references/batch-terminal-line.md", self.doc)
-        self.assertIn("`## Result format`", self.doc)
-        self.assertIn("`## Escaping`", self.doc)
+        self.assertIn("`## Responsibility boundary`", self.doc)
+        self.assertNotIn("`## Result format`", self.doc)
+        self.assertNotIn("`## Escaping`", self.doc)
+        self.assertNotIn("## Escaping", self.doc)
         self.assertNotIn("Source character", self.doc)
         self.assertNotIn("U+2028", self.doc)
+
+    def test_the_document_names_the_script_as_owner_of_layout_quoting_and_escaping(self):
+        # emit-batch-result-script/task0004: the two statements that cited
+        # the terminal-line sections now name the script.
+        section = " ".join(self.section(self.doc, "Result format").split())
+        self.assertIn(
+            "The layout, quoting and escaping of the result are those of "
+            "`scripts/emit-batch-result.py`",
+            section,
+        )
+        detail = " ".join(self.section(self.doc, "Field values").split())
+        self.assertIn(
+            "every control character that `scripts/emit-batch-result.py` "
+            "writes as a `\\uXXXX` sequence",
+            detail,
+        )
+
+    def test_the_renderer_source_cites_the_script_and_not_the_removed_sections(self):
+        # emit-batch-result-script/task0004: the module docstring and the two
+        # comments that cited the terminal-line `## Result format` /
+        # `## Escaping` sections cite the script instead. Text-only: the
+        # script is never run, imported or stat'ed here.
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("scripts/emit-batch-result.py", source)
+        self.assertNotIn("## Escaping", source)
+        self.assertNotIn("## Result format", source)
+        self.assertGreaterEqual(source.count("emit-batch-result.py"), 3)
 
     def test_the_document_cites_the_redaction_document(self):
         self.assertIn("references/doc-redaction.md", self.doc)

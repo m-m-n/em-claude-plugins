@@ -1213,6 +1213,72 @@ def _auto_resume_block_problems(text):
     return [f"carries {lit!r}" for lit in AUTO_RESUME_BLOCK_FORBIDDEN if lit in block]
 
 
+# emit-batch-result-script/task0003 (FR6, AC-4): the stop condition 5 batch
+# note, the 非境界 note and the batch モードの終了行 note now say that the turn's
+# final assistant message is the output of `emit-batch-result.py`. They no
+# longer say that the SSOT defines the result the turn ends with. The text of
+# each at the base commit is kept below as the forged material of the negative
+# proof (the matcher must reject it). The three notes are verbatim; the text
+# between them is cut down to the lines that bound each note.
+RESULT_SCRIPT_NAME = "emit-batch-result.py"
+BATCH_NOTE_START = "batch: 停止条件 5 の待機ターンは"
+BATCH_NOTE_END = "条件 1・条件 3 は"
+NON_BOUNDARY_START = "**非境界**"
+NON_BOUNDARY_END = "**`--pr` との関係**"
+ENDING_NOTE_START = "**batch モードの終了行**"
+ENDING_NOTE_END = "## 停止時の報告"
+
+BASE_COMMIT_NOTES_TEXT = (
+    "batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\n"
+    "メッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`\n"
+    "の `## Result on a non-terminal turn` が定める結果のみを出す（implement の\n"
+    "launch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の\n"
+    "note も参照）。\n"
+    "\n"
+    "条件 1・条件 3 は、batch で verify が系譜 cap の到達により `failed` である。\n"
+    "\n"
+    "**非境界**: `--once` は implement フェーズの途中ではターンを終えない\n"
+    "（in-flight の実装者がプロセス終了で失われるため）。停止条件 5 の待機ターン、\n"
+    "および implement の launch / wake ターンは非終端（batch: これらのターンは\n"
+    "最後の assistant メッセージとして\n"
+    "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "`## Result on a non-terminal turn` が定める結果のみを出す）。\n"
+    "\n"
+    "**`--pr` との関係**: `--pr` は Step C を実行する起動でのみ効く。\n"
+    "\n"
+    "**batch モードの終了行**: batch モードで `--once` 指定のターンが上記いずれ\n"
+    "かの境界で終わるとき、`${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の\n"
+    "出力抑制規律に従い、下記「バッチ構造化結果」が定める構造化結果以外の\n"
+    "ナラティブは一切出さない。\n"
+    "\n"
+    "## 停止時の報告（停止条件 2-4 のみ）\n"
+)
+
+
+def _script_output_notes(text):
+    """The three notes this feature rewrites, each sliced by its own anchors."""
+    return {
+        "batch note": _section(text, BATCH_NOTE_START, BATCH_NOTE_END),
+        "non-boundary note": _section(text, NON_BOUNDARY_START, NON_BOUNDARY_END),
+        "batch ending note": _section(text, ENDING_NOTE_START, ENDING_NOTE_END),
+    }
+
+
+def _script_output_note_problems(note):
+    """A note that states the final message of the turn it covers is the output
+    of the result script: it names the script, it never calls the SSOT the
+    definer of that message, and it names no marker line."""
+    problems = []
+    stripped = _strip_ws(note)
+    if _strip_ws(RESULT_SCRIPT_NAME) not in stripped:
+        problems.append(f"does not name {RESULT_SCRIPT_NAME}")
+    if _strip_ws("が定める結果のみを出す") in stripped:
+        problems.append("still says the SSOT defines the result the turn emits")
+    if "マーカー行" in note:
+        problems.append("names the marker line")
+    return problems
+
+
 class TestRewrittenRegionsLiteralDiscipline(unittest.TestCase):
     """AC-5, AC-7 (NFR1, NFR4): the three rewritten regions carry no stop
     reason-code literal, no decision-table wording, no Notion URL, no home
@@ -1260,6 +1326,16 @@ class TestRewrittenRegionsLiteralDiscipline(unittest.TestCase):
                 self.assertGreater(len(region), 100)
                 self.assertEqual([k for k in keys if k in region], [])
 
+    def test_item_5_batch_note_non_boundary_note_and_ending_note_cite_the_script_output(self):
+        # emit-batch-result-script/task0003 (AC-4): the three notes say the
+        # turn's final assistant message is the output of emit-batch-result.py.
+        notes = _script_output_notes(self.text)
+        self.assertEqual(set(notes), {"batch note", "non-boundary note", "batch ending note"})
+        for name, note in notes.items():
+            with self.subTest(note=name):
+                self.assertGreater(len(note), 100)
+                self.assertEqual(_script_output_note_problems(note), [])
+
 
 class TestRewrittenRegionsLiteralMatchersCanFail(unittest.TestCase):
     """AC-5, AC-7 / NFR3: each literal matcher fires on a forged region."""
@@ -1300,6 +1376,33 @@ class TestRewrittenRegionsLiteralMatchersCanFail(unittest.TestCase):
             with self.subTest(region=name):
                 self.assertEqual(_literal_problems(region), [])
                 self.assertTrue(_literal_problems(region + "\ncompletion_aborted\n"))
+
+    def test_the_base_commit_notes_are_rejected_by_the_script_output_matcher(self):
+        # emit-batch-result-script/task0003 (AC-4): the three notes as they
+        # stood before the script took over. Each carries its anchors and its
+        # exclusivity wording, so the rejection is attributable to the missing
+        # script (and the SSOT-defines-the-result wording).
+        forged = _script_output_notes(BASE_COMMIT_NOTES_TEXT)
+        self.assertEqual(set(forged), {"batch note", "non-boundary note", "batch ending note"})
+        for name, note in forged.items():
+            with self.subTest(note=name):
+                self.assertNotIn(RESULT_SCRIPT_NAME, note)
+                self.assertIn("のみ" if name != "batch ending note" else "以外", note)
+                self.assertTrue(_script_output_note_problems(note))
+        self.assertIn("が定める結果のみを出す", _strip_ws(forged["batch note"]))
+        self.assertIn("が定める結果のみを出す", _strip_ws(forged["non-boundary note"]))
+
+    def test_the_script_output_matcher_accepts_the_live_notes_and_rejects_each_defect(self):
+        live = _script_output_notes(self.text)
+        for name, note in live.items():
+            with self.subTest(note=name):
+                self.assertEqual(_script_output_note_problems(note), [])
+                self.assertTrue(
+                    _script_output_note_problems(note.replace(RESULT_SCRIPT_NAME, "結果"))
+                )
+                self.assertTrue(_script_output_note_problems(note + "マーカー行を出す。"))
+        stale = live["non-boundary note"] + "ここが定める結果のみを出す。"
+        self.assertTrue(_script_output_note_problems(stale))
 
     def test_auto_resume_block_ban_fires_on_each_literal(self):
         self.assertEqual(_auto_resume_block_problems(self.text), [])

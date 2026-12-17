@@ -27,14 +27,21 @@ Covers task0006 Acceptance Criteria
   forged bullet that exempts URLs from the exception
   (`_assert_no_url_exemption`). Each forged bullet is shown to keep the
   unchanged anchors (non-vacuity).
-- AC-3: `## Purpose`, `## Result format`, `## Escaping`,
+- AC-3: `## Purpose`, `## Result format`,
   `## Responsibility boundary` and `## Result on a non-terminal turn` are
-  byte-identical to the base commit, checked through pinned digests
+  byte-identical to the pinned text, checked through pinned digests
   (`_assert_unchanged_sections`) that are shown to be sensitive to a
   one-character change. The existing pins in
   `tests/test_batch_stop_contract.py` and
   `tests/test_nonterminal_result_contract.py` run in the same suite.
 - AC-4 is the whole-suite regression floor and has no module of its own.
+
+emit-batch-result-script/task0002 addendum: the document no longer has
+`## Escaping`, so its pin is gone, and `## Result format` and
+`## Result on a non-terminal turn` are rewritten on purpose, so their digests
+are recomputed from the new text. The exception bullet (the subject of AC-1
+and AC-2) is untouched by that task. `TestUnchangedSections` keeps its method
+names, because records cite them.
 
 Matcher -> negative-proof / non-vacuity inventory:
 
@@ -131,10 +138,12 @@ PRE_CHANGE_EXCEPTION_BULLET = (
 
 UNCHANGED_SECTION_DIGESTS = {
     "Purpose": "sha256:838d6da869b69608be78a5a8450490d15b2865ebf2ba86d8f8049fbf2e15f4f5",
-    "Result format": "sha256:2e2f30fc9d103ee1e0e51e0910c931d7f2b3177e223550b280e5b460f79f2a8d",
-    "Escaping": "sha256:5dad5b0263f5a8d33e9239e6e1525c24f4008e79ee9505794cd35331609f73c3",
+    # Refresh note: recomputed from the current document because
+    # emit-batch-result-script/task0002 rewrote `## Result format` to the
+    # emission rule and trimmed `## Result on a non-terminal turn`.
+    "Result format": "sha256:577abf050152cf4df9a54c8c70b224f1f9cef8628e05cc48eac3a5b85e866a69",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
-    "Result on a non-terminal turn": "sha256:c71c969cc4cbd5d059d06b1fad13e3548007ceea761634b93efa94630a8fab55",
+    "Result on a non-terminal turn": "sha256:2d078b0227c9227bfce1c5e075b5b03ccb6ea95758a1a933bb2a4accd3daa245",
 }
 
 
@@ -696,18 +705,21 @@ class TestUnchangedSections(unittest.TestCase):
         _assert_unchanged_sections(self, self.text)
 
     def test_the_five_sections_of_ac3_are_the_ones_pinned(self):
+        # `## Escaping` left the document (emit-batch-result-script/task0002),
+        # so four sections are pinned; the name of this method is kept
+        # because records cite it.
         self.assertEqual(
             sorted(UNCHANGED_SECTION_DIGESTS),
             sorted(
                 [
                     "Purpose",
                     "Result format",
-                    "Escaping",
                     "Responsibility boundary",
                     "Result on a non-terminal turn",
                 ]
             ),
         )
+        self.assertNotIn("Escaping", _sections(self.text))
 
     def test_the_digest_is_sensitive_to_a_one_character_change(self):
         sections = _sections(self.text)
