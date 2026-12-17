@@ -105,10 +105,23 @@ workflow:
     discretionary: []
     cross_validation: true
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
+  status: completed
+  completed_at_commit: 7445b6523aba801a06ddd1316ab7abff45d14afb
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - C-1
+  - C-2
+  - C-3
+  - C-4
+  - C-5
   failed_items: []
 - id: retrospect
   status: pending
