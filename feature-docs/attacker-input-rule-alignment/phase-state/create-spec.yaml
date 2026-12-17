@@ -1,0 +1,19 @@
+schema_version: 1
+feature: attacker-input-rule-alignment
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: b3b5c434ac60eb464f8d828ed011556de8db09b4
+last_input_digest: sha256:253cc0bc76f998d9d7619562aa8a7bc8933430c0c33876831d26ac426accf2fe
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:253cc0bc76f998d9d7619562aa8a7bc8933430c0c33876831d26ac426accf2fe
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
