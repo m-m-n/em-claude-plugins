@@ -103,7 +103,8 @@ workflow:
   - TM-1
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 9b0a5f9ae99200c287e15a24324f2088ab92607b
 tasks:
   task0001:
     title: plan-writing and threat-model template cite the attacker-input condition
