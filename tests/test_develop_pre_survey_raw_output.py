@@ -82,9 +82,9 @@ EXTRACTION_PHRASES = (
 # Items 1 to 3 of the task design: only the known diagnostic lines are removed,
 # every other line is kept as it is, and the saved result goes to decide.
 RAW_HANDOFF_PHRASES = (
-    "ラッパーは JSON の後ろに診断バナーを連結し",
+    "ラッパーは返答の後ろに診断出力（複数行になることがある）を連結し",
     "ハーネスが末尾に `[exited with code N]` の行を付ける",
-    "除くのは、この 2 つの既知の診断行だけにする",
+    "出力ファイルから除くのは、この診断出力のまとまり全体（複数行なら全行）と、`[exited with code N]` の行だけにする",
     "それ以外の行は、コード枠や返答の前後の文も含め、削らず書き換えずにそのまま残す",
     "コミットしない一時ファイルに保存する",
     "答えたエントリの終了ステータスと、この保存したファイルを `--pre-survey-output` として渡す",
