@@ -45,6 +45,27 @@ other test module is imported), phrase checks are whitespace-normalized and
 case-folded and scoped to the paragraph or section that must hold the
 statement, and every matcher has a negative proof that first accepts the real
 text and then rejects a forgery built from it.
+
+Task0003 (attacker-input-rule-alignment,
+feature-docs/attacker-input-rule-alignment/tasks/task0003.md) rewords the
+scope clause that opens the added paragraph, so that it describes the
+findings the condition applies to in the protocol's own words. This module
+adds:
+
+- AC-1 (FR4): the paragraph opens with the protocol's scope description,
+  followed by the unchanged establish clause, and the em-workflow skill no
+  longer holds the old scope "input an attacker supplies".
+- AC-2 (FR6, FR7, NFR3): a scope-alignment check over the skill and the
+  protocol's `**Attacker-supplied input.**` paragraph (the `## Severity`
+  section of em-workflow/references/review-protocol.md, restated here by a
+  local reader that fails loudly when the section or the paragraph is
+  missing). The scope description is in both paragraphs; the old scope is in
+  neither the skill nor that protocol paragraph. Negative proofs: the old
+  scope restored in the paragraph, a narrowed scope, the scope stated only
+  outside the paragraph, and protocol copies without the scope description.
+  `ESTABLISH_PHRASES[0]` follows the new wording.
+- AC-6 (FR7): the refresh comment above each em-workflow pin also names this
+  task plan, with negative proofs for the path removed and a detached block.
 """
 
 import ast
@@ -62,6 +83,7 @@ SKILL_PATHS = {
     for plugin in ("em-workflow", "em-review")
 }
 WORKFLOW_SKILL_PATH = SKILL_PATHS["em-workflow"]
+PROTOCOL_PATH = REPO_ROOT / "em-workflow" / "references" / "review-protocol.md"
 
 WHAT_NOT_TO_FLAG_HEADING = "## What NOT to flag"
 CATEGORY_HEADING = "## category"
@@ -128,8 +150,8 @@ C5_PHRASES = (
 # path; apply the attacker-input condition of the `## Severity` section by
 # name; a finding that fails it is not reported. Compared case-folded.
 ESTABLISH_PHRASES = (
-    "before reporting a finding whose result depends on input an attacker "
-    "supplies",
+    "before reporting a finding whose result depends on input that was "
+    "deliberately crafted to attack, no matter who supplies it",
     "establish from the code under review who can supply that input and by "
     "which path",
 )
@@ -153,11 +175,27 @@ UNESTABLISHED_PHRASE = (
     "on that ground"
 )
 
+# Task0003 AC-1, AC-2: the scope of the attacker-input condition, in the
+# protocol's own words (the `**Attacker-supplied input.**` paragraph of its
+# `## Severity` section), and the old scope that the skill no longer holds.
+# Compared case-folded and whitespace-normalized.
+SCOPE_DESCRIPTION = (
+    "input that was deliberately crafted to attack, no matter who supplies it"
+)
+OLD_SCOPE = "input an attacker supplies"
+PROTOCOL_SEVERITY_HEADING = "## Severity"
+PROTOCOL_PARAGRAPH_OPENING = "**Attacker-supplied input.**"
+
 # AC-5: the refresh comment of each em-workflow pin.
 REFRESH_TASK_PLAN = (
     "feature-docs/security-attacker-input-reachability/tasks/task0002.md"
 )
 REFRESH_FR = "FR8"
+# Task0003 AC-6: the refresh comment also names the alignment task plan.
+ALIGNMENT_REFRESH_TASK_PLAN = (
+    "feature-docs/attacker-input-rule-alignment/tasks/task0003.md"
+)
+REFRESH_NAMES = (REFRESH_TASK_PLAN, ALIGNMENT_REFRESH_TASK_PLAN, REFRESH_FR)
 PIN_MODULES = {
     "tests/test_review_security_prose_reproduction.py": {
         "constant": "BASE_COMMIT_SKILL",
@@ -274,6 +312,50 @@ def _with_paragraph(text, paragraph):
     return "\n\n".join(parts)
 
 
+def _protocol_paragraph_span(text, label):
+    """(start, end) offsets in `text` of the paragraph that opens with
+    `**Attacker-supplied input.**` in the `## Severity` section of the
+    protocol, up to the next blank line. Fails loudly when the section or the
+    paragraph is missing."""
+    heading_re = re.compile(
+        rf"^{re.escape(PROTOCOL_SEVERITY_HEADING)}$", re.MULTILINE
+    )
+    headings = list(heading_re.finditer(text))
+    if len(headings) != 1:
+        raise AssertionError(
+            f"{label}: the protocol must hold exactly one line "
+            f"{PROTOCOL_SEVERITY_HEADING!r}, found {len(headings)}"
+        )
+    section_start = headings[0].end()
+    next_heading = re.compile(r"^## ", re.MULTILINE).search(text, section_start)
+    section_end = next_heading.start() if next_heading else len(text)
+    opening_re = re.compile(
+        rf"^{re.escape(PROTOCOL_PARAGRAPH_OPENING)}", re.MULTILINE
+    )
+    openings = list(opening_re.finditer(text, section_start, section_end))
+    if len(openings) != 1:
+        raise AssertionError(
+            f"{label}: the `{PROTOCOL_SEVERITY_HEADING}` section of the "
+            f"protocol must hold exactly one paragraph that opens with "
+            f"{PROTOCOL_PARAGRAPH_OPENING!r}, found {len(openings)}"
+        )
+    start = openings[0].start()
+    blank = re.compile(r"\n[ \t]*\n").search(text, start, section_end)
+    return start, (blank.start() if blank else section_end)
+
+
+def _protocol_attacker_paragraph(text, label):
+    start, end = _protocol_paragraph_span(text, label)
+    return text[start:end]
+
+
+def _protocol_with_paragraph(text, paragraph):
+    """`text` with the protocol's attacker-supplied-input paragraph replaced
+    by `paragraph`."""
+    start, end = _protocol_paragraph_span(text, "forging")
+    return text[:start] + paragraph + text[end:]
+
+
 # ---------------------------------------------------------------------------
 # Matchers
 # ---------------------------------------------------------------------------
@@ -293,6 +375,44 @@ def _assert_establishes_supplier_and_path(text, label):
     _assert_phrases_in_paragraph(
         text, ESTABLISH_PHRASES, "who can supply the input and by which path", label
     )
+
+
+def _assert_paragraph_opens_with_scope(text, label):
+    """The paragraph opens with the protocol's scope description, followed by
+    the establish clause."""
+    opening = f"{ESTABLISH_PHRASES[0]}, {ESTABLISH_PHRASES[1]}"
+    if not _fold(_added_paragraph(text, label)).startswith(opening):
+        raise AssertionError(
+            f"{label}: the added paragraph does not open with {opening!r}"
+        )
+
+
+def _assert_scope_alignment(skill_text, protocol_text, label):
+    """The scope description is in the skill's added paragraph and in the
+    protocol's `**Attacker-supplied input.**` paragraph; the old scope is in
+    neither the whole skill nor that protocol paragraph. Both texts are
+    arguments so that forged copies can be passed in."""
+    skill_paragraph = _fold(_added_paragraph(skill_text, label))
+    protocol_paragraph = _fold(_protocol_attacker_paragraph(protocol_text, label))
+    if SCOPE_DESCRIPTION not in skill_paragraph:
+        raise AssertionError(
+            f"{label}: the added paragraph of the skill lacks the scope "
+            f"description {SCOPE_DESCRIPTION!r}"
+        )
+    if SCOPE_DESCRIPTION not in protocol_paragraph:
+        raise AssertionError(
+            f"{label}: the protocol's attacker-supplied input paragraph "
+            f"lacks the scope description {SCOPE_DESCRIPTION!r}"
+        )
+    if OLD_SCOPE in _fold(skill_text):
+        raise AssertionError(
+            f"{label}: the skill still holds the old scope {OLD_SCOPE!r}"
+        )
+    if OLD_SCOPE in protocol_paragraph:
+        raise AssertionError(
+            f"{label}: the protocol's attacker-supplied input paragraph "
+            f"holds the old scope {OLD_SCOPE!r}"
+        )
 
 
 def _assert_applies_condition_by_name(text, label):
@@ -427,7 +547,7 @@ def _comment_block_above(source, constant):
 
 def _assert_refresh_comment(source, constant, label):
     comment = _comment_block_above(source, constant)
-    for needed in (REFRESH_TASK_PLAN, REFRESH_FR):
+    for needed in REFRESH_NAMES:
         if needed not in comment:
             raise AssertionError(
                 f"{label}: the comment above {constant} does not name {needed!r}"
@@ -469,6 +589,39 @@ class TestSkillCarriesTheAttackerInputParagraph(unittest.TestCase):
 
     def test_ac3_paragraph_states_a_supplier_claim_is_never_the_sole_reason(self):
         _assert_supplier_claim_is_never_the_sole_reason(self.text, "AC-3")
+
+
+class TestSkillAlignsWithTheProtocolScope(unittest.TestCase):
+    """Task0003 AC-1, AC-2 and AC-6 on the real em-workflow skill, the real
+    protocol and the two real pin modules."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(WORKFLOW_SKILL_PATH)
+        cls.protocol = _read(PROTOCOL_PATH)
+
+    def test_ac1_paragraph_opens_with_the_protocol_scope_description(self):
+        _assert_paragraph_opens_with_scope(self.text, "AC-1")
+
+    def test_ac1_skill_no_longer_holds_the_old_scope(self):
+        self.assertNotIn(OLD_SCOPE, _fold(self.text))
+
+    def test_ac2_first_establish_phrase_follows_the_new_wording(self):
+        self.assertEqual(
+            ESTABLISH_PHRASES[0],
+            "before reporting a finding whose result depends on " + SCOPE_DESCRIPTION,
+        )
+
+    def test_ac2_scope_is_aligned_between_the_skill_and_the_protocol(self):
+        _assert_scope_alignment(self.text, self.protocol, "AC-2")
+
+    def test_ac6_pin_comments_name_the_alignment_task_plan(self):
+        for relative, pin in PIN_MODULES.items():
+            with self.subTest(module=relative):
+                comment = _comment_block_above(
+                    _read(REPO_ROOT / relative), pin["constant"]
+                )
+                self.assertIn(ALIGNMENT_REFRESH_TASK_PLAN, comment)
 
 
 class TestSkillRestatesNothingOfTheCondition(unittest.TestCase):
@@ -550,6 +703,10 @@ class TestMatchersRejectForgedSkills(unittest.TestCase):
     def setUpClass(cls):
         cls.text = _read(WORKFLOW_SKILL_PATH)
         cls.paragraph = _normalize(_added_paragraph(cls.text, "setup"))
+        cls.protocol = _read(PROTOCOL_PATH)
+        cls.protocol_paragraph = _normalize(
+            _protocol_attacker_paragraph(cls.protocol, "setup")
+        )
 
     def _forged(self, paragraph):
         forged = _with_paragraph(self.text, paragraph)
@@ -652,6 +809,125 @@ class TestMatchersRejectForgedSkills(unittest.TestCase):
             with self.subTest(matcher=matcher.__name__):
                 with self.assertRaises(AssertionError):
                     matcher(forged, "forged absence")
+
+    # Task0003 AC-1, AC-2: the scope of the paragraph and the protocol
+
+    def test_the_real_files_pass_the_scope_matchers(self):
+        _assert_paragraph_opens_with_scope(self.text, "real")
+        _assert_scope_alignment(self.text, self.protocol, "real")
+
+    def test_paragraph_that_does_not_open_with_the_scope_fails_the_opening_check(
+        self,
+    ):
+        forged = self._forged("Note. " + self.paragraph)
+        with self.assertRaises(AssertionError):
+            _assert_paragraph_opens_with_scope(forged, "forged")
+
+    def test_old_scope_restored_in_the_paragraph_fails_the_scope_checks(self):
+        forged = self._forged(_replace(self.paragraph, SCOPE_DESCRIPTION, OLD_SCOPE))
+        for matcher in (
+            _assert_paragraph_opens_with_scope,
+            _assert_establishes_supplier_and_path,
+        ):
+            with self.subTest(matcher=matcher.__name__):
+                with self.assertRaises(AssertionError):
+                    matcher(forged, "forged")
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(forged, self.protocol, "forged")
+
+    def test_old_scope_kept_elsewhere_in_the_skill_fails_alignment(self):
+        forged = self.text + "\nInput An Attacker\nSupplies is the old scope.\n"
+        self.assertIn(OLD_SCOPE, _fold(forged))
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(forged, self.protocol, "forged elsewhere")
+
+    def test_narrowed_scope_fails_the_scope_checks(self):
+        forged = self._forged(_cut(self.paragraph, ", no matter who supplies it"))
+        for matcher in (
+            _assert_paragraph_opens_with_scope,
+            _assert_establishes_supplier_and_path,
+        ):
+            with self.subTest(matcher=matcher.__name__):
+                with self.assertRaises(AssertionError):
+                    matcher(forged, "forged")
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(forged, self.protocol, "forged")
+
+    def test_scope_stated_only_outside_the_paragraph_fails_alignment(self):
+        forged = _with_paragraph(self.text, "Filler paragraph with no statement.")
+        forged = forged.replace(
+            CATEGORY_HEADING + "\n",
+            CATEGORY_HEADING + "\n\nA finding whose result depends on "
+            + SCOPE_DESCRIPTION + ".\n",
+            1,
+        )
+        self.assertIn(SCOPE_DESCRIPTION, _fold(forged))
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(forged, self.protocol, "forged scope")
+
+    def test_protocol_without_the_scope_description_fails_alignment(self):
+        forged = _protocol_with_paragraph(
+            self.protocol, _cut(self.protocol_paragraph, SCOPE_DESCRIPTION)
+        )
+        self.assertNotEqual(forged, self.protocol)
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(self.text, forged, "forged protocol")
+
+    def test_protocol_with_a_narrowed_scope_fails_alignment(self):
+        forged = _protocol_with_paragraph(
+            self.protocol, _cut(self.protocol_paragraph, ", no matter who supplies it")
+        )
+        self.assertNotEqual(forged, self.protocol)
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(self.text, forged, "forged protocol")
+
+    def test_protocol_stating_the_scope_only_outside_its_paragraph_fails_alignment(
+        self,
+    ):
+        forged = _protocol_with_paragraph(
+            self.protocol, PROTOCOL_PARAGRAPH_OPENING + " Filler."
+        )
+        forged = forged.replace(
+            "## Output Schema\n", "## Output Schema\n\n" + SCOPE_DESCRIPTION + ".\n", 1
+        )
+        self.assertIn(SCOPE_DESCRIPTION, _fold(forged))
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(self.text, forged, "forged protocol")
+
+    def test_protocol_paragraph_holding_the_old_scope_fails_alignment(self):
+        forged = _protocol_with_paragraph(
+            self.protocol, self.protocol_paragraph + " " + OLD_SCOPE + "."
+        )
+        self.assertIn(SCOPE_DESCRIPTION, _fold(_protocol_attacker_paragraph(forged, "x")))
+        with self.assertRaises(AssertionError):
+            _assert_scope_alignment(self.text, forged, "forged protocol")
+
+    def test_protocol_reader_fails_loudly_when_its_target_is_absent(self):
+        no_section = self.protocol.replace("## Severity\n", "## Rating\n", 1)
+        no_paragraph = self.protocol.replace(
+            PROTOCOL_PARAGRAPH_OPENING, "**Supplied input.**", 1
+        )
+        other_section = self.protocol.replace(
+            PROTOCOL_PARAGRAPH_OPENING,
+            "## Elsewhere\n\n" + PROTOCOL_PARAGRAPH_OPENING,
+            1,
+        )
+        second_paragraph = _protocol_with_paragraph(
+            self.protocol,
+            self.protocol_paragraph + "\n\n" + PROTOCOL_PARAGRAPH_OPENING + " A second.",
+        )
+        for name, forged in (
+            ("no section", no_section),
+            ("no paragraph", no_paragraph),
+            ("paragraph in another section", other_section),
+            ("a second paragraph", second_paragraph),
+        ):
+            self.assertNotEqual(forged, self.protocol)
+            with self.subTest(forged=name):
+                with self.assertRaises(AssertionError):
+                    _protocol_attacker_paragraph(forged, "forged")
+                with self.assertRaises(AssertionError):
+                    _assert_scope_alignment(self.text, forged, "forged")
 
     # AC-2
 
@@ -821,7 +1097,7 @@ class TestMatchersRejectForgedSkills(unittest.TestCase):
             with self.subTest(module=relative):
                 source = _read(REPO_ROOT / relative)
                 _assert_refresh_comment(source, pin["constant"], relative)
-                for needed in (REFRESH_TASK_PLAN, REFRESH_FR):
+                for needed in REFRESH_NAMES:
                     forged = source.replace(needed, "REMOVED")
                     with self.assertRaises(AssertionError):
                         _assert_refresh_comment(forged, pin["constant"], "forged")
@@ -833,6 +1109,34 @@ class TestMatchersRejectForgedSkills(unittest.TestCase):
                 detached = lines[:]
                 detached.insert(at, "")
                 self.assertNotEqual(detached, lines)
+                with self.assertRaises(AssertionError):
+                    _assert_refresh_comment("\n".join(detached), pin["constant"], "forged")
+
+    def test_a_pin_comment_without_the_alignment_task_plan_fails_ac6(self):
+        for relative, pin in PIN_MODULES.items():
+            with self.subTest(module=relative):
+                source = _read(REPO_ROOT / relative)
+                _assert_refresh_comment(source, pin["constant"], relative)
+                removed = source.replace(ALIGNMENT_REFRESH_TASK_PLAN, "REMOVED")
+                self.assertNotEqual(removed, source)
+                with self.assertRaises(AssertionError):
+                    _assert_refresh_comment(removed, pin["constant"], "forged")
+
+    def test_a_pin_comment_detached_from_its_constant_fails_ac6(self):
+        for relative, pin in PIN_MODULES.items():
+            with self.subTest(module=relative):
+                source = _read(REPO_ROOT / relative)
+                lines = source.splitlines()
+                named_at = [
+                    i for i, l in enumerate(lines)
+                    if l.startswith("#") and ALIGNMENT_REFRESH_TASK_PLAN in l
+                ]
+                self.assertEqual(len(named_at), 1)
+                # A blank line right after the line that names the plan: the
+                # path is still in the module, but no longer in the comment
+                # block directly above the constant.
+                detached = lines[: named_at[0] + 1] + [""] + lines[named_at[0] + 1 :]
+                self.assertIn(ALIGNMENT_REFRESH_TASK_PLAN, "\n".join(detached))
                 with self.assertRaises(AssertionError):
                     _assert_refresh_comment("\n".join(detached), pin["constant"], "forged")
 

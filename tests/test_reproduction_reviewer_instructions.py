@@ -128,8 +128,13 @@ def _assert_digest(text, expected_sha256, label):
 # (FR8): the em-workflow digest was recomputed because that task adds one
 # paragraph to the "What NOT to flag" section, which sits before the
 # `## reproduction` line. The em-review digest is unchanged.
+# Refreshed again by
+# feature-docs/attacker-input-rule-alignment/tasks/task0003.md:
+# the em-workflow digest was recomputed because that task rewords the scope
+# clause of the attacker-input paragraph, which sits before the
+# `## reproduction` line.
 SKILL_PRE_CHANGE_SHA256 = {
-    "em-workflow": "00dfe8c64d2986db23dcdbb8bfe66ec80504dea8b68a95590834425a3b7debbd",
+    "em-workflow": "edb15b88cddd733fbbb8517bfc6284574dec7b10bd8da5b40c4909b96957ca2d",
     "em-review": "d29ed16d0ece2cd06966bae7342135fecee034b06f1749f50e46dede1132943a",
 }
 
