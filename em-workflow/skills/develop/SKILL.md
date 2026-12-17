@@ -56,10 +56,9 @@ retrospect) を **workflow.yaml が「全 step completed（`skipped` の step
    Step A 参照）
 
 batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant
-メッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`
-の `## Result on a non-terminal turn` が定める結果のみを出す（implement の
-launch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の
-note も参照）。
+メッセージを `emit-batch-result.py` の出力のみとする（stop point `wait`。
+下記「バッチ構造化結果」参照。implement の launch / wake ターンについては
+下記「`--once` のフェーズ境界」の非境界の note も参照）。
 
 条件 1・条件 3 は、batch で verify が系譜 cap または hard cap の到達により
 `failed` である場合の例外も含む — この例外も next-action が判定する。
@@ -1527,9 +1526,9 @@ rework」行と同じ境界でターンを終える。patch を適用して `ver
 **非境界**: `--once` は implement フェーズの途中ではターンを終えない
 （in-flight の実装者がプロセス終了で失われるため）。停止条件 5 の待機ターン、
 および implement の launch / wake ターンは非終端（batch: これらのターンは
-最後の assistant メッセージとして
-`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
-`## Result on a non-terminal turn` が定める結果のみを出す）。
+最後の assistant メッセージとして `emit-batch-result.py` の出力のみを出す。
+stop point は `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
+`## Result on a non-terminal turn` の first-match 規則で選ぶ）。
 
 **`--pr` との関係**: `--pr` は Step C（完了処理）を実行する起動でのみ効く。
 上記いずれかの境界で終わる起動 — Step C に到達しない起動 — では、`--pr` が
@@ -1543,8 +1542,8 @@ rework」行と同じ境界でターンを終える。patch を適用して `ver
 
 **batch モードの終了行**: batch モードで `--once` 指定のターンが上記いずれ
 かの境界で終わるとき、`${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の
-出力抑制規律に従い、下記「バッチ構造化結果」が定める構造化結果以外の
-ナラティブは一切出さない。
+出力抑制規律に従い、下記「バッチ構造化結果」が定める `emit-batch-result.py`
+の出力以外のナラティブは一切出さない。
 
 ## 停止時の報告（停止条件 2-4 のみ）
 
@@ -1579,45 +1578,28 @@ Step C 内の中断、そして implement / verify フェーズが定める終�
 
 ## バッチ構造化結果
 
-`--batch` 実行では、そのターンでランが同 SSOT の定める終端状態に達した
-場合、その終端状態に達したターンの最後の assistant メッセージの全体を
-構造化結果とする。Step C の完了処理・`--once` のフェーズ境界・下記に
-列挙する終端の停止条件は、いずれもこの条件が成り立つ場合の列挙であり、
-条件に対する追加の制限ではない。キーの集合・順序・エスケープ・値の集合は
-`references/batch-terminal-line.md` を唯一の SSOT とし、ここでは
-「いつ出すか」だけを定める。出力の直前に
-`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、
-そこに定義されたキーの集合・順序・値の集合をそのまま使う。ランが終端状態
-に達しないままターンを終える場合 — 停止条件 5 の待機ターン、implement
-フェーズの launch ターン、wake ターン — は、そのターンの最後の assistant
-メッセージが `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
-`## Result on a non-terminal turn` が定める結果となる。最後のメッセージが
-その結果のみを含み、そのターンの他の出力はそれより前のメッセージで出す、
-という規則は、これらのターンにも同様に適用する。
+`--batch` 実行では、次のターンの最後の assistant メッセージの全体を、
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH`
+の標準出力そのもの（構造化結果）とし、それ以外の内容を一切含まない。
 
-終端状態に達したすべてのターンについて、この最後の assistant メッセージは
-構造化結果のみを含み、それ以外の内容を一切含まない。そのターンが負う
-報告 — 停止の原因・影響範囲・リカバリ手順、Step C の完了報告、監査項目の
-人間可読な説明 — は、いずれもこの最後のメッセージより前のメッセージで
-出力する。この規則は cap 到達走行のような特定のラン種別に限らず、終端
-状態に達したターン全般に及ぶ。
+- ランが終端状態に達したターン: Step C の完了処理（通常完了）、
+  `--once` のフェーズ境界で終わるターン、そして
+  `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
+  `## Stop point coverage` 表が列挙する停止点のすべて
+- ランが終端状態に達しないままターンを終える場合: 停止条件 5 の待機ターン、
+  implement フェーズの launch ターン、wake ターン（stop point は同文書の
+  `## Result on a non-terminal turn` の first-match 規則で選ぶ）
 
-対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる
-ターンに加えて、停止条件 2（スタック）、
-停止条件 3（failed / needs_update）、停止条件 4（YAML parse エラー）、
-停止条件 6（git-setup 中断）、フェーズ内のゲート中断、Step C 内の中断、
-Step A の feature 解決失敗（fail-closed 識別子ゲート、またはパス引数も
-タスク記述も無い batch 起動による中断）、commit-docs.sh の 2 回目の
-exit 4 によるフェーズ中断、そして implement / verify フェーズが定める
-終端停止 — 同 SSOT が列挙する停止点のすべてを含む。
+入力文書（INPUT_JSON_PATH の中身）の値は、`references/batch-terminal-line.md`
+に従って選ぶ。入力文書はファイル書き込みツールで `/tmp` 配下に書き、
+コマンドラインにはそのパスだけを渡す（シェルで組み立てない）。スクリプトが
+exit 1 を返したときの扱いは、`references/batch-terminal-line.md` の
+`## Result format` に従う。
 
-ターンが終わる時点でランが終端状態（同 SSOT が定める終端状態のいずれか）
-に達していない場合は、そのターンの最後の assistant メッセージとして
-`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
-`## Result on a non-terminal turn` が定める結果を出す。停止条件 5
-（implementer の完了通知待ち）はこの規則のインスタンスであり、implement
-フェーズの launch ターン（起動直後にターンを終える）と wake ターン
-（補充後にターンを終える）も同様である。
+そのターンが負う他の報告 — 停止の原因・影響範囲・リカバリ手順、Step C の
+完了報告、監査項目の人間可読な説明 — は、いずれもこの最後のメッセージより
+前のメッセージで出力する。この規則は cap 到達走行のような特定のラン種別に
+限らず、上記のすべてのターンに及ぶ。
 
 cap 到達走行（stop point `verify-rework-cap`。値そのものは
 `references/batch-terminal-line.md` の Stop point coverage 表が対応する

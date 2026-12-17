@@ -1113,6 +1113,82 @@ class TestAC5StopReportParagraph(unittest.TestCase):
         self.assertEqual(_question_tool_count(self.text), QUESTION_TOOL_BASELINE_COUNT)
 
 
+# ==========================================================================
+# emit-batch-result-script/task0003 (AC-3): the stop report's pointer to the
+# stop points listed by 「バッチ構造化結果」 still resolves
+# ==========================================================================
+STOP_POINT_POINTER = "下記「バッチ構造化結果」が列挙する停止点のすべてを含む"
+RESULT_SECTION_END_MARKER = "$ARGUMENTS"
+COVERAGE_TABLE_CITATION = "`## Stop point coverage` 表が列挙する停止点のすべて"
+
+
+def _result_section(skill_text):
+    """The 「## バッチ構造化結果」 section: from its heading to the file end
+    marker (or the end of the text when the marker is absent); None when the
+    heading is absent."""
+    start = skill_text.find(STOP_REPORT_END)
+    if start < 0:
+        return None
+    end = skill_text.find(RESULT_SECTION_END_MARKER, start)
+    return skill_text[start:] if end < 0 else skill_text[start:end]
+
+
+def _stop_report_pointer_resolves(skill_text):
+    """True iff the stop report carries the pointer 「下記「バッチ構造化結果」が
+    列挙する停止点のすべてを含む」 and the section it names names its terminal
+    occasions by citing the contract document's `## Stop point coverage`
+    table (the sentence the stop report points at)."""
+    section = _stop_report_section(skill_text)
+    result = _result_section(skill_text)
+    if section is None or result is None:
+        return False
+    return (
+        _strip_ws(STOP_POINT_POINTER) in _strip_ws(section)
+        and _strip_ws(PARAGRAPH_PATH_ANCHOR) in _strip_ws(result)
+        and _strip_ws(COVERAGE_TABLE_CITATION) in _strip_ws(result)
+    )
+
+
+class TestStopReportPointerResolves(unittest.TestCase):
+    """The stop report's text is pinned verbatim by TestAC5StopReportParagraph
+    and stays byte-identical; this feature changes the section it points at.
+    The pointer resolves when that section cites the coverage table."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(SKILL_PATH)
+
+    def test_live_pointer_resolves_to_a_section_citing_the_coverage_table(self):
+        self.assertTrue(_stop_report_pointer_resolves(self.text))
+
+    def test_pointer_does_not_resolve_when_the_section_does_not_cite_the_table(self):
+        # The stop report as it stands (pointer present: GOOD_SECTION is the
+        # pinned section), followed by a section without the table citation.
+        forged = _skill_text_around(GOOD_SECTION)
+        self.assertIn(_strip_ws(STOP_POINT_POINTER), _strip_ws(GOOD_SECTION))
+        self.assertIsNotNone(_result_section(forged))
+        self.assertFalse(_stop_report_pointer_resolves(forged))
+
+    def test_pointer_does_not_resolve_when_the_section_lists_stop_conditions_by_hand(self):
+        base_commit_paragraph = (
+            "対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる\n"
+            "ターンに加えて、停止条件 2（スタック）、停止条件 3（failed / needs_update）、\n"
+            "停止条件 4（YAML parse エラー）、停止条件 6（git-setup 中断）、\n"
+            "終端停止 — 同 SSOT が列挙する停止点のすべてを含む。\n"
+        )
+        forged = (
+            _skill_text_around(GOOD_SECTION)
+            + base_commit_paragraph
+            + "\n"
+            + RESULT_SECTION_END_MARKER
+            + "\n"
+        )
+        self.assertFalse(_stop_report_pointer_resolves(forged))
+
+    def test_pointer_does_not_resolve_without_the_section(self):
+        self.assertFalse(_stop_report_pointer_resolves("# develop\n\nbody\n"))
+
+
 class TestAC5NegativeProofs(unittest.TestCase):
     def test_good_section_is_accepted_and_found_by_the_locator(self):
         skill = _skill_text_around(GOOD_SECTION)

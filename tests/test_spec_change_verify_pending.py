@@ -24,7 +24,8 @@ Covers the task0001 Acceptance Criteria
   「ターンを終わらせていい唯一の条件」 block is byte-identical to the base
   revision (held as a SHA-256 digest; refreshed by
   batch-nonterminal-turn-result/task0004 after it rewrote the batch note
-  that follows item 8, see BASE_STOP_LIST_SHA256 below).
+  that follows item 8, and again by emit-batch-result-script/task0003, see
+  BASE_STOP_LIST_SHA256 below).
 - AC-5: every matcher below is backed by a negative proof. The pre-change
   step 2 of each of the three documents and the pre-change item 6 are held
   verbatim as constants and the matchers reject them.
@@ -133,8 +134,15 @@ ITEM6_ADDED_FORBIDDEN = (
 # and name its result (FR12, SPEC A3), and the closing paragraph is outside
 # this block. The value was recomputed from the new block text; the
 # digest-sensitivity check is unchanged.
+#
+# emit-batch-result-script/task0003 refreshed this value once more: the batch
+# note that follows item 8 now says that stop condition 5's wait turn ends
+# with the output of `emit-batch-result.py` (stop point `wait`) instead of
+# the SSOT's non-terminal result. The value was recomputed from the new block
+# text; items 1-8 themselves are unchanged and the digest-sensitivity check
+# is unchanged.
 BASE_STOP_LIST_SHA256 = (
-    "2c18d77575cb098b26ac0833c0d6db63a992b1e48acf3a21ed7f6b26573c81e1"
+    "5b5fbcd88dae1c431bf4084fe87714f58bad2f8e93722c7c8af8f806bb96d9a8"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------
