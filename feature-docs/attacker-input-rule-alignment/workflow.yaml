@@ -2,23 +2,20 @@ schema_version: 1
 feature: attacker-input-rule-alignment
 created: '2026-12-17'
 base_branch: main
-goal: "# em-workflow review: 攻撃する人の入力の条件の書き方を plan-writing・評価契約・review-security でそろえ、契約テストで確かめる\n\
-  \n## やりたいこと (必須)\n\n攻撃する人が入力を用意できるかで指摘を判断する条件について、規則の書き方を `review-protocol.md`・`review-evaluation-contract.md`・`skills/review-security/SKILL.md`・`skills/plan-writing/SKILL.md`\
-  \ でそろえ、評価契約の規則を契約テストで確かめる。\n\n## 背景・なぜ (必須)\n\n- feature `security-attacker-input-reachability`（PR\
-  \ #254）の review round 2 で、medium 3 件が未解決のまま残った\n  - `4e87d2d0df42929a`（security）:\
-  \ 計画手順（`em-workflow/skills/plan-writing/SKILL.md`）が、コミットできる人を条件なしで攻撃する人から外していて、レビュー規則と合わない\n\
-  \  - `35af9c749b96e08d`（architecture）: 条件を当てる対象の書き方が、protocol と評価契約・review-security\
-  \ で違う\n  - `a1377d70c9268305`（spec）: 再現を確かめた指摘にも条件を当てる規則を、契約テスト（`tests/test_attacker_input_evaluation.py`）が確かめていない\n\
-  - 計画手順とレビュー規則の書き方がずれると、THREAT-MODEL.md の信頼境界の書き方がレビュー側の判断に使えないまま計画が作られる\n\n## 受け入れ条件\
-  \ / 完了の定義 (必須)\n\n- [ ] plan-writing の信頼境界の手順が、review-protocol.md の Severity 節の条件と同じ範囲で、コミットできる人を攻撃する人から外す（権限の外に出る経路は外さない）\n\
-  - [ ] 条件を当てる対象の書き方が、protocol・評価契約・review-security で一致している\n- [ ] 再現を確かめた指摘にも条件を当てる規則を、契約テストが確かめている\n\
-  \n## スコープ外 (任意)\n\n- 条件そのものの変更\n\n## 制約・前提 (任意)\n\n- 規則の正本は `em-workflow/references/review-protocol.md`\
-  \ の `## Severity` に置いたまま、他の文書はそれを引く\n\n## 追加の指示\n\nOnce the implementation is finished,\
-  \ push the integration branch to the remote and create a Pull Request against base_branch\
-  \ with gh pr create. Keep the integration branch both locally and on the remote\
-  \ (do not auto-merge it into base_branch).\nConsult Codex on any unclear points\
-  \ and adopt the option judged to be comparatively better.\nRecord the content of\
-  \ that discussion in Notion.\n"
+goal: "# em-workflow review: 攻撃する人の入力の条件の書き方を plan-writing・評価契約・review-security でそろえ、契約テストで確かめる\n\n##\
+  \ やりたいこと (必須)\n\n攻撃する人が入力を用意できるかで指摘を判断する条件について、規則の書き方を `review-protocol.md`・`review-evaluation-contract.md`・`skills/review-security/SKILL.md`・`skills/plan-writing/SKILL.md`\
+  \ でそろえ、評価契約の規則を契約テストで確かめる。\n\n## 背景・なぜ (必須)\n\n- feature `security-attacker-input-reachability`（PR #254）の\
+  \ review round 2 で、medium 3 件が未解決のまま残った\n  - `4e87d2d0df42929a`（security）: 計画手順（`em-workflow/skills/plan-writing/SKILL.md`）が、コミットできる人を条件なしで攻撃する人から外していて、レビュー規則と合わない\n\
+  \  - `35af9c749b96e08d`（architecture）: 条件を当てる対象の書き方が、protocol と評価契約・review-security で違う\n  - `a1377d70c9268305`（spec）:\
+  \ 再現を確かめた指摘にも条件を当てる規則を、契約テスト（`tests/test_attacker_input_evaluation.py`）が確かめていない\n- 計画手順とレビュー規則の書き方がずれると、THREAT-MODEL.md\
+  \ の信頼境界の書き方がレビュー側の判断に使えないまま計画が作られる\n\n## 受け入れ条件 / 完了の定義 (必須)\n\n- [ ] plan-writing の信頼境界の手順が、review-protocol.md\
+  \ の Severity 節の条件と同じ範囲で、コミットできる人を攻撃する人から外す（権限の外に出る経路は外さない）\n- [ ] 条件を当てる対象の書き方が、protocol・評価契約・review-security\
+  \ で一致している\n- [ ] 再現を確かめた指摘にも条件を当てる規則を、契約テストが確かめている\n\n## スコープ外 (任意)\n\n- 条件そのものの変更\n\n## 制約・前提 (任意)\n\
+  \n- 規則の正本は `em-workflow/references/review-protocol.md` の `## Severity` に置いたまま、他の文書はそれを引く\n\n## 追加の指示\n\
+  \nOnce the implementation is finished, push the integration branch to the remote and create a Pull Request\
+  \ against base_branch with gh pr create. Keep the integration branch both locally and on the remote\
+  \ (do not auto-merge it into base_branch).\nConsult Codex on any unclear points and adopt the option\
+  \ judged to be comparatively better.\nRecord the content of that discussion in Notion.\n"
 parent_branch: em-workflow/attacker-input-rule-alignment/integration
 tier: reduced
 tier_decision:
@@ -74,7 +71,7 @@ workflow:
   base_commit: fb9dd35ce53433b0b07cc0057bb7c5efc2768555
   completed_at_commit: 0437da8337c595bef97312354672b1dbd5ab8cdf
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -159,12 +156,19 @@ tasks:
     notes: null
     branch: em-workflow/attacker-input-rule-alignment/task0003
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
-    title: plan-writing trust-boundary guidance follows the protocol's attacker-input
-      condition
+    title: plan-writing trust-boundary guidance follows the protocol's attacker-input condition
     status: ok
     tbd_reason: null
     excluded_reason: null
@@ -194,8 +198,7 @@ requirements:
     tests:
     - TS-4
   FR4:
-    title: Same scope wording for the condition in protocol, evaluation contract and
-      review-security
+    title: Same scope wording for the condition in protocol, evaluation contract and review-security
     status: ok
     tbd_reason: null
     excluded_reason: null
@@ -216,8 +219,7 @@ requirements:
     - TS-7
     - TS-8
   FR6:
-    title: Contract tests check the scope-wording alignment and the plan-writing/template
-      range
+    title: Contract tests check the scope-wording alignment and the plan-writing/template range
     status: ok
     tbd_reason: null
     excluded_reason: null
