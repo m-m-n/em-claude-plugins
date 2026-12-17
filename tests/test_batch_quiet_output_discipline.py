@@ -256,16 +256,19 @@ RESERVED_REASON_VALUE = "none"
 # no more than this feature's one cross-reference sentence -- is unaffected
 # by that unrelated, later rewrite; only the pinned shape below and the
 # prefix-presence check just below track the rename/removal mechanically.
+# Retargeted by emit-batch-result-script task0002: the script
+# `scripts/emit-batch-result.py` now owns the escaping, the reason-code
+# derivation and the consumer-constraint checks, so `## Escaping`,
+# `## Stop reason codes` and `## Consumer constraints` are removed and six
+# headings remain (the method name `test_seven_headings_unchanged_and_in_order`
+# stays because records cite it).
 CONTRACT_HEADINGS = [
     "Purpose",
     "Result format",
-    "Escaping",
     "Field values",
-    "Stop reason codes",
     "Stop point coverage",
-    "Consumer constraints",
     # Retargeted by batch-nonterminal-turn-result task0001: "No result on a
-    # wait turn" -> "Result on a non-terminal turn", at the same position.
+    # wait turn" -> "Result on a non-terminal turn".
     "Result on a non-terminal turn",
     "Responsibility boundary",
 ]

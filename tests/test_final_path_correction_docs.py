@@ -2809,6 +2809,10 @@ PP_BATCH_FORBIDDEN = (
 # the two citation spans of the infra automatic-resume / cap decision (the
 # automatic-resume clarification and the restriction sentence's cap clause)
 # now name `scripts/next-action.py`; nothing else of the paragraph moved.
+# emit-batch-result-script/task0002 updated the pinned bytes in place (D2):
+# the restriction sentence cites the missing-value case of `failed_kind`
+# (`references/workflow-schema.md`) where the removed `step_needs_intervention`
+# row used to, and the cap clause no longer points at that row.
 PP_PRECEDENCE_PARAGRAPH = (
     "Precedence rule: when a stop matches more than one row above, the\n"
     "phase-specific stop point takes precedence over the generic\n"
@@ -2834,12 +2838,13 @@ PP_PRECEDENCE_PARAGRAPH = (
     "cap), when it was not written through a route that has a row of its own\n"
     "(a phase-specific stop point or a gate's abort); and, for the `implement`\n"
     "step's `failed`, further restricted to the cases where `failed_kind`\n"
-    "reads `decision`, or where the automatic-resume attempt count has reached\n"
-    "its cap per `scripts/next-action.py` (see the `step_needs_intervention`\n"
-    "row above). The one such collision: the batch second-failure abort's\n"
-    "terminal status commit (Step I.2.c abort-phase terminal status commit)\n"
-    "returns exit 4 on its first attempt and exit 4 again on its single\n"
-    "exit-4 retry. That stop matches both `implement-second-failure` and\n"
+    "reads `decision` (including the missing-value case per\n"
+    "`references/workflow-schema.md`), or where the automatic-resume attempt\n"
+    "count has reached its cap per `scripts/next-action.py`. The one such\n"
+    "collision: the batch second-failure abort's terminal status commit (Step\n"
+    "I.2.c abort-phase terminal status commit) returns exit 4 on its first\n"
+    "attempt and exit 4 again on its single exit-4 retry.\n"
+    "That stop matches both `implement-second-failure` and\n"
     "`docs-commit-conflict`. The row whose commit failure directly caused the\n"
     "stop wins, and this stop binds to `docs_commit_conflict_aborted`, not to\n"
     "`implement_task_failed`. This stop ends the run: the run never reaches a\n"
