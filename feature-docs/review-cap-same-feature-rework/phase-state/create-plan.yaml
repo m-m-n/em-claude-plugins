@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-cap-same-feature-rework
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 082ddf3181a41eea3fe8cb5d57666cdacd9a723e
 last_input_digest: sha256:bd57df9e6540446b3c495be9b17ad7d237eb0f490526a082134d07cd20898df4
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -63,7 +63,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: review-cap-same-feature-rework-plan-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:bd57df9e6540446b3c495be9b17ad7d237eb0f490526a082134d07cd20898df4
   base_workflow_blob: 2d714f8287db7a23a93bd090fe4bbbc71a520b19
 stale_redispatch_count: 0
