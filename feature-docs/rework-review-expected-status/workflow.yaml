@@ -186,7 +186,8 @@ workflow:
   - SC-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 52f006e9fc4ca5dae20328f92829e14cf52b593f
 tasks:
   task0001:
     title: 'rework-planner.md: source of step_patches expected.status, with recurrence
