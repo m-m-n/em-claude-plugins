@@ -137,9 +137,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/review-cap-same-feature-rework/task0001
   task0002:
     title: Batch-mode row and workflow schema for the review caps
     plan: tasks/task0002.md
@@ -163,9 +163,9 @@ tasks:
     - NFR2
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/review-cap-same-feature-rework/task0002
   task0003:
     title: 'next-action: the two review rework kinds of --last-commit'
     plan: tasks/task0003.md
@@ -184,9 +184,9 @@ tasks:
     - FR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/review-cap-same-feature-rework/task0003
   task0004:
     title: Develop skill wiring for the review rework stops
     plan: tasks/task0004.md
@@ -214,9 +214,9 @@ tasks:
     - NFR2
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/review-cap-same-feature-rework/task0004
   task0005:
     title: 'Batch structured result: the review rework-pending stop as a phase_done turn end'
     plan: tasks/task0005.md
@@ -237,9 +237,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/review-cap-same-feature-rework/task0005
 review:
   status: pending
   rounds_completed: 0
