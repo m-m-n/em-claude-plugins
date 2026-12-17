@@ -175,10 +175,20 @@ OLD_IMMEDIATELY_PHRASE = "immediately after launching"
 INTRO_NEW_PHRASE = (
     "ends after the launches and the launch-state commit that follows them"
 )
+# Retargeted by emit-batch-result-script/task0004 (FR6, FR7): the turn-ending
+# sentence names the output of `scripts/emit-batch-result.py`, with the stop
+# point chosen by the first-match rule of `## Result on a non-terminal turn`.
 NONTERMINAL_RESULT_SENTENCE_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
-    r"message is the result `references/batch-terminal-line\.md` defines "
-    r"under `## Result on a non-terminal turn` and nothing else"
+    r"message is the `scripts/emit-batch-result\.py` output with "
+    r".{0,250}?and nothing else"
+)
+# The sentence at the base commit of emit-batch-result-script (the result the
+# SSOT section defines), kept to prove the retargeted matcher rejects it.
+BASE_RESULT_SENTENCE = (
+    "In a `--batch` run, this turn's final assistant message is the result "
+    "`references/batch-terminal-line.md` defines under "
+    "`## Result on a non-terminal turn` and nothing else."
 )
 # The retired sentence, kept to prove the retargeted matcher rejects it.
 PRE_CHANGE_MARKER_LINE_SENTENCE = (
@@ -692,10 +702,22 @@ class TestAC6NewWordingMatchersFailOnPreChangeSample(unittest.TestCase):
     def test_citation_matcher_accepts_a_well_formed_forged_sentence(self):
         forged = (
             "In a `--batch` run, this turn's final assistant message is the "
-            "result `references/batch-terminal-line.md` defines under "
-            "`## Result on a non-terminal turn` and nothing else."
+            "`scripts/emit-batch-result.py` output with the stop point that "
+            "the first-match rule of `references/batch-terminal-line.md`'s "
+            "`## Result on a non-terminal turn` selects (`launch`, or `wake` "
+            "for a wake turn that re-enters I.2.a), and nothing else."
         )
         self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(forged)), 1)
+
+    def test_citation_matcher_rejects_the_base_result_sentence(self):
+        # emit-batch-result-script/task0004: the sentence that named the
+        # result the SSOT section defines is retired. Non-vacuity: it is the
+        # shape the previous matcher accepted (path, heading, nothing else).
+        self.assertEqual(
+            NONTERMINAL_RESULT_SENTENCE_RE.findall(BASE_RESULT_SENTENCE), []
+        )
+        self.assertIn("`references/batch-terminal-line.md` defines under", BASE_RESULT_SENTENCE)
+        self.assertIn("and nothing else", BASE_RESULT_SENTENCE)
 
     def test_sample_still_carries_the_phrases_the_absence_matchers_forbid(self):
         # Non-vacuity guard for the "gone" matchers: they fail on the sample
