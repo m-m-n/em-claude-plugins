@@ -32,6 +32,12 @@ every phrase is matched after removing all whitespace. The module reads
 documents only and imports only the standard library. Each matcher is paired
 with a negative proof on a forged sample and a non-vacuity guard, as the
 neighbouring modules (tests/test_develop_tier_staged_procedure.py) do.
+
+pre-survey-raw-output task0001 (AC-5): the step 3 phrase list no longer pins
+the extraction of the JSON object part of the pre-survey output; it pins the
+new wording instead (only the known diagnostic lines are removed, the rest is
+kept and handed to decide, and an output that cannot be read as a JSON object
+is an unusable pre-survey whose definition `scripts/tier.py` owns).
 """
 
 import ast
@@ -243,10 +249,13 @@ STEP3_PHRASES = (
     "すべてのエントリが使えないか非ゼロで終わったら、事前調査は使用不可として扱う",
     "`run_in_background: true` で起動する",
     "完了通知が来るまでターンを終えて待ち",
-    "JSON オブジェクトの部分だけを別の一時ファイル",
-    "バナーと `[exited with code N]` の行は含めない",
-    "JSON の中身は加工しない",
-    "この JSON だけを保存したファイルを渡す",
+    "除くのは、この 2 つの既知の診断行だけにする",
+    "それ以外の行は、コード枠や返答の前後の文も含め、削らず書き換えずにそのまま残す",
+    "コミットしない一時ファイルに保存する",
+    "この保存したファイルを `--pre-survey-output` として渡す",
+    "診断行を除いた後の出力が JSON オブジェクトとして読めないとき",
+    "その事前調査は使用不可として扱う",
+    "この判定の定義は `scripts/tier.py` が持ち、ここでは書き写さない",
     "2. の判定呼び出しが使用可能かどうかにかかわらず必ず実行する",
     "`codex_output_schema` を参照する",
 )
