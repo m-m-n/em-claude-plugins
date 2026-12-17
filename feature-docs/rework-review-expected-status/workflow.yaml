@@ -2,63 +2,113 @@ schema_version: 1
 feature: rework-review-expected-status
 created: '2026-12-17'
 base_branch: main
-goal: |
-  # em-workflow batch: review の手直しで rework-planner の patch が review ステップの現在の status を取り違え、検証で弾かれて止まる
+goal: '# em-workflow batch: review の手直しで rework-planner の patch が review ステップの現在の
+  status を取り違え、検証で弾かれて止まる
+
 
   ## 現象 (必須)
 
+
   batch の review で手直しに入るとき、rework-planner が出した patch が検証で弾かれて、実行が止まる。
 
+
   ```txt
+
   rework-planner patch tier-upgrade-symlink-containment-rework-p0001 rejected by validate-worker-output.py
-  with expected-mismatch: step_patches[1] expects workflow review status pending but current is in_progress
+
+  with expected-mismatch: step_patches[1] expects workflow review status pending but
+  current is in_progress
+
   ```
 
-  停止時の結果は `state: stopped` / `step: review` / `reason: unmapped_stop` だった。手直しの回数（`batch.review_rework_count`）は 0 のままだった。
+
+  停止時の結果は `state: stopped` / `step: review` / `reason: unmapped_stop` だった。手直しの回数（`batch.review_rework_count`）は
+  0 のままだった。
+
 
   workflow.yaml の中で review の status は 2 か所にあり、このときの値は次のとおりだった。
 
-  - `workflow[]` の `id: review` のステップ: `in_progress`
-  - `review:` 要約ブロックの `status`: `pending`。直前のコミット `7d2713631`（review rework requested）で、オーケストレーターが `in_progress` から書き換えた
 
-  rework-planner は `step_patches` の review に `expected: { status: pending }` を書いた。検証が比べるのは `workflow[]` のステップの方なので、食い違った。
+  - `workflow[]` の `id: review` のステップ: `in_progress`
+
+  - `review:` 要約ブロックの `status`: `pending`。直前のコミット `7d2713631`（review rework requested）で、オーケストレーターが
+  `in_progress` から書き換えた
+
+
+  rework-planner は `step_patches` の review に `expected: { status: pending }` を書いた。検証が比べるのは
+  `workflow[]` のステップの方なので、食い違った。
+
 
   ## 再現手順 (必須)
 
+
   1. batch で develop を実行し、review round 1 で critical/high の指摘が残る状態にする
-  2. オーケストレーターが、`references/rework-task-synthesis.md` Section 10 の手順 1 で `review.needs_rework = true` と `review.status = pending` を書く
+
+  2. オーケストレーターが、`references/rework-task-synthesis.md` Section 10 の手順 1 で `review.needs_rework
+  = true` と `review.status = pending` を書く
+
   3. rework-planner が `step_patches` の review の `expected.status` を `pending` にすると、検証で弾かれる
 
-  rework-planner が `expected.status` に何を書くかは実行ごとに変わる。過去の成功例 `8be1fc1f9`（yaml-load-expansion-limits）と `8e884dfd8`（tier-verify-retrospect-scripts）では、`in_progress` から `pending` に戻す patch が通っていた。
+
+  rework-planner が `expected.status` に何を書くかは実行ごとに変わる。過去の成功例 `8be1fc1f9`（yaml-load-expansion-limits）と
+  `8e884dfd8`（tier-verify-retrospect-scripts）では、`in_progress` から `pending` に戻す patch
+  が通っていた。
+
 
   ## 期待する挙動 (必須)
 
+
   rework-planner が、review ステップの現在の status を正しく `expected` に書く。手直しの patch が検証を通り、手直しのタスクが登録される。
+
 
   ## 完了の定義 (必須)
 
+
   - [ ] 再現手順で現象が起きない
+
   - [ ] 再発を検出するテストがある
+
 
   ## 該当箇所 (任意)
 
-  - `em-workflow/references/rework-task-synthesis.md` Section 10 の手順 1（`review.status = pending` を書く。要約ブロックのことだが、ステップの status と同じ名前で書かれている）
+
+  - `em-workflow/references/rework-task-synthesis.md` Section 10 の手順 1（`review.status
+  = pending` を書く。要約ブロックのことだが、ステップの status と同じ名前で書かれている）
+
   - `em-workflow/references/review-phase.md:1578-1590`（batch の手直しの手順。同じ書き方）
+
   - `em-workflow/references/workflow-schema.md:139-151`（`review:` 要約ブロックの `status`）
-  - `em-workflow/references/workflow-patch.md:254-262`（`step_patches` の例は review の `expected` を `in_progress` にしている）
-  - `em-workflow/agents/rework-planner.md:164-185`（`step_patches` の指示は、戻す先の `pending` だけを書いていて、現在の値を書いていない）
+
+  - `em-workflow/references/workflow-patch.md:254-262`（`step_patches` の例は review の
+  `expected` を `in_progress` にしている）
+
+  - `em-workflow/agents/rework-planner.md:164-185`（`step_patches` の指示は、戻す先の `pending`
+  だけを書いていて、現在の値を書いていない）
+
 
   ## 実害・発生条件 (任意)
 
+
   batch の review で手直しに入る実行のうち、rework-planner が `expected` に要約ブロックの値を書いたときに起きる。手直しの回数を使わないまま止まり、人の対応が要る。
 
-  発生例: 2026-12-17、feature `tier-upgrade-symlink-containment`（PR #253 のブランチから派生）。停止コミットは `acb42c9ef`（rework patch rejected）。
+
+  発生例: 2026-12-17、feature `tier-upgrade-symlink-containment`（PR #253 のブランチから派生）。停止コミットは
+  `acb42c9ef`（rework patch rejected）。
+
 
   ## 追加の指示
 
-  Once the implementation is finished, push the integration branch to the remote and create a Pull Request against base_branch with gh pr create. Keep the integration branch both locally and on the remote (do not auto-merge it into base_branch).
-  Consult Codex on any unclear points and adopt the option judged to be comparatively better.
+
+  Once the implementation is finished, push the integration branch to the remote and
+  create a Pull Request against base_branch with gh pr create. Keep the integration
+  branch both locally and on the remote (do not auto-merge it into base_branch).
+
+  Consult Codex on any unclear points and adopt the option judged to be comparatively
+  better.
+
   Record the content of that discussion in Notion.
+
+  '
 parent_branch: em-workflow/rework-review-expected-status/integration
 tier: reduced
 tier_decision:
@@ -107,7 +157,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 1f03126d2d83789d673cd6fb0d725b3531e43963
 - id: implement
   status: pending
 - id: review
@@ -120,7 +171,67 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: 'rework-planner.md: source of step_patches expected.status, with recurrence
+      tests'
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/agents/rework-planner.md
+    - tests/test_rework_planner_expected_status.py
+    - tests/test_new_worker_agents.py
+    - tests/test_rework_planner_docs_only_doc.py
+    - tests/test_assumptions_reversible_criterion.py
+    - tests/test_failed_items_category.py
+    - tests/test_worker_contract_docs.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR3
+    - NFR1
+    - NFR2
+    - NFR3
+    status: pending
+    notes: null
+    branch: em-workflow/rework-review-expected-status/task0001
+  task0002:
+    title: 'Section 10 step 1 and review-phase.md Phase R5: summary-block status vs
+      the workflow[] review step'
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/rework-task-synthesis.md
+    - em-workflow/references/review-phase.md
+    - tests/test_review_summary_status_write.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_rework_synthesis_contract.py
+    - tests/test_review_gate_abort_review_phase.py
+    - tests/test_develop_docs_only_rework_doc.py
+    - tests/test_review_phase_llm_led.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_step_c_verify_failed_default.py
+    - tests/test_review_phase_coverage_record.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_spec_change_origin_binding.py
+    - tests/test_self_write_digest_docs.py
+    - tests/test_plan_version_rework.py
+    - tests/test_spec_change_verify_pending.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR2
+    - FR3
+    - NFR1
+    - NFR2
+    - NFR3
+    status: pending
+    notes: null
+    branch: em-workflow/rework-review-expected-status/task0002
 review:
   status: pending
   rounds_completed: 0
@@ -130,43 +241,65 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
   FR2:
     title: 要約ブロックの status と workflow[] の review ステップの status を書き分ける
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+    - TS-3
   FR3:
     title: 再発を検出するテスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
   NFR1:
     title: 検証規則とオーケストレーターの手順を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-5
+    - TS-7
   NFR2:
     title: 既存テストを壊さない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-6
   NFR3:
     title: version を変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-8
 batch:
   review_rework_count: 0
   verify_rework:

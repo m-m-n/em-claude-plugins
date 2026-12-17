@@ -1,11 +1,11 @@
 schema_version: 1
 feature: rework-review-expected-status
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: c50d850ea1046cf535448ee89a62e325f9e9aa2d
+base_revision: 1f03126d2d83789d673cd6fb0d725b3531e43963
 last_input_digest: sha256:7a148a3855768a91cd92fb4b84610152a171df4baa3c5c54f96b287a43543e31
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -46,7 +46,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: rework-review-expected-status-plan-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:7a148a3855768a91cd92fb4b84610152a171df4baa3c5c54f96b287a43543e31
   base_workflow_blob: ddbab92c0038ba40d283131f2ee332ce7b6cc653
 stale_redispatch_count: 0
