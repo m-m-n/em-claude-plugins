@@ -133,8 +133,13 @@ ITEM6_ADDED_FORBIDDEN = (
 # and name its result (FR12, SPEC A3), and the closing paragraph is outside
 # this block. The value was recomputed from the new block text; the
 # digest-sensitivity check is unchanged.
+#
+# review-cap-same-feature-rework/task0004 refreshed this value once more: the
+# stop list gains item 9 (the review rework-pending stop). The value was
+# recomputed from the new block text; the digest-sensitivity check is
+# unchanged. Items 1-8 are byte-identical to the base revision.
 BASE_STOP_LIST_SHA256 = (
-    "2c18d77575cb098b26ac0833c0d6db63a992b1e48acf3a21ed7f6b26573c81e1"
+    "c691a15bbc97c15312cb53c078e3ff6cd0d580f00557c912efc0b53e7ac23ee0"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------

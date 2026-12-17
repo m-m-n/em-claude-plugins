@@ -54,6 +54,11 @@ retrospect) を **workflow.yaml が「全 step completed（`skipped` の step
 8. Step A の事前見積りが「対応すべき作業が無い」と判定し、ワークフローを
    開始せず停止するとき（stop point `no-work-required`。判定手順は
    Step A 参照）
+9. batch で、review フェーズが review の rework 待ちの停止をコミットし、
+   next-action が `review-rework-pending` の KIND に対して境界の `stop`
+   を返したとき（`--once` の有無を問わない。コミットする内容と次の起動の
+   入口は `references/review-phase.md` の Phase R5 の Rework-pending stop
+   と Pending review rework が定める）
 
 batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant
 メッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`
@@ -548,10 +553,16 @@ Read し直して next-action を呼び直す。
   へ更新する step では、その更新の後）、AFTER はフェーズが返った後に
   workflow.yaml を Read し直して読んだ status
 - `--last-commit KIND STEP`: 直前にコミットした状態変化が `--once` の境界
-  （下記「`--once` のフェーズ境界」の表）のいずれかのときだけ、次の呼び出しに
-  付ける。KIND は表の KIND 列の値（`step-completed` / `retrospect-completed` /
-  `verify-rework` / `auto-reentry`）、STEP はその状態変化を起こした実行の
-  step。`auto_resume` の `write_set` のコミット、`in_progress` への更新、
+  （下記「`--once` のフェーズ境界」の表）のいずれか、または review の
+  rework 待ちの停止のときだけ、次の呼び出しに付ける。KIND は 6 つあり、
+  STEP はその状態変化を起こした実行の step。表の KIND 列の値は
+  `step-completed` / `retrospect-completed` / `verify-rework` /
+  `auto-reentry` と、Pending review rework のパッチを
+  適用してコミットした直後に STEP を `review` として渡す
+  `review-rework`。6 つ目の `review-rework-pending` は、review の
+  rework 待ちの停止をコミットした直後に、`--once` の有無を問わず
+  STEP を `review` として渡す。
+  `auto_resume` の `write_set` のコミット、`in_progress` への更新、
   design-system backfill のコミット、cap 到達時に verify の `failed` を書く
   コミットでは付けない
 - `--abort-stop-point implement-second-failure`: `implement` step の
@@ -580,7 +591,10 @@ Read し直して next-action を呼び直す。
 - `stop`: ターンを終える。`stop_point` と `reason_code` は、batch の構造化結果
   （下記「バッチ構造化結果」）と停止時の報告（下記「停止時の報告」）の値に
   そのまま使う。`stop_point` が null の `stop` は `--once` の境界での終了で、
-  下記「`--once` のフェーズ境界」の終了行を出す
+  下記「`--once` のフェーズ境界」の終了行を出す。ただし `review-rework-pending`
+  の KIND を渡した直後の、`stop_point` が null の `stop` は review の rework
+  待ちの停止で、`--once` の境界での終了ではなく、対話の終了行は出さない。
+  batch では構造化結果のみを出す（下記「バッチ構造化結果」）
 - `step_c`: Step C（完了処理）へ進む。`stop_point` が null でないときは、
   Step C の完了報告を出した後に、その `stop_point` と `reason_code` の値で
   構造化結果を停止として出す（下記「バッチ構造化結果」の cap 到達走行）
@@ -1378,7 +1392,7 @@ retrospect の各更新でその都度 integration worktree に commit-docs.sh
 
 ## `--once` のフェーズ境界
 
-`--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、
+`--once` 指定時にターンを終える 1 フェーズの境界は次の 5 種。いずれも、
 該当する状態変化が**コミット済みになった時点で**成り立つ。境界かどうかは
 next-action が判定し、境界の `stop`（`stop_point` が null）を返したらその場で
 ターンを終える。下表は、どの状態変化がどの `--last-commit` の KIND になるか
@@ -1390,6 +1404,7 @@ next-action が判定し、境界の `stop`（`stop_point` が null）を返し�
 | `retrospect` | `retrospect` が `completed` に達し、コミット済み（Step C（完了処理）はここでは実行せず、独立した 1 フェーズとして次の起動に持ち越す） | Step C（完了処理） | `retrospect-completed` |
 | verify 失敗時の rework | rework パッチを適用し、`implement` と `verify` を `pending` に戻し、コミット済み | `implement` | `verify-rework` |
 | 自動再エントリ | ルーティングパッチを適用してコミット済み（implement I.2.c の `create-plan` → `needs_update`、rework の spec-change 遷移による `create-spec` → `needs_update`、またはアップグレード手順による `create-spec` → `needs_update` / `create-plan` → `needs_update`） | 再エントリした step | `auto-reentry` |
+| review の rework 待ちの消費 | Pending review rework のパッチを適用し、`implement` と `review` を `pending` に戻し（文書のみの回では `review` だけ）、コミット済み | `implement`（文書のみの回では `review`） | `review-rework` |
 
 文書のみの回（`${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` の
 `### Docs-only correction route`）の verify rework も、上の表の「verify 失敗時の
@@ -1450,6 +1465,15 @@ Step C 内の中断、そして implement / verify フェーズが定める終�
 手順より先に並べ、人が判断する手順にはその理由を付ける。この形は、batch
 実行の値でも、対話実行の報告でも同じ形で出す。
 
+停止条件 3 が `review` step の `failed` で発火して停止するときに、最新の
+round record の `rework_cap` が null でなければ、この報告と、batch では
+`resume_conditions` の値は、上の復旧手順の代わりに、
+`references/review-phase.md` の Phase R5 の Rework cap stop ブロックが定める
+復旧手順を運ぶ。運ぶのは、そのブロックの所在と、ブロックが述べる内容の
+両方であり、所在だけを示すことは認めない（全文で運ぶ規則は
+`references/batch-terminal-line.md` の `resume_conditions` の規則が持つ）。
+ここでは手順の内容を繰り返さない。
+
 ## バッチ構造化結果
 
 `--batch` 実行では、そのターンでランが同 SSOT の定める終端状態に達した
@@ -1476,7 +1500,8 @@ Step C 内の中断、そして implement / verify フェーズが定める終�
 状態に達したターン全般に及ぶ。
 
 対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる
-ターンに加えて、停止条件 2（スタック）、
+ターンに加えて、review の rework 待ちの停止で終わるターン、
+停止条件 2（スタック）、
 停止条件 3（failed / needs_update）、停止条件 4（YAML parse エラー）、
 停止条件 6（git-setup 中断）、フェーズ内のゲート中断、Step C 内の中断、
 Step A の feature 解決失敗（fail-closed 識別子ゲート、またはパス引数も

@@ -19,7 +19,9 @@ Covers task0001 Acceptance Criteria
 - AC-2: the `state` bullet keeps its first sentence and the phrases other
   modules read, and states that `phase_done` marks a `--once` phase boundary
   or the end of a non-terminal turn, citing the new heading
-  (`_assert_state_bullet_stated`); the `reason` and `step` bullets,
+  (`_assert_state_bullet_stated`; review-cap-same-feature-rework/task0005
+  refreshed it to three turn ends, the third being the review rework-pending
+  stop); the `reason` and `step` bullets,
   `## Stop reason codes` and `## Consumer constraints` are unchanged
   (`_assert_preserved_text`).
 - AC-3: the Scope sentence of `## Stop point coverage` treats the end of a
@@ -162,6 +164,21 @@ PRE_CHANGE_STATE_BULLET = (
     "  re-launches the same feature to continue it: it passes the result's\n"
     "  `feature` value as the path argument and does not pass the task\n"
     "  description again.\n"
+)
+
+# review-cap-same-feature-rework/task0005: the `state` bullet of the base
+# commit, naming two turn ends, verbatim. Used only to forge an SSOT that has
+# not gained the review rework-pending stop yet.
+BASE_COMMIT_STATE_BULLET = (
+    "- `state` — the run's terminal outcome: `completed`, `stopped`, or\n"
+    "  `phase_done`. `phase_done` marks one of two turn ends: a\n"
+    "  `--once`-flagged launch that ended its turn at a single phase boundary,\n"
+    "  or the end of a non-terminal turn (`## Result on a non-terminal turn`).\n"
+    "  Either way it carries `reason` `none` and a non-empty `detail`, using\n"
+    "  the same eight-key structured result as every other outcome. A consumer\n"
+    "  that sees `state` as `phase_done` re-launches the same feature to\n"
+    "  continue it: it passes the result's `feature` value as the path argument\n"
+    "  and does not pass the task description again.\n"
 )
 
 PRE_CHANGE_SCOPE_PARAGRAPH = (
@@ -1195,11 +1212,15 @@ def _assert_state_bullet_stated(test, ssot_text):
         "eight-key structured result",
     ):
         test.assertIn(phrase, bullet)
-    test.assertIn("`phase_done` marks one of two turn ends", bullet)
+    # Refreshed by review-cap-same-feature-rework/task0005 (FR2): three turn
+    # ends, the third being the review rework-pending stop.
+    test.assertIn("`phase_done` marks one of three turn ends", bullet)
     test.assertIn("a `--once`-flagged launch", bullet)
     test.assertIn("single phase boundary", bullet)
     test.assertIn("the end of a non-terminal turn", bullet)
     test.assertIn("`## Result on a non-terminal turn`", bullet)
+    test.assertIn("the review rework-pending stop", bullet)
+    test.assertIn("`references/review-phase.md` Phase R5, Rework-pending stop", bullet)
 
 
 class TestStateBulletWording(unittest.TestCase):
@@ -1210,6 +1231,9 @@ class TestStateBulletWording(unittest.TestCase):
         cls.text = _ssot_text()
 
     def test_real_ssot_states_the_two_turn_ends(self):
+        """Name kept for the records that cite it; since
+        review-cap-same-feature-rework/task0005 the bullet states three turn
+        ends."""
         _assert_state_bullet_stated(self, self.text)
 
     def test_the_bullet_is_a_single_top_level_bullet(self):
@@ -1227,11 +1251,50 @@ class TestStateBulletWording(unittest.TestCase):
         with self.assertRaises(AssertionError):
             _assert_state_bullet_stated(self, forged)
 
+    def test_forged_ssot_with_the_base_commit_bullet_is_rejected(self):
+        real = _bullet(self.text, "state")
+        forged = _replace_once(self.text, real, BASE_COMMIT_STATE_BULLET)
+        self.assertNotEqual(forged, self.text)
+        self.assertEqual(_bullet(forged, "state"), BASE_COMMIT_STATE_BULLET)
+        with self.assertRaises(AssertionError):
+            _assert_state_bullet_stated(self, forged)
+
+    def test_base_commit_bullet_is_otherwise_well_formed(self):
+        # Non-vacuity: the base commit bullet carries every phrase the
+        # matcher kept, so the rejection above comes from the third turn end
+        # being absent.
+        bullet = _normalize(BASE_COMMIT_STATE_BULLET)
+        self.assertIn(_STATE_FIRST_SENTENCE, bullet)
+        for phrase in (
+            "re-launches the same feature",
+            "`feature` value as the path argument",
+            "does not pass the task description again",
+            "`reason` `none`",
+            "non-empty `detail`",
+            "eight-key structured result",
+            "a `--once`-flagged launch",
+            "single phase boundary",
+            "the end of a non-terminal turn",
+            "`## Result on a non-terminal turn`",
+        ):
+            self.assertIn(phrase, bullet)
+
     def test_each_forged_omission_is_rejected(self):
         real = _bullet(self.text, "state")
         omissions = {
             "heading-citation": (
                 "`## Result on a non-terminal turn`", "the section"
+            ),
+            "review-rework-pending-turn-end": (
+                "the review rework-pending stop", "another stop"
+            ),
+            "review-rework-pending-citation": (
+                "`references/review-phase.md` Phase R5, Rework-pending stop",
+                "the phase document",
+            ),
+            "three-turn-ends": (
+                "`phase_done` marks one of three turn ends",
+                "`phase_done` marks one of two turn ends",
             ),
             "once-turn-end": ("a `--once`-flagged launch", "a launch"),
             "non-terminal-turn-end": (

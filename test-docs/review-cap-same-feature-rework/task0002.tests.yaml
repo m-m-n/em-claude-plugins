@@ -1,0 +1,113 @@
+task_id: task0002
+baseline_failures: []          # python3 -m unittest discover -s tests, run before any edit: Ran 21611 tests, OK
+final_failures: []             # python3 -m unittest discover -s tests, re-run after the edits and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_step_c_verify_failed_default.TestBatchModeResidualCriticalHighRowUnchanged.test_row_states_completion_gate_and_auto_rework_cap_behaviour
+      - tests.test_step_c_verify_failed_default.TestBatchModeResidualCriticalHighRowUnchanged.test_row_no_longer_carries_the_defer_at_cap_wording
+      - tests.test_review_cap_rework_schema_docs.TestBatchModeRow.test_row_states_same_feature_rework
+      - tests.test_review_cap_rework_schema_docs.TestBatchModeRow.test_row_has_no_defer_at_cap_wording
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited base_commit documents before either document
+      was edited. test_row_states_completion_gate_and_auto_rework_cap_behaviour
+      failed with AssertionError: 'At most one automatic rework per launch' not
+      found in 'Auto-rework once (`batch.review_rework_count` cap 1); at cap,
+      mark residuals `deferred` ...'. test_row_no_longer_carries_the_defer_at_cap_wording
+      failed once per forbidden phrase ('Auto-rework once ...', 'at cap, mark
+      residuals `deferred`', 'batch mode: rework cap reached', 'complete the
+      step' each unexpectedly found in the row). TestBatchModeRow
+      test_row_states_same_feature_rework failed with 'False is not true : the
+      review.residual-critical-high row must state the per-launch rework, the
+      Rework-pending stop, the cap stop ...' and test_row_has_no_defer_at_cap_wording
+      with 'defer-at-cap wording remains: ...'.
+  AC-2:
+    tests:
+      - tests.test_review_cap_rework_schema_docs.TestBatchModeRow.test_row_states_same_feature_rework
+      - tests.test_review_cap_rework_schema_docs.TestBatchModeRow.test_row_has_no_defer_at_cap_wording
+      - tests.test_review_cap_rework_schema_docs.TestBatchModeRow.test_row_still_cites_phase_r5
+      - tests.test_review_cap_rework_schema_docs.TestRowMatcherCanFail.test_matcher_rejects_base_commit_row
+      - tests.test_review_cap_rework_schema_docs.TestRowMatcherCanFail.test_matcher_rejects_row_missing_one_element
+      - tests.test_review_cap_rework_schema_docs.TestRowMatcherCanFail.test_defer_wording_matcher_flags_each_phrase
+      - tests.test_step_c_verify_failed_default.TestBatchModeResidualCriticalHighRowUnchanged.test_row_states_completion_gate_and_auto_rework_cap_behaviour
+      - tests.test_step_c_verify_failed_default.TestBatchModeResidualCriticalHighRowUnchanged.test_row_no_longer_carries_the_defer_at_cap_wording
+    red_confirmed: true
+    red_reason: >-
+      Against the base_commit row, test_row_states_same_feature_rework and
+      test_row_has_no_defer_at_cap_wording failed (the row still read
+      'Auto-rework once (`batch.review_rework_count` cap 1); at cap, mark
+      residuals `deferred` ... and complete the step'), and the two rewritten
+      tests of the existing batch-mode row class failed as recorded under AC-1.
+      The matcher negative proofs (TestRowMatcherCanFail) run on text held in
+      the module, so they pass before and after the edit by construction; they
+      show the matcher rejects the base_commit row and each one-element-short
+      variant.
+  AC-3:
+    tests:
+      - tests.test_review_cap_rework_schema_docs.TestBatchBlockExamples.test_batch_mode_example_shows_review_rework_finding_counts
+      - tests.test_review_cap_rework_schema_docs.TestBatchBlockExamples.test_schema_example_shows_review_rework_finding_counts
+      - tests.test_review_cap_rework_schema_docs.TestBatchBlockExamples.test_schema_example_comment_says_cumulative_applied_reworks
+      - tests.test_review_cap_rework_schema_docs.TestBatchBlockSection.test_paragraph_defines_both_counters
+      - tests.test_review_cap_rework_schema_docs.TestBatchBlockSection.test_old_unchanged_sentence_is_gone
+      - tests.test_review_cap_rework_schema_docs.TestBatchExampleMatcherCanFail.test_matcher_rejects_both_base_commit_examples
+      - tests.test_review_cap_rework_schema_docs.TestCounterParagraphMatcherCanFail.test_matcher_rejects_the_base_commit_paragraph
+      - tests.test_review_cap_rework_schema_docs.TestCounterParagraphMatcherCanFail.test_matcher_rejects_a_paragraph_missing_one_element
+    red_confirmed: true
+    red_reason: >-
+      Against the base_commit documents the five live-document tests failed:
+      neither batch block example had a `review_rework` mapping with
+      `finding_counts` (assertTrue got False), the workflow-schema comment on
+      `review_rework_count` read 'this feature (references/batch-mode.md).'
+      with no 'cumulative applied review-sourced' wording, and the
+      `## `batch` block` paragraph still carried 'is unchanged by this feature'
+      instead of the two counter definitions. The matcher negative proofs run
+      on module-held text and pass before and after.
+  AC-4:
+    tests:
+      - tests.test_review_cap_rework_schema_docs.TestReviewBlockExample.test_rework_pending_round_is_shown_and_cites_phase_r5
+      - tests.test_review_cap_rework_schema_docs.TestReviewBlockMatcherCanFail.test_matchers_reject_the_base_commit_block
+      - tests.test_review_cap_rework_schema_docs.TestReviewBlockMatcherCanFail.test_matcher_rejects_a_key_in_the_wrong_place
+      - tests.test_review_cap_rework_schema_docs.TestReviewBlockMatcherCanFail.test_matcher_rejects_a_comment_missing_one_citation
+    red_confirmed: true
+    red_reason: >-
+      Against the base_commit review block, test_rework_pending_round_is_shown_and_cites_phase_r5
+      failed with 'False is not true : review block example must show
+      rework_pending_round after needs_rework, with a comment citing the
+      Rework-pending stop and the Pending review rework of Phase R5'. The
+      matcher negative proofs run on module-held text and pass before and after.
+  AC-5:
+    tests:
+      - tests.test_review_cap_rework_schema_docs.TestReviewBlockExample.test_residual_comment_states_deferred_is_counted
+      - tests.test_review_cap_rework_schema_docs.TestWorkflowRule.test_rule_has_no_batch_auto_defer_arm
+      - tests.test_review_cap_rework_schema_docs.TestReviewBlockMatcherCanFail.test_residual_matcher_rejects_a_comment_missing_one_element
+      - tests.test_review_cap_rework_schema_docs.TestRuleMatcherCanFail.test_matcher_rejects_the_base_commit_rule
+      - tests.test_review_cap_rework_schema_docs.TestRuleMatcherCanFail.test_matcher_rejects_a_rule_missing_one_element
+    red_confirmed: true
+    red_reason: >-
+      Against the base_commit documents, test_residual_comment_states_deferred_is_counted
+      failed with 'False is not true : gate: workflow may not complete while > 0'
+      (the comment did not mention `deferred`), and
+      test_rule_has_no_batch_auto_defer_arm failed with the base_commit bullet
+      text ('... In batch mode the "explicit user decision" arm is replaced by
+      the capped auto-rework + auto-defer rule ...'). The matcher negative
+      proofs run on module-held text and pass before and after.
+  AC-6:
+    tests:
+      - tests.test_verify_rework_lineage_cap.TestVerifyCapNumeralIsSkillOnly.test_batch_mode_has_no_verify_cap_numeral
+      - tests.test_verify_rework_lineage_cap.TestVerifyCapNumeralIsSkillOnly.test_workflow_schema_has_no_verify_cap_numeral
+      - tests.test_verify_rework_lineage_cap.TestBatchYamlBlockStructure.test_new_structure_is_present
+      - tests.test_failed_kind_schema.TestInfraResumeRecordHasAMaterialisingWriter.test_names_the_orchestrator_write_that_creates_the_batch_block
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      TestVerifyCapNumeralIsSkillOnly tests detect a verify-cap numeral next to
+      `verify_rework` in the two edited files, TestBatchYamlBlockStructure
+      detects the batch block example losing its keys, and
+      TestInfraResumeRecordHasAMaterialisingWriter detects the batch block
+      section losing its infra_resume paragraph; no red state occurred for this
+      change. "No new failure compared with base_commit" is the full-suite
+      comparison of baseline_failures and final_failures above, and the diff
+      scope (no plugin.json, no .claude-plugin/marketplace.json, nothing under
+      em-review/) was checked with git diff --name-only; neither has a test
+      that can be made to fail first.

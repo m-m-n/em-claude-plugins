@@ -28,6 +28,11 @@ non-terminal turn). `extract_state_bullet` keeps working because the edit
 adds no second top-level bullet; `TestC2StateBulletTwoTurnEnds` pins that,
 and pins the new meaning with a matcher (`check_c2_two_turn_ends`) that
 rejects the pre-change bullet.
+
+review-cap-same-feature-rework task0005 addendum: the `state` bullet marks
+one of three turn ends, the third being the review rework-pending stop
+(`TURN_END_PHRASES`). The class and matcher names are kept; the base commit
+bullet is the negative sample `FORGED_TERMINAL_LINE_BASE_COMMIT_STATE_BULLET`.
 """
 
 import ast
@@ -212,17 +217,28 @@ def check_c2(bullet_text):
         raise AssertionError(f"missing anchor A2: {ANCHOR_A2!r}")
 
 
+# review-cap-same-feature-rework task0005: the turn-end phrases the `state`
+# bullet carries. `phase_done` marks one of three turn ends, the third being
+# the review rework-pending stop.
+TURN_END_PHRASES = (
+    "`phase_done` marks one of three turn ends",
+    "a `--once`-flagged launch",
+    "the end of a non-terminal turn",
+    "`## Result on a non-terminal turn`",
+    "the review rework-pending stop",
+    "`references/review-phase.md` Phase R5, Rework-pending stop",
+)
+
+
 def check_c2_two_turn_ends(bullet_text):
     """batch-nonterminal-turn-result task0001: the `state` bullet states
     that `phase_done` marks a `--once` phase boundary or the end of a
-    non-terminal turn, citing the new heading."""
+    non-terminal turn, citing the new heading. review-cap-same-feature-rework
+    task0005 refreshed it to three turn ends (the function name is kept):
+    the review rework-pending stop is the third, citing
+    `references/review-phase.md` Phase R5, Rework-pending stop."""
     normalized = _normalize(bullet_text)
-    for phrase in (
-        "`phase_done` marks one of two turn ends",
-        "a `--once`-flagged launch",
-        "the end of a non-terminal turn",
-        "`## Result on a non-terminal turn`",
-    ):
+    for phrase in TURN_END_PHRASES:
         if phrase not in normalized:
             raise AssertionError(f"missing phrase: {phrase!r}")
 
@@ -525,6 +541,23 @@ FORGED_TERMINAL_LINE_PRE_CHANGE_STATE_BULLET = (
 )
 
 
+# The `state` bullet of the base commit of review-cap-same-feature-rework
+# task0005 (two turn ends), verbatim, followed by the next top-level bullet.
+FORGED_TERMINAL_LINE_BASE_COMMIT_STATE_BULLET = (
+    "## Field values\n\n"
+    "- `state` — the run's terminal outcome: `completed`, `stopped`, or\n"
+    "  `phase_done`. `phase_done` marks one of two turn ends: a\n"
+    "  `--once`-flagged launch that ended its turn at a single phase boundary,\n"
+    "  or the end of a non-terminal turn (`## Result on a non-terminal turn`).\n"
+    "  Either way it carries `reason` `none` and a non-empty `detail`, using\n"
+    "  the same eight-key structured result as every other outcome. A consumer\n"
+    "  that sees `state` as `phase_done` re-launches the same feature to\n"
+    "  continue it: it passes the result's `feature` value as the path argument\n"
+    "  and does not pass the task description again.\n"
+    "- `step` — unrelated bullet.\n"
+)
+
+
 class TestC2StateBulletTwoTurnEnds(unittest.TestCase):
     """batch-nonterminal-turn-result task0001: the extraction still returns
     exactly the `state` bullet after its edit, and the bullet states both
@@ -557,14 +590,25 @@ class TestC2StateBulletTwoTurnEnds(unittest.TestCase):
         with self.assertRaises(AssertionError):
             check_c2_two_turn_ends(bullet)
 
+    def test_base_commit_bullet_is_otherwise_well_formed(self):
+        # Non-vacuity (review-cap-same-feature-rework task0005): the base
+        # commit bullet still satisfies C2 and carries the two older turn
+        # ends, so the rejection below comes from the third being absent.
+        bullet = extract_state_bullet(FORGED_TERMINAL_LINE_BASE_COMMIT_STATE_BULLET)
+        check_c2(bullet)
+        self.assertNotIn("the seven `workflow.yaml` step ids", bullet)
+        normalized = _normalize(bullet)
+        for phrase in TURN_END_PHRASES[1:4]:
+            self.assertIn(phrase, normalized)
+
+    def test_base_commit_bullet_is_rejected_by_the_three_turn_ends_matcher(self):
+        bullet = extract_state_bullet(FORGED_TERMINAL_LINE_BASE_COMMIT_STATE_BULLET)
+        with self.assertRaises(AssertionError):
+            check_c2_two_turn_ends(bullet)
+
     def test_each_removed_phrase_is_rejected(self):
         normalized = _normalize(self.bullet)
-        for phrase in (
-            "`phase_done` marks one of two turn ends",
-            "a `--once`-flagged launch",
-            "the end of a non-terminal turn",
-            "`## Result on a non-terminal turn`",
-        ):
+        for phrase in TURN_END_PHRASES:
             with self.subTest(phrase=phrase):
                 forged = normalized.replace(phrase, "")
                 self.assertNotEqual(forged, normalized)
