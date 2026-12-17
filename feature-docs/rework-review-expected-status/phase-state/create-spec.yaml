@@ -1,0 +1,19 @@
+schema_version: 1
+feature: rework-review-expected-status
+phase: create-spec
+status: in_progress
+generation: 1
+base_revision: ca8b39b313d52054943db43ba8a9cc1047020bcc
+last_input_digest: sha256:dd75b4168d10793190101d6510063d1fc701cd52ab55af7d01431c75c27d4dc2
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:dd75b4168d10793190101d6510063d1fc701cd52ab55af7d01431c75c27d4dc2
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
