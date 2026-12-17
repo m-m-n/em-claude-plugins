@@ -34,6 +34,17 @@ the task plan's Design section 5 table:
   paragraph requires `detail` to name the stop site and the concrete
   cause, and states `resume_conditions` stays mandatory.
 
+emit-batch-result-script/task0002 retargets the checks that read the
+removed `## Stop reason codes` and `## Consumer constraints` sections: the
+13-code set is read from the Reason code column of the coverage table (each
+code once, with the `stopped` state that `## Result format` gives every stop
+point of the table); the catch-all statement is the opening paragraph of
+`## Stop point coverage`; the `command-refusal` row is checked in the
+coverage table and the `gate_fail_closed` Meaning cell is no longer read;
+and the 64 KiB no-reason-code-no-row wording is read from the exit-1
+handling of `## Result format`. Test names are kept because records cite
+them.
+
 Per D5 (IMPLEMENTATION.md), this module is self-contained: its own section
 splitter and table extractor, no import of any other test module, standard
 library only. Every matcher below carries a negative proof and a
@@ -167,16 +178,41 @@ FORGED_TABLE_MISSING_UNMAPPED_STOP = (
 )
 
 
+STOPPED_STATE_SENTENCE = (
+    "Each gives `state` `stopped` and the reason code of its row in that table"
+)
+
+
+def _extract_coverage_reason_code_pairs(coverage_section_text, result_format_text):
+    """The distinct codes of the coverage table's Reason code column, in
+    table order, each paired with `stopped` when `## Result format` gives
+    every stop point of the table that state (None otherwise)."""
+    state = "stopped" if STOPPED_STATE_SENTENCE in _normalize(result_format_text) else None
+    codes = []
+    for row in _table_rows(coverage_section_text):
+        code = _first_column_code(row[1])
+        if code not in codes:
+            codes.append(code)
+    return [(code, state) for code in codes]
+
+
 class TestReasonCodeSetMatcher(unittest.TestCase):
-    """TS-1."""
+    """TS-1. Retargeted by emit-batch-result-script/task0002: the code set
+    is the coverage table's Reason code column."""
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        cls.pairs = _extract_reason_code_applies_pairs(cls.section)
+        sections = _sections(_read(CONTRACT_PATH))
+        cls.section = sections["Stop point coverage"]
+        cls.pairs = _extract_coverage_reason_code_pairs(
+            cls.section, sections["Result format"]
+        )
 
     def test_thirteen_code_set_including_unmapped_stop_applies_stopped(self):
         _assert_reason_code_set_matches_13(self, self.pairs)
+
+    def test_the_removed_reason_code_table_is_absent(self):
+        self.assertNotIn("Stop reason codes", _sections(_read(CONTRACT_PATH)))
 
     def test_negative_proof_forged_twelve_row_table_is_rejected(self):
         pairs = _extract_reason_code_applies_pairs(FORGED_TABLE_MISSING_UNMAPPED_STOP)
@@ -202,9 +238,9 @@ def _reason_code_meaning(section_text, code):
 
 
 def _assert_catch_all_meaning_stated(test, meaning_cell):
-    test.assertIsNotNone(meaning_cell, "no `unmapped_stop` row found")
-    lowered = meaning_cell.lower()
-    test.assertIn("no other coverage row names", lowered)
+    test.assertIsNotNone(meaning_cell, "no `unmapped_stop` statement found")
+    lowered = _normalize(meaning_cell).lower()
+    test.assertIn("no other row names", lowered)
     test.assertNotIn("unknown", lowered)
     test.assertNotIn("undetermined", lowered)
 
@@ -220,9 +256,13 @@ class TestCatchAllMeaningMatcher(unittest.TestCase):
     """Catch-all meaning (design table row 2)."""
 
     def test_meaning_states_no_other_row_names_and_no_unknown_wording(self):
-        section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        meaning = _reason_code_meaning(section, "unmapped_stop")
-        _assert_catch_all_meaning_stated(self, meaning)
+        """Retargeted: the `unmapped_stop` Meaning cell is removed with the
+        reason-code table; the catch-all statement is the opening paragraph
+        of `## Stop point coverage`."""
+        section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
+        opening = section.strip().split("\n\n")[0]
+        self.assertIn("`unmapped_stop`", opening)
+        _assert_catch_all_meaning_stated(self, opening)
 
     def test_negative_proof_unknown_cause_wording_is_rejected(self):
         meaning = _reason_code_meaning(
@@ -245,12 +285,16 @@ def _extract_coverage_table(section_text):
     return [(_first_column_code(row[0]), _first_column_code(row[1]), row[2]) for row in rows]
 
 
-def _assert_refusal_row_and_meaning_stated(test, coverage_triples, gate_fail_closed_meaning):
+def _assert_refusal_row_stated(test, coverage_triples):
     mapping = {key: (code, source) for key, code, source in coverage_triples}
     test.assertIn("command-refusal", mapping)
     code, source = mapping["command-refusal"]
     test.assertEqual(code, "gate_fail_closed")
     test.assertEqual(source, "`references/batch-policies.yaml`")
+
+
+def _assert_refusal_row_and_meaning_stated(test, coverage_triples, gate_fail_closed_meaning):
+    _assert_refusal_row_stated(test, coverage_triples)
     test.assertIsNotNone(gate_fail_closed_meaning, "no `gate_fail_closed` row found")
     test.assertIn("references/question-resolution.md", gate_fail_closed_meaning)
     test.assertIn("both modes", gate_fail_closed_meaning)
@@ -281,11 +325,17 @@ class TestRefusalRowMatcher(unittest.TestCase):
     """TS-12."""
 
     def test_refusal_row_and_meaning_stated(self):
-        coverage_section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
-        reason_section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        triples = _extract_coverage_table(coverage_section)
-        meaning = _reason_code_meaning(reason_section, "gate_fail_closed")
-        _assert_refusal_row_and_meaning_stated(self, triples, meaning)
+        """Retargeted by emit-batch-result-script/task0002: the
+        `gate_fail_closed` Meaning cell is removed with the reason-code
+        table, so only the `command-refusal` coverage row is read, and no
+        Meaning cell for it remains."""
+        sections = _sections(_read(CONTRACT_PATH))
+        triples = _extract_coverage_table(sections["Stop point coverage"])
+        _assert_refusal_row_stated(self, triples)
+        self.assertNotIn("Stop reason codes", sections)
+        self.assertIsNone(
+            _reason_code_meaning(sections["Stop point coverage"], "gate_fail_closed")
+        )
 
     def test_negative_proof_pre_change_meaning_is_rejected(self):
         triples = _extract_coverage_table(FORGED_COVERAGE_WITH_COMMAND_REFUSAL_ROW)
@@ -517,12 +567,15 @@ class TestScopeMatcher(unittest.TestCase):
         self.assertIn("`unmapped_stop`", FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS)
 
     def test_consumer_constraints_64kib_no_reason_code_no_row_wording_regression(self):
-        """Regression (NFR4 pure-regression exemption): `## Consumer
-        constraints` still says the 64 KiB / in-full collision adds no
-        reason code and no coverage row -- untouched by this task."""
-        consumer_section = _sections(_read(CONTRACT_PATH))["Consumer constraints"]
-        normalized = _normalize(consumer_section)
-        self.assertIn("adds no reason code and no", normalized)
+        """Regression (NFR4 pure-regression exemption), retargeted by
+        emit-batch-result-script/task0002: `## Consumer constraints` is
+        removed; the exit-1 handling of `## Result format` still says the
+        64 KiB outcome adds no reason code and no coverage row."""
+        sections = _sections(_read(CONTRACT_PATH))
+        self.assertNotIn("Consumer constraints", sections)
+        normalized = _normalize(sections["Result format"])
+        self.assertIn("64 KiB", normalized)
+        self.assertIn("adds no reason code and no row", normalized)
 
 
 # --- Catch-all detail (design table row "Catch-all detail"): detail names

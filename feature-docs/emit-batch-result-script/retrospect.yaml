@@ -1,0 +1,93 @@
+feature: emit-batch-result-script
+collected_at: '2026-12-18T02:52:49+09:00'
+session_ids:
+- 01a28521-c453-74ec-8172-ee4cd219a6e0
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'The final description_plus_code read scored 2.39 (bucket 2 at 0.60, bucket 3 at 0.40): new script plus golden tests and contract text reaching several modules, so the run took the full tier.'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 2.23
+        confidence: 0.53
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.12
+          '2': 0.53
+          '3': 0.35
+      observed_at: '2026-12-17T23:33:12+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.39
+        confidence: 0.6
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.6
+          '3': 0.4
+      observed_at: '2026-12-17T23:34:46+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/scripts/emit-batch-result.py
+      - em-workflow/references/batch-terminal-line.md
+      - em-workflow/references/batch-mode.md
+      - em-workflow/skills/develop/SKILL.md
+      - tests/test_emit_batch_result.py
+      - tests/test_batch_stop_contract.py
+      - tests/test_batch_stop_contract_skill_wiring.py
+      - tests/test_batch_quiet_output_skill_wiring.py
+      - tests/test_nonterminal_result_contract.py
+      - tests/test_nonterminal_result_develop_skill.py
+      - tests/test_nonterminal_result_batch_mode.py
+      - tests/test_structured_result_conformance.py
+      - tests/test_structured_result_consumer_constraints.py
+      - tests/test_verify_cap_run_continuation.py
+      - tests/test_verify_rework_cap_step_value.py
+      - tests/test_resume_steps_actor_labels.py
+      - tests/test_redaction_url_credential.py
+      changed_lines_approx: 1050
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - em-workflow/references/implement-phase.md
+      - em-workflow/references/merge-result.md
+      - em-workflow/scripts/merge-result.py
+      - em-workflow/scripts/next-action.py
+      - tests/test_next_action_stop_point_coverage.py
+      - tests/test_nonterminal_result_implement_phase.py
+      - tests/test_batch_once_relaunch_contract.py
+      - tests/test_structured_result_derivation.py
+      - tests/test_stop_reason_catch_all.py
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 35
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 6
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- 'task0002 and task0003 each recorded a journal failed event (implementer stopped without a merged event) before merging on the automatic retry; the first implementer runs ended early without merging.'
+- 'The retrospect ran in a later --once launch than implement, so no implementer completion report was at hand: conflict_reworks and file_prediction_misses are empty for lack of data, not because none occurred.'

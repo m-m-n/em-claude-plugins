@@ -66,6 +66,21 @@ slicer):
   TestSc3LiteralMatcherCanFail.test_matcher_rejects_each_forged_literal,
   non-vacuity guard is
   TestSc3LiteralMatcherCanFail.test_forged_literals_are_present_in_the_forgeries.
+
+Retargeted by emit-batch-result-script/task0003 (FR1, FR6, FR7): the batch
+structured result is now produced by `emit-batch-result.py`, so the three
+notes and the section no longer cite the SSOT's non-terminal result as the
+text of the final message. The batch note, the non-boundary note and the
+section's two paragraphs state that the final assistant message is the
+script's output (the batch note names stop point `wait`; the non-boundary
+note keeps the SSOT citation only for the first-match rule that picks the
+stop point). The text each matcher accepted at the base commit is kept as a
+`BASE_COMMIT_*` constant: it is the forged material of the new negative
+proofs (the matchers must reject it), next to the older `PRE_CHANGE_*` text.
+Every test class and method keeps its name (recorded test IDs); only bodies
+change. The section's second paragraph (the former no-result paragraph) is
+now the occasion list that carries the non-terminal occasions; it is found
+by either anchor.
 """
 
 import ast
@@ -86,6 +101,16 @@ SSOT_SECTION_CITATION = "## Result on a non-terminal turn"
 # distance is measured on whitespace-stripped text.
 CITATION_MAX_DISTANCE = 60
 
+# emit-batch-result-script/task0003: the script that produces the result, and
+# the invocation the section states. Declared locally; this module reads
+# SKILL.md as text and never runs, imports or stats the script.
+SCRIPT_NAME = "emit-batch-result.py"
+SCRIPT_COMMAND = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
+# The stop point the stop condition 5 note names.
+WAIT_STOP_POINT = "`wait`"
+
 # Anchors of the four sites, slicing SKILL.md by this module's own anchors.
 STOP_LIST_START = "### ターンを終わらせていい唯一の条件"
 BATCH_NOTE_START = "batch: 停止条件 5 の待機ターンは"
@@ -94,7 +119,12 @@ NON_BOUNDARY_START = "**非境界**"
 NON_BOUNDARY_END = "**`--pr` との関係**"
 RESULT_HEADING = "## バッチ構造化結果"
 FILE_END_MARKER = "$ARGUMENTS"
+# The occasion list paragraph is found by either anchor: the former
+# no-result paragraph carries the legacy one, the occasion list of the
+# script-emission section carries the new one.
 NO_RESULT_ANCHOR = "ターンが終わる時点でランが終端状態"
+OCCASION_ANCHOR = "ランが終端状態に達しないままターンを終える場合"
+NO_RESULT_ANCHORS = (NO_RESULT_ANCHOR, OCCASION_ANCHOR)
 CAP_ANCHOR = "cap 到達走行（stop point"
 
 # SHA-256 of the block from 「### ターンを終わらせていい唯一の条件」 up to
@@ -220,6 +250,60 @@ PRE_CHANGE_CAP_PARAGRAPH = (
     "構造化結果を出す。"
 )
 
+# ---------------------------------------------------------------------------
+# Verbatim base-commit wording (emit-batch-result-script/task0003): the text
+# each site carried before the script took over the result. It cites the SSOT
+# for the text of the final message and never names the script, so each
+# matcher below must reject it.
+# ---------------------------------------------------------------------------
+
+BASE_COMMIT_BATCH_NOTE = (
+    "batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\n"
+    "メッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`\n"
+    "の `## Result on a non-terminal turn` が定める結果のみを出す（implement の\n"
+    "launch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の\n"
+    "note も参照）。\n"
+    "\n"
+)
+
+BASE_COMMIT_NON_BOUNDARY_NOTE = (
+    "**非境界**: `--once` は implement フェーズの途中ではターンを終えない\n"
+    "（in-flight の実装者がプロセス終了で失われるため）。停止条件 5 の待機ターン、\n"
+    "および implement の launch / wake ターンは非終端（batch: これらのターンは\n"
+    "最後の assistant メッセージとして\n"
+    "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "`## Result on a non-terminal turn` が定める結果のみを出す）。\n"
+    "\n"
+)
+
+BASE_COMMIT_OPENING_PARAGRAPH = (
+    "`--batch` 実行では、そのターンでランが同 SSOT の定める終端状態に達した\n"
+    "場合、その終端状態に達したターンの最後の assistant メッセージの全体を\n"
+    "構造化結果とする。Step C の完了処理・`--once` のフェーズ境界・下記に\n"
+    "列挙する終端の停止条件は、いずれもこの条件が成り立つ場合の列挙であり、\n"
+    "条件に対する追加の制限ではない。キーの集合・順序・エスケープ・値の集合は\n"
+    "`references/batch-terminal-line.md` を唯一の SSOT とし、ここでは\n"
+    "「いつ出すか」だけを定める。出力の直前に\n"
+    "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、\n"
+    "そこに定義されたキーの集合・順序・値の集合をそのまま使う。ランが終端状態\n"
+    "に達しないままターンを終える場合 — 停止条件 5 の待機ターン、implement\n"
+    "フェーズの launch ターン、wake ターン — は、そのターンの最後の assistant\n"
+    "メッセージが `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "`## Result on a non-terminal turn` が定める結果となる。最後のメッセージが\n"
+    "その結果のみを含み、そのターンの他の出力はそれより前のメッセージで出す、\n"
+    "という規則は、これらのターンにも同様に適用する。"
+)
+
+BASE_COMMIT_NO_RESULT_PARAGRAPH = (
+    "ターンが終わる時点でランが終端状態（同 SSOT が定める終端状態のいずれか）\n"
+    "に達していない場合は、そのターンの最後の assistant メッセージとして\n"
+    "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "`## Result on a non-terminal turn` が定める結果を出す。停止条件 5\n"
+    "（implementer の完了通知待ち）はこの規則のインスタンスであり、implement\n"
+    "フェーズの launch ターン（起動直後にターンを終える）と wake ターン\n"
+    "（補充後にターンを終える）も同様である。"
+)
+
 # A pre-change-shaped line list for the forged stop list: items 1-8 stand in
 # as a placeholder; the batch-note slicer reads from the note's own anchor.
 FORGED_ITEMS_PLACEHOLDER = "1. 条件 1\n2. 条件 2\n8. 条件 8\n\n"
@@ -286,8 +370,17 @@ def _opening_paragraph(text):
     return _paragraphs(_result_section(text))[1]
 
 
+def _paragraph_containing_any(section, anchors):
+    for paragraph in _paragraphs(section):
+        if any(anchor in paragraph for anchor in anchors):
+            return paragraph
+    raise ValueError(f"no paragraph contains any of {anchors!r}")
+
+
 def _no_result_paragraph(text):
-    return _paragraph_containing(_result_section(text), NO_RESULT_ANCHOR)
+    # The occasion list of the script-emission section (or, in a forged
+    # section, the former no-result paragraph).
+    return _paragraph_containing_any(_result_section(text), NO_RESULT_ANCHORS)
 
 
 def _cap_paragraph(text):
@@ -321,11 +414,14 @@ def _states_exclusivity(text):
 
 
 def _batch_note_states_nonterminal_result_only(note):
-    """AC-1: the batch note cites the SSOT's non-terminal section, states
-    that the wait turn (both forms) emits only that result, keeps its pointer
-    to the non-boundary note, and does not name the marker line."""
+    """AC-1 (retargeted by emit-batch-result-script/task0003, AC-4): the batch
+    note says the wait turn (both forms) ends with only the script's output,
+    names stop point `wait`, keeps its pointer to the non-boundary note, and
+    does not name the marker line. It no longer cites the SSOT for the text of
+    the final message."""
     return (
-        _cites_nonterminal_result_section(note)
+        _strip_ws(SCRIPT_NAME) in _strip_ws(note)
+        and WAIT_STOP_POINT in note
         and "停止条件 5" in note
         and "(a)(b)" in note
         and _states_exclusivity(note)
@@ -339,47 +435,53 @@ def _items_1_to_8_digest(text):
 
 
 def _non_boundary_note_states_nonterminal_result(note):
-    """AC-2: the four pinned phrases are kept, the batch parenthetical cites
-    the SSOT's non-terminal section with exclusivity, and the marker line is
-    not named."""
+    """AC-2 (retargeted by emit-batch-result-script/task0003, AC-4): the four
+    pinned phrases are kept, the batch parenthetical says those turns end with
+    only the script's output, the SSOT's non-terminal section stays cited for
+    the first-match rule that picks the stop point, and the marker line is not
+    named."""
     stripped = _strip_ws(note)
     return (
         all(_strip_ws(phrase) in stripped for phrase in NON_BOUNDARY_KEPT_PHRASES)
+        and _strip_ws(SCRIPT_NAME) in stripped
         and _cites_nonterminal_result_section(note)
+        and "first-match" in note
         and _states_exclusivity(note)
         and "マーカー行" not in note
     )
 
 
 def _opening_paragraph_states_nonterminal_result(paragraph):
-    """AC-3 (opening paragraph): no 「マーカー行とは別物」 sentence, the turn
-    that ends without a terminal state ends with the SSOT's result (citing the
-    section) naming the three turns, and the result-alone-last-message rule
-    covers such turns."""
+    """AC-3 (opening paragraph; retargeted by emit-batch-result-script/task0003,
+    AC-1): the first paragraph states that the final assistant message is the
+    script's standard output with nothing else, names the invocation, no longer
+    instructs a Read before output, and has no 「マーカー行とは別物」
+    sentence."""
     stripped = _strip_ws(paragraph)
     return (
-        _cites_nonterminal_result_section(paragraph)
+        _strip_ws(SCRIPT_COMMAND) in stripped
+        and _strip_ws("最後の assistant メッセージの全体を") in stripped
+        and _strip_ws("標準出力そのもの") in stripped
+        and _strip_ws("それ以外の内容を一切含まない") in stripped
         and "マーカー行" not in paragraph
         and _strip_ws("マーカー行とは別物") not in stripped
-        and "停止条件 5" in paragraph
-        and _strip_ws("launch ターン") in stripped
-        and _strip_ws("wake ターン") in stripped
-        and _strip_ws("その結果のみを含み") in stripped
-        and _strip_ws("それより前のメッセージで出す") in stripped
+        and _strip_ws("を Read し") not in stripped
     )
 
 
 def _no_result_paragraph_states_nonterminal_result(paragraph):
-    """AC-3 (no-result paragraph): the turn that ends without a terminal
-    state emits the SSOT's non-terminal result (citing the section) instead of
-    no structured result; stop condition 5, the launch turn and the wake turn
-    stay its instances."""
+    """AC-3 (occasion list; retargeted by emit-batch-result-script/task0003,
+    AC-1): the turn that ends without a terminal state is an occasion of the
+    same rule -- stop condition 5, the launch turn and the wake turn, with the
+    stop point chosen by the SSOT's `## Result on a non-terminal turn` -- and
+    the list no longer says such a turn emits no structured result."""
     stripped = _strip_ws(paragraph)
     return (
-        _cites_nonterminal_result_section(paragraph)
+        _strip_ws(SSOT_PATH_CITATION) in stripped
+        and _strip_ws(SSOT_SECTION_CITATION) in stripped
+        and _strip_ws(OCCASION_ANCHOR) in stripped
         and _strip_ws("構造化結果を出力しない") not in stripped
         and "停止条件 5" in paragraph
-        and "インスタンス" in paragraph
         and _strip_ws("launch ターン") in stripped
         and _strip_ws("wake ターン") in stripped
     )
@@ -436,14 +538,26 @@ class TestBatchNoteAfterStopList(unittest.TestCase):
         cls.note = _batch_note(cls.text)
 
     def test_note_states_wait_turn_ends_with_only_the_nonterminal_result(self):
+        # Name kept so recorded test IDs stay valid; since
+        # emit-batch-result-script/task0003 the wait turn's final assistant
+        # message is the script's output (stop point `wait`), only.
         self.assertTrue(
             _batch_note_states_nonterminal_result_only(self.note),
-            "expected the batch note to cite the SSOT's non-terminal result "
-            "section for stop condition 5's wait turn (both forms), only",
+            "expected the batch note to say that stop condition 5's wait turn "
+            "(both forms) ends with only the output of emit-batch-result.py, "
+            "naming stop point `wait`",
         )
 
     def test_note_does_not_name_the_marker_line(self):
         self.assertNotIn("マーカー行", self.note)
+
+    def test_note_opens_with_the_pinned_phrase_and_no_longer_cites_the_ssot(self):
+        # AC-4: the note still opens with the pinned phrase; the text of the
+        # final message is the script's output, so the note does not cite
+        # the SSOT for it any more.
+        self.assertTrue(self.note.startswith(BATCH_NOTE_START))
+        self.assertNotIn("batch-terminal-line.md", self.note)
+        self.assertNotIn(SSOT_SECTION_CITATION, self.note)
 
     def test_note_keeps_the_pointer_to_the_non_boundary_note(self):
         self.assertIn(
@@ -465,33 +579,58 @@ class TestBatchNoteMatcherCanFail(unittest.TestCase):
     def setUpClass(cls):
         live = _batch_note(_read(SKILL_PATH))
         # Single-defect forgeries built from the live (accepted) note.
-        cls.without_heading = live.replace(SSOT_SECTION_CITATION, "")
-        cls.with_marker_line = live.replace("結果のみを出す", "結果とマーカー行のみを出す")
+        cls.without_script = live.replace(SCRIPT_NAME, "結果")
+        cls.without_wait_point = live.replace(WAIT_STOP_POINT, "")
+        cls.with_marker_line = live.replace("の出力のみとする", "の出力とマーカー行のみとする")
         cls.without_exclusivity = live.replace("のみ", "")
 
     def test_matcher_rejects_pre_change_note(self):
         forged = _batch_note(_forged_stop_list(PRE_CHANGE_BATCH_NOTE))
         self.assertFalse(_batch_note_states_nonterminal_result_only(forged))
 
+    def test_matcher_rejects_base_commit_note(self):
+        # The note as it stood before the script took over: it cites the
+        # SSOT's non-terminal result section and states exclusivity, but never
+        # names the script or stop point `wait`.
+        forged = _batch_note(_forged_stop_list(BASE_COMMIT_BATCH_NOTE))
+        self.assertFalse(_batch_note_states_nonterminal_result_only(forged))
+
     def test_forged_notes_are_well_formed_and_found(self):
         forged = _batch_note(_forged_stop_list(PRE_CHANGE_BATCH_NOTE))
         # The slicer finds the pre-change note and it genuinely carries the
         # old pointer and the marker line, so the rejection above exercises
-        # the citation / marker-line checks, not a slicing defect.
+        # the script / marker-line checks, not a slicing defect.
         self.assertIn("batch-mode.md", forged)
         self.assertIn("マーカー行", forged)
         self.assertIn("(a)(b)", forged)
         self.assertIn("停止条件 5", forged)
+        # The base-commit forgery is well formed too: it carries the pinned
+        # opening, both forms, the exclusivity wording and the pointer to the
+        # non-boundary note, and lacks only the script and the stop point.
+        base_forged = _batch_note(_forged_stop_list(BASE_COMMIT_BATCH_NOTE))
+        self.assertTrue(base_forged.startswith(BATCH_NOTE_START))
+        self.assertIn("(a)(b)", base_forged)
+        self.assertIn("停止条件 5", base_forged)
+        self.assertTrue(_states_exclusivity(base_forged))
+        self.assertIn("非境界", base_forged)
+        self.assertNotIn("マーカー行", base_forged)
+        self.assertTrue(_cites_nonterminal_result_section(base_forged))
+        self.assertNotIn(SCRIPT_NAME, base_forged)
+        self.assertNotIn(WAIT_STOP_POINT, base_forged)
         # The single-defect forgeries differ from the live note in exactly
         # the intended way.
         live = _batch_note(_read(SKILL_PATH))
         self.assertTrue(_batch_note_states_nonterminal_result_only(live))
-        self.assertNotIn(SSOT_SECTION_CITATION, self.without_heading)
+        self.assertNotIn(SCRIPT_NAME, self.without_script)
+        self.assertNotIn(WAIT_STOP_POINT, self.without_wait_point)
         self.assertIn("マーカー行", self.with_marker_line)
         self.assertFalse(_states_exclusivity(self.without_exclusivity))
 
-    def test_matcher_rejects_note_without_the_heading_citation(self):
-        self.assertFalse(_batch_note_states_nonterminal_result_only(self.without_heading))
+    def test_matcher_rejects_note_without_the_script(self):
+        self.assertFalse(_batch_note_states_nonterminal_result_only(self.without_script))
+
+    def test_matcher_rejects_note_without_the_wait_stop_point(self):
+        self.assertFalse(_batch_note_states_nonterminal_result_only(self.without_wait_point))
 
     def test_matcher_rejects_note_naming_the_marker_line(self):
         self.assertFalse(_batch_note_states_nonterminal_result_only(self.with_marker_line))
@@ -541,10 +680,16 @@ class TestNonBoundaryNote(unittest.TestCase):
         cls.note = _non_boundary_note(cls.text)
 
     def test_note_keeps_pinned_phrases_and_cites_the_nonterminal_result(self):
+        # Name kept so recorded test IDs stay valid: the note still cites the
+        # SSOT's non-terminal result section (for the first-match rule that
+        # picks the stop point) and now says the turns end with the script's
+        # output.
         self.assertTrue(
             _non_boundary_note_states_nonterminal_result(self.note),
-            "expected the non-boundary note to keep its pinned phrases and "
-            "to cite the SSOT's non-terminal result section",
+            "expected the non-boundary note to keep its pinned phrases, to "
+            "say those turns end with only the output of "
+            "emit-batch-result.py, and to cite the SSOT's non-terminal "
+            "result section for the first-match rule",
         )
 
     def test_each_kept_phrase_is_present(self):
@@ -556,14 +701,20 @@ class TestNonBoundaryNote(unittest.TestCase):
     def test_note_does_not_name_the_marker_line(self):
         self.assertNotIn("マーカー行", self.note)
 
+    def test_note_no_longer_says_the_ssot_defines_the_result_text(self):
+        # AC-4: the SSOT is cited for the stop point only; it is no longer
+        # said to define the result the turn ends with.
+        self.assertNotIn(_strip_ws("が定める結果のみを出す"), _strip_ws(self.note))
+
 
 class TestNonBoundaryNoteMatcherCanFail(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         live = _non_boundary_note(_read(SKILL_PATH))
         cls.live = live
+        cls.without_script = live.replace(SCRIPT_NAME, "結果")
         cls.without_heading = live.replace(SSOT_SECTION_CITATION, "")
-        cls.with_marker_line = live.replace("結果のみを出す", "結果とマーカー行のみを出す")
+        cls.with_marker_line = live.replace("の出力のみを出す", "の出力とマーカー行のみを出す")
         cls.without_kept_phrase = live.replace("停止条件 5", "停止条件")
 
     def test_matcher_rejects_pre_change_note(self):
@@ -572,21 +723,47 @@ class TestNonBoundaryNoteMatcherCanFail(unittest.TestCase):
         )
         self.assertFalse(_non_boundary_note_states_nonterminal_result(forged))
 
+    def test_matcher_rejects_base_commit_note(self):
+        # The note as it stood before the script took over: it cites the
+        # SSOT's non-terminal result section with exclusivity and keeps every
+        # pinned phrase, but never names the script.
+        forged = _non_boundary_note(
+            f"{BASE_COMMIT_NON_BOUNDARY_NOTE}{NON_BOUNDARY_END}\n"
+        )
+        self.assertFalse(_non_boundary_note_states_nonterminal_result(forged))
+
     def test_forged_notes_are_well_formed_and_found(self):
         forged = _non_boundary_note(
             f"{PRE_CHANGE_NON_BOUNDARY_NOTE}{NON_BOUNDARY_END}\n"
         )
         # The pre-change note carries every kept phrase, so the rejection
-        # exercises the citation / marker-line checks, not the kept phrases.
+        # exercises the script / marker-line checks, not the kept phrases.
         stripped = _strip_ws(forged)
         for phrase in NON_BOUNDARY_KEPT_PHRASES:
             self.assertIn(_strip_ws(phrase), stripped)
         self.assertIn("マーカー行", forged)
         self.assertIn("batch-mode.md", forged)
+        # The base-commit forgery is well formed: every kept phrase, the SSOT
+        # citation and exclusivity, but no script and no first-match wording.
+        base_forged = _non_boundary_note(
+            f"{BASE_COMMIT_NON_BOUNDARY_NOTE}{NON_BOUNDARY_END}\n"
+        )
+        base_stripped = _strip_ws(base_forged)
+        for phrase in NON_BOUNDARY_KEPT_PHRASES:
+            self.assertIn(_strip_ws(phrase), base_stripped)
+        self.assertTrue(_cites_nonterminal_result_section(base_forged))
+        self.assertTrue(_states_exclusivity(base_forged))
+        self.assertNotIn("マーカー行", base_forged)
+        self.assertNotIn(SCRIPT_NAME, base_forged)
+        self.assertNotIn("first-match", base_forged)
         self.assertTrue(_non_boundary_note_states_nonterminal_result(self.live))
+        self.assertNotIn(SCRIPT_NAME, self.without_script)
         self.assertNotIn(SSOT_SECTION_CITATION, self.without_heading)
         self.assertIn("マーカー行", self.with_marker_line)
         self.assertNotIn(_strip_ws("停止条件 5"), _strip_ws(self.without_kept_phrase))
+
+    def test_matcher_rejects_note_without_the_script(self):
+        self.assertFalse(_non_boundary_note_states_nonterminal_result(self.without_script))
 
     def test_matcher_rejects_note_without_the_heading_citation(self):
         self.assertFalse(_non_boundary_note_states_nonterminal_result(self.without_heading))
@@ -598,6 +775,106 @@ class TestNonBoundaryNoteMatcherCanFail(unittest.TestCase):
         self.assertFalse(
             _non_boundary_note_states_nonterminal_result(self.without_kept_phrase)
         )
+
+
+# ===========================================================================
+# AC-4 (emit-batch-result-script/task0003): the batch モードの終了行 note and
+# the markers of the `--once` section
+# ===========================================================================
+
+ENDING_NOTE_START = "**batch モードの終了行**"
+ENDING_NOTE_END = "## 停止時の報告"
+ONCE_SECTION_MARKERS = (
+    "**非境界**",
+    "**`--pr` との関係**",
+    "**batch モードの終了行**",
+)
+
+BASE_COMMIT_BATCH_ENDING_NOTE = (
+    "**batch モードの終了行**: batch モードで `--once` 指定のターンが上記いずれ\n"
+    "かの境界で終わるとき、`${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の\n"
+    "出力抑制規律に従い、下記「バッチ構造化結果」が定める構造化結果以外の\n"
+    "ナラティブは一切出さない。\n"
+    "\n"
+)
+
+
+def _batch_ending_note(text):
+    return _section(text, ENDING_NOTE_START, ENDING_NOTE_END)
+
+
+def _batch_ending_note_states_script_output_only(note):
+    """AC-4: the batch モードの終了行 note says the turn emits only the
+    script's output, and no other narration; it keeps its pointer to the
+    output-suppression discipline."""
+    stripped = _strip_ws(note)
+    return (
+        _strip_ws(f"`{SCRIPT_NAME}`の出力以外のナラティブは一切出さない") in stripped
+        and "batch-mode.md" in note
+        and "マーカー行" not in note
+    )
+
+
+class TestBatchEndingNote(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(SKILL_PATH)
+        cls.note = _batch_ending_note(cls.text)
+
+    def test_note_says_the_turn_emits_only_the_script_output(self):
+        self.assertTrue(
+            _batch_ending_note_states_script_output_only(self.note),
+            "expected the batch モードの終了行 note to say that the turn "
+            "emits no narration other than the output of emit-batch-result.py",
+        )
+
+    def test_the_three_markers_of_the_once_section_are_present(self):
+        section = _section(self.text, "## `--once` のフェーズ境界", ENDING_NOTE_END)
+        for marker in ONCE_SECTION_MARKERS:
+            with self.subTest(marker=marker):
+                self.assertEqual(section.count(marker), 1)
+
+
+class TestBatchEndingNoteMatcherCanFail(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        live = _batch_ending_note(_read(SKILL_PATH))
+        cls.live = live
+        cls.without_script = live.replace(SCRIPT_NAME, "結果")
+        cls.without_pointer = live.replace("batch-mode.md", "別紙")
+        cls.with_marker_line = live + "マーカー行を出す。"
+
+    def test_matcher_rejects_base_commit_note(self):
+        # The note as it stood before the script took over: it names the
+        # structured result, not the script's output.
+        forged = _batch_ending_note(
+            f"{BASE_COMMIT_BATCH_ENDING_NOTE}{ENDING_NOTE_END}\n"
+        )
+        self.assertFalse(_batch_ending_note_states_script_output_only(forged))
+
+    def test_forged_notes_are_well_formed_and_found(self):
+        forged = _batch_ending_note(
+            f"{BASE_COMMIT_BATCH_ENDING_NOTE}{ENDING_NOTE_END}\n"
+        )
+        # The base-commit forgery keeps the pointer and the exclusivity
+        # clause, so the rejection is attributable to the missing script.
+        self.assertEqual(forged, BASE_COMMIT_BATCH_ENDING_NOTE)
+        self.assertIn("batch-mode.md", forged)
+        self.assertIn(_strip_ws("以外のナラティブは一切出さない"), _strip_ws(forged))
+        self.assertNotIn(SCRIPT_NAME, forged)
+        self.assertTrue(_batch_ending_note_states_script_output_only(self.live))
+        self.assertNotIn(SCRIPT_NAME, self.without_script)
+        self.assertNotIn("batch-mode.md", self.without_pointer)
+        self.assertIn("マーカー行", self.with_marker_line)
+
+    def test_matcher_rejects_note_without_the_script(self):
+        self.assertFalse(_batch_ending_note_states_script_output_only(self.without_script))
+
+    def test_matcher_rejects_note_without_the_discipline_pointer(self):
+        self.assertFalse(_batch_ending_note_states_script_output_only(self.without_pointer))
+
+    def test_matcher_rejects_note_naming_the_marker_line(self):
+        self.assertFalse(_batch_ending_note_states_script_output_only(self.with_marker_line))
 
 
 # ===========================================================================
@@ -621,23 +898,43 @@ class TestResultSectionNonterminalParagraphs(unittest.TestCase):
         self.assertNotIn(_strip_ws("構造化結果を出力しない"), _strip_ws(self.section))
 
     def test_opening_paragraph_states_the_nonterminal_result(self):
+        # Name kept so recorded test IDs stay valid: the opening paragraph is
+        # now the emission rule -- the final assistant message is the
+        # script's standard output, nothing else -- that every occasion below,
+        # the non-terminal ones included, falls under.
         self.assertTrue(
             _opening_paragraph_states_nonterminal_result(self.opening),
-            "expected the opening paragraph to state that a turn ending "
-            "without a terminal state ends with the SSOT's non-terminal result",
+            "expected the opening paragraph to state that the final "
+            "assistant message is the standard output of "
+            "emit-batch-result.py and nothing else",
         )
 
     def test_no_result_paragraph_states_the_nonterminal_result(self):
+        # Name kept so recorded test IDs stay valid: the former no-result
+        # paragraph is now the occasion list; its non-terminal occasion names
+        # the wait, launch and wake turns and the SSOT's section that picks
+        # the stop point.
         self.assertTrue(
             _no_result_paragraph_states_nonterminal_result(self.no_result),
-            "expected the former no-result paragraph to state that the wait, "
-            "launch and wake turns emit the SSOT's non-terminal result",
+            "expected the occasion list to name the wait, launch and wake "
+            "turns and to cite the SSOT's non-terminal result section",
         )
 
-    def test_opening_paragraph_keeps_the_terminal_state_definition(self):
+    def test_occasion_list_keeps_the_terminal_state_definition(self):
         self.assertIn(
-            _strip_ws("ランが同 SSOT の定める終端状態に達した"), _strip_ws(self.opening)
+            _strip_ws("ランが終端状態に達したターン"), _strip_ws(self.no_result)
         )
+
+    def test_occasion_list_names_the_terminal_occasions_by_the_coverage_table(self):
+        # AC-3 (emit-batch-result-script/task0003): the terminal occasions are
+        # named by citing the SSOT's `## Stop point coverage` table, so the
+        # stop report's reference to the stop points the section enumerates
+        # still resolves.
+        stripped = _strip_ws(self.no_result)
+        self.assertIn(_strip_ws(SSOT_PATH_CITATION), stripped)
+        self.assertIn(_strip_ws("## Stop point coverage"), stripped)
+        self.assertIn(_strip_ws("Step C の完了処理"), stripped)
+        self.assertIn(_strip_ws("`--once` のフェーズ境界で終わるターン"), stripped)
 
 
 class TestResultSectionMatchersCanFail(unittest.TestCase):
@@ -691,8 +988,52 @@ class TestResultSectionMatchersCanFail(unittest.TestCase):
             _no_result_paragraph_states_nonterminal_result(_no_result_paragraph(forged))
         )
 
+    def test_opening_matcher_rejects_base_commit_opening_paragraph(self):
+        # The paragraph as it stood before the script took over: it says the
+        # final message is the structured result and tells the model to Read
+        # the SSOT immediately before output; it never names the script.
+        forged = self._forged(BASE_COMMIT_OPENING_PARAGRAPH, self.live_no_result)
+        self.assertEqual(_opening_paragraph(forged), BASE_COMMIT_OPENING_PARAGRAPH)
+        self.assertFalse(
+            _opening_paragraph_states_nonterminal_result(_opening_paragraph(forged))
+        )
+
+    def test_no_result_matcher_rejects_base_commit_no_result_paragraph(self):
+        # The paragraph as it stood before the script took over: it cites the
+        # SSOT's non-terminal result section and names all three turns, but
+        # states the SSOT's result, not the script's output, and carries no
+        # occasion list.
+        forged = self._forged(self.live_opening, BASE_COMMIT_NO_RESULT_PARAGRAPH)
+        self.assertEqual(_no_result_paragraph(forged), BASE_COMMIT_NO_RESULT_PARAGRAPH)
+        self.assertFalse(
+            _no_result_paragraph_states_nonterminal_result(_no_result_paragraph(forged))
+        )
+
+    def test_base_commit_paragraphs_are_well_formed_and_found(self):
+        # Non-vacuity guard for the two rejections above: each forged
+        # paragraph carries what the live matcher would otherwise accept
+        # (the SSOT citation, the three turns), so the rejection is
+        # attributable to the missing script wording only.
+        stripped_opening = _strip_ws(BASE_COMMIT_OPENING_PARAGRAPH)
+        self.assertIn(_strip_ws("最後の assistant メッセージの全体を"), stripped_opening)
+        self.assertIn(_strip_ws("を Read し"), stripped_opening)
+        self.assertNotIn(SCRIPT_NAME, BASE_COMMIT_OPENING_PARAGRAPH)
+        stripped_no_result = _strip_ws(BASE_COMMIT_NO_RESULT_PARAGRAPH)
+        self.assertIn(_strip_ws(SSOT_PATH_CITATION), stripped_no_result)
+        self.assertIn(_strip_ws(SSOT_SECTION_CITATION), stripped_no_result)
+        self.assertIn(_strip_ws("launch ターン"), stripped_no_result)
+        self.assertIn(_strip_ws("wake ターン"), stripped_no_result)
+        self.assertNotIn(OCCASION_ANCHOR, BASE_COMMIT_NO_RESULT_PARAGRAPH)
+
     def test_opening_matcher_rejects_live_paragraph_with_the_different_thing_sentence(self):
         forged = self.live_opening + "この構造化結果は、マーカー行とは別物である。"
+        self.assertFalse(_opening_paragraph_states_nonterminal_result(forged))
+
+    def test_opening_matcher_rejects_live_paragraph_with_a_read_instruction(self):
+        forged = (
+            self.live_opening
+            + "出力の直前に `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、"
+        )
         self.assertFalse(_opening_paragraph_states_nonterminal_result(forged))
 
     def test_no_result_matcher_rejects_live_paragraph_with_the_no_result_sentence(self):
@@ -768,6 +1109,7 @@ class TestNoSc3LiteralInSkillMd(unittest.TestCase):
         passages = {
             "batch note": _batch_note(self.text),
             "non-boundary note": _non_boundary_note(self.text),
+            "batch ending note": _batch_ending_note(self.text),
             "opening paragraph": _opening_paragraph(self.text),
             "no-result paragraph": _no_result_paragraph(self.text),
         }

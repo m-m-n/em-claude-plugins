@@ -1,0 +1,165 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_emit_batch_result.TestGoldenResults.test_result_format_example_of_the_contract_document
+      - tests.test_emit_batch_result.TestGoldenResults.test_result_format_example_line_break_is_the_n_escape
+      - tests.test_emit_batch_result.TestGoldenResults.test_completed_retrospect_sample
+      - tests.test_emit_batch_result.TestGoldenResults.test_phase_done_sample_given_as_once_boundary
+      - tests.test_emit_batch_result.TestGoldenResults.test_stopped_sample
+    red_confirmed: true
+    red_reason: >-
+      Run before em-workflow/scripts/emit-batch-result.py existed: all five
+      golden tests failed. The golden comparisons reported
+      "AssertionError: 2 != 0 : b"/usr/bin/python3: can't open file
+      '<script path>': [Errno 2] No such file or directory"" (the run exits 2
+      with nothing on stdout, while the golden needs exit 0 and the eight
+      expected lines); the line-break test reported "AssertionError: 1 != 9".
+  AC-2:
+    tests:
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_state_reason_and_step_for_each_point
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_detail_is_the_lead_alone_when_the_input_detail_is_empty
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_detail_is_lead_delimiter_and_the_normalized_text
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_the_input_text_is_normalized_before_it_follows_the_lead
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_the_input_text_is_escaped_after_the_lead
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_branch_and_feature_pass_through_for_a_non_terminal_point
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_each_point_has_its_own_lead
+      - tests.test_emit_batch_result.TestNonTerminalLeads.test_once_boundary_has_no_lead_and_gets_the_placeholder
+    red_confirmed: true
+    red_reason: >-
+      Run before the script existed: all eight tests failed with
+      "AssertionError: 2 != 0" and the python3 "can't open file ...
+      [Errno 2] No such file or directory" message (the lead tests need exit
+      0 and a result with state phase_done, reason none, step implement).
+  AC-3:
+    tests:
+      - tests.test_emit_batch_result.TestAdversarialValuesInFreeTextPositions.test_every_value_in_every_free_text_position
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_quotes_and_backslashes_in_every_position
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_an_already_escaped_value_is_escaped_once_never_reprocessed
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_a_backslash_next_to_an_escaped_lf_is_not_merged
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_cr_lf_tab_in_resume_conditions
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_noncharacters_become_lowercase_u_escapes_in_every_position
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_line_and_paragraph_separators_in_resume_conditions
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_non_bmp_and_other_characters_are_emitted_unchanged
+      - tests.test_emit_batch_result.TestEscapingLiterals.test_a_valid_surrogate_pair_in_the_json_is_one_non_bmp_character
+      - tests.test_emit_batch_result.TestOutputBytesWhateverTheLocale.test_output_is_utf8_with_lf_under_an_ascii_only_locale
+      - tests.test_emit_batch_result.TestOutputBytesWhateverTheLocale.test_non_bmp_output_bytes_are_utf8
+      - tests.test_emit_batch_result.TestModuleDocstring.test_docstring_exists
+      - tests.test_emit_batch_result.TestModuleDocstring.test_docstring_names_the_eight_keys_in_output_order
+      - tests.test_emit_batch_result.TestModuleDocstring.test_docstring_states_quoting_and_escaping
+    red_confirmed: true
+    red_reason: >-
+      Run before the script existed: the (value, position) table test failed
+      for every emitted pair with "AssertionError: 2 != 0" (the script was
+      missing, exit 2) and for every rejected pair with "AssertionError: 2 !=
+      1"; the literal-escape and locale tests failed the same way. The three
+      docstring tests errored in setUpClass with "FileNotFoundError: [Errno
+      2] No such file or directory" for the script path. The two guards of
+      that class that only inspect the module's own tables
+      (test_exactly_fourteen_adversarial_cases_are_declared and
+      test_rejection_table_names_only_declared_pairs) were already green and
+      are not listed.
+  AC-4:
+    tests:
+      - tests.test_emit_batch_result.TestDetailNormalization.test_cr_lf_tab_and_runs_of_spaces_become_single_spaces
+      - tests.test_emit_batch_result.TestDetailNormalization.test_the_ends_are_trimmed
+      - tests.test_emit_batch_result.TestDetailNormalization.test_a_detail_of_only_spaces_cr_lf_tab_is_the_placeholder
+      - tests.test_emit_batch_result.TestDetailNormalization.test_the_placeholder_applies_to_completed_and_once_boundary
+      - tests.test_emit_batch_result.TestDetailNormalization.test_no_detail_ever_carries_a_newline_escape
+      - tests.test_emit_batch_result.TestDetailNormalization.test_only_the_space_character_is_collapsed_and_trimmed
+      - tests.test_emit_batch_result.TestResumeConditionsEscapingOnly.test_cr_lf_tab_survive_as_escapes
+      - tests.test_emit_batch_result.TestResumeConditionsEscapingOnly.test_indentation_trailing_spaces_and_space_runs_are_kept
+      - tests.test_emit_batch_result.TestResumeConditionsEscapingOnly.test_a_two_line_guidance_keeps_both_lines
+    red_confirmed: true
+    red_reason: >-
+      Run before the script existed: all nine tests failed with
+      "AssertionError: 2 != 0" and the python3 "can't open file ... [Errno 2]
+      No such file or directory" message. The constant-only guard
+      test_the_placeholder_text_is_stable was already green and is not
+      listed.
+  AC-5:
+    tests:
+      - tests.test_emit_batch_result.TestRuleViolations.test_every_violation_is_rejected_under_its_rule_and_field
+      - tests.test_emit_batch_result.TestRuleViolations.test_a_valid_document_is_not_rejected
+      - tests.test_emit_batch_result.TestRuleViolations.test_unusual_but_valid_values_are_accepted
+      - tests.test_emit_batch_result.TestRuleViolations.test_every_step_id_is_accepted_where_no_fixed_rule_applies
+      - tests.test_emit_batch_result.TestRuleViolations.test_a_rejected_run_leaves_stdout_empty_and_no_partial_result
+      - tests.test_emit_batch_result.TestControlCodePoints.test_every_control_code_point_is_rejected_in_branch_and_pr_url
+      - tests.test_emit_batch_result.TestControlCodePoints.test_line_terminators_are_rejected_in_branch_and_pr_url
+      - tests.test_emit_batch_result.TestControlCodePoints.test_detail_rejects_every_control_code_point_cr_lf_tab_excepted
+      - tests.test_emit_batch_result.TestControlCodePoints.test_detail_rejects_line_separator_and_paragraph_separator
+      - tests.test_emit_batch_result.TestControlCodePoints.test_resume_conditions_rejects_every_control_code_point_but_cr_lf_tab
+      - tests.test_emit_batch_result.TestControlCodePoints.test_code_points_next_to_the_control_ranges_are_accepted
+      - tests.test_emit_batch_result.TestRuleOrder.test_the_first_rule_in_letter_order_is_reported
+      - tests.test_emit_batch_result.TestRuleOrder.test_within_rule_b_the_input_key_order_decides_the_field
+      - tests.test_emit_batch_result.TestRuleOrder.test_a_structural_rule_b_violation_wins_over_a_value_type_violation
+      - tests.test_emit_batch_result.TestRuleOrder.test_within_rule_g_branch_comes_before_pr_url
+      - tests.test_emit_batch_result.TestStderrLeaksNothing.test_every_rule_line_is_clean
+      - tests.test_emit_batch_result.TestStderrLeaksNothing.test_unreadable_path_is_not_echoed
+      - tests.test_emit_batch_result.TestArgumentCount.test_no_argument
+      - tests.test_emit_batch_result.TestArgumentCount.test_two_arguments
+      - tests.test_emit_batch_result.TestArgumentCount.test_three_arguments
+      - tests.test_emit_batch_result.TestArgumentCount.test_one_argument_is_never_exit_2
+      - tests.test_emit_batch_result.TestInternalError.test_a_failing_stdout_ends_with_exit_1_and_one_clean_line
+    red_confirmed: true
+    red_reason: >-
+      Run before the script existed: every listed test failed. The rejection
+      table, control-code-point and rule-order tests reported "AssertionError:
+      2 != 1 : Result(code=2, out=b'', err=b"/usr/bin/python3: can't open
+      file '<script path>': [Errno 2] No such file or directory")" (exit 2
+      where exit 1 and the fixed stderr line are required); the
+      accepted-value tests reported "AssertionError: 2 != 0"; the
+      argument-count tests reported "AssertionError: False is not true"
+      because the stderr line did not begin with "usage: ". The two table
+      guards test_labels_are_unique and
+      test_the_table_covers_every_rule_letter_and_reportable_field only read
+      this module's own table and were already green; they are not listed.
+  AC-6:
+    tests:
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_every_row_gives_stopped_and_the_rows_reason_code
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_forged_table_with_one_reason_changed_is_reported
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_forged_table_with_a_stop_point_the_script_does_not_know
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_completed_gives_completed_and_none
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_the_four_non_stop_points_give_phase_done_and_none
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_any_other_stop_point_is_rejected_under_rule_c
+      - tests.test_emit_batch_result.TestStopPointCoverageBinding.test_the_vocabulary_is_fourteen_rows_and_five_non_stop_values
+    red_confirmed: true
+    red_reason: >-
+      Run before the script existed: the per-row comparison reported "Lists
+      differ: ['stop-condition-2', 'stop-condition-3', ...] != []" (all
+      fourteen rows mismatched), the forged-table comparisons reported the
+      same list instead of only the forged row, and the vocabulary tests
+      reported "AssertionError: 2 != 0" / "2 != 1". The two guards that only
+      read the coverage table of batch-terminal-line.md
+      (test_the_table_has_fourteen_distinct_rows and
+      test_reading_the_coverage_table_is_bound_to_that_section_only) were
+      already green and are not listed.
+  AC-7:
+    tests:
+      - tests.test_emit_batch_result.TestSizeBound.test_exactly_65536_bytes_passes
+      - tests.test_emit_batch_result.TestSizeBound.test_one_byte_more_is_rejected_under_rule_l_output
+      - tests.test_emit_batch_result.TestSizeBound.test_the_bound_is_measured_in_utf8_bytes_not_characters
+      - tests.test_emit_batch_result.TestSizeBound.test_the_bound_is_measured_on_the_escaped_output
+      - tests.test_emit_batch_result.TestSizeBound.test_a_large_valid_output_below_the_bound_passes
+      - tests.test_emit_batch_result.TestSizeBound.test_an_oversize_run_prints_nothing
+      - tests.test_emit_batch_result.TestScriptImports.test_the_script_imports_only_non_process_non_network_stdlib
+      - tests.test_emit_batch_result.TestScriptImports.test_the_script_imports_something_so_the_check_is_not_vacuous
+      - tests.test_emit_batch_result.TestNoSideEffects.test_a_successful_run_creates_no_file
+      - tests.test_emit_batch_result.TestNoSideEffects.test_a_rejected_run_creates_no_file
+      - tests.test_emit_batch_result.TestNoSideEffects.test_the_input_document_is_not_modified
+      - tests.test_emit_batch_result.TestNoSideEffects.test_a_wrong_argument_count_creates_no_file
+    red_confirmed: true
+    red_reason: >-
+      Run before the script existed: the size-bound and side-effect tests
+      failed with "AssertionError: 2 != 0" / "2 != 1" and the python3 "can't
+      open file ... [Errno 2]" message, and the two import tests errored with
+      "FileNotFoundError: [Errno 2] No such file or directory" for the script
+      path. The import-checker negative proofs
+      (test_checker_accepts_a_forged_stdlib_only_source and
+      test_checker_rejects_forged_sources) only exercise this module's own
+      checker and were already green; they are not listed. The last bullet
+      (the whole suite shows no new failure compared with base_commit) is the
+      comparison of final_failures against baseline_failures above, not a
+      separate test.

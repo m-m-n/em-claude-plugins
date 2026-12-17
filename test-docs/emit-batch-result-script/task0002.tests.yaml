@@ -1,0 +1,96 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_nine_level_2_headings_in_order
+      - tests.test_batch_quiet_output_discipline.TestContractDocumentUnchangedExceptOneSentence.test_seven_headings_unchanged_and_in_order
+      - tests.test_resume_steps_actor_labels.TestAC1AC2RuleInBullet.test_ac1_heading_set_is_unchanged
+      - tests.test_redaction_url_credential.TestUnchangedSections.test_ac3_the_real_ssot_matches_the_pinned_digests
+    red_confirmed: true
+    red_reason: >-
+      Against the base document, the heading tests failed with "Lists differ:
+      ['Purpose', 'Result format', 'Escaping', 'Field values', 'Stop reason
+      codes', ...] != ['Purpose', 'Result format', 'Field values', 'Stop point
+      coverage', ...]", and the digest test failed with "sha256:2e2f30fc... !=
+      sha256:577abf05..." (the rewritten Result format section). The Purpose
+      and Responsibility boundary digests are pinned unchanged in the same
+      test and match the base.
+  AC-2:
+    tests:
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_result_format_states_the_input_document_rules
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_result_format_gives_the_nineteen_stop_point_values
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_real_ssot_states_the_section
+    red_confirmed: true
+    red_reason: >-
+      Against the base document, "'The model writes it with the file-writing
+      tool' not found in ..." and "'`stop_point` is one of these 19 values:'
+      not found in ..." (base Result format describes a bare YAML mapping),
+      and the heading-list mismatch of the non-terminal section test.
+  AC-3:
+    tests:
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_result_format_states_the_exit_1_line_and_the_other_rule_reaction
+      - tests.test_structured_result_consumer_constraints.TestConsumerConstraintsDelegatedToScript.test_consumer_constraints_section_is_absent_and_rule_l_is_stated
+      - tests.test_stop_reason_catch_all.TestScopeMatcher.test_consumer_constraints_64kib_no_reason_code_no_row_wording_regression
+    red_confirmed: true
+    red_reason: >-
+      Against the base document, "'```\nemit-batch-result: rule (<letter>)
+      <field>: <description>\n```' not found in ..." and "'Consumer
+      constraints' unexpectedly found in {'Purpose': ...}" (the base still
+      holds the section).
+  AC-4:
+    tests:
+      - tests.test_batch_stop_contract.TestFieldValuesBulletOrderAndDerivations.test_detail_bullet_states_delimiter_and_byte_verbatim_disclosure
+      - tests.test_batch_stop_contract.TestFieldValuesBulletOrderAndDerivations.test_resume_conditions_bullet_states_normalization_not_applied
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_field_values_phase_done_conditions_stated
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_field_values_reason_bullet_reserved_for_non_stop_states
+      - tests.test_nonterminal_result_contract.TestGoldenCopyBoundToTheLiveSection.test_the_live_section_holds_neither_the_values_table_nor_the_lead_table
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Against the base document, "'the script normalizes the whitespace
+      inside a carried command string' not found in ...", "'derived by the
+      script from `stop_point`, never passed' not found in ...", "'reason'
+      unexpectedly found in ['state', 'step', 'reason', 'detail', ...]" and
+      "{'Key': [['`state`', '`phase_done`'], ...]} != {}" (the base still
+      holds the non-terminal values table). The pinned digests of the kept
+      `step`, `feature`, `branch`, `pr_url` and the two plain bullets match
+      the base.
+  AC-5:
+    tests:
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_precedence_rule_paragraph_is_byte_identical
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMapping.test_the_sentence_names_the_missing_value_case_not_the_removed_row
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_no_sentence_cites_a_removed_heading
+    red_confirmed: true
+    red_reason: >-
+      Against the base document, the Precedence paragraph differs ("...
+      `decision`, or where the automatic-resume attempt c... != ...
+      `decision` (including the missing-value case per ..."), the
+      missing-value citation is not found, and the base cites
+      `## Escaping`, `## Stop reason codes` and `## Consumer constraints`
+      ("assertNotIn ... unexpectedly found"). The coverage-row digest in
+      test_every_pinned_region_is_unchanged matches the base.
+  AC-6:
+    tests:
+      - tests.test_next_action_stop_point_coverage.TestStopPointCoverage.test_the_reason_code_set_is_the_coverage_column_and_no_other_table
+      - tests.test_failed_kind_batch_docs.TestStopReasonCodeTableUnchangedExceptMeaning.test_exactly_twelve_codes_same_names_and_states_in_order
+    red_confirmed: true
+    red_reason: >-
+      Against the base document, the reason-code-set test failed on
+      "'## Stop reason codes' unexpectedly found in ...", and the failed_kind
+      test failed with "Lists differ: [('step_stuck', ''), ...] !=
+      [('step_stuck', 'stopped'), ...]" (the state now comes from the
+      coverage section, not the removed table). Fourteen of the twenty listed
+      modules are red against the base; the other six needed no edit and show
+      no red (see the report). The record-ID check
+      (python3 -m unittest tests.test_tests_yaml_id_resolution) passes with
+      every module, class and method named by a record still present.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is a non-regression property of the whole suite run
+      (python3 -m unittest discover -s tests, baseline and final both
+      empty); there is no single check that can be made to fail before the
+      implementation exists.

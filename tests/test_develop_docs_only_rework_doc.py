@@ -35,6 +35,14 @@ Documentation task: structural assertions over the markdown's raw text,
 following tests/test_develop_skill_rewiring.py and
 tests/test_develop_once_option.py (same target files, self-contained
 helpers, no cross-module import).
+
+Extended by emit-batch-result-script/task0003 (FR6, AC-4): the 非境界 note
+that closes the section this module pins, and the batch モードの終了行 note,
+now say that the turn's final assistant message is the output of
+`emit-batch-result.py`. `TestOnceNotesCiteTheScriptOutput` checks both notes
+and the three markers (非境界, `--pr` との関係, batch モードの終了行), with a
+negative proof over the section's forged shape and over the notes as they
+stood at the base commit. The docs-only note below the table is unchanged.
 """
 
 import ast
@@ -266,6 +274,45 @@ def _once_note_problems(text):
     return _missing_fragments(_strip_ws(note), ONCE_NOTE_FRAGMENTS)
 
 
+RESULT_SCRIPT_NAME = "emit-batch-result.py"
+ONCE_NOTE_MARKERS = (
+    NON_BOUNDARY_MARKER,
+    "**`--pr` との関係**",
+    "**batch モードの終了行**",
+)
+SCRIPT_NOTE_MARKERS = (NON_BOUNDARY_MARKER, "**batch モードの終了行**")
+
+
+def _paragraph_from(section, marker):
+    start = section.index(marker)
+    end = section.find("\n\n", start)
+    return section[start:] if end < 0 else section[start:end]
+
+
+def _once_script_note_problems(section):
+    """AC-4 (emit-batch-result-script/task0003): the three markers each occur
+    once, in order, and the 非境界 note and the batch モードの終了行 note each
+    cite the output of `emit-batch-result.py`. [] when they do."""
+    problems = []
+    last = -1
+    for marker in ONCE_NOTE_MARKERS:
+        count = section.count(marker)
+        if count != 1:
+            problems.append(f"{marker} occurs {count} times")
+            continue
+        index = section.index(marker)
+        if index < last:
+            problems.append(f"{marker} is out of order")
+        last = index
+    for marker in SCRIPT_NOTE_MARKERS:
+        if section.count(marker) != 1:
+            continue
+        note = _paragraph_from(section, marker)
+        if _strip_ws(RESULT_SCRIPT_NAME) not in _strip_ws(note):
+            problems.append(f"the {marker} note does not cite {RESULT_SCRIPT_NAME}")
+    return problems
+
+
 def _r5_problems(branch):
     clause = _clause(branch, R5_CLAUSE_START, R5_CLAUSE_END)
     return _missing_fragments(clause, R5_CLAUSE_FRAGMENTS)
@@ -426,6 +473,102 @@ class TestOnceNoteBelowBoundaryTable(unittest.TestCase):
     def test_note_names_the_resume_position_verify(self):
         below = _strip_ws(_text_below_boundary_table(self.section))
         self.assertIn(_strip_ws("次の起動は `verify` から再開する"), below)
+
+
+class TestOnceNotesCiteTheScriptOutput(unittest.TestCase):
+    """AC-4 (emit-batch-result-script/task0003): the 非境界 note and the batch
+    モードの終了行 note cite the script's output, and the section keeps its
+    three markers in order. The matcher rejects the section's forged shape
+    (whose 非境界 note is a stub) and each note as it stood at the base
+    commit."""
+
+    BASE_COMMIT_NON_BOUNDARY_NOTE = (
+        "**非境界**: `--once` は implement フェーズの途中ではターンを終えない\n"
+        "（in-flight の実装者がプロセス終了で失われるため）。停止条件 5 の待機ターン、\n"
+        "および implement の launch / wake ターンは非終端（batch: これらのターンは\n"
+        "最後の assistant メッセージとして\n"
+        "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+        "`## Result on a non-terminal turn` が定める結果のみを出す）。\n"
+    )
+    BASE_COMMIT_ENDING_NOTE = (
+        "**batch モードの終了行**: batch モードで `--once` 指定のターンが上記いずれ\n"
+        "かの境界で終わるとき、`${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の\n"
+        "出力抑制規律に従い、下記「バッチ構造化結果」が定める構造化結果以外の\n"
+        "ナラティブは一切出さない。\n"
+    )
+    PR_NOTE = "**`--pr` との関係**: `--pr` は Step C を実行する起動でのみ効く。\n"
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read(SKILL_PATH)
+        cls.section = _section(text, ONCE_SECTION_HEADING, ONCE_SECTION_END)
+
+    def _forged(self, non_boundary, ending):
+        return (
+            _GOOD_ONCE_SECTION[: _GOOD_ONCE_SECTION.index(NON_BOUNDARY_MARKER)]
+            + non_boundary
+            + "\n"
+            + self.PR_NOTE
+            + "\n"
+            + ending
+        )
+
+    def test_live_notes_cite_the_script_output_and_the_markers_stay(self):
+        self.assertEqual(_once_script_note_problems(self.section), [])
+
+    def test_matcher_rejects_the_forged_section_with_a_stub_note(self):
+        problems = _once_script_note_problems(_GOOD_ONCE_SECTION)
+        self.assertIn("**`--pr` との関係** occurs 0 times", problems)
+        self.assertIn("**batch モードの終了行** occurs 0 times", problems)
+        self.assertIn(
+            f"the {NON_BOUNDARY_MARKER} note does not cite {RESULT_SCRIPT_NAME}", problems
+        )
+
+    def test_matcher_rejects_the_notes_as_they_stood_at_the_base_commit(self):
+        forged = self._forged(self.BASE_COMMIT_NON_BOUNDARY_NOTE, self.BASE_COMMIT_ENDING_NOTE)
+        # Non-vacuity: the three markers are present once each, so only the
+        # missing script is reported.
+        for marker in ONCE_NOTE_MARKERS:
+            self.assertEqual(forged.count(marker), 1)
+        problems = _once_script_note_problems(forged)
+        self.assertEqual(
+            sorted(problems),
+            sorted(
+                f"the {marker} note does not cite {RESULT_SCRIPT_NAME}"
+                for marker in SCRIPT_NOTE_MARKERS
+            ),
+        )
+
+    def _script_notes(self):
+        non_boundary = self.BASE_COMMIT_NON_BOUNDARY_NOTE.replace(
+            "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+            "`## Result on a non-terminal turn` が定める結果のみを出す）。",
+            "`emit-batch-result.py` の出力のみを出す）。",
+        )
+        ending = self.BASE_COMMIT_ENDING_NOTE.replace(
+            "が定める構造化結果以外の", "が定める `emit-batch-result.py` の出力以外の"
+        )
+        self.assertNotEqual(non_boundary, self.BASE_COMMIT_NON_BOUNDARY_NOTE)
+        self.assertNotEqual(ending, self.BASE_COMMIT_ENDING_NOTE)
+        return non_boundary, ending
+
+    def test_matcher_accepts_notes_that_cite_the_script_output(self):
+        non_boundary, ending = self._script_notes()
+        self.assertEqual(_once_script_note_problems(self._forged(non_boundary, ending)), [])
+
+    def test_matcher_rejects_markers_out_of_order(self):
+        non_boundary, ending = self._script_notes()
+        head = _GOOD_ONCE_SECTION[: _GOOD_ONCE_SECTION.index(NON_BOUNDARY_MARKER)]
+        out_of_order = head + ending + "\n" + self.PR_NOTE + "\n" + non_boundary
+        for marker in ONCE_NOTE_MARKERS:
+            self.assertEqual(out_of_order.count(marker), 1)
+        self.assertEqual(
+            _once_script_note_problems(out_of_order),
+            [
+                "**`--pr` との関係** is out of order",
+                "**batch モードの終了行** is out of order",
+            ],
+        )
 
 
 class TestReviewPhaseR5DocsOnlyPointer(unittest.TestCase):
