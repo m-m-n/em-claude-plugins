@@ -32,8 +32,13 @@ Covers task0003 Acceptance Criteria
   change.
 - AC-4 (FR4, FR9): `review-phase.md` Phase R6 states the report body is not
   emitted into the main context in `--batch` while the round record's
-  content/fields/write timing are unchanged; Phase R5's auto-rework/defer
-  behaviour, cap and `resolution_reason` wording are unchanged.
+  content/fields/write timing are unchanged; Phase R5's batch auto-rework
+  and stop behaviour states that its counters and round-record writes are
+  unchanged by the output suppression. Rewritten by
+  review-cap-same-feature-rework task0001 (FR8): the defer-at-cap sentence
+  and the "cap 1" / "rework cap reached" wording are gone from Phase R5; the
+  behaviour sentence opens "This batch auto-rework and stop behaviour above"
+  and the cap wording is the `finding cap: 2` and `total cap: 3` sentences.
 - AC-5 (FR6, NFR3): implement's second-failure abort and any Phase R5
   abort are covered by the stop/abort exception, stated by reference.
 - AC-6 (FR12, NFR4): `phases/create-spec-phase.md` and
@@ -571,9 +576,11 @@ class TestAC4ReviewPhaseR5R6(unittest.TestCase):
         self.assertIn("write timing", tail)
 
     def test_r5_auto_rework_defer_cap_counter_record_stated_unchanged(self):
-        idx = self.r5.index(
-            "This batch auto-rework / defer-at-cap behaviour above"
-        )
+        # Rewritten by review-cap-same-feature-rework task0001: the sentence
+        # no longer names defer-at-cap; it opens with the anchor below and
+        # keeps its counters / round-record writes / unchanged claims.
+        self.assertNotIn("defer-at-cap", self.r5)
+        idx = self.r5.index("This batch auto-rework and stop behaviour above")
         clause = self.r5[idx:]
         self.assertIn("counter", clause)
         self.assertIn("round-record writes", clause)
@@ -585,11 +592,16 @@ class TestAC4ReviewPhaseR5R6(unittest.TestCase):
         )
 
     def test_r5_rework_cap_wording_retained(self):
-        # Regression guard: the cap / resolution_reason wording is unchanged.
-        self.assertIn("auto-rework with cap 1", self.r5)
-        self.assertIn(
+        # Rewritten by review-cap-same-feature-rework task0001: the
+        # defer-at-cap wording ("auto-rework with cap 1" and the
+        # resolution_reason string) is gone; the cap wording is the two cap
+        # sentences of the Rework cap stop block.
+        self.assertNotIn("auto-rework with cap 1", self.r5)
+        self.assertNotIn(
             'resolution_reason: "batch mode: rework cap reached"', self.r5
         )
+        self.assertIn("finding cap: 2", self.r5)
+        self.assertIn("total cap: 3", self.r5)
 
     def test_r6_japanese_rendering_rules_retained(self):
         # Regression guard: the pre-existing Japanese rendering-rules

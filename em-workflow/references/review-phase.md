@@ -17,6 +17,11 @@ Two execution contexts, one protocol:
 
 ## Phase R0: Resolve SSOT & review target
 
+When a develop-driven review phase starts with `review.rework_pending_round`
+set in workflow.yaml, it runs the Pending review rework block of Phase R5
+instead of starting a new round (the steps below belong to a new round). The
+entry applies in either mode.
+
 1. Resolve from the SAME plugin version directory, fail-closed (never cwd;
    fallback search only under `$HOME/.claude/plugins` / `$HOME/.claude/skills`
    with path filter `*/em-workflow/*/references/*`):
@@ -1199,16 +1204,29 @@ user-resolvable candidates → `no-progress`.
    notion-task-dispatch entry point IF R0's probe found one. Selecting
    which findings are "unresolved" (resolution other than `fixed`, category
    `vulnerability`) is the orchestrator's job; the script never re-decides
-   it.
+   it. Two kinds of finding are left out of that input first. When the
+   closing disposition of step 2 is `rework`, `rework-pending` or
+   `rework-cap`, every finding counted in `residual_critical_high` is left
+   out: those findings go to a same-feature rework or to the Rework cap
+   stop, never to a task of their own. Within one launch (one develop
+   invocation), a `stable_id` that an earlier filing run of that launch
+   already passed to the script, and whose package the summary reported as
+   filed, appended or suppressed as a duplicate, is left out of a later
+   run's input; the orchestrator keeps that set in memory for the launch and
+   writes it nowhere.
 2. **When it runs**: exactly once per review phase, immediately before the
    final round's R5 — never per round. The deterministic signal is this
    round's **closing disposition** (IMPLEMENTATION.md D3): computed after
    Phase R4's loop termination and before the round record is written,
    from values the orchestrator already holds — the residual critical/high
    count, the `--report-only` flag, the loop termination reason, and the
-   batch rework counter. The disposition is `another-round` or one of
-   `complete` / `rework` / `defer`. Filing runs iff the disposition is NOT
-   `another-round`.
+   batch rework counter, together with the per-finding rework counts and
+   whether a review-sourced rework was already applied in this launch
+   (Phase R5's batch decision order uses both). The disposition is
+   `another-round` or one of `complete` / `rework` / `rework-pending` /
+   `rework-cap` / `defer`; `rework-pending` and `rework-cap` are produced
+   only in batch (the Rework-pending stop and the Rework cap stop of
+   Phase R5). Filing runs iff the disposition is NOT `another-round`.
 3. **Why neither failure mode can arise**: a non-final round always yields
    the `another-round` disposition, so filing cannot fire early, in a
    non-final round. A run that dies before R5 wrote no round record, so
@@ -1353,6 +1371,7 @@ triage_filing:               # present and empty when this round's disposition w
   malformed_findings: []       # findings the script skipped: position + fixed-token reason
   listing_dropped_count: 0     # task-listing entries the script dropped item-wise
   unattempted_packages: []     # failed package + later packages never attempted, in processing order
+rework_cap: null             # null when no cap was reached; else a mapping of reason and stable_ids (defined below)
 ```
 
 The round record's `scope` carries `deleted_files` directly after
@@ -1508,22 +1527,39 @@ goes to the script's stderr only). This is disclosure and audit only: it
 introduces no new gate identifier and never affects the completion gate
 below.
 
+The round record's root field `rework_cap` is written on every round: null
+when no cap was reached. When the Rework cap stop below is taken, it is a
+mapping with exactly `reason` and `stable_ids`. `reason` is `total_cap` or
+`finding_cap`, and `total_cap` when both caps are reached. `stable_ids` lists
+the residual critical/high `stable_id`s in the order of the record's
+`findings`: for `finding_cap`, those at or above the finding cap; for
+`total_cap`, every one of them.
+
 develop-駆動: update workflow.yaml `review` block (rounds_completed,
 perspectives, residual_critical_high, needs_rework, status), then commit
 both the round record and the workflow.yaml update in the same step —
 `commit-docs.sh {integration_worktree} "docs({feature}): review round {N}"`
 ("レビュー記録はデフォルトでコミット" policy). There is no deferred
 end-of-run sync: each round's records and resolution updates land on the
-integration branch immediately, including the batch-mode rework/defer
+integration branch immediately, including the batch-mode rework and stop
 updates below.
 
+`residual_critical_high` counts the critical/high findings whose
+`resolution` is `unresolved` or `deferred`. It does not count a `fixed`
+finding or a `declined` finding. Nor does it count an `unresolved` finding
+whose `resolution_reason` begins `unverified`. The round record and the
+`review` block of workflow.yaml carry this same count.
+
 **Completion gate**: the review step may be marked `completed` ONLY when
-`residual_critical_high == 0`. Otherwise: offer another round / rework /
-explicit user acceptance (recorded as `deferred` with reason — this is the
-opt-out that keeps committed records free of undisclosed critical items).
-Batch mode: same rule, recorded as `deferred` per `references/batch-mode.md`'s
-Non-packet gates table (gate `review.residual-critical-high`) rather than
-offered interactively.
+`residual_critical_high == 0` or, in interactive mode only, when every
+counted finding is `deferred` by the user's explicit acceptance, recorded
+with its reason (this is the opt-out that keeps committed records free of
+undisclosed critical items). Otherwise interactive mode offers another round
+/ rework / explicit user acceptance. Batch mode: no acceptance arm; a
+residual critical/high finding is handled by the batch paragraph below and
+is never recorded as `deferred` (`references/batch-mode.md`'s Non-packet
+gates table, gate `review.residual-critical-high`, summarizes that
+paragraph).
 
 **Unreviewed-perspective disclosure** (record-keeping only — never a
 completion blocker): among perspectives actually dispatched this round in
@@ -1582,30 +1618,96 @@ When rework-planner's validated result is a review-sourced docs-only round
 cited here and not restated), the applied patch returns only `review` to
 `pending` and leaves `implement` completed.
 
-Batch mode (develop-駆動 only): no offer — auto-rework with cap 1. When
-`batch.review_rework_count == 0` in workflow.yaml: follow the SAME ordering
-as the interactive path above (`references/rework-task-synthesis.md`
+Batch mode (develop-駆動 only): no offer. When `residual_critical_high` is
+above 0, the orchestrator decides in this order, and the first condition that
+holds ends the evaluation: (1) the total cap is reached, or (2) the finding
+cap is reached — the Rework cap stop below; (3) the per-launch flag is false
+— the auto-rework below; (4) otherwise — the Rework-pending stop below. The
+two caps are defined in the Rework cap stop below. The per-launch flag is
+held in the orchestrator's memory for the current develop invocation only and
+is never written to workflow.yaml; it is true once any validated
+review-sourced rework patch has been applied in this launch, the Pending
+review rework below included. With `residual_critical_high == 0` the step
+completes as the completion gate above says. A residual finding is never
+marked `deferred` in batch. The auto-rework of condition (3) follows the SAME
+ordering as the interactive path above (`references/rework-task-synthesis.md`
 Section 10) — write `review.needs_rework = true` and `review.status =
 pending` directly, dispatch rework-planner to synthesize rework tasks from
 the residual critical/high findings per `references/rework-task-synthesis.md`,
 then validate and apply its patch (`implement` returning to `pending` is
 carried inside that patch, exactly as in the interactive path — never a
-separate write here either), and increment the counter. The
+separate write here either). The
 `review.status = pending` write targets the `status` of the top-level
 `review:` summary block. It does not touch the status of the review step in
 `workflow[]` (`workflow[review].status`), which stays `in_progress` after the
 write. The `step_patches` of rework-planner's patch return that review step
 to `pending` when the orchestrator applies the patch; this write does not.
-When the counter is already ≥ 1: mark each residual finding
-`resolution: deferred` with
-`resolution_reason: "batch mode: rework cap reached"` and complete the step
-— the round record keeps them visible for the human evaluator. In the
-auto-rework above, a review-sourced docs-only round (the docs-only
+In the auto-rework above, a review-sourced docs-only round (the docs-only
 correction route of `references/rework-task-synthesis.md`) is handled as in
 the interactive path: the applied patch returns only `review` to `pending`
 and leaves `implement` completed.
 
-This batch auto-rework / defer-at-cap behaviour above, its counter and its
+Each validated review-sourced rework patch the orchestrator applies — the
+auto-rework above or the Pending review rework below — adds 1 to
+`batch.review_rework_count` and adds 1 to the
+`batch.review_rework.finding_counts` value of every `stable_id` the patch
+targets, in the commit that applies the patch (an absent block or key reads
+as 0). Nothing else increments them, and a gate abort does not.
+
+**Rework-pending stop**: taken at condition (4) of the batch decision order.
+The orchestrator writes `review.rework_pending_round` as the number of the
+round just recorded, keeps `workflow[review].status` at `in_progress`, and
+writes `review.needs_rework` as `true` and `review.status` as `in_progress`;
+these writes belong to the `review` block update above and are committed with
+the round record by `commit-docs.sh`. The residual findings stay `unresolved`
+and are neither marked `deferred` nor filed. Right after that commit the
+orchestrator passes the `review-rework-pending` kind to
+`scripts/next-action.py` (cited, not restated), and the turn ends with the
+review rework-pending stop of `references/batch-terminal-line.md` (cited by
+name; its values are stated there only). The next launch of the same feature
+finds `review.rework_pending_round` at Phase R0 and runs the Pending review
+rework below.
+
+**Pending review rework**: runs when the review phase starts with
+`review.rework_pending_round` set (the Phase R0 entry), in either mode, in
+place of a new round. It follows `references/rework-task-synthesis.md`
+Section 10 unchanged — the writes, the dispatch of rework-planner, then the
+validation and application of its patch, in that order — with the
+`unresolved` critical/high findings of the round that
+`review.rework_pending_round` names, read from `reviews/round{N}.yaml`, those
+whose `resolution_reason` begins `unverified` excluded, as the findings
+rework-planner receives. In the commit that applies the validated patch the
+orchestrator also adds 1 to `batch.review_rework_count`, adds 1 to the
+`batch.review_rework.finding_counts` value of every targeted `stable_id` and
+removes `review.rework_pending_round`; the per-launch flag is then true.
+Right after that commit the orchestrator passes the `review-rework` kind to
+`scripts/next-action.py` (cited, not restated). When a spec-change gate abort
+is reached while this rework is built, the commit of that abort removes
+`review.rework_pending_round` as well, so the resume path of the gate abort
+block below, a new round, holds unchanged.
+
+**Rework cap stop**: taken at conditions (1) and (2) of the batch decision
+order. `finding cap: 2` is reached when the
+`batch.review_rework.finding_counts` value of some residual critical/high
+finding is greater than or equal to the cap; `total cap: 3` is reached when
+`batch.review_rework_count` is greater than or equal to the cap. Both are
+evaluated before the per-launch flag, the total cap first. When either is
+reached, the orchestrator writes `workflow[review].status` and `review.status`
+as `failed`, leaves the residual findings `unresolved`, records `rework_cap`
+in the round record and commits these writes with the round record by
+`commit-docs.sh`; stop condition 3 of `skills/develop/SKILL.md` then ends the
+run with the structured result it already gives (unchanged). The residual
+findings are not filed and nothing is merged. The Legacy review-failure
+recovery below does not apply to a review left `failed` by this stop, which
+is recognized by a `rework_cap` that is not null in the latest round record.
+The recovery the stop report carries has two steps: an AI step lists the
+round and the `stable_id`s of `rework_cap`; then a human step, a value
+judgment, decides whether to fix the findings by hand or to accept them,
+after which `workflow[review].status` and `review.status` are restored to
+`pending` and `/em-workflow:develop <feature>` is run interactively, so that
+the completion gate offers the three choices.
+
+This batch auto-rework and stop behaviour above, its counters and its
 round-record writes are unchanged by `references/batch-mode.md`'s
 output-suppression discipline; any abort reached during this phase is a
 stop under that document's stop/abort exception and keeps its full

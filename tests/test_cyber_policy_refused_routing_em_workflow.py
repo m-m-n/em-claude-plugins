@@ -149,8 +149,15 @@ EXPECTED_TABLE_LINES = (TABLE_HEADER, TABLE_SEPARATOR, *EXISTING_ROWS, L2)
 # targets the `review:` summary block and leaves the review step in
 # `workflow[]` at `in_progress`. The construction (the document without the L2
 # line) is unchanged.
+# Refreshed by review-cap-same-feature-rework task0001 (FR1, FR3-FR7): the
+# review-phase digest below is the digest of the document without the L2 line,
+# taken after Phase R0 gained its entry paragraph, Phase R4's triage filing
+# gained the exclusion and the per-launch dedup, and Phase R5 gained the
+# `rework_cap` key, the residual count definition, the reworded completion
+# gate, the batch decision order and the three new blocks. The construction
+# is unchanged; the README digest is unchanged.
 REVIEW_PHASE_BASE_SHA256 = (
-    "425d99417881b494414ebb39492589738a14d151dbb178666ab71cd9c96be5c1"
+    "d39a97a5e42df1d715577089a7d773b6d38d4760da5823c36657511e9e9124f3"
 )
 # Refreshed when the agy harness was added.
 # Refreshed when codex became the second entry of every chain.

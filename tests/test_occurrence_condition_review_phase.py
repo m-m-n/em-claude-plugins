@@ -116,14 +116,20 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # holds content other than the deletion. The digest also covers the edits
 # review round 1 made before the `## Phase R5` heading after the line above.
 # The construction (the text before the `## Phase R5` heading) is unchanged.
+# Refreshed by review-cap-same-feature-rework task0001 (FR5, FR6, FR7): the
+# prefix digest below is taken after Phase R0 gained its entry paragraph and
+# Phase R4's triage filing gained the exclusion, the per-launch dedup and the
+# `rework-pending` and `rework-cap` dispositions; the completion gate digest
+# is taken after the gate was reworded for the new residual count. The
+# construction of both is unchanged; the Phase R6 digest is unchanged.
 BASE_PREFIX_SHA256 = (
-    "dc01800fb899d3c60681c32271ad713566fa9306c951083eb717de7169effcc6"
+    "cce04547fce54e7a7806410812d3031a538e75523bee0ef3876e7015dbe88607"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
 )
 BASE_COMPLETION_GATE_SHA256 = (
-    "7831b69d543db0c6e233ea59bc021067585f785f75c87d4f1d46026f15ac586c"
+    "2446987708d4b03f2282e0fbf5e9c2fb08c3edb3f767e1997a4160961f13c8b5"
 )
 
 # Counts at the base commit.
@@ -159,6 +165,9 @@ BASE_EXAMPLE_KEYS = (
     "filed", "appended", "duplicates_suppressed", "report_path",
     "failed_package", "failure_reason", "malformed_findings",
     "listing_dropped_count", "unattempted_packages",
+    # Refreshed by review-cap-same-feature-rework task0001 (FR1, FR4): the
+    # record example gained the last root key `rework_cap`.
+    "rework_cap",
 )
 
 # review-r6-dismissed-site-listing FR1/FR2: the Phase R6 sentence that names
@@ -1090,7 +1099,7 @@ class TestAC5NothingElseChanges(unittest.TestCase):
         self.assertGreater(len(prefix_before_r5(self.text)), 50000)
         self.assertGreater(len(r6_section(self.text)), 1000)
         self.assertGreater(len(completion_gate(self.text)), 400)
-        self.assertEqual(len(BASE_EXAMPLE_KEYS), 87)
+        self.assertEqual(len(BASE_EXAMPLE_KEYS), 88)
 
 
 class TestAC5ForgedDocumentsAreRejected(unittest.TestCase):
