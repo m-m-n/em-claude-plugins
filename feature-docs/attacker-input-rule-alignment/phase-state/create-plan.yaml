@@ -1,11 +1,11 @@
 schema_version: 1
 feature: attacker-input-rule-alignment
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 49f8f870a41ef9c6807c67add427879b1eda6be4
 last_input_digest: sha256:d12ca43ffe369881bee2b0440f91f6ff7459037a540d2866b07726a2752e4e97
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -50,7 +50,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: attacker-input-rule-alignment-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:d12ca43ffe369881bee2b0440f91f6ff7459037a540d2866b07726a2752e4e97
   base_workflow_blob: b174737a2ed83c3c26176a08f0b641fb808c7bf9
 stale_redispatch_count: 0
