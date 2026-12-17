@@ -10,9 +10,9 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:84fc7a0ec19f834b0b344e72931d36aefe5fbcbe4b013911669913ae605d6675
-  output_digest: null
+  output_digest: sha256:6ae45735bf0dfbe1adbab3c09c0f303884e6423327a5ec89b91e8f8488686bf3
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
