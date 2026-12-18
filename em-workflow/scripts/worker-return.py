@@ -558,15 +558,21 @@ def _validate(inp, substituted, workdir):
 
 
 def _written_paths(post_return):
-    """The `written_artifacts` paths of the post-return document, in order."""
+    """The `written_artifacts` paths of the post-return document, in order.
+    An absent or null member is an empty list (a needs_user_input result
+    carries none)."""
     try:
         with open(post_return, "rb") as handle:
             value = _loads(handle.read().decode("utf-8"))
     except (OSError, UnicodeDecodeError, ValueError, RecursionError):
         raise StepError("the post-return document cannot be read as JSON") from None
-    listed = value.get("written_artifacts") if isinstance(value, dict) else None
+    if not isinstance(value, dict):
+        raise StepError("the post-return document is not a JSON object")
+    listed = value.get("written_artifacts")
+    if listed is None:
+        listed = []
     if not isinstance(listed, list):
-        raise StepError("the post-return document has no written_artifacts list")
+        raise StepError("the post-return document has a written_artifacts that is not a list")
     paths = []
     for element in listed:
         if isinstance(element, str):
@@ -583,8 +589,16 @@ def _digest_paths(inp, paths):
     a single quote, a line break or NUL is never passed to the command."""
     reasons = {}
     passable = []
+    seen = set()
     for position, path in enumerate(paths):
-        if any(character in path for character in UNSAFE_PATH_CHARACTERS):
+        segments = path.split("/")
+        non_canonical = (
+            path.startswith("/")
+            or any(segment in ("", ".", "..") for segment in segments)
+            or path in seen
+        )
+        seen.add(path)
+        if non_canonical or any(character in path for character in UNSAFE_PATH_CHARACTERS):
             reasons[position] = UNSAFE_PATH
         else:
             passable.append((position, path))

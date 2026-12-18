@@ -1929,7 +1929,6 @@ class TestInputErrors(ScopeCase):
         digest = snap["snapshot_digest"]
         cases = {
             "artifacts not an object": [],
-            "written_artifacts missing": {"snapshot_digest": digest},
             "written_artifacts not a list": {
                 "snapshot_digest": digest, "written_artifacts": "a"},
             "element is a number": {
@@ -1948,6 +1947,19 @@ class TestInputErrors(ScopeCase):
         for label, artifacts in cases.items():
             with self.subTest(label):
                 self.assertExit2(repo.compare(snap, [], artifacts=artifacts))
+
+    def test_ac7_absent_or_null_written_artifacts_is_an_empty_list(self):
+        repo = self.make_repo()
+        snap = repo.dispatch([], [])
+        digest = snap["snapshot_digest"]
+        cases = {
+            "member absent": {"snapshot_digest": digest},
+            "member null": {"snapshot_digest": digest, "written_artifacts": None},
+        }
+        for label, artifacts in cases.items():
+            with self.subTest(label):
+                result = repo.compare(snap, [], artifacts=artifacts)
+                self.assertAccepted(result)
 
     def test_ac7_compare_snapshot_document_errors(self):
         repo = self.make_repo()

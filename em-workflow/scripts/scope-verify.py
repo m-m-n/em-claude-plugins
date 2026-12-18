@@ -873,6 +873,8 @@ def _read_snapshot_body(body):
 
 def _read_artifacts(document, path):
     written = document.get("written_artifacts")
+    if written is None:
+        written = []
     if not isinstance(written, list):
         raise InputError(f"the written-artifacts document needs a written_artifacts list: {path}")
     declared = []
@@ -932,16 +934,34 @@ def _observe(root, path):
         return ABSENT
     if stat.S_ISLNK(st.st_mode):
         text = os.readlink(os.fsencode(full))
-        blob = run_git(root, ["hash-object", "--stdin"], text).decode("ascii").strip()
+        blob = run_git(root, ["hash-object", "--no-filters", "--stdin"], text).decode("ascii").strip()
         return Observed("symlink", "120000", blob)
     if stat.S_ISREG(st.st_mode):
         mode = "100755" if st.st_mode & stat.S_IXUSR else "100644"
-        blob = run_git(root, ["hash-object", "--", path]).decode("ascii").strip()
+        blob = run_git(root, ["hash-object", "--no-filters", "--", path]).decode("ascii").strip()
         return Observed("file", mode, blob)
     return ABSENT
 
 
+def _nonregular_present(root, path):
+    """True when an entry exists at path that is neither a regular file nor a
+    symlink (a directory such as a nested repository, a FIFO, a socket), with
+    only real directories at the parent segments."""
+    segments = path.split("/")
+    full = root
+    for part in segments[:-1]:
+        full = os.path.join(full, part)
+        st = _lstat(full)
+        if st is None or not stat.S_ISDIR(st.st_mode):
+            return False
+    st = _lstat(os.path.join(full, segments[-1]))
+    if st is None:
+        return False
+    return not (stat.S_ISLNK(st.st_mode) or stat.S_ISREG(st.st_mode))
+
+
 def _compute_changes(root, pinned, snap_untracked):
+    snap_untracked = {p.rstrip("/") for p in snap_untracked}
     cached = _diff_index(root, pinned, cached=True)
     in_tree = _diff_index(root, pinned, cached=False)
     untracked = _untracked_now(root)
@@ -961,6 +981,12 @@ def _compute_changes(root, pinned, snap_untracked):
             index_entry = pinned_entry
         observed = _observe(root, path)
         present = observed.file_type != "absent"
+        if not present and _nonregular_present(root, path):
+            changes.append(
+                Change(path, "modified" if pinned_entry is not None else "created",
+                       observed, pinned_entry)
+            )
+            continue
         if pinned_entry is not None:
             if not present:
                 kind = "deleted"
@@ -1048,6 +1074,8 @@ class _Judge:
         fault = self.path_fault(path)
         if fault is not None:
             return fault
+        if change.observed.file_type == "absent" and _nonregular_present(self.root, path):
+            return "non-regular-entry"
         target = self.targets.get(path)
         if change.pinned is not None:
             reason = self._judge_existing(change, target)

@@ -1882,10 +1882,14 @@ class TestAC7NoTrace(SandboxCase):
     "the real pair runs in the integrated tree",
 )
 class TestRealPair(SandboxCase):
-    def pair(self):
+    def pair(self, before_snapshot=None):
         """A repository, the real snapshot, a permitted write and the input
-        document for the real worker-return.py in its own directory."""
+        document for the real worker-return.py in its own directory.
+        `before_snapshot(sb)` runs after the sandbox exists and before the
+        snapshot is taken."""
         sb = self.sandbox()
+        if before_snapshot is not None:
+            before_snapshot(sb)
         policy = {
             "targets": [{"path": IMPL, "action": "replace_own"}],
             "allowed_write_roots": ["feature-docs/example"],
@@ -1945,6 +1949,23 @@ class TestRealPair(SandboxCase):
             ["artifact", "artifact", "worker_run"],
         )
         self.assertEqual(self.scripts_listing(), listing)
+
+    def test_real_pair_crlf_bytes_under_text_auto_are_accepted(self):
+        def commit_text_auto(sb):
+            sb.write(".gitattributes", "* text=auto\n")
+            sb.git("add", "-A")
+            sb.git("commit", "-q", "-m", "attributes")
+
+        sb = self.pair(before_snapshot=commit_text_auto)
+        path = sb.repo / IMPL
+        path.write_bytes(b"plan v1\r\n")
+        sb.write(NEW, "new document\n")
+        self.post_return(sb, [NEW, IMPL])
+        value = sb.result(self.run_in_place(sb))
+        self.assertEqual(value["verdict"], "ok", value)
+        self.assertEqual(value["stale_reasons"], [])
+        self.assertEqual(value["self_write_set"], [IMPL, NEW])
+        self.assertTrue(value["phase_state_write"])
 
     def test_real_pair_a_write_outside_the_policy_is_a_scope_violation(self):
         sb = self.pair()
