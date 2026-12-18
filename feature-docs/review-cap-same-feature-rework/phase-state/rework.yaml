@@ -5,12 +5,12 @@ status: dispatching
 generation: 1
 base_revision: 1a64540d1c2ce3150b5e199cd16cb144173b2fc7
 last_input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: failed
   input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -30,4 +30,6 @@ worker_runs:
     feature-docs/review-cap-same-feature-rework/workflow.yaml: sha256:755d3ce62bcba2453627edc3336053fadfb8d37568ec9daf1312769e389f1491
 artifacts: []
 patches: []
-last_error: null
+last_error: 'rework-run-0001 rejected by validation (rework-index): the dispatch''s
+  verification_index carried success-criteria IDs (C-n) that are not VERIFICATION.md
+  scenario IDs; orchestrator input error, re-dispatched with scenario IDs only'
