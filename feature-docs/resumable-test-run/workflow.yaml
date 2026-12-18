@@ -126,8 +126,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/resumable-test-run/task0001
     notes: null
   task0002:
     title: Unit-test command in test/README.md switched to the runner
@@ -143,8 +143,8 @@ tasks:
     complexity: low
     requirements:
     - FR8
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/resumable-test-run/task0002
     notes: null
 review:
   status: pending
