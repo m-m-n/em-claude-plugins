@@ -1454,12 +1454,15 @@ class TestContractDocumentStructure(unittest.TestCase):
     def test_field_values_phase_done_conditions_stated(self):
         """Retargeted by emit-batch-result-script/task0002: the `state`
         bullet no longer states `reason` `none` or the eight-key result --
-        the script derives `state` from `stop_point`."""
+        the script derives `state` from `stop_point`. Since
+        review-cap-same-feature-rework/task0005 the bullet names three turn
+        ends, the third being the review rework-pending stop."""
         section = _normalize(self.sections["Field values"])
         self.assertIn(
             "derived by the script from `stop_point`, never passed", section
         )
-        self.assertIn("`phase_done` marks one of two turn ends", section)
+        self.assertIn("`phase_done` marks one of three turn ends", section)
+        self.assertNotIn("`phase_done` marks one of two turn ends", section)
         self.assertNotIn("eight-key structured result", section)
 
     def test_field_values_phase_done_consumer_relaunches_same_feature(self):

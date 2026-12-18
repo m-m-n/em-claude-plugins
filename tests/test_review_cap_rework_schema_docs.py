@@ -687,7 +687,7 @@ class TestCounterParagraphMatcherCanFail(unittest.TestCase):
         "absent `batch` block, an absent `review_rework` block, or an absent\n"
         "key is read as unset: the count reads as zero and the mapping as\n"
         "empty. The judgment that consumes them — the finding cap, the total\n"
-        "cap and the counting rule — is defined once in\n"
+        "cap and which patches count toward them — is defined once in\n"
         "`references/review-phase.md` Phase R5 and is not restated here.\n"
     )
 

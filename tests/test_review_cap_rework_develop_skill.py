@@ -52,7 +52,7 @@ NON_BOUNDARY_MARKER = "**非境界**"
 STOP_REPORT_HEADING = "## 停止時の報告（停止条件 2-4 のみ）"
 RESULT_HEADING = "## バッチ構造化結果"
 FILE_END_MARKER = "$ARGUMENTS"
-OCCASION_ANCHOR = "対象は Step C の完了処理（通常完了）と"
+OCCASION_ANCHOR = "ランが終端状態に達したターン: Step C の完了処理（通常完了）"
 BOUNDARY_TABLE_HEADER = "| 境界 | ターンが終わる条件 | 次の起動が再開する位置 |"
 VERIFY_CAP_LABEL = "**batch 自動 rework の系譜 cap**"
 
@@ -245,16 +245,14 @@ BASE_STOP_REPORT_SECTION = (
     "実行の値でも、対話実行の報告でも同じ形で出す。\n"
     "\n"
 )
+# The terminal-turn occasion item of 「バッチ構造化結果」 as it stands on main
+# before this feature (emit-batch-result-script/task0002 rewrote the section
+# into a two-item list; the first item lists the terminal occasions).
 BASE_OCCASION_PARAGRAPH = (
-    "対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる\n"
-    "ターンに加えて、停止条件 2（スタック）、\n"
-    "停止条件 3（failed / needs_update）、停止条件 4（YAML parse エラー）、\n"
-    "停止条件 6（git-setup 中断）、フェーズ内のゲート中断、Step C 内の中断、\n"
-    "Step A の feature 解決失敗（fail-closed 識別子ゲート、またはパス引数も\n"
-    "タスク記述も無い batch 起動による中断）、commit-docs.sh の 2 回目の\n"
-    "exit 4 によるフェーズ中断、そして implement / verify フェーズが定める\n"
-    "終端停止 — 同 SSOT が列挙する停止点のすべてを含む。\n"
-    "\n"
+    "- ランが終端状態に達したターン: Step C の完了処理（通常完了）、\n"
+    "  `--once` のフェーズ境界で終わるターン、そして\n"
+    "  `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "  `## Stop point coverage` 表が列挙する停止点のすべて"
 )
 
 
@@ -352,9 +350,12 @@ def _result_section(text):
 
 
 def _occasion_paragraph(section):
+    """The list item that opens with the occasion anchor, up to the next
+    top-level list item or the end of its paragraph."""
     for paragraph in section.split("\n\n"):
-        if OCCASION_ANCHOR in paragraph:
-            return paragraph
+        for item in re.split(r"\n(?=- )", paragraph):
+            if item.startswith(f"- {OCCASION_ANCHOR}"):
+                return item
     raise ValueError("no paragraph holds the occasion anchor")
 
 
@@ -859,8 +860,10 @@ class TestStructuredResultOccasion(unittest.TestCase):
         cls.paragraph = _occasion_paragraph(cls.section)
 
     def test_ac6_non_vacuity_the_paragraph_is_the_occasion_list(self):
-        self.assertIn("停止条件 2（スタック）", self.paragraph)
-        self.assertIn("終端停止", self.paragraph)
+        self.assertTrue(_has(self.paragraph, "`## Stop point coverage` 表が列挙する停止点のすべて"))
+        self.assertTrue(_has(self.paragraph, "Step C の完了処理（通常完了）"))
+        # The slice stops at the non-terminal item.
+        self.assertNotIn("ランが終端状態に達しないまま", self.paragraph)
 
     def test_ac6_the_occasion_list_adds_the_review_rework_pending_stop(self):
         self.assertEqual(_occasion_problems(self.paragraph), [])

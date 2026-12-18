@@ -319,9 +319,9 @@ review-sourced rework patches applied to the feature, and
 number of applied review-sourced rework patches that targeted it. An
 absent `batch` block, an absent `review_rework` block, or an absent key
 is read as unset: the count reads as zero and the mapping as empty. The
-judgment that consumes them — the finding cap, the total cap and the
-counting rule — is defined once in `references/review-phase.md` Phase R5
-and is not restated here.
+judgment that consumes them — the finding cap, the total cap and which
+patches count toward them — is defined once in
+`references/review-phase.md` Phase R5 and is not restated here.
 
 `verify_rework`
 carries the history the verify phase's lineage-cap / hard-cap judgment

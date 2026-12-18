@@ -187,19 +187,19 @@ PRE_CHANGE_STATE_BULLET = (
     "  description again.\n"
 )
 
-# review-cap-same-feature-rework/task0005: the `state` bullet of the base
-# commit, naming two turn ends, verbatim. Used only to forge an SSOT that has
-# not gained the review rework-pending stop yet.
+# review-cap-same-feature-rework/task0005: the `state` bullet the feature
+# changes, naming two turn ends, verbatim. Used only to forge an SSOT that has
+# not gained the review rework-pending stop yet. Taken from main after
+# emit-batch-result-script/task0002 rewrote the bullet's first sentence, so
+# the sample differs from the live bullet only by the third turn end.
 BASE_COMMIT_STATE_BULLET = (
-    "- `state` — the run's terminal outcome: `completed`, `stopped`, or\n"
-    "  `phase_done`. `phase_done` marks one of two turn ends: a\n"
-    "  `--once`-flagged launch that ended its turn at a single phase boundary,\n"
-    "  or the end of a non-terminal turn (`## Result on a non-terminal turn`).\n"
-    "  Either way it carries `reason` `none` and a non-empty `detail`, using\n"
-    "  the same eight-key structured result as every other outcome. A consumer\n"
-    "  that sees `state` as `phase_done` re-launches the same feature to\n"
-    "  continue it: it passes the result's `feature` value as the path argument\n"
-    "  and does not pass the task description again.\n"
+    "- `state` — derived by the script from `stop_point`, never passed.\n"
+    "  `phase_done` marks one of two turn ends: a `--once`-flagged launch that\n"
+    "  ended its turn at a single phase boundary, or the end of a non-terminal\n"
+    "  turn (`## Result on a non-terminal turn`). A consumer that sees `state` as\n"
+    "  `phase_done` re-launches the same feature to continue it: it passes the\n"
+    "  result's `feature` value as the path argument and does not pass the task\n"
+    "  description again.\n"
 )
 
 PRE_CHANGE_SCOPE_PARAGRAPH = (
@@ -1339,15 +1339,15 @@ class TestStateBulletWording(unittest.TestCase):
             "re-launches the same feature",
             "`feature` value as the path argument",
             "does not pass the task description again",
-            "`reason` `none`",
-            "non-empty `detail`",
-            "eight-key structured result",
             "a `--once`-flagged launch",
             "single phase boundary",
             "the end of a non-terminal turn",
             "`## Result on a non-terminal turn`",
         ):
             self.assertIn(phrase, bullet)
+        for gone in ("`reason` `none`", "non-empty `detail`", "eight-key structured result"):
+            self.assertNotIn(gone, bullet)
+        self.assertIn("`phase_done` marks one of two turn ends", bullet)
 
     def test_each_forged_omission_is_rejected(self):
         real = _bullet(self.text, "state")

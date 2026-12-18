@@ -51,9 +51,7 @@ pass `state` or `reason`: the script derives both from `stop_point`.
 - `completed` — Step C's normal completion. It gives `state` `completed` and
   `reason` `none`;
 - `once-boundary` — a `--once`-flagged launch that ended its turn at a
-  single phase boundary. It gives `state` `phase_done` and `reason` `none`.
-  The review rework-pending stop (`references/review-phase.md` Phase R5,
-  Rework-pending stop) also uses `once-boundary`, with `step` `review`;
+  single phase boundary. It gives `state` `phase_done` and `reason` `none`;
 - `wait`, `launch` and `wake` — the end of a non-terminal turn, chosen by the
   first-match rule of `## Result on a non-terminal turn`. Each gives `state`
   `phase_done` and `reason` `none`.
@@ -86,10 +84,11 @@ The model reacts to the rule the line names:
   ended its turn at a single phase boundary; the end of a non-terminal turn
   (`## Result on a non-terminal turn`); or the review rework-pending stop
   (`references/review-phase.md` Phase R5, Rework-pending stop), whose result
-  carries `step` `review`. A consumer that sees `state` as `phase_done`
-  re-launches the same feature to continue it: it passes the result's
-  `feature` value as the path argument and does not pass the task
-  description again.
+  carries `step` `review`. That stop passes the `stop_point`
+  `once-boundary`, whether or not the launch is `--once`-flagged.
+  A consumer that sees `state` as `phase_done` re-launches the same
+  feature to continue it: it passes the result's `feature` value as the
+  path argument and does not pass the task description again.
 - `step` — a closed value domain: one of the seven `workflow.yaml` step
   ids (`create-spec`, `design`, `create-plan`, `implement`, `review`,
   `verify`, `retrospect`), or the single sentinel `no-step`. The general
