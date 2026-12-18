@@ -1,11 +1,11 @@
 schema_version: 1
 feature: worker-scope-verify-script
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 56441378d8c1311e154edaa14903fd2d41d06f61
 last_input_digest: sha256:2b4626ed2752da187da8f5c269d333333eddf0b175ac973c8ba322ff42aad67e
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
