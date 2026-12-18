@@ -627,6 +627,25 @@ git branch -d em-workflow/<feature>/integration
 - 削除に失敗しても、結果は変えず、`detail` にも書かない。`-d` が取り込み済みでないと判断したブランチを残すだけで、影響は無い。
 - マージの後（`merged`）と `already_merged` が決まった後は、後片付けのどんな失敗でも `not_merged` に変えない。
 
+ローカルの base の更新。PR ルートの `merged` / `already_merged` でだけ行う（ローカルルートは手順 13.3 で更新済み）。作業ディレクトリはプロジェクトルートのまま、メイン作業ツリーの状態を確かめる（手順 4 の `main-tree` と同じ呼び出し）。
+
+Bash 呼び出し（timeout: 120000）:
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/merge-git.py main-tree --project-root "<project_root>" --base <base_branch>
+```
+
+`ready` のときだけ、base を fast-forward で進める。
+
+Bash 呼び出し（timeout: 600000）:
+
+```bash
+git pull --ff-only <remote> <base_branch>
+```
+
+- `ready` 以外（`stop` やスクリプトの失敗を含む）なら pull しない。
+- pull の成否にかかわらず、結果も `detail` も変えない。
+
 ### 16. 結果の描画
 
 最後の assistant メッセージを、renderer の stdout（マージ結果だけ）にするための手順。どの終端でも同じ。
@@ -674,6 +693,7 @@ git branch -d em-workflow/<feature>/integration
 
 1. 手順 6 の再判定、または手順 13.2 から来たときだけ、先に手順 14 でロックの保持タスクを止める。
 2. `merge-git.py worktree-state`（手順 7 と同じ呼び出し）で worktree の有無を確かめる。`absent` なら除去せず `worktree_removed` を true にする。それ以外（`clean`・`merge_in_progress`・`stop`）なら、手順 15 の除去を試みる。`worktree-state` 自体が失敗したときも、除去を試みる。
+   続けて、手順 15 のローカルの base の更新を行う。
 3. 手順 15 の後、手順 16 で描画する。結果は `already_merged`。PR ルートでは `pr_url` と `merge_commit` を載せる。
 
 ## 再開
@@ -738,7 +758,7 @@ git branch -d em-workflow/<feature>/integration
 
 - force push、削除を伴う push、`--force` 付きの worktree 除去、手順 15 の integration ブランチの削除以外のブランチの削除
 - hook の迂回（`--no-verify` など）、hard reset、rebase
-- base ブランチへの直接のコミットや reset（手順 13.3 のローカルマージだけが例外）
+- base ブランチへの直接のコミットや reset（手順 13.3 のローカルマージと、手順 15 の `git pull --ff-only` だけが例外）
 - `gh pr merge` への `--admin` / `--auto` / `--squash` / `--rebase` / `--delete-branch`
 - ユーザーへの質問
 - settings.json の deny / ask ルールの迂回

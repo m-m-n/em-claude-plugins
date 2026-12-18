@@ -160,8 +160,9 @@ REVIEW_PHASE_BASE_SHA256 = (
 # after the README described the four chain entry kinds, the SPEC.md FR1
 # chain table, the walk rule, the nine PreToolUse(Bash) hooks and the
 # requirements without vertex-review and LiteLLM.
+# Refreshed when the merge skill row gained the local base fast-forward.
 README_BASE_SHA256 = (
-    "91e3ab11282732efa51dbb3f316ce0cc950c3f91091ace2d1f671ae3b0143004"
+    "7f15755d286ab6d943ffad417ce31594ccb8aec4e74d7696763862787e4e1d15"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"
