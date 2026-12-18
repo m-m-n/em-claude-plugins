@@ -1,0 +1,201 @@
+schema_version: 1
+feature: resumable-test-run
+created: '2026-12-18'
+base_branch: main
+goal: |
+  # 全体テストを分割して進捗を記録し、打ち切られても続きから走らせる
+
+  種別: 改善
+
+  ## やりたいこと
+
+  全体テストを分割して走らせ、どこまで通ったかを使い捨てのファイルに記録する。打ち切られたら、次の起動で続きから走らせる。
+
+  ## 背景・なぜ
+
+  - 2026-12-18、PR #261（feature `review-cap-same-feature-rework`）の `/em-workflow:merge --batch` が `verification_failed` で止まった
+    - 02:48 JST に全体テスト（`python3 -m unittest discover -s tests`）を始め、600 秒を超えてバックグラウンドに移った
+    - 03:49 JST に claude-batch の drain timeout（1 時間）で打ち切られた（exit 144）。出力は通過の点だけで、失敗は出ていなかった
+  - 同じ内容を 08:06〜08:23 JST に単独で走らせると、22,623 件を 1,009 秒で終えた。深夜は CPU の出力を絞っているため、1 時間を超えたと考えられる。遅いこと自体は正常
+  - 今は 1 回の実行で全体を走り切る必要があり、打ち切られると最初からやり直しになる。merge のテストの実行は `em-workflow/skills/merge/SKILL.md:399-409` で、時間切れは `verification_failed` として扱われる
+
+  ## 受け入れ条件 / 完了の定義
+
+  - テストファイルが 20 本を超えるときは、4 つのユニットに分けて順番に走らせる。20 本以下なら 1 つのユニットで走らせる
+  - ユニットごとの結果（通った・残っている）を、テストしたコミットの ID と一緒に記録ファイルに書く
+  - 次の起動では記録ファイルを読み、コミットの ID が同じなら、通ったユニットを飛ばして残りから走らせる。ID が違うときや記録ファイルが無いときは、最初から走らせる
+  - 時間切れで打ち切られたユニットは 2 つに分け、続きから走らせる。テストファイル 1 本のユニットはそれ以上分けず、時間切れなら止めて人に知らせる
+  - テストが落ちたときは分けず、そこで止まって失敗を報告する
+  - 記録ファイルは使い捨てにする。全体が通ったら消す。リポジトリにコミットしない
+  - merge が打ち切られた後の次の起動で、続きから走って最後まで通る
+  - 再開・分割・コミットの ID の違い・落ちたときの動きを確かめるテストがある
+
+  ## スコープ外
+
+  - テストそのものを速くすること
+  - claude-batch の drain timeout を変えること
+
+  ## 制約・前提
+
+  - CPU に負荷をかけないため、ユニットは並列にせず順番に走らせる
+  - merge は承認済みのテストコマンドを 1 バイトも変えずに実行する（`em-workflow/skills/merge/SKILL.md:399`）。仕組みを em-workflow 側に入れるか、このリポジトリのテストコマンドを入れ替えるかは、設計で決める
+parent_branch: em-workflow/resumable-test-run/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.07
+      '2': 0.58
+      '3': 0.35
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.4
+      '3': 0.6
+  at: '2026-12-18T09:09:04+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 21411551b9c5a782b18d8d1ee85d47265064b1af
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI も見た目の成果物も無い。テスト実行スクリプトと文書・テストの変更だけ
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: Runner command and target test files
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Unit division and sequential execution
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Record file
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Resume identity
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Cut-off detection and splitting
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Test failure
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Completion
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Replace the repository's test command
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: Runner tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No CPU load
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Standard library only
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: No effect on merge's worktree checks
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Readable progress output
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

@@ -1,7 +1,7 @@
 schema_version: 1
 feature: resumable-test-run
 phase: create-spec
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 68fc1e6b748dd72b8cb7e98cde63b06ef3eb9050
 last_input_digest: sha256:8faa007f3ea4d69a3dff9bbb7b22bb6fa8d6334b4b7449a9ab0ef938172cc3c3
