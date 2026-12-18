@@ -320,16 +320,19 @@ design document is not required reading to apply it.)
 ## Validation layers
 
 Every worker result and every workflow patch passes through seven
-validation layers, split between the validation script
-(`scripts/validate-worker-output.py`) and the orchestrator itself:
+validation layers, split between scripts and the orchestrator itself: the
+validation script (`scripts/validate-worker-output.py`) owns layers 1, 2, 3
+and 6, the scope script and the return script own what layers 4 and 5
+calculate, and the orchestrator keeps layer 7 and every step that changes
+state:
 
 | # | Layer | Owner |
 |---|---|---|
 | 1 | Syntax validation (parses as JSON/YAML) | Script |
 | 2 | Structural validation | Script |
 | 3 | Revision validation (`input_digest` and the workflow patch's base-revision fields; see `references/workflow-patch.md`) | Script (`--dry-run-apply`) |
-| 4 | Scope validation (dispatch-window write containment, `references/contracts/worker-envelope.md`'s exclusivity assumption below) | Orchestrator (Bash) |
-| 5 | Artifact validation (declared-file existence and digest match) | Orchestrator (Bash) |
+| 4 | Scope validation (dispatch-window write containment, `references/contracts/worker-envelope.md`'s exclusivity assumption below) | Script (`scripts/scope-verify.py`); violation removal and stale handling stay with the Orchestrator |
+| 5 | Artifact validation (declared-file existence and digest match) | Script (`scripts/artifact-digest.py`, run by `scripts/worker-return.py` at the design step and create-plan); the recording write stays with the Orchestrator |
 | 6 | Cross-artifact validation (SPEC ID / task metadata / VERIFICATION ID reference consistency) | Script |
 | 7 | State-machine postcondition | Orchestrator |
 

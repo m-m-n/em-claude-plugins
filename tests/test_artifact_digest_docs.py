@@ -527,22 +527,34 @@ class TestLegacyRecords(unittest.TestCase):
 
 
 class TestCreateSpecPhaseWiring(unittest.TestCase):
-    """AC-4 (FR2, FR3, TS3)."""
+    """AC-4 (FR2, FR3, TS3).
+
+    worker-scope-verify-script task0003: scripts/scope-verify.py takes the
+    snapshot and the post-dispatch comparison, so the Pre-dispatch snapshot
+    subsection no longer carries a `write_policy.targets` digests table row.
+    It cites the owner's `Pre-dispatch verification` instead, and the whole
+    Scope verification section names no git command the script now owns.
+    """
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(CREATE_SPEC_PATH)
+        cls.scope = _section(cls.text, "Scope verification", level=2)
         cls.snapshot = _section(cls.text, "Pre-dispatch snapshot", level=3)
-        cls.row = _table_row(cls.snapshot, "| `write_policy.targets` digests")
         cls.sec9 = _section(cls.text, "9. Spec writer dispatch", level=2)
         cls.sec10 = _section(cls.text, "10. Artifact validation", level=2)
         cls.digest_bullet = _bullet(cls.sec10, "Artifact digests (layer 5)")
 
-    def test_snapshot_row_does_not_name_git_hash_object(self):
-        self.assertFalse(_names_git_hash_object(self.row))
+    def test_snapshot_section_has_no_targets_digest_table_row(self):
+        self.assertNotIn("| `write_policy.targets` digests", self.snapshot)
 
-    def test_snapshot_row_cites_the_owner_calculation(self):
-        self.assertTrue(_cites_owner(self.row, "Calculation"), self.row)
+    def test_snapshot_section_does_not_name_git_hash_object(self):
+        self.assertFalse(_names_git_hash_object(self.snapshot))
+
+    def test_snapshot_section_cites_the_owner_pre_dispatch_verification(self):
+        self.assertTrue(
+            _cites_owner(self.snapshot, "Pre-dispatch verification"), self.snapshot
+        )
 
     def test_section_10_artifact_digests_item_does_not_name_git_hash_object(self):
         self.assertFalse(_names_git_hash_object(self.digest_bullet))
@@ -561,27 +573,33 @@ class TestCreateSpecPhaseWiring(unittest.TestCase):
         self.assertFalse(_names_git_hash_object(self.sec10))
 
     def test_snapshot_paragraph_states_the_targets_digest_is_not_a_git_blob_id(self):
-        paragraph = _norm(_paragraph(self.snapshot, "The one pre-dispatch exception"))
-        self.assertIn("not a git blob id", paragraph)
+        paragraph = _norm(_paragraph(self.snapshot, "not a git blob id"))
+        self.assertIn("`Digest definition`", paragraph)
         self.assertIn("references/artifact-digest.md", paragraph)
 
-    def test_snapshot_paragraph_keeps_blob_lookup_and_hashing_post_dispatch(self):
-        paragraph = _norm(_paragraph(self.snapshot, "Both blob-ID/mode"))
+    def test_snapshot_section_keeps_blob_lookup_and_hashing_out_of_the_snapshot(self):
+        flat = _norm(self.snapshot)
         self.assertIn(
-            "lookup and content hashing (`git hash-object --`) happen only in the "
-            "post-dispatch comparison below",
-            paragraph,
+            "No whole-tree working-tree-content hashing pass runs here", flat
+        )
+        self.assertIn(
+            "the snapshot lists and hashes no tracked path", flat
         )
 
-    def test_post_dispatch_content_hashing_sentence_is_still_present(self):
-        self.assertIn(
-            "Content hashing with `git hash-object --` is applied only to the",
-            self.text,
-        )
-
-    def test_post_dispatch_comparison_still_names_git_hash_object(self):
+    def test_post_dispatch_content_reading_limitation_is_still_present(self):
         post = _section(self.text, "Post-dispatch comparison (in this order)", level=3)
-        self.assertTrue(_names_git_hash_object(post))
+        self.assertIn(
+            "read only for a path the comparison already reports as changed",
+            _norm(post),
+        )
+
+    def test_post_dispatch_comparison_runs_compare_and_names_no_git_hash_object(self):
+        post = _section(self.text, "Post-dispatch comparison (in this order)", level=3)
+        self.assertIn("scope-verify.py", _norm(post))
+        self.assertFalse(_names_git_hash_object(post))
+
+    def test_scope_verification_section_names_no_git_hash_object(self):
+        self.assertFalse(_names_git_hash_object(self.scope))
 
 
 # ---------------------------------------------------------------------------
