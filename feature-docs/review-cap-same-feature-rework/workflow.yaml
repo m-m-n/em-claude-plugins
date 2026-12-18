@@ -105,9 +105,10 @@ workflow:
     discretionary: []
     cross_validation: true
 - id: verify
-  status: in_progress
-  result: fail
-  round: 3
+  status: completed
+  completed_at_commit: cf9c36307d2d4d5fbe74f27e8b83fd72a4827483
+  result: pass
+  round: 4
   passed_ids:
   - TS-1
   - TS-2
@@ -116,14 +117,13 @@ workflow:
   - TS-5
   - TS-6
   - TS-7
+  - TS-8
   - C-1
+  - C-2
   - C-3
   - C-4
   - C-5
-  failed_items:
-  - id: C-2
-    category: comprehensive
-    note: 'python3 -m unittest discover -s tests: 22900 tests, 1 failure (new vs base_commit) at the integration tip after the main merge: tests.test_tests_yaml_id_resolution record test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml AC-5 references tests.test_develop_verify_record_calls.TestAC5SchemaNamesTheScript.test_ac5_the_batch_block_no_longer_lists_the_counting_rule_as_skill_owned, which this branch''s commit b82348627 removed'
+  failed_items: []
 - id: retrospect
   status: completed
   completed_at_commit: c12bda89723f6913e02f9e65bc516c4fd40026fd
