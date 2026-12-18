@@ -1,7 +1,7 @@
 schema_version: 1
 feature: worker-scope-verify-script
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 8a4573baa2bc2336d544c7f4be20fa580b32ce51
 last_input_digest: sha256:bde94b590c6bc24fc50fd2d6ead2823b1735a8ca26b2073e9278d92da49917b6
