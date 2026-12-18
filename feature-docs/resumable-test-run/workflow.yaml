@@ -133,7 +133,8 @@ workflow:
   - AC-12
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: c8be30e39c55e132d58d552b2eb1a56c237e0b5e
 tasks:
   task0001:
     title: Resumable unit-split test runner and its tests
