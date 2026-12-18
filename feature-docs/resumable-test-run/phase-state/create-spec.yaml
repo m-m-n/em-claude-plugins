@@ -1,0 +1,17 @@
+schema_version: 1
+feature: resumable-test-run
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: 68fc1e6b748dd72b8cb7e98cde63b06ef3eb9050
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
