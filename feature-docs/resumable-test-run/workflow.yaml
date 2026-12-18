@@ -86,7 +86,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 9a2cf8f1d4c8df06348e7eac140b3ee2da6c050f
 - id: implement
   status: pending
 - id: review
@@ -95,7 +96,55 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Resumable unit-split test runner and its tests
+    plan: tasks/task0001.md
+    files:
+    - test/run-tests.py
+    - tests/test_run_tests.py
+    skills:
+    - infra-impl
+    domains:
+    - api-contract
+    - config-infra
+    - data-persistence
+    - external-io
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    branch: null
+    notes: null
+  task0002:
+    title: Unit-test command in test/README.md switched to the runner
+    plan: tasks/task0002.md
+    files:
+    - test/README.md
+    - tests/test_test_readme_runner.py
+    - tests/test_tests_yaml_id_rules_docs.py
+    - tests/test_reference_sweep.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: low
+    requirements:
+    - FR8
+    status: pending
+    branch: null
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -105,92 +154,139 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-12
+    - TS-14
   FR2:
     title: Unit division and sequential execution
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-14
   FR3:
     title: Record file
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-11
   FR4:
     title: Resume identity
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-4
+    - TS-5
   FR5:
     title: Cut-off detection and splitting
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-6
   FR6:
     title: Test failure
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+    - TS-13
   FR7:
     title: Completion
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-8
   FR8:
     title: Replace the repository's test command
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-9
   FR9:
     title: Runner tests
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
   NFR1:
     title: No CPU load
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-9
+    - TS-10
   NFR2:
     title: Standard library only
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-10
   NFR3:
     title: No effect on merge's worktree checks
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-11
   NFR4:
     title: Readable progress output
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-6
+    - TS-7
 batch:
   review_rework_count: 0
   verify_rework:
