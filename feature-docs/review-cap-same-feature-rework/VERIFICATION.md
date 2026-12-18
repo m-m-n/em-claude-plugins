@@ -22,6 +22,7 @@
 | TS-5 | Residual definition (FR6) | review-phase.md Phase R5 and workflow-schema.md count `deferred` critical/high findings and name the exclusions (`fixed`, `declined`, `unresolved` with a reason beginning `unverified`); the completion gate lets interactive explicit acceptance complete the step and gives batch no acceptance arm | Unit |
 | TS-6 | Triage exclusion and dedup (FR5, FR7) | R4 triage filing excludes the findings counted in `residual_critical_high` for the `rework`, `rework-pending` and `rework-cap` dispositions, and leaves out a `stable_id` already filed in the same launch | Unit |
 | TS-7 | Regression (FR1, FR2, FR3) | tests/test_batch_stop_contract.py and tests/test_next_action.py pass; the result at the review rework-pending stop (`phase_done`, `review`, `none`, non-empty detail, empty resume conditions) conforms to batch-terminal-line.md | Integration |
+| TS-8 | Test-record resolution after the main merge (NFR4): tests.test_tests_yaml_id_resolution over every `test-docs/**/*.tests.yaml` record, including `test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml` AC-5 | Every listed test ID resolves; `tests.test_develop_verify_record_calls.TestAC5SchemaNamesTheScript.test_ac5_the_batch_block_no_longer_lists_the_counting_rule_as_skill_owned` exists and passes against the current workflow-schema.md `batch` block | Unit |
 
 ## Code Quality Verification
 - Format: none configured (workflow.yaml `format_command` is empty) / Static analysis: none configured
@@ -31,7 +32,7 @@
 | ID | Criterion | How to Verify |
 |----|-----------|---------------|
 | C-1 | All functional requirements are implemented and tested | Every FR row below has a task and a passing scenario |
-| C-2 | All test scenarios pass | `python3 -m unittest discover -s tests` shows no new failure compared with base_commit and TS-1 to TS-7 pass |
+| C-2 | All test scenarios pass | `python3 -m unittest discover -s tests` shows no new failure compared with base_commit and TS-1 to TS-8 pass |
 | C-3 | Documentation is complete | review-phase.md, batch-mode.md, workflow-schema.md, SKILL.md and batch-terminal-line.md carry the text the task plans require (covered by TS-2 to TS-7) |
 | C-4 | Files outside the feature are untouched (NFR1, NFR3, NFR5) | `git diff --name-only {base_commit} HEAD` lists none of `em-workflow/scripts/merge-preflight.py`, `em-workflow/references/rework-task-synthesis.md`, anything under `em-review/`, any `plugin.json` and `.claude-plugin/marketplace.json` |
 | C-5 | Code review is completed | The review step of workflow.yaml is `completed` |
@@ -50,7 +51,7 @@
 | NFR1 | task0001 | TS-7 and C-4 (merge-preflight.py unchanged; its existing tests pass) |
 | NFR2 | task0001, task0002, task0004 | TS-2, TS-4, TS-5 |
 | NFR3 | task0005 | TS-7 (consumer constraints and the re-launch contract unchanged) |
-| NFR4 | task0001, task0002, task0003, task0004, task0005 | TS-1 to TS-7 (stdlib `unittest` only, `tests/test_*.py`) |
+| NFR4 | task0001, task0002, task0003, task0004, task0005, task0006 | TS-1 to TS-8 (stdlib `unittest` only, `tests/test_*.py`) |
 | NFR5 | task0001, task0002, task0003, task0004, task0005 | TS-7 and C-4 |
 | NFR6 | task0001 | TS-5 |
 
@@ -63,7 +64,7 @@
 ## Verification Summary
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
-| Test scenarios | 7 | 7 | 0 | 0 |
+| Test scenarios | 8 | 8 | 0 | 0 |
 | Success criteria | 5 | 5 | 0 | 0 |
 | Manual checks | 1 | 0 | 0 | 1 |
 | Security (TM) | 0 | 0 | 0 | 0 |

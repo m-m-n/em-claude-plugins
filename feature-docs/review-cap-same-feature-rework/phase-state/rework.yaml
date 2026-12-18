@@ -1,11 +1,11 @@
 schema_version: 1
 feature: review-cap-same-feature-rework
 phase: rework
-status: dispatching
+status: completed
 generation: 1
 base_revision: 1a64540d1c2ce3150b5e199cd16cb144173b2fc7
 last_input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
-active_request_id: rework-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -29,7 +29,7 @@ worker_runs:
     feature-docs/review-cap-same-feature-rework/tasks/task0005.md: sha256:ac63a956516cd12fd114f7316d3dee337b4d2ce453aaf10e6daa39fc838d6325
     feature-docs/review-cap-same-feature-rework/workflow.yaml: sha256:755d3ce62bcba2453627edc3336053fadfb8d37568ec9daf1312769e389f1491
 - request_id: rework-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -47,8 +47,20 @@ worker_runs:
     feature-docs/review-cap-same-feature-rework/tasks/task0004.md: sha256:c38dcc37b418e06201a5f317529ccd6e50c3c0985e26a0488b4e2d4dcd9be13a
     feature-docs/review-cap-same-feature-rework/tasks/task0005.md: sha256:ac63a956516cd12fd114f7316d3dee337b4d2ce453aaf10e6daa39fc838d6325
     feature-docs/review-cap-same-feature-rework/workflow.yaml: sha256:755d3ce62bcba2453627edc3336053fadfb8d37568ec9daf1312769e389f1491
-artifacts: []
-patches: []
-last_error: 'rework-run-0001 rejected by validation (rework-index): the dispatch''s
-  verification_index carried success-criteria IDs (C-n) that are not VERIFICATION.md
-  scenario IDs; orchestrator input error, re-dispatched with scenario IDs only'
+  output_digest: sha256:10678a0def2b6a9994fb9140e29c561194be539f10bb5ed20e627955bada7dd6
+  self_write_set:
+  - feature-docs/review-cap-same-feature-rework/VERIFICATION.md
+  - feature-docs/review-cap-same-feature-rework/tasks/task0006.md
+artifacts:
+- path: feature-docs/review-cap-same-feature-rework/VERIFICATION.md
+  sha256: sha256:985c60a79daff840845b7988d9bc8f3d6964877451adf4546466fe6f89a36487
+  produced_by: rework-run-0002
+- path: feature-docs/review-cap-same-feature-rework/tasks/task0006.md
+  sha256: sha256:94ddd2c7c9d79f68c80c3879e49b02e52f3982a28cb87db9524e6f5cedf9f0a2
+  produced_by: rework-run-0002
+patches:
+- patch_id: rework-run-0002-p0001
+  status: applied
+  base_input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
+  base_workflow_blob: 472b88ba384344088089fbc7da73dd49af162bc1
+last_error: null
