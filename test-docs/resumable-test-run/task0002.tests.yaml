@@ -1,6 +1,6 @@
 task_id: task0002
 baseline_failures: []          # 4a: python3 test/run-tests.py cannot run here (test/run-tests.py does not exist in this worktree, IMPLEMENTATION.md D2); python3 -m unittest discover -s tests -> Ran 22585 tests, OK
-final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests (see the report)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 22605 tests, OK
 acceptance_tests:
   AC-1:
     tests:
