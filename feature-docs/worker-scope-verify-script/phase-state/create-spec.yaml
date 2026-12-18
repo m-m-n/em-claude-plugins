@@ -1,14 +1,52 @@
 schema_version: 1
 feature: worker-scope-verify-script
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
 base_revision: 8a4573baa2bc2336d544c7f4be20fa580b32ce51
-last_input_digest: null
-active_request_id: null
+last_input_digest: sha256:3ade85cf6710ff8251f36002b7becf9e40f9812267c301965b117961ae92c3d3
+active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:3ade85cf6710ff8251f36002b7becf9e40f9812267c301965b117961ae92c3d3
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/artifact-digest.md: sha256:900d1c811bb8b5ee088241474b60ed72d08f62530d43dbfad8d47337a834405f
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/designer-contract.md: sha256:27e00689d56826c0712f44737415473afaa8b09ffecf9c34aa1f98d5c6702487
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/contracts/worker-envelope.md: sha256:5b8b68f1573fefc75133d43c1d198b06ddee4b410fb78ec9cbc2b86d3d0a0430
+    em-workflow/references/phase-state.md: sha256:461d3f348be6e1921ab3f53ff541dbdcaaf1267d4ff7555a5903e9a29db270ad
+    em-workflow/references/phases/create-plan-phase.md: sha256:86028c488ea8ce7424606f19d56695c8e43c0901840bb277d2171533a5424bec
+    em-workflow/references/phases/create-spec-phase.md: sha256:aeef5a5c3a0d5ac8d7ea326249c91e361833c05869adb863d320d83dbb77d773
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/scripts/artifact-digest.py: sha256:344333dccc8ad41a19467eae6b54a6ca2866a00d6a6c1fd9ca7277e980bbbf54
+    em-workflow/scripts/self-write-digest.py: sha256:ca3de5387806f6830a88a3feec167d1cb81050588d458477aef5d56a12af8fe4
+    em-workflow/scripts/validate-worker-output.py: sha256:9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df
+    em-workflow/skills/develop/SKILL.md: sha256:8f6d140630b9733243b2f475c714913c1a34c8600f1c40b79507e2cecdcc4122
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_artifact_digest_docs.py: sha256:47913a1c203e31db6d58515c2b50783f40a6fcaed208749aa3815db307e37b16
+    tests/test_create_spec_goal_persistence.py: sha256:c67f1f842cefced7eec041e18964c875f3a2e19247374f1bbc55ccd6772d62c6
+    tests/test_create_spec_reentry_preservation.py: sha256:19d8b2d7375bc006cc97694c43109695a320c44e44a19a2d36e58e744628c217
+    tests/test_exclusivity_interval_docs.py: sha256:db663c3340b4f33029b27016f177963bfa26e478e23d8211638bc1b8e43e809b
+    tests/test_final_path_correction_docs.py: sha256:140cd19c4c98ea7dfc9f6dc1f2f58672a0d488f45f56df86fe15a139fe6b8a8e
+    tests/test_layer5_recording_when_docs.py: sha256:e30160923f08f9fa0ef8147a6761e0a73a88360823ae7ea7ba32d1bcd0c5e87f
+    tests/test_orchestrator_doc_edits_action_docs.py: sha256:525950352a88e0cce38794e0693cd53fa5e392f1b9cdfc6af162f5a2046ff071
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:5b6ebb8cdd560233cfdab2a041d4235ebf937b2b529645077a8d9f4c1d971f27
+    tests/test_phase_protocols.py: sha256:867729c51b79b3db761c917e0266b6a8325d3f30ac6e24128e93eeef1feb438d
+    tests/test_phase_state_transition_script_docs.py: sha256:5ec5d28c29e7fade7d52ae67d7bd2ab18f030255437b3bea7a04ef3b30d3b51d
+    tests/test_recheck_dispatch_sites_docs.py: sha256:0368c90c0f35691d6b07a5637eda01ae8c31d6a5b44a3402b1e17e5088bbde75
+    tests/test_return_time_recheck_docs.py: sha256:034b383cab5aec0dce114fd4b7561a0bd2870fbc6bcc01789f8a5acb55d71fc1
+    tests/test_scenario_id_planner_docs.py: sha256:c25afee2933612d2a180f04a92c86b87468f00eb63b877f3db220503e704d134
+    tests/test_self_write_digest_docs.py: sha256:41c6ffa5d0cd5e23b325160a6d0d7cb26aaa2476ebab29d9a7d991b5775490a8
+    tests/test_self_write_digest_wiring.py: sha256:61b196a55dd6efb1099606b7e862d495a58113bd5fe83098c094a7ba035989ee
+    tests/test_vulnerability_composite_file_rules.py: sha256:f4a4dbf1a9413fd0d7435692772528e1dae04569efadc8704df9929fcc21d9f5
 artifacts: []
 patches: []
 progress_fingerprint: null
