@@ -121,8 +121,9 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/worker-scope-verify-script/task0001
   task0002:
     title: worker-return.py return-time comparison
     plan: tasks/task0002.md
@@ -143,8 +144,9 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/worker-scope-verify-script/task0002
   task0003:
     title: create-spec Scope verification and the layer owner table
     plan: tasks/task0003.md
@@ -175,8 +177,9 @@ tasks:
     - NFR1
     - NFR3
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/worker-scope-verify-script/task0003
   task0004:
     title: create-plan section 8 and the design step call worker-return
     plan: tasks/task0004.md
@@ -208,8 +211,9 @@ tasks:
     - NFR1
     - NFR3
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/worker-scope-verify-script/task0004
 review:
   status: pending
   rounds_completed: 0
