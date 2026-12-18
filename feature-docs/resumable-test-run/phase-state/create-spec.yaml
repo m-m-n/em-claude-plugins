@@ -1,11 +1,11 @@
 schema_version: 1
 feature: resumable-test-run
 phase: create-spec
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 68fc1e6b748dd72b8cb7e98cde63b06ef3eb9050
 last_input_digest: sha256:8faa007f3ea4d69a3dff9bbb7b22bb6fa8d6334b4b7449a9ab0ef938172cc3c3
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -122,14 +122,23 @@ worker_runs:
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
   self_write_set: []
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: completed
   input_digest: sha256:8faa007f3ea4d69a3dff9bbb7b22bb6fa8d6334b4b7449a9ab0ef938172cc3c3
-  output_digest: null
+  output_digest: sha256:57331547dc41bb261a7754689d5bf82ab4259c45f70d7b3906d7154ff7d2dc79
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/resumable-test-run/REQUIREMENTS.md
+  - feature-docs/resumable-test-run/SPEC.md
+artifacts:
+- path: feature-docs/resumable-test-run/REQUIREMENTS.md
+  sha256: sha256:db5dae7073ac5c4ac7eac071474f34498d844dd95e072c81284f634783e1ef69
+  produced_by: create-spec-run-0004
+- path: feature-docs/resumable-test-run/SPEC.md
+  sha256: sha256:86c959408f752a9297f272c9c838e4ca84fca372c8f50ebacf83b7c3333b8c77
+  produced_by: create-spec-run-0004
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
