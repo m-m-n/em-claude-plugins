@@ -8,21 +8,21 @@ last_input_digest: sha256:3ade85cf6710ff8251f36002b7becf9e40f9812267c301965b1179
 active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-18T23:20:00+09:00'
     questions:
     - question_id: requirement.non-ok-verdict-outcome
-      status: issued
+      status: answered
     - question_id: requirement.violation-removal-owner
-      status: issued
+      status: answered
     - question_id: requirement.worker-return-coverage
-      status: issued
+      status: answered
     - question_id: requirement.rework-site
-      status: issued
+      status: answered
     - question_id: requirement.extend-only-markdown
-      status: issued
+      status: answered
     - question_id: design-step.recommendation
-      status: issued
+      status: answered
 answers:
   design-step.recommendation:
     packet_id: create-spec-q0001
@@ -34,6 +34,75 @@ answers:
     freeform: null
     normalized_answer: design step を skipped にする（requirements-analyst の推奨）
     resolution_note: batch-policies.yaml create-spec.design-step -> decide_autonomously
+  requirement.non-ok-verdict-outcome:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T23:35:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_current_outcomes
+    freeform: null
+    normalized_answer: verdict は ok / stale / scope_violation の 3 値。stale は既存の stale
+      handling、scope_violation は違反を除去してから phase を中止する（HEAD も動いていれば stale handling）。ok
+      以外は結果を採用せず verdict ごとに既存の扱いへ送る。
+    resolution_note: 'Codex consultation (harness entry: agy, 1 turn) suggested keep_current_outcomes;
+      orchestrator judged the mapping. Reason: 制約「判定の結果は変えない」と既存の手順（create-spec-phase.md
+      Post-dispatch comparison 手順 4-5）が 2 つの扱いを分けているため。'
+  requirement.violation-removal-owner:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T23:35:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - scripts_read_only
+    freeform: null
+    normalized_answer: scope-verify.py と worker-return.py は worktree を変えない。除去すべきパスは
+      violations[] で返し、除去（tracked の復元、untracked の gio trash、gio が無ければ中止）はオーケストレーターの手順に残す。
+    resolution_note: 'Codex consultation (harness entry: agy, 1 turn) suggested scripts_read_only;
+      orchestrator judged the mapping. Reason: 制約「worktree を自動で掃除しない」と、既存スクリプト（self-write-digest.py、artifact-digest.py）が読み取り専用であることに揃える。'
+  requirement.worker-return-coverage:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T23:35:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - wrap_validator
+    freeform: null
+    normalized_answer: worker-return.py は compare → self-write-digest → input_digest
+      の比較 → validate-worker-output.py（置換後の digest_source）→ layer 5 の Calculation →
+      return-time recheck を 1 回で行い、verdict と phase_state_write を返す。phase-state の書き込み・違反の除去・layer
+      7 はオーケストレーターに残す。
+    resolution_note: 'Codex consultation (harness entry: agy, 1 turn) suggested wrap_validator;
+      orchestrator judged the mapping. Reason: validator が置換後の digest_source を使い、recheck
+      と記録の書き込みより前に終わる必要があるため、順序を 1 呼び出しで保てるのはこの案だけ。Rule R1 / artifact-digest.md の順序（Calculation
+      の後に recheck）に従う。validator の stale 以外の失敗は stale に畳まずに返す。'
+  requirement.rework-site:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T23:35:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - three_sites_only
+    freeform: null
+    normalized_answer: create-spec / create-plan / design の 3 地点だけを縮める。rework 10 節の戻り時の散文は残す（layer
+      4 は owner 節を引用しているので scope-verify を使うことになる）。
+    resolution_note: 'Codex consultation (harness entry: agy, 1 turn) suggested three_sites_only;
+      orchestrator judged the mapping. Reason: タスクが 3 地点に範囲を絞っており、rework 10 節は patch
+      の検証と適用を挟む別の順序と専用の文書テストを持つため。'
+  requirement.extend-only-markdown:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T23:35:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - add_task_md_prefix
+    freeform: null
+    normalized_answer: compare で minimal tier の TASK.md の extend_only（exact-prefix
+      と no-heading）も検査する。
+    resolution_note: 'Codex consultation (harness entry: agy, 1 turn) suggested add_task_md_prefix;
+      orchestrator judged the mapping. Reason: 今の create-plan の Minimal-tier scope-check
+      delta（create-plan-phase.md:28-32）が既に TASK.md の全内容を snapshot して planner-contract.md
+      の append 規則を適用しているため、スクリプトに入れないと既存の判定が抜ける。オーケストレーターがファイルを読んで確かめた。選択肢の説明の「新しい違反判定が増える」は事実と異なり、判定の結果は変わらない。'
 worker_runs:
 - request_id: create-spec-run-0001
   status: invalid_input
