@@ -1,0 +1,17 @@
+schema_version: 1
+feature: worker-scope-verify-script
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: 8a4573baa2bc2336d544c7f4be20fa580b32ce51
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
