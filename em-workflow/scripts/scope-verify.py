@@ -328,7 +328,10 @@ def _untracked_now(root):
     paths = set()
     for item in _nul_items(data):
         path = _decode_path(item)
-        if not path.endswith("/"):  # a nested repository, not a file
+        # An untracked nested repository is reported as `dir/`; keep it as
+        # a candidate of its own so scope checks apply to it.
+        path = path.rstrip("/")
+        if path:
             paths.add(path)
     return paths
 
@@ -882,7 +885,7 @@ def _read_artifacts(document, path):
             )
         declared.append(element)
     fixes = []
-    if "other_feature_doc_fixes" in document:
+    if document.get("other_feature_doc_fixes") is not None:
         listed = document["other_feature_doc_fixes"]
         if not isinstance(listed, list):
             raise InputError("other_feature_doc_fixes must be a list")
