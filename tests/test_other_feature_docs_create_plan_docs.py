@@ -11,7 +11,7 @@ Covers task0009 Acceptance Criteria
   and `payload.other_feature_doc_fixes` and cites the planner contract.
 - AC-3 (`TestAC3ScopeVerificationAndRecording`): section 8 states the layer 4
   coverage and the recording write; the return-time order paragraph is
-  byte-identical.
+  byte-identical (to the revision of worker-scope-verify-script/task0004).
 - AC-4 (`TestAC4ValidatorImplementedList`): section 9's implemented list gains
   the three bullets; the not-implemented block and the canonical invocation
   block keep their pinned digests.
@@ -49,12 +49,18 @@ SECTION_12_HEADING = "## 12. Declared change set derivation"
 CONTRACT_CITATION = "`references/contracts/planner-contract.md`"
 OTHER_FEATURE_SECTION = "`## Other-feature documents`"
 
-# sha256 of the return-time order paragraph of section 8, computed from the
-# base revision of this task. The paragraph stays byte-identical.
+# sha256 of the return-time order paragraph of section 8. Refreshed by
+# worker-scope-verify-script/task0004: the paragraph now states the one
+# `scripts/worker-return.py` call that replaced the return-time steps the
+# orchestrator ran one by one, so the pin is recomputed from the new
+# paragraph. The paragraph stays byte-identical from here on.
 RETURN_TIME_ORDER_SHA256 = (
-    "d31997483b681800feeaf6359a51d70c75839a2285be697f8e2d35ad47990f49"
+    "38c612b0197d47e0aad1855a700ee1ac2b0d3dc949e20989cbbfb38922190673"
 )
-RETURN_TIME_ORDER_START = "The return-time order on the planner's result is this one."
+RETURN_TIME_ORDER_START = (
+    "The return-time order on the planner's result is one "
+    "`scripts/worker-return.py` call."
+)
 
 SECTION_9_INTRO = "mechanically implements only the"
 SECTION_9_NOT_IMPLEMENTED_MARKER = (
@@ -425,22 +431,30 @@ COVERAGE_SENTENCE = (
     "`written_artifacts` and declared in `other_feature_doc_fixes`; otherwise "
     "the result fails scope verification."
 )
+# Added by worker-scope-verify-script/task0004: `compare` makes the layer 4
+# check from the post-return document.
+COMPARE_SENTENCE = (
+    "`compare` checks this from the post-return document, which carries the "
+    "declared fixes."
+)
 RECORDING_NEEDLES = (
     "The recording phase-state write appends one `other_feature_doc_fixes` "
     "entry per declared fix",
     "(`path`, `change`, `reason`, and `produced_by` set to the run's `request_id`)",
     "the same write that records layer 5 and `self_write_set`",
 )
-FIXES_NEEDLES = (COVERAGE_SENTENCE,) + RECORDING_NEEDLES
+FIXES_NEEDLES = (COVERAGE_SENTENCE, COMPARE_SENTENCE) + RECORDING_NEEDLES
 GOOD_FIXES = """\
 **Other-feature document fixes.** In scope verification (layer 4), every
 observed `modified` path that is an `amend_other_feature` target of the
 dispatch must be listed in `written_artifacts` and declared in
-`other_feature_doc_fixes`; otherwise the result fails scope verification. The
-recording phase-state write appends one `other_feature_doc_fixes` entry per
-declared fix (`path`, `change`, `reason`, and `produced_by` set to the run's
-`request_id`). That is the same write that records layer 5 and
-`self_write_set`; `references/phase-state.md` defines the record.
+`other_feature_doc_fixes`; otherwise the result fails scope verification.
+`compare` checks this from the post-return document, which carries the
+declared fixes. The recording phase-state write appends one
+`other_feature_doc_fixes` entry per declared fix (`path`, `change`, `reason`,
+and `produced_by` set to the run's `request_id`). That is the same write that
+records layer 5 and `self_write_set`; `references/phase-state.md` defines the
+record.
 """
 
 
@@ -470,7 +484,7 @@ class TestAC3ScopeVerificationAndRecording(unittest.TestCase):
             [
                 p
                 for p in _paragraphs(self.section)
-                if p.startswith(RETURN_TIME_ORDER_START)
+                if _flat(p).startswith(_flat(RETURN_TIME_ORDER_START))
             ],
             "return-time order paragraph",
         )
@@ -482,14 +496,22 @@ class TestAC3ScopeVerificationAndRecording(unittest.TestCase):
     def test_the_new_paragraph_follows_the_return_time_order_paragraph(self):
         flat = _flat(self.section)
         self.assertIn(FIXES_LABEL, flat)
-        self.assertLess(flat.index(RETURN_TIME_ORDER_START), flat.index(FIXES_LABEL))
+        self.assertLess(
+            flat.index(_flat(RETURN_TIME_ORDER_START)), flat.index(FIXES_LABEL)
+        )
 
     def test_layer_5_recording_sentence_is_kept(self):
+        # Refreshed by worker-scope-verify-script/task0004: layer 5's
+        # `Calculation` runs inside `scripts/worker-return.py`, and the
+        # orchestrator stores the records that call returns. The citation of
+        # the owner's `Layer 5 recording` and the phase-state file stay.
         self.assertIn(
             _flat(
-                "Once layer 4 has passed, the orchestrator's layer 5 records the "
-                "digests of the written artifacts per `references/artifact-digest.md` "
-                "(`Layer 5 recording`), into `phase-state/create-plan.yaml`."
+                "Once layer 4 has passed, layer 5 records the digests of the "
+                "written artifacts per `references/artifact-digest.md` "
+                "(`Layer 5 recording`), into `phase-state/create-plan.yaml`: "
+                "its `Calculation` runs inside `scripts/worker-return.py`, and "
+                "the orchestrator stores the records that call returns."
             ),
             _flat(self.section),
         )
@@ -529,11 +551,11 @@ class TestAC3ScopeVerificationAndRecording(unittest.TestCase):
             [
                 p
                 for p in _paragraphs(_phase_section(8))
-                if p.startswith(RETURN_TIME_ORDER_START)
+                if _flat(p).startswith(_flat(RETURN_TIME_ORDER_START))
             ],
             "return-time order paragraph",
         )
-        for changed in (paragraph + " ", paragraph.replace("this one", "that one", 1)):
+        for changed in (paragraph + " ", paragraph.replace("is one", "is two", 1)):
             self.assertNotEqual(
                 hashlib.sha256(changed.encode("utf-8")).hexdigest(),
                 RETURN_TIME_ORDER_SHA256,

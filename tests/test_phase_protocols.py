@@ -640,6 +640,23 @@ class TestCreatePlanValidatorImplementedSubset(unittest.TestCase):
             self.text,
         )
         self.assertIn("orchestrator's own responsibility", self.text)
+        # worker-scope-verify-script/task0004: layer 4 and layer 5's
+        # `Calculation` run in scripts reached through one
+        # `scripts/worker-return.py` call; violation removal, the phase-state
+        # write and layer 7 stay the orchestrator's own responsibility.
+        flat = " ".join(self.text.split())
+        self.assertIn(
+            "Layer 4 (scope verification, `scripts/scope-verify.py`) and "
+            "layer 5's `Calculation` run in scripts too, both reached through "
+            "the one `scripts/worker-return.py` call below.",
+            flat,
+        )
+        self.assertIn(
+            "Violation removal, the phase-state write and layer 7 "
+            "(state-machine postconditions) are **deliberately not "
+            "implemented in any script**",
+            flat,
+        )
 
     def test_section_9_marks_unimplemented_invariants_as_human_review(self):
         self.assertIn("validator-implemented subset", self.text)
