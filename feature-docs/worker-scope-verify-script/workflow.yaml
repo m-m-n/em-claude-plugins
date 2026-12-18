@@ -1,0 +1,206 @@
+schema_version: 1
+feature: worker-scope-verify-script
+created: '2026-12-18'
+base_branch: main
+goal: |
+  # em-workflow develop: ワーカー dispatch 前後のスコープ検証をスクリプトにまとめる
+
+  ## やりたいこと (必須)
+
+  ワーカーを dispatch する前後のスコープ検証と、戻り時の照合をスクリプトにまとめ、create-spec / create-plan / design で同じ手順を書き直している散文を置き換える。
+
+  ## 背景・なぜ (必須)
+
+  worktree がクリーンか、dispatch 前の snapshot、porcelain と hash-object による変更集合、targets / allowed_write_roots との照合を、git の手順として散文で書いている。そのうえで self-write-digest・validator・戻り時の再確認・layer 5 の記録の順序を 3 フェーズで書き直している。
+
+  対象: `references/phases/create-spec-phase.md:492-743`、`references/phases/create-plan-phase.md:286-328`、`skills/develop/SKILL.md:922-968`
+
+  `create-plan-phase.md:291-297` には「layer 4/5/7 は意図的にスクリプトに入れていない」とある。このタスクはその方針を変える。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] `scripts/scope-verify.py snapshot --worktree P --write-policy J` が snapshot JSON を返す
+  - [ ] `scripts/scope-verify.py compare --snapshot S --written-artifacts J` が `{ok, violations[], change_set[]}` を返す
+  - [ ] 戻り時の照合をつなぐ `scripts/worker-return.py` が `{verdict: ok|stale|scope_violation, phase_state_write}` を返す
+  - [ ] symlink・mode の変更・extend_only のキー比較の境界を、既存の fixtures から先にテストに落とし、失敗を確かめてから実装する
+  - [ ] 該当区間を「dispatch 前後に scope-verify を呼び、verdict が ok 以外なら stale として扱う」の形に縮め、`create-plan-phase.md:291-297` の記述を新しい分担に直す
+
+  ## 制約・前提 (任意)
+
+  - worktree を自動で掃除しない
+  - 判定の結果は変えない
+
+  ## 追記 (2026-12-18)
+
+  - 対象箇所の `skills/develop/SKILL.md:922-968` は、今は `skills/develop/SKILL.md:1072-1100` 付近（design ステップの dispatch 前後）にある。
+  - layer 4 をスクリプトに移す方針の変更は了承済み。
+
+  ## 実行時の追加指示
+
+  - 実装完了後、integration ブランチを remote に push し、base_branch への PR を gh pr create で作成する。integration ブランチはローカルにも remote にも残す（base_branch へ自動マージしない）。
+  - 不明点は Codex に相談し、相対的に良いと判断した案を採用する。
+  - その議論の内容は Notion（タスクページへのコメント）に記録する。
+parent_branch: em-workflow/worker-scope-verify-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.37
+      '3': 0.63
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.07
+      '3': 0.93
+  at: '2026-12-18T22:55:29+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 80f810e5ad03600c3aa63eeaec435519776fc17e
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: "Python スクリプトと文書だけの変更で、UI が無い"
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: "scope-verify.py snapshot"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: "scope-verify.py compare"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: "extend_only の比較を compare で行う"
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: "worker-return.py"
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: "スクリプトは worktree を変えない"
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: "verdict の扱いは今の結果のまま"
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: "3 地点の散文の置き換え"
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: "境界のテストを先に書く"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: "判定の同一性"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: "コスト"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: "呼び出し規約"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: "既存スクリプトの不変"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: "文書テストの追従"
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
