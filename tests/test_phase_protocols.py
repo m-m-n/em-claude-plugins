@@ -541,10 +541,17 @@ class TestScopeVerificationSnapshotCost(unittest.TestCase):
         )
 
     def test_changed_path_limitation_is_present(self):
+        # worker-scope-verify-script task0003: the hashing moved into
+        # scripts/scope-verify.py, so the section states the limitation
+        # without naming the git command.
+        flat = " ".join(self.text.split())
         self.assertIn(
-            "Content hashing with `git hash-object --` is applied only to the",
-            self.text,
+            "read only for a path the comparison already reports as changed",
+            flat,
         )
+        scope = _slice(self.text, "## Scope verification", "## Gate option vocabulary")
+        self.assertNotIn("git hash-object", scope)
+        self.assertIn("proportional to the number of changed paths", flat)
 
     def test_deletions_mode_and_kind_changes_remain_detectable(self):
         self.assertIn(
@@ -773,15 +780,23 @@ class TestScopeVerificationCandidateDerivedEnumeration(unittest.TestCase):
         )
 
     def test_candidates_derived_from_status_and_index_comparison(self):
+        # worker-scope-verify-script task0003: `compare` of
+        # scripts/scope-verify.py derives the candidates; the section keeps
+        # the changes-proportional statement without the git commands.
+        flat = " ".join(self.text.split())
         self.assertIn(
-            "Enumerate candidates from two changes-proportional sources",
-            self.text,
+            "derives its candidates from changes-proportional sources", flat
         )
-        self.assertIn("a whole-index listing of every tracked entry", self.text)
+        self.assertIn("a whole-index listing of every tracked entry", flat)
+        scope = _slice(self.text, "## Scope verification", "## Gate option vocabulary")
+        for command in ("git status", "git ls-files", "diff-index"):
+            self.assertNotIn(command, scope)
 
     def test_blob_ids_and_modes_queried_only_for_candidates(self):
+        flat = " ".join(self.text.split())
+        self.assertIn("blob identifier, mode and file type", flat)
         self.assertIn(
-            "blob identifiers and modes are likewise queried", self.text
+            "read only for a path the comparison already reports as changed", flat
         )
 
     def test_deletions_mode_and_kind_changes_still_detectable(self):
