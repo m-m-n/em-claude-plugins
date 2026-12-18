@@ -105,8 +105,7 @@ workflow:
     discretionary: []
     cross_validation: true
 - id: verify
-  status: completed
-  completed_at_commit: 1bde7b81ffb282ab00bce9157f2b993b73f7571b
+  status: pending
   result: pass
   round: 2
   passed_ids:
