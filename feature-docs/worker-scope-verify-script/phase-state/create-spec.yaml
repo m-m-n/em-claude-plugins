@@ -1,13 +1,39 @@
 schema_version: 1
 feature: worker-scope-verify-script
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 8a4573baa2bc2336d544c7f4be20fa580b32ce51
 last_input_digest: sha256:3ade85cf6710ff8251f36002b7becf9e40f9812267c301965b117961ae92c3d3
 active_request_id: create-spec-run-0002
-packets: {}
-answers: {}
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-18T23:20:00+09:00'
+    questions:
+    - question_id: requirement.non-ok-verdict-outcome
+      status: issued
+    - question_id: requirement.violation-removal-owner
+      status: issued
+    - question_id: requirement.worker-return-coverage
+      status: issued
+    - question_id: requirement.rework-site
+      status: issued
+    - question_id: requirement.extend-only-markdown
+      status: issued
+    - question_id: design-step.recommendation
+      status: issued
+answers:
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T23:20:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: design step を skipped にする（requirements-analyst の推奨）
+    resolution_note: batch-policies.yaml create-spec.design-step -> decide_autonomously
 worker_runs:
 - request_id: create-spec-run-0001
   status: invalid_input
@@ -49,7 +75,7 @@ worker_runs:
     tests/test_vulnerability_composite_file_rules.py: sha256:f4a4dbf1a9413fd0d7435692772528e1dae04569efadc8704df9929fcc21d9f5
   output_digest: sha256:f47c1cca9e69a9cde6229b1e996b35b45d6b2b9ea65eb90c1e28f72f3ae61aa4
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:3ade85cf6710ff8251f36002b7becf9e40f9812267c301965b117961ae92c3d3
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -86,6 +112,8 @@ worker_runs:
     tests/test_self_write_digest_docs.py: sha256:41c6ffa5d0cd5e23b325160a6d0d7cb26aaa2476ebab29d9a7d991b5775490a8
     tests/test_self_write_digest_wiring.py: sha256:61b196a55dd6efb1099606b7e862d495a58113bd5fe83098c094a7ba035989ee
     tests/test_vulnerability_composite_file_rules.py: sha256:f4a4dbf1a9413fd0d7435692772528e1dae04569efadc8704df9929fcc21d9f5
+  self_write_set: []
+  output_digest: sha256:a7c18e9c3b2123d4b55afba9932ee08a84f5ddc7750217eadbfa388caaaf86ae
 artifacts: []
 patches: []
 progress_fingerprint: null
