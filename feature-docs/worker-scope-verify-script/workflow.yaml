@@ -211,7 +211,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0004
 review:
