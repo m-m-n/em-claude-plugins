@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 8a4573baa2bc2336d544c7f4be20fa580b32ce51
 last_input_digest: sha256:bde94b590c6bc24fc50fd2d6ead2823b1735a8ca26b2073e9278d92da49917b6
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -224,13 +224,23 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:3e8e6dc43400ab75ffc5a58e6cb0ddeb836795d57dbb1b9492b6fc2c0f9c8650
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: completed
   input_digest: sha256:bde94b590c6bc24fc50fd2d6ead2823b1735a8ca26b2073e9278d92da49917b6
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/worker-scope-verify-script/REQUIREMENTS.md
+  - feature-docs/worker-scope-verify-script/SPEC.md
+  output_digest: sha256:29dd6cd0a00cfac4159d702d71d86ab95bbcb761deea6e8b80843e32ad72bf42
+artifacts:
+- path: feature-docs/worker-scope-verify-script/REQUIREMENTS.md
+  sha256: sha256:86bf8fbf397bc4b14db57b64c84eb764d0bee2dbfe9e8c540e8d7d7c6a5a702f
+  produced_by: create-spec-run-0004
+- path: feature-docs/worker-scope-verify-script/SPEC.md
+  sha256: sha256:a42340ac493b2301b52f4dac77b0980ae130685b9341d4ae2744ea007e16bd0c
+  produced_by: create-spec-run-0004
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
