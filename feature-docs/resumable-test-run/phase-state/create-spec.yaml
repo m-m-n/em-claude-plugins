@@ -1,11 +1,11 @@
 schema_version: 1
 feature: resumable-test-run
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: 68fc1e6b748dd72b8cb7e98cde63b06ef3eb9050
-last_input_digest: sha256:5fa7c3d3b200cc737936d00ad363141193a48b01bfeead69cc8f913a8115d157
-active_request_id: create-spec-run-0002
+last_input_digest: sha256:1b2a1fca871c1b02e8a28986dd136f4bc9276bbe7e40ed6f3968008e2ab4a172
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -98,6 +98,19 @@ worker_runs:
   status: needs_user_input
   input_digest: sha256:5fa7c3d3b200cc737936d00ad363141193a48b01bfeead69cc8f913a8115d157
   output_digest: sha256:f61b35cfbb02e00e8dc685a67c17db29f124cf52330c9845c88638abbad1e476
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/templates/design-tokens.yaml: sha256:ee02e7a3fb8574f782b42324ffe63b0c3f58d4247102d0d0b8482899993730ba
+    em-workflow/skills/develop/SKILL.md: sha256:a37343865d47f9e07d9ccd08ebe867bf09fcbd832b09620af894e7fce12f7093
+    em-workflow/skills/merge/SKILL.md: sha256:398dc2500d77e368b367c7539d0d3c225207ae0cf8ec7f4bb76c6ef227f88704
+    feature-docs/emit-batch-result-script/workflow.yaml: sha256:51ef46658e34877f470674822af235a8180cd37af8c05f4b4fba0b599a2b991c
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:1b2a1fca871c1b02e8a28986dd136f4bc9276bbe7e40ed6f3968008e2ab4a172
+  output_digest: null
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
