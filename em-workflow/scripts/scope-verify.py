@@ -1,0 +1,1237 @@
+#!/usr/bin/env python3
+"""Scope verification of one worker dispatch (em-workflow plugin, task0001 of
+feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
+
+Replaces the orchestrator's prose procedure for layer 4 of the worker output
+validation: the clean check, the pre-dispatch containment check and the
+snapshot record before a dispatch (`snapshot`), and the change set and the
+scope judgment after it (`compare`). The orchestrator -- never a worker --
+runs this script. It judges and reports; it never changes the worktree:
+violation removal, stale handling and every phase-state write stay with the
+orchestrator.
+
+CLI contract:
+    python3 scope-verify.py snapshot --worktree P --write-policy J
+    python3 scope-verify.py compare  --snapshot S --written-artifacts J2
+  The two subcommands and their options are all there is: no help option, no
+  other argument. A usage error is exit 2.
+
+Input documents (UTF-8 JSON, each written by the orchestrator with its
+file-writing tool to a location outside the worktree; no path taken from a
+document is ever placed on a shell command line):
+  P   the integration worktree root: it must be the top level of a git
+      working tree. It is the project root of every path rule below.
+  J   the write-policy document, an object with
+        targets              the dispatch's `write_policy.targets` entries
+                             verbatim: each an object with `path` (non-empty
+                             string), `action` (`create`, `replace_own`,
+                             `replace_authorized`, `extend_only`,
+                             `regenerate`, `preserve` or
+                             `amend_other_feature`) and, for `regenerate`, a
+                             non-empty string `source`; other members are
+                             carried and ignored; no path is repeated (two
+                             spellings of one path count as a repeat); an
+                             `extend_only` target is `design-system/
+                             tokens.yaml` or `feature-docs/<feature>/TASK.md`
+                             -- any other has no comparison rule and is an
+                             input error
+        allowed_write_roots  a list of strings
+  S   the snapshot document: the whole stdout object `snapshot` printed,
+      written unchanged (whitespace and key order do not matter).
+  J2  the post-return document, written only after the worker has returned,
+      an object with
+        snapshot_digest         required, copied from `snapshot`'s stdout
+        written_artifacts       required list copied verbatim from the worker
+                                result: each element is a path string or an
+                                object whose string `path` member is the
+                                path; its other members are ignored
+        other_feature_doc_fixes optional (create-plan only) list of objects
+                                with a string `path`; other members ignored
+
+Paths in every output are project-root-relative and `/`-separated, as git
+reports them. A path that git reports and that is not valid UTF-8 is an
+error (exit 2).
+
+snapshot:
+  Exit 0: stdout is one object with exactly two members, `snapshot` and
+  `snapshot_digest`. `snapshot` is opaque to everyone but `compare`; it holds
+    head                    the pinned HEAD SHA
+    untracked               the untracked, not ignored paths (empty after a
+                            passing clean check), ascending
+    targets                 J's `targets` verbatim
+    allowed_write_roots     J's roots verbatim
+    worktree                the worktree root as a real path
+    extend_only_baselines   one baseline per `extend_only` target, keyed by
+                            the target path with empty and `.` segments
+                            dropped; a baseline is an object with `rule`
+                            (`yaml_key_paths` or `markdown_prefix`) and
+                            `state`: `present`, `uncomparable` (a YAML
+                            content that is not a map, holds an alias or a
+                            merge key, does not parse or repeats a joined key
+                            path; a Markdown content that is not UTF-8) or
+                            `absent`. A present `yaml_key_paths` baseline
+                            carries `entries`, ascending by joined key path
+                            (nested keys joined with `.`): `{path, map: true}`
+                            for a map value and `{path, value}` for any other
+                            value. A present `markdown_prefix` baseline
+                            carries `text`, the full text.
+  `snapshot_digest` is `sha256:` and 64 lowercase hex digits, the sha256 of the
+  `snapshot` member serialized by Rule R1's normalization
+  (`references/contracts/worker-envelope.md`: keys sorted, separators `,` and
+  `:`, non-ASCII unescaped, UTF-8).
+  Exit 1: refusal; stdout is one object `{refusals: [{path, reason}]}`
+  ascending by path then reason, and nothing is cleaned. The clean check and
+  the containment check both run before anything is printed, so the refusals of
+  both kinds come together.
+  The clean check refuses every path of a dirty worktree: staged changes,
+  uncommitted changes of tracked paths and untracked paths that are not
+  ignored. Ignored paths never count. The containment check refuses every
+  target path and root, as given, that is empty or holds NUL, is absolute, has
+  a `..` segment, has a symlink at the path or at any existing segment beneath
+  the project root, resolves outside the project root, or equals another
+  target or root under case folding while being a different path; a target
+  with no segment (`.`) is empty, a root `.` names the whole project root.
+  Refusal reasons:
+    staged-change, uncommitted-change, untracked-file, unmerged-path
+    invalid-path, absolute-path, parent-segment, symlink,
+    outside-project-root, case-collision
+  An entry with several faults is named once, with the first reason of the
+  order `invalid-path`, `absolute-path`, `parent-segment`, `symlink`,
+  `outside-project-root`, `case-collision`.
+
+compare:
+  Precondition: J2's `snapshot_digest` is present and well formed, and equals
+  the digest of S's `snapshot` member computed the same way; otherwise exit 2
+  with nothing on stdout.
+  Exit 0 (no violation) or 1 (violations): stdout is one object
+    ok            true exactly when `violations` is empty
+    head_moved    true when the worktree's current HEAD differs from the
+                  pinned SHA; HEAD movement never adds a change-set entry
+    violations    `{path, reason, removal}`, one per path, ascending by path
+    change_set    `{path, kind, blob_id, mode, file_type}`, ascending by path
+  The change set holds every path whose index entry or working-tree state
+  differs from the pinned tree (never the live HEAD), every new untracked path
+  that is not ignored and every snapshot-untracked path now gone, except a
+  candidate whose working-tree state equals its pinned state in content, mode
+  and file type and whose index entry equals the pinned entry. Observed entry
+  state of an entry:
+    file_type  `file`, `symlink`, or `absent` (nothing at the path, an entry
+               that is neither, or a symlink or non-directory at a parent
+               segment)
+    mode       `100755` for a regular file with the owner-execute bit,
+               `100644` for any other regular file, `120000` for a symlink,
+               null when absent
+    blob_id    the git blob id of the file bytes, or of the link text for a
+               symlink (the link is never followed), null when absent
+    kind       `created` (absent from the pinned tree, present now: in the
+               working tree or in the index), `deleted` (present in the pinned
+               tree, absent from the working tree now; also a snapshot-
+               untracked path now gone), `modified` (present in both, with a
+               different working-tree state or index entry)
+  Every path of the change set and every declared path is judged. A declared
+  path is a `written_artifacts` element, an absolute path being made relative
+  only when its real path lies inside the project root; a declared path that
+  is empty, holds NUL, has a `..` segment (after the drop of empty and `.`
+  segments) or is absolute outside the root is a violation of its own. The
+  changed set must equal the declared set. A path in `targets` is judged by
+  its target even when it also lies inside an allowed root. A path present in
+  the pinned tree must be a target, and `deleted` is never permitted;
+  `replace_own`, `replace_authorized` permit `modified`; `preserve` and
+  `create` permit nothing; `extend_only` is judged by its baseline;
+  `regenerate` permits `modified` only when its `source` is in the change set;
+  `amend_other_feature` permits `modified` without a file-type change, only
+  when the path is listed in J2's `other_feature_doc_fixes`. A path absent from
+  the pinned tree must be a `create` target or, when it is no target, lie
+  strictly inside an allowed root by segment containment (a path equal to a
+  root, or a sibling whose name extends the root's last segment, is not
+  inside it; a root `.` contains every project-relative path). A symlink at
+  any segment of a path, the final one included, is a violation. A path that
+  differs only by case from a sibling name present in the worktree or in the
+  pinned tree, at any of its segments, is a violation.
+  `extend_only` judgment: YAML (`design-system/tokens.yaml`) -- every baseline
+  key path must still exist, a key path whose old value is not a map keeps an
+  equal value (type included), a key path whose old value is a map still holds
+  a map (new keys are allowed), and an uncomparable baseline or uncomparable
+  new content makes any change a violation. Markdown
+  (`feature-docs/<feature>/TASK.md`) -- the baseline text must be an exact
+  prefix of the new content, and no line of the new content whose text holds an
+  appended character may be an ATX heading line (up to three leading spaces,
+  one to six `#`, then a space, a tab or the end of the line; lines end at LF,
+  CRLF or CR).
+  Violation reasons, one violation per path, the first that applies:
+    a changed path     symlink-in-path, case-collision, then a scope reason
+                       (not-a-target, deleted, action-forbids-change,
+                       source-unchanged, not-in-other-feature-doc-fixes,
+                       file-type-changed, extend-only-uncomparable,
+                       extend-only-key-removed, extend-only-value-changed,
+                       extend-only-prefix-changed,
+                       extend-only-heading-appended, target-not-creatable,
+                       outside-allowed-roots), then undeclared-change
+    a declared path that did not change
+                       symlink-in-path, case-collision, declared-unchanged
+    a declared path that has no project-relative form
+                       invalid-declared-path
+  `removal` tells the orchestrator what to undo for one violation:
+    tracked    the path exists in the pinned tree (restore index and working
+               tree from the pinned blob)
+    untracked  the path is absent from the pinned tree and changed (move it
+               aside)
+    none       nothing in the worktree to undo (a declared path that did not
+               change, an invalid declared path, a deleted untracked path)
+
+Exit codes:
+    0   success: snapshot passed, or compare found no violation
+    1   snapshot refusal, or compare found violations
+    2   usage error, invalid input, a document that cannot be read or parsed,
+        a digest mismatch, a git failure or an unexpected failure; one
+        `scope-verify: <reason>` line on stderr (a fixed text and the path
+        concerned, never file content) and nothing on stdout
+
+Isolation: standard library only, plus PyYAML for the `design-system/
+tokens.yaml` comparison. The script reads the documents, the extend_only
+targets and the metadata of the paths it judges, and starts git as an argument
+list, never through a shell: every git command is a read-only query, runs with
+optional locks disabled (no index refresh is written) and literal pathspecs,
+and receives each path argument after `--`. Content hashing and blob-id
+lookup run only for the candidate paths; no whole-index listing runs. It
+writes no file, moves no ref and changes nothing in the worktree.
+"""
+
+import argparse
+import collections
+import hashlib
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+
+PROGRAM = "scope-verify"
+
+ACTIONS = frozenset(
+    {
+        "create",
+        "replace_own",
+        "replace_authorized",
+        "extend_only",
+        "regenerate",
+        "preserve",
+        "amend_other_feature",
+    }
+)
+
+YAML_RULE = "yaml_key_paths"
+MARKDOWN_RULE = "markdown_prefix"
+
+_DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
+_SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+_ATX_HEADING_RE = re.compile(rb" {0,3}#{1,6}(?:[ \t]|$)")
+_LINE_END_RE = re.compile(rb"\r\n|\r|\n")
+
+_UNMERGED = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
+_GIT_ENV_DROP = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+)
+
+Target = collections.namedtuple("Target", ["path", "action", "source"])
+Policy = collections.namedtuple("Policy", ["entries", "targets", "roots"])
+Raw = collections.namedtuple("Raw", ["src_mode", "dst_mode", "src_sha", "dst_sha"])
+Observed = collections.namedtuple("Observed", ["file_type", "mode", "blob_id"])
+Change = collections.namedtuple("Change", ["path", "kind", "observed", "pinned"])
+
+ABSENT = Observed("absent", None, None)
+
+
+class InputError(Exception):
+    """Anything that ends the run with exit 2: a usage error, invalid input,
+    a git failure. The message is fixed text plus the path concerned, never
+    file content."""
+
+
+# ------------------------------------------------------------------ git ----
+
+
+def run_git(root, args, stdin=None):
+    """Run one read-only git query in the worktree `root` and return its
+    stdout bytes. The command is an argument list, never a shell string."""
+    env = dict(os.environ)
+    for name in _GIT_ENV_DROP:
+        env.pop(name, None)
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_LITERAL_PATHSPECS"] = "1"
+    try:
+        proc = subprocess.run(
+            ["git", "-C", root, *args],
+            input=stdin,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            check=False,
+        )
+    except OSError:
+        raise InputError("cannot run git") from None
+    if proc.returncode != 0:
+        raise InputError(f"git {args[0]} failed with exit status {proc.returncode}")
+    return proc.stdout
+
+
+def _decode_path(raw):
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise InputError("git reported a path that is not valid UTF-8") from None
+
+
+def _nul_items(data):
+    return [item for item in data.split(b"\0") if item]
+
+
+def _rev_parse_head(root):
+    sha = run_git(root, ["rev-parse", "--verify", "HEAD"]).decode("ascii", "replace")
+    sha = sha.strip()
+    if not _SHA_RE.fullmatch(sha):
+        raise InputError("git rev-parse did not report a commit id for HEAD")
+    return sha
+
+
+def _status_entries(root):
+    """(XY, path) for every path `git status` reports: staged changes,
+    uncommitted tracked changes, untracked paths that are not ignored."""
+    data = run_git(
+        root,
+        [
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=all",
+            "--no-renames",
+        ],
+    )
+    entries = []
+    for item in _nul_items(data):
+        if len(item) < 4 or item[2:3] != b" ":
+            raise InputError("git status reported an entry in an unknown form")
+        entries.append((item[:2].decode("ascii", "replace"), _decode_path(item[3:])))
+    return entries
+
+
+def _untracked_now(root):
+    data = run_git(root, ["ls-files", "--others", "--exclude-standard", "-z"])
+    paths = set()
+    for item in _nul_items(data):
+        path = _decode_path(item)
+        if not path.endswith("/"):  # a nested repository, not a file
+            paths.add(path)
+    return paths
+
+
+def _diff_index(root, tree, cached):
+    """path -> Raw for every path that differs between the tree and the index
+    (`cached`) or between the tree and the working tree. Reads no content
+    beyond what git itself compares."""
+    args = ["diff-index", "--raw", "-z", "--no-renames", "--no-ext-diff"]
+    if cached:
+        args.append("--cached")
+    args += [tree, "--"]
+    items = _nul_items(run_git(root, args))
+    result = {}
+    index = 0
+    while index < len(items):
+        meta = items[index]
+        if not meta.startswith(b":") or index + 1 >= len(items):
+            raise InputError("git diff-index reported an entry in an unknown form")
+        fields = meta[1:].split(b" ")
+        if len(fields) < 5:
+            raise InputError("git diff-index reported an entry in an unknown form")
+        path = _decode_path(items[index + 1])
+        result[path] = Raw(
+            fields[0].decode("ascii"),
+            fields[1].decode("ascii"),
+            fields[2].decode("ascii"),
+            fields[3].decode("ascii"),
+        )
+        index += 2
+    return result
+
+
+def _tree_names(root, tree, parts):
+    """The names directly inside the directory `parts` of the pinned tree."""
+    if parts:
+        args = ["ls-tree", "-z", "--name-only", tree, "--", "/".join(parts) + "/"]
+    else:
+        args = ["ls-tree", "-z", "--name-only", tree]
+    names = set()
+    for item in _nul_items(run_git(root, args)):
+        names.add(_decode_path(item).rsplit("/", 1)[-1])
+    return names
+
+
+# ---------------------------------------------------------- path helpers ----
+
+
+def _parts(path):
+    """The path's segments with empty and `.` segments dropped."""
+    return [part for part in path.split("/") if part not in ("", ".")]
+
+
+def _is_plain(path):
+    """False for an empty path, an absolute path, a path holding NUL and a
+    path with a `..` segment."""
+    return bool(path) and not path.startswith("/") and "\0" not in path and (
+        ".." not in path.split("/")
+    )
+
+
+def _identity(path):
+    """The key two spellings of one path share; an unsafe path stands for
+    itself."""
+    return "/".join(_parts(path)) if _is_plain(path) else path
+
+
+def _within(path, root):
+    return path == root or path.startswith(root + os.sep)
+
+
+def _lstat(full):
+    """lstat, or None when nothing is there (or a parent is not a
+    directory)."""
+    try:
+        return os.lstat(full)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as exc:
+        raise InputError(f"cannot inspect a path: {exc.strerror}") from None
+
+
+def _symlink_in_path(root, parts):
+    """True when the root-relative path has a symlink at any existing
+    segment, the final one included."""
+    full = root
+    for part in parts:
+        full = os.path.join(full, part)
+        st = _lstat(full)
+        if st is None:
+            return False
+        if stat.S_ISLNK(st.st_mode):
+            return True
+    return False
+
+
+def _normalized_digest(value):
+    text = json.dumps(
+        value,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------- input ----
+
+
+def _reject_constant(name):
+    raise ValueError(f"the constant {name} is not valid JSON")
+
+
+def _read_document(path, what):
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+    except OSError as exc:
+        raise InputError(
+            f"cannot read the {what}: {path}: {exc.strerror}"
+        ) from None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise InputError(f"the {what} is not valid UTF-8: {path}") from None
+    try:
+        document = json.loads(text, parse_constant=_reject_constant)
+    except (ValueError, RecursionError):
+        raise InputError(f"the {what} is not valid JSON: {path}") from None
+    if not isinstance(document, dict):
+        raise InputError(f"the {what} must be a JSON object: {path}")
+    return document
+
+
+def _extend_only_rule(path):
+    parts = _parts(path)
+    if parts == ["design-system", "tokens.yaml"]:
+        return YAML_RULE
+    if (
+        len(parts) == 3
+        and parts[0] == "feature-docs"
+        and parts[1] != ".."
+        and parts[2] == "TASK.md"
+    ):
+        return MARKDOWN_RULE
+    return None
+
+
+def _parse_policy_members(targets, roots, where):
+    """Validate `targets` and `allowed_write_roots`; returns a Policy."""
+    if not isinstance(targets, list):
+        raise InputError(f"{where}: targets must be a list")
+    if not isinstance(roots, list) or not all(isinstance(r, str) for r in roots):
+        raise InputError(f"{where}: allowed_write_roots must be a list of strings")
+    parsed = []
+    seen = set()
+    for index, entry in enumerate(targets):
+        label = f"{where}: targets[{index}]"
+        if not isinstance(entry, dict):
+            raise InputError(f"{label} must be an object")
+        path = entry.get("path")
+        if not isinstance(path, str) or not path:
+            raise InputError(f"{label}.path must be a non-empty string")
+        action = entry.get("action")
+        if not isinstance(action, str) or action not in ACTIONS:
+            raise InputError(f"{label}.action must be one of {sorted(ACTIONS)}")
+        source = entry.get("source")
+        if action == "regenerate":
+            if not isinstance(source, str) or not source:
+                raise InputError(f"{label}.source is required for regenerate")
+        else:
+            source = None
+        key = _identity(path)
+        if key in seen:
+            raise InputError(f"{where}: targets repeat the path {path!r}")
+        seen.add(key)
+        if action == "extend_only" and _extend_only_rule(path) is None:
+            raise InputError(
+                f"{label}: no extend_only comparison rule for the path {path!r}"
+            )
+        parsed.append(Target(path, action, source))
+    return Policy(list(targets), parsed, list(roots))
+
+
+def read_policy(path):
+    document = _read_document(path, "write-policy document")
+    if "targets" not in document or "allowed_write_roots" not in document:
+        raise InputError(
+            f"the write-policy document needs targets and allowed_write_roots: {path}"
+        )
+    return _parse_policy_members(
+        document["targets"], document["allowed_write_roots"], "the write-policy document"
+    )
+
+
+# --------------------------------------------------------- extend_only ----
+
+
+def _load_yaml():
+    try:
+        import yaml  # noqa: PLC0415 -- only the tokens.yaml comparison needs it
+    except ImportError:
+        raise InputError(
+            "PyYAML is required for the extend_only comparison of design-system/tokens.yaml"
+        ) from None
+    return yaml
+
+
+def _alias_free(yaml, root):
+    """True when no node object is reached twice (an alias) and no mapping key
+    is `<<` (a merge key) anywhere under `root`."""
+    seen = set()
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if id(node) in seen:
+            return False
+        seen.add(id(node))
+        if isinstance(node, yaml.MappingNode):
+            for key_node, value_node in node.value:
+                if isinstance(key_node, yaml.ScalarNode) and key_node.value == "<<":
+                    return False
+                stack.append(key_node)
+                stack.append(value_node)
+        elif isinstance(node, yaml.SequenceNode):
+            stack.extend(node.value)
+    return True
+
+
+def _canonical(value):
+    """A JSON-safe, type-preserving form of a YAML value."""
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return {"float": repr(value)}
+    if isinstance(value, bytes):
+        return {"binary": value.hex()}
+    if isinstance(value, (list, tuple)):
+        return [_canonical(item) for item in value]
+    if isinstance(value, dict):
+        pairs = [[_canonical(k), _canonical(v)] for k, v in value.items()]
+        pairs.sort(key=lambda pair: json.dumps(pair, sort_keys=True))
+        return {"map": pairs}
+    if isinstance(value, (set, frozenset)):
+        items = [_canonical(item) for item in value]
+        items.sort(key=lambda item: json.dumps(item, sort_keys=True))
+        return {"set": items}
+    if hasattr(value, "isoformat"):
+        return {"timestamp": value.isoformat()}
+    return {"repr": repr(value)}
+
+
+def _canonical_text(canonical):
+    return json.dumps(canonical, sort_keys=True, separators=(",", ":"))
+
+
+def _collect_key_paths(mapping, prefix, out):
+    """Fill `out` with joined key path -> ("map", None) or ("value", text).
+    False when two keys join to the same path."""
+    for key, value in mapping.items():
+        name = key if isinstance(key, str) else str(key)
+        path = prefix + "." + name if prefix else name
+        if path in out:
+            return False
+        if isinstance(value, dict):
+            out[path] = ("map", None)
+            if not _collect_key_paths(value, path, out):
+                return False
+        else:
+            out[path] = ("value", _canonical_text(_canonical(value)))
+    return True
+
+
+def yaml_key_paths(data):
+    """The comparable key paths of a YAML content: a dict of joined key path
+    to ("map", None) or ("value", canonical text), or None when the content is
+    uncomparable (not a map, an alias, a merge key, does not parse, or two
+    keys joining to one path)."""
+    yaml = _load_yaml()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    try:
+        node = yaml.compose(text)
+        if node is None or not isinstance(node, yaml.MappingNode):
+            return None
+        if not _alias_free(yaml, node):
+            return None
+        document = yaml.safe_load(text)
+        if not isinstance(document, dict):
+            return None
+        out = {}
+        if not _collect_key_paths(document, "", out):
+            return None
+        return out
+    except (yaml.YAMLError, RecursionError, ValueError, TypeError):
+        return None
+
+
+def _read_regular_file(root, parts):
+    """The bytes of the regular file at the path, None when nothing is there,
+    False when the path is something else."""
+    full = os.path.join(root, *parts)
+    st = _lstat(full)
+    if st is None:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    try:
+        with open(full, "rb") as handle:
+            return handle.read()
+    except OSError as exc:
+        raise InputError(f"cannot read an extend_only target: {exc.strerror}") from None
+
+
+def _make_baseline(rule, data):
+    if data is None:
+        return {"rule": rule, "state": "absent"}
+    if data is False:
+        return {"rule": rule, "state": "uncomparable"}
+    if rule == YAML_RULE:
+        keys = yaml_key_paths(data)
+        if keys is None:
+            return {"rule": rule, "state": "uncomparable"}
+        entries = []
+        for path in sorted(keys):
+            kind, text = keys[path]
+            if kind == "map":
+                entries.append({"path": path, "map": True})
+            else:
+                entries.append({"path": path, "value": json.loads(text)})
+        return {"rule": rule, "state": "present", "entries": entries}
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return {"rule": rule, "state": "uncomparable"}
+    return {"rule": rule, "state": "present", "text": text}
+
+
+def _check_baseline(path, rule, baseline):
+    where = f"the snapshot document's baseline of {path!r}"
+    if not isinstance(baseline, dict) or baseline.get("rule") != rule:
+        raise InputError(f"{where} is malformed")
+    state = baseline.get("state")
+    if state not in ("present", "uncomparable", "absent"):
+        raise InputError(f"{where} is malformed")
+    if state == "present":
+        if rule == YAML_RULE:
+            entries = baseline.get("entries")
+            if not isinstance(entries, list) or not all(
+                isinstance(e, dict) and isinstance(e.get("path"), str) for e in entries
+            ):
+                raise InputError(f"{where} is malformed")
+        elif not isinstance(baseline.get("text"), str):
+            raise InputError(f"{where} is malformed")
+
+
+def _judge_yaml(baseline, data):
+    if baseline["state"] != "present":
+        return "extend-only-uncomparable"
+    new = yaml_key_paths(data)
+    if new is None:
+        return "extend-only-uncomparable"
+    for entry in sorted(baseline["entries"], key=lambda e: e["path"]):
+        path = entry["path"]
+        if path not in new:
+            return "extend-only-key-removed"
+        kind, text = new[path]
+        if entry.get("map") is True:
+            if kind != "map":
+                return "extend-only-value-changed"
+        elif kind != "value" or text != _canonical_text(entry.get("value")):
+            return "extend-only-value-changed"
+    return None
+
+
+def _appended_heading(data, start):
+    """True when a line of `data` whose text holds a byte at or after `start`
+    is an ATX heading line."""
+    size = len(data)
+    pos = 0
+    while pos <= size:
+        match = _LINE_END_RE.search(data, pos)
+        end = match.start() if match else size
+        if max(pos, start) < end and _ATX_HEADING_RE.match(data[pos:end]):
+            return True
+        pos = match.end() if match else size + 1
+    return False
+
+
+def _judge_markdown(baseline, data):
+    if baseline["state"] != "present":
+        return "extend-only-uncomparable"
+    old = baseline["text"].encode("utf-8")
+    if not data.startswith(old):
+        return "extend-only-prefix-changed"
+    if _appended_heading(data, len(old)):
+        return "extend-only-heading-appended"
+    return None
+
+
+# ------------------------------------------------------------- snapshot ----
+
+
+def _resolve_worktree(path):
+    if not path or "\0" in path:
+        raise InputError("the worktree path is empty or holds NUL")
+    real = os.path.realpath(path)
+    if not os.path.isdir(real):
+        raise InputError(f"the worktree is not a directory: {path}")
+    try:
+        top = run_git(real, ["rev-parse", "--show-toplevel"])
+    except InputError:
+        raise InputError(f"the worktree is not a git working tree: {path}") from None
+    top = os.path.realpath(_decode_path(top).rstrip("\n"))
+    if top != real:
+        raise InputError(f"the worktree is not the root of a git working tree: {path}")
+    return real
+
+
+def _dirty_reason(code):
+    if code == "??":
+        return "untracked-file"
+    if code in _UNMERGED:
+        return "unmerged-path"
+    if code[0] != " ":
+        return "staged-change"
+    return "uncommitted-change"
+
+
+def _entry_fault(root, raw, is_target):
+    """(reason, parts): the first fault of one target or root as given, or
+    None for the reason; `parts` is None when the entry has no usable form."""
+    if not raw or "\0" in raw:
+        return "invalid-path", None
+    if raw.startswith("/"):
+        return "absolute-path", None
+    if ".." in raw.split("/"):
+        return "parent-segment", None
+    parts = _parts(raw)
+    if is_target and not parts:
+        return "invalid-path", None
+    if _symlink_in_path(root, parts):
+        return "symlink", parts
+    resolved = os.path.realpath(os.path.join(root, *parts))
+    if not _within(resolved, root):
+        return "outside-project-root", parts
+    return None, parts
+
+
+def containment_refusals(root, policy):
+    entries = [(t.path, True) for t in policy.targets]
+    entries += [(r, False) for r in policy.roots]
+    faults = []
+    groups = collections.defaultdict(set)
+    for raw, is_target in entries:
+        reason, parts = _entry_fault(root, raw, is_target)
+        faults.append((raw, reason, parts))
+        if parts is not None:
+            groups[tuple(p.casefold() for p in parts)].add(tuple(parts))
+    refusals = set()
+    for raw, reason, parts in faults:
+        if reason is None and parts is not None:
+            if len(groups[tuple(p.casefold() for p in parts)]) > 1:
+                reason = "case-collision"
+        if reason is not None:
+            refusals.add((raw, reason))
+    return refusals
+
+
+def snapshot(worktree, policy_path):
+    policy = read_policy(policy_path)
+    root = _resolve_worktree(worktree)
+
+    refusals = set()
+    untracked = []
+    for code, path in _status_entries(root):
+        if code == "??":
+            untracked.append(path)
+        refusals.add((path, _dirty_reason(code)))
+    refusals |= containment_refusals(root, policy)
+    if refusals:
+        listing = [{"path": p, "reason": r} for p, r in sorted(refusals)]
+        return 1, {"refusals": listing}
+
+    head = _rev_parse_head(root)
+    baselines = {}
+    for target in policy.targets:
+        if target.action == "extend_only":
+            rule = _extend_only_rule(target.path)
+            parts = _parts(target.path)
+            baselines["/".join(parts)] = _make_baseline(
+                rule, _read_regular_file(root, parts)
+            )
+    body = {
+        "head": head,
+        "untracked": sorted(untracked),
+        "targets": policy.entries,
+        "allowed_write_roots": policy.roots,
+        "worktree": root,
+        "extend_only_baselines": baselines,
+    }
+    return 0, {"snapshot": body, "snapshot_digest": _normalized_digest(body)}
+
+
+# -------------------------------------------------------------- compare ----
+
+
+def _read_snapshot_body(body):
+    if not isinstance(body, dict):
+        raise InputError("the snapshot document has no snapshot object")
+    head = body.get("head")
+    if not isinstance(head, str) or not _SHA_RE.fullmatch(head):
+        raise InputError("the snapshot document's head is not a commit id")
+    untracked = body.get("untracked")
+    if not isinstance(untracked, list) or not all(isinstance(p, str) for p in untracked):
+        raise InputError("the snapshot document's untracked is not a list of strings")
+    policy = _parse_policy_members(
+        body.get("targets"), body.get("allowed_write_roots"), "the snapshot document"
+    )
+    worktree = body.get("worktree")
+    if not isinstance(worktree, str) or not os.path.isabs(worktree):
+        raise InputError("the snapshot document's worktree is not an absolute path")
+    baselines = body.get("extend_only_baselines")
+    if not isinstance(baselines, dict):
+        raise InputError("the snapshot document's extend_only_baselines is not an object")
+    for target in policy.targets:
+        if target.action == "extend_only":
+            key = "/".join(_parts(target.path))
+            if key not in baselines:
+                raise InputError(f"the snapshot document has no baseline of {target.path!r}")
+            _check_baseline(key, _extend_only_rule(target.path), baselines[key])
+    return head, set(untracked), policy, worktree, baselines
+
+
+def _read_artifacts(document, path):
+    written = document.get("written_artifacts")
+    if not isinstance(written, list):
+        raise InputError(f"the written-artifacts document needs a written_artifacts list: {path}")
+    declared = []
+    for index, element in enumerate(written):
+        if isinstance(element, dict):
+            element = element.get("path")
+        if not isinstance(element, str):
+            raise InputError(
+                f"written_artifacts[{index}] is neither a path string nor an object with a string path"
+            )
+        declared.append(element)
+    fixes = []
+    if "other_feature_doc_fixes" in document:
+        listed = document["other_feature_doc_fixes"]
+        if not isinstance(listed, list):
+            raise InputError("other_feature_doc_fixes must be a list")
+        for index, element in enumerate(listed):
+            fix_path = element.get("path") if isinstance(element, dict) else None
+            if not isinstance(fix_path, str):
+                raise InputError(f"other_feature_doc_fixes[{index}] needs a string path")
+            fixes.append(fix_path)
+    return declared, fixes
+
+
+def _normalize_declared(raw, root):
+    """The project-root-relative form of a declared path, or None when the
+    path is empty, holds NUL, has a `..` segment or is absolute outside the
+    root."""
+    if not raw or "\0" in raw:
+        return None
+    if raw.startswith("/"):
+        real = os.path.realpath(raw)
+        if real == root or not _within(real, root):
+            return None
+        raw = real[len(root) + 1 :]
+    segments = raw.split("/")
+    if ".." in segments:
+        return None
+    parts = [part for part in segments if part not in ("", ".")]
+    return "/".join(parts) if parts else None
+
+
+def _observe(root, path):
+    """The observed entry state of one candidate path. A symlink or a
+    non-directory at a parent segment means nothing is at the path, as git
+    sees it."""
+    segments = path.split("/")
+    full = root
+    for part in segments[:-1]:
+        full = os.path.join(full, part)
+        st = _lstat(full)
+        if st is None or not stat.S_ISDIR(st.st_mode):
+            return ABSENT
+    full = os.path.join(full, segments[-1])
+    st = _lstat(full)
+    if st is None:
+        return ABSENT
+    if stat.S_ISLNK(st.st_mode):
+        text = os.readlink(os.fsencode(full))
+        blob = run_git(root, ["hash-object", "--stdin"], text).decode("ascii").strip()
+        return Observed("symlink", "120000", blob)
+    if stat.S_ISREG(st.st_mode):
+        mode = "100755" if st.st_mode & stat.S_IXUSR else "100644"
+        blob = run_git(root, ["hash-object", "--", path]).decode("ascii").strip()
+        return Observed("file", mode, blob)
+    return ABSENT
+
+
+def _compute_changes(root, pinned, snap_untracked):
+    cached = _diff_index(root, pinned, cached=True)
+    in_tree = _diff_index(root, pinned, cached=False)
+    untracked = _untracked_now(root)
+    candidates = set(cached) | set(in_tree)
+    candidates |= untracked - snap_untracked
+    candidates |= snap_untracked - untracked
+    changes = []
+    for path in sorted(candidates):
+        raw = cached.get(path) or in_tree.get(path)
+        pinned_entry = None
+        if raw is not None and raw.src_mode.strip("0"):
+            pinned_entry = (raw.src_mode, raw.src_sha)
+        if path in cached:
+            idx = cached[path]
+            index_entry = (idx.dst_mode, idx.dst_sha) if idx.dst_mode.strip("0") else None
+        else:
+            index_entry = pinned_entry
+        observed = _observe(root, path)
+        present = observed.file_type != "absent"
+        if pinned_entry is not None:
+            if not present:
+                kind = "deleted"
+            elif (observed.mode, observed.blob_id) == pinned_entry and (
+                index_entry == pinned_entry
+            ):
+                continue  # touched only: same content, mode, type and index entry
+            else:
+                kind = "modified"
+        elif present or index_entry is not None:
+            kind = "created"
+        elif path in snap_untracked:
+            kind = "deleted"
+        else:
+            continue
+        changes.append(Change(path, kind, observed, pinned_entry))
+    return changes
+
+
+def _pinned_file_type(pinned_entry):
+    mode = pinned_entry[0]
+    if mode == "120000":
+        return "symlink"
+    if mode in ("100644", "100755"):
+        return "file"
+    return "other"
+
+
+class _Judge:
+    def __init__(self, root, pinned, policy, baselines, declared, fixes, changed):
+        self.root = root
+        self.pinned = pinned
+        self.baselines = baselines
+        self.declared = declared
+        self.fixes = fixes
+        self.changed = changed
+        self.targets = {
+            "/".join(_parts(t.path)): t for t in policy.targets
+        }
+        self.roots = [tuple(_parts(r)) for r in policy.roots]
+        self._names = {}
+
+    def inside_a_root(self, path):
+        parts = path.split("/")
+        for root in self.roots:
+            if not root:
+                return True
+            if len(parts) > len(root) and tuple(parts[: len(root)]) == root:
+                return True
+        return False
+
+    def _siblings(self, parts):
+        key = tuple(parts)
+        if key not in self._names:
+            names = set(_tree_names(self.root, self.pinned, parts))
+            full = os.path.join(self.root, *parts)
+            try:
+                names.update(os.listdir(full))
+            except (FileNotFoundError, NotADirectoryError):
+                pass
+            except OSError as exc:
+                raise InputError(f"cannot list a directory: {exc.strerror}") from None
+            self._names[key] = names
+        return self._names[key]
+
+    def case_collision(self, parts):
+        for index, segment in enumerate(parts):
+            folded = segment.casefold()
+            for name in self._siblings(parts[:index]):
+                if name != segment and name.casefold() == folded:
+                    return True
+        return False
+
+    def path_fault(self, path):
+        """symlink-in-path or case-collision for one path, else None."""
+        parts = path.split("/")
+        if _symlink_in_path(self.root, parts):
+            return "symlink-in-path"
+        if self.case_collision(parts):
+            return "case-collision"
+        return None
+
+    def judge_change(self, change):
+        path = change.path
+        fault = self.path_fault(path)
+        if fault is not None:
+            return fault
+        target = self.targets.get(path)
+        if change.pinned is not None:
+            reason = self._judge_existing(change, target)
+        else:
+            reason = self._judge_absent(change, target)
+        if reason is not None:
+            return reason
+        if path not in self.declared:
+            return "undeclared-change"
+        return None
+
+    def _judge_absent(self, change, target):
+        if change.kind == "deleted":
+            return "deleted"
+        if target is not None:
+            return None if target.action == "create" else "target-not-creatable"
+        return None if self.inside_a_root(change.path) else "outside-allowed-roots"
+
+    def _judge_existing(self, change, target):
+        if target is None:
+            return "not-a-target"
+        if change.kind == "deleted":
+            return "deleted"
+        action = target.action
+        if action in ("replace_own", "replace_authorized"):
+            return None
+        if action in ("preserve", "create"):
+            return "action-forbids-change"
+        if action == "regenerate":
+            source = "/".join(_parts(target.source))
+            return None if source in self.changed else "source-unchanged"
+        if action == "amend_other_feature":
+            if change.path not in self.fixes:
+                return "not-in-other-feature-doc-fixes"
+            if change.observed.file_type != _pinned_file_type(change.pinned):
+                return "file-type-changed"
+            return None
+        return self._judge_extend_only(change)
+
+    def _judge_extend_only(self, change):
+        baseline = self.baselines[change.path]
+        data = _read_regular_file(self.root, change.path.split("/"))
+        if not isinstance(data, bytes):
+            return "extend-only-uncomparable"
+        if baseline["rule"] == YAML_RULE:
+            return _judge_yaml(baseline, data)
+        return _judge_markdown(baseline, data)
+
+
+def compare(snapshot_path, artifacts_path):
+    sdoc = _read_document(snapshot_path, "snapshot document")
+    adoc = _read_document(artifacts_path, "written-artifacts document")
+    digest = adoc.get("snapshot_digest")
+    if not isinstance(digest, str) or not _DIGEST_RE.fullmatch(digest):
+        raise InputError(
+            f"the written-artifacts document needs a well-formed snapshot_digest: {artifacts_path}"
+        )
+    body = sdoc.get("snapshot")
+    if not isinstance(body, dict):
+        raise InputError(f"the snapshot document has no snapshot object: {snapshot_path}")
+    if _normalized_digest(body) != digest:
+        raise InputError(
+            "the snapshot digest does not match the written-artifacts document's snapshot_digest"
+        )
+    pinned, snap_untracked, policy, worktree, baselines = _read_snapshot_body(body)
+    declared_raw, fixes_raw = _read_artifacts(adoc, artifacts_path)
+
+    if not os.path.isdir(worktree):
+        raise InputError(f"the snapshot's worktree is not a directory: {worktree}")
+    root = os.path.realpath(worktree)
+
+    head_now = _rev_parse_head(root)
+    changes = _compute_changes(root, pinned, snap_untracked)
+
+    invalid = set()
+    declared = set()
+    for raw in declared_raw:
+        normalized = _normalize_declared(raw, root)
+        if normalized is None:
+            invalid.add(raw)
+        else:
+            declared.add(normalized)
+    fixes = {n for n in (_normalize_declared(p, root) for p in fixes_raw) if n}
+
+    norm_baselines = {
+        "/".join(_parts(t.path)): baselines["/".join(_parts(t.path))]
+        for t in policy.targets
+        if t.action == "extend_only"
+    }
+    changed_paths = {c.path for c in changes}
+    judge = _Judge(root, pinned, policy, norm_baselines, declared, fixes, changed_paths)
+
+    violations = {}
+    for change in changes:
+        reason = judge.judge_change(change)
+        if reason is None:
+            continue
+        if change.pinned is not None:
+            removal = "tracked"
+        elif change.kind == "created":
+            removal = "untracked"
+        else:
+            removal = "none"
+        violations[change.path] = (reason, removal)
+    for path in sorted(declared - changed_paths):
+        violations[path] = (judge.path_fault(path) or "declared-unchanged", "none")
+    for raw in invalid:
+        violations[raw] = ("invalid-declared-path", "none")
+
+    change_set = [
+        {
+            "path": c.path,
+            "kind": c.kind,
+            "blob_id": c.observed.blob_id,
+            "mode": c.observed.mode,
+            "file_type": c.observed.file_type,
+        }
+        for c in changes
+    ]
+    result = {
+        "ok": not violations,
+        "head_moved": head_now != pinned,
+        "violations": [
+            {"path": p, "reason": violations[p][0], "removal": violations[p][1]}
+            for p in sorted(violations)
+        ],
+        "change_set": sorted(change_set, key=lambda e: e["path"]),
+    }
+    return (0 if result["ok"] else 1), result
+
+
+# ------------------------------------------------------------------ CLI ----
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise InputError(f"usage error: {message}")
+
+
+def _build_parser():
+    parser = _Parser(prog="scope-verify.py", add_help=False, allow_abbrev=False)
+    commands = parser.add_subparsers(
+        dest="command", parser_class=_Parser, required=True
+    )
+    snap = commands.add_parser("snapshot", add_help=False, allow_abbrev=False)
+    snap.add_argument("--worktree", required=True)
+    snap.add_argument("--write-policy", required=True)
+    comp = commands.add_parser("compare", add_help=False, allow_abbrev=False)
+    comp.add_argument("--snapshot", required=True)
+    comp.add_argument("--written-artifacts", required=True)
+    return parser
+
+
+def _fail(message):
+    sys.stderr.write(f"{PROGRAM}: {message}\n")
+    sys.stderr.flush()
+
+
+def main(argv=None):
+    """Run the CLI; `argv` excludes the program name. Returns the exit code."""
+    if argv is None:
+        argv = sys.argv[1:]
+    try:
+        args = _build_parser().parse_args(argv)
+        if args.command == "snapshot":
+            code, result = snapshot(args.worktree, args.write_policy)
+        else:
+            code, result = compare(args.snapshot, args.written_artifacts)
+        output = (
+            json.dumps(
+                result,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            )
+            + "\n"
+        ).encode("utf-8")
+        sys.stdout.buffer.write(output)
+        sys.stdout.buffer.flush()
+        return code
+    except InputError as exc:
+        _fail(str(exc))
+        return 2
+    except Exception as exc:  # noqa: BLE001 -- last-resort exit-2 safety net
+        _fail(f"unexpected failure: {type(exc).__name__}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
