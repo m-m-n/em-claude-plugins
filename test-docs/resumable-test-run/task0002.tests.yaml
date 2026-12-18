@@ -1,0 +1,41 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 test/run-tests.py cannot run here (test/run-tests.py does not exist in this worktree, IMPLEMENTATION.md D2); python3 -m unittest discover -s tests -> Ran 22585 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests (see the report)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_test_readme_runner.TestUnitTestsCommandBlock.test_code_block_contains_the_runner_command
+      - tests.test_test_readme_runner.TestUnitTestsCommandBlock.test_code_block_does_not_contain_the_previous_command
+      - tests.test_test_readme_runner.TestUnitTestsCommandBlock.test_code_block_holds_the_single_runner_command
+    red_confirmed: true
+    red_reason: "Before the README change the three tests failed. test_code_block_contains_the_runner_command reported `'python3 test/run-tests.py' not found in 'python3 -m unittest discover -s tests'`, test_code_block_does_not_contain_the_previous_command reported `'python3 -m unittest discover -s tests' unexpectedly found`, and test_code_block_holds_the_single_runner_command reported the two commands as unequal."
+  AC-2:
+    tests:
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfUnitsAndRecord.test_names_the_record_file_and_the_git_dir_command
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfUnitsAndRecord.test_states_the_twenty_file_threshold_and_the_four_units
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfUnitsAndRecord.test_states_that_units_run_one_at_a_time
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfUnitsAndRecord.test_states_that_the_record_is_not_committed_and_is_deleted
+    red_confirmed: true
+    red_reason: "Before the README change all four tests failed, each subtest reporting its phrase as missing from the Unit Tests subsection (for example `Lists differ: ['run-tests-state.json'] != []`, and likewise `git rev-parse --git-dir`, `more than 20 files`, `four units`, `one at a time`, `never committed`, `deleted once every unit has passed`)."
+  AC-3:
+    tests:
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfResume.test_states_the_resume_condition
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfResume.test_states_the_start_over_and_no_record_cases
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfResume.test_states_the_split_in_two_of_an_interrupted_unit
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfResume.test_states_the_stop_on_an_interrupted_single_file_unit
+      - tests.test_test_readme_runner.TestUnitTestsExplanationOfResume.test_states_that_a_failing_unit_stops_the_run_without_being_split
+    red_confirmed: true
+    red_reason: "Before the README change all five tests failed, each subtest reporting its phrase as missing from the Unit Tests subsection (for example `Lists differ: ['same HEAD'] != []`, and likewise `no uncommitted change to tracked files`, `starts over`, `without a record`, `split in two`, `first half`, `single-file unit`, `names the file`, `stops the run without being split`)."
+  AC-4:
+    tests:
+      - tests.test_tests_yaml_id_rules_docs
+      - tests.test_reference_sweep
+      - tests.test_test_readme_runner.TestTestIdFormatStatementUnchanged.test_test_id_format_statement_still_names_the_unittest_command
+    red_confirmed: false
+    red_reason: "The criterion is that existing text stays unchanged and two existing modules keep passing without modification, so a dedicated new red is out of scope, but the existing tests.test_tests_yaml_id_rules_docs detects a changed Test ID format wording and tests.test_reference_sweep detects a changed dependency note in the README; no red state occurred for this change."
+  AC-5:
+    tests:
+      - tests.test_test_readme_runner.TestOwnModule.test_only_standard_library_modules_are_imported
+      - tests.test_test_readme_runner.TestOwnModule.test_module_is_placed_and_named_for_unittest_discovery
+    red_confirmed: false
+    red_reason: "The two checks read the module that holds them, so no state exists in which the module is absent and the check fails; the module imports only ast, re, sys, unittest and pathlib from the start, and the discover run counts it."
