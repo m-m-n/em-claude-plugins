@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 8a4573baa2bc2336d544c7f4be20fa580b32ce51
-last_input_digest: sha256:ea38a4d6db403644731f23478d4fe43efc2c1d4fe066f32d0c7e32b7292f6ca2
-active_request_id: create-spec-run-0003
+last_input_digest: sha256:bde94b590c6bc24fc50fd2d6ead2823b1735a8ca26b2073e9278d92da49917b6
+active_request_id: create-spec-run-0004
 packets:
   create-spec-q0001:
     status: answered
@@ -184,7 +184,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:a7c18e9c3b2123d4b55afba9932ee08a84f5ddc7750217eadbfa388caaaf86ae
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:ea38a4d6db403644731f23478d4fe43efc2c1d4fe066f32d0c7e32b7292f6ca2
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -221,6 +221,15 @@ worker_runs:
     tests/test_self_write_digest_docs.py: sha256:41c6ffa5d0cd5e23b325160a6d0d7cb26aaa2476ebab29d9a7d991b5775490a8
     tests/test_self_write_digest_wiring.py: sha256:61b196a55dd6efb1099606b7e862d495a58113bd5fe83098c094a7ba035989ee
     tests/test_vulnerability_composite_file_rules.py: sha256:f4a4dbf1a9413fd0d7435692772528e1dae04569efadc8704df9929fcc21d9f5
+  self_write_set: []
+  output_digest: sha256:3e8e6dc43400ab75ffc5a58e6cb0ddeb836795d57dbb1b9492b6fc2c0f9c8650
+- request_id: create-spec-run-0004
+  status: dispatched
+  input_digest: sha256:bde94b590c6bc24fc50fd2d6ead2823b1735a8ca26b2073e9278d92da49917b6
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
