@@ -93,7 +93,8 @@ workflow:
   base_commit: c49c6f5248d44f919dab858c074c94a39f4d92e1
   completed_at_commit: ded818812416f45de0ee274e3959313ae51232a3
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: a819a74437108347b3b8bfb23f3440725d1c08b1
 - id: verify
   status: pending
 - id: retrospect
@@ -148,8 +149,16 @@ tasks:
     branch: em-workflow/resumable-test-run/task0002
     notes: null
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
