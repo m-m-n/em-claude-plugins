@@ -751,11 +751,16 @@ C1_ARGUMENT_NAMES = (
     "--last-commit",
     "--abort-stop-point",
 )
+# review-cap-same-feature-rework/task0004 (SC7): the vocabulary gains
+# `review-rework` and `review-rework-pending`, so the call description names six
+# kinds in its `--last-commit` bullet.
 C1_LAST_COMMIT_KINDS = (
     "step-completed",
     "retrospect-completed",
     "verify-rework",
     "auto-reentry",
+    "review-rework",
+    "review-rework-pending",
 )
 C1_ABORT_STOP_POINT = "implement-second-failure"
 C1_ACTIONS = ("run_step", "auto_resume", "stop", "step_c")

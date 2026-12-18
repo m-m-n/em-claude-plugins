@@ -502,6 +502,10 @@ def _assert_scope_exclusions_stated(test, tail_text):
     test.assertIn("the end of a non-terminal turn", normalized)
     test.assertIn("`## Result on a non-terminal turn`", normalized)
     test.assertNotIn("a wait turn", normalized)
+    # review-cap-same-feature-rework/task0005 (FR2): the review rework-pending
+    # stop is a `phase_done` that is not a stop, so the fallback never applies
+    # to it.
+    test.assertIn("the review rework-pending stop", normalized)
 
 
 FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS = (
@@ -527,8 +531,43 @@ PRE_CHANGE_SCOPE_TEXT = (
 )
 
 
+# The Scope paragraph of the base commit of review-cap-same-feature-rework
+# task0005, verbatim: it does not name the review rework-pending stop.
+BASE_COMMIT_SCOPE_TEXT = (
+    "Scope: the fallback applies only to a stop that ends a batch run with\n"
+    "`state` `stopped`. It never applies to: a `phase_done` that is not a\n"
+    "stop — the end of a non-terminal turn (develop's stop condition 5, or\n"
+    "implement's launch and wake turns; see `## Result on a non-terminal\n"
+    "turn`) and a `--once` phase boundary; normal completion; the infra\n"
+    "auto-resume, which is not a stop; or the 64 KiB size-collision outcome,\n"
+    "which emits no result and, per `## Consumer constraints`, adds no reason\n"
+    "code and no coverage row."
+)
+
+
 class TestScopeMatcher(unittest.TestCase):
     """TS-5."""
+
+    def test_negative_proof_base_commit_scope_is_rejected(self):
+        # review-cap-same-feature-rework/task0005: non-vacuity first (the base
+        # commit paragraph holds every older anchor), then the rejection for
+        # the missing review rework-pending stop.
+        normalized = _normalize(BASE_COMMIT_SCOPE_TEXT)
+        for anchor in (
+            "stop condition 5",
+            "launch and wake turns",
+            "normal completion",
+            "`phase_done`",
+            "infra auto-resume",
+            "64 KiB",
+            "a `phase_done` that is not a stop",
+            "the end of a non-terminal turn",
+            "`## Result on a non-terminal turn`",
+        ):
+            self.assertIn(anchor, normalized)
+        self.assertNotIn("a wait turn", normalized)
+        with self.assertRaises(AssertionError):
+            _assert_scope_exclusions_stated(self, BASE_COMMIT_SCOPE_TEXT)
 
     def test_negative_proof_pre_change_scope_is_rejected(self):
         # Non-vacuity: the pre-change paragraph satisfies the six anchors

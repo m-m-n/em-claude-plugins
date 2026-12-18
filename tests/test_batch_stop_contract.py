@@ -288,6 +288,15 @@ section `PRE_CHANGE_WAIT_TURN_SECTION`) and a non-vacuity guard, and the
 with its own proof (`TestPhaseDoneTwoTurnEndsMatcherNegativeProof`, built
 from the real pre-change bullet `PRE_CHANGE_PHASE_DONE_SENTENCE`).
 
+--- review-cap-same-feature-rework/task0005 refresh ---
+
+`_assert_phase_done_two_turn_ends_stated` now pins "one of three turn ends"
+and the third turn end, the review rework-pending stop with its citation of
+`references/review-phase.md` Phase R5, Rework-pending stop. The helper and
+`test_phase_done_marks_one_of_two_turn_ends` keep their names. The base
+commit sentence is kept as the negative sample
+`BASE_COMMIT_TWO_TURN_ENDS_SENTENCE`.
+
 --- develop-next-action-script/task0003 additions (FR13) ---
 
 That task points the sentences that named `skills/develop/SKILL.md` as the
@@ -1445,12 +1454,15 @@ class TestContractDocumentStructure(unittest.TestCase):
     def test_field_values_phase_done_conditions_stated(self):
         """Retargeted by emit-batch-result-script/task0002: the `state`
         bullet no longer states `reason` `none` or the eight-key result --
-        the script derives `state` from `stop_point`."""
+        the script derives `state` from `stop_point`. Since
+        review-cap-same-feature-rework/task0005 the bullet names three turn
+        ends, the third being the review rework-pending stop."""
         section = _normalize(self.sections["Field values"])
         self.assertIn(
             "derived by the script from `stop_point`, never passed", section
         )
-        self.assertIn("`phase_done` marks one of two turn ends", section)
+        self.assertIn("`phase_done` marks one of three turn ends", section)
+        self.assertNotIn("`phase_done` marks one of two turn ends", section)
         self.assertNotIn("eight-key structured result", section)
 
     def test_field_values_phase_done_consumer_relaunches_same_feature(self):
@@ -3052,6 +3064,17 @@ PRE_CHANGE_PHASE_DONE_SENTENCE = (
     "  other terminal outcome."
 )
 
+# review-cap-same-feature-rework/task0005: the `phase_done` sentence of the
+# base commit, naming two turn ends, verbatim. It exists only to forge an
+# SSOT that has not gained the review rework-pending stop yet.
+BASE_COMMIT_TWO_TURN_ENDS_SENTENCE = (
+    "`phase_done` marks one of two turn ends: a\n"
+    "  `--once`-flagged launch that ended its turn at a single phase boundary,\n"
+    "  or the end of a non-terminal turn (`## Result on a non-terminal turn`).\n"
+    "  Either way it carries `reason` `none` and a non-empty `detail`, using\n"
+    "  the same eight-key structured result as every other outcome."
+)
+
 
 def _assert_nonterminal_section_stated(test, section_text):
     """batch-nonterminal-turn-result/task0001 AC-1: the section names the
@@ -3081,12 +3104,21 @@ def _assert_nonterminal_section_stated(test, section_text):
 def _assert_phase_done_two_turn_ends_stated(test, field_values_text):
     """batch-nonterminal-turn-result/task0001 AC-2: `phase_done` marks a
     `--once` phase boundary or the end of a non-terminal turn, citing the
-    new heading."""
+    new heading.
+
+    Refreshed by review-cap-same-feature-rework/task0005 (FR2): `phase_done`
+    marks one of three turn ends, the third being the review rework-pending
+    stop, which cites `references/review-phase.md` Phase R5, Rework-pending
+    stop. The helper name is kept for the notes that cite it."""
     normalized = _normalize(field_values_text)
-    test.assertIn("`phase_done` marks one of two turn ends", normalized)
+    test.assertIn("`phase_done` marks one of three turn ends", normalized)
     test.assertIn("a `--once`-flagged launch", normalized)
     test.assertIn("the end of a non-terminal turn", normalized)
     test.assertIn(f"`## {NONTERMINAL_HEADING}`", normalized)
+    test.assertIn("the review rework-pending stop", normalized)
+    test.assertIn(
+        "`references/review-phase.md` Phase R5, Rework-pending stop", normalized
+    )
 
 
 class TestNoResultOnWaitTurnAndSentinel(unittest.TestCase):
@@ -3213,6 +3245,43 @@ class TestPhaseDoneTwoTurnEndsMatcherNegativeProof(unittest.TestCase):
         self.assertNotEqual(forged, real)
         with self.assertRaises(AssertionError):
             _assert_phase_done_two_turn_ends_stated(self, forged)
+
+    def test_base_commit_sentence_is_otherwise_well_formed(self):
+        # Non-vacuity (review-cap-same-feature-rework/task0005): the base
+        # commit sentence carries the phrases the matcher kept, so the
+        # rejection below comes from the third turn end being absent.
+        normalized = _normalize(BASE_COMMIT_TWO_TURN_ENDS_SENTENCE)
+        self.assertIn("`reason` `none`", normalized)
+        self.assertIn("non-empty `detail`", normalized)
+        self.assertIn("eight-key structured result", normalized)
+        self.assertIn("a `--once`-flagged launch", normalized)
+        self.assertIn("the end of a non-terminal turn", normalized)
+        self.assertIn(f"`## {NONTERMINAL_HEADING}`", normalized)
+
+    def test_forged_field_values_with_the_base_commit_sentence_are_rejected(self):
+        real = self._field_values()
+        start = real.index("`phase_done` marks")
+        end = real.index("A consumer", start)
+        forged = real[:start] + BASE_COMMIT_TWO_TURN_ENDS_SENTENCE + " " + real[end:]
+        self.assertNotEqual(forged, real)
+        with self.assertRaises(AssertionError):
+            _assert_phase_done_two_turn_ends_stated(self, forged)
+
+    def test_each_removed_turn_end_phrase_is_rejected(self):
+        normalized = _normalize(self._field_values())
+        for phrase in (
+            "`phase_done` marks one of three turn ends",
+            "a `--once`-flagged launch",
+            "the end of a non-terminal turn",
+            f"`## {NONTERMINAL_HEADING}`",
+            "the review rework-pending stop",
+            "`references/review-phase.md` Phase R5, Rework-pending stop",
+        ):
+            with self.subTest(phrase=phrase):
+                forged = normalized.replace(phrase, "")
+                self.assertNotEqual(forged, normalized)
+                with self.assertRaises(AssertionError):
+                    _assert_phase_done_two_turn_ends_stated(self, forged)
 
 
 class TestConsumerConstraints(unittest.TestCase):

@@ -564,8 +564,15 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # interactive rework path, batch paragraph and spec-change gate abort block
 # state that the `review.status = pending` write targets the `review:` summary
 # block and leaves the review step in `workflow[]` at `in_progress`.
+# Refreshed by review-cap-same-feature-rework task0001 (FR1, FR3-FR7): Phase R0
+# gained its entry paragraph, Phase R4's triage filing gained the exclusion,
+# the per-launch dedup and the `rework-pending` and `rework-cap` dispositions,
+# and Phase R5 gained the `rework_cap` root key and paragraph, the residual
+# count definition, the reworded completion gate, the batch decision order and
+# the Rework-pending stop, Pending review rework and Rework cap stop blocks.
+# Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_SHA256 = (
-    "2be936127c85188d6d10f5907413fc0f6113161ce701c6636c3c84078c62f604"
+    "a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

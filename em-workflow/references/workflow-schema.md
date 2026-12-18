@@ -147,8 +147,16 @@ review:                            # phase-state SUMMARY only (details: reviews/
     cross_validation: true         # per review-rules.yaml cross_validation
   perspectives:                    # per-perspective completion in the latest round
     security: completed            # pending | completed | skipped | failed
-  residual_critical_high: 0        # gate: workflow may not complete while > 0
+  residual_critical_high: 0        # gate: workflow may not complete while > 0;
+                                   #   counts unresolved and `deferred`
+                                   #   findings (references/review-phase.md
+                                   #   Phase R5)
   needs_rework: false              # true → send back to implement phase
+  rework_pending_round: null       # round whose residual critical/high
+                                   #   findings await same-feature rework;
+                                   #   set at the Rework-pending stop and
+                                   #   cleared by the Pending review rework
+                                   #   (references/review-phase.md Phase R5)
 
 requirements:                      # traceability SSOT
   FR1:
@@ -162,7 +170,10 @@ requirements:                      # traceability SSOT
     tests: [TS-1]                  # VERIFICATION.md scenario IDs
 
 batch:                             # present only after a --batch run touched
-  review_rework_count: 0           #   this feature (references/batch-mode.md).
+                                   #   this feature (references/batch-mode.md).
+  review_rework_count: 0           # cumulative applied review-sourced reworks
+  review_rework:                   # history read by the finding cap — see
+    finding_counts: {}             #   "## `batch` block" below
   verify_rework:                   # rework history read by the verify
     rounds: 0                      #   phase's lineage-cap / hard-cap
     failed_id_counts: {}           #   judgment — see "## `batch` block"
@@ -302,7 +313,17 @@ run that touches a feature (`references/batch-mode.md`). It never
 activates batch mode itself — that stays the `--batch` flag's
 per-invocation job.
 
-`review_rework_count` is unchanged by this feature. `verify_rework`
+`review_rework_count` is the cumulative number of validated
+review-sourced rework patches applied to the feature, and
+`review_rework.finding_counts` maps a finding's `stable_id` to the
+number of applied review-sourced rework patches that targeted it. An
+absent `batch` block, an absent `review_rework` block, or an absent key
+is read as unset: the count reads as zero and the mapping as empty. The
+judgment that consumes them — the finding cap, the total cap and which
+patches count toward them — is defined once in
+`references/review-phase.md` Phase R5 and is not restated here.
+
+`verify_rework`
 carries the history the verify phase's lineage-cap / hard-cap judgment
 reads and updates each round (`rounds`, `failed_id_counts`). The
 orchestrator writes these counters by running `scripts/verify-record.py`,
@@ -615,8 +636,9 @@ IMPLEMENTATION.md's Agent index contract.
 - `review.residual_critical_high > 0` blocks the workflow from completing:
   the orchestrator must either loop the review phase, route back to
   implement (`needs_rework: true`), or get an explicit user decision. In
-  batch mode the "explicit user decision" arm is replaced by the capped
-  auto-rework + auto-defer rule (references/batch-mode.md decision table).
+  batch mode there is no explicit-acceptance arm: the run reworks the same
+  feature or stops (references/review-phase.md Phase R5, Rework-pending
+  stop and Rework cap stop).
 
 ## `tier` and `tier_decision`
 

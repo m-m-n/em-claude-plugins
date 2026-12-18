@@ -136,8 +136,15 @@ CAP_ANCHOR = "cap 到達走行（stop point"
 # (pinned separately in tests/test_develop_once_option.py). The value was
 # recomputed from the new block text; the digest-sensitivity check below is
 # unchanged and still proves a one-character edit changes it.
+#
+# review-cap-same-feature-rework/task0004 refreshed this value: the stop list
+# gains item 9 (the review rework-pending stop), which sits inside this block.
+# Items 1-8 are byte-identical to the base revision (pinned item by item in
+# tests/test_develop_once_option.py and tests/test_review_cap_rework_develop_skill.py).
+# The value was recomputed from the new block text; the digest-sensitivity
+# check below is unchanged. The constant and test names keep "1_TO_8".
 BASE_ITEMS_1_TO_8_SHA256 = (
-    "f69c6cb9a5f7a348ce7f8ff7d2b43d90cfe0ad3dbfea67d657a27669861ab177"
+    "9ebc071e3736c16e97019136b57c8795baf80737a14df4b3ef572e530b8b02d8"
 )
 
 # The phrases of the non-boundary note that other modules pin and that stay.

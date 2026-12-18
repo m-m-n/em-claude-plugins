@@ -80,12 +80,15 @@ The model reacts to the rule the line names:
 ## Field values
 
 - `state` — derived by the script from `stop_point`, never passed.
-  `phase_done` marks one of two turn ends: a `--once`-flagged launch that
-  ended its turn at a single phase boundary, or the end of a non-terminal
-  turn (`## Result on a non-terminal turn`). A consumer that sees `state` as
-  `phase_done` re-launches the same feature to continue it: it passes the
-  result's `feature` value as the path argument and does not pass the task
-  description again.
+  `phase_done` marks one of three turn ends: a `--once`-flagged launch that
+  ended its turn at a single phase boundary; the end of a non-terminal turn
+  (`## Result on a non-terminal turn`); or the review rework-pending stop
+  (`references/review-phase.md` Phase R5, Rework-pending stop), whose result
+  carries `step` `review`. That stop passes the `stop_point`
+  `once-boundary`, whether or not the launch is `--once`-flagged.
+  A consumer that sees `state` as `phase_done` re-launches the same
+  feature to continue it: it passes the result's `feature` value as the
+  path argument and does not pass the task description again.
 - `step` — a closed value domain: one of the seven `workflow.yaml` step
   ids (`create-spec`, `design`, `create-plan`, `implement`, `review`,
   `verify`, `retrospect`), or the single sentinel `no-step`. The general
@@ -302,10 +305,11 @@ Scope: the fallback applies only to a stop that ends a batch run with
 `state` `stopped`. It never applies to: a `phase_done` that is not a
 stop — the end of a non-terminal turn (develop's stop condition 5, or
 implement's launch and wake turns; see `## Result on a non-terminal
-turn`) and a `--once` phase boundary; normal completion; the infra
-auto-resume, which is not a stop; or the 64 KiB size-collision outcome,
-which emits no result and, per the exit-1 handling in `## Result format`,
-adds no reason code and no coverage row.
+turn`), a `--once` phase boundary, or the review rework-pending stop
+(`references/review-phase.md` Phase R5, Rework-pending stop); normal
+completion; the infra auto-resume, which is not a stop; or the 64 KiB
+size-collision outcome, which emits no result and, per the exit-1 handling
+in `## Result format`, adds no reason code and no coverage row.
 
 Catch-all result: when `reason` is `unmapped_stop`, `detail` names the
 stop site — the owning document, and the step or section where the stop

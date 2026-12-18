@@ -135,14 +135,18 @@ ITEM6_ADDED_FORBIDDEN = (
 # this block. The value was recomputed from the new block text; the
 # digest-sensitivity check is unchanged.
 #
+# review-cap-same-feature-rework/task0004 refreshed this value once more: the
+# stop list gains item 9 (the review rework-pending stop). Items 1-8 are
+# byte-identical to the base revision.
+#
 # emit-batch-result-script/task0003 refreshed this value once more: the batch
-# note that follows item 8 now says that stop condition 5's wait turn ends
-# with the output of `emit-batch-result.py` (stop point `wait`) instead of
-# the SSOT's non-terminal result. The value was recomputed from the new block
-# text; items 1-8 themselves are unchanged and the digest-sensitivity check
-# is unchanged.
+# note that follows the stop list now says that stop condition 5's wait turn
+# ends with the output of `emit-batch-result.py` (stop point `wait`) instead
+# of the SSOT's non-terminal result. The value was recomputed from the merged
+# block text (item 9 and the new batch note); the digest-sensitivity check is
+# unchanged.
 BASE_STOP_LIST_SHA256 = (
-    "5b5fbcd88dae1c431bf4084fe87714f58bad2f8e93722c7c8af8f806bb96d9a8"
+    "285e1a9d01e47a359e93260ee1f656e10c360573b29e75fc7cb31d4f48bf5fdd"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------

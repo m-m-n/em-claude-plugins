@@ -1,0 +1,94 @@
+task_id: task0005
+baseline_failures: []          # python3 -m unittest discover -s tests, run before any edit: 21611 tests, OK
+final_failures: []             # same command re-executed after the implementation and this record
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_stop_contract.TestNoResultOnWaitTurnAndSentinel.test_phase_done_marks_one_of_two_turn_ends
+      - tests.test_nonterminal_result_contract.TestStateBulletWording.test_real_ssot_states_the_two_turn_ends
+      - tests.test_batch_once_relaunch_contract.TestC2StateBulletTwoTurnEnds.test_real_bullet_keeps_the_relaunch_contract_and_states_two_turn_ends
+      - tests.test_stop_reason_catch_all.TestScopeMatcher.test_scope_exclusions_stated
+      - tests.test_review_cap_rework_terminal_line.TestStateBullet.test_real_bullet_states_three_turn_ends
+      - tests.test_review_cap_rework_terminal_line.TestScopeParagraph.test_real_paragraph_names_the_review_rework_pending_stop
+      - tests.test_review_cap_rework_terminal_line.TestReworkPendingResult.test_the_result_at_the_stop_is_accepted
+    red_confirmed: true
+    red_reason: >-
+      Observed against the base_commit document, after the three existing
+      tests and the new module were rewritten and before the document was
+      edited. test_phase_done_marks_one_of_two_turn_ends and
+      test_real_ssot_states_the_two_turn_ends failed with "'`phase_done` marks
+      one of three turn ends' not found in '- `state` ... marks one of two turn
+      ends ...'". test_real_bullet_keeps_the_relaunch_contract_and_states_two_turn_ends
+      failed with "missing phrase: '`phase_done` marks one of three turn ends'".
+      test_scope_exclusions_stated failed with "'the review rework-pending stop'
+      not found in 'Fallback rule: ... Scope: ...'". The new module failed with
+      "Lists differ: ['count:three-turn-ends', 'turn-end:review-rework-pending:...'
+      ...] != []" (the bullet), "Lists differ: ['review-stop:the review
+      rework-pending stop', ...] != []" (the Scope paragraph) and "the `state`
+      bullet fixes no `step` for the review rework-pending stop" (the result).
+  AC-2:
+    tests:
+      - tests.test_review_cap_rework_terminal_line.TestStateBullet
+      - tests.test_nonterminal_result_contract.TestStateBulletWording
+      - tests.test_batch_stop_contract.TestNoResultOnWaitTurnAndSentinel.test_phase_done_marks_one_of_two_turn_ends
+      - tests.test_batch_stop_contract.TestPhaseDoneTwoTurnEndsMatcherNegativeProof
+      - tests.test_batch_once_relaunch_contract.TestC2StateBulletTwoTurnEnds
+    red_confirmed: true
+    red_reason: >-
+      Observed before the document edit. TestStateBullet.test_real_bullet_states_three_turn_ends
+      failed with problems 'count:three-turn-ends' and
+      'turn-end:review-rework-pending:the review rework-pending stop' (and the
+      citation and `step` `review` phrases). test_each_turn_end_removed_is_rejected
+      and test_each_naming_phrase_removed_is_rejected failed for the review
+      rework-pending stop because the clause was absent from the base_commit
+      bullet. In the three existing modules, the same assertions as AC-1
+      failed (one of three turn ends not found).
+  AC-3:
+    tests:
+      - tests.test_review_cap_rework_terminal_line.TestScopeParagraph
+      - tests.test_stop_reason_catch_all.TestScopeMatcher
+    red_confirmed: true
+    red_reason: >-
+      Observed before the document edit. TestScopeParagraph.test_real_paragraph_names_the_review_rework_pending_stop
+      failed with "Lists differ: ['review-stop:the review rework-pending
+      stop', 'review-stop:`references/review-phase.md` Phase R5,
+      Rework-pending stop'] != []", and
+      TestScopeMatcher.test_scope_exclusions_stated failed with "'the review
+      rework-pending stop' not found in 'Fallback rule: ...'".
+  AC-4:
+    tests:
+      - tests.test_review_cap_rework_terminal_line.TestReworkPendingResult
+    red_confirmed: true
+    red_reason: >-
+      Observed before the document edit. TestReworkPendingResult builds the
+      result's `step` from the value the `state` bullet fixes for the stop,
+      so test_the_result_at_the_stop_is_accepted failed with "the `state`
+      bullet fixes no `step` for the review rework-pending stop", and every
+      other test of the class that builds that result failed the same way.
+      The key order, the value domains and the `phase_done` rule of
+      `## Consumer constraints` were already satisfied by the base_commit
+      document; those checks read them from the document and stay green.
+  AC-5:
+    tests:
+      - tests.test_nonterminal_result_contract.TestPreservedText
+      - tests.test_review_cap_rework_terminal_line.TestNoNewCodeNoNewStopPoint
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope for the byte-identity half, but
+      the existing tests.test_nonterminal_result_contract.TestPreservedText
+      detects any change to the six pinned sections, the `step` and `reason`
+      bullets and the coverage rows; no red state occurred for this change.
+      TestNoNewCodeNoNewStopPoint (thirteen codes, fourteen stop points)
+      was green on the base_commit document as well.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check can be made to fail before the change: the criterion
+      is a whole-suite comparison with base_commit and a scope check of the
+      diff. The search of the test directory for tests that read
+      batch-terminal-line.md (47 modules) found only content tests, which
+      the AC-1 to AC-5 entries cover. Verified by re-running
+      python3 -m unittest discover -s tests (no failure, baseline empty) and
+      by git diff --name-only against the merge base (no plugin.json, no
+      .claude-plugin/marketplace.json, nothing under em-review/).

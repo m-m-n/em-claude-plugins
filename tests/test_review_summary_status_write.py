@@ -28,6 +28,12 @@ Acceptance criteria covered:
 - AC-4: every matcher has negative samples (a sample lacking exactly its
   part, value-flipped mutants, and the base_commit text of its region), and
   every sliced region has a non-vacuity check.
+- AC-5 (review-cap-same-feature-rework, task0001; FR1, FR8): the first block
+  of the batch paragraph of `review-phase.md` keeps its opener and its
+  distinction sentences and no longer carries the defer-at-cap text ("cap 1",
+  "rework cap reached", `resolution: deferred`, "complete the step"); it
+  states that a residual finding is never marked `deferred` in batch. The
+  text of that block before the feature is kept as a negative sample.
 
 Files read: `rework-task-synthesis.md` and `review-phase.md`, by literal path
 from the repository root, read-only. Matching runs on whitespace-collapsed
@@ -108,6 +114,18 @@ PART_PATTERNS = {
 GATE_ABORT_WRITE_PATTERN = (
     r"At a gate abort the orchestrator writes `workflow\[review\]\.status` "
     r"as `pending`"
+)
+
+# review-cap-same-feature-rework, task0001 (FR1, FR8): the defer-at-cap text
+# of the batch paragraph's first block, and the sentence that replaces it.
+DEFER_AT_CAP_PHRASES = (
+    "cap 1",
+    "rework cap reached",
+    "resolution: deferred",
+    "complete the step",
+)
+NEVER_DEFERRED_SENTENCE = (
+    "A residual finding is never marked `deferred` in batch."
 )
 
 # Single-claim weakenings of one sentence: (old, new). Each must be rejected
@@ -229,6 +247,34 @@ block adds no Step B branch, no stop-condition-3 exception and no
 interactive question.
 """,
 }
+
+# The first block of the batch paragraph as it stood before
+# review-cap-same-feature-rework (the distinction sentences present, the
+# defer-at-cap text still there): the negative sample of AC-5.
+PRE_CAP_REWORK_BATCH_REGION = """\
+Batch mode (develop-駆動 only): no offer — auto-rework with cap 1. When
+`batch.review_rework_count == 0` in workflow.yaml: follow the SAME ordering
+as the interactive path above (`references/rework-task-synthesis.md`
+Section 10) — write `review.needs_rework = true` and `review.status =
+pending` directly, dispatch rework-planner to synthesize rework tasks from
+the residual critical/high findings per `references/rework-task-synthesis.md`,
+then validate and apply its patch (`implement` returning to `pending` is
+carried inside that patch, exactly as in the interactive path — never a
+separate write here either), and increment the counter. The
+`review.status = pending` write targets the `status` of the top-level
+`review:` summary block. It does not touch the status of the review step in
+`workflow[]` (`workflow[review].status`), which stays `in_progress` after the
+write. The `step_patches` of rework-planner's patch return that review step
+to `pending` when the orchestrator applies the patch; this write does not.
+When the counter is already ≥ 1: mark each residual finding
+`resolution: deferred` with
+`resolution_reason: "batch mode: rework cap reached"` and complete the step
+— the round record keeps them visible for the human evaluator. In the
+auto-rework above, a review-sourced docs-only round (the docs-only
+correction route of `references/rework-task-synthesis.md`) is handled as in
+the interactive path: the applied patch returns only `review` to `pending`
+and leaves `implement` completed.
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -355,6 +401,16 @@ def missing_parts(region_key, region_text):
     ]
 
 
+def defer_at_cap_found(region_text):
+    """The defer-at-cap phrases a region still carries (empty: none)."""
+    collapsed = _collapse(region_text)
+    return [p for p in DEFER_AT_CAP_PHRASES if p in collapsed]
+
+
+def states_never_deferred(region_text):
+    return NEVER_DEFERRED_SENTENCE in _collapse(region_text)
+
+
 def full_sample(region_key, skip=None, replace=None):
     """The base text of a region with the sentences of its required parts
     appended, optionally without one part or with one weakening applied to
@@ -450,6 +506,27 @@ class TestPhaseR5BatchParagraph(unittest.TestCase):
         self.assertEqual(missing_parts(BATCH, self.region), [])
 
 
+class TestPhaseR5BatchParagraphAfterCapRework(unittest.TestCase):
+    """AC-5 (review-cap-same-feature-rework, task0001): the first block of
+    the batch paragraph keeps its opener and carries no defer-at-cap text."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.region = batch_region(_read(REVIEW_PHASE_PATH))
+
+    def test_first_block_still_opens_with_the_batch_marker(self):
+        self.assertTrue(_collapse(self.region).startswith(BATCH_MARKER))
+
+    def test_first_block_carries_no_defer_at_cap_text(self):
+        self.assertEqual(defer_at_cap_found(self.region), [])
+
+    def test_first_block_states_a_residual_finding_is_never_deferred(self):
+        self.assertTrue(states_never_deferred(self.region))
+
+    def test_first_block_still_states_every_distinction_part(self):
+        self.assertEqual(missing_parts(BATCH, self.region), [])
+
+
 class TestPhaseR5GateAbortBlock(unittest.TestCase):
     """AC-3: the spec-change gate abort block states D1 and D2 and keeps the
     statement of the gate abort write."""
@@ -502,6 +579,49 @@ class TestBaseCommitTextIsRejected(unittest.TestCase):
         self.assertTrue(
             states_gate_abort_write(_collapse(BASE_REGIONS[GATE_ABORT]))
         )
+
+
+class TestPreCapReworkBatchRegionIsRejected(unittest.TestCase):
+    """AC-5: the batch block as it stood before review-cap-same-feature-rework
+    carries every defer-at-cap phrase and lacks the never-deferred sentence,
+    so the new matchers reject it; a block without those phrases and with the
+    sentence is accepted (non-vacuity)."""
+
+    def test_the_pre_feature_region_is_non_empty(self):
+        self.assertTrue(_nonvacuous(PRE_CAP_REWORK_BATCH_REGION))
+
+    def test_defer_at_cap_matcher_rejects_the_pre_feature_region(self):
+        self.assertEqual(
+            defer_at_cap_found(PRE_CAP_REWORK_BATCH_REGION),
+            list(DEFER_AT_CAP_PHRASES),
+        )
+
+    def test_never_deferred_matcher_rejects_the_pre_feature_region(self):
+        self.assertFalse(states_never_deferred(PRE_CAP_REWORK_BATCH_REGION))
+
+    def test_matchers_accept_a_block_without_the_phrases(self):
+        sample = (
+            BATCH_MARKER + ". " + NEVER_DEFERRED_SENTENCE + " The step stays open."
+        )
+        self.assertEqual(defer_at_cap_found(sample), [])
+        self.assertTrue(states_never_deferred(sample))
+
+    def test_each_phrase_added_to_an_accepted_block_is_detected(self):
+        sample = BATCH_MARKER + ". " + NEVER_DEFERRED_SENTENCE
+        for phrase in DEFER_AT_CAP_PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertEqual(
+                    defer_at_cap_found(sample + " " + phrase), [phrase]
+                )
+
+    def test_a_changed_sentence_is_not_accepted(self):
+        sample = BATCH_MARKER + ". " + NEVER_DEFERRED_SENTENCE.replace(
+            "never", "sometimes"
+        )
+        self.assertNotEqual(
+            sample, BATCH_MARKER + ". " + NEVER_DEFERRED_SENTENCE
+        )
+        self.assertFalse(states_never_deferred(sample))
 
 
 class TestMatchersAcceptCompleteSamples(unittest.TestCase):

@@ -17,12 +17,20 @@ reused by every check that reads it.
 
 The case table, the helpers and the runner are also read by
 `tests/test_next_action_stop_point_coverage.py`.
+
+review-cap-same-feature-rework task0003 adds the `review-rework` and
+`review-rework-pending` kinds of `--last-commit` (IMPLEMENTATION.md SC7 and
+D1): the `review-rework` group of rows, the `review-rework` kind in the
+boundary loop of the `once` group, the checks of the kind constant and of the
+usage text, and the check that the review rework members of workflow.yaml are
+never read. No base prose decides these rows.
 """
 
 import ast
 import collections
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,7 +53,10 @@ ACTIONS = ("run_step", "auto_resume", "stop", "step_c")
 MEMBERS = ("action", "step", "stop_point", "reason_code", "write_set")
 LAST_COMMIT_KINDS = (
     "step-completed", "retrospect-completed", "verify-rework", "auto-reentry",
+    "review-rework", "review-rework-pending",
 )
+PENDING_KIND = "review-rework-pending"
+REWORK_KIND = "review-rework"
 
 # The closed vocabularies of IMPLEMENTATION.md C1 for the output: the stop
 # points of the Stop point coverage table and the reason codes of the Stop
@@ -92,6 +103,7 @@ SOURCES = {
     "failed-kind": "SKILL.md Step B label batch: implement の failed_kind による自動再開",
     "precedence": "batch-terminal-line.md Precedence rule",
     "undecidable": "SPEC.md A9 and IMPLEMENTATION.md C1 undecidable input (no base prose decides it)",
+    "review-rework": "IMPLEMENTATION.md SC7 and D1 of review-cap-same-feature-rework (no base prose decides it)",
 }
 
 # Every branch of the evaluation flow (IMPLEMENTATION.md C2, D2) needs a row.
@@ -111,6 +123,15 @@ REQUIRED_BRANCHES = (
     "fr10-boundary-before-yaml", "fr10-boundary-before-stop-condition-3",
     "fr10-stop-condition-3-before-stuck", "fr10-abort-stop-point-before-stuck",
     "a9-undecidable", "tm1-object-tag",
+    # review-cap-same-feature-rework task0003 (SC7, D1).
+    "fr2-pending-without-once", "fr2-pending-with-once", "fr2-pending-batch",
+    "fr2-pending-before-yaml", "fr2-pending-before-stop-condition-3",
+    "fr2-pending-before-stuck", "fr2-pending-given-step",
+    "fr3-review-rework-boundary", "fr3-review-rework-before-yaml",
+    "fr3-review-rework-ignored-without-once",
+    "fr3-pending-state-reads-run-review",
+    "fr3-after-patch-reads-run-implement",
+    "fr2-undecidable-kind-or-step",
 )
 # The SPEC.md Edge Case rows that concern the script (the last one, about the
 # FORBIDDEN_LITERALS of an existing SKILL.md test, concerns documents only).
@@ -215,6 +236,24 @@ def verify_rework(rounds=None, counts=None):
     if counts is not None:
         text += "    failed_id_counts: %s\n" % counts
     return text
+
+
+def review_rework(count, counts):
+    """The `batch` members the review phase writes (SC2); the script never
+    reads them."""
+    return (
+        "  review_rework_count: %s\n  review_rework:\n"
+        "    finding_counts: %s\n" % (count, counts))
+
+
+# The workflow.yaml `review` block the review rework-pending stop commits
+# (SC1): review in_progress, the round marker set, needs_rework true.
+PENDING_REVIEW_HEAD = (
+    "review:\n  status: in_progress\n  needs_rework: true\n"
+    "  rework_pending_round: 1")
+# The `review` block after the Pending review rework's patch: the marker is
+# removed and implement and review are pending again.
+PATCHED_REVIEW_HEAD = "review:\n  status: pending\n  needs_rework: true"
 
 
 def spec_change_record(consumed=None):
@@ -678,6 +717,8 @@ def build_rows():
          "fr9-verify-rework"),
         ("auto-reentry", "implement", wf(at("create-plan", "needs_update")),
          "fr9-auto-reentry"),
+        (REWORK_KIND, "review", wf(at("implement", "pending")),
+         "fr3-review-rework-boundary"),
     )
     for kind, step, text, tag in boundaries:
         add(row("once-boundary-%s" % kind, "once", "sc7", (tag,), text,
@@ -723,12 +764,88 @@ def build_rows():
             "once", "sc7", ("edge-7-retrospect-completed",),
             ver(vb(3, "{}"), retro="completed"), CAP_DONE, args=ONCE + BATCH))
 
+    # --- The two review rework kinds of --last-commit (SC7, D1) ------------
+    # The state the review rework-pending stop commits (SC1), with the rework
+    # history members of the `batch` block (SC2) the script never reads.
+    pending_state = wf(
+        at("review", "in_progress"), head=PENDING_REVIEW_HEAD,
+        batch=batch_yaml(raw="batch:\n" + review_rework(1, "{f1: 1}")))
+    pending = last_commit(PENDING_KIND, "review")
+
+    def pend(name, workflow, tags, expect=None, *, args=()):
+        add(row(name, "review-rework", "review-rework", tags, workflow,
+                boundary("review") if expect is None else expect, args=args))
+
+    pend("pending-stop-without-once", pending_state,
+         ("fr2-pending-without-once",), args=pending)
+    pend("pending-stop-with-once", pending_state,
+         ("fr2-pending-with-once",), args=ONCE + pending)
+    pend("pending-stop-with-batch", pending_state,
+         ("fr2-pending-batch",), args=BATCH + pending)
+    pend("pending-stop-with-batch-and-once", pending_state,
+         ("fr2-pending-batch", "fr2-pending-with-once"),
+         args=BATCH + ONCE + pending)
+    pend("pending-stop-with-an-unparseable-workflow", "workflow: [\n",
+         ("fr2-pending-before-yaml",), args=pending)
+    pend("pending-stop-with-an-absent-workflow-file", None,
+         ("fr2-pending-before-yaml",), args=pending)
+    pend("pending-stop-with-an-unparseable-workflow-and-batch-once",
+         "workflow: [\n", ("fr2-pending-before-yaml",),
+         args=BATCH + ONCE + pending)
+    pend("pending-stop-with-a-failed-review", wf(at("review", "failed")),
+         ("fr2-pending-before-stop-condition-3",), args=pending)
+    pend("pending-stop-with-a-failed-review-and-batch",
+         wf(at("review", "failed")), ("fr2-pending-before-stop-condition-3",),
+         args=BATCH + pending)
+    pend("pending-stop-with-a-failed-review-and-once",
+         wf(at("review", "failed")), ("fr2-pending-before-stop-condition-3",),
+         args=ONCE + pending)
+    pend("pending-stop-precedes-the-stuck-stop", pending_state,
+         ("fr2-pending-before-stuck",),
+         args=pending + hist("review", "in_progress", "in_progress") * 2)
+    pend("pending-stop-with-an-all-completed-workflow", wf(done),
+         ("fr2-pending-without-once",), args=pending)
+    pend("pending-stop-names-the-given-step", pending_state,
+         ("fr2-pending-given-step",), boundary("verify"),
+         args=last_commit(PENDING_KIND, "verify"))
+    add(row("review-rework-once-boundary-with-an-unparseable-workflow",
+            "review-rework", "review-rework",
+            ("fr3-review-rework-before-yaml",), "workflow: [\n",
+            boundary("review"), args=ONCE + last_commit(REWORK_KIND, "review")))
+    add(row("review-rework-once-boundary-with-an-absent-workflow-file",
+            "review-rework", "review-rework",
+            ("fr3-review-rework-before-yaml",), None, boundary("review"),
+            args=ONCE + last_commit(REWORK_KIND, "review")))
+    add(row("review-rework-without-once-with-implement-pending-runs-implement",
+            "review-rework", "review-rework",
+            ("fr3-review-rework-ignored-without-once",),
+            wf(at("implement", "pending")), run("implement"),
+            args=last_commit(REWORK_KIND, "review")))
+    add(row("review-rework-with-batch-and-without-once-is-ignored",
+            "review-rework", "review-rework",
+            ("fr3-review-rework-ignored-without-once",),
+            wf(at("implement", "pending")), run("implement"),
+            args=BATCH + last_commit(REWORK_KIND, "review")))
+    patched_state = wf(
+        at("implement", "pending"), head=PATCHED_REVIEW_HEAD,
+        batch=batch_yaml(raw="batch:\n" + review_rework(2, "{f1: 2}")))
+    for label, args in (("interactive", ()), ("batch", BATCH)):
+        add(row("pending-review-rework-state-%s-runs-review" % label,
+                "review-rework", "review-rework",
+                ("fr3-pending-state-reads-run-review",), pending_state,
+                run("review"), args=args))
+        add(row("state-after-the-pending-review-rework-patch-%s-runs-implement"
+                % label, "review-rework", "review-rework",
+                ("fr3-after-patch-reads-run-implement",), patched_state,
+                run("implement"), args=args))
+
     # --- Undecidable input: non-zero exit (A9, TM-2, TM-3) -----------------
     ok = wf(at("create-spec", "pending"))
 
     def bad(name, workflow, field, *, offender=None, rework=None, args=(),
-            raw=False):
-        add(row(name, "undecidable", "undecidable", ("a9-undecidable",),
+            raw=False, extra_tags=()):
+        add(row(name, "undecidable", "undecidable",
+                ("a9-undecidable",) + tuple(extra_tags),
                 workflow, NONZERO, rework=rework, args=args,
                 offender=offender, field=field, raw=raw))
 
@@ -828,6 +945,31 @@ def build_rows():
         args=last_commit("step-completed", "design") * 2)
     bad("last-commit-without-its-step", ok, "--last-commit",
         args=("--last-commit", "step-completed"))
+    bad("last-commit-review-rework-pending-unknown-step", ok, "--last-commit",
+        offender="zz-unknown-step",
+        args=last_commit(PENDING_KIND, "zz-unknown-step"),
+        extra_tags=("fr2-undecidable-kind-or-step",))
+    bad("last-commit-review-rework-unknown-step", ok, "--last-commit",
+        offender="zz-unknown-step",
+        args=ONCE + last_commit(REWORK_KIND, "zz-unknown-step"))
+    bad("last-commit-review-rework-pending-twice", ok, "--last-commit",
+        args=last_commit(PENDING_KIND, "review") * 2)
+    bad("last-commit-review-rework-pending-and-review-rework", ok,
+        "--last-commit",
+        args=last_commit(PENDING_KIND, "review")
+        + last_commit(REWORK_KIND, "review"))
+    bad("last-commit-review-rework-pending-in-the-wrong-case", ok,
+        "--last-commit", offender="Review-Rework-Pending",
+        args=last_commit("Review-Rework-Pending", "review"),
+        extra_tags=("fr2-undecidable-kind-or-step",))
+    bad("last-commit-prefix-of-review-rework-pending", ok, "--last-commit",
+        offender="review-rework-pend",
+        args=last_commit("review-rework-pend", "review"))
+    bad("last-commit-review-rework-pending-extended", ok, "--last-commit",
+        offender="review-rework-pending-x",
+        args=last_commit("review-rework-pending-x", "review"))
+    bad("last-commit-review-rework-pending-without-its-step", ok,
+        "--last-commit", args=("--last-commit", PENDING_KIND))
     bad("abort-stop-point-outside-its-vocabulary", ok, "--abort-stop-point",
         offender="stop-condition-3",
         args=("--abort-stop-point", "stop-condition-3"))
@@ -851,6 +993,13 @@ def build_rows():
         offender="zz-unknown-step",
         args=ONCE + last_commit("step-completed", "design")
         + hist("zz-unknown-step", "pending", "completed"))
+    bad("bad-history-is-rejected-before-the-review-rework-pending-stop", ok,
+        "--history", offender="zz-unknown-step",
+        args=last_commit(PENDING_KIND, "review")
+        + hist("zz-unknown-step", "pending", "completed"))
+    bad("unknown-option-is-rejected-before-the-review-rework-pending-stop", ok,
+        None, offender="zz-unknown-option",
+        args=last_commit(PENDING_KIND, "review") + ("--zz-unknown-option",))
 
     return rows
 
@@ -973,6 +1122,60 @@ def non_standard_imports(source, allowed=()):
         if name not in sys.stdlib_module_names and name not in allowed)
 
 
+def assigned_literal(source, name):
+    """The literal value of the module-level assignment of `name` in `source`;
+    ValueError when there is none."""
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == name
+                for target in node.targets):
+            return ast.literal_eval(node.value)
+    raise ValueError("no assignment of %s" % name)
+
+
+def kinds_missing_from(text, kinds):
+    """The kinds that `text` never names as a whole word (a hyphen continues a
+    word, so `review-rework` is not found inside `review-rework-pending`)."""
+    return [
+        kind for kind in kinds
+        if not re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(kind), text)]
+
+
+# The review rework members of workflow.yaml (SC1, SC2) the script never
+# reads, in two value sets: one at the values the review caps react to and one
+# at other values.
+REVIEW_STATE_VARIANTS = (
+    {"round": 2, "count": 3, "counts": "{f1: 2, f2: 1}"},
+    {"round": 5, "count": 1, "counts": "{f9: 1}"},
+)
+WF_PREFIX = "schema_version: 1\nfeature: demo\n"
+
+
+def with_review_state(text, variant):
+    """A copy of the workflow text with `review.rework_pending_round`,
+    `batch.review_rework_count` and `batch.review_rework.finding_counts`
+    added; None when the text is not a block workflow whose `batch` member
+    (when it has one) is a mapping or empty, or when it already carries a
+    `review` block."""
+    if not isinstance(text, str) or not text.startswith(WF_PREFIX):
+        return None
+    if "\nreview:" in text:
+        return None
+    lines = text.splitlines(keepends=True)
+    heads = [i for i, line in enumerate(lines) if line.startswith("batch:")]
+    if not heads:
+        lines.append("batch:\n")
+    else:
+        header = lines[heads[0]].rstrip("\n")
+        if header == "batch: {}":
+            lines[heads[0]] = "batch:\n"
+        elif header != "batch:":
+            return None
+    lines.append(review_rework(variant["count"], variant["counts"]))
+    lines.append("review:\n  rework_pending_round: %d\n" % variant["round"])
+    return "".join(lines)
+
+
 class RowGroupTestCase(unittest.TestCase):
     def check_groups(self, *groups):
         rows = rows_in(*groups)
@@ -998,7 +1201,7 @@ class TestCaseTableShape(unittest.TestCase):
         groups = {
             "completion", "yaml", "object-tags", "spec-change", "create-plan",
             "other-steps", "run-step", "stuck", "implement-failed",
-            "verify-failed", "once", "undecidable",
+            "verify-failed", "once", "review-rework", "undecidable",
         }
         self.assertEqual({case_row.group for case_row in ROWS}, groups)
 
@@ -1149,6 +1352,146 @@ class TestOnceBoundary(RowGroupTestCase):
 
     def test_once_rows(self):
         self.check_groups("once")
+
+
+class TestReviewReworkKinds(RowGroupTestCase):
+    """FR2, FR3 (SC7, D1): the review rework-pending stop and the
+    `review-rework` boundary."""
+
+    def test_review_rework_rows(self):
+        self.check_groups("review-rework")
+
+    def test_the_two_kinds_add_no_stop_point_and_no_reason_code(self):
+        # NFR5: every result of a row that passes one of the two kinds is the
+        # boundary stop (no stop point, reason `none`), a run or a step C
+        # result; the vocabularies of the outputs are checked below.
+        checked = 0
+        for case_row in ROWS:
+            kinds = {case_row.args[i + 1] for i, token in enumerate(case_row.args)
+                     if token == "--last-commit"}
+            if not kinds & {PENDING_KIND, REWORK_KIND}:
+                continue
+            if case_row.expect == NONZERO:
+                continue
+            checked += 1
+            with self.subTest(row=case_row.name):
+                parsed = parse_result(run_row(case_row).stdout)
+                self.assertIsNone(parsed["stop_point"])
+                self.assertIn(parsed["reason_code"], (None, "none"))
+                self.assertEqual(parsed["write_set"], [])
+        self.assertGreater(checked, 10)
+
+
+class TestLastCommitVocabulary(unittest.TestCase):
+    """FR2, FR3: the kind constant of the case table equals the script's six
+    kinds, every kind is accepted, and the usage text names them."""
+
+    def setUp(self):
+        self.source = SCRIPT.read_text(encoding="utf-8")
+
+    def test_the_kind_constant_equals_the_scripts_six_kinds(self):
+        kinds = assigned_literal(self.source, "LAST_COMMIT_KINDS")
+        self.assertEqual(len(kinds), 6)
+        self.assertEqual(len(set(kinds)), 6)
+        self.assertEqual(sorted(kinds), sorted(LAST_COMMIT_KINDS))
+
+    def test_every_kind_of_the_constant_is_accepted_with_once(self):
+        for kind in LAST_COMMIT_KINDS:
+            with self.subTest(kind=kind):
+                outcome = run_script(
+                    wf(at("create-plan", "pending")), None,
+                    ONCE + last_commit(kind, "design"))
+                self.assertEqual(outcome.code, 0, outcome.stderr)
+                self.assertEqual(parse_result(outcome.stdout), boundary("design"))
+
+    def test_a_kind_outside_the_constant_is_rejected_naming_the_option(self):
+        outcome = run_script(
+            wf(at("create-plan", "pending")), None,
+            last_commit("review-rework-extra", "design"))
+        self.assertNotEqual(outcome.code, 0)
+        self.assertEqual(outcome.stdout, "")
+        self.assertEqual(len(outcome.stderr.splitlines()), 1)
+        self.assertIn("--last-commit", outcome.stderr)
+        self.assertNotIn("review-rework-extra", outcome.stderr)
+
+    def test_the_usage_text_lists_the_six_kinds(self):
+        usage = ast.get_docstring(ast.parse(self.source))
+        self.assertTrue(usage)
+        self.assertEqual(kinds_missing_from(usage, LAST_COMMIT_KINDS), [])
+
+    def test_the_usage_text_states_the_pending_stop_ends_the_turn_either_way(self):
+        usage = " ".join(ast.get_docstring(ast.parse(self.source)).split())
+        self.assertRegex(
+            usage, r"review-rework-pending[^.]*with or without --once")
+
+    def test_the_readers_read_a_forged_source_and_text(self):
+        self.assertEqual(
+            assigned_literal("X = 1\nK = ('a', 'b')\n", "K"), ("a", "b"))
+        with self.assertRaises(ValueError):
+            assigned_literal("X = 1\n", "K")
+        self.assertEqual(
+            kinds_missing_from("kinds: a-b, review-rework-pending.",
+                               ("review-rework", "review-rework-pending")),
+            ["review-rework"])
+        self.assertEqual(
+            kinds_missing_from("review-rework, review-rework-pending",
+                               ("review-rework", "review-rework-pending")), [])
+
+
+class TestReviewStateMembersAreNotRead(unittest.TestCase):
+    """NFR4: adding `batch.review_rework.finding_counts`, `batch.review_rework_count`
+    or `review.rework_pending_round` to a workflow of an existing row changes
+    no result; the script decides nothing about the review caps."""
+
+    def eligible(self, variant):
+        pairs = []
+        for case_row in ROWS:
+            text = with_review_state(case_row.workflow, variant)
+            if text is not None:
+                pairs.append((case_row, text))
+        return pairs
+
+    def test_the_members_change_no_row_result(self):
+        for variant in REVIEW_STATE_VARIANTS:
+            pairs = self.eligible(variant)
+            self.assertGreater(len(pairs), 100)
+            for case_row, text in pairs:
+                with self.subTest(row=case_row.name, variant=variant):
+                    base = run_row(case_row)
+                    extended = run_script(
+                        text, case_row.rework, case_row.args, case_row.raw)
+                    self.assertEqual(
+                        (extended.code, extended.stdout, extended.stderr),
+                        (base.code, base.stdout, base.stderr))
+
+    def test_the_extension_adds_the_three_members_to_every_group(self):
+        variant = REVIEW_STATE_VARIANTS[0]
+        pairs = self.eligible(variant)
+        for member in ("rework_pending_round", "review_rework_count",
+                       "finding_counts"):
+            for case_row, text in pairs:
+                self.assertEqual(text.count(member), 1, case_row.name)
+        covered = {case_row.group for case_row, _ in pairs}
+        for group in ("completion", "spec-change", "other-steps", "run-step",
+                      "stuck", "implement-failed", "verify-failed", "once",
+                      "undecidable"):
+            self.assertIn(group, covered)
+
+    def test_the_extension_keeps_a_batch_block_a_mapping(self):
+        variant = REVIEW_STATE_VARIANTS[0]
+        text = with_review_state(
+            wf(at("verify", "failed"), batch=batch_yaml(verify_rework(1, "{a: 1}"))),
+            variant)
+        self.assertIn("  verify_rework:\n", text)
+        self.assertIn("  review_rework_count: 3\n", text)
+        self.assertTrue(text.endswith("review:\n  rework_pending_round: 2\n"))
+        empty = with_review_state(wf(all_steps("completed"), batch=batch_yaml()),
+                                  variant)
+        self.assertNotIn("batch: {}", empty)
+        self.assertIsNone(with_review_state(
+            wf(all_steps("completed"), batch="batch: oops\n"), variant))
+        self.assertIsNone(with_review_state("workflow: [\n", variant))
+        self.assertIsNone(with_review_state(None, variant))
 
 
 class TestObjectConstructionTags(RowGroupTestCase):
