@@ -277,8 +277,9 @@ tasks:
     complexity: low
     requirements:
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/review-cap-same-feature-rework/task0006
 review:
   status: completed
   rounds_completed: 1
