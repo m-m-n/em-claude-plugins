@@ -1,7 +1,7 @@
 schema_version: 1
 feature: resumable-test-run
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 68fc1e6b748dd72b8cb7e98cde63b06ef3eb9050
 last_input_digest: sha256:5fa7c3d3b200cc737936d00ad363141193a48b01bfeead69cc8f913a8115d157
@@ -23,14 +23,13 @@ worker_runs:
     feature-docs/emit-batch-result-script/workflow.yaml: sha256:51ef46658e34877f470674822af235a8180cd37af8c05f4b4fba0b599a2b991c
     test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:5fa7c3d3b200cc737936d00ad363141193a48b01bfeead69cc8f913a8115d157
-  output_digest: null
+  output_digest: sha256:f61b35cfbb02e00e8dc685a67c17db29f124cf52330c9845c88638abbad1e476
   dispatch_digest_inputs: *id001
 artifacts: []
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
-last_error: 'create-spec-run-0001: validation error gate_id (questions[3] create-spec.design-step
-  lacks option_id decide_autonomously)'
+last_error: null
