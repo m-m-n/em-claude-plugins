@@ -1,0 +1,21 @@
+schema_version: 1
+feature: resumable-test-run
+records:
+  - question_id: create-spec.command-approval
+    packet_id: null
+    answered_at: "2026-12-18T09:25:36+09:00"
+    source: batch-decision-table
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "python3 test/run-tests.py"
+    normalized_answer: "auto-approved: python3 test/run-tests.py (project.components.main.test_command)"
+    resolution_note: "gate: create-spec.command-approval; batch auto-approval via bash_guard.py --record; command: python3 test/run-tests.py; source field: project.components.main.test_command; resolves to the runner script test/run-tests.py this feature adds; no refusal pattern matched"
+  - question_id: create-spec.design-system
+    packet_id: null
+    answered_at: "2026-12-18T09:25:36+09:00"
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids: [top_candidate_or_none]
+    freeform: null
+    normalized_answer: "kind: none, paths: []"
+    resolution_note: "gate: create-spec.design-system; batch policy top_candidate_or_none; the only discovered path (em-workflow/references/templates/design-tokens.yaml) was classified by requirements-analyst as the plugin-shipped tokens template, not a project-native design system, so no project candidate remained and kind none was recorded (same as the repository's earlier features)"
