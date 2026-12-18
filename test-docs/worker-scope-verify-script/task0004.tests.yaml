@@ -1,0 +1,175 @@
+task_id: task0004
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC1CreatePlanScopeBullets.test_ac1_scope_bullet_cites_scope_verification_and_names_the_script
+      - tests.test_scope_verify_return_sites_docs.TestAC1CreatePlanScopeBullets.test_ac1_delta_applies_the_append_rule_through_snapshot_and_compare
+      - tests.test_scope_verify_return_sites_docs.TestAC1CreatePlanScopeBullets.test_ac1_orchestrator_compares_nothing_itself
+      - tests.test_scope_verify_return_sites_docs.TestAC1CreatePlanScopeBullets.test_ac1_replaced_orchestrator_side_wording_is_gone
+      - tests.test_threat_model_planner_contract.TestCreatePlanPhaseAC4.test_ac4_scope_check_delta_and_human_review_documented
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged create-plan-phase.md and develop SKILL.md
+      (HEAD copies) with the final tests: the scope bullet test failed
+      with "no sentence contains all of ('scripts/scope-verify.py', ...)",
+      the delta test failed on the missing snapshot/compare wording, the
+      orchestrator-compares-nothing test failed with "False is not true",
+      the replaced-wording test failed for 'pre-dispatch snapshot keeps',
+      'post-dispatch check applies' and 'full content' (still present), and
+      the threat-model test failed with "'scripts/scope-verify.py' not found
+      in 'The clean-worktree precondition and the post-dispatch scope
+      comparison: ...'".
+  AC-2:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC2LayerSplit.test_ac2_layer_4_and_layer_5_calculation_run_in_scripts
+      - tests.test_scope_verify_return_sites_docs.TestAC2LayerSplit.test_ac2_orchestrator_keeps_removal_the_write_and_layer_7
+      - tests.test_scope_verify_return_sites_docs.TestAC2LayerSplit.test_ac2_layers_4_5_and_7_are_no_longer_all_left_to_the_orchestrator
+      - tests.test_phase_protocols.TestCreatePlanValidatorImplementedSubset.test_section_8_states_the_layer_split
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents: "no sentence contains all of
+      ('layer 4', 'scripts/scope-verify.py')", "no sentence contains all of
+      ('layer 7',)", the layers-4-5-7 left-to-the-orchestrator sentence
+      still present ("True is not false"), and the phase-protocols test
+      failed on the missing "Layer 4 (scope verification,
+      `scripts/scope-verify.py`) and layer 5's `Calculation` run in scripts
+      too" sentence.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_return_time_paragraph_is_one_worker_return_call
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_the_call_cites_rule_r1_with_the_timing_paragraph
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_validator_args_hold_the_canonical_invocation_except_digest_source
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_ok_with_null_failure_fields_upserts_every_record_in_order
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_stale_removes_violations_then_runs_stale_handling
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_scope_violation_removes_violations_then_aborts
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_a_failure_field_is_handled_like_any_failed_planner_result
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_script_exit_2_stops_the_phase_and_reports
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac3_no_non_ok_result_is_adopted
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_step_5_runs_one_worker_return_call
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_the_call_cites_rule_r1_with_the_timing_paragraph
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_validator_args_is_null
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_ok_with_null_failure_fields_upserts_every_record_in_order
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_stale_removes_violations_then_runs_stale_handling
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_scope_violation_removes_violations_then_aborts
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_a_failure_field_follows_section_8
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_script_exit_2_stops_and_reports
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_no_non_ok_result_is_adopted
+      - tests.test_other_feature_docs_create_plan_docs.TestAC3ScopeVerificationAndRecording.test_the_return_time_order_paragraph_is_byte_identical
+      - tests.test_self_write_digest_wiring.TestAC2Section8Validation.test_ac2_section_8_order_scope_script_validator_layer_5
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents: section 8 failed with "expected
+      exactly one paragraph starting 'The return-time order on the planner's
+      result is one `scripts/worker-return.py` call.'" and, per outcome,
+      "no sentence contains all of ('`ok`', '`phase_state_write`',
+      'phase-state.py upsert', 'in order')", ('`stale`', 'violations',
+      'stale handling'), ('`scope_violation`', 'violations', 'abort'),
+      ('exit 2',), ('adopts no result',); design step 5 failed with
+      "0 != 1" for the single worker-return call and the same
+      missing-sentence failures for `ok`, `stale`, `scope_violation`,
+      `validator_args`, the exit code `2`; the byte-identity test failed
+      with "expected exactly one return-time order paragraph, found 0";
+      the section-8 order test failed with "'scripts/scope-verify.py' not
+      found".
+  AC-4:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC1CreatePlanScopeBullets.test_ac4_the_orchestrator_writes_the_snapshot_document_and_keeps_its_digest
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac4_the_orchestrator_writes_both_input_documents_outside_the_worktree
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac4_the_post_return_document_is_written_only_after_the_return
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_ac4_the_post_return_document_carries_the_kept_digest_and_the_lists
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4Section8ReturnCall.test_order_input_documents_then_the_call_then_the_outcomes
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac4_step_4_writes_the_write_policy_document_outside_the_worktree
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac4_step_4_writes_the_snapshot_document_outside_the_worktree
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac4_step_4_keeps_the_snapshot_digest_and_cites_the_procedure
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac4_the_orchestrator_writes_both_documents_outside_the_worktree
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac4_the_post_return_document_is_written_after_the_return
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged documents: "no sentence contains all of
+      ('snapshot document', 'outside the worktree', '`snapshot_digest`')"
+      for create-plan, "no sentence contains all of ('writes', 'outside the
+      worktree', 'its file-writing tool')", ('post-return document', 'only
+      after') and ('post-return document', '`snapshot_digest`') for section
+      8, and ('write-policy 文書', '`snapshot`'), ('snapshot 文書',
+      'worktree の外', '`snapshot_digest`'), ('完了後の文書', 'worktree の
+      外') for the design branch.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac5_step_4_runs_snapshot_before_pre_dispatch_verification
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac5_a_refused_snapshot_means_no_dispatch
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac5_step_4_keeps_the_pre_dispatch_verification_citation
+      - tests.test_scope_verify_return_sites_docs.TestAC4AC5DesignStep4.test_ac5_step_4_keeps_the_mismatch_sentence
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac5_records_keep_the_same_phase_state_write_and_both_token_files
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac5_step_5_keeps_the_status_commit_and_summary_sentences
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac5_step_5_keeps_the_batch_clause
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_step_5_no_longer_runs_the_orchestrator_side_steps
+      - tests.test_scope_verify_return_sites_docs.TestAC5DesignBranchUnchangedParts.test_ac5_the_numbering_stays_1_to_5
+      - tests.test_scope_verify_return_sites_docs.TestAC5DesignBranchUnchangedParts.test_ac5_steps_1_to_3_are_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC5DesignBranchUnchangedParts.test_ac5_the_batch_clause_and_the_skipped_sentence_stay
+      - tests.test_self_write_digest_wiring.TestAC1DesignStepBranch.test_ac1_script_is_named_after_scope_verification_before_layer_5
+      - tests.test_recheck_dispatch_sites_docs.TestDesignStep5RecheckReference.test_recheck_follows_the_comparison_and_precedes_the_recording_write
+      - tests.test_artifact_digest_docs.TestDesignStepBranchDigestWiring.test_a_mismatch_means_no_dispatch_stale_and_back_to_step_3
+      - tests.test_artifact_digest_docs.TestDesignStepBranchDigestWiring.test_layer_4_and_layer_5_recording_into_design_yaml
+      - tests.test_artifact_digest_docs.TestDesignStepBranchDigestWiring.test_both_token_files_are_recorded_when_written
+      - tests.test_batch_quiet_output_skill_wiring.TestDesignVerifyRetrospectBatchClauses.test_design_branch_clause
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged develop SKILL.md: the step-4 order test
+      failed with "False is not true" (no `snapshot` before Pre-dispatch
+      verification), the refused-snapshot test failed with "no sentence
+      contains all of ('`snapshot`', '拒否')", the status/commit/summary
+      test failed with "False is not true", the no-longer-runs-the-orchestrator-side-steps test
+      failed because `scripts/self-write-digest.py` and "return-time
+      recheck（再確認）を行い" were still in step 5, and the self-write
+      wiring test failed with "'scripts/scope-verify.py' not found" in the
+      design step branch. The numbering, steps 1-3, batch-clause and
+      artifact-digest tests of this criterion guard parts the task must
+      keep; they passed before the edit as well (not a red for those
+      assertions), so the criterion's red rests on the failures above.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_section_8_and_design_step_5_cite_rule_r1
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_section_8_cites_the_digest_owner_and_layer_5_recording
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_section_4_cites_the_digest_owner_and_pre_dispatch_verification
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_design_branch_cites_the_digest_owner_with_both_procedures
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_create_plan_names_neither_git_hash_object_nor_gio_trash
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_the_h2_heading_list_is_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_section_9_keeps_the_canonical_invocation_block
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_dispatch_digest_wiring_passes_on_the_real_repository
+    red_confirmed: true
+    red_reason: >-
+      The Rule R1 citation test failed for the create-plan section 8 site
+      against the unchanged document (the 'Recomputation and comparison
+      timing' token was missing from the return-time block). The other
+      tests of this criterion guard citations, headings and the section 9
+      block that must stay as they are; they passed before the edit as well
+      (not a red for those assertions).
+  AC-7:
+    tests:
+      - tests.test_other_feature_docs_create_plan_docs.TestAC3ScopeVerificationAndRecording.test_layer_5_recording_sentence_is_kept
+      - tests.test_other_feature_docs_create_plan_docs.TestAC3ScopeVerificationAndRecording.test_section_8_states_the_coverage_and_the_recording_write
+      - tests.test_other_feature_docs_create_plan_docs.TestAC3ScopeVerificationAndRecording.test_pin_detects_a_changed_return_time_order_paragraph
+      - tests.test_self_write_digest_wiring.TestAC1DesignStepBranch.test_ac1_stale_handling_points_at_scope_verification_section
+      - tests.test_self_write_digest_wiring.TestAC1DesignStepBranch.test_ac1_step_5_names_the_identify_and_substitute_operation
+      - tests.test_self_write_digest_wiring.TestAC2Section8Validation.test_ac2_section_8_runs_the_identify_and_substitute_operation
+      - tests.test_self_write_digest_wiring.TestAC2Section8Validation.test_ac2_section_8_says_mismatch_or_nonzero_exit_is_stale
+      - tests.test_self_write_digest_wiring.TestAC2Section8Validation.test_ac2_section_8_validator_run_takes_the_substituted_digest_source
+      - tests.test_recheck_dispatch_sites_docs.TestCreatePlanSection8RecheckReference.test_site_recheck_reference_has_no_defect
+      - tests.test_recheck_dispatch_sites_docs.TestCreatePlanSection8RecheckReference.test_order_is_script_then_validator_then_recheck_then_recording
+      - tests.test_recheck_dispatch_sites_docs.TestDesignStep5RecheckReference.test_site_recheck_reference_has_no_defect
+      - tests.test_phase_protocols.TestCreatePlanValidatorImplementedSubset.test_section_8_states_the_layer_split
+    red_confirmed: true
+    red_reason: >-
+      The existing document tests were edited to pin the new wording and
+      run against the unchanged documents: the layer-5 sentence test
+      failed on the old sentence, the coverage test failed with "the fixes
+      paragraph lacks '`compare` checks this from the post-return
+      document, which carries the declared fixes.'", the identify-and-
+      substitute tests failed with "True is not false" (the old operation
+      is still named), the mismatch and validator-run tests failed with
+      "False is not true" on the old sentences, and the recheck-site tests
+      failed with "+ []" (defects listed) and "-1 unexpectedly found in
+      [-1, 637, 897, 927]". The whole-suite criterion (no failure beyond the
+      baseline) is checked by the full run recorded in final_failures.
