@@ -934,6 +934,9 @@ class TestAC5SchemaNamesTheScript(SchemaTestCase):
     def test_ac5_batch_block_names_the_script_for_the_counters(self):
         self.assertEqual(_missing(_norm(self.batch_section), SCHEMA_BATCH_REQUIRED), [])
 
+    def test_ac5_the_batch_block_no_longer_lists_the_counting_rule_as_skill_owned(self):
+        self.assertNotIn("the counting rule", _norm(self.batch_section))
+
     def test_ac5_the_round_section_keeps_its_meaning_and_format_text(self):
         flat = _norm(self.round_section)
         for phrase in (
