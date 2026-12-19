@@ -510,8 +510,31 @@ restates none of them. Every JSON document the orchestrator hands to the
 script is written by the orchestrator with its file-writing tool to a
 location outside the integration worktree, never through shell
 interpolation. What changes state stays with the orchestrator: removing a
-violation (step 3 below), stale handling (step 5 below) and the phase-state
-write.
+violation (step 3 of the post-dispatch comparison below), stale handling
+(step 5 of the post-dispatch comparison below) and the phase-state write.
+
+### Dispatch order
+
+Every dispatch of a worker runs in this order. Every other site that
+dispatches a worker cites this order and does not restate it.
+
+1. **Dispatch-time phase-state write.** The orchestrator makes the
+   dispatch-time phase-state write — it sets `active_request_id` and adds the
+   run's `worker_runs` entry with `status: dispatched` and
+   `dispatch_digest_inputs` (`references/phase-state.md`) — and commits it
+   with `commit-docs.sh`.
+2. **Snapshot.** The orchestrator writes the write-policy document outside
+   the integration worktree and runs `snapshot` (the precondition and the
+   snapshot below).
+3. **Pre-dispatch verification.** `references/artifact-digest.md`'s
+   `Pre-dispatch verification` runs over the targets whose action requires
+   `expect_digest`.
+4. **Dispatch.** The worker is dispatched.
+5. **No writes in the worktree.** From step 2 until the post-dispatch
+   comparison has run (`compare`, or `worker-return.py` at the sites that run
+   it), the orchestrator writes and commits nothing in the integration
+   worktree; every JSON document it writes goes to a location outside the
+   worktree.
 
 ### Precondition: the worktree must be clean before dispatch
 
@@ -541,6 +564,10 @@ dispatch.**
   yet.
 - Exit `2`: a usage, input or execution error. Abort without dispatching and
   report the reason the script wrote to stderr.
+
+The dispatch-time phase-state write of the dispatch order above is already
+committed when `snapshot` runs, so an exit `1` or `2` abandons that dispatch:
+apply "Abandoned dispatch" below, then abort as described.
 
 `commit-docs.sh` only stages `feature-docs/`, `test/README.md`, and
 `design-system/` (`scripts/commit-docs.sh:147`), so the worktree can be left
@@ -689,7 +716,23 @@ between — the orchestrator runs `references/artifact-digest.md`'s
 `Pre-dispatch verification` over the targets whose action requires
 `expect_digest` (`references/contracts/spec-writer-contract.md`). The
 snapshot does not contain those digests, and they are artifact digests, not
-a git blob id (`references/artifact-digest.md`, `Digest definition`).
+a git blob id (`references/artifact-digest.md`, `Digest definition`). A
+mismatch means no dispatch, and the run is abandoned as "Abandoned dispatch"
+below describes.
+
+### Abandoned dispatch
+
+When `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a
+mismatch, after the dispatch-time phase-state write was committed, no worker
+runs. The orchestrator moves the run's `worker_runs` entry from `dispatched`
+to `failed`, resets `active_request_id` to `null`, and commits the change
+with `commit-docs.sh`. The no-write interval of the dispatch order ends with
+the abandonment, so this commit is permitted. Then the existing handling of
+the outcome applies unchanged: the abort of the exit `1` and exit `2` bullets
+above for a `snapshot` refusal, the return to the action decision for a
+mismatch, and a new `request_id` for any later dispatch.
+`references/phase-state.md` lists this trigger in its `worker_runs[].status`
+transitions and in its `active_request_id` lifecycle.
 
 ### Post-dispatch comparison (in this order)
 
@@ -760,6 +803,18 @@ a git blob id (`references/artifact-digest.md`, `Digest definition`).
    - `untracked`: move it aside with `gio trash --`. **If `gio` is
      unavailable, do not delete or move anything** — list the offending
      paths and abort the phase instead.
+   - `staged`: the path is absent from the pinned tree but has an index
+     entry. Check that `gio` is available first. **If `gio` is unavailable,
+     do not remove or move anything** — list the offending paths and abort
+     the phase instead, as for `untracked`. Otherwise remove the path's
+     index entry with
+     `git -C {integration worktree} update-index --force-remove -- {path}`,
+     so that the index matches the pinned tree for that path, and then move
+     the working-tree file aside with `gio trash --`.
+   - `retain`: the path is absent from the pinned tree and was ignored when
+     the snapshot was taken, so it may predate the dispatch: nothing is
+     moved, removed or restored for it, and the path is listed in the abort
+     report as possibly predating the dispatch.
    - `none`: nothing in the worktree to undo (for example a path the worker
      declared in `written_artifacts` that did not change).
 

@@ -43,6 +43,11 @@ refresh script (`python3 {refresh_script} --feature {feature} --project-root
 {project_root}`), so `TestLiteralRefreshTargetRule` pins that invocation and the
 absence of the rule and of its excluded-form list.
 
+Later change (worker-scope-verify-script/task0012): `TestCreateSpecRemovalStepWording`
+pins that the removal step of create-spec's post-dispatch comparison names one
+git command, the index-entry removal of the `staged` kind, and no recursive
+delete.
+
 This module reads only `em-workflow/references/implement-phase.md`,
 `em-workflow/references/phase-state.md`, `em-workflow/skills/develop/SKILL.md`
 and `em-workflow/references/phases/create-spec-phase.md`. It does not
@@ -331,6 +336,44 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
             text, "5. **Stale handling**:", "Running step 1 before evaluating"
         )
         self.assertIn(self.REFRESH_LITERAL, stale_section)
+
+
+class TestCreateSpecRemovalStepWording(unittest.TestCase):
+    """worker-scope-verify-script/task0012 (AC-4): the removal step of
+    create-spec's post-dispatch comparison names exactly one git command, the
+    non-forced index-entry removal of the `staged` kind. The guard's verdict on
+    it is checked by `tests/test_protocol_git_ops_pass_destructive_guard.py`
+    (site "create-spec removal step")."""
+
+    STAGED_COMMAND = (
+        "git -C {integration worktree} update-index --force-remove -- {path}"
+    )
+
+    @staticmethod
+    def _git_spans(text):
+        return [
+            span
+            for span in re.findall(r"`([^`]*)`", _normalize_ws(text))
+            if span.strip().startswith("git")
+        ]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.step = _slice(
+            _read(CREATE_SPEC_PHASE_PATH),
+            "3. **Remove any violation**",
+            "4. **Evaluate whether HEAD moved**",
+        )
+
+    def test_the_staged_kind_names_the_index_entry_removal_command(self):
+        self.assertEqual(self._git_spans(self.step), [self.STAGED_COMMAND])
+
+    def test_the_step_holds_no_recursive_delete(self):
+        self.assertNotRegex(_normalize_ws(self.step), r"\brm\s+-")
+
+    def test_matcher_fires_on_a_step_with_a_second_git_command(self):
+        forged = "`" + self.STAGED_COMMAND + "` then `git -C x clean -fd`"
+        self.assertNotEqual(self._git_spans(forged), [self.STAGED_COMMAND])
 
 
 # --- AC-4: artifact-write rule ----------------------------------------------
