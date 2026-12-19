@@ -60,7 +60,11 @@ run; the later steps do not run):
   1  validate the input document
   2  `scope-verify.py compare --snapshot S --written-artifacts J2`; HEAD
      moved gives `stale`; violations without HEAD movement give
-     `scope_violation`
+     `scope_violation`. The step reads `rollback` next to `violations` and
+     `change_set`; a missing member, a member that is not a list, or an item
+     that is not an object with a string `path` and a string `removal` is a
+     step failure (exit 2). Every result below, the stops of this step
+     included, returns the list unchanged
   3  `self-write-digest.py` (identify_and_substitute) over the change set;
      an exit other than 0 gives `stale`
   4  the normalized digest of the substituted digest_source (sort every
@@ -112,6 +116,15 @@ by a newline, with exactly these members in this order:
   violations                   the list `compare` returned, items
                                `{path, reason, removal}`; empty when step 2
                                was not reached or found none
+  rollback                     the `rollback` list `compare` returned,
+                               unchanged (same items in the same order), items
+                               `{path, removal}`: one for every changed path
+                               that is not a violation, with the `removal`
+                               value that undoing that path needs. Present on
+                               every exit 0, whatever the verdict (`ok`,
+                               `stale`, `scope_violation`) and whatever the
+                               failure members hold; empty when `compare`
+                               reported no such path
   self_write_set               the ascending list step 3 returned; null when
                                step 3 was not reached or failed
   validator_failure            null, or `{exit_code, errors}`: exit_code is
@@ -134,14 +147,26 @@ by a newline, with exactly these members in this order:
                                `{kind: artifact, entry: {path, sha256,
                                produced_by}}` per distinct normalized
                                `written_artifacts` path in first-occurrence
-                               order, then one `{kind: worker_run, entry}`,
-                               entry being `worker_run` with `self_write_set`
-                               set to the self-write set. With empty (null or
-                               absent) `written_artifacts` only the worker_run
-                               record is present. The `sha256` values come
-                               from step 6 and equal the digest of the bytes
-                               that step 7 read, never a value from the
-                               worker.
+                               order, then one `{kind: other_feature_doc_fix,
+                               entry: {path, change, reason, produced_by}}`
+                               per element of J2's `other_feature_doc_fixes`
+                               in list order, then one `{kind: worker_run,
+                               entry}`, entry being `worker_run` with
+                               `self_write_set` set to the self-write set.
+                               With empty (null or absent) `written_artifacts`
+                               and no declared fix only the worker_run record
+                               is present. The `sha256` values come from step
+                               6 and equal the digest of the bytes that step 7
+                               read, never a value from the worker.
+Other-feature document fixes: J2's `other_feature_doc_fixes` (create-plan
+only; null or absent is the empty list) is read when the records are built,
+that is only for a result that `phase_state_write` is set for. Each element
+becomes one `other_feature_doc_fix` record, its `path`, `change` and `reason`
+copied as declared (`compare` has already matched the paths with the
+`amend_other_feature` targets) and its `produced_by` set to the `request_id` of
+`worker_run`. A member that is not a list, or an element that is not an object
+with string `path`, `change` and `reason`, is an input error (exit 2).
+
 Failure members hold what the steps before the stop found.
 
 stale_reasons vocabulary (the reason of the stop):
@@ -180,6 +205,7 @@ Exit codes:
     0   stdout holds the result object; the verdict may be any of the three
     2   usage error, invalid input, an input or sibling output that cannot be
         read or does not meet the contract of the sibling (a `compare` exit 2
+        and a `compare` output without a well-formed `rollback` list
         included), or an unexpected failure; a fixed reason on stderr and
         nothing on stdout
 
@@ -208,7 +234,7 @@ PROGRAM = "worker-return"
 USAGE = (
     "usage: python3 worker-return.py INPUT\n"
     "  INPUT is the path of one UTF-8 JSON document (see the module docstring).\n"
-    "  Prints one JSON object with verdict, stale_reasons, violations,\n"
+    "  Prints one JSON object with verdict, stale_reasons, violations, rollback,\n"
     "  self_write_set, validator_failure, artifact_validation_failure and\n"
     "  phase_state_write.\n"
     "  Exit codes: 0 result printed, 2 usage error, invalid input or failure.\n"
@@ -262,6 +288,9 @@ VALIDATOR_STALE_CODE = "stale-input-digest"
 # The characters the quoting rule of `references/artifact-digest.md` keeps out
 # of a command line (NUL is already unusable at normalization).
 QUOTING_CHARACTERS = ("'", "\n", "\r")
+
+# The members of a declared other-feature document fix that the records keep.
+FIX_MEMBERS = ("path", "change", "reason")
 
 OK = "ok"
 STALE = "stale"
@@ -495,6 +524,7 @@ class Outcome:
         self.verdict = OK
         self.stale_reasons = []
         self.violations = []
+        self.rollback = []
         self.self_write_set = None
         self.validator_failure = None
         self.artifact_validation_failure = None
@@ -510,6 +540,7 @@ class Outcome:
             "verdict": self.verdict,
             "stale_reasons": self.stale_reasons,
             "violations": self.violations,
+            "rollback": self.rollback,
             "self_write_set": self.self_write_set,
             "validator_failure": self.validator_failure,
             "artifact_validation_failure": self.artifact_validation_failure,
@@ -521,7 +552,7 @@ class Outcome:
 
 
 def _compare(inp):
-    """Step 2: returns (head_moved, violations, change_set)."""
+    """Step 2: returns (head_moved, violations, change_set, rollback)."""
     completed = _run_sibling(
         SCOPE_VERIFY,
         ["compare", "--snapshot", inp["snapshot"], "--written-artifacts", inp["post_return"]],
@@ -533,6 +564,7 @@ def _compare(inp):
     head_moved = value.get("head_moved")
     violations = value.get("violations")
     change_set = value.get("change_set")
+    rollback = value.get("rollback")
     if not isinstance(head_moved, bool):
         raise StepError(f"{SCOPE_VERIFY} compare reported no boolean head_moved")
     if not isinstance(violations, list) or not all(isinstance(v, dict) for v in violations):
@@ -541,9 +573,16 @@ def _compare(inp):
         isinstance(entry, dict) and isinstance(entry.get("path"), str) for entry in change_set
     ):
         raise StepError(f"{SCOPE_VERIFY} compare reported a change set that is not a list of entries")
+    if not isinstance(rollback, list) or not all(
+        isinstance(item, dict)
+        and isinstance(item.get("path"), str)
+        and isinstance(item.get("removal"), str)
+        for item in rollback
+    ):
+        raise StepError(f"{SCOPE_VERIFY} compare reported a rollback that is not a list of path and removal items")
     if (completed.returncode == 0) != (not violations):
         raise StepError(f"{SCOPE_VERIFY} compare reported an exit code that disagrees with its violations")
-    return head_moved, violations, change_set
+    return head_moved, violations, change_set, rollback
 
 
 def _identify_and_substitute(inp, change_set, workdir):
@@ -600,10 +639,8 @@ def _validate(inp, substituted, workdir):
     return False, {"exit_code": 1, "errors": errors}
 
 
-def _written_paths(post_return):
-    """The `written_artifacts` paths of the post-return document, in order.
-    An absent or null member is an empty list (a needs_user_input result
-    carries none)."""
+def _read_post_return(post_return):
+    """The post-return document as a JSON object."""
     try:
         with open(post_return, "rb") as handle:
             value = _loads(handle.read().decode("utf-8"))
@@ -611,6 +648,14 @@ def _written_paths(post_return):
         raise StepError("the post-return document cannot be read as JSON") from None
     if not isinstance(value, dict):
         raise StepError("the post-return document is not a JSON object")
+    return value
+
+
+def _written_paths(post_return):
+    """The `written_artifacts` paths of the post-return document, in order.
+    An absent or null member is an empty list (a needs_user_input result
+    carries none)."""
+    value = _read_post_return(post_return)
     listed = value.get("written_artifacts")
     if listed is None:
         listed = []
@@ -625,6 +670,26 @@ def _written_paths(post_return):
         else:
             raise StepError("a written_artifacts element is neither a path nor an object with a path")
     return paths
+
+
+def _declared_fixes(post_return):
+    """The `other_feature_doc_fixes` of the post-return document, in list
+    order, each as `(path, change, reason)`. An absent or null member is an
+    empty list."""
+    listed = _read_post_return(post_return).get("other_feature_doc_fixes")
+    if listed is None:
+        return []
+    if not isinstance(listed, list):
+        raise StepError("the post-return document has an other_feature_doc_fixes that is not a list")
+    fixes = []
+    for element in listed:
+        members = [element.get(name) for name in FIX_MEMBERS] if isinstance(element, dict) else []
+        if not members or not all(isinstance(member, str) for member in members):
+            raise StepError(
+                "an other_feature_doc_fixes element is not an object with string path, change and reason"
+            )
+        fixes.append(tuple(members))
+    return fixes
 
 
 def _within(path, root):
@@ -853,7 +918,7 @@ def _recheck(worktree, self_write_set, change_set, artifact_digests):
 # ------------------------------------------------------------------- flow ----
 
 
-def _phase_state_write(inp, paths, digests, self_write_set):
+def _phase_state_write(inp, paths, digests, fixes, self_write_set):
     request_id = inp["worker_run"]["request_id"]
     records = [
         {
@@ -862,6 +927,13 @@ def _phase_state_write(inp, paths, digests, self_write_set):
         }
         for path in paths
     ]
+    records.extend(
+        {
+            "kind": "other_feature_doc_fix",
+            "entry": {"path": path, "change": change, "reason": reason, "produced_by": request_id},
+        }
+        for path, change, reason in fixes
+    )
     entry = dict(inp["worker_run"])
     entry["self_write_set"] = list(self_write_set)
     records.append({"kind": "worker_run", "entry": entry})
@@ -871,7 +943,8 @@ def _phase_state_write(inp, paths, digests, self_write_set):
 def _evaluate(inp, workdir):
     outcome = Outcome()
 
-    head_moved, violations, change_set = _compare(inp)
+    head_moved, violations, change_set, rollback = _compare(inp)
+    outcome.rollback = rollback
     if head_moved:
         outcome.violations = violations
         return outcome.stop(STALE, HEAD_MOVED)
@@ -906,7 +979,8 @@ def _evaluate(inp, workdir):
 
     if outcome.validator_failure is None and outcome.artifact_validation_failure is None:
         paths = [path for path, _ in distinct]
-        outcome.phase_state_write = _phase_state_write(inp, paths, digests, self_write_set)
+        fixes = _declared_fixes(inp["post_return"])
+        outcome.phase_state_write = _phase_state_write(inp, paths, digests, fixes, self_write_set)
     return outcome
 
 

@@ -533,7 +533,7 @@ tasks:
       - 6a2126544cd95fa8
       - 8afc3fb743979c47
       review_round: 2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0014
   task0015:
@@ -577,6 +577,7 @@ tasks:
     - em-workflow/scripts/worker-return.py
     - tests/test_worker_return_rollback.py
     - tests/test_worker_return.py
+    - "tests/test_worker_return_artifact_paths.py"
     skills:
     - infra-impl
     domains:
@@ -597,7 +598,7 @@ tasks:
       - f2c8f4bc1172da89
       - c051670fc9907744
       review_round: 2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0016
   task0017:
@@ -634,7 +635,7 @@ tasks:
       - a54333927c35d20d
       - 7f6241025c64c0fd
       review_round: 2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0017
   task0018:
@@ -754,9 +755,9 @@ tasks:
       - 4b24579942f723c7
       - 059f563af3526bad
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0020
 review:
   status: pending
   rounds_completed: 2

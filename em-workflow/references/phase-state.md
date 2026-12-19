@@ -142,7 +142,7 @@ Every top-level field:
 | `answers` | Map keyed by `question_id`. Each value: `packet_id`, `answered_at`, `source`, `answer_mode`, `selected_option_ids`, `freeform`, `normalized_answer`. |
 | `worker_runs` | List. Each entry: `request_id`, `status` (see transitions below), `input_digest`, `output_digest` (digest only — see Size management), and two optional fields. `dispatch_digest_inputs` is the per-path `digest_inputs` map of the dispatch's `digest_source`; it is written with the entry when the orchestrator creates the entry at dispatch (`status: dispatched`) and never changed afterwards. `self_write_set` is the ascending list of paths the orchestrator's self-write rule (`references/contracts/worker-envelope.md`, Rule R1) identified for the run; it is absent until the run's return-time sequence completes and is then written once in the same phase-state write as the run's layer-5 `artifacts` entries (for a run with no written artifacts, the write that records its returned `status`), and never changed afterwards. An entry written before these fields existed carries neither and stays valid. |
 | `artifacts` | List. Each entry: `path`, `sha256`, `produced_by` (a `request_id`). `sha256` is the digest `references/artifact-digest.md` "Digest definition" defines — not a git blob id; a value recorded by the earlier git-blob method is handled as `references/artifact-digest.md` "Legacy records" states. |
-| `other_feature_doc_fixes` | `phase: create-plan` only. An append-only list of the other-feature document fixes that planner runs declared. Each entry: `path`, `change`, `reason` and `produced_by` (the `request_id` of the run that declared the fix). The orchestrator appends one entry per declared fix in the run's recording phase-state write, the same write that records the run's layer-5 `artifacts` entries and `self_write_set` (`references/phases/create-plan-phase.md`, section 8). The list is never rewritten or cleared, a phase restart (`generation` increases) included. `references/phases/create-plan-phase.md`, section 12, reads every `path` into the declared change set. A file written before the field existed lacks it and stays valid. |
+| `other_feature_doc_fixes` | `phase: create-plan` only. An append-only list of the other-feature document fixes that planner runs declared. Each entry: `path`, `change`, `reason` and `produced_by` (the `request_id` of the run that declared the fix). The orchestrator appends one entry per declared fix in the run's recording phase-state write, the same write that records the run's layer-5 `artifacts` entries and `self_write_set` (`references/phases/create-plan-phase.md`, section 8): that write's one `upsert-many` call stores one `other_feature_doc_fix` record per declared fix. The list is never rewritten or cleared, a phase restart (`generation` increases) included. `references/phases/create-plan-phase.md`, section 12, reads every `path` into the declared change set. A file written before the field existed lacks it and stays valid. |
 | `orchestrator_doc_edits` | `phase: create-plan` only. An append-only list of the changes the orchestrator itself made to the feature's own SPEC.md or REQUIREMENTS.md during create-plan and committed. Each entry: `path`, `sha256` and `reason`. `sha256` is the digest `references/artifact-digest.md` "Digest definition" defines. The writer is `skills/develop/SKILL.md`, Step B; it commits the entry in the same commit as the document change. The reader is `references/contracts/spec-writer-contract.md`, "How the orchestrator chooses each target's action before dispatch". The list is never rewritten or cleared, a phase restart (`generation` increases) included. A file written before the field existed lacks it and stays valid. |
 | `patches` | List. Each entry: `patch_id`, `status` (`proposed` \| `validated` \| `applied` \| `rejected`), `base_input_digest`, `base_workflow_blob`. |
 | `progress_fingerprint` | Digest summarizing dialogue+worker progress; used for the loop-termination check. |
@@ -189,14 +189,22 @@ argument, and no placeholder is left on the line that runs.
 `{record_file}` is a JSON document that the orchestrator writes with the Write
 tool outside the integration worktree. The command line carries only its path,
 never an answer, report text or entry text. The document is an object with
-`kind` (`packet`, `answer`, `worker_run`, `artifact`, `patch` or
-`classification`), `key` (required for `packet`, its `packet_id`, and for
-`answer`, its `question_id`; absent for the other kinds), `index` (required
-for `classification`, its 0-based list position; absent for the other kinds)
-and `entry` (the entry exactly as stored; an `answer` entry may omit
+`kind` (`packet`, `answer`, `worker_run`, `artifact`, `other_feature_doc_fix`,
+`patch` or `classification`), `key` (required for `packet`, its `packet_id`,
+and for `answer`, its `question_id`; absent for the other kinds), `index`
+(required for `classification`, its 0-based list position; absent for the other
+kinds) and `entry` (the entry exactly as stored; an `answer` entry may omit
 `question_id`, and when it carries one it equals `key`). Any other shape,
 including the kinds `spec_change` and `resolved_input_cache`, is a
 `protocol_error`.
+
+An `other_feature_doc_fix` record carries no `key` and no `index`; its `entry`
+holds exactly `path`, `change`, `reason` and `produced_by`, each a non-empty
+string. It is allowed only in a file whose `phase` is `create-plan`; in a file
+of any other phase the record answers `protocol_error`. It appends the entry to
+`other_feature_doc_fixes` (created when absent). An entry equal in all four
+members to a stored entry is a `noop`, and a stored entry is never rewritten or
+removed.
 
 The script prints `{"result": "<result>"}` and exits 0. `<result>` is `noop`
 (the re-statement matches), `written` (the file now holds the record) or

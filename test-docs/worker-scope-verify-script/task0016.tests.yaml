@@ -1,0 +1,55 @@
+task_id: task0016
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 23727 tests, OK
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 23756 tests, OK (skipped=8: the real-pair tests wait for a scope-verify.py compare that reports rollback)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_every_other_reason_that_stops_the_run_returns_the_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_ok_returns_the_list_unchanged
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_ok_with_nothing_to_undo_returns_an_empty_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_scope_violation_returns_the_violations_and_the_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_scope_violation_with_an_empty_list_returns_an_empty_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_stale_after_an_input_digest_mismatch_returns_the_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_stale_after_head_movement_returns_the_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_stale_after_head_movement_returns_the_violations_and_the_list
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_the_list_is_returned_verbatim_in_its_order_with_every_member
+      - tests.test_worker_return_rollback.TestAC1RollbackOnEveryVerdict.test_ac1_the_member_follows_violations_in_the_output_object
+    red_confirmed: true
+    red_reason: "Run before the implementation, with a stand-in compare that reports the rollback list: every test of the class failed with AssertionError: Lists differ: ['verdict', 'stale_reasons', 'violations', 'self_write_set', ...] != ['verdict', 'stale_reasons', 'violations', 'rollback', 'self_write_set', ...] (the output object had no rollback member), including each subtest of test_ac1_every_other_reason_that_stops_the_run_returns_the_list (self_write_digest_failed, validator_stale_input_digest, recheck_mismatch, recheck_cannot_run)."
+  AC-2:
+    tests:
+      - tests.test_worker_return_rollback.TestAC2RollbackNextToFailureFields.test_ac2_a_layer_5_calculation_failure_carries_the_list
+      - tests.test_worker_return_rollback.TestAC2RollbackNextToFailureFields.test_ac2_a_layer_5_exit_2_carries_the_list
+      - tests.test_worker_return_rollback.TestAC2RollbackNextToFailureFields.test_ac2_a_validator_exit_2_carries_the_list
+      - tests.test_worker_return_rollback.TestAC2RollbackNextToFailureFields.test_ac2_a_validator_failure_carries_the_list
+      - tests.test_worker_return_rollback.TestAC2RollbackNextToFailureFields.test_ac2_an_accepted_return_with_records_carries_the_list_too
+      - tests.test_worker_return_rollback.TestAC2RollbackNextToFailureFields.test_ac2_both_failures_together_carry_the_list
+    red_confirmed: true
+    red_reason: "Run before the implementation: all six tests failed with AssertionError: Lists differ: [... 'violations', 'self_write_set', ...] != [... 'violations', 'rollback', 'self_write_set', ...] (a validator failure, a layer 5 calculation failure and an accepted return all returned an object without the rollback member)."
+  AC-3:
+    tests:
+      - tests.test_worker_return_rollback.TestAC3MalformedRollback.test_ac3_a_well_formed_list_is_not_refused
+      - tests.test_worker_return_rollback.TestAC3MalformedRollback.test_ac3_an_empty_list_is_well_formed
+      - tests.test_worker_return_rollback.TestAC3MalformedRollback.test_ac3_each_malformed_rollback_makes_the_script_exit_2
+      - tests.test_worker_return_rollback.TestAC3MalformedRollback.test_ac3_the_check_also_applies_to_a_compare_that_reports_head_movement
+      - tests.test_worker_return_rollback.TestAC3MalformedRollback.test_ac3_the_check_also_applies_to_a_compare_that_reports_violations
+    red_confirmed: true
+    red_reason: "Run before the implementation: every subtest of the three malformed-output tests (member missing, null, object, string, number; an item that is a string, null or list, lacks path or removal, or carries a non-string one; a good item next to a bad one) failed with AssertionError: 0 != 2 (the script printed a result with verdict ok, scope_violation or stale instead of exiting 2); the two well-formed controls failed with the same missing-member Lists differ assertion as AC-1."
+  AC-4:
+    tests:
+      - tests.test_worker_return
+      - tests.test_worker_return_artifact_paths
+    red_confirmed: true
+    red_reason: "Run before the implementation, after RESULT_KEYS of tests/test_worker_return.py and the stand-in compare of its Sandbox were extended with rollback: 167 assertions on the exact member set of the output object failed with AssertionError: Lists differ ... != [..., 'rollback', ...] (test_ac1_a_document_beginning_with_a_dash_is_a_file_name and every test that reads a result through Sandbox.result). Those are the assertions the criterion names; the rest of both modules reads no member set, and the full suite run after the implementation ends with no failure that is not in the baseline."
+  AC-5:
+    tests:
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_a_refused_compare_output_leaves_no_trace
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_a_run_that_returns_the_list_leaves_no_trace
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_the_docstring_defines_rollback_as_an_output_member
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_the_docstring_names_the_malformed_rollback_in_the_exit_2_case
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_the_docstring_places_the_member_between_violations_and_self_write_set
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_the_docstring_states_that_step_2_reads_rollback
+      - tests.test_worker_return_rollback.TestAC5NoTraceAndDocstring.test_ac5_the_usage_text_lists_the_member
+      - tests.test_worker_return.TestAC7NoTrace
+    red_confirmed: true
+    red_reason: "Run before the implementation: test_ac5_the_docstring_defines_rollback_as_an_output_member failed with AssertionError: the Output block of the module docstring has no `rollback` member entry; test_ac5_the_docstring_states_that_step_2_reads_rollback and test_ac5_the_docstring_names_the_malformed_rollback_in_the_exit_2_case failed with AssertionError: 'rollback' not found in the step 2 text and the Exit codes text; test_ac5_the_usage_text_lists_the_member failed with AssertionError: 'rollback' not found in the usage text; test_ac5_a_refused_compare_output_leaves_no_trace failed with AssertionError: 0 != 2. test_ac5_a_run_that_returns_the_list_leaves_no_trace errored with KeyError: 'rollback' for each scenario (its assertions on the unchanged tree, the index bytes and the removed private directory held before the implementation; the existing tests.test_worker_return.TestAC7NoTrace detects those for the older outcomes and was not red for that part)."

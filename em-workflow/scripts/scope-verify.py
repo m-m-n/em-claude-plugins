@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scope verification of one worker dispatch (em-workflow plugin, task0001,
-task0005, task0006, task0013 and task0018 of
-feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
+task0005, task0006 and task0018 of feature-docs/worker-scope-verify-script;
+FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -154,20 +154,7 @@ snapshot:
   uncommitted changes of tracked paths and untracked paths that are not
   ignored. Ignored paths never count, except a path that an untracked ignore
   file hides: that file is no part of the pinned tree, so the path is refused
-  as an `untracked-file`.
-  A tracked path whose index entry carries an index flag (see `index_flags`) is
-  skipped by git's own status comparison, so the clean check observes each such
-  path that is present in the working tree directly (blob id, mode and file
-  type by the observed entry state under `compare`, a symlink never followed)
-  and compares it with its entry in the pinned tree. Any difference in blob id,
-  mode or file type -- an edit made before the dispatch, a changed owner-
-  execute bit, a regular file replaced by a symlink or the other way round --
-  refuses the path with the reason `flagged-uncommitted-change`; a path that
-  the pinned tree does not hold differs from anything present at it. A flagged
-  path whose `index_flags` record says `absent` (nothing at the path) is not
-  compared and not refused, and `compare` keeps treating it as unchanged while
-  it stays absent. No flag is changed and nothing is cleaned. The containment
-  check refuses every
+  as an `untracked-file`. The containment check refuses every
   target path and root, as given, that is empty or holds NUL, is absolute, has
   a `..` segment, has a symlink at the path or at any existing segment beneath
   the project root, resolves outside the project root, or collides only by
@@ -185,8 +172,7 @@ snapshot:
   differ as given. Differently spelled forms of one path (empty and `.`
   segments) are one path.
   Refusal reasons:
-    staged-change, uncommitted-change, untracked-file, unmerged-path,
-    flagged-uncommitted-change
+    staged-change, uncommitted-change, untracked-file, unmerged-path
     invalid-path, absolute-path, parent-segment, symlink,
     outside-project-root, case-collision
   An entry with several faults is named once, with the first reason of the
@@ -306,19 +292,51 @@ compare:
   appended character may be an ATX heading line (up to three leading spaces,
   one to six `#`, then a space, a tab or the end of the line; lines end at LF,
   CRLF or CR).
+  Index-side judgment. The stage-0 index entry of a changed path is judged as
+  well as its working-tree state, for every action, so that a staged symlink, a
+  staged deletion, a staged file-type change or a conflict stage cannot pass
+  while the working tree looks permitted. Only a change of the entry against
+  the pinned tree counts: an entry equal to the pinned one is no change, and a
+  path that is absent from the pinned tree and has no index entry (an untracked
+  file) is no violation. The entries come from the one `git diff-index
+  --cached` listing against the pinned tree that also finds the candidates of
+  the change set: no git process is added, and nothing but a changed path is
+  judged. A symlink entry counts like a symlink in the working tree. For a
+  changed path:
+    a conflict stage (entries at stage 1, 2 or 3, no stage-0 entry)
+                       unmerged-path
+    a symlink entry    symlink-in-path
+    an entry removed from the index while the path is in the pinned tree (a
+    staged deletion; the working tree may still hold the file)
+                       deleted
+    an entry that is neither a regular file nor a symlink (a gitlink)
+                       non-regular-entry
+    an `amend_other_feature` target whose entry has another file type than the
+    pinned entry
+                       file-type-changed
+  The index-side reasons come after the working-tree judgment of the action:
+  a path that the action refuses anyway keeps that reason. An `extend_only`
+  target that is in the pinned tree keeps the index judgment of its own rule
+  and no other index-side reason applies to it: the staged version is compared
+  with the pinned blob under the rules above, and a stage-0 entry that is
+  missing, a conflict stage or an entry that is not a regular file is
+  extend-only-uncomparable.
   Violation reasons, one violation per path, the first that applies:
     a path whose index flag was set or cleared, or changed from one flag to
     the other, during the window (whether or not its content changed; it
     needs no change-set entry)
                        symlink-in-path, case-collision, index-flag-changed
-    a changed path     symlink-in-path, case-collision, then a scope reason
-                       (not-a-target, deleted, action-forbids-change,
+    a changed path     symlink-in-path (in the working tree or as the index
+                       entry), case-collision, non-regular-entry, then a scope
+                       reason (not-a-target, deleted, action-forbids-change,
                        source-unchanged, not-in-other-feature-doc-fixes,
                        file-type-changed, extend-only-uncomparable,
                        extend-only-key-removed, extend-only-value-changed,
                        extend-only-prefix-changed,
                        extend-only-heading-appended, target-not-creatable,
-                       outside-allowed-roots), then undeclared-change
+                       outside-allowed-roots), then an index-side reason
+                       (unmerged-path, deleted, file-type-changed,
+                       non-regular-entry), then undeclared-change
     a declared path that did not change
                        symlink-in-path, case-collision, declared-unchanged
     a declared path that has no project-relative form
@@ -330,9 +348,10 @@ compare:
                does not keeps the removal of its change)
     untracked  the path is absent from the pinned tree and from the index, and
                was not ignored under the pinned rule set (move it aside)
-    staged     the path is absent from the pinned tree but has an index entry
-               (remove the index entry, so that the index matches the pinned
-               tree for the path, and move the working-tree file aside)
+    staged     the path is absent from the pinned tree but has an index entry,
+               a conflict stage included (remove the index entry, so that the
+               index matches the pinned tree for the path, and move the
+               working-tree file aside)
     retain     the path is absent from the pinned tree and was ignored under
                the pinned rule set, so it may predate the dispatch: nothing is
                moved, removed or restored for it, and the orchestrator lists
@@ -362,11 +381,9 @@ after `--`. Content hashing and blob-id lookup run only for the candidate paths
 and the flagged paths. The one read of the whole index is the flag read
 (`git ls-files -v`): it carries no blob id and no mode into the comparison,
 reads no working-tree file and hashes nothing, and the script keeps only the
-flagged entries from it. `snapshot` then observes and hashes only the flagged
-paths that are present in the working tree, in the batches described under
-"Observation cost", and reads their entries of the pinned tree with one
-`git ls-tree` per chunk of paths that names those paths; no other tracked path
-is hashed. No whole-index blob-id or mode listing runs. The
+flagged entries from it. No whole-index blob-id or mode listing runs; the
+index-side judgment of a changed path reads the status and the modes of the
+`git diff-index --cached` listing the change set already needs. The
 control files are hashed by the script itself, not through git. While a rule
 source differs, the ignore files of the pinned tree in the directories above a
 judged path are read by name (`git ls-tree` with the ignore file names, or with
@@ -429,8 +446,6 @@ MARKDOWN_RULE = "markdown_prefix"
 FLAG_ASSUME_UNCHANGED = "assume-unchanged"
 FLAG_SKIP_WORKTREE = "skip-worktree"
 FLAG_REASON = "index-flag-changed"
-# The `snapshot` refusal of a flagged path that differs from its pinned entry.
-FLAGGED_CHANGE_REASON = "flagged-uncommitted-change"
 
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -452,15 +467,31 @@ _GIT_ENV_DROP = (
 
 Target = collections.namedtuple("Target", ["path", "action", "source"])
 Policy = collections.namedtuple("Policy", ["entries", "targets", "roots"])
-Raw = collections.namedtuple("Raw", ["src_mode", "dst_mode", "src_sha", "dst_sha"])
+# One `git diff-index --raw` entry: `status` is git's status letter (`U` for a
+# path that carries a conflict stage, `D` for an entry that is gone, ...).
+Raw = collections.namedtuple(
+    "Raw", ["src_mode", "dst_mode", "src_sha", "dst_sha", "status"]
+)
 Observed = collections.namedtuple("Observed", ["file_type", "mode", "blob_id"])
 # indexed: absent from the pinned tree and holding an index entry; exposed: a
-# created path that the pinned rule set ignored (it may predate the dispatch).
+# created path that the pinned rule set ignored (it may predate the dispatch);
+# index_state: what became of the stage-0 index entry against the pinned tree,
+# one of the INDEX_* values below, None while the entry equals the pinned one.
 Change = collections.namedtuple(
     "Change",
-    ["path", "kind", "observed", "pinned", "indexed", "exposed"],
-    defaults=(False, False),
+    ["path", "kind", "observed", "pinned", "indexed", "exposed", "index_state"],
+    defaults=(False, False, None),
 )
+
+INDEX_CONFLICT = "conflict"  # a conflict stage: no stage-0 entry
+INDEX_ABSENT = "absent"  # the entry was removed from the index
+INDEX_FILE = "file"  # a regular-file entry (mode 100644 or 100755)
+INDEX_SYMLINK = "symlink"  # a symlink entry (mode 120000)
+INDEX_OTHER = "other"  # any other entry, a gitlink (mode 160000)
+
+# What stands for the index entries of a conflicted path where an entry is
+# compared with the pinned one: it never equals a pinned (mode, blob id).
+_CONFLICT_ENTRY = ("unmerged", "")
 
 Inspected = collections.namedtuple("Inspected", ["file_type", "mode", "link_text"])
 
@@ -784,9 +815,29 @@ def _diff_index(root, tree, cached):
             fields[1].decode("ascii"),
             fields[2].decode("ascii"),
             fields[3].decode("ascii"),
+            fields[4].decode("ascii"),
         )
         index += 2
     return result
+
+
+def _index_state(raw):
+    """What became of the stage-0 index entry of a path, read from its
+    `git diff-index --cached` entry against the pinned tree (one of the INDEX_*
+    values); None when the path is not listed, because its entry equals the
+    pinned one. No further git process runs and nothing beyond the paths that
+    differ from the pinned tree is read."""
+    if raw is None:
+        return None
+    if raw.status == "U":
+        return INDEX_CONFLICT
+    if not raw.dst_mode.strip("0"):
+        return INDEX_ABSENT
+    if raw.dst_mode == "120000":
+        return INDEX_SYMLINK
+    if raw.dst_mode in ("100644", "100755"):
+        return INDEX_FILE
+    return INDEX_OTHER
 
 
 def _pinned_entries(root, tree, paths):
@@ -1672,28 +1723,6 @@ def _read_untracked_ignore_files(body):
     return decoded
 
 
-def _flagged_refusals(root, tree, present):
-    """The (path, reason) refusals of the flagged paths that are present in the
-    working tree and differ from their entry in the pinned tree. Git's own
-    status comparison skips a path that carries an index flag, so each is
-    observed directly (blob id, mode and file type, a symlink never followed)
-    and compared with its pinned entry; a path the pinned tree does not hold
-    differs from anything present at it. Only these paths are observed and
-    hashed, in the batches `compare` uses."""
-    paths = sorted(present)
-    if not paths:
-        return set()
-    pinned = _pinned_entries(root, tree, paths)
-    observed = _observe_all(root, paths)
-    refusals = set()
-    for path in paths:
-        entry = pinned.get(path)
-        now = observed[path]
-        if entry is None or (now.mode, now.blob_id) != entry:
-            refusals.add((path, FLAGGED_CHANGE_REASON))
-    return refusals
-
-
 def snapshot(worktree, policy_path):
     policy = read_policy(policy_path)
     root = _resolve_worktree(worktree)
@@ -1706,13 +1735,6 @@ def snapshot(worktree, policy_path):
         refusals.add((path, _dirty_reason(code)))
     head = _rev_parse_head(root)
     refusals |= containment_refusals(root, policy, head)
-    index_flags = {
-        path: {"flags": kinds, "absent": _nothing_at(root, path)}
-        for path, kinds in _index_flags(root).items()
-    }
-    refusals |= _flagged_refusals(
-        root, head, {path for path, record in index_flags.items() if not record["absent"]}
-    )
     if refusals:
         listing = [{"path": p, "reason": r} for p, r in sorted(refusals)]
         return 1, {"refusals": listing}
@@ -1728,7 +1750,10 @@ def snapshot(worktree, policy_path):
     body = {
         "head": head,
         "head_ref": _head_ref(root),
-        "index_flags": index_flags,
+        "index_flags": {
+            path: {"flags": kinds, "absent": _nothing_at(root, path)}
+            for path, kinds in _index_flags(root).items()
+        },
         "untracked": sorted(untracked),
         "untracked_ignore_files": _record_untracked_ignore_files(root),
         "targets": policy.entries,
@@ -2242,7 +2267,10 @@ def _compute_changes(root, pinned, snap_untracked, snap_ignore_files, flagged=fr
             pinned_entry = pinned_flagged.get(path)
         elif raw.src_mode.strip("0"):
             pinned_entry = (raw.src_mode, raw.src_sha)
-        if path in cached:
+        index_state = _index_state(cached.get(path))
+        if index_state == INDEX_CONFLICT:
+            index_entry = _CONFLICT_ENTRY
+        elif path in cached:
             idx = cached[path]
             index_entry = (idx.dst_mode, idx.dst_sha) if idx.dst_mode.strip("0") else None
         else:
@@ -2252,7 +2280,7 @@ def _compute_changes(root, pinned, snap_untracked, snap_ignore_files, flagged=fr
         present = entry.file_type != "absent"
         if not present and _nonregular_present(root, path):
             kind = "modified" if pinned_entry is not None else "created"
-            return Change(path, kind, entry, pinned_entry, indexed)
+            return Change(path, kind, entry, pinned_entry, indexed, False, index_state)
         if pinned_entry is not None:
             if not present:
                 kind = "deleted"
@@ -2266,7 +2294,7 @@ def _compute_changes(root, pinned, snap_untracked, snap_ignore_files, flagged=fr
             kind = "deleted"
         else:
             return None
-        return Change(path, kind, entry, pinned_entry, indexed)
+        return Change(path, kind, entry, pinned_entry, indexed, False, index_state)
 
     # A tracked ignore file that changed is a rule source that differs; reading
     # it needs the observed state of the ignore files among the candidates.
@@ -2316,6 +2344,16 @@ def _compute_changes(root, pinned, snap_untracked, snap_ignore_files, flagged=fr
     return changes
 
 
+def _index_file_type(index_state):
+    """The file type of a present stage-0 entry, as `_pinned_file_type` names
+    the type of a pinned one."""
+    if index_state == INDEX_SYMLINK:
+        return "symlink"
+    if index_state == INDEX_FILE:
+        return "file"
+    return "other"
+
+
 def _pinned_file_type(pinned_entry):
     mode = pinned_entry[0]
     if mode == "120000":
@@ -2348,10 +2386,12 @@ class _Judge:
                 return True
         return False
 
-    def path_fault(self, path):
-        """symlink-in-path or case-collision for one path, else None."""
+    def path_fault(self, path, index_state=None):
+        """symlink-in-path or case-collision for one path, else None. A
+        symlink at the path counts in the working tree and, for a changed
+        path, as its stage-0 index entry (`index_state`)."""
         parts = path.split("/")
-        if _symlink_in_path(self.root, parts):
+        if _symlink_in_path(self.root, parts) or index_state == INDEX_SYMLINK:
             return "symlink-in-path"
         if self.siblings.case_collision(parts):
             return "case-collision"
@@ -2359,20 +2399,56 @@ class _Judge:
 
     def judge_change(self, change):
         path = change.path
-        fault = self.path_fault(path)
+        target = self.targets.get(path)
+        # An existing extend_only target keeps its own index judgment, which
+        # reads the stage-0 entry itself (`_judge_extend_only`); the generic
+        # index-side judgment applies to every other changed path.
+        own_index = (
+            target is not None
+            and target.action == "extend_only"
+            and change.pinned is not None
+        )
+        index_state = None if own_index else change.index_state
+        fault = self.path_fault(path, index_state)
         if fault is not None:
             return fault
         if change.observed.file_type == "absent" and _nonregular_present(self.root, path):
             return "non-regular-entry"
-        target = self.targets.get(path)
         if change.pinned is not None:
             reason = self._judge_existing(change, target)
         else:
             reason = self._judge_absent(change, target)
+        if reason is None:
+            reason = self._judge_index(change, target, index_state)
         if reason is not None:
             return reason
         if path not in self.declared:
             return "undeclared-change"
+        return None
+
+    def _judge_index(self, change, target, index_state):
+        """The stage-0 index entry of a changed path against what its action
+        allows, after the working-tree judgment found nothing to refuse. Only a
+        change of the entry against the pinned tree counts (`index_state` is
+        None for an entry equal to the pinned one); a symlink entry is refused
+        with the symlink rule, before this judgment."""
+        if index_state is None:
+            return None
+        if index_state == INDEX_CONFLICT:
+            return "unmerged-path"
+        if index_state == INDEX_ABSENT:
+            # the path is in the pinned tree and its entry was removed (a
+            # staged deletion), whatever the working tree still holds
+            return "deleted"
+        if (
+            target is not None
+            and target.action == "amend_other_feature"
+            and change.pinned is not None
+            and _index_file_type(index_state) != _pinned_file_type(change.pinned)
+        ):
+            return "file-type-changed"
+        if index_state == INDEX_OTHER:
+            return "non-regular-entry"
         return None
 
     def _judge_absent(self, change, target):
@@ -2531,7 +2607,8 @@ def compare(snapshot_path, artifacts_path):
             # absent from the pinned tree: nothing to restore it from
             removal = violations.get(path, ("", _removal(change)))[1]
             removal = "untracked" if removal == "none" else removal
-        violations[path] = (judge.path_fault(path) or FLAG_REASON, removal)
+        index_state = change.index_state if change is not None else None
+        violations[path] = (judge.path_fault(path, index_state) or FLAG_REASON, removal)
 
     change_set = [
         {
