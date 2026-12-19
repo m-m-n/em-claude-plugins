@@ -102,6 +102,7 @@ acceptance_tests:
       - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchPhaseState.test_the_transition_table_names_the_abandoned_dispatch_trigger
       - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac5_step_5_keeps_the_status_commit_and_summary_sentences
       - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_step_5_keeps_the_status_commit_after_the_recording
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState.test_the_transition_row_names_the_pinned_snapshot_and_the_mismatch
     red_confirmed: true
     red_reason: >-
       Run with the new module present and the documents at the base state.
@@ -135,6 +136,7 @@ acceptance_tests:
       - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_section_8_and_design_step_5_send_a_stale_result_to_the_create_spec_stale_handling
       - tests.test_scope_verify_create_spec_docs.TestAc2PostDispatchSteps.test_step_5_keeps_the_integration_branch_reset_literal
       - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_the_five_post_dispatch_steps_and_the_reset_literal_stay
+      - tests.test_scope_verify_precheck_order_docs.TestAC6KeptAnchorsAndCitations.test_the_removal_step_and_the_reset_literal_stay
       - tests.test_implement_phase_guard_compatible_wording.TestRefreshLiteralSurvivesAtEveryOtherFile.test_create_spec_stale_handling_contains_the_literal
     red_confirmed: true
     red_reason: >-

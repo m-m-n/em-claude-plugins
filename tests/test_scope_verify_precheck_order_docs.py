@@ -254,9 +254,15 @@ TRANSITIONS = _h3_or_empty(_PHASE_STATE, "worker_runs[].status transitions")
 
 
 def _abandoned_row(transitions):
+    # worker-scope-verify-script/task0020: the table holds a second
+    # `dispatched` -> `failed` row, for a result that is not adopted because a
+    # failure field is not null; it names `validator_failure`, so the
+    # abandoned-dispatch row is the one that does not.
     rows = [
         r for r in transitions.splitlines()
-        if r.startswith("| `dispatched` |") and "Worker returns" not in r
+        if r.startswith("| `dispatched` |")
+        and "Worker returns" not in r
+        and "`validator_failure`" not in r
     ]
     return rows[0] if len(rows) == 1 else ""
 
@@ -848,8 +854,12 @@ class TestAC6KeptAnchorsAndCitations(unittest.TestCase):
         self.assertTrue(result.passed, result.offenders)
 
     def test_the_removal_step_and_the_reset_literal_stay(self):
+        # worker-scope-verify-script/task0020 (D6): the Stale handling step
+        # syncs through `scripts/integration-refresh.py` instead of its reset
+        # literal; the removal step stays.
         self.assertTrue(_has(POST_DISPATCH, "3. **Remove any violation**"))
-        self.assertTrue(_has(POST_DISPATCH, "reset --hard em-workflow/{feature}/integration"))
+        self.assertTrue(_has(POST_DISPATCH, "scripts/integration-refresh.py"))
+        self.assertFalse(_has(POST_DISPATCH, "reset --hard em-workflow/{feature}/integration"))
 
 
 if __name__ == "__main__":
