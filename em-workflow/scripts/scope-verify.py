@@ -259,14 +259,19 @@ class InputError(Exception):
 # ------------------------------------------------------------------ git ----
 
 
-def run_git(root, args, stdin=None, ok=(0,)):
+def run_git(root, args, stdin=None, ok=(0,), literal=True):
     """Run one read-only git query in the worktree `root` and return its
-    stdout bytes. The command is an argument list, never a shell string."""
+    stdout bytes. The command is an argument list, never a shell string.
+    `literal=False` leaves literal pathspecs off, for `check-ignore`, which
+    rejects pathspec magic (it reads plain paths from stdin)."""
     env = dict(os.environ)
     for name in _GIT_ENV_DROP:
         env.pop(name, None)
     env["GIT_OPTIONAL_LOCKS"] = "0"
-    env["GIT_LITERAL_PATHSPECS"] = "1"
+    if literal:
+        env["GIT_LITERAL_PATHSPECS"] = "1"
+    else:
+        env.pop("GIT_LITERAL_PATHSPECS", None)
     try:
         proc = subprocess.run(
             ["git", "-C", root, "-c", "core.fsmonitor=false", *args],
@@ -314,7 +319,11 @@ def _check_ignore(root, paths):
         return {}
     stdin = b"".join(p.encode("utf-8") + b"\0" for p in paths)
     data = run_git(
-        root, ["check-ignore", "-v", "-z", "--stdin"], stdin=stdin, ok=(0, 1)
+        root,
+        ["check-ignore", "-v", "-z", "--stdin"],
+        stdin=stdin,
+        ok=(0, 1),
+        literal=False,
     )
     fields = data.split(b"\0")
     if fields and fields[-1] == b"":

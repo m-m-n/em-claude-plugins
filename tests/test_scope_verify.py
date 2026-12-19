@@ -853,6 +853,30 @@ class TestChangeSet(ScopeCase):
         result = repo.compare(snap, [])
         self.assertEqual([], result.out["change_set"])
 
+    def test_ac3_worker_added_gitignore_does_not_hide_an_undeclared_file(self):
+        repo = self.make_repo()
+        snap = self.dispatch_all_writable(repo)
+        repo.write(".gitignore", "hidden\n")
+        repo.write("hidden", "secret\n")
+        result = repo.compare(snap, [".gitignore"])
+        self.assertEqual(1, result.code, (result.out, result.err))
+        self.assertIn("hidden", [e["path"] for e in result.out["change_set"]])
+        self.assertIn("hidden", [v["path"] for v in result.out["violations"]])
+
+    def test_ac3_preexisting_ignored_dir_stays_unreported_beside_new_rules(self):
+        repo = self.make_repo(ignore="build/\n")
+        repo.write("build/out.bin", "b\n")
+        snap = self.dispatch_all_writable(repo)
+        repo.write("sub/.gitignore", "hidden\n")
+        repo.write("sub/hidden", "secret\n")
+        result = repo.compare(snap, ["sub/.gitignore"])
+        self.assertEqual(1, result.code, (result.out, result.err))
+        self.assertIn("sub/hidden", [v["path"] for v in result.out["violations"]])
+        self.assertNoViolationFor(result, "build/out.bin")
+        self.assertNotIn(
+            "build/out.bin", [e["path"] for e in result.out["change_set"]]
+        )
+
     def test_ac3_change_set_and_violations_are_sorted_by_path(self):
         repo = self.make_repo()
         snap = self.dispatch_all_writable(repo)

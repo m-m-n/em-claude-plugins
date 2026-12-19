@@ -1120,6 +1120,10 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    両方とも書かれたら両方を記録する。`artifacts` の記録と `self_write_set` の
    記録は、同一の phase-state 書き込みで行う（`written_artifacts` が空の run
    では、返却された status を記録する書き込みで行う）。
+   `phase_state_write` の全 record を先に検証し、検証が通ってから 1 つの
+   書き込み境界で続けて反映する。途中の `upsert` が失敗して `artifacts` だけが
+   記録され `self_write_set` が欠けた状態が残ったときは、その状態を完了として
+   扱わず、`phase_state_write` の全 record を書き直してから先へ進む。
    そのうえで成果物（DESIGN.md /
    更新された `design-system/` 配下 / mockup）を検証し、design step の
    `status` と `completed_at_commit`（規則 R2）を設定して commit-docs.sh で
