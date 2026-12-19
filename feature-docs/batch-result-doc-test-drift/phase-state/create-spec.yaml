@@ -79,14 +79,23 @@ worker_runs:
     tests/test_write_rejection_parent_docs.py: sha256:23694f6fcd159bba8b659cb4fdbeb869839c55ff80a2bcd13928f16bacfd996e
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:9e423d9a5e0a29dbd73dad110ab43f0a0dca67e35738961501637930db2ffa3f
   output_digest: null
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/batch-result-doc-test-drift/REQUIREMENTS.md
+  - feature-docs/batch-result-doc-test-drift/SPEC.md
+artifacts:
+- path: feature-docs/batch-result-doc-test-drift/REQUIREMENTS.md
+  sha256: sha256:21a5cabf6a404a6481eb185c8d2d159f2ae82bb86eb7462ca6486ab6292b0f5e
+  produced_by: create-spec-run-0002
+- path: feature-docs/batch-result-doc-test-drift/SPEC.md
+  sha256: sha256:3be6d4281f0676d6d9001bdb93afb3c4961c04e222a83bdf3eb5735438fa9777
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
