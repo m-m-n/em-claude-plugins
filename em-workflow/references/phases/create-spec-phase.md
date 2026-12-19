@@ -802,17 +802,23 @@ transitions and in its `active_request_id` lifecycle.
    worker chose, so it is untrusted data. Before substituting any `path` into
    a command in this step, check it: if it contains a single quote, a double
    quote, a backtick, `$`, a backslash, a newline, a NUL, or any other shell
-   metacharacter (anything outside letters, digits, `.`, `_`, `-`, `/`, and
-   `+`/`@`/`=`/`,`), do not run any command for it — do not remove or move
+   metacharacter (anything outside letters, digits, spaces, `.`, `_`, `-`, `/`,
+   and `+`/`@`/`=`/`,`), do not run any command for it — do not remove or move
    anything, list the offending paths, and abort the phase. A path that passes
-   this check is passed as a single, separate argument (single-quoted when the
-   command is written as a shell line), never interpolated unquoted or inside
-   double quotes.
+   this check, including one that contains spaces, is restored or removed by
+   the same procedure as any other path. It is passed as a single, separate
+   argument (an argv element when the command is run directly, or
+   single-quoted when the command is written as a shell line), never
+   interpolated unquoted or inside double quotes, and never assembled into a
+   shell string by concatenation.
    - `tracked`: restore both the index and the working tree from the
      snapshot's blob (identical content in both, since the worktree was
      clean before dispatch).
-   - `untracked`: move it aside with `gio trash --`. **If `gio` is
-     unavailable, do not delete or move anything** — list the offending
+   - `untracked`: move it aside with `gio trash --`, run with its working
+     directory fixed to the verified integration worktree root (`git -C`
+     does not change the working directory of a later process, and `gio`
+     resolves a relative path against its own working directory). **If `gio`
+     is unavailable, do not delete or move anything** — list the offending
      paths and abort the phase instead.
    - `staged`: the path is absent from the pinned tree but has an index
      entry. Check that `gio` is available first. **If `gio` is unavailable,
@@ -821,11 +827,15 @@ transitions and in its `active_request_id` lifecycle.
      index entry with
      `git -C {integration worktree} update-index --force-remove -- {path}`,
      so that the index matches the pinned tree for that path, and then move
-     the working-tree file aside with `gio trash --`.
+     the working-tree file aside with `gio trash --`, run with its working
+     directory fixed to the verified integration worktree root.
    - `retain`: the path is absent from the pinned tree and was ignored when
      the snapshot was taken, so it may predate the dispatch: nothing is
      moved, removed or restored for it, and the path is listed in the abort
-     report as possibly predating the dispatch.
+     report as possibly predating the dispatch. If any violation is `retain`,
+     the phase aborts here and does not proceed to the stale handling of
+     step 5, even when HEAD moved: its `reset --hard` would delete the
+     retained path from the working tree. The retained paths are reported.
    - `none`: nothing in the worktree to undo (for example a path the worker
      declared in `written_artifacts` that did not change).
 

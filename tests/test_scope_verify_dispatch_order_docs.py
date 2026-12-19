@@ -736,7 +736,7 @@ class TestAC4RemovalStep(unittest.TestCase):
 
     def test_the_documented_staged_command_removes_only_the_index_entry(self):
         (raw,) = [s for s in _git_spans(REMOVAL_STEP) if " update-index " in s]
-        env = dict(os.environ)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env.update(
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
@@ -770,7 +770,14 @@ class TestAC4RemovalStep(unittest.TestCase):
             target.write_text("staged then edited\n", encoding="utf-8")
             self.assertIn(rel, git(worktree, "ls-files").splitlines())
 
-            words = shlex.split(_expand(raw, worktree, rel))
+            # Check the document's command against the expected form before
+            # running anything, then run a fixed argv built from the temporary
+            # repository and the target file, never the document's own words.
+            self.assertEqual(
+                raw,
+                "git -C {integration worktree} update-index --force-remove -- {path}",
+            )
+            words = ["git", "-C", worktree, "update-index", "--force-remove", "--", rel]
             subprocess.run(words, capture_output=True, text=True, env=env, check=True)
 
             self.assertNotIn(rel, git(worktree, "ls-files").splitlines())

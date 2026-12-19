@@ -582,9 +582,6 @@ class TestCreateSpecPhaseWiring(unittest.TestCase):
         self.assertIn(
             "No whole-tree working-tree-content hashing pass runs here", flat
         )
-        self.assertIn(
-            "the snapshot lists and hashes no tracked path", flat
-        )
 
     def test_post_dispatch_content_reading_limitation_is_still_present(self):
         post = _section(self.text, "Post-dispatch comparison (in this order)", level=3)

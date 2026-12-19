@@ -1877,6 +1877,20 @@ def _read_blobs(root, shas):
     return blobs
 
 
+def _index_entry(root, path):
+    """(mode, blob id) of the stage-0 index entry at the path, None when the
+    index holds none."""
+    out = run_git(root, ["ls-files", "-s", "-z", "--", path])
+    for item in _nul_items(out):
+        meta, tab, name = item.partition(b"\t")
+        fields = meta.split(b" ")
+        if not tab or len(fields) != 3:
+            raise InputError("git ls-files reported an entry in an unknown form")
+        if fields[2] == b"0" and _decode_path(name) == path:
+            return fields[0].decode("ascii"), fields[1].decode("ascii")
+    return None
+
+
 def _write_file(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as handle:
@@ -2149,20 +2163,32 @@ def _compute_changes(root, pinned, snap_untracked, snap_ignore_files, flagged=fr
     others, ignored = _untracked_listings(root)
     plain = {entry.rstrip("/") for entry in others}
     exposed = set()
+    indexed_new = {
+        path
+        for path, raw in cached.items()
+        if not raw.src_mode.strip("0") and raw.dst_mode.strip("0")
+    }
     if any(classify(path) is not None for path in ignore_files) or (
         _untracked_ignore_files_differ(root, snap_ignore_files, fold, others + ignored)
     ):
-        indexed_new = {
-            path
-            for path, raw in cached.items()
-            if not raw.src_mode.strip("0") and raw.dst_mode.strip("0")
-        }
         created, exposed = _enumerate_under_rule_change(
             root, pinned, snap_ignore_files, fold, others, ignored, indexed_new
         )
         untracked = created | (exposed & plain)
     else:
         untracked = plain
+        if indexed_new:
+            # No rule source differs, but a new index entry that the pinned
+            # rule set ignored may predate the dispatch: it is retained.
+            with _PinnedRules(root, pinned, snap_ignore_files, fold) as pinned_rules:
+                staged = []
+                for path in sorted(indexed_new):
+                    st = _lstat(os.path.join(root, *path.split("/")))
+                    staged.append(
+                        path + "/" if st is not None and stat.S_ISDIR(st.st_mode) else path
+                    )
+                hit = pinned_rules.ignored(staged)
+                exposed.update(entry.rstrip("/") for entry in staged if entry in hit)
     candidates = set(tracked)
     candidates |= untracked - snap_untracked
     candidates |= snap_untracked - untracked
@@ -2267,12 +2293,25 @@ class _Judge:
 
     def _judge_extend_only(self, change):
         baseline = self.baselines[change.path]
+
+        def judge(data):
+            if baseline["rule"] == YAML_RULE:
+                return _judge_yaml(baseline, data)
+            return _judge_markdown(baseline, data)
+
+        # The staged version is judged as well as the working-tree one.
+        staged = _index_entry(self.root, change.path)
+        if staged is not None:
+            mode, sha = staged
+            if mode not in ("100644", "100755"):
+                return "extend-only-uncomparable"
+            reason = judge(_read_blobs(self.root, [sha])[sha])
+            if reason is not None:
+                return reason
         data = _read_regular_file(self.root, change.path.split("/"))
         if not isinstance(data, bytes):
             return "extend-only-uncomparable"
-        if baseline["rule"] == YAML_RULE:
-            return _judge_yaml(baseline, data)
-        return _judge_markdown(baseline, data)
+        return judge(data)
 
 
 def _removal(change):

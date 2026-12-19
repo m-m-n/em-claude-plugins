@@ -686,6 +686,15 @@ class TestRetain(Case):
         result = sc.repo.compare(sc.snap, sc.written)
         self.assertRemoval(result, "cache.tmp", "retain")
 
+    def test_ac3_a_staged_file_ignored_before_the_dispatch_is_retained_without_a_rule_change(self):
+        repo = self.make_repo(ignore="*.tmp\n")
+        repo.write("cache.tmp", "c\n")
+        snap = repo.dispatch([], [ROOT])
+        repo.git("add", "-f", "cache.tmp")
+        result = repo.compare(snap, [])
+        self.assertCreated(result, "cache.tmp")
+        self.assertRemoval(result, "cache.tmp", "retain")
+
     def test_ac3_a_nested_ignore_file_deleted_exposes_its_files(self):
         repo = self.make_repo(files={**BASE_FILES, "sub/.gitignore": "*.dat\n"})
         repo.write("sub/old.dat", "o\n")
