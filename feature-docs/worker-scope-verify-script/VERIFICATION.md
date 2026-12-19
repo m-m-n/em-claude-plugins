@@ -40,6 +40,14 @@
 | TS-23 | An artifact's content differs while layer 5 reads it and is restored before the recheck | `stale` with `recheck_mismatch`, `phase_state_write` null; otherwise each recorded sha256 is that of the bytes the recheck read | Integration |
 | TS-24 | `phase-state.py upsert-many` with the records of `phase_state_write`, and the two recording sites | One replacement for all records or none (file bytes unchanged on `protocol_error`); both sites store the recording with one call and cite one failure rule | Integration |
 | TS-25 | Document tests of the dispatch order, the abandoned dispatch and the removal kinds | The committed dispatch-time write precedes `snapshot`, nothing is written from the snapshot until the comparison, an abandoned run moves to `failed`, and the removal step handles `staged` and `retain` | Unit |
+| TS-26 | `snapshot` over a tracked file carrying the assume-unchanged or skip-worktree bit whose working-tree content, mode or file type was changed before the snapshot; and over a skip-worktree path absent from the working tree | Exit 1 with the path in `refusals` and the worktree, index and refs unchanged; the absent path is not refused; only present flagged paths are hashed | Unit |
+| TS-27 | `compare` where the stage-0 index entry of a changed path disagrees with what its action allows while the working tree looks permitted: a symlink staged at a `create` or `replace_own` target, an `amend_other_feature` target deleted from the index or staged as a symlink, a conflict stage | Each is a violation; index and working tree both permitted keeps today's verdict | Unit |
+| TS-28 | A new index entry for a path ignored at the snapshot (rule sources changed or not), and an index entry beneath a symlink segment | Removal `unstage`, never `staged` or `retain`; an exposed path without an index entry keeps `retain`; a new non-ignored indexed path keeps `staged` | Unit |
+| TS-29 | `compare` and `worker-return.py` over a run with permitted changes, with and without violations, for every verdict and with a failure field set | `compare` lists every non-violating changed path once in `rollback` with its removal; `worker-return.py` returns that list unchanged on every exit 0; a `compare` output without a well-formed `rollback` is an exit 2 | Integration |
+| TS-30 | `worker-return.py` and `phase-state.py upsert-many` for a create-plan return that declares other-feature document fixes | `phase_state_write` holds one `other_feature_doc_fix` record per declared fix between the artifact records and the `worker_run` record; one `upsert-many` stores them in `other_feature_doc_fixes`; restating them is `noop`; the kind is a `protocol_error` outside a create-plan file | Integration |
+| TS-31 | `snapshot` with a generated `design-system/tokens.yaml` of 2,000 nested tokens, and with sparse-checkout paths | The serialized snapshot is at most twice the byte size of that `tokens.yaml`; each flagged path appears once; every tokens.yaml judgment of TS-9 and TS-20 is unchanged | Unit |
+| TS-32 | Document tests of the precheck order | A read-only `snapshot` precheck precedes the dispatch-time write; its refusal or error aborts with nothing written or committed; the pinned `snapshot` follows the commit; "Abandoned dispatch" covers only the pinned snapshot and `Pre-dispatch verification` | Unit |
+| TS-33 | Document tests of the handling of a result that is not adopted | The removal step defines `unstage` and the parent-segment check before any working-tree removal; `stale`, `scope_violation` and a failure field undo `violations` and `rollback`; a failure field moves the run to `failed`; `stale` records `discarded_stale` and syncs with `integration-refresh.py` before any re-dispatch | Unit |
 
 ## Code Quality Verification
 - Format: none configured / Static analysis: none configured
@@ -50,7 +58,7 @@
 ### Success Criteria
 | ID | Criterion | How to Verify |
 |----|-----------|---------------|
-| SC-1 | All functional requirements are implemented and tested | Functional Requirements Coverage below; TS-1 to TS-25 pass |
+| SC-1 | All functional requirements are implemented and tested | Functional Requirements Coverage below; TS-1 to TS-33 pass |
 | SC-2 | All test scenarios pass | `python3 -m unittest discover -s tests` exits 0 |
 | SC-3 | Performance meets specified goals (NFR2) | NFR2 item under Performance / Security Verification |
 | SC-4 | Security requirements are satisfied | TM-1 to TM-6 items under Performance / Security Verification |
@@ -61,27 +69,27 @@
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
 |-------------|-------|--------------|
-| FR1 | task0001, task0006, task0008 | TS-1, TS-2, TS-3, TS-19 |
-| FR2 | task0001, task0005, task0006, task0009 | TS-4, TS-5, TS-6, TS-7, TS-8, TS-11, TS-17, TS-18, TS-19 |
+| FR1 | task0001, task0006, task0008, task0013, task0018, task0019 | TS-1, TS-2, TS-3, TS-19, TS-26, TS-31, TS-32 |
+| FR2 | task0001, task0005, task0006, task0009, task0014, task0015 | TS-4, TS-5, TS-6, TS-7, TS-8, TS-11, TS-17, TS-18, TS-19, TS-27, TS-28, TS-29 |
 | FR3 | task0001, task0007 | TS-9, TS-10, TS-20 |
-| FR4 | task0002, task0004, task0010, task0011 | TS-12, TS-13, TS-14, TS-22, TS-23, TS-24 |
-| FR5 | task0001, task0002, task0005, task0006, task0012 | TS-2, TS-15, TS-17, TS-18 |
-| FR6 | task0002, task0003, task0004, task0012 | TS-8, TS-12, TS-16, TS-25 |
-| FR7 | task0003, task0004, task0011, task0012 | TS-16, TS-24, TS-25 |
+| FR4 | task0002, task0004, task0010, task0011, task0016, task0017 | TS-12, TS-13, TS-14, TS-22, TS-23, TS-24, TS-29, TS-30 |
+| FR5 | task0001, task0002, task0005, task0006, task0012, task0013, task0015, task0020 | TS-2, TS-15, TS-17, TS-18, TS-26, TS-28, TS-33 |
+| FR6 | task0002, task0003, task0004, task0012, task0016, task0019, task0020 | TS-8, TS-12, TS-16, TS-25, TS-29, TS-32, TS-33 |
+| FR7 | task0003, task0004, task0011, task0012, task0017, task0019, task0020 | TS-16, TS-24, TS-25, TS-30, TS-32, TS-33 |
 | FR8 | task0001 | TS-7, TS-9, TS-10 |
-| NFR1 | task0001, task0002, task0003, task0004, task0005, task0007, task0010 | TS-4, TS-5, TS-6, TS-7, TS-9, TS-10, TS-11, TS-12, TS-13, TS-16, TS-17, TS-20, TS-22 |
-| NFR2 | task0001, task0005, task0006, task0009 | TS-1, TS-7, TS-21 |
+| NFR1 | task0001, task0002, task0003, task0004, task0005, task0007, task0010, task0014 | TS-4, TS-5, TS-6, TS-7, TS-9, TS-10, TS-11, TS-12, TS-13, TS-16, TS-17, TS-20, TS-22, TS-27 |
+| NFR2 | task0001, task0005, task0006, task0009, task0013, task0015, task0018 | TS-1, TS-7, TS-21, TS-26, TS-28, TS-31 |
 | NFR3 | task0001, task0002, task0003, task0004 | TS-1, TS-12, TS-14 |
-| NFR4 | task0002, task0010 | TS-13, TS-14 |
-| NFR5 | task0003, task0004, task0011, task0012 | TS-16, TS-25 |
+| NFR4 | task0002, task0010, task0016, task0017 | TS-13, TS-14, TS-29, TS-30 |
+| NFR5 | task0003, task0004, task0011, task0012, task0019, task0020 | TS-16, TS-25, TS-32, TS-33 |
 
 ## Manual Testing (E2E Not Possible)
 - [ ] Read the rewritten create-spec "Scope verification" section, create-plan section 8 with lines 25-32, and the design step 4-5 side by side with the base revision, and confirm each site reaches the same outcome as before for: a clean pass, a violation without HEAD movement, HEAD movement, an `input_digest` mismatch, a self-write-digest failure, a recheck mismatch, a validator failure and a layer 5 failure.
 - [ ] Confirm the design step still runs no `validate-worker-output.py` call and create-plan still passes section 9's canonical invocation (except `--digest-source`, which `worker-return.py` supplies).
 
 ## Performance / Security Verification (if applicable)
-- NFR2: `compare` hashes and looks up blob ids only for candidate paths and runs no whole-index listing — checked by task0001's recorded-git-invocation test (part of TS-7); `snapshot` reads only extend_only targets (TS-1); hashing processes grow with the chunk count, not the candidate count (TS-21); the ignore-rule and index-flag checks hash nothing beyond candidate and flagged paths (task0005 AC-5, task0006 AC-5).
-- TM-1: scope judgment of every changed path, declared-set equality, `scope_violation` / `stale` with null `phase_state_write`, removal by the orchestrator — checked by TS-4, TS-5, TS-6, TS-11, TS-12 and the TS-16 assertions on removal and non-adoption; writes hidden by changed ignore rules, staged new files, git control state outside the worktree, HEAD reference changes and index flags — checked by TS-17, TS-18, TS-19 and TS-25.
+- NFR2: `compare` hashes and looks up blob ids only for candidate paths and runs no whole-index listing — checked by task0001's recorded-git-invocation test (part of TS-7); `snapshot` reads only extend_only targets (TS-1); hashing processes grow with the chunk count, not the candidate count (TS-21); the ignore-rule and index-flag checks hash nothing beyond candidate and flagged paths (task0005 AC-5, task0006 AC-5); `snapshot` hashes only present flagged paths (TS-26); the snapshot grows with the size of the extend_only sources (TS-31).
+- TM-1: scope judgment of every changed path, declared-set equality, `scope_violation` / `stale` with null `phase_state_write`, removal by the orchestrator — checked by TS-4, TS-5, TS-6, TS-11, TS-12 and the TS-16 assertions on removal and non-adoption; writes hidden by changed ignore rules, staged new files, git control state outside the worktree, HEAD reference changes and index flags — checked by TS-17, TS-18, TS-19 and TS-25; pre-existing edits under index flags refused before the dispatch — checked by TS-26; index-side kind changes — checked by TS-27; index entries of possibly pre-existing files and of paths beneath a symlink undone without touching the working tree, and every write of a result that is not adopted undone before the next dispatch — checked by TS-28, TS-29 and TS-33; the clean check before the orchestrator's own dispatch-time commit — checked by TS-32.
 - TM-2: unsafe targets and roots refused before dispatch, symlink segments (the final one included), unnormalizable declared paths and case-only collisions reported as violations — checked by TS-3 (case collisions with existing names and at parent segments included, task0008) and task0001's AC-5 tests.
 - TM-3: extend_only rules for `design-system/tokens.yaml` and the minimal-tier `TASK.md`, uncomparable YAML treated as a violation — checked by TS-9 and TS-10; key paths that keep every level — checked by TS-20.
 - TM-4: return-time recheck of blob id, mode and file type of every self-write path, `stale` on mismatch or when it cannot run — checked by TS-12; the recorded sha256 taken from the bytes the recheck read — checked by TS-23.
@@ -92,7 +100,7 @@
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
 | Build | 0 | 0 | 0 | 0 |
-| Test scenarios (TS-1 to TS-25) | 25 | 25 | 0 | 0 |
+| Test scenarios (TS-1 to TS-33) | 33 | 33 | 0 | 0 |
 | Code quality | 2 | 2 | 0 | 0 |
 | Success criteria | 7 | 5 | 0 | 2 |
 | Manual reading | 2 | 0 | 0 | 2 |

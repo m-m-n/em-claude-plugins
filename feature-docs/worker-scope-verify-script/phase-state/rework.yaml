@@ -40,7 +40,7 @@ worker_runs:
   - feature-docs/worker-scope-verify-script/tasks/task0012.md
   output_digest: sha256:db56f52570e90d4ca378aeda6f650b36e5495f51bbd334cc516ffdeca6c9c007
 - request_id: rework-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:b1d92a539399a902d41cc6264114ce4c438f49a228ec324c5984825336d6ff3a
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -65,6 +65,18 @@ worker_runs:
     feature-docs/worker-scope-verify-script/tasks/task0011.md: sha256:cc0cdaf0e3f0770a828f401aef7d1720a7375247f6bb1c25fb7e442e656d40e9
     feature-docs/worker-scope-verify-script/tasks/task0012.md: sha256:aef717b6ed87ebc249796b0d5b3ec39aa60f1e4a35655dfcfdd2d70e14a2ec1a
     feature-docs/worker-scope-verify-script/workflow.yaml: sha256:9c1bd1748ca6e745adbff6acc331aa58d7a3e466df76d55f34ed020b753398f3
+  self_write_set:
+  - feature-docs/worker-scope-verify-script/IMPLEMENTATION.md
+  - feature-docs/worker-scope-verify-script/VERIFICATION.md
+  - feature-docs/worker-scope-verify-script/tasks/task0013.md
+  - feature-docs/worker-scope-verify-script/tasks/task0014.md
+  - feature-docs/worker-scope-verify-script/tasks/task0015.md
+  - feature-docs/worker-scope-verify-script/tasks/task0016.md
+  - feature-docs/worker-scope-verify-script/tasks/task0017.md
+  - feature-docs/worker-scope-verify-script/tasks/task0018.md
+  - feature-docs/worker-scope-verify-script/tasks/task0019.md
+  - feature-docs/worker-scope-verify-script/tasks/task0020.md
+  output_digest: sha256:55a80b9332dac5d57f4263177a1648f05f5c313cc5ba74d69c2ae2dc079a2b79
 artifacts:
 - path: feature-docs/worker-scope-verify-script/tasks/task0005.md
   sha256: sha256:b1ac132ab0d0179ea27257d24bfd6eb05efe7bae246d112794184f6073b61c82
@@ -96,6 +108,36 @@ artifacts:
 - path: feature-docs/worker-scope-verify-script/VERIFICATION.md
   sha256: sha256:5867b2ae401b034f8995b261b56a7612238c9a1ec97122acaa79cffaab833ffe
   produced_by: rework-run-0001
+- path: feature-docs/worker-scope-verify-script/IMPLEMENTATION.md
+  sha256: sha256:9b9630be1bb11374ade9006849c6b2021abfbe86af9210c14ff57b3360ecb7f7
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/VERIFICATION.md
+  sha256: sha256:0e8636102bde11d3c25a9dd18af03fda3cb4e6711ec0438154544861d4895241
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0013.md
+  sha256: sha256:f4e9dfee85afd08462d36e86cdd841643534da14beb7840d34bbb86c2f783dca
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0014.md
+  sha256: sha256:9e6f1d4e85a7e6183476d7d3eb77ca76187f24d4107cfcbd3002ed88253ecf81
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0015.md
+  sha256: sha256:90eb0e7914052939b9f959526199a846d7c5a5f2dbbdb09ab65f1e721ccd77ca
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0016.md
+  sha256: sha256:cd21044f65e8871817e13b5fe90b17b0369bea0660f54cf12c589a1d951068a7
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0017.md
+  sha256: sha256:09489f43013fc55d856883f6673f2a374ca64912ba027246c4264ec3367c40e7
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0018.md
+  sha256: sha256:a0b7f28d447636f96713db13a5ad301d4ebfe90c7699a1896d0631386f1dbebb
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0019.md
+  sha256: sha256:c557df66843dc31db5e6e063091126c0880c28da2af8bb070ef2ce1a9aa0aea5
+  produced_by: rework-run-0002
+- path: feature-docs/worker-scope-verify-script/tasks/task0020.md
+  sha256: sha256:bfad4f724ba5ac271de133e0530b14d3f4d68bb68e2be36e8065c9aad8bb09f4
+  produced_by: rework-run-0002
 patches:
 - patch_id: worker-scope-verify-script-rework-r1-p0001
   status: applied
