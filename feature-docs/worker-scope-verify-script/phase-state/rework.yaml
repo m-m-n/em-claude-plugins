@@ -1,0 +1,32 @@
+schema_version: 1
+feature: worker-scope-verify-script
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 5abe98686176eafa6a46d6a171b063e5dd7db02b
+last_input_digest: sha256:b9f4decbd8fd5d6f7e130489d13f376a5a5f33f77e5b785ac4201dca8fbb67ed
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:b9f4decbd8fd5d6f7e130489d13f376a5a5f33f77e5b785ac4201dca8fbb67ed
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/worker-scope-verify-script/IMPLEMENTATION.md: sha256:f18e508e2d3accccc79f070d2d3fac1387d812fcde2f95248671ddef3c8a6178
+    feature-docs/worker-scope-verify-script/SPEC.md: sha256:a42340ac493b2301b52f4dac77b0980ae130685b9341d4ae2744ea007e16bd0c
+    feature-docs/worker-scope-verify-script/VERIFICATION.md: sha256:fa0c2b3c4a947e05a0844ba1a077886da0985a6a4455f1ad436ed95be672d90c
+    feature-docs/worker-scope-verify-script/tasks/task0001.md: sha256:d1beaddd5b2692cffd584a72f86aeaa8ad0b62b663b71fbbd5c9ee565b751779
+    feature-docs/worker-scope-verify-script/tasks/task0002.md: sha256:9c20c72b929bd556818a07e4de344ea9f64a9e30704dc8e11b04bd581d1a7f97
+    feature-docs/worker-scope-verify-script/tasks/task0003.md: sha256:955badde717f607f2a71225eab914e0cbb9aa15fa185b419ae55ca732a8e7602
+    feature-docs/worker-scope-verify-script/tasks/task0004.md: sha256:b3c1be904b0ec30021cdaaecc39579c4251227301f135552fa095093a405567e
+    feature-docs/worker-scope-verify-script/workflow.yaml: sha256:66759b808829b11628b4cd18414ca78cf691bd698daec05ed19736739808b27d
+artifacts: []
+patches: []
+last_error: null
