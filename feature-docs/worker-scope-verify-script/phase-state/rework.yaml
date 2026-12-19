@@ -3,9 +3,9 @@ feature: worker-scope-verify-script
 phase: rework
 status: dispatching
 generation: 1
-base_revision: 4f29fd928dab933d426e5a8e8a4803bc15f24f23
-last_input_digest: sha256:b1d92a539399a902d41cc6264114ce4c438f49a228ec324c5984825336d6ff3a
-active_request_id: rework-run-0002
+base_revision: af23621847515f7d694cbe384d284699800783d1
+last_input_digest: sha256:d2579a7fdbe93079d419b0c936e39aff0a46daebd378b70290eaeadfe8f74dd1
+active_request_id: rework-run-0003
 packets: {}
 answers: {}
 worker_runs:
@@ -77,6 +77,40 @@ worker_runs:
   - feature-docs/worker-scope-verify-script/tasks/task0019.md
   - feature-docs/worker-scope-verify-script/tasks/task0020.md
   output_digest: sha256:55a80b9332dac5d57f4263177a1648f05f5c313cc5ba74d69c2ae2dc079a2b79
+- request_id: rework-run-0003
+  status: dispatched
+  input_digest: sha256:d2579a7fdbe93079d419b0c936e39aff0a46daebd378b70290eaeadfe8f74dd1
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/worker-scope-verify-script/IMPLEMENTATION.md: sha256:9b9630be1bb11374ade9006849c6b2021abfbe86af9210c14ff57b3360ecb7f7
+    feature-docs/worker-scope-verify-script/SPEC.md: sha256:a42340ac493b2301b52f4dac77b0980ae130685b9341d4ae2744ea007e16bd0c
+    feature-docs/worker-scope-verify-script/VERIFICATION.md: sha256:0e8636102bde11d3c25a9dd18af03fda3cb4e6711ec0438154544861d4895241
+    feature-docs/worker-scope-verify-script/tasks/task0001.md: sha256:d1beaddd5b2692cffd584a72f86aeaa8ad0b62b663b71fbbd5c9ee565b751779
+    feature-docs/worker-scope-verify-script/tasks/task0002.md: sha256:9c20c72b929bd556818a07e4de344ea9f64a9e30704dc8e11b04bd581d1a7f97
+    feature-docs/worker-scope-verify-script/tasks/task0003.md: sha256:955badde717f607f2a71225eab914e0cbb9aa15fa185b419ae55ca732a8e7602
+    feature-docs/worker-scope-verify-script/tasks/task0004.md: sha256:b3c1be904b0ec30021cdaaecc39579c4251227301f135552fa095093a405567e
+    feature-docs/worker-scope-verify-script/tasks/task0005.md: sha256:b1ac132ab0d0179ea27257d24bfd6eb05efe7bae246d112794184f6073b61c82
+    feature-docs/worker-scope-verify-script/tasks/task0006.md: sha256:0fe2cacabebd819619ad4b2d8ca1fd50c3f408e41fa7295f3fced92528fa1a9e
+    feature-docs/worker-scope-verify-script/tasks/task0007.md: sha256:85c68eaac65297eeb9a58d223a5741173438a66b7b7ae908de76513a2eba9cf4
+    feature-docs/worker-scope-verify-script/tasks/task0008.md: sha256:040074133da5adb16694390cb3468eaabbd97523ba580f39164e3b0bcc8b29ae
+    feature-docs/worker-scope-verify-script/tasks/task0009.md: sha256:22c5edfc195124447885d5ef05b5fbe0b38b86bd1c70c8e23765a82038c1c2e5
+    feature-docs/worker-scope-verify-script/tasks/task0010.md: sha256:8dbca9a368e1ced699958051e365889c216c4eecf603f1d906ae51d413fc0b8b
+    feature-docs/worker-scope-verify-script/tasks/task0011.md: sha256:cc0cdaf0e3f0770a828f401aef7d1720a7375247f6bb1c25fb7e442e656d40e9
+    feature-docs/worker-scope-verify-script/tasks/task0012.md: sha256:aef717b6ed87ebc249796b0d5b3ec39aa60f1e4a35655dfcfdd2d70e14a2ec1a
+    feature-docs/worker-scope-verify-script/tasks/task0013.md: sha256:f4e9dfee85afd08462d36e86cdd841643534da14beb7840d34bbb86c2f783dca
+    feature-docs/worker-scope-verify-script/tasks/task0014.md: sha256:9e6f1d4e85a7e6183476d7d3eb77ca76187f24d4107cfcbd3002ed88253ecf81
+    feature-docs/worker-scope-verify-script/tasks/task0015.md: sha256:90eb0e7914052939b9f959526199a846d7c5a5f2dbbdb09ab65f1e721ccd77ca
+    feature-docs/worker-scope-verify-script/tasks/task0016.md: sha256:cd21044f65e8871817e13b5fe90b17b0369bea0660f54cf12c589a1d951068a7
+    feature-docs/worker-scope-verify-script/tasks/task0017.md: sha256:09489f43013fc55d856883f6673f2a374ca64912ba027246c4264ec3367c40e7
+    feature-docs/worker-scope-verify-script/tasks/task0018.md: sha256:a0b7f28d447636f96713db13a5ad301d4ebfe90c7699a1896d0631386f1dbebb
+    feature-docs/worker-scope-verify-script/tasks/task0019.md: sha256:c557df66843dc31db5e6e063091126c0880c28da2af8bb070ef2ce1a9aa0aea5
+    feature-docs/worker-scope-verify-script/tasks/task0020.md: sha256:bfad4f724ba5ac271de133e0530b14d3f4d68bb68e2be36e8065c9aad8bb09f4
+    feature-docs/worker-scope-verify-script/workflow.yaml: sha256:582824a2391a3c2608feeb8dcbbfa9a575f4d9d123415861f87b286291f20155
 artifacts:
 - path: feature-docs/worker-scope-verify-script/tasks/task0005.md
   sha256: sha256:b1ac132ab0d0179ea27257d24bfd6eb05efe7bae246d112794184f6073b61c82
