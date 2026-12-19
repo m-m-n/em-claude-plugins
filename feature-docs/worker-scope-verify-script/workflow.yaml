@@ -660,7 +660,7 @@ tasks:
       source_ids:
       - 13e3dd04421d109d
       review_round: 2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0018
   task0019:
