@@ -265,9 +265,9 @@ tasks:
       - b8014d78bba366c2
       - 26b6ce700b5099df
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0005
   task0006:
     title: git control state, HEAD reference and index flags in scope-verify
     plan: tasks/task0006.md
@@ -293,9 +293,9 @@ tasks:
       - 155091c1533a19e6
       - a8f0935cdb9257cd
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0006
   task0007:
     title: tokens.yaml key paths that keep every level
     plan: tasks/task0007.md
@@ -317,9 +317,9 @@ tasks:
       - c89c3a0dd25b0d36
       - 76942bc102619f94
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0007
   task0008:
     title: snapshot case collisions at every segment
     plan: tasks/task0008.md
@@ -340,9 +340,9 @@ tasks:
       source_ids:
       - a643b845d4bb26c3
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0008
   task0009:
     title: batched blob-id computation in compare
     plan: tasks/task0009.md
@@ -363,9 +363,9 @@ tasks:
       source_ids:
       - fcb0274b7865f5dc
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0009
   task0010:
     title: worker-return artifact paths and the recorded digest
     plan: tasks/task0010.md
@@ -390,9 +390,9 @@ tasks:
       - c9bcf49bef64a236
       - 671087af75ca8a65
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0010
   task0011:
     title: one validated write for the whole recording (phase-state.py upsert-many)
     plan: tasks/task0011.md
