@@ -1128,6 +1128,10 @@ class TestCandidateAndFlaggedCost(GitStateCase):
         self.assert_no_whole_index_blob_or_mode_listing(calls)
 
     def test_ac5_snapshot_hashes_nothing_and_lists_no_blob_id_or_mode(self):
+        # Since task0013 the clean check observes each present flagged path
+        # directly, so `snapshot` hashes exactly those paths (here the one
+        # flagged file) and no other tracked path; the flag read and every
+        # other listing still carry no blob id and no mode.
         sb = self.make_sandbox(files=self.many_files())
         sb.flag("src/file03.txt", "assume-unchanged")
         policy = sb.doc("p.json", {"targets": [], "allowed_write_roots": []})
@@ -1136,7 +1140,7 @@ class TestCandidateAndFlaggedCost(GitStateCase):
             module, ["snapshot", "--worktree", sb.root, "--write-policy", policy], sb
         )
         self.assertEqual(0, code, out)
-        self.assertEqual([], [a for a, _ in calls if a[0] == "hash-object"])
+        self.assertEqual(["src/file03.txt"], self.hashed_paths(calls))
         self.assertEqual(
             1, len([a for a, _ in calls if a[0] == "ls-files" and "-v" in a])
         )
