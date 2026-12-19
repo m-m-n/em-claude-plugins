@@ -257,6 +257,12 @@ class FlaggedCase(unittest.TestCase):
         self.assertEqual(0, result.code, (result.out, result.err))
         self.assertEqual({"snapshot", "snapshot_digest"}, set(result.out))
 
+    def absent_paths(self, result):
+        """The flagged paths the snapshot records as having nothing at the
+        path."""
+        records = result.out["snapshot"]["index_flags"]
+        return sorted(path for path, record in records.items() if record["absent"])
+
 
 # ---------------------------------------------------------------- AC-1 ----
 
@@ -433,7 +439,7 @@ class TestAbsentFlaggedPathIsNotRefused(FlaggedCase):
                 self.assertEqual("", sb.status())
                 result = sb.snapshot()
                 self.assertPinned(result)
-                self.assertEqual(["src/app.py"], result.out["snapshot"]["flagged_absent"])
+                self.assertEqual(["src/app.py"], self.absent_paths(result))
 
     def test_ac3_compare_over_an_untouched_dispatch_reports_no_change(self):
         for bit in BITS:
@@ -459,7 +465,7 @@ class TestAbsentFlaggedPathIsNotRefused(FlaggedCase):
         self.assertPinned(result)
         self.assertEqual(
             ["src/app-link", "src/app.py", "src/lib.py"],
-            result.out["snapshot"]["flagged_absent"],
+            self.absent_paths(result),
         )
 
     def test_ac3_an_absent_path_does_not_hide_a_changed_one(self):
@@ -492,7 +498,7 @@ class TestEqualFlaggedPathIsNotRefused(FlaggedCase):
                     {"bin/run.sh", "src/app-link", "src/app.py"},
                     set(result.out["snapshot"]["index_flags"]),
                 )
-                self.assertEqual([], result.out["snapshot"]["flagged_absent"])
+                self.assertEqual([], self.absent_paths(result))
 
     def test_ac4_a_file_rewritten_with_the_same_bytes_is_not_refused(self):
         for bit in BITS:

@@ -1,6 +1,6 @@
 task_id: task0013
-baseline_failures: []          # full suite (23727 tests) was green before this task started
-final_failures: []             # full suite re-run after the implementation and this record: no failure
+baseline_failures: []          # refreshed after the parent-side adoption (full suite, 23791 tests): the only failures were this task's own new tests and the one assertion it changes, which fail by design against the adopted script that lacks this task's refusal; no inherited failure
+final_failures: []             # full suite re-run after the re-implementation on the updated parent and this record: no failure
 acceptance_tests:
   AC-1:
     tests:
