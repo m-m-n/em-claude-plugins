@@ -1,6 +1,6 @@
 task_id: task0020
 baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23787 tests, OK (skipped=8)
-final_failures: []             # python3 -m unittest discover -s tests re-executed after the implementation and this record (result stated in the report)
+final_failures: []             # python3 -m unittest discover -s tests re-executed on the committed implementation and this record -> Ran 23857 tests, OK (skipped=8)
 acceptance_tests:
   AC-1:
     tests:
