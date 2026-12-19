@@ -207,7 +207,7 @@ tasks:
       - CR-2
       - CR-7
       review_round: null
-    status: in_progress
+    status: merged
     notes: "retry-consumed: round 0"
     branch: em-workflow/batch-result-doc-test-drift/task0003
 review:
