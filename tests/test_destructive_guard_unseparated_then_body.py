@@ -1058,6 +1058,514 @@ class TestBoundaryWork(unittest.TestCase):
                 self.assertLessEqual(large, 2.2 * small + 32)
 
 
+# --- task0003: conditional operands, regex parentheses and case terminators --
+#
+# Four decisions of the lexer pass that the review round 2 findings showed did
+# not read the form the way Bash does, and the forms the three auto-fix loops of
+# that round fixed. `CONT` is a line continuation (a backslash directly
+# followed by a newline).
+CONT = "\\\n"
+
+
+def command_names(command):
+    """The shaped command name of every statement statements() returns for
+    COMMAND."""
+    return [
+        GUARD.head(shaped)[0]
+        for _text, _toks, _lexed, shaped, *_rest in GUARD.statements(command)
+    ]
+
+
+def region_kinds(command):
+    """The kinds of the regions the lexer records for COMMAND, in order."""
+    return [region.kind for region in GUARD.lex_shell(command, "shell", True).regions]
+
+
+def body_starts_of(command):
+    """The offsets the lexer's map names as unseparated reserved words."""
+    return sorted(GUARD._MarkedText.plain(command).body_starts)
+
+
+def heredoc_body_starts(command):
+    """The body start of every here-document operator the lexer records for
+    COMMAND (None for an operator that takes no body)."""
+    return [op.body_start for op in GUARD.lex_shell(command, "shell", True).heredocs]
+
+
+# AC-1 (findings c4b811a55fef6d10, 11d5e7f496cd65a2): a `[[` read while a
+# conditional expression is open is an ordinary operand. Each entry is (name,
+# the unseparated form, the separated form).
+OPERAND_BRACKET_FORMS = (
+    (
+        "a `[[` as the left operand of `=~`",
+        "if [[ [[ =~ ]]|x ]] then git branch -D foo; fi",
+        "if [[ [[ =~ ]]|x ]]; then git branch -D foo; fi",
+    ),
+    (
+        "a `[[` as the left operand of `=~` after `&&`",
+        "if [[ a && [[ =~ ]]|x ]] then git branch -D foo; fi",
+        "if [[ a && [[ =~ ]]|x ]]; then git branch -D foo; fi",
+    ),
+)
+
+# AC-2 (finding 40a5de9cf3507a25): inside the parentheses of a `=~` right-hand
+# side a `<` or `>` followed by `(` opens a process substitution at that
+# position, whatever character precedes it.
+REGEX_PROCSUB_FORMS = (
+    "if [[ x =~ (a<<(git branch -D foo)) ]]; then :; fi",
+    "if [[ x =~ (<<(git branch -D foo)) ]] then :; fi",
+    "[[ x =~ a(<<(git branch -D foo))b ]]",
+    "[[ x =~ (a<>(git branch -D foo)) ]]",
+    "[[ x =~ (a>>(git branch -D foo)) ]]",
+    "[[ x =~ (a><(git branch -D foo)) ]]",
+)
+
+# AC-3 (finding 27c6beb77d073d0a): a newline inside the parentheses of a `=~`
+# right-hand side starts no pending here-document body.
+REGEX_HEREDOC_DENY_FORMS = (
+    "cat <<EOF; [[ x =~ (a\nb) ]] || git branch -D foo\nEOF",
+    "cat <<EOF; if [[ x =~ (a\nb) ]] then git branch -D foo; fi\nEOF",
+)
+REGEX_HEREDOC_ALLOW_FORM = "cat <<EOF; [[ x =~ (a\nb) ]] || printf ok\ngit branch -D foo\nEOF"
+
+# AC-4 (finding 8f75f5a85969bc6b): a `case` item terminator is read on the text
+# with the line continuations removed. Each entry is (name, the form with the
+# continuation); the comparison text is the same form without it.
+CASE_TERMINATOR_TAIL = " b) if [[ y ]] then git branch -D foo; fi;; esac"
+CASE_TERMINATOR_FORMS = (
+    ("`;;` split between its characters", "case x in a) : ;" + CONT + ";" + CASE_TERMINATOR_TAIL),
+    ("`;&` split between its characters", "case x in a) : ;" + CONT + "&" + CASE_TERMINATOR_TAIL),
+    ("`;;&` split after its second character", "case x in a) : ;;" + CONT + "&" + CASE_TERMINATOR_TAIL),
+    ("`;;&` split after its first character", "case x in a) : ;" + CONT + ";&" + CASE_TERMINATOR_TAIL),
+    (
+        "`;;&` split after each of its first two characters",
+        "case x in a) : ;" + CONT + ";" + CONT + "&" + CASE_TERMINATOR_TAIL,
+    ),
+)
+
+# AC-5: the forms the three auto-fix loops of review round 2 fixed, each with
+# the stable_id of its finding. The third element is the reason ID the row
+# carries, or None for the reason ID of the separated form.
+ROUND2_FORMS = (
+    ("9a531a57d5968c21", "if [[ ( case != x && a ) ]] then git branch -D foo; fi", FORCE_DELETE),
+    ("9a531a57d5968c21", "if [[ ( a[0 != 1 ) ]] then git branch -D foo; fi # ]", FORCE_DELETE),
+    ("68dd45869d171f18", "if [[ =~ ]] then git branch -D foo; fi", FORCE_DELETE),
+    ("68dd45869d171f18", "if [[ -a =~ ]] then git branch -D foo; fi", FORCE_DELETE),
+    ("68dd45869d171f18", "if [[ x != =~ ]] then rm -rf /srv/valuable; fi", None),
+    ("16b2b7d252bcbee1", "if [[ a != @(case x in a) ]] then git branch -D foo; fi", FORCE_DELETE),
+    ("16b2b7d252bcbee1", "if [[ a != @( #) ]] then git branch -D foo; fi", FORCE_DELETE),
+    ("16b2b7d252bcbee1", "if [[ x == @(a #b) ]] then git branch -D foo; fi", FORCE_DELETE),
+    (
+        "f7120ff01e5e85ea",
+        "case esac in a) :;; (esac) if [[ y ]] then git branch -D foo; fi;; esac",
+        FORCE_DELETE,
+    ),
+    (
+        "f7120ff01e5e85ea",
+        "case esac in (esac|other) if [[ y ]] then git branch -D foo; fi;; esac",
+        FORCE_DELETE,
+    ),
+    (
+        "f7120ff01e5e85ea",
+        "case esac in (esac" + CONT + ") if [[ y ]] then git branch -D foo; fi;; esac",
+        FORCE_DELETE,
+    ),
+    ("8300072a2b346c42", "f(" + CONT + ") if [[ x ]] then git branch -D foo; fi; f", FORCE_DELETE),
+    ("aa07e4bb80d0d43a", "if [[ x =~ (<(git branch -D foo)) ]]; then :; fi", FORCE_DELETE),
+    ("aa07e4bb80d0d43a", "if [[ x =~ (a<(git branch -D foo)) ]]; then :; fi", FORCE_DELETE),
+    ("aa07e4bb80d0d43a", "[[ x =~ (a >(git branch -D foo)) ]]", FORCE_DELETE),
+    (
+        "01a311193bcb2b18",
+        'if [[ a && (( "#" =~ (#) ) && y ) ]] then git branch -D foo; fi',
+        FORCE_DELETE,
+    ),
+    # A `-J` is no unary operator: the `=~` after it is the binary operator.
+    ("913884ad0440dc26", "if [[ -J =~ ]]|x ]] then git branch -D foo; fi", FORCE_DELETE),
+    # An extended-glob prefix and its `(` with a line continuation between them.
+    ("874cf1a1505b84f4", "if [[ x == @" + CONT + "(a #b) ]] then git branch -D foo; fi", FORCE_DELETE),
+    # `&` CONT `&` is `&&`: the next term starts with no operator pending, so
+    # its left operand `=~` is an operand and the second `=~` the operator.
+    (
+        "05a5fbd564eeeb0a",
+        "if [[ a &" + CONT + "& =~ =~ ]]|x ]] then git branch -D foo; fi",
+        FORCE_DELETE,
+    ),
+    # An even number of backslashes leaves the prefix unescaped, with a line
+    # continuation between the prefix and its `(`.
+    (
+        "c47cd1c0983039bd",
+        "if [[ x == \\\\@" + CONT + "(a #b) ]] then git branch -D foo; fi",
+        FORCE_DELETE,
+    ),
+    # A process substitution after a line continuation inside an extended-glob
+    # pattern of `[[ ]]`.
+    ("ded91b6ca911b58c", "[[ x == @(<" + CONT + "(git branch -D foo)) ]]", FORCE_DELETE),
+)
+
+
+class TestOperandBracketIsNoOpener(unittest.TestCase):
+    """AC-1 (FR1, FR4; TS-9, TM-1): a `[[` read while a conditional expression
+    is open is an ordinary operand: it neither resets the operator state nor
+    opens a nested conditional, so the `=~` after it is the binary operator and
+    its right-hand side, here beginning with a `]]`, is a regex word."""
+
+    def test_each_form_has_the_verdict_and_reason_of_its_separated_form(self):
+        for name, form, sep in OPERAND_BRACKET_FORMS:
+            with self.subTest(name):
+                self.assertEqual(verdict(sep), verdict(form), msg=form)
+
+    def test_the_separated_form_of_each_is_denied_with_the_force_delete_rule(self):
+        """The oracle is no pair of allows."""
+        for name, form, sep in OPERAND_BRACKET_FORMS:
+            with self.subTest(name):
+                self.assertEqual(("deny", FORCE_DELETE), verdict(sep), msg=sep)
+
+    def test_the_lexer_names_the_reserved_word_after_the_real_closer(self):
+        for name, form, _sep in OPERAND_BRACKET_FORMS:
+            with self.subTest(name):
+                self.assertEqual([form.index("then")], body_starts_of(form))
+                self.assertEqual(1, boundaries(layout(form)[0]))
+
+    def test_the_body_after_the_boundary_is_a_statement_of_its_own(self):
+        """AC-1: statements() on `if [[ [[ =~ ]]|x ]] then printf ok; fi`
+        returns a statement whose shaped command name is `printf`."""
+        for form in (
+            "if [[ [[ =~ ]]|x ]] then printf ok; fi",
+            "if [[ a && [[ =~ ]]|x ]] then printf ok; fi",
+        ):
+            with self.subTest(form):
+                self.assertIn("printf", command_names(form))
+
+    def test_a_bracket_pair_that_is_a_real_conditional_still_closes_at_its_closer(self):
+        """The operand `[[` changes nothing for the ordinary reading: a
+        conditional whose right-hand side is a plain word closes at its first
+        `]]`."""
+        form = "if [[ [[ == x ]] then git branch -D foo; fi"
+        self.assertEqual([form.index("then")], body_starts_of(form))
+        self.assertEqual(("deny", FORCE_DELETE), verdict(form))
+
+    def test_each_form_is_pinned_by_a_deny_row_with_the_force_delete_rule(self):
+        rows = rows_by_command()
+        for name, form, _sep in OPERAND_BRACKET_FORMS:
+            with self.subTest(name):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertEqual({"rule": FORCE_DELETE}, row[3])
+
+
+class TestProcessSubstitutionInRegexParentheses(unittest.TestCase):
+    """AC-2 (FR1, FR4; TS-9, TM-1): inside the parentheses of a `=~` right-hand
+    side, a `<` or `>` followed by `(` opens a process substitution at that
+    position whatever character precedes it, and the substitution body is
+    checked as an independent command; a `<` or `>` not followed by `(` stays a
+    pattern character."""
+
+    def test_each_form_is_denied_with_the_force_delete_rule(self):
+        for form in REGEX_PROCSUB_FORMS:
+            with self.subTest(form):
+                self.assertEqual(("deny", FORCE_DELETE), verdict(form))
+
+    def test_the_region_starts_at_the_angle_bracket_that_opens_the_substitution(self):
+        for form in REGEX_PROCSUB_FORMS:
+            with self.subTest(form):
+                regions = [
+                    region
+                    for region in GUARD.lex_shell(form, "shell", True).regions
+                    if region.kind == "process-substitution"
+                ]
+                self.assertEqual(1, len(regions))
+                self.assertEqual(form.index("(git branch") - 1, regions[0].start)
+                self.assertEqual(form.index("foo)") + len("foo)"), regions[0].end)
+
+    def test_an_angle_bracket_that_is_not_followed_by_a_parenthesis_is_a_pattern_character(self):
+        """AC-2: statements() on `if [[ x =~ (a<b) ]] then printf ok; fi`
+        returns a statement whose shaped command name is `printf` and the
+        lexer records no process-substitution region for the command."""
+        for form in (
+            "if [[ x =~ (a<b) ]] then printf ok; fi",
+            "if [[ x =~ (a>b) ]] then printf ok; fi",
+            "if [[ x =~ (a<<b) ]] then printf ok; fi",
+            "if [[ x =~ (a<>b) ]] then printf ok; fi",
+        ):
+            with self.subTest(form):
+                self.assertIn("printf", command_names(form))
+                self.assertNotIn("process-substitution", region_kinds(form))
+                self.assertEqual([form.index("then")], body_starts_of(form))
+
+    def test_the_two_angle_brackets_before_a_parenthesis_make_one_substitution(self):
+        """The `<` before the opening one is a pattern character, never the
+        operator of a here-document."""
+        form = "[[ x =~ (a<<(git branch -D foo)) ]]"
+        lex_map = GUARD.lex_shell(form, "shell", True)
+        self.assertEqual((), tuple(lex_map.heredocs))
+
+    def test_each_form_is_pinned_by_a_deny_row_with_the_force_delete_rule(self):
+        rows = rows_by_command()
+        for form in REGEX_PROCSUB_FORMS:
+            with self.subTest(form):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertEqual({"rule": FORCE_DELETE}, row[3])
+
+
+class TestHeredocBodyAfterRegexParentheses(unittest.TestCase):
+    """AC-3 (FR3; TS-9, TM-2): a newline inside the parentheses of a `=~`
+    right-hand side starts no pending here-document body: the bodies start at
+    the first newline that would start them once the parentheses have closed,
+    which is where Bash starts them, and every reader that places them reads
+    that position."""
+
+    def test_each_deny_form_is_denied_with_the_force_delete_rule(self):
+        for form in REGEX_HEREDOC_DENY_FORMS:
+            with self.subTest(form):
+                self.assertEqual(("deny", FORCE_DELETE), verdict(form))
+
+    def test_the_form_whose_command_is_in_the_body_stays_allow(self):
+        self.assertEqual(("allow", None), verdict(REGEX_HEREDOC_ALLOW_FORM))
+
+    def test_the_body_starts_at_the_line_after_the_one_the_parentheses_close_on(self):
+        """AC-3: for the first form the body the lexer records for `EOF`
+        starts at the beginning of the line after the line on which the regex
+        parentheses close."""
+        form = REGEX_HEREDOC_DENY_FORMS[0]
+        self.assertEqual([form.index("\nEOF") + 1], heredoc_body_starts(form))
+
+    def test_the_body_of_the_allow_form_starts_after_the_line_the_parentheses_close_on(self):
+        form = REGEX_HEREDOC_ALLOW_FORM
+        self.assertEqual([form.index("git branch -D foo")], heredoc_body_starts(form))
+
+    def test_a_regex_that_spans_three_lines_starts_the_body_after_the_last_of_them(self):
+        form = "cat <<EOF; [[ x =~ (a\nb\nc) ]] || printf ok\nbody\nEOF"
+        self.assertEqual([form.index("body")], heredoc_body_starts(form))
+
+    def test_every_pending_operator_takes_its_body_from_the_same_start(self):
+        form = "cat <<A; [[ x =~ (a\nb) ]]; cat <<B\nbodyA\nA\nbodyB\nB"
+        self.assertEqual(
+            [form.index("bodyA"), form.index("bodyB")], heredoc_body_starts(form)
+        )
+
+    def test_a_regex_closed_on_the_line_of_the_operator_changes_nothing(self):
+        form = "cat <<EOF; [[ x =~ (a) ]]\nbody\nEOF"
+        self.assertEqual([form.index("body")], heredoc_body_starts(form))
+
+    def test_a_regex_closed_at_the_end_of_its_line_starts_the_body_on_the_next_line(self):
+        form = "cat <<EOF; [[ x =~ (a\nb)\nbody\nEOF"
+        self.assertEqual([form.index("body")], heredoc_body_starts(form))
+
+    def test_the_heredoc_stripping_cuts_the_body_from_the_same_start(self):
+        """The stripping is built on the lexer's map: the command that sits on
+        the line the parentheses close on stays in the stripped text, and the
+        body of the allow form is cut."""
+        stripped, records = GUARD.strip_heredocs(REGEX_HEREDOC_DENY_FORMS[0])
+        self.assertIn("git branch -D foo", stripped)
+        self.assertEqual([""], [record.body for record in records])
+        stripped, records = GUARD.strip_heredocs(REGEX_HEREDOC_ALLOW_FORM)
+        self.assertNotIn("git branch -D foo", stripped)
+        self.assertEqual(["git branch -D foo\n"], [record.body for record in records])
+
+    def test_each_form_is_pinned_by_a_row(self):
+        rows = rows_by_command()
+        for form in REGEX_HEREDOC_DENY_FORMS:
+            with self.subTest(form):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertEqual({"rule": FORCE_DELETE}, row[3])
+        row = rows.get(REGEX_HEREDOC_ALLOW_FORM)
+        self.assertIsNotNone(row, "no case-table row for " + REGEX_HEREDOC_ALLOW_FORM)
+        self.assertEqual("allow", row[0])
+        self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+
+
+class TestCaseTerminatorWithLineContinuation(unittest.TestCase):
+    """AC-4 (FR1, FR3; TS-9, TM-1): a `case` item terminator (`;;`, `;&`,
+    `;;&`) is recognized on the text with the line continuations removed, so
+    the lexer pass and the shared layout start reading the next item from the
+    same position, the `case` state carried across statements is the one Bash
+    uses, and a `]] then` in that item makes the boundary."""
+
+    def test_each_form_has_the_verdict_and_reason_of_the_same_text_without_the_continuation(self):
+        for name, form in CASE_TERMINATOR_FORMS:
+            with self.subTest(name):
+                plain = form.replace(CONT, "")
+                self.assertNotEqual(plain, form)
+                self.assertEqual(verdict(plain), verdict(form), msg=form)
+
+    def test_the_text_without_the_continuation_is_denied_with_the_force_delete_rule(self):
+        """The oracle is no pair of allows."""
+        for name, form in CASE_TERMINATOR_FORMS:
+            with self.subTest(name):
+                self.assertEqual(
+                    ("deny", FORCE_DELETE), verdict(form.replace(CONT, "")), msg=form
+                )
+
+    def test_each_form_is_denied_with_the_force_delete_rule(self):
+        for name, form in CASE_TERMINATOR_FORMS:
+            with self.subTest(name):
+                self.assertEqual(("deny", FORCE_DELETE), verdict(form), msg=form)
+
+    def test_the_lexer_names_the_reserved_word_of_the_second_item(self):
+        for name, form in CASE_TERMINATOR_FORMS:
+            with self.subTest(name):
+                self.assertEqual([form.rindex("then git")], body_starts_of(form))
+                self.assertEqual(1, boundaries(layout(form)[0]))
+
+    def test_the_body_of_the_second_item_is_a_statement_of_its_own(self):
+        """AC-4: statements() on the `;;` form with `printf ok` in place of
+        `git branch -D foo` returns a statement whose shaped command name is
+        `printf`."""
+        for name, form in CASE_TERMINATOR_FORMS:
+            with self.subTest(name):
+                self.assertIn(
+                    "printf", command_names(form.replace("git branch -D foo", "printf ok"))
+                )
+
+    def test_a_terminator_split_by_a_continuation_is_one_terminator_for_a_pending_heredoc(self):
+        """A continuation that ends the line a here-document operator waits on
+        is no line start for its body: the terminator is read across it and the
+        body starts at the next real line."""
+        form = "case x in a) cat <<EOF ;" + CONT + "; b) :;; esac\nbody\nEOF"
+        self.assertEqual([form.index("body")], heredoc_body_starts(form))
+
+    def test_a_semicolon_before_a_continuation_that_is_no_terminator_is_unchanged(self):
+        """A `;` that a continuation separates from a character that is no
+        terminator character ends the command alone."""
+        form = "case x in a) : ;" + CONT + " b) if [[ y ]] then git branch -D foo; fi;; esac"
+        self.assertEqual(verdict(form.replace(CONT, "")), verdict(form), msg=form)
+
+    def test_each_form_is_pinned_by_a_deny_row_with_the_force_delete_rule(self):
+        rows = rows_by_command()
+        for name, form in CASE_TERMINATOR_FORMS:
+            with self.subTest(name):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertEqual({"rule": FORCE_DELETE}, row[3])
+
+
+class TestRound2AutoFixForms(unittest.TestCase):
+    """AC-5 (FR6, FR7; TS-9): the forms the auto-fix loops of review round 2
+    fixed are pinned by a case-table deny row whose label starts with the
+    feature label and holds the stable_id of the finding."""
+
+    def reason_of(self, form, rule):
+        if rule is not None:
+            return rule
+        decision, got = verdict(separated(form))
+        self.assertEqual("deny", decision, msg=form)
+        return got
+
+    def test_the_hook_denies_each_form_with_the_reason_of_its_row(self):
+        for stable_id, form, rule in ROUND2_FORMS:
+            with self.subTest(stable_id=stable_id, form=form[:60]):
+                self.assertEqual(
+                    ("deny", self.reason_of(form, rule)), verdict(form), msg=form
+                )
+
+    def test_each_form_is_pinned_by_a_deny_row_that_names_its_finding(self):
+        rows = rows_by_command()
+        for stable_id, form, rule in ROUND2_FORMS:
+            with self.subTest(stable_id=stable_id, form=form[:60]):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertIn(stable_id, row[1])
+                self.assertEqual({"rule": self.reason_of(form, rule)}, row[3])
+
+    def test_every_finding_of_the_round_has_a_row(self):
+        named = {stable_id for stable_id, _form, _rule in ROUND2_FORMS}
+        for stable_id in (
+            "9a531a57d5968c21", "68dd45869d171f18", "16b2b7d252bcbee1",
+            "f7120ff01e5e85ea", "8300072a2b346c42", "aa07e4bb80d0d43a",
+            "01a311193bcb2b18", "913884ad0440dc26", "874cf1a1505b84f4",
+            "05a5fbd564eeeb0a", "c47cd1c0983039bd", "ded91b6ca911b58c",
+        ):
+            with self.subTest(stable_id):
+                self.assertIn(stable_id, named)
+                self.assertTrue(
+                    any(stable_id in row[1] for row in case_table()),
+                    "no case-table row names " + stable_id,
+                )
+
+class TestTask0003Work(unittest.TestCase):
+    """AC-6 (NFR1; TS-5, TM-6): the four decisions stay inside the one pass,
+    with constant work per character or token, so the lexer's own work counter
+    (the one the scan caps read) at most doubles when the command doubles. The
+    work is counted, never timed."""
+
+    FORMS = {
+        "operand brackets": lambda n: "[[ " + "[[ =~ ]]|x && " * n + "a ]]",
+        "process substitutions in regex parentheses": lambda n: (
+            "[[ x =~ (" + "a<<(:)" * n + ") ]]"
+        ),
+        "newlines in regex parentheses with a pending operator": lambda n: (
+            "cat <<EOF; [[ x =~ (" + "a\n" * n + ") ]]\nbody\nEOF"
+        ),
+        "case terminators split by a continuation": lambda n: (
+            "case x in " + ("a) : ;" + CONT + "; ") * n + "esac"
+        ),
+        "a semicolon followed by many continuations": lambda n: ";" + CONT * n + ";",
+        "a semicolon followed by continuations, then more": lambda n: (
+            (";" + CONT * 3 + " x ") * n
+        ),
+    }
+
+    def work(self, command):
+        return GUARD.lex_shell(command, "shell", True).work
+
+    def test_doubling_the_command_at_most_doubles_the_lexer_work(self):
+        for name, build in self.FORMS.items():
+            with self.subTest(form=name):
+                small = self.work(build(200))
+                large = self.work(build(400))
+                self.assertLessEqual(large, 2.2 * small + 32)
+
+    def test_the_lexer_work_stays_within_a_constant_per_character(self):
+        for name, build in self.FORMS.items():
+            with self.subTest(form=name):
+                command = build(400)
+                self.assertLessEqual(self.work(command), 8 * len(command) + 64)
+
+
+class TestTask0003Rows(unittest.TestCase):
+    """AC-6 (FR7; A5, A6): the rows this task adds carry the feature label,
+    each command once in the table, every deny or ask row with its reason ID."""
+
+    FORMS = (
+        [form for _name, form, _sep in OPERAND_BRACKET_FORMS]
+        + list(REGEX_PROCSUB_FORMS)
+        + list(REGEX_HEREDOC_DENY_FORMS)
+        + [REGEX_HEREDOC_ALLOW_FORM]
+        + [form for _name, form in CASE_TERMINATOR_FORMS]
+        + [form for _id, form, _rule in ROUND2_FORMS]
+    )
+
+    def test_every_form_has_exactly_one_row_under_the_label(self):
+        counts = collections.Counter(row[2] for row in case_table())
+        by_command = rows_by_command()
+        for form in self.FORMS:
+            with self.subTest(form[:70]):
+                self.assertEqual(1, counts[form])
+                self.assertTrue(by_command[form][1].startswith(LABEL + ": "))
+                self.assertFalse(
+                    by_command[form][1].startswith("dbracket-was-open-close-scan")
+                )
+
+    def test_every_deny_row_of_the_label_carries_a_reason_id(self):
+        for row in case_table():
+            if row[1].startswith(LABEL) and row[0] in ("deny", "ask"):
+                with self.subTest(row[1][:60]):
+                    self.assertEqual(4, len(row))
+                    self.assertTrue(row[3].get("rule"))
+
+
 class TestStandardLibraryOnly(unittest.TestCase):
     """NFR2: the hook and this module import standard-library modules only."""
 

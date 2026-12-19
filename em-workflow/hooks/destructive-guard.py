@@ -1763,7 +1763,10 @@ def _lex_pass(
     is not above its own -- and the newline just read was no backslash-newline
     line continuation; otherwise the operator stays pending and the next line
     start becomes the trigger. A region that encloses the operator was open
-    when it registered and so never defers it.
+    when it registered and so never defers it. A newline inside the
+    parentheses of a `=~` right-hand side (Bash reads them as one word) starts
+    no body either: the operators wait for the first line start after the
+    parentheses have closed.
 
     Discarded line (P13). A `<<` / `<<-` whose innermost open context is an
     array compound assignment (kind `array`: the `(` of `NAME=(` / `NAME+=(`
@@ -2120,7 +2123,10 @@ def _lex_pass(
         and line continuations lie between: Bash reads it as the reserved word
         although no `;` or newline stands before it. A redirection, a
         parenthesis or any other word between them leaves it a plain word
-        (`[[ x ]] >f then` is a syntax error in Bash).
+        (`[[ x ]] >f then` is a syntax error in Bash). The operator state
+        (COP) is set up only where a conditional is opened, a `[[` read at a
+        command position: a `[[` read while one is open is an operand word,
+        and the `=~` after it is the binary operator.
 
         P13. A word at a command position or after assignment words only
         (ASG) is in assignment position; one after a declaration builtin, or
@@ -2150,6 +2156,9 @@ def _lex_pass(
         nosub = f.nosub and not f.cmd
         closed_at = f.cl
         f.cl = -1
+        # Whether this word opens a conditional expression: a `[[` read at a
+        # command position. A `[[` read while one is open is an operand.
+        opened = False
         in_pattern = f.rx == 1
         if in_pattern:
             # The first word of a `=~` right-hand side: a pattern, never a
@@ -2250,13 +2259,20 @@ def _lex_pass(
             elif w == "[[":
                 f.cond = True
                 f.cmd = False
+                opened = True
             else:
                 f.cmd = False
                 f.prev_plain = True
         else:
             f.cmd = False
         if (f.cond or f.dbl) and not in_pattern:
-            if w == "[[" or w == "]]":
+            if opened or w == "]]":
+                # The operator state of a conditional expression starts where
+                # one is opened (a `[[` at a command position). A `[[` read
+                # inside an open one is an ordinary operand word, read below
+                # like any other: it neither resets the state nor opens a
+                # nested expression, so the `=~` after it is the binary
+                # operator.
                 f.cop = 0
             elif f.cop == 3:
                 # The operand a unary or binary operator was owed.
@@ -2389,6 +2405,13 @@ def _lex_pass(
         while text.startswith("\\\n", j) and j + 1 != state.discard_end:
             j += 2
         return j
+
+    def in_regex_parens(f):
+        """Whether the frame F is inside the parentheses of the right-hand
+        side of a `=~` (RX 2, RXD the depth of the parentheses it has opened):
+        Bash reads them as one matched pair, a word that holds blanks, newlines
+        and every operator character."""
+        return f.rx == 2 and f.rxd > 0
 
     def past(i, r):
         """R, the offset the pass goes on at after the opener the `$` at I
@@ -2648,7 +2671,14 @@ def _lex_pass(
             # backslash-newline -- wait for the next line start.
             boundary = state.hd_trigger
             starts = lines.starts
-            if boundary == state.cont_at:
+            if in_regex_parens(stack[-1]):
+                # A newline inside the parentheses of a `=~` right-hand side
+                # starts no body: Bash reads the parentheses as one word, and
+                # gathers the pending bodies at the first newline after it,
+                # so the operators wait for the line start after the
+                # parentheses have closed.
+                cut = len(hd_pending)
+            elif boundary == state.cont_at:
                 cut = len(hd_pending)
             else:
                 cut = bisect.bisect_left(hd_seqs, rseq[-1] if rseq else 0)
@@ -2751,11 +2781,14 @@ def _lex_pass(
                 i = end
                 continue
             if f.rx and c in "<>" and text.startswith("(", skip_pairs(i + 1)) and (
-                i == 0 or text[i - 1] not in "<>"
+                i == 0 or text[i - 1] not in "<>" or in_regex_parens(f)
             ):
                 # A process substitution in the right-hand side is expanded
                 # (run) by Bash: keep the word going and let the process
-                # substitution code below open its frame.
+                # substitution code below open its frame. Inside the
+                # parentheses of the right-hand side the `<` or `>` before the
+                # `(` opens it whatever character precedes it: the one before
+                # it is a pattern character there.
                 if f.rx == 1:
                     if not f.in_word:
                         word_transition(f, None, i)
@@ -2793,12 +2826,22 @@ def _lex_pass(
                         continue
                     f.rx = 0
             if c == ";":
-                if text.startswith(";;&", i):
-                    step = 3
-                elif text.startswith(";;", i) or text.startswith(";&", i) or text.startswith(";|", i):
-                    step = 2
-                else:
-                    step = 1
+                # A `case` item terminator (`;;`, `;&`, `;;&`) is read on the
+                # text with the line continuations removed, as Bash reads it:
+                # `;` backslash-newline `;` is `;;`. END is where the item
+                # that follows begins, the offset the shared layout starts it
+                # at too; a lone `;` ends at its own character and leaves a
+                # continuation after it to the loop.
+                end = i + 1
+                after = skip_pairs(i + 1)
+                if after < n and text[after] == ";":
+                    end = after + 1
+                    amp = skip_pairs(end)
+                    if amp < n and text[amp] == "&":
+                        end = amp + 1
+                elif after < n and text[after] in "&|":
+                    end = after + 1
+                step = end - i
                 if kind == "array" and state.discard_end is None and tail_gate("discarded-line", i):
                     # `;` directly in an array compound assignment: a syntax
                     # error; this line is the discarded line (P13).
@@ -2812,7 +2855,10 @@ def _lex_pass(
                 f.rd_cmd = False
                 f.prev_plain = f.time_p = False
                 f.kw = ""
-                i += step
+                # A continuation the terminator spans that ends at the line
+                # start pending here-document operators are looked at again at
+                # is a continuation: it never starts a body (P11).
+                i = past(i, end)
                 continue
             if c == "&" or c == "|":
                 if kind == "array" and state.discard_end is None and tail_gate("discarded-line", i):
@@ -3080,7 +3126,9 @@ def _lex_pass(
                             i += 2
                         continue
                     paren = skip_pairs(i + 1)
-                    if text.startswith("(", paren) and (i == 0 or text[i - 1] not in "<>"):
+                    if text.startswith("(", paren) and (
+                        i == 0 or text[i - 1] not in "<>" or in_regex_parens(f)
+                    ):
                         # Bash removes backslash-newline before it reads the
                         # `(`: `<\<newline>(` is a process substitution.
                         f.in_word = in_word
@@ -3094,7 +3142,9 @@ def _lex_pass(
                     i += 2 if (text.startswith("<&", i) or text.startswith("<>", i)) else 1
                     continue
                 paren = skip_pairs(i + 1)
-                if text.startswith("(", paren) and (i == 0 or text[i - 1] not in "<>"):
+                if text.startswith("(", paren) and (
+                    i == 0 or text[i - 1] not in "<>" or in_regex_parens(f)
+                ):
                     f.in_word = in_word
                     start_word(f, i)
                     push(f, "procsub", "process-substitution", i, cmd=True)

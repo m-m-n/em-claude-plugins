@@ -1,0 +1,135 @@
+task_id: task0003
+# 4a, before any edit: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1824/1824 passed;
+# python3 -m unittest discover -s tests -> Ran 17796 tests, OK (skipped=1). Nothing of the hook or of
+# the tests it reads was edited while the runner ran; the unittest run started before the first edit
+# and every module was imported at its start, so the baseline is empty.
+baseline_failures: []
+# Re-executed after the implementation, record included: python3 em-workflow/hooks/tests/run-destructive-guard.py
+# -> 1861/1861 passed; python3 -m unittest discover -s tests -> Ran 17833 tests, OK (skipped=1).
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestOperandBracketIsNoOpener.test_each_form_has_the_verdict_and_reason_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestOperandBracketIsNoOpener.test_the_separated_form_of_each_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestOperandBracketIsNoOpener.test_the_lexer_names_the_reserved_word_after_the_real_closer
+      - tests.test_destructive_guard_unseparated_then_body.TestOperandBracketIsNoOpener.test_the_body_after_the_boundary_is_a_statement_of_its_own
+      - tests.test_destructive_guard_unseparated_then_body.TestOperandBracketIsNoOpener.test_a_bracket_pair_that_is_a_real_conditional_still_closes_at_its_closer
+      - tests.test_destructive_guard_unseparated_then_body.TestOperandBracketIsNoOpener.test_each_form_is_pinned_by_a_deny_row_with_the_force_delete_rule
+    red_confirmed: true
+    red_reason: >-
+      Run against the hook as it stood before this task, test_each_form_has_the_verdict_and_reason_of_its_separated_form
+      failed for both forms with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') != ('allow', None) : if [[ [[ =~ ]]|x ]] then git branch -D foo; fi";
+      test_the_lexer_names_the_reserved_word_after_the_real_closer failed with "AssertionError: Lists differ: [20] != []"
+      (the lexer named no reserved word); test_the_body_after_the_boundary_is_a_statement_of_its_own failed with
+      "AssertionError: 'printf' not found in ['[[', 'x', None]" and "AssertionError: 'printf' not found in ['[[', '[[', 'x', None]".
+      The oracle test (the separated forms are denied), the control with a plain right-hand side and the case-table row
+      test passed before the change, as they must: the rows are in the table from the start and the separated forms
+      were denied at the base. The case runner (python3 em-workflow/hooks/tests/run-destructive-guard.py, not a test ID)
+      run against a copy of the base hook failed the two deny rows of this criterion.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestProcessSubstitutionInRegexParentheses.test_each_form_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestProcessSubstitutionInRegexParentheses.test_the_region_starts_at_the_angle_bracket_that_opens_the_substitution
+      - tests.test_destructive_guard_unseparated_then_body.TestProcessSubstitutionInRegexParentheses.test_an_angle_bracket_that_is_not_followed_by_a_parenthesis_is_a_pattern_character
+      - tests.test_destructive_guard_unseparated_then_body.TestProcessSubstitutionInRegexParentheses.test_the_two_angle_brackets_before_a_parenthesis_make_one_substitution
+      - tests.test_destructive_guard_unseparated_then_body.TestProcessSubstitutionInRegexParentheses.test_each_form_is_pinned_by_a_deny_row_with_the_force_delete_rule
+    red_confirmed: true
+    red_reason: >-
+      Run against the hook as it stood before this task, test_each_form_is_denied_with_the_force_delete_rule failed for all six
+      forms with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') != ('allow', None)", and
+      test_the_region_starts_at_the_angle_bracket_that_opens_the_substitution failed for all six with "AssertionError: 1 != 0"
+      (the lexer recorded no process-substitution region). The test that an angle bracket not followed by a parenthesis stays
+      a pattern character (statements() on `if [[ x =~ (a<b) ]] then printf ok; fi` returns `printf`, no process-substitution
+      region) passed before the change and after it, as it must: it guards the half of the criterion that pre-exists.
+      The case runner run against a copy of the base hook failed the six deny rows.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_each_deny_form_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_the_form_whose_command_is_in_the_body_stays_allow
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_the_body_starts_at_the_line_after_the_one_the_parentheses_close_on
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_the_body_of_the_allow_form_starts_after_the_line_the_parentheses_close_on
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_a_regex_that_spans_three_lines_starts_the_body_after_the_last_of_them
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_every_pending_operator_takes_its_body_from_the_same_start
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_a_regex_closed_on_the_line_of_the_operator_changes_nothing
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_a_regex_closed_at_the_end_of_its_line_starts_the_body_on_the_next_line
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_the_heredoc_stripping_cuts_the_body_from_the_same_start
+      - tests.test_destructive_guard_unseparated_then_body.TestHeredocBodyAfterRegexParentheses.test_each_form_is_pinned_by_a_row
+    red_confirmed: true
+    red_reason: >-
+      Run against the hook as it stood before this task, test_each_deny_form_is_denied_with_the_force_delete_rule failed for both
+      forms with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') != ('allow', None)";
+      test_the_body_starts_at_the_line_after_the_one_the_parentheses_close_on failed with "AssertionError: Lists differ: [49] != [22]"
+      (the body started on the line inside the parentheses); test_every_pending_operator_takes_its_body_from_the_same_start failed with
+      "AssertionError: Lists differ: [35, 43] != [20]"; test_a_regex_closed_at_the_end_of_its_line_starts_the_body_on_the_next_line failed with
+      "AssertionError: Lists differ: [25] != [22]"; test_the_heredoc_stripping_cuts_the_body_from_the_same_start failed with
+      "AssertionError: 'git branch -D foo' not found in 'cat <<EOF; [[ x =~ (a\\n'" (the stripping cut the command with the body).
+      The allow control and the regex closed on the line of the operator passed before the change and after it, as they must.
+      The case runner run against a copy of the base hook failed the two deny rows. Bash itself, run on the first form
+      with `echo RAN-AS-COMMAND` in place of the destructive command, printed it (the line the parentheses close on is a command line);
+      with a second line the body was that line.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_each_form_has_the_verdict_and_reason_of_the_same_text_without_the_continuation
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_the_text_without_the_continuation_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_each_form_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_the_lexer_names_the_reserved_word_of_the_second_item
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_the_body_of_the_second_item_is_a_statement_of_its_own
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_a_terminator_split_by_a_continuation_is_one_terminator_for_a_pending_heredoc
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_a_semicolon_before_a_continuation_that_is_no_terminator_is_unchanged
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTerminatorWithLineContinuation.test_each_form_is_pinned_by_a_deny_row_with_the_force_delete_rule
+    red_confirmed: true
+    red_reason: >-
+      Run against the hook as it stood before this task, test_each_form_has_the_verdict_and_reason_of_the_same_text_without_the_continuation
+      failed for the `;;` form split between its characters, the `;&` form split between its characters and the `;;&` form split after each
+      of its first two characters with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') != ('allow', None)"
+      (the two `;;&` forms split once, after the first or the second character, were already read as `;;&` and passed);
+      test_the_lexer_names_the_reserved_word_of_the_second_item failed for the same three forms with "AssertionError: Lists differ: [34] != []";
+      test_the_body_of_the_second_item_is_a_statement_of_its_own failed for the same three forms (statements() on the form with `printf ok`
+      held no statement whose command name is `printf`). The two guards (a terminator spanning the line a here-document waits on, and a `;`
+      before a continuation that is no terminator) passed before and after, as they must. The case runner run against a copy of the base hook
+      failed the three deny rows of those spellings.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestRound2AutoFixForms.test_the_hook_denies_each_form_with_the_reason_of_its_row
+      - tests.test_destructive_guard_unseparated_then_body.TestRound2AutoFixForms.test_each_form_is_pinned_by_a_deny_row_that_names_its_finding
+      - tests.test_destructive_guard_unseparated_then_body.TestRound2AutoFixForms.test_every_finding_of_the_round_has_a_row
+    red_confirmed: true
+    red_reason: >-
+      The forms pin behavior the three auto-fix loops of review round 2 already gave, so on the hook of the integration branch the tests
+      and the rows pass before and after this task. Each loop's fix was taken away on a scratch copy of the hook (the hook as it stood
+      before that loop's commit, with this task's test module and case table beside it) and test_the_hook_denies_each_form_with_the_reason_of_its_row
+      was run there: with loop 1 reverted it failed for 18 forms (9a531a57d5968c21 x2, 68dd45869d171f18 x3, 16b2b7d252bcbee1 x3,
+      f7120ff01e5e85ea x2, 8300072a2b346c42, aa07e4bb80d0d43a x3, 01a311193bcb2b18, and 874cf1a1505b84f4, 05a5fbd564eeeb0a and
+      c47cd1c0983039bd, whose fixes come later), with loop 2 reverted for
+      5 forms (913884ad0440dc26, 874cf1a1505b84f4, 05a5fbd564eeeb0a, c47cd1c0983039bd, ded91b6ca911b58c) and with loop 3 reverted for 3
+      forms (05a5fbd564eeeb0a, c47cd1c0983039bd, ded91b6ca911b58c), each with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') != ('allow', None)".
+      The one form that did not fail with its loop reverted is `case esac in (esac` backslash-newline `) ...` (f7120ff01e5e85ea), which the
+      case state read right before the loop too; its row pins the reading. Every form was also checked with `bash -n` (GNU bash 5.3.9)
+      and is accepted as written, so no form was replaced.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestTask0003Rows.test_every_form_has_exactly_one_row_under_the_label
+      - tests.test_destructive_guard_unseparated_then_body.TestTask0003Rows.test_every_deny_row_of_the_label_carries_a_reason_id
+      - tests.test_destructive_guard_unseparated_then_body.TestTask0003Work.test_doubling_the_command_at_most_doubles_the_lexer_work
+      - tests.test_destructive_guard_unseparated_then_body.TestTask0003Work.test_the_lexer_work_stays_within_a_constant_per_character
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_the_lexer_work_grows_with_the_length_of_the_command
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_every_case_table_command_keeps_the_layout_consistent
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTableLabels.test_each_command_of_this_feature_appears_once_in_the_whole_table
+      - tests.test_destructive_guard_unseparated_then_body.TestStandardLibraryOnly.test_the_hook_and_this_module_import_only_the_standard_library
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_a_scan_structure_follows_the_lexer
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_b_separators_lie_outside_every_region
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_c_real_operators_are_recorded_in_their_statement
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_d_tok_provenance_matches_the_contract
+      - tests.test_destructive_guard_lexer_agreement.TestResumeSnapshot.test_every_pass_state_field_is_in_exactly_one_list
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing tests.test_destructive_guard_lexer_agreement.TestStageAgreement
+      properties (a) to (f) detect a disagreement of the lexer, the layout and the position maps for every case-table command (the
+      rows of this task included), tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork and the lexer-agreement linearity
+      tests detect a work counter that grows faster than the command, and TestStandardLibraryOnly detects an import outside the standard
+      library; no red state occurred for this change. The new TestTask0003Work and TestTask0003Rows tests pass before and after
+      as well: the new rows are in the table from the start and the cost of the changed decisions was constant per character from the
+      first edit. The case runner (python3 em-workflow/hooks/tests/run-destructive-guard.py, not a test ID) and the whole discovery
+      (python3 -m unittest discover -s tests) exit 0 after the change. No row that existed before this task was removed or changed:
+      the table before and after was compared row by row (1823 rows kept as they were, 37 added).
