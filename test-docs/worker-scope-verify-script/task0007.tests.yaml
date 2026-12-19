@@ -1,0 +1,88 @@
+task_id: task0007
+baseline_failures: []          # full suite (23315 tests) was green before this task started
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_baseline_is_comparable_and_keeps_every_level
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_adding_new_keys_is_accepted
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_reformatting_without_changing_a_level_is_accepted
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_removing_an_existing_key_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_removing_a_whole_map_of_such_keys_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_changing_a_value_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys.test_ac1_scale_replaced_by_a_scalar_is_a_violation
+    red_confirmed: true
+    red_reason: >-
+      Observed before the implementation: test_ac1_baseline_is_comparable_and_keeps_every_level
+      failed with "AssertionError: 'present' != 'uncomparable'" and
+      test_ac1_adding_new_keys_is_accepted failed in every subTest with
+      "AssertionError: 0 != 1" (compare reported extend-only-uncomparable for the
+      baseline holding unquoted integer keys, keys holding a dot and an
+      empty-string key). The removal and value-change tests failed on the reason
+      list: extend-only-uncomparable was reported instead of
+      extend-only-key-removed or extend-only-value-changed.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys.test_ac2_map_moved_beneath_an_empty_string_key_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys.test_ac2_scalar_moved_beneath_an_empty_string_key_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys.test_ac2_moved_beneath_a_key_holding_a_dot_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys.test_ac2_dotted_key_replaced_by_its_nested_form_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys.test_ac2_nested_form_replaced_by_a_dotted_key_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys.test_ac2_keeping_the_old_position_and_adding_the_new_one_is_accepted
+    red_confirmed: true
+    red_reason: >-
+      Observed before the implementation: the two empty-string-key tests failed
+      with "AssertionError: 1 != 0" (compare accepted the move: ok true, no
+      violation, because the joined form of the new path equalled the old one).
+      The dotted-key tests failed on the reason list (extend-only-uncomparable
+      instead of extend-only-key-removed) and the keep-and-add test failed with
+      "AssertionError: 0 != 1".
+  AC-3:
+    tests:
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange.test_ac3_integer_key_replaced_by_the_string_key_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange.test_ac3_string_key_replaced_by_the_integer_key_is_a_violation
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange.test_ac3_top_level_integer_key_replaced_by_the_string_key
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange.test_ac3_every_scalar_type_is_a_level_of_its_own
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange.test_ac3_keys_equal_in_python_but_not_in_type_are_kept_apart
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange.test_ac3_same_value_in_another_type_notation_is_the_same_level
+    red_confirmed: true
+    red_reason: >-
+      Observed before the implementation: each replacement test failed on the
+      reason list (extend-only-uncomparable instead of extend-only-key-removed,
+      because a baseline holding an integer key was uncomparable), and
+      test_ac3_same_value_in_another_type_notation_is_the_same_level failed with
+      "AssertionError: 0 != 1".
+  AC-4:
+    tests:
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys.test_ac4_mapping_used_as_a_key_makes_new_content_uncomparable
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys.test_ac4_sequence_used_as_a_key_makes_new_content_uncomparable
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys.test_ac4_non_scalar_key_in_a_nested_map_makes_it_uncomparable
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys.test_ac4_baseline_with_a_non_scalar_key_is_uncomparable
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys.test_ac4_ts9_uncomparable_contents_give_the_same_results
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys.test_ac4_ts9_uncomparable_baseline_makes_any_change_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_new_content_that_is_not_a_map_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_new_content_with_an_alias_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_new_content_with_a_merge_key_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_uncomparable_baseline_makes_any_change_a_violation
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-existed: PyYAML's safe_load already rejected a mapping or
+      sequence used as a key (unhashable), so the old code reported
+      extend-only-uncomparable and the new module's tests passed before the
+      implementation. The existing tests.test_scope_verify.TestExtendOnlyYaml
+      tests detect the TS-9 cases (not a map, alias, merge key, uncomparable
+      baseline); no red state occurred for this change.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_yaml_keys.TestNoMutation.test_ac5_snapshot_and_compare_leave_state_unchanged_in_every_kind_of_case
+      - tests.test_scope_verify.TestNoMutation.test_ac7_snapshot_ok_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_ok_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_with_violations_changes_nothing
+    red_confirmed: false
+    red_reason: >-
+      The invariant pre-existed: neither subcommand writes anything, and the
+      change only alters how key paths are held in memory, so the new module's
+      no-mutation test (and the state check inside every case of the module)
+      passed before the implementation. The existing
+      tests.test_scope_verify.TestNoMutation tests detect a worktree, index or
+      ref change by snapshot and compare; no red state occurred for this change.

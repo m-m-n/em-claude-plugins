@@ -67,14 +67,30 @@ snapshot:
                             (`yaml_key_paths` or `markdown_prefix`) and
                             `state`: `present`, `uncomparable` (a YAML
                             content that is not a map, holds an alias or a
-                            merge key, does not parse or repeats a joined key
-                            path; a Markdown content that is not UTF-8) or
-                            `absent`. A present `yaml_key_paths` baseline
-                            carries `entries`, ascending by joined key path
-                            (nested keys joined with `.`): `{path, map: true}`
-                            for a map value and `{path, value}` for any other
-                            value. A present `markdown_prefix` baseline
-                            carries `text`, the full text.
+                            merge key, does not parse or uses a key that is
+                            not a string, an integer, a float, a boolean or
+                            null -- a mapping, a sequence, a timestamp or a
+                            binary used as a key; a Markdown content that is
+                            not UTF-8) or `absent`. A present `yaml_key_paths`
+                            baseline carries `entries`, ascending by key path
+                            (compared level by level, a level by its type name
+                            and then its value; a path sorts before its
+                            extensions): `{path, map: true}` for a map value
+                            and `{path, value}` for any other value. `path` is
+                            the non-empty list of the key path's levels from
+                            the root, each level `{type, value}`: `string`
+                            (the text), `integer` (the number), `float` (the
+                            Python `repr` text of the number), `boolean`
+                            (true or false) or `null` (value null). Two key
+                            paths are equal only when they have the same
+                            number of levels and every level is equal in type
+                            and value; levels are never joined into one string
+                            (an empty-string key, a key holding `.`, the
+                            integer key 1 and the string key "1" are each an
+                            ordinary level of their own). Repeating one key in
+                            a map keeps the last occurrence, as the loaded map
+                            does. A present `markdown_prefix` baseline carries
+                            `text`, the full text.
   `snapshot_digest` is `sha256:` and 64 lowercase hex digits, the sha256 of the
   `snapshot` member serialized by Rule R1's normalization
   (`references/contracts/worker-envelope.md`: keys sorted, separators `,` and
@@ -149,10 +165,12 @@ compare:
   differs only by case from a sibling name present in the worktree or in the
   pinned tree, at any of its segments, is a violation.
   `extend_only` judgment: YAML (`design-system/tokens.yaml`) -- every baseline
-  key path must still exist, a key path whose old value is not a map keeps an
-  equal value (type included), a key path whose old value is a map still holds
-  a map (new keys are allowed), and an uncomparable baseline or uncomparable
-  new content makes any change a violation. Markdown
+  key path (its levels, each equal in type and value) must still exist at the
+  same position, so a key moved to another position is removed from its old
+  one; a key path whose old value is not a map keeps an equal value (type
+  included), a key path whose old value is a map still holds a map (new keys
+  are allowed), and an uncomparable baseline or uncomparable new content makes
+  any change a violation. Markdown
   (`feature-docs/<feature>/TASK.md`) -- the baseline text must be an exact
   prefix of the new content, and no line of the new content whose text holds an
   appended character may be an ATX heading line (up to three leading spaces,
@@ -714,51 +732,90 @@ def _canonical_text(canonical):
     return json.dumps(canonical, sort_keys=True, separators=(",", ":"))
 
 
-def _collect_key_paths(mapping, prefix, out):
-    """Fill `out` with joined key path -> ("map", None) or ("value", text).
-    False when a key is not a string or holds `.` (it could alias a nested
-    path) or when two keys join to the same path."""
-    for key, value in mapping.items():
-        if not isinstance(key, str) or "." in key:
+_MAP_TAG = "tag:yaml.org,2002:map"
+
+
+def _key_level(yaml, constructor, key_node):
+    """The level of a mapping key: a (type, value) pair that keeps the key's
+    scalar type and value -- ("string", text), ("integer", number), ("float",
+    repr text), ("boolean", flag) or ("null", None). None when the key is not
+    a scalar of one of those five types (a mapping or a sequence used as a
+    key, a timestamp, a binary)."""
+    if not isinstance(key_node, yaml.ScalarNode):
+        return None
+    key = constructor.construct_object(key_node, deep=True)
+    if key is None:
+        return ("null", None)
+    if isinstance(key, bool):
+        return ("boolean", key)
+    if isinstance(key, str):
+        return ("string", key)
+    if isinstance(key, int):
+        return ("integer", key)
+    if isinstance(key, float):
+        return ("float", repr(key))
+    return None
+
+
+def _collect_key_paths(yaml, constructor, node, prefix, out):
+    """Fill `out` with key path (a tuple of levels, one per key from the root)
+    -> ("map", None) or ("value", canonical text), walking the composed
+    mapping `node`. False when a key is not a scalar of the five level types.
+    Levels are never joined: two keys are the same level only when they are
+    equal in type and value. A key repeated in one map keeps its last
+    occurrence, as the loaded map does."""
+    last = {}
+    for key_node, value_node in node.value:
+        level = _key_level(yaml, constructor, key_node)
+        if level is None:
             return False
-        name = key
-        path = prefix + "." + name if prefix else name
-        if path in out:
-            return False
-        if isinstance(value, dict):
+        last[level] = value_node
+    for level, value_node in last.items():
+        path = prefix + (level,)
+        if isinstance(value_node, yaml.MappingNode) and value_node.tag == _MAP_TAG:
             out[path] = ("map", None)
-            if not _collect_key_paths(value, path, out):
+            if not _collect_key_paths(yaml, constructor, value_node, path, out):
                 return False
         else:
+            value = constructor.construct_object(value_node, deep=True)
             out[path] = ("value", _canonical_text(_canonical(value)))
     return True
 
 
 def yaml_key_paths(data):
-    """The comparable key paths of a YAML content: a dict of joined key path
-    to ("map", None) or ("value", canonical text), or None when the content is
-    uncomparable (not a map, an alias, a merge key, does not parse, or two
-    keys joining to one path)."""
+    """The comparable key paths of a YAML content: a dict of key path (a tuple
+    of (type, value) levels) to ("map", None) or ("value", canonical text), or
+    None when the content is uncomparable (not a map, an alias, a merge key,
+    does not parse, or a key that is not a scalar of the five level types)."""
     yaml = _load_yaml()
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return None
+    constructor = None
     try:
-        node = yaml.compose(text)
-        if node is None or not isinstance(node, yaml.MappingNode):
+        node = yaml.compose(text, Loader=yaml.SafeLoader)
+        if (
+            node is None
+            or not isinstance(node, yaml.MappingNode)
+            or node.tag != _MAP_TAG
+        ):
             return None
         if not _alias_free(yaml, node):
             return None
         document = yaml.safe_load(text)
         if not isinstance(document, dict):
             return None
+        constructor = yaml.SafeLoader("")
         out = {}
-        if not _collect_key_paths(document, "", out):
+        if not _collect_key_paths(yaml, constructor, node, (), out):
             return None
         return out
     except (yaml.YAMLError, RecursionError, ValueError, TypeError):
         return None
+    finally:
+        if constructor is not None:
+            constructor.dispose()
 
 
 def _read_regular_file(root, parts):
@@ -789,16 +846,47 @@ def _make_baseline(rule, data):
         entries = []
         for path in sorted(keys):
             kind, text = keys[path]
+            levels = [{"type": type_, "value": value} for type_, value in path]
             if kind == "map":
-                entries.append({"path": path, "map": True})
+                entries.append({"path": levels, "map": True})
             else:
-                entries.append({"path": path, "value": json.loads(text)})
+                entries.append({"path": levels, "value": json.loads(text)})
         return {"rule": rule, "state": "present", "entries": entries}
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return {"rule": rule, "state": "uncomparable"}
     return {"rule": rule, "state": "present", "text": text}
+
+
+def _level_from_json(level):
+    """The (type, value) level of a baseline entry's path, None when the
+    level is malformed."""
+    if not isinstance(level, dict) or "value" not in level:
+        return None
+    type_, value = level.get("type"), level["value"]
+    if type_ == "string" and isinstance(value, str):
+        pass
+    elif type_ == "integer" and isinstance(value, int) and not isinstance(value, bool):
+        pass
+    elif type_ == "float" and isinstance(value, str):
+        pass
+    elif type_ == "boolean" and isinstance(value, bool):
+        pass
+    elif type_ == "null" and value is None:
+        pass
+    else:
+        return None
+    return (type_, value)
+
+
+def _path_from_json(levels):
+    """The key path (a tuple of levels) of a baseline entry, None when the
+    path is not a non-empty list of well-formed levels."""
+    if not isinstance(levels, list) or not levels:
+        return None
+    path = tuple(_level_from_json(level) for level in levels)
+    return None if None in path else path
 
 
 def _check_baseline(path, rule, baseline):
@@ -812,7 +900,8 @@ def _check_baseline(path, rule, baseline):
         if rule == YAML_RULE:
             entries = baseline.get("entries")
             if not isinstance(entries, list) or not all(
-                isinstance(e, dict) and isinstance(e.get("path"), str) for e in entries
+                isinstance(e, dict) and _path_from_json(e.get("path")) is not None
+                for e in entries
             ):
                 raise InputError(f"{where} is malformed")
         elif not isinstance(baseline.get("text"), str):
@@ -825,8 +914,11 @@ def _judge_yaml(baseline, data):
     new = yaml_key_paths(data)
     if new is None:
         return "extend-only-uncomparable"
-    for entry in sorted(baseline["entries"], key=lambda e: e["path"]):
-        path = entry["path"]
+    entries = sorted(
+        ((_path_from_json(e["path"]), e) for e in baseline["entries"]),
+        key=lambda pair: pair[0],
+    )
+    for path, entry in entries:
         if path not in new:
             return "extend-only-key-removed"
         kind, text = new[path]
