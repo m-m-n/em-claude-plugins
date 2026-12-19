@@ -62,13 +62,14 @@ RESULT_KEYS = [
     "verdict",
     "stale_reasons",
     "violations",
+    "rollback",
     "self_write_set",
     "validator_failure",
     "artifact_validation_failure",
     "phase_state_write",
 ]
 
-SPEC = "feature-docs/example/SPEC.md"
+SPEC ="feature-docs/example/SPEC.md"
 IMPL = "feature-docs/example/IMPLEMENTATION.md"
 NEW = "feature-docs/example/NEW.md"
 GONE = "feature-docs/example/GONE.md"
@@ -329,13 +330,16 @@ class Sandbox:
         self._remove(name)
         (self.scripts / name).symlink_to(SCRIPTS_DIR / name)
 
-    def compare(self, violations=(), head_moved=False, change_set=(), exit_code=None, **config):
+    def compare(
+        self, violations=(), head_moved=False, change_set=(), exit_code=None, rollback=(), **config
+    ):
         violations = list(violations)
         output = {
             "ok": not violations,
             "head_moved": head_moved,
             "violations": violations,
             "change_set": list(change_set),
+            "rollback": list(rollback),
         }
         if exit_code is None:
             exit_code = 1 if violations else 0
@@ -815,11 +819,11 @@ class TestAC2VerdictsThatStopTheRun(SandboxCase):
             "not json": {"exit_code": 0, "stdout": "ok\n"},
             "not an object": {"exit_code": 0, "stdout": "[]\n"},
             "violations but exit 0": {"exit_code": 0, "stdout": json.dumps(
-                {"ok": False, "head_moved": False, "violations": [{"path": SPEC}], "change_set": []}) + "\n"},
+                {"ok": False, "head_moved": False, "violations": [{"path": SPEC}], "change_set": [], "rollback": []}) + "\n"},
             "no violations but exit 1": {"exit_code": 1, "stdout": json.dumps(
-                {"ok": True, "head_moved": False, "violations": [], "change_set": []}) + "\n"},
+                {"ok": True, "head_moved": False, "violations": [], "change_set": [], "rollback": []}) + "\n"},
             "head_moved missing": {"exit_code": 0, "stdout": json.dumps(
-                {"ok": True, "violations": [], "change_set": []}) + "\n"},
+                {"ok": True, "violations": [], "change_set": [], "rollback": []}) + "\n"},
         }
         for label, config in cases.items():
             with self.subTest(label):
@@ -1883,8 +1887,9 @@ class TestAC7NoTrace(SandboxCase):
 
 
 @unittest.skipUnless(
-    REAL_SCOPE_VERIFY.is_file(),
-    "em-workflow/scripts/scope-verify.py is absent from this tree (task0001 is not integrated); "
+    REAL_SCOPE_VERIFY.is_file() and b'"rollback"' in REAL_SCOPE_VERIFY.read_bytes(),
+    "em-workflow/scripts/scope-verify.py is absent from this tree (task0001 is not integrated) "
+    "or does not report `rollback` yet (task0015 is not integrated); "
     "the real pair runs in the integrated tree",
 )
 class TestRealPair(SandboxCase):
