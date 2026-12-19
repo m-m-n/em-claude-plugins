@@ -1,0 +1,35 @@
+schema_version: 1
+feature: batch-result-doc-test-drift
+phase: create-plan
+status: dispatching
+generation: 1
+base_revision: 0dbf3db915844eb4521ad2effb1079c8ce54e54a
+last_input_digest: sha256:7f773de5d038fbcc7a2d0d9632b47791770720a397947581efc2f13468265f83
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:7f773de5d038fbcc7a2d0d9632b47791770720a397947581efc2f13468265f83
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/batch-result-doc-test-drift/REQUIREMENTS.md: sha256:21a5cabf6a404a6481eb185c8d2d159f2ae82bb86eb7462ca6486ab6292b0f5e
+    feature-docs/batch-result-doc-test-drift/SPEC.md: sha256:3be6d4281f0676d6d9001bdb93afb3c4961c04e222a83bdf3eb5735438fa9777
+    feature-docs/batch-result-doc-test-drift/workflow.yaml: sha256:7368f919ea23a64d0d280b47688536e73e260c9f4e76e12abd9e4b184b8ef15e
+artifacts: []
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
