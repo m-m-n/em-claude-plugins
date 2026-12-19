@@ -853,7 +853,8 @@ class TestFlaggedContent(GitStateCase):
         sb = self.hidden("skip-worktree")
         sb.flag("src/lib.py", "assume-unchanged")
         body = sb.dispatch()["snapshot"]
-        self.assertEqual(["src/app.py"], body.get("flagged_absent"))
+        absent = sorted(p for p, record in body["index_flags"].items() if record["absent"])
+        self.assertEqual(["src/app.py"], absent)
         self.assertEqual({"src/app.py", "src/lib.py"}, set(body["index_flags"]))
 
     def test_ac3_snapshot_records_the_flagged_entries(self):
@@ -862,7 +863,9 @@ class TestFlaggedContent(GitStateCase):
         sb.flag("src/lib.py", "skip-worktree")
         flags = sb.dispatch()["snapshot"]["index_flags"]
         self.assertEqual({"src/app.py", "src/lib.py"}, set(flags))
-        self.assertNotEqual(flags["src/app.py"], flags["src/lib.py"])
+        self.assertNotEqual(
+            flags["src/app.py"]["flags"], flags["src/lib.py"]["flags"]
+        )
 
     def test_ac3_snapshot_records_no_flag_when_none_is_set(self):
         sb = self.make_sandbox()
