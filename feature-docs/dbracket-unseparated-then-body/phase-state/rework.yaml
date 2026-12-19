@@ -1,11 +1,11 @@
 schema_version: 1
 feature: dbracket-unseparated-then-body
 phase: rework
-status: completed
-generation: 1
-base_revision: 4f1e22b760da3cb640ec506e9c8af140dfd271ed
-last_input_digest: sha256:90f5c10343762a378b66f63144eafce5f24db6763a75d63eaf625044c049dfa3
-active_request_id: null
+status: in_progress
+generation: 2
+base_revision: 98fbacf01c8157334b6953a6931dc7d992d5c298
+last_input_digest: sha256:3665a4168935bc4d4a0fb83fc06a45af55fd437ff4d544984b28335c8379d42e
+active_request_id: rework-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -29,6 +29,24 @@ worker_runs:
   self_write_set:
   - feature-docs/dbracket-unseparated-then-body/VERIFICATION.md
   - feature-docs/dbracket-unseparated-then-body/tasks/task0002.md
+- request_id: rework-run-0002
+  status: dispatched
+  rework_source: review
+  review_round: 2
+  input_digest: sha256:3665a4168935bc4d4a0fb83fc06a45af55fd437ff4d544984b28335c8379d42e
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:0c9f82099c3546b6b675856539d8244628b7170ce7a4442ec951e13e16577ec3
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:55eb61de4f1fb012275915f2f1aa689accca46ef30c5d6f8407f655da6cbb814
+    em-workflow/skills/plan-writing/SKILL.md: sha256:737b3e84404bb5b80210a14ea8c16fe3e9af8abc3455c6579f5bc5247db390d0
+    feature-docs/dbracket-unseparated-then-body/IMPLEMENTATION.md: sha256:d013f455b199d779a447d45e52a5d9d2266a94598bd1cea8fead7d6ee0b91503
+    feature-docs/dbracket-unseparated-then-body/SPEC.md: sha256:e91158441eaff85960668d6b8ef43490112438a2748f3aa0dd0405581359c9d8
+    feature-docs/dbracket-unseparated-then-body/VERIFICATION.md: sha256:845cb176e252611802603578701de549f1901a9cd2d07c6f33cf9a28030852c1
+    feature-docs/dbracket-unseparated-then-body/tasks/task0001.md: sha256:e9748b1b4388bf65e12bbe0af7b0358bc3a4ae0ae6a74e3edb55a77143d0c76c
+    feature-docs/dbracket-unseparated-then-body/tasks/task0002.md: sha256:44f986822bea9b5842b8d4d440614285ee7eec874a57ae92a786c34ff9515389
+    feature-docs/dbracket-unseparated-then-body/workflow.yaml: sha256:580774f7ce0b0fb3e8fd0a573f409f118a3d68b86e1e541062dcbff9cd39dccd
 artifacts:
 - path: feature-docs/dbracket-unseparated-then-body/VERIFICATION.md
   sha256: sha256:845cb176e252611802603578701de549f1901a9cd2d07c6f33cf9a28030852c1
