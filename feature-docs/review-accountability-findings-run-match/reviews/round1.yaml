@@ -1,0 +1,254 @@
+round: 1
+executed_at: '2026-12-11T10:06:22+09:00'
+scope:
+  review_mode: diff
+  base_commit: ad286bb260d54545c25aec77d17818bbc9ec56cc
+  head_commit: cdd64b57b10fba318ae4e916b5fc4d7b3f1fea02
+  changed_files:
+  - em-workflow/agents/review-evaluator.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - test-docs/review-accountability-findings-run-match/task0001.tests.yaml
+  - test-docs/review-accountability-findings-run-match/task0002.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_occurrence_condition_evaluation.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_accountability_findings_run_match.py
+  - tests/test_review_accountability_run_id_match.py
+  - tests/test_review_evaluation_recording_rule.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_tier_record_schema_v2.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: f087cdc3d3aa91fa
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 850
+  title: accountability floor で復元した指摘が、R4 の untrusted-origin 判定 (`sources != ["claude:evaluator"]`) に掛からない
+  description: 'security#0 が 672 行目で high として報告した指摘で、欠陥の実体がある Phase R4 の候補ゲートの行に置いた。R4 (848-855 行目) は accountability-floor
+    lift を「唯一の source が evaluator の指摘」の例に挙げ、自動適用せず needs-judgment に回すと書いている。評価契約の Untrusted-Input Handling も lifted-site promotion
+    を `claude:evaluator` 帰属としている。一方、floor の段落 (687-689 行目) は復元した指摘に報告元 run の source identity を付ける。そのため機械的な条件だけを見ると復元した指摘は除外されず、単独の
+    diff なら承認なしで適用され、prose なら batch で `Apply as-is` が自動選択されうる。
+
+
+    この食い違いは base から同じ文面で存在する。ただし今回の変更で、demoted の記録が無いまま medium に下げた箇所なども新たに復元されるので、この経路に入る機会は増える。
+
+
+    medium に下げた理由は次の 3 点。(1) R4 の本文は floor lift を名指しで自動適用の対象外としており、本文どおりに読めば承認に回る。(2) 復元されるのは通常の reviewer 指摘と同じ出所の文面で、security
+    指摘は先に reproduction verification を通る。(3) 単独の diff 形式の suggestion が必要になる。'
+  suggestion: R4 の候補ゲートで、floor が復元した指摘を `sources` の値とは別に名指しで needs-judgment (batch では skip) に回すと明記する。SPEC FR4 は復元手順の値とゲートを変えないと定めているので、直すなら復元側の
+    `sources` ではなく R4 側の条件文にする。
+  reproduction: 変更対象ファイルについて、元のレビューが high と単独の修正差分を返し、評価者が同じ箇所を medium で残して降格記録を省いた場合を規則上で追う。687–695行目で元の修正案と報告元が復元される。848–878行目と893–895行目を照合すると、構造検査を通った差分は承認なしの編集対象になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    the mismatch between R3b and R4 exists at the base commit, and SPEC FR4 keeps the lift procedure as it is'
+- stable_id: 6203a6fe86d3f420
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 644
+  title: 個別に照合済みになった近接行の指摘が、重複排除で 1 件にまとまり片方の説明が記録に残らない
+  description: 'security#0 (679 行目、medium) と comprehensive#0 (673 行目、high) が同じ内容を報告したので 1 件にまとめ、実際に統合が起きる dedupe の行に置いた。同じ
+    run が同一ファイルの 40 行目と 43 行目に別々の high を出し、評価者が両方を元の行で転記すると、floor では両方とも照合済みになる。その後の `Dedupe within category by same_site`
+    が 5 行以内の同カテゴリを 1 件に統合し、最も詳しい description だけを残す。もう一方の行と説明は、R5 の記録にも `dismissed_sites` にも残らない。
+
+
+    medium とした理由は次のとおり。統合の規則は base から変わっておらず、SPEC FR4 も dedupe merge を変えないと明記している。統合後も最大の severity が残るので、完了ゲートはすり抜けない。失われるのは片方の説明と行で、残った問題は再レビューで再検出できる。'
+  suggestion: dedupe で統合した指摘について、統合された側の元の file / line / title を description に残すか、同一 run の別々の critical/high は統合しない条件を足す。dedupe
+    の規則を変えることになるので、この feature とは別の変更として扱う。
+  reproduction: 同じセキュリティレビューが同一ファイルの40行目と43行目に異なる high 指摘を出し、評価者がそれぞれを元の行で返すケースを読む。673–676行目では両方が個別に一致する。644–646行目の統合を経たラウンド記録には指摘が一件だけ残り、元の二つの行を確認できない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    existing behavior of the dedupe merge, which SPEC FR4 keeps as it is'
+- stable_id: 80134344fc167343
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 1247
+  title: '`dismissed_sites` の `reason` が空や未知の値でも floor の照合に使われる'
+  description: 'security#0 が 682 行目で報告した指摘で、`dismissed_sites` を保存・照合する前のゲートの行に置いた。契約は `reason` を決まった値の一覧に限っているが、floor は `run_id`
+    / `file` / `line` だけを照合し、R5 のゲートも `reason` は長さしか見ない。理由が空の記録でも元の high は復元されず、なぜ下げたかが記録に残らない。THREAT-MODEL の TM-4 (Repudiation)
+    が求める demoted / duplicate の記録としては不完全になる。
+
+
+    照合の規則は base から同じで、SPEC FR4 は dismissal 側の照合を変えないと定めている。`reason` の値を検証しても、影響を受けた評価者が正しい値を書けば通るので、効果は記録の欠落を防ぐ範囲に限られる。'
+  suggestion: R5 のゲートで `reason` が契約の一覧のどれかに当たるかを確かめ、当たらない記録は `dismissed_sites_dropped` に回して照合の対象から外す。
+  reproduction: レビューが high で報告した箇所を評価者が medium で残し、`dismissed_sites` には同じ実行ID、ファイル、行と空文字の理由を返した場合を静的に追う。ファイル検査と長さ制限を通り、682–687行目の三項目も一致するため、降格理由が記録されないまま元の
+    high は復元されない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    existing behavior of the dismissal side, which SPEC FR4 keeps as it is'
+- stable_id: d0f4d241f27276b5
+  severity: medium
+  category: architecture
+  file: em-workflow/references/review-phase.md
+  line: 829
+  title: '`vulnerability` の複合識別子を scanner が出力しておらず、同じマニフェストの複数アドバイザリが 1 サイトとして扱われる'
+  description: 'architecture#0 (673 行目、high) の指摘で、前提が書かれている段落の行に置いた。823-842 行目は axis 2 が `file + "#" + package + "@" + advisory_id`
+    を `file` に入れるとしているが、`em-workflow/scripts/scan-dependencies.py` の `_build_finding` は `file` に生のマニフェストのパス、`line` に null
+    を返す。R2 は scan の findings がそのまま評価者の入力に入ると定めている。そのため同じマニフェストに high が 2 件あると、floor では同じ `file` / `line` の 1 サイトになり、評価者が片方を落としても復元されない。dedupe
+    でも 1 件にまとまる。
+
+
+    comprehensive#0 と security#0 の 680 行目の high も同じ段落の食い違いなので、ここに統合した。複合文字列に step 1 の存在確認を当てると失敗する、という指摘になる。規則の文面上はそのとおりだが、現在の
+    scanner は複合文字列を出さないので、今の構成で正規の指摘が step 1 で落ちることはない。scanner を段落どおりに直すと、そのとき初めて実際の問題になる。
+
+
+    medium に下げた理由は次のとおり。食い違いは base から存在し、`feature-docs/review-sca-axis/reviews/round2.yaml` にも文書だけの変更で残った不整合として記録されている。今回の差分の前後で挙動は変わらない。直す対象の
+    scan-dependencies.py は SPEC NFR3 の変更範囲の外にある。'
+  suggestion: 別の変更として、識別子の表し方を 1 つに決めて scanner と文書を揃える。複合文字列を `file` に入れる形にするなら、step 1 の存在確認は `#` より前のマニフェスト部分に対して行い、照合・`stable_id`・`dismissed_sites`
+    には複合文字列全体を使うと同時に定める。実際の scanner の出力形式で、同じマニフェストの 2 件のうち片方だけを残すともう片方が復元されることをテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    existing behavior, scan-dependencies.py is outside SPEC NFR3'
+- stable_id: 349f3d1ab079e0b4
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 672
+  title: 降格記録が欠けると、同じ `stable_id` の medium と復元した high が並んで残る
+  description: '評価者が high を medium に下げて demoted の記録を漏らすと、新しい条件では元の high が復元される。floor の段落は復元した指摘を step 1、4、5、7 に通すとだけ書いており、dedupe
+    には通さず、既存の medium を外すとも書いていない。`stable_id` の計算に severity は入らないので、title と行が同じなら同じ ID で severity の違う 2 件が R5 の記録に残る。high を修正しても、medium
+    側は未解決のまま残りうる。
+
+
+    変更前は同じ箇所の medium があれば照合済みになっていたので、この状態は今回の変更で初めて起きる。テストの TS-4 は復元される位置だけを確かめていて、最終的な件数や ID の一意性は見ていない。'
+  suggestion: 復元した指摘と同じ `stable_id` の項目が `findings` に既にあるときは、元の severity と報告元を持つ 1 件にまとめると floor の段落に 1 文足す。復元手順に触れるので SPEC
+    FR4 との整合を先に確かめ、TS-4 の 1 つ目のケースで最終的な件数と severity も確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    introduced by this change, and needs an omitted demoted record by the evaluator to occur'
+evaluation:
+  round_summary: '差分は SPEC の FR1 から FR9 に沿っている。floor の findings 側は、報告元 run、critical/high の severity、同一 run の複数サイトでの file /
+    line の完全一致、step 6 の前の run id、dedupe 前の severity、step 1-3 の通過をすべて述べており、契約と agent の記録規則もこれと一致する。関連する 6 つのテストモジュール (374 件)
+    を実行し、すべて通った。全体のテストは実行しておらず、全件成功は test-docs の記録による。
+
+
+    reviewer が報告した high は 5 件で、いずれも文面上の根拠は確認できたが、critical/high に残すものは無いと判断した。4 件 (comprehensive#0 の 673 と 680、security#0 の
+    680、architecture#0 の 673) は、この差分が変えていない既存の規則 (dedupe merge、vulnerability の識別子の段落、scanner の出力) の問題で、差分の前後で挙動は変わらない。security#0
+    の 672 は R3b と R4 の既存の食い違いで、今回の変更で通る機会は増えるが、R4 の本文が floor lift を名指しで自動適用の対象外としている。差分が新しく生んだ問題は、comprehensive#0 が medium
+    で報告した、同じ stable_id の 2 件が残る点だけになる。
+
+
+    reproduction の確認結果: security#0 の 679 と 682 は reproduced。672 は機械的な条件の上では手順どおりに進むが、R4 の本文と矛盾するため medium とした。680 は規則の文面上は成り立つものの、scan-dependencies.py
+    が複合文字列を出さないので現在の構成では起きない。not reproduced とはせず、architecture の項目に統合した。security の 3 件は、5 行以内の dedupe で互いに統合されないよう、欠陥の実体がある行に置いた。
+
+
+    Coverage: comprehensive: corroborated. security: corroborated. architecture: corroborated. spec: corroborated (reviewer
+    の指摘は 0 件。FR1-FR9 と NFR1-NFR3 を差分と照合し、不足は見つからなかった)。
+
+
+    reviewer の出力に injection の試みは見当たらなかった。'
+  recommended_action: complete
+  action_rationale: critical/high に残す指摘が無く、SPEC の要件は差分で満たされている。残る medium 5 件のうち 4 件は base から存在する規則の問題で、修正には SPEC FR4 や NFR3
+    の範囲を超える変更が要るため、別の変更として扱うのがよい。同じ stable_id の 2 件が残る点は今回の変更に由来するが、完了を止めるほどの影響は無い。
+dismissed_sites:
+- file: em-workflow/references/review-phase.md
+  line: 673
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/references/review-phase.md
+  line: 680
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/references/review-phase.md
+  line: 672
+  run_id: security#0
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 680
+  run_id: security#0
+  reason: duplicate of another finding
+- file: em-workflow/references/review-phase.md
+  line: 673
+  run_id: architecture#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-accountability-findings-run-match-20261211T010558Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

@@ -1,0 +1,41 @@
+feature: destructive-guard-test-env-coupling
+collected_at: "2026-12-02T23:19:14+09:00"
+session_ids:
+  - 01a2371f-2c12-7511-8f70-43622c11b3a2
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "タスク記述とコード調査の両方でバケット 1（テスト 1 本の小さな変更）が支配的で、閾値表により reduced に決まった"
+    bases:
+      - basis: description_only
+        score:
+          score: 1.0
+          confidence: 0.98
+        observed_at: "2026-12-02T22:08:43+09:00"
+      - basis: description_plus_code
+        score:
+          score: 1.04
+          confidence: 0.94
+        observed_at: "2026-12-02T22:11:13+09:00"
+    pre_survey_estimate:
+      files_expected:
+        - tests/test_destructive_guard_command_substitution.py
+      changed_lines_approx: 9
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: true
+      work_still_required: true
+      change_containment: single_function
+      changes_external_contract: false
+      changes_behavior: false
+follow_up_drafts: []
+lessons_candidates:
+  - "task0001 の implementer が merged イベントを残さずに 1 度止まり（journal: failed / implementer stopped without a merged event）、batch の自動 retry 1 回で merged に到達した"
+  - "review round 1 で comprehensive が medium 2 件（noexec または ':' を含む TMPDIR での誤失敗、ヘルパーの重複）を出し、evaluator が demoted とした"

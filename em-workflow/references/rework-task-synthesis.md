@@ -260,6 +260,12 @@ SPEC-change transition (Section 10).
 1. The orchestrator writes `review.needs_rework = true` and
    `review.status = pending` directly to workflow.yaml (orchestrator
    responsibility — this write is NEVER carried inside a worker patch).
+   The `review.status = pending` write targets the `status` of the
+   top-level `review:` summary block. It does not touch the status of the
+   review step in `workflow[]` (`workflow[review].status`), which stays
+   `in_progress` after the write. The `step_patches` of rework-planner's
+   patch return that review step to `pending` when the orchestrator applies
+   the patch; this write does not.
 2. The orchestrator dispatches rework-planner.
 3. The orchestrator validates and applies rework-planner's patch
    (`tasks_patch` + `step_patches` + `preserve`; `references/workflow-patch.md`).
@@ -482,6 +488,21 @@ Machine-checkable rules a validator applies against the synthesis output:
     string `pending`, reports `docs-only-step-patches` once per patch, with
     a message that names the violated condition. An `implement` entry
     therefore reports both codes.
+
+Every scenario-ID set that this section uses (the post-change set, the baseline
+set and the VERIFICATION.md diff) is read from the whole ID cells of the
+document's scenario table only. The ID cell is defined by the scenario ID rule
+of `skills/plan-writing/SKILL.md` (cited, not restated here). When a set is
+needed and the `VERIFICATION.md` it comes from exists and is read as text but
+yields no scenario ID, the check reports one `rework-index` error per such
+file. The message names the file, says whether it is the post-change or the
+baseline document, and states that none of the ID cells of its scenario table
+holds a scenario ID in a valid form. Neither a `covered_by_existing` ID nor a
+`new_scenarios` ID is accepted on the strength of such a set, and no "is not a
+new VERIFICATION.md scenario" error is reported against it. A set that no
+judgement needs gives no error, an absent baseline `VERIFICATION.md` is still
+the empty set, and the handling of a `VERIFICATION.md` that cannot be read as
+text is unchanged.
 
 ## 13. Execution adapter
 

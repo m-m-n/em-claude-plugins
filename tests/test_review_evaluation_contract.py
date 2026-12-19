@@ -158,7 +158,6 @@ INPUT_BLOCK_TOP_LEVEL_FIELDS = (
     "reviewer_outputs",
     "round_context",
     "spec_path",
-    "lessons",
 )
 
 PERSPECTIVES_DISPATCHED_ENTRY_FIELDS = (
@@ -364,10 +363,8 @@ class TestInputBlockFields(unittest.TestCase):
         self.assertIn("only when", window)
         self.assertIn("spec", window)
 
-    def test_marks_lessons_as_optional(self):
-        idx = self.text.index("`lessons`")
-        window = self.text[idx : idx + 300].lower()
-        self.assertIn("optional", window)
+    def test_lessons_input_is_retired(self):
+        self.assertNotIn("`lessons`", self.text)
 
 
 class TestOutputObjectFields(unittest.TestCase):
@@ -704,6 +701,121 @@ class TestTask0006AC6CategoryGateEquality(unittest.TestCase):
         window = self.text[idx : idx + 400].lower()
         self.assertIn("dropped unconditionally", window)
         self.assertIn("never relabelled", window)
+
+
+
+# ---------------------------------------------------------------------------
+# retire-muse-spark task0003 (FR6, C7, AC-4): the `model` entry key of
+# `perspectives_dispatched` is attached to agy runs, to codex runs that were
+# given a model, and to claude fable runs, never to Claude(opus) runs; the
+# litellm harness no longer exists.
+# (feature-docs/retire-muse-spark/tasks/task0003.md)
+# ---------------------------------------------------------------------------
+
+DISPATCHED_BULLET_START = "- `perspectives_dispatched`"
+DISPATCHED_BULLET_END = "- `reviewer_outputs`"
+
+
+def perspectives_dispatched_bullet(text):
+    """The Input Block bullet for `perspectives_dispatched`, whitespace-normalized."""
+    if DISPATCHED_BULLET_START not in text:
+        raise AssertionError("the Input Block has no `perspectives_dispatched` bullet")
+    start = text.index(DISPATCHED_BULLET_START)
+    if DISPATCHED_BULLET_END not in text[start:]:
+        raise AssertionError("the `perspectives_dispatched` bullet has no end marker")
+    end = text.index(DISPATCHED_BULLET_END, start)
+    return _normalize_ws(text[start:end])
+
+
+def assert_model_key_attachment(text):
+    """The `model` key is described for agy runs, codex runs given a model and
+    claude fable runs, with Claude(opus) runs excluded; no litellm anywhere."""
+    if "litellm" in text.lower():
+        raise AssertionError("the contract still names litellm")
+    bullet = perspectives_dispatched_bullet(text)
+    if "`model`" not in bullet:
+        raise AssertionError("the bullet does not name the `model` key")
+    after = bullet[bullet.index("`model`") :]
+    for phrase in ("agy", "codex", "fable"):
+        if phrase not in after:
+            raise AssertionError(f"the `model` description does not name {phrase!r}")
+    if "given a model" not in after:
+        raise AssertionError(
+            "the `model` description does not say codex runs carry it only "
+            "when they were given a model"
+        )
+    if "Claude(opus)" not in after or "never" not in after:
+        raise AssertionError(
+            "the `model` description does not exclude Claude(opus) runs"
+        )
+
+
+class TestModelKeyOfPerspectivesDispatched(unittest.TestCase):
+    """AC-4: `model` is carried by agy runs, codex runs given a model and
+    claude fable runs; litellm is not named."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(CONTRACT_DOC_PATH)
+
+    def test_model_key_is_described_for_agy_codex_and_fable_runs(self):
+        assert_model_key_attachment(self.text)
+
+    def test_the_document_does_not_name_litellm(self):
+        self.assertNotIn("litellm", self.text.lower())
+
+    def test_the_document_names_no_retired_vocabulary(self):
+        for term in ("muse", "vertex", "contributor_consent_missing", "review_data_too_large"):
+            with self.subTest(term=term):
+                self.assertNotIn(term, self.text.lower())
+
+    def test_the_model_key_is_still_one_of_the_documented_entry_keys(self):
+        bullet = perspectives_dispatched_bullet(self.text)
+        for field in PERSPECTIVES_DISPATCHED_ENTRY_FIELDS:
+            with self.subTest(field=field):
+                self.assertTrue(_has_exact_token(bullet, field))
+
+
+class TestModelKeyMatcherCanFail(unittest.TestCase):
+    """The AC-4 matcher rejects the forged texts it guards against."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.real = _read(CONTRACT_DOC_PATH)
+
+    def _forge(self, old_pattern, replacement):
+        forged = re.sub(old_pattern, replacement, self.real, count=1, flags=re.S)
+        self.assertNotEqual(self.real, forged, "the forgery must change the text")
+        return forged
+
+    def test_the_old_litellm_only_wording_is_rejected(self):
+        assert_model_key_attachment(self.real)
+        forged = self._forge(
+            r"`model`\s+\(.*?\)\.", "`model` (litellm runs only)."
+        )
+        with self.assertRaises(AssertionError):
+            assert_model_key_attachment(forged)
+
+    def test_a_model_description_without_fable_is_rejected(self):
+        forged = self._forge(r"claude\s+fable\s+runs", "claude runs")
+        with self.assertRaises(AssertionError):
+            assert_model_key_attachment(forged)
+
+    def test_a_model_description_without_the_given_a_model_condition_is_rejected(self):
+        forged = self._forge(r"given\s+a\s+model", "run")
+        with self.assertRaises(AssertionError):
+            assert_model_key_attachment(forged)
+
+    def test_a_model_description_that_gives_opus_runs_a_model_is_rejected(self):
+        forged = self._forge(r"never\s+on\s+Claude\(opus\)\s+runs", "also on Claude(opus) runs")
+        with self.assertRaises(AssertionError):
+            assert_model_key_attachment(forged)
+
+    def test_a_bullet_that_is_missing_is_rejected(self):
+        forged = self.real.replace("- `perspectives_dispatched`", "- `dispatched`")
+        self.assertNotEqual(self.real, forged)
+        with self.assertRaises(AssertionError):
+            assert_model_key_attachment(forged)
 
 
 if __name__ == "__main__":

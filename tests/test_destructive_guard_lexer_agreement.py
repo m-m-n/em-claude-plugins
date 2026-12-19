@@ -1384,8 +1384,14 @@ class TestStageAgreement(unittest.TestCase):
                     else s_end_kind[2]
                 )
                 text = a.marked.text[start:end]
-                expected_operator = bool(text) and all(
-                    c in H.PUNCTUATION for c in text
+                # Bash removes the line continuations before it reads an
+                # operator, and the span of a token holds the ones inside it
+                # (`<\<newline><<` is the one operator `<<<`,
+                # destructive-guard-multi-herestring task0002): the operator
+                # characters are what is left of the span without them.
+                spelled = text.replace("\\\n", "")
+                expected_operator = bool(spelled) and all(
+                    c in H.PUNCTUATION for c in spelled
                 ) and not any(r.start < hi and lo < r.end for r in regions)
                 self.assertEqual(tok.is_operator, expected_operator, msg=repr(text))
                 expected_quoted = any(q_s < hi and lo < q_e for q_s, q_e in quote_regions)
@@ -7047,7 +7053,7 @@ class TestLineContinuationBeforeOpenersAndInWords(unittest.TestCase):
         # is, which names the command (`$(which r<pair>m) -R ...`), is read
         # with the pairs taken out as well.
         self.assertEqual(H.read_command_name_evidence("which r\\\nm"), "rm")
-        self.assertEqual(H.read_command_name_evidence("which a\\\\\nm"), "m")
+        self.assertIsNone(H.read_command_name_evidence("which a\\\\\nm"))
         command = "$(which r\\\nm) -R /home/user/valuable"
         self.assertEqual(self.verdicts(command), ("deny", "deny"))
 

@@ -1,0 +1,93 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestCapReachedExceptionInContract.test_live_bullet_with_one_sentence_naming_the_stop_point_yields_verify
+      - tests.test_verify_rework_cap_step_value.TestCapReachedExceptionInContract.test_live_exception_sentence_states_result_emitted_after_step_c_outside_step_b
+      - tests.test_verify_rework_cap_step_value.TestCapReachedExceptionInContract.test_live_exception_sentence_precedes_the_no_step_anchor
+    red_confirmed: true
+    red_reason: >-
+      Before the contract edit, test_live_bullet_with_one_sentence_naming_the_stop_point_yields_verify
+      failed with "AssertionError: unexpectedly None : exactly one sentence of
+      the `step` bullet must name `verify-rework-cap`";
+      test_live_exception_sentence_states_result_emitted_after_step_c_outside_step_b
+      failed on the same missing sentence (assertIsNotNone); and
+      test_live_exception_sentence_precedes_the_no_step_anchor raised
+      "ValueError: substring not found" because the bullet named no stop
+      point. All three pass after the step bullet gained the exception
+      sentence.
+  AC-2:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestCapReachedExceptionInContract.test_live_exception_sentence_takes_precedence_over_the_no_step_sentinel_rule
+      - tests.test_verify_rework_cap_step_value.TestCapReachedExceptionInContract.test_live_bullet_states_every_other_stop_keeps_the_no_step_condition
+    red_confirmed: true
+    red_reason: >-
+      Before the contract edit, the precedence matcher test failed with
+      "AssertionError: False is not true", and the every-other-stop test
+      failed with "AssertionError: 'Every other stop keeps the `no-step`
+      condition' not found" in the unedited bullet. Both pass after the
+      exception sentence and the keep sentence were added.
+  AC-3:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestCapReachedExceptionInContract.test_live_step_c_statement_names_the_three_outcomes
+    red_confirmed: true
+    red_reason: >-
+      Before the contract edit, the Step C outcome matcher test failed with
+      "AssertionError: False is not true": the Step C statement held only the
+      two pre-existing outcomes. It passes once the cap-reached run is named
+      as the third outcome, tied to the cap-reached exception.
+  AC-4:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestCapReachedValueMatchesSkill.test_live_skill_section_with_the_cap_sentence_yields_verify
+      - tests.test_verify_rework_cap_step_value.TestCapReachedValueMatchesSkill.test_live_contract_and_skill_values_are_consistent
+    red_confirmed: true
+    red_reason: >-
+      Before the contract edit, test_live_contract_and_skill_values_are_consistent
+      failed with "AssertionError: False is not true" (the contract gave no
+      value). The SKILL.md value extractor test was already green before the
+      edit, as designed: SKILL.md already holds the sentence and stays
+      unchanged, so that one test has no red state.
+  AC-5:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestMatchersRejectThePreChangeBullet
+      - tests.test_verify_rework_cap_step_value.TestConsistencyCheckRejectsForgedSkillSection
+      - tests.test_verify_rework_cap_step_value.TestFixturesAreOtherwiseWellFormed
+      - tests.test_verify_rework_cap_step_value.TestMatcherBoundaries
+    red_confirmed: false
+    red_reason: >-
+      These are negative proofs and non-vacuity checks over fixtures (the
+      verbatim pre-change step bullet and a forged SKILL.md section), so they
+      hold by construction on the unedited contract and never went red; no
+      red state occurred for this criterion. They show the matchers can fail:
+      each rejects its fixture, and each fixture is otherwise well formed.
+  AC-6:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestExistingWordingAndPlacementHold
+      - tests.test_batch_stop_contract
+      - tests.test_structured_result_conformance
+      - tests.test_structured_result_consumer_constraints
+      - tests.test_no_work_required_stop
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module for the whole criterion is out of scope, but the
+      existing tests.test_batch_stop_contract detects the NFR1 phrases, the
+      one-physical-line no-step anchor and the four-member no-step stop-point
+      extraction; tests.test_structured_result_conformance,
+      tests.test_structured_result_consumer_constraints and
+      tests.test_no_work_required_stop read the bullet's domain declaration
+      and completed-state sentence. This criterion preserves existing
+      behavior, so no red state occurred for this change; the new
+      TestExistingWordingAndPlacementHold class adds the placement check
+      and its own negative proof.
+  AC-7:
+    tests:
+      - tests.test_verify_rework_cap_step_value.TestModuleHygiene
+    red_confirmed: false
+    red_reason: >-
+      The module imports, naming and path checks describe the new module
+      itself, which is written together with its tests, so they passed at
+      creation and had no red state. Only the task-record check
+      (test_task_record_holds_no_home_directory_path_or_notion_url) was
+      observed failing before this record existed.

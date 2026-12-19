@@ -1,13 +1,13 @@
 """Tests for em-workflow/references/tier-rules.yaml and
-em-workflow/scripts/decide-tier.py (feature-docs/task-tier-reduction,
+em-workflow/scripts/tier.py (feature-docs/task-tier-reduction,
 task0001).
 
 Behavioural tests (threshold rows, fallback-matrix combinations, the
-degraded-input path) load decide-tier.py via importlib.util and call its
+degraded-input path) load tier.py via importlib.util and call its
 functions directly -- the same technique tests/test_check_plugin_invariants.py
 already uses for check-plugin-invariants.py -- rather than importing PyYAML
 in this test module (NFR7: test code imports no third-party package;
-decide-tier.py's own `import yaml` is a runtime dependency of the plugin,
+tier.py's own `import yaml` is a runtime dependency of the plugin,
 not a test dependency). CLI-contract tests (exit status, stdin/stdout JSON,
 the rule-table path argument) drive the script as a subprocess, matching
 test/README.md's convention for hook/script contract tests.
@@ -58,7 +58,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIER_RULES_PATH = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
-DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "decide-tier.py"
+DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "tier.py"
 THIS_TEST_FILE = Path(__file__).resolve()
 
 JEV_SKILL_DOC = Path.home() / ".claude" / "skills" / "jev" / "SKILL.md"
@@ -146,6 +146,41 @@ class TestRulesFileStructure(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+# retire-muse-spark task0005 (FR5, NFR4): the pre-survey walks two harnesses,
+# agy then codex. `routes` carries exactly those two wrappers, the comment
+# above the group states the same order, and no text names the retired entry.
+EXPECTED_ROUTES = [
+    "em-workflow/scripts/run_agy_exec.py",
+    "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high",
+]
+_ROUTES_BLOCK_RE = re.compile(r"(?m)^    routes:\n((?:      - .*\n)+)")
+_RETIRED_ROUTE_TERMS = ("litellm", "muse-spark", "muse_guard")
+
+
+def route_entries(text):
+    """The quoted items of `codex_output_schema.invocation.routes`, in file
+    order; empty when the block is absent."""
+    match = _ROUTES_BLOCK_RE.search(text)
+    if not match:
+        return []
+    return [
+        line.strip()[2:].strip().strip('"') for line in match.group(1).splitlines()
+    ]
+
+
+def routes_comment_states_agy_then_codex(text):
+    """The comment above `codex_output_schema:` states the walk order as
+    agy then codex, in whitespace-collapsed text."""
+    head = text.split("codex_output_schema:", 1)[0]
+    comment = re.sub(r"\s+", " ", re.sub(r"(?m)^\s*#", "", head))
+    return "`routes` order (agy, then codex) and runs on the first one" in comment
+
+
+def names_a_retired_route_term(text):
+    lowered = text.lower()
+    return any(term in lowered for term in _RETIRED_ROUTE_TERMS)
+
+
 class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -166,9 +201,57 @@ class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
         self.assertNotIn("typesafe:typesafe-ai", forged2)
         self.assertIn("typesafe:typesafe-ai", self.text)
 
-    def test_names_readonly_wrapper_as_the_route(self):
-        self.assertIn("run_codex_exec.sh", self.text)
-        self.assertIn("readonly", self.text)
+    def test_names_readonly_wrappers_as_the_routes_in_chain_order(self):
+        # retire-muse-spark task0005 AC-2: two routes, agy then codex.
+        routes = [f'- "{route}"' for route in EXPECTED_ROUTES]
+        positions = [self.text.index(r) for r in routes]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(route_entries(self.text), EXPECTED_ROUTES)
+
+    def test_routes_are_exactly_the_agy_and_codex_wrappers(self):
+        self.assertEqual(len(route_entries(self.text)), 2)
+        self.assertNotIn("--litellm", self.text)
+
+    def test_routes_comment_states_the_agy_then_codex_order(self):
+        self.assertTrue(routes_comment_states_agy_then_codex(self.text))
+
+    def test_pre_survey_names_no_retired_harness_term(self):
+        self.assertFalse(names_a_retired_route_term(self.text))
+
+    def test_route_matchers_reject_the_litellm_route_put_back(self):
+        # Forged document: the third route the pre-survey used to carry.
+        codex_route = (
+            '      - "em-workflow/scripts/run_codex_exec.sh readonly '
+            '-m gpt-6.3-astra --effort high"\n'
+        )
+        self.assertIn(codex_route, self.text)
+        forged = self.text.replace(
+            codex_route,
+            codex_route
+            + '      - "em-workflow/scripts/run_codex_exec.sh readonly '
+            '--litellm muse-spark"\n',
+        )
+        self.assertNotEqual(route_entries(forged), EXPECTED_ROUTES)
+        self.assertEqual(len(route_entries(forged)), 3)
+        self.assertTrue(names_a_retired_route_term(forged))
+
+    def test_route_matchers_reject_the_old_comment_order(self):
+        forged = self.text.replace(
+            "(agy, then codex)", "(agy, then codex, then litellm)"
+        )
+        self.assertNotEqual(forged, self.text)
+        self.assertFalse(routes_comment_states_agy_then_codex(forged))
+        self.assertTrue(names_a_retired_route_term(forged))
+
+    def test_route_matchers_reject_a_reordered_pair(self):
+        forged = self.text.replace(
+            "(agy, then codex)", "(codex, then agy)"
+        )
+        self.assertNotEqual(forged, self.text)
+        self.assertFalse(routes_comment_states_agy_then_codex(forged))
+
+    def test_raw_agy_command_is_forbidden(self):
+        self.assertIn("the raw `agy` command is never invoked directly", self.text)
 
     def test_does_not_name_raw_subcommand_as_an_invocation_route(self):
         # The raw subcommand is written as two space-separated words

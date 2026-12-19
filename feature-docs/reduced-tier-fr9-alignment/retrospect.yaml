@@ -1,0 +1,39 @@
+feature: reduced-tier-fr9-alignment
+collected_at: "2026-12-03T12:59:30+09:00"
+session_ids: [01a23a0e-463a-757a-b62d-588787b6ba4f.jsonl]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: minimal
+    rationale: "description_plus_code の最終読みがバケット 0（文言・ルール文の変更のみ）を確信度 0.82 で示した"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 0.54, confidence: 0.48}
+        observed_at: "2026-12-03T11:39:45+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 0.19, confidence: 0.82}
+        observed_at: "2026-12-03T11:41:33+09:00"
+    pre_survey_estimate:
+      files_expected: [feature-docs/task-tier-reduction/SPEC.md]
+      changed_lines_approx: 2
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      work_still_required: true
+      test_change_kind: none
+      added_test_cases_approx: 0
+      body_change_kind: wording_or_rule_addition
+      change_containment: single_module
+      caller_and_dependency_count: 0
+      changes_external_contract: false
+      changes_behavior: false
+follow_up_drafts: []
+lessons_candidates:
+  - "事前調査は SPEC.md の 2 箇所の修正を見込んだが、SPEC.md・REQUIREMENTS.md・IMPLEMENTATION.md にはベースの時点で例外が既に書かれており、実際の修正は develop SKILL.md の reduced→full 昇格手順の文言と固定テストだった"
+  - "review round 1 で comprehensive が出した medium 1 件（条件付きの説明と旧来の無条件の記述が併存しても AC-2 のテストが通る）は、TASK.md が新しい判定ロジックとテストケースを禁じていたため evaluator が low に下げ、記録対象外になった"

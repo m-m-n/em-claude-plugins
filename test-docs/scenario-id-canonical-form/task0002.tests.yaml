@@ -1,0 +1,116 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_item_1_defines_the_id_cell
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_item_2_requires_exactly_one_scenario_id_per_id_cell
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_item_3_reads_scenario_ids_only_from_whole_id_cells
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_item_4_rejects_a_non_canonical_id_cell
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_the_four_statements_sit_after_the_existing_items
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_negative_proof_every_matcher_rejects_the_pre_change_list
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_negative_proof_every_fragment_is_required
+    red_confirmed: true
+    red_reason: >-
+      Before the SKILL.md edit, each of the four item tests failed with
+      "AssertionError: False is not true" (the scenario ID rule list held six
+      items and none of the four new statements), and the list-size guard
+      failed with "AssertionError: 6 not greater than or equal to 7". The
+      negative-proof tests passed on the pre-change text by design.
+  AC-2:
+    tests:
+      - tests.test_scenario_id_plan_writing_rule.TestAc2TsnOnlyWhenReading.test_ac2_no_sentence_grants_the_tsn_form_without_the_qualifier
+      - tests.test_scenario_id_plan_writing_rule.TestAc7BlockLocation.test_ac7_block_sits_between_template_end_and_checklist_heading
+      - tests.test_scenario_id_plan_writing_rule.TestAc1TsNOnly.test_ac1_new_verification_and_task_plans_use_only_ts_n
+      - tests.test_scenario_id_plan_writing_rule.TestAc2TsnOnlyWhenReading.test_ac2_tsn_form_is_valid_only_when_an_existing_document_is_read
+      - tests.test_scenario_id_plan_writing_rule.TestAc3ExistingStatementsKept.test_ac3_only_two_scenario_id_forms_is_kept
+      - tests.test_scenario_id_plan_writing_rule.TestAc3ExistingStatementsKept.test_ac3_literal_comparison_with_distinct_13_examples_is_kept
+      - tests.test_scenario_id_plan_writing_rule.TestAc4LegacySpecMapping.test_ac4_hyphen_less_spec_maps_to_same_numbers_in_ts_n_form
+      - tests.test_scenario_id_plan_writing_rule.TestAc5ValidatorRejection.test_ac5_hyphen_less_id_anywhere_gets_the_planner_result_rejected
+      - tests.test_scenario_id_plan_writing_rule.TestAc6Checklist.test_ac6_every_base_revision_checklist_item_is_still_present_unchanged
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests/test_scenario_id_plan_writing_rule.py detects the grant-matcher
+      sentences, the triple-backtick-free rule block, the existing items of
+      the scenario ID rule and the base checklist items; no red state
+      occurred for this change. The module is a guard that passes before and
+      after the SKILL.md edit with no edit to the module itself.
+  AC-3:
+    tests:
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_bullet_states_the_id_cell_check_and_cites_the_rule
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_it_is_the_only_bullet_naming_the_code
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_the_bullet_keeps_its_pinned_phrases
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_the_cited_rule_is_not_restated_in_the_bullet
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_negative_proof_matcher_rejects_the_pre_change_bullets
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_negative_proof_every_fragment_is_required
+    red_confirmed: true
+    red_reason: >-
+      Before the create-plan-phase.md edit, the bullet tests failed with
+      "AssertionError: bullet lacks <For the feature directory's
+      VERIFICATION.md only, the same check also reports every ID cell of its
+      scenario table>" (the three tests that read the live bullet). The
+      only-one-bullet test passed before the edit because the pre-change
+      bullet already was the only one naming the code.
+  AC-4:
+    tests:
+      - tests.test_scenario_id_planner_docs.TestAC1ImplementedListBullet.test_bullet_names_every_required_element
+      - tests.test_scenario_id_planner_docs.TestAC2FeatureDirParagraphAndUnchangedParts.test_feature_dir_clause_lists_the_check_with_a_matching_count
+      - tests.test_scenario_id_planner_docs.TestAC2FeatureDirParagraphAndUnchangedParts.test_section_heading_line_unchanged
+      - tests.test_scenario_id_planner_docs.TestAC2FeatureDirParagraphAndUnchangedParts.test_not_implemented_list_unchanged
+      - tests.test_scenario_id_planner_docs.TestAC2FeatureDirParagraphAndUnchangedParts.test_canonical_invocation_block_unchanged
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests/test_scenario_id_planner_docs.py detects the bullet phrases
+      (including "`rework-planner` output is not checked"), the digests of
+      the not-implemented list and the canonical invocation block, the
+      heading line and the --feature-dir count; no red state occurred for
+      this change. It passes before and after the edit with no edit to the
+      module itself.
+  AC-5:
+    tests:
+      - tests.test_scenario_id_cell_plan_docs.TestAc5NoHyphenlessIdInAddedText.test_ac5_new_skill_items_hold_no_hyphenless_id
+      - tests.test_scenario_id_cell_plan_docs.TestAc5NoHyphenlessIdInAddedText.test_ac5_phase_document_as_a_whole_holds_no_hyphenless_id
+      - tests.test_scenario_id_cell_plan_docs.TestAc5NoHyphenlessIdInAddedText.test_ac5_new_phase_bullet_holds_no_hyphenless_id
+      - tests.test_scenario_id_cell_plan_docs.TestAc5NoHyphenlessIdInAddedText.test_ac5_negative_proof_the_scan_fires_on_a_forged_added_item
+      - tests.test_scenario_id_cell_plan_docs.TestAc5NoHyphenlessIdInAddedText.test_ac5_negative_proof_the_scan_fires_on_the_pre_change_skill_list
+      - tests.test_scenario_id_planner_docs.TestAC6NoHyphenlessIdInTheDocuments.test_phase_document_has_none
+    red_confirmed: false
+    red_reason: >-
+      The criterion is a prohibition on added text, so it holds vacuously
+      before any text is added. The two tests that read the added text failed
+      before the edit only on their non-vacuity guards ("0 not greater than
+      or equal to 4" and "bullet lacks ..."), not on a hyphen-less ID, so
+      they are not a red for the property itself. The whole-document scan
+      (test_ac5_phase_document_as_a_whole_holds_no_hyphenless_id and the
+      existing test_phase_document_has_none) passed before and after. The
+      scan's ability to fail is shown by the negative-proof tests on the
+      pre-change SKILL.md rule list (which holds one pinned hyphen-less ID in
+      an inline code span) and on forged added text.
+  AC-6:
+    tests:
+      - tests.test_scenario_id_cell_plan_docs.TestAc6ModuleHygiene.test_module_imports_the_standard_library_only
+      - tests.test_scenario_id_cell_plan_docs.TestAc6ModuleHygiene.test_negative_proof_a_non_stdlib_import_would_be_found
+      - tests.test_scenario_id_cell_plan_docs.TestAc1SkillRuleList.test_ac1_negative_proof_every_matcher_rejects_the_pre_change_list
+      - tests.test_scenario_id_cell_plan_docs.TestAc3PhaseBullet.test_ac3_negative_proof_matcher_rejects_the_pre_change_bullets
+    red_confirmed: false
+    red_reason: >-
+      The criterion describes the structure of the new test module itself
+      (positive tests for AC-1 and AC-3, a negative proof per matcher against
+      an in-test pre-change sample, standard-library imports only), so no
+      test of it can exist before the module does. The module's positive
+      tests were observed red against the unedited documents (AC-1 and
+      AC-3); its negative proofs and the import check pass by construction.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The outcome is a diff property (plugin.json and
+      .claude-plugin/marketplace.json untouched, checked with git diff
+      against the base) plus the whole-suite comparison against the
+      baseline recorded above. Existing tests that read the manifests
+      (the *_version_bump.py modules) pin other features' baseline values
+      and cannot fail on "this task left the manifests alone", so no
+      executable check can be made to fail for this criterion.

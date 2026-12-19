@@ -96,12 +96,22 @@ acceptance_tests:
       "red" as inherently true rather than an observed reconfirmation), and
       would additionally misdescribe AC-6's post-edit re-observation method
       once FR3/FR4 landed -- FAILED. Re-run against the post-edit file:
-      notes narrow the reconfirmation claim to AC-1 through AC-5 and AC-6's
-      four pre-existing tests, separately describe AC-6's three new tests as
-      re-observed via a different method, and state that AC-7's
-      red_confirmed is false rather than reconfirmed -- no statement
-      contradicts AC-6's re-observation record or AC-7's red_confirmed:
-      false -- PASSED.
+      notes narrow the reconfirmation claim to AC-1 through AC-5 and, for
+      AC-6, only the three tests that error when the document is restored
+      (test_documented_classification_matches_observed_classification_for_every_row,
+      test_inverted_classification_produces_a_disagreement and
+      test_agreeing_table_produces_no_disagreements), set apart
+      test_row_with_unresolvable_path_fails as a test that does not depend
+      on the document and stays green when it is restored, separately
+      describe AC-6's three new tests as re-observed via a different
+      method, and state that AC-7's red_confirmed is false rather than
+      reconfirmed -- no statement contradicts AC-6's re-observation record
+      or AC-7's red_confirmed: false -- PASSED. This red_reason previously
+      judged the four-test claim (AC-6's four pre-existing tests) free of
+      contradiction. That judgment was incorrect:
+      test_row_with_unresolvable_path_fails builds its own row and never
+      reads the document, so it passes when the document is restored and
+      the claim of a reconfirmed red did not hold for it.
   AC-7:
     tests: []
     red_confirmed: false

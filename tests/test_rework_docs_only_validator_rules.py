@@ -1585,7 +1585,10 @@ class TestRenameCoverageDiff(unittest.TestCase):
         self._assert_only_phrase(errors, MSG_NOT_CONFIRMED)
 
     def test_ac1_ts3_from_absent_from_the_baseline_document_is_rejected(self):
-        for label, baseline in (("empty baseline", []), ("no baseline VERIFICATION.md", NO_FILE)):
+        # A baseline that holds another ID, not one with no ID: a readable
+        # baseline VERIFICATION.md that yields no ID is an error of its own
+        # (scenario-id-canonical-form, Shared Components C2).
+        for label, baseline in (("baseline without TS3", ["TS-9"]), ("no baseline VERIFICATION.md", NO_FILE)):
             with self.subTest(case=label):
                 errors = self._errors(baseline=baseline)
                 self._assert_one_rejection(
@@ -1807,7 +1810,10 @@ class TestRenameCoverageDiff(unittest.TestCase):
             result["workflow_patch"],
             _rework_envelope({}),
             self._make_dir(self.feature_dir, KEEP),
-            self._make_dir(self.baseline_dir, []),
+            # A baseline that holds another ID: with no ID it would be
+            # reported as well (scenario-id-canonical-form, Shared
+            # Components C2), and this test is about the unreadable file.
+            self._make_dir(self.baseline_dir, ["TS-1"]),
             payload=result["payload"],
         )
         self.assertEqual(_codes(errors), [REWORK_INDEX_CODE], errors)

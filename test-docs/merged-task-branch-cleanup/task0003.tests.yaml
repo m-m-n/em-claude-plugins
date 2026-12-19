@@ -1,0 +1,118 @@
+task_id: task0003
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_set_aside_ran_without_failure_with_n_1
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_set_aside_names_are_the_contract_names_spelled_out
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_nothing_exists_at_the_task_worktree_path
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_task_branch_name_does_not_resolve
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_set_aside_branch_points_at_the_unmerged_task_tip
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_set_aside_worktree_is_registered_attached_and_keeps_uncommitted_changes
+      - tests.test_task_set_aside_git.TestAC1SetAsideFreesPathAndName.test_recreation_succeeds_and_starts_at_the_integration_tip
+    red_confirmed: true
+    red_reason: >-
+      The task adds only a test module; the behaviour under test is real git
+      plus the contract steps that the module's own helpers (set_aside, recreate)
+      run. Red was observed in two stages. Stage 1: with isolated_git_env,
+      forbidden_in, contract_git, set_aside and recreate all stubbed to raise
+      NotImplementedError, every test of this criterion errored with
+      NotImplementedError. Stage 2: with only set_aside and recreate stubbed (the
+      fixture, the recorded runner and the policy scan real), every test of this
+      criterion again errored with NotImplementedError raised by the stubbed
+      helper.
+      After the helpers were written the tests pass; mutations of the helper
+      (branch rename ordered before the worktree move, a forcing flag on the move
+      or the rename, a skipped parent directory, a wrong path name) made them fail.
+  AC-2:
+    tests:
+      - tests.test_task_set_aside_git.TestAC2ChooseNFreeInBothNamespaces.test_existing_set_aside_branch_name_makes_n_2
+      - tests.test_task_set_aside_git.TestAC2ChooseNFreeInBothNamespaces.test_existing_directory_at_the_set_aside_path_makes_n_2
+      - tests.test_task_set_aside_git.TestAC2ChooseNFreeInBothNamespaces.test_existing_file_at_the_set_aside_path_makes_n_2
+      - tests.test_task_set_aside_git.TestAC2ChooseNFreeInBothNamespaces.test_dangling_symbolic_link_at_the_set_aside_path_makes_n_2
+      - tests.test_task_set_aside_git.TestAC2ChooseNFreeInBothNamespaces.test_branch_name_taken_for_n_1_and_path_taken_for_n_2_makes_n_3
+    red_confirmed: true
+    red_reason: >-
+      The task adds only a test module; the behaviour under test is real git
+      plus the contract steps that the module's own helpers (set_aside, recreate)
+      run. Red was observed in two stages. Stage 1: with isolated_git_env,
+      forbidden_in, contract_git, set_aside and recreate all stubbed to raise
+      NotImplementedError, every test of this criterion errored with
+      NotImplementedError. Stage 2: with only set_aside and recreate stubbed (the
+      fixture, the recorded runner and the policy scan real), every test of this
+      criterion again errored with NotImplementedError raised by the stubbed
+      helper.
+      Mutations of the n choice (path namespace ignored, branch namespace
+      ignored, a dangling symbolic link not counted as present, n fixed to 1) made
+      them fail.
+  AC-3:
+    tests:
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_branch_already_set_aside_only_the_worktree_moves_to_the_smallest_free_n
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_branch_already_set_aside_the_set_aside_branch_keeps_its_name_and_tip
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_branch_already_set_aside_recreation_succeeds
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_worktree_already_set_aside_only_the_branch_is_renamed
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_worktree_already_set_aside_the_set_aside_worktree_keeps_its_path_and_content
+      - tests.test_task_set_aside_git.TestAC3PartialSetAsideIsCompleted.test_from_worktree_already_set_aside_recreation_succeeds
+    red_confirmed: true
+    red_reason: >-
+      The task adds only a test module; the behaviour under test is real git
+      plus the contract steps that the module's own helpers (set_aside, recreate)
+      run. Red was observed in two stages. Stage 1: with isolated_git_env,
+      forbidden_in, contract_git, set_aside and recreate all stubbed to raise
+      NotImplementedError, every test of this criterion errored with
+      NotImplementedError. Stage 2: with only set_aside and recreate stubbed (the
+      fixture, the recorded runner and the policy scan real), every test of this
+      criterion again errored with NotImplementedError raised by the stubbed
+      helper.
+      Mutations that ignore one namespace in the n choice made the branch-only and
+      worktree-only cases fail.
+  AC-4:
+    tests:
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_locked_worktree_move_exits_non_zero_and_reports_git_message
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_locked_worktree_branch_rename_is_not_run
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_locked_worktree_and_branch_stay_as_they_were
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_locked_worktree_no_git_command_is_issued_after_the_failure
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_conflicting_branch_name_makes_the_rename_exit_non_zero_after_the_move
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_conflicting_branch_name_leaves_the_worktree_set_aside_and_the_branch_in_place
+      - tests.test_task_set_aside_git.TestAC4FailureStopsWithoutForcing.test_conflicting_branch_name_no_git_command_is_issued_after_the_failure
+    red_confirmed: true
+    red_reason: >-
+      The task adds only a test module; the behaviour under test is real git
+      plus the contract steps that the module's own helpers (set_aside, recreate)
+      run. Red was observed in two stages. Stage 1: with isolated_git_env,
+      forbidden_in, contract_git, set_aside and recreate all stubbed to raise
+      NotImplementedError, every test of this criterion errored with
+      NotImplementedError. Stage 2: with only set_aside and recreate stubbed (the
+      fixture, the recorded runner and the policy scan real), every test of this
+      criterion again errored with NotImplementedError raised by the stubbed
+      helper.
+      Mutations (rename ordered before the move, the loop continuing after a
+      failure) made the locked-worktree and conflicting-name tests fail.
+  AC-5:
+    tests:
+      - tests.test_task_set_aside_git.TestAC5IsolationAndPolicy.test_every_import_is_a_standard_library_module
+      - tests.test_task_set_aside_git.TestAC5IsolationAndPolicy.test_the_repository_lives_under_a_temporary_directory_that_close_removes
+      - tests.test_task_set_aside_git.TestAC5IsolationAndPolicy.test_isolated_environment_drops_inherited_git_variables_and_pins_home
+      - tests.test_task_set_aside_git.TestAC5IsolationAndPolicy.test_git_in_the_fixture_reads_only_the_repository_configuration
+      - tests.test_task_set_aside_git.TestAC5IsolationAndPolicy.test_forbidden_scan_flags_forcing_flags_and_worktree_remove
+      - tests.test_task_set_aside_git.TestAC5IsolationAndPolicy.test_forbidden_scan_accepts_the_contract_operations
+      - tests.test_task_set_aside_git.TestAC5RecordedArgumentLists.test_a_whole_set_aside_and_recreation_issues_no_forcing_argument_list
+      - tests.test_task_set_aside_git.TestAC5RecordedArgumentLists.test_a_failed_set_aside_issues_no_forcing_argument_list
+      - tests.test_task_set_aside_git.TestAC5RecordedArgumentLists.test_the_runner_refuses_a_forcing_argument_list_without_running_it
+    red_confirmed: true
+    red_reason: >-
+      The task adds only a test module. Stage 1: with isolated_git_env,
+      forbidden_in, contract_git, set_aside and recreate stubbed to raise
+      NotImplementedError,
+      eight of the nine tests errored with NotImplementedError. Stage 2: with only
+      set_aside and recreate stubbed, the two tests of TestAC5RecordedArgumentLists
+      that run a set-aside errored again; the tests of the environment, the scan,
+      the runner refusal and the temporary directory do not call those helpers and
+      were red only in stage 1. The ninth,
+      test_every_import_is_a_standard_library_module, passed against the stubs (the
+      module imports only the standard library from the start); it was shown to fail
+      only by a mutation that added an import of a non-standard module, not by a red
+      state. The clause that the module is collected by python3 -m unittest
+      discover -s tests and adds no new failure is checked by the suite run recorded
+      in baseline_failures and final_failures.

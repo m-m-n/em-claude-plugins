@@ -43,7 +43,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, TaskStop
 - **スクリプトの出力**: stdout は JSON オブジェクト 1 個（共通キー `outcome` / `reason` / `detail`、サブコマンド固有のキー）。判断に使うのは構造化フィールドだけ。`detail` は結果に載せる文章としてだけ扱う。
 - **スクリプトの失敗**: 終了コードが 0 でない、または stdout が JSON オブジェクト 1 個でないときは `internal_error`。
 - **`stop`**: outcome が `stop` なら、その `reason` と `detail` をそのまま結果にして終端へ進む。`reason` が「結果の値」の表に無い値なら `internal_error`。
-- **timeout**: Bash 呼び出しはすべて timeout を明記し、600000（600 秒）以下にする。各コマンド形の直前の行に書いた値を、Bash ツールの `timeout` パラメータに指定する。バックグラウンドで起動する保持タスクだけは前景の上限の対象外で、TaskStop でだけ止める。
+- **timeout**: Bash 呼び出しはすべて timeout を明記し、600000（600 秒）以下にする。各コマンド形の直前の行に書いた値を、Bash ツールの `timeout` パラメータに指定する。バックグラウンドで起動する保持タスクだけは前景の上限の対象外で、TaskStop でだけ止める。timeout を超えた前景の呼び出しが打ち切られずにバックグラウンドへ移された場合の扱いは、手順 10 に従う。
 - **作業ディレクトリ**: 作業ディレクトリが結果を左右する呼び出しは、先に単独の `cd` を 1 回の Bash 呼び出しで行い、操作を次の別の Bash 呼び出しにする。1 本のコマンド文字列に `cd` と操作をつなげない。
 - **リテラル**: ガード hook が判定する操作には、パス・ブランチ名・remote 名・PR 番号・SHA を、検証済みのスクリプト出力から取ったリテラルで書く。変数展開・コマンド置換・グロブは使わない。パスは二重引用符の中に、識別子（ブランチ名・remote 名・feature 名・PR 番号・SHA）はそのまま置く。`"` `$` バッククォート `\` 改行のどれかを含む値はコマンドに載せない（`internal_error`。コンフリクトしたパスなら手順 9 の帰属不能）。リビジョンの接尾辞（`^` `~`）もコマンドに書かない。親の読み取りは、親の一覧を出す形で行う。
 - **ループと質問の禁止**: コマンド文字列に while / until を書かない。繰り返しは、スクリプトの出力に従って Bash 呼び出しを 1 回ずつ重ねて行う。ユーザーへの質問はしない。
@@ -405,6 +405,7 @@ Bash 呼び出し（timeout: 600000）:
 <command>
 ```
 
+- timeout を超えたコマンドが打ち切られずにバックグラウンドへ移されたら（結果が `was moved to the background (ID: <ID>)` を含む）、そのタスクを TaskStop で止めない。他の手順に進まず、同じコマンドを再実行せずに、そのタスクの完了通知を待つ。完了通知の終了コードを、このコマンドの終了コードとして次の項目で判定する。
 - 終了コードが 0 でない、または timeout で打ち切られたら、残りは実行せず `verification_failed`。`detail` には、その要素の `component.field` と、出力の要点（末尾の数行の趣旨を 1 行で）を書く。承認を記録しない。コマンドを直さない。別の形で再実行しない。
 - `commands` が空なら、検証コマンドは 1 つも実行しない。次の HEAD の確認は、`commands` が空でも必ず行う。
 - すべての要素が終了コード 0 で終わったら（`commands` が空のときは、すぐに）、検証した内容とマージ対象が一致することを確かめる。確認の直前に、単独の `cd` で作業ディレクトリを worktree にする。
@@ -626,6 +627,25 @@ git branch -d em-workflow/<feature>/integration
 - 削除に失敗しても、結果は変えず、`detail` にも書かない。`-d` が取り込み済みでないと判断したブランチを残すだけで、影響は無い。
 - マージの後（`merged`）と `already_merged` が決まった後は、後片付けのどんな失敗でも `not_merged` に変えない。
 
+ローカルの base の更新。PR ルートの `merged` / `already_merged` でだけ行う（ローカルルートは手順 13.3 で更新済み）。作業ディレクトリはプロジェクトルートのまま、メイン作業ツリーの状態を確かめる（手順 4 の `main-tree` と同じ呼び出し）。
+
+Bash 呼び出し（timeout: 120000）:
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/merge-git.py main-tree --project-root "<project_root>" --base <base_branch>
+```
+
+`ready` のときだけ、base を fast-forward で進める。
+
+Bash 呼び出し（timeout: 600000）:
+
+```bash
+git pull --ff-only <remote> <base_branch>
+```
+
+- `ready` 以外（`stop` やスクリプトの失敗を含む）なら pull しない。
+- pull の成否にかかわらず、結果も `detail` も変えない。
+
 ### 16. 結果の描画
 
 最後の assistant メッセージを、renderer の stdout（マージ結果だけ）にするための手順。どの終端でも同じ。
@@ -673,6 +693,7 @@ git branch -d em-workflow/<feature>/integration
 
 1. 手順 6 の再判定、または手順 13.2 から来たときだけ、先に手順 14 でロックの保持タスクを止める。
 2. `merge-git.py worktree-state`（手順 7 と同じ呼び出し）で worktree の有無を確かめる。`absent` なら除去せず `worktree_removed` を true にする。それ以外（`clean`・`merge_in_progress`・`stop`）なら、手順 15 の除去を試みる。`worktree-state` 自体が失敗したときも、除去を試みる。
+   続けて、手順 15 のローカルの base の更新を行う。
 3. 手順 15 の後、手順 16 で描画する。結果は `already_merged`。PR ルートでは `pr_url` と `merge_commit` を載せる。
 
 ## 再開
@@ -737,7 +758,7 @@ git branch -d em-workflow/<feature>/integration
 
 - force push、削除を伴う push、`--force` 付きの worktree 除去、手順 15 の integration ブランチの削除以外のブランチの削除
 - hook の迂回（`--no-verify` など）、hard reset、rebase
-- base ブランチへの直接のコミットや reset（手順 13.3 のローカルマージだけが例外）
+- base ブランチへの直接のコミットや reset（手順 13.3 のローカルマージと、手順 15 の `git pull --ff-only` だけが例外）
 - `gh pr merge` への `--admin` / `--auto` / `--squash` / `--rebase` / `--delete-branch`
 - ユーザーへの質問
 - settings.json の deny / ask ルールの迂回

@@ -775,6 +775,21 @@ class TestPhaseStateRunFields(unittest.TestCase):
         self.assertIn("one-time addition", bullet)
         self.assertIn("protocol error", bullet)
 
+    def test_ac4_idempotency_section_applies_the_rules_through_the_upsert_script(self):
+        # workflow-transition-script/task0004: the section names the upsert
+        # script ahead of the rule bullets and the `worker_runs` bullet
+        # (the status plus one-time `self_write_set` exception) is the same
+        # rule the script carries out.
+        section = _normalize_ws(self.idempotency)
+        self.assertIn("`phase-state.py upsert`", section)
+        self.assertLess(
+            section.index("`phase-state.py upsert`"),
+            section.index("- `worker_runs` follows the same rule"),
+        )
+        self.assertEqual(
+            _digest_sentence_violations(section.split("- `answers`", 1)[0]), []
+        )
+
     def test_ac4_idempotency_exception_no_longer_says_status_alone(self):
         bullet = _bullet(self.idempotency, "- `worker_runs` follows the same rule")
         self.assertNotIn("`status` field alone", bullet)

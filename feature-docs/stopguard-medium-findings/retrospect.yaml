@@ -1,0 +1,86 @@
+feature: stopguard-medium-findings
+collected_at: '2026-11-30T21:34:45+09:00'
+session_ids:
+- 01a22c72-85da-7219-8ae5-239fdaf8e4f5
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code score 1.73 (confidence 0.73) mapped to tier full
+      by threshold rows
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.65
+        confidence: 0.65
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.35
+          '2': 0.65
+          '3': 0.0
+      observed_at: '2026-11-30T20:17:07+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.73
+        confidence: 0.73
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.27
+          '2': 0.73
+          '3': 0.0
+      observed_at: '2026-11-30T20:19:57+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/hooks/queue_stop_guard.py
+      - tests/test_queue_stop_guard.py
+      - em-workflow/.claude-plugin/plugin.json
+      - .claude-plugin/marketplace.json
+      changed_lines_approx: 105
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 7
+      body_change_kind: new_logic
+      change_containment: single_module
+      caller_and_dependency_count: 12
+      changes_external_contract: false
+      changes_behavior: true
+      evidence:
+        '1': em-workflow/hooks/queue_stop_guard.py:128–136 は探索段数やプロジェクト境界を確認せず、候補が見つかるかファイルシステムのルートに達するまで遡る
+        '2': em-workflow/hooks/queue_stop_guard.py:793–813 は両方のワイルドカードを展開し、全候補の一覧を先に作る。鮮度判定は
+          workflow.yaml の読み込み後にあり、同一 identity の重複は :782–790 ですでに除外する
+        '3': em-workflow/hooks/queue_stop_guard.py:950 はプロセスの os.getcwd() だけを渡す。異なる
+          cwd を含むペイロードで、プロセス側の値が渡ることをメモリ上で確認した
+        '4': em-workflow/hooks/queue_stop_guard.py:641–656 に旧レイアウトを前提とした説明と親ディレクトリ不在時の
+          None 分岐が残る。tests/test_queue_stop_guard.py:454 のテストは候補が列挙されないため、その分岐を通らない
+        '5': em-workflow/hooks/queue_stop_guard.py:130 と tests/test_queue_stop_guard.py:120–122
+          は同じレイアウトを直書きしており、モジュール定数がない。glob は :800–803 で解決済みのルートを使う
+follow_up_drafts: []
+lessons_candidates: []

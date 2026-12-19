@@ -83,7 +83,6 @@ acceptance_tests:
   AC-7:
     tests:
       - tests.test_threat_model_template.TestOwnModuleStdlibOnly.test_only_standard_library_imports
-      - tests.test_threat_model_template.TestManifestVersionFieldsOnly.test_both_manifests_parse_and_agree_on_em_workflow_version
     red_confirmed: false
     red_reason: >-
       The negative-proof-per-matcher requirement is satisfied by the

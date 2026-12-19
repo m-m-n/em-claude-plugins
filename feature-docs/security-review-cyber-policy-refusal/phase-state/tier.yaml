@@ -1,0 +1,77 @@
+schema_version: 2
+feature: security-review-cyber-policy-refusal
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.31
+    confidence: 0.69
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.69
+      '2': 0.31
+      '3': 0.0
+  observed_at: '2026-12-06T11:27:40+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.65
+    confidence: 0.64
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.35
+      '2': 0.64
+      '3': 0.01
+  observed_at: '2026-12-06T11:27:40+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/skills/review-security/SKILL.md
+  - em-review/skills/review-security/SKILL.md
+  - em-workflow/agents/codex-reviewer.md
+  - em-review/agents/codex-reviewer.md
+  - em-workflow/references/review-phase.md
+  - em-review/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-review/references/review-protocol.md
+  - em-workflow/README.md
+  - em-review/README.md
+  - tests/test_reproduction_reviewer_instructions.py
+  - tests/test_codex_reviewer_skip_handling.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_em_review_r2b_contributor_consent.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_reviewer_roles_protocol.py
+  changed_lines_approx: 160
+  new_functions_needed: 0
+  new_files_needed: []
+  new_dependencies_needed: []
+  covering_tests_exist: true
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 5
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 11
+  changes_external_contract: true
+  changes_behavior: true
+  evidence: '両スキルは入力・経路・観測結果の記載を求め、実行を禁じる規定はない（em-workflow/skills/review-security/SKILL.md:65、em-review/skills/review-security/SKILL.md:38）。両レビュアーは未対応モデルの判定を
+    `ERROR: ` で始まる行に限り、既知の条件に該当しない非JSON出力を `harness_unavailable` にする（em-workflow/agents/codex-reviewer.md:217、em-review/agents/codex-reviewer.md:208）。R2bとプロトコルの再試行理由はそれぞれ5件と4件で、拒否専用の理由はない（em-workflow/references/review-phase.md:379、em-review/references/review-phase.md:232、em-workflow/references/review-protocol.md:270、em-review/references/review-protocol.md:253）。既存テストは再現手順の文面、スキップ理由の集合、振り分け表を検査する（tests/test_reproduction_reviewer_instructions.py:222、tests/test_codex_reviewer_skip_handling.py:99、tests/test_review_phase_shard_dispatch.py:620、tests/test_em_review_r2b_contributor_consent.py:158）。'
+decided_at: '2026-12-06T11:27:40+09:00'

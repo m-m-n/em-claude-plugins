@@ -70,6 +70,17 @@ read from the repository root computed from this module's own path,
 module-level constants for each literal read once by a positive test and
 once by a negative-proof test, whitespace-normalized matching unless byte
 identity is the point).
+
+orphan-recovery-plan/task0002 (FR8, FR10): I.2.b step 1's Orphan recovery
+paragraph was replaced by the plan-mode protocol of
+`recover-orphaned-task.py`. The R3 pins below (the "only case" sentence's
+replacement and its retained anchor) follow it: the per-candidate invocation
+sentence ("This invocation is one of the invocation sites ...") and the
+anchor sentence it sat beside are removed wording, so they are absence
+assertions shown against `PRE_CHANGE_R3_SAMPLE`; the exception-site sentence
+of the plan-mode text replaces them, and the ancestor-check branch clause is
+kept. The test names are kept because test-docs records name them.
+`TestPlanModeSentencesPresent` pins three of the new sentences.
 """
 
 import ast
@@ -569,9 +580,20 @@ R3_NEW_OTHER_SITE_PHRASE = (
     "the other orchestrator-caused site being this step's own "
     "ancestor-check branch"
 )
-R3_RETAINED_ANCHOR = (
+# orphan-recovery-plan/task0002: the old anchor sentence belonged to the
+# removed per-candidate invocation paragraph, so it is absent from the live
+# I.2.b now; the retained anchor is the Supporting cast Journal bullet, which
+# both the sample and the live I.2.b cite by that name.
+R3_REMOVED_ANCHOR = (
     "the task's final event is still `launched` (a no-op when it is "
     "already `merged` or `failed`)"
+)
+R3_RETAINED_ANCHOR = "Supporting cast Journal bullet"
+# The plan-mode text's own statement of the same fact.
+R3_PLAN_MODE_EXCEPTION_SITE_PHRASE = (
+    "The script's own helper call is the orphan-recovery exception: one of "
+    "the invocation sites of the single helper exception the Supporting "
+    "cast Journal bullet states"
 )
 
 
@@ -589,7 +611,12 @@ class TestOrphanRecoveryNoLongerClaimsOnlyCase(unittest.TestCase):
         self.assertNotIn(R3_OLD_ONLY_CASE_PHRASE, self.i2b)
 
     def test_new_invocation_site_phrase_present(self):
-        self.assertIn(R3_NEW_INVOCATION_SITE_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: the per-candidate sentence is
+        # removed wording (absence assertion, the name is kept); the
+        # plan-mode exception-site sentence and the ancestor-check clause
+        # are present.
+        self.assertNotIn(R3_NEW_INVOCATION_SITE_PHRASE, self.i2b)
+        self.assertIn(R3_PLAN_MODE_EXCEPTION_SITE_PHRASE, self.i2b)
         self.assertIn(R3_NEW_OTHER_SITE_PHRASE, self.i2b)
 
     def test_old_phrase_matcher_flags_presence_in_pre_change_sample(self):
@@ -600,11 +627,17 @@ class TestOrphanRecoveryNoLongerClaimsOnlyCase(unittest.TestCase):
         sample = _normalize_ws(PRE_CHANGE_R3_SAMPLE)
         self.assertNotIn(R3_NEW_INVOCATION_SITE_PHRASE, sample)
         self.assertNotIn(R3_NEW_OTHER_SITE_PHRASE, sample)
+        self.assertNotIn(R3_PLAN_MODE_EXCEPTION_SITE_PHRASE, sample)
 
     def test_pre_change_sample_retains_anchor(self):
+        # orphan-recovery-plan/task0002: the retained anchor is converted to
+        # a phrase still in the live I.2.b; the removed anchor is shown in
+        # the sample and absent from the live I.2.b.
         sample = _normalize_ws(PRE_CHANGE_R3_SAMPLE)
         self.assertIn(R3_RETAINED_ANCHOR, sample)
         self.assertIn(R3_RETAINED_ANCHOR, self.i2b)
+        self.assertIn(R3_REMOVED_ANCHOR, sample)
+        self.assertNotIn(R3_REMOVED_ANCHOR, self.i2b)
 
 
 # ===========================================================================
@@ -844,7 +877,10 @@ README_OLD_ONLY_ORPHANED_PHRASE = (
     "オーケストレーターがヘルパー経由で `failed` を追記する"
 )
 README_NEW_MERGE_UNVERIFIED_PHRASE = "`merge-unverified`"
-README_NEW_TWO_CASES_ANCHOR = "の 2 ケースのみ"
+# merged-task-branch-cleanup, task0005: the sentence now lists a third case
+# (`set-aside-failed`), so the count anchor is "3" and not "2". The constant
+# name keeps its historical wording; the pre-change sample below is history.
+README_NEW_TWO_CASES_ANCHOR = "の 3 ケースのみ"
 README_ORPHANED_STILL_NAMED_PHRASE = "`orphaned`"
 
 
@@ -991,9 +1027,12 @@ def _unmodified_claims_in(search_text):
 # commit that changes the hook also sets this value to the new content's
 # sha256 in the same commit (launch-guard-common-dir-fallback task0001 set it
 # after adding the common-dir last-element rule, the root-contains-worktree
-# rule and the toplevel-containment rule to the segment-free path).
+# rule and the toplevel-containment rule to the segment-free path;
+# orchestrator-stay-at-root task0001 set it after adding the precedence
+# sentence of the return rule to the additionalContext of the
+# working-directory denial).
 EXPECTED_LAUNCH_GUARD_SHA256 = (
-    "b1b4871fc9afe6031d7ae9cf0c7e990374c2b5614d06fd009a0aa2b459809904"
+    "77a94ca300db4d687498f38659247dcdfe1ffa54201f8ad1996e35ccbf34a6ca"
 )
 # Content pin of the current `em-workflow/scripts/merge-task.sh`. Any commit
 # that changes the script also sets this value to the new content's sha256
@@ -1025,7 +1064,7 @@ class TestNeverModifiedFilesAreByteIdentical(unittest.TestCase):
 
     def test_launch_guard_pin_comment_names_the_task_that_set_the_current_value(self):
         comment = _phrase_search_text(_launch_guard_pin_comment())
-        self.assertIn("launch-guard-common-dir-fallback task0001", comment)
+        self.assertIn("orchestrator-stay-at-root task0001", comment)
 
     def test_launch_guard_pin_comment_does_not_claim_the_hook_is_unmodified(self):
         comment = _phrase_search_text(_launch_guard_pin_comment())
@@ -1115,6 +1154,59 @@ class TestMergeTaskShCommentsDoNotPermitOutOfLayoutMerge(unittest.TestCase):
         for phrase in OUT_OF_LAYOUT_PERMISSION_PHRASES:
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, sample)
+
+
+# The new sentences of I.2.b step 1 (orphan-recovery-plan/task0002).
+PLAN_MODE_INVOCATION_PHRASE = (
+    "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
+)
+UNRESOLVED_RECOVER_SCRIPT_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+MIXED_OUTCOME_PHRASE = (
+    "Mixed appends and residuals: after the appends, re-read "
+    "`queue-state.py`; Resume takes the residual first and ends, and the "
+    "appended `failed` events stay"
+)
+NEW_SENTENCES = (
+    PLAN_MODE_INVOCATION_PHRASE,
+    UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+    MIXED_OUTCOME_PHRASE,
+)
+
+
+class TestPlanModeSentencesPresent(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-1, AC-3 (FR8): I.2.b step 1 states the
+    plan-mode invocation, the unresolved-RECOVER_SCRIPT rule and the
+    mixed-outcome rule; none of them is in the pre-change wording."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.i2b = _normalize_ws(_i2b_section(_read()))
+
+    def test_each_new_sentence_present(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.i2b)
+
+    def test_forged_sanity_each_sentence_detected_if_removed(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.i2b.replace(phrase, ""))
+
+    def test_new_sentences_absent_from_the_pre_change_sample(self):
+        sample = _normalize_ws(PRE_CHANGE_R3_SAMPLE)
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, sample)
 
 
 class TestModuleImportsStdlibOnly(unittest.TestCase):

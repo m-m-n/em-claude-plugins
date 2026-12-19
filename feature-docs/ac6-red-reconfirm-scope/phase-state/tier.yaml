@@ -1,0 +1,66 @@
+schema_version: 2
+feature: ac6-red-reconfirm-scope
+tier: minimal
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 0.08
+    confidence: 0.93
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.93
+      '1': 0.07
+      '2': 0.0
+      '3': 0.0
+  observed_at: '2026-12-04T04:30:28+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 0.07
+    confidence: 0.93
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.94
+      '1': 0.05
+      '2': 0.01
+      '3': 0.0
+  observed_at: '2026-12-04T04:32:45+09:00'
+pre_survey_estimate:
+  files_expected:
+  - test-docs/recycled-task-id-contract/task0001.tests.yaml
+  - test-docs/recycled-test-docs-drift/task0001.tests.yaml
+  changed_lines_approx: 25
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: none
+  added_test_cases_approx: 0
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 1
+  changes_external_contract: false
+  changes_behavior: false
+  evidence: origin/main の notes（contract:170–182）と両 AC-6 の red_reason（contract:94–108、drift:89–104）に矛盾が残る。記録の
+    base は参照できず、分類表追加直前（9032f33bc^）の文書で tests/test_hook_classification_pin.py:803–842
+    の4件をメモリ上で実行した。表を読む3件は ERROR、文書に依存しない test_row_with_unresolvable_path_fails は PASS
+    だった。文書での再確認を AC-1〜AC-5 と AC-6 の3件に絞り、notes と両 red_reason をそろえる。tests/test_recycled_contract_red_records.py:21–23
+    は notes の文言を自動検査の対象外としている。
+decided_at: '2026-12-04T04:32:49+09:00'

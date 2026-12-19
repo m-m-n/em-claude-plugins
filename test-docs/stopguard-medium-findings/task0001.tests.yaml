@@ -1,0 +1,99 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardHomeContainment.test_ac1_layout_at_home_is_not_adopted_for_a_project_below_home
+      - tests.test_queue_stop_guard.TestQueueStopGuardRootWalk.test_layout_at_home_is_not_adopted_from_below_home
+      - tests.test_queue_stop_guard.TestQueueStopGuardRootWalk.test_start_equal_to_home_examines_nothing
+      - tests.test_queue_stop_guard.TestQueueStopGuardRootWalk.test_walk_below_home_examines_each_directory_up_to_but_not_home
+      - tests.test_queue_stop_guard.TestQueueStopGuardRootWalk.test_home_is_compared_after_lexical_normalization
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged hook (its file stashed for the run). The
+      subprocess test failed with "AssertionError: 2 != 0": the walk adopted
+      the layout at the fixture home for a project below it. The direct walk
+      tests failed too: the layout at home was returned instead of None
+      ("'<home>/.claude/worktrees/em-workflow' is not None"), and a start equal
+      to home examined four directories (home and its ancestors up to the
+      filesystem root) where none was expected.
+  AC-2:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardHomeContainment.test_ac2_layout_below_home_resolves_from_project_and_integration_worktree
+      - tests.test_queue_stop_guard.TestQueueStopGuardRootWalk.test_layout_strictly_below_home_is_found
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-existed: the unbounded walk already found a layout
+      strictly below home, so both tests passed before any implementation. They
+      guard the new boundary against over-reaching (a layout below home must
+      still resolve from the project and from its integration worktree, with
+      identical stderr). No red state occurred for this criterion.
+  AC-3:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardFreshnessFirst.test_stale_journal_is_excluded_without_reading_its_workflow_yaml
+      - tests.test_queue_stop_guard.TestQueueStopGuardFreshnessFirst.test_fresh_journal_reaches_the_in_progress_check
+      - tests.test_queue_stop_guard.TestQueueStopGuardFreshnessFirst.test_candidate_set_and_order_are_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged hook. With a journal 25 hours old the stand-in
+      for implement_in_progress was still called: "Lists differ:
+      ['<worktrees>/.../workflow.yaml'] != []". The mixed-feature test failed
+      the same way, the stale feature's workflow.yaml appearing in the recorded
+      calls. The fresh-journal test passed before and after (the call order
+      change does not affect it).
+  AC-4:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardPayloadCwd.test_ac4a_payload_cwd_wins_over_the_process_cwd
+      - tests.test_queue_stop_guard.TestQueueStopGuardPayloadCwd.test_ac4b_absent_null_or_empty_cwd_falls_back_to_the_process_cwd
+      - tests.test_queue_stop_guard.TestQueueStopGuardPayloadCwd.test_ac4c_truthy_non_string_cwd_ends_silently
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged hook. (a) failed with "AssertionError: 0 != 2":
+      the hook ignored the payload cwd and walked up from the empty process
+      cwd. (c) failed with "AssertionError: 2 != 0" for each of 123, a list, a
+      mapping and true: the payload cwd was ignored and the process cwd found
+      the layout. (b), the fallback to the process cwd for an absent, null or
+      empty cwd, passed before the change because the old hook always used the
+      process cwd; it pins that the fallback survives.
+  AC-5:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardReadJournalContract.test_missing_journal_directory_gives_none
+      - tests.test_queue_stop_guard.TestQueueStopGuardReadJournalContract.test_existing_directory_without_the_journal_file_gives_an_empty_mapping
+      - tests.test_queue_stop_guard.TestQueueStopGuardReadJournalContract.test_journal_path_that_is_a_directory_gives_none
+      - tests.test_queue_stop_guard.TestQueueStopGuardReadJournalContract.test_docstring_describes_the_layout_and_when_the_directory_is_absent
+    red_confirmed: true
+    red_reason: >-
+      The docstring test failed against the unchanged hook: "'integration
+      worktree' not found in <old docstring>". The three outcome tests passed
+      before the change, as intended: read_journal's behavior is unchanged and
+      they characterize it (missing directory gives None, existing directory
+      without the file gives an empty mapping, a journal path that is a
+      directory gives None).
+  AC-6:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardLayoutLiteralDefinedOnce.test_literal_appears_only_as_the_value_of_one_module_level_constant
+      - tests.test_queue_stop_guard.TestQueueStopGuardLayoutLiteralDefinedOnce.test_find_worktrees_root_references_the_constant_by_name
+      - tests.test_queue_stop_guard.TestQueueStopGuardLayoutLiteralDefinedOnce.test_the_location_is_not_rebuilt_from_its_three_segments
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged hook. The first two failed with "AssertionError:
+      0 != 1" (no module-level constant holds the literal). The third failed
+      with "Lists differ: ['.claude', 'worktrees', 'em-workflow'] != []": the
+      old find_worktrees_root rebuilt the location from its three segments.
+  AC-7:
+    tests:
+      - tests.test_queue_stop_guard.TestQueueStopGuardRealLayoutAncestorWalk
+      - tests.test_queue_stop_guard.TestQueueStopGuardFailOpen
+      - tests.test_queue_stop_guard.TestQueueStopGuardStdlibOnly
+      - tests.test_queue_stop_guard.TestQueueStopGuardNonBlockingStates
+      - tests.test_queue_stop_guard.TestQueueStopGuardConsecutiveBlockCap
+      - tests.test_queue_stop_guard.TestQueueStopGuardOwnership
+      - tests.test_queue_stop_guard.TestQueueStopGuardRecycledTaskId
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope: this criterion is a regression
+      guard (every pre-existing test passes unmodified, the suite exits 0, and
+      the three sibling hooks are untouched), and the existing classes listed
+      detect any behavior change in the paths this task touches. No red state
+      occurred for this change.

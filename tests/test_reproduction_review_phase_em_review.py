@@ -35,9 +35,10 @@ Covers task0005 Acceptance Criteria
 - AC-7: the occurrence count of the user-question tool name in
   em-review/references/review-phase.md stays 4 and no gate identifier is
   added; this module imports the standard library only.
-  (tests/test_muse_consent_no_new_questions.py and
-  `python3 -m unittest discover -s tests` are verified by actually running
-  them -- a suite cannot assert its own full-suite outcome.)
+  (`python3 -m unittest discover -s tests` is verified by actually running
+  it -- a suite cannot assert its own full-suite outcome. The module
+  tests/test_muse_consent_no_new_questions.py, which used to pin the count per
+  file, was deleted by task0002 of retire-muse-spark, FR11.)
 
 Document assertions are made against raw file text, sections sliced on
 literal headings, and phrases matched against whitespace-normalized text so
@@ -82,8 +83,10 @@ COMPLETION_GATE_START = "**Completion gate**"
 README_AUTOFIX_HEADING = "## Auto-fix（R4）"
 README_NEXT_HEADING = "## PR レビュー（report-only 固定）"
 
-# The literal name of the interactive-question tool whose occurrences
-# tests/test_muse_consent_no_new_questions.py pins per file.
+# The literal name of the interactive-question tool whose occurrences this
+# module pins for em-review/references/review-phase.md. (The per-file budget
+# module tests/test_muse_consent_no_new_questions.py was deleted by task0002
+# of retire-muse-spark, FR11.)
 QUESTION_TOOL = "AskUserQuestion"
 QUESTION_TOOL_COUNT = 4
 
@@ -424,7 +427,7 @@ def carry_over_states_round_context_path(par):
         [
             "a finding declined as `not reproduced` is a recorded finding with "
             "`resolution: declined`",
-            "existing `round_context` build (Phase R0 step 9)",
+            "existing `round_context` build (Phase R0 step 8)",
             "round-context suppression",
             "verified again only after its file changes since the recorded "
             "`head_commit`",

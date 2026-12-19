@@ -1,0 +1,30 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+records:
+  - question_id: implement.wake-decline
+    packet_id: null
+    answered_at: "2026-12-03T14:57:13+09:00"
+    source: batch-safe-default
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "decline: test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml"
+    normalized_answer: "decline: test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml"
+    resolution_note: "task_id: task0001; deviation path test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml not auto-added to files; missing evidence part: identifier — the deviation names AC-7 of another feature's test record, not an AC-n of task0001's own plan or a requirement id registered in workflow.yaml (path and observable failure parts were present)"
+  - question_id: implement.wake-decline
+    packet_id: null
+    answered_at: "2026-12-03T14:57:13+09:00"
+    source: batch-safe-default
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "decline: second deviation entry (pinned test re-anchoring)"
+    normalized_answer: "decline: second deviation entry (pinned test re-anchoring)"
+    resolution_note: "task_id: task0001; second deviation entry (re-anchored pins, reworded assertion in tests/test_implement_routeback_gate.py) not auto-added; missing evidence parts: path being added (it names a file already in files), identifier and observable failure"
+  - question_id: review.auto-fix-termination
+    packet_id: null
+    answered_at: "2026-12-03T15:30:00+09:00"
+    source: codex
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "B: end the auto-fix loop at loop 2 with termination no-progress and go to batch auto-rework"
+    normalized_answer: "B"
+    resolution_note: "options: A = run auto-fix loop 3 then loop-cap then rework; B = end now as no-progress then rework (chosen). Codex consulted: high sites rose from 2 to 4 after loop 2; the single-file prose editor cannot change the journal writer, stop-hook classification or I.2.c auto-retry exclusion that the residual findings need; review_rework_count is 0 so rework is available. Opus escalation not run."

@@ -1,0 +1,446 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+created: '2026-12-03'
+base_branch: main
+goal: "# em-workflow のマージ済みタスクブランチが後片付けで削除されず残る\n\n## 現象 (必須)\n\nem-workflow の implement フェーズで、マージ済みのタスクブランチが削除されずに残ることがある。実装担当サブエージェントが作った一時ブランチ `__parent_check__` も残る。\n\n- 手順書はタスクブランチの後片付けに `git branch -D` を指示しているが、`destructive-guard` フックが `-D` を一律に拒否する（`[destructive-guard/git-branch-force-delete]`）\n- `-D` が拒否された後に `-d` へ切り替えると、消せるかどうかは実行した作業ツリーの HEAD 次第になる\n  - integration の作業ツリーから実行した場合は、HEAD が integration なので消せる\n  - リポジトリ直下（HEAD が base\\_branch）から実行した場合は、`error: the branch '...' is not fully merged` で拒否される\n- 失敗タスクを作り直すときの削除（未マージのブランチを消す）も `-D` を指示しており、フックに必ず拒否される\n- 実装担当サブエージェントが確認のために `git fetch . <integration>:__parent_check__` で参照を作り、削除に失敗して残した\n\n## 再現手順 (必須)\n\n1. `/em-workflow:develop` を実行し、implement フェーズの途中で中断する\n2. 別のセッションから再開する（このセッションはリポジトリ直下で動く）\n3. タスクがマージされた後の後片付け（`references/implement-phase.md` の Clean up 手順）で `git branch -D` がフックに拒否される\n4. タスクブランチが残る\n\n## 期待する挙動 (必須)\n\n- マージ済みのタスクブランチが、どの作業ツリーから実行しても削除される\n- 失敗タスクを作り直す手順がフックに拒否されずに完走する\n- 実装担当サブエージェントが確認目的でブランチや参照を作らない\n\
+  \n## 完了の定義 (必須)\n\n- [ ] 再現手順で現象が起きない\n- [ ] 再発を検出するテストがある\n- [ ] `references/implement-phase.md` の Clean up 手順を次の形にする\n  - `git worktree remove \"$WT_ROOT/{T}\"`\n  - `git -C \"$WT_ROOT/integration\" branch -d \"em-workflow/{feature}/{T}\"`\n  - 「`-d` は拒否されるので `-D` を使う」という注釈を書き換える\n- [ ] 失敗タスクを作り直すときの削除（`references/implement-phase.md` の 368 行目・899 行目付近）について、次のどちらかを決めて反映する（要判断）\n  - `destructive-guard` で `em-workflow/*/task*` に限り `-D` を許可する\n  - 削除せず別名に退避してから作り直す\n- [ ] `worktree-task-workflow` スキルに「確認のためにブランチや参照を作らない。`git rev-parse` や `git merge-base --is-ancestor` で直接確かめる」を追記する\n\n## 該当箇所 (任意)\n\n- `em-workflow/references/implement-phase.md:760`（Clean up 手順の `git branch -D`）\n- `em-workflow/references/implement-phase.md:368`、`em-workflow/references/implement-phase.md:899`（作り直し時の `git branch -D`）\n- `em-workflow/hooks/destructive-guard.py`（`git-branch-force-delete` の判定）\n- `worktree-task-workflow` スキル\n\n## 実害・発生条件 (任意)\n\n- 中断後に別セッションで再開した run で発生する\n- 2026-09-23、loop-develop の `ntd-childenv-guard-silent-pass`\
+  \ で `em-workflow/ntd-childenv-guard-silent-pass/task0002` と `__parent_check__` が残った。実行報告の Cleanup leftovers に記録されていた\n- 同じ run の task0001 は integration の作業ツリーから `-d` で削除できていた\n\n## 追加指示\n\n- 実装完了後、integration ブランチを push し、base_branch に対して gh pr create で PR を作る。integration ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。\n- 不明点は Codex に相談し、比較的よいと判断した選択肢を採用する。\n- その議論の内容を Notion に記録する。"
+parent_branch: em-workflow/merged-task-branch-cleanup/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.88
+      '2': 0.12
+      '3': 0.0
+    description_plus_code:
+      '0': 0.01
+      '1': 0.72
+      '2': 0.26
+      '3': 0.01
+  at: '2026-12-03T13:32:05+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 73206d5af7ea39c8b5ac8161e80653ef4df26e79
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 手順の文書、スキルのルール、テストの変更で、UI や見た目の出力が無い
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 4cfdb984dde072e0d9f78e62c644c83cf2d65a28
+- id: implement
+  status: completed
+  completed_at_commit: 4a0dfe640944156e7d98e76c1fbcfe3b6882b462
+  base_commit: 56b571d7220755b1f68ff0ce24efe853bc044e69
+- id: review
+  status: completed
+  completed_at_commit: 6c6dde8846d6580c1a3729949b5a9b83332f0120
+- id: verify
+  status: completed
+  completed_at_commit: 415ede80e6d69ca039386b3c39a5a38faf70b82d
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - AC7
+  - AC8
+  - AC9
+  - AC10
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 46b1fdce74d9a4abdac32d20347cd47066accc06
+tasks:
+  task0001:
+    title: Set-aside instead of forced deletion in implement-phase.md
+    plan: tasks/task0001.md
+    files:
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - em-workflow/references/implement-phase.md
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_failed_kind_write_paths.py
+    skills:
+    - infra-impl
+    domains:
+    - config-infra
+    - external-io
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR8
+    - FR10
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/merged-task-branch-cleanup/task0001
+    notes: null
+  task0002:
+    title: No branch or ref created for checking, in the worktree-task-workflow skill
+    plan: tasks/task0002.md
+    files:
+    - tests/test_worktree_skill_no_check_refs.py
+    - em-workflow/skills/worktree-task-workflow/SKILL.md
+    skills: []
+    domains:
+    - config-infra
+    complexity: low
+    requirements:
+    - FR9
+    - FR10
+    - NFR1
+    - NFR4
+    status: merged
+    branch: em-workflow/merged-task-branch-cleanup/task0002
+    notes: null
+  task0003:
+    title: Git behaviour tests of the set-aside in throwaway repositories
+    plan: tasks/task0003.md
+    files:
+    - tests/test_task_set_aside_git.py
+    skills:
+    - infra-impl
+    domains:
+    - external-io
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    status: merged
+    branch: em-workflow/merged-task-branch-cleanup/task0003
+    notes: null
+  task0004:
+    title: Parent-directory check before the set-aside
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_task_set_aside_git.py
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_routeback_record_carve_out.py
+    skills:
+    - infra-impl
+    domains:
+    - config-infra
+    - external-io
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR4
+    status: merged
+    branch: em-workflow/merged-task-branch-cleanup/task0004
+    notes: null
+  task0005:
+    title: Recording a pre-launch set-aside failure and retrying it as a clean re-attempt
+    plan: tasks/task0005.md
+    files:
+    - tests/test_set_aside_failure_queue_state.py
+    - em-workflow/scripts/journal-append-failed.py
+    - tests/test_journal_append_failed.py
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/README.md
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_workflow_schema_journal_readers_doc_contract.py
+    - tests/test_orphan_recovery_plugin_root_path_doc_contract.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_routeback_reset_scope_consistency.py
+    skills:
+    - infra-impl
+    domains:
+    - config-infra
+    - external-io
+    - concurrency
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR2
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR4
+    status: merged
+    branch: em-workflow/merged-task-branch-cleanup/task0005
+    notes: null
+review:
+  status: completed
+  rounds_completed: 2
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: タスクブランチと worktree の退避手順
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-11
+  FR2:
+    title: I.2.a クリーン再試行への退避の適用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    - task0005
+    tests:
+    - TS-1
+    - TS-2
+    - TS-13
+  FR3:
+    title: I.2.c 差し戻し後片付けへの退避の適用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-7
+  FR4:
+    title: 途中で止まった退避の完了
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    - task0005
+    tests:
+    - TS-4
+    - TS-13
+  FR5:
+    title: 退避の失敗
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-5
+    - TS-11
+    - TS-12
+    - TS-13
+  FR6:
+    title: 退避したものの報告と自動削除の禁止
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  FR7:
+    title: destructive-guard は変更しない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  FR8:
+    title: I.2.b step 4 の後片付けを保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  FR9:
+    title: 確認のための参照作成を禁じるルール
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+  FR10:
+    title: 回帰テストと既存テストの更新
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-6
+    - TS-7
+  NFR1:
+    title: 標準ライブラリ unittest のみ、discover で収集
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-7
+  NFR2:
+    title: git テストは使い捨てリポジトリ、実際の ~/.claude に触れない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-11
+    - TS-12
+  NFR3:
+    title: run-destructive-guard.py が変更なしで通る
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR4:
+    title: 文書にホームの絶対パスと Notion URL を含めない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0004
+    - task0005
+    tests:
+    - TS-9
+  NFR5:
+    title: プラグインのバージョン変更を書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-10
+batch:
+  review_rework_count: 1
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

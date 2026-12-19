@@ -1,4 +1,5 @@
 task_id: task0001
+# retire-muse-spark task0004 (feature-docs/retire-muse-spark/tasks/task0004.md): the test IDs that named the retired `--litellm` route were dropped; the default-route tests of the same ACs remain; nothing else in this record changed.
 # baseline_failures is the run right after the parent-side adoption (the
 # parent's version of tests/test_codex_wrapper_model_flag.py replaced mine, so
 # the test classes named below did not exist yet and this record did not
@@ -23,7 +24,6 @@ acceptance_tests:
     tests:
       - tests.test_codex_wrapper_model_flag.EffortDefaultUnchangedTest.test_readonly_without_effort_keeps_one_xhigh_pair_after_the_sandbox_pair
       - tests.test_codex_wrapper_model_flag.EffortDefaultUnchangedTest.test_readwrite_without_effort_has_no_effort_element
-      - tests.test_codex_wrapper_model_flag.EffortDefaultUnchangedTest.test_litellm_route_without_effort_keeps_the_mode_default
       - tests.test_codex_hook_wrapper_args.TestConfigIsolationIsPreserved.test_reasoning_effort_override_is_still_present_in_readonly
       - tests.test_codex_hook_wrapper_args.TestStopRegistrationLeavesTheLaunchContractAlone.test_stop_ac5_isolation_flags_and_overrides_survive_next_to_the_stop_value
       - tests.test_codex_wrapper_single_invocation.TestArgumentHandlingSurfaceUnchanged.test_accepted_flag_set_on_the_launch_is_unchanged
@@ -43,9 +43,6 @@ acceptance_tests:
   AC-3:
     tests:
       - tests.test_codex_wrapper_model_flag.EffortOptionLaunchTest.test_readwrite_effort_adds_one_pair
-      - tests.test_codex_wrapper_model_flag.EffortOptionLaunchTest.test_litellm_route_effort_replaces_the_xhigh_pair
-      - tests.test_codex_wrapper_model_flag.EffortOptionLaunchTest.test_litellm_route_accepts_effort_before_litellm
-      - tests.test_codex_wrapper_model_flag.EffortOptionLaunchTest.test_model_with_litellm_still_exits_1_when_effort_is_given
     red_confirmed: true
     red_reason: >-
       Before the wrapper edit every case failed on "ERROR: Unknown flag
@@ -56,7 +53,6 @@ acceptance_tests:
     tests:
       - tests.test_codex_wrapper_model_flag.EffortValueRejectionTest.test_missing_value_is_rejected_with_one_fixed_line
       - tests.test_codex_wrapper_model_flag.EffortValueRejectionTest.test_non_matching_value_is_rejected_with_one_fixed_line
-      - tests.test_codex_wrapper_model_flag.EffortValueRejectionTest.test_litellm_route_rejects_a_non_matching_value
       - tests.test_codex_wrapper_model_flag.EffortValueRejectionTest.test_the_rejected_value_is_never_echoed
     red_confirmed: true
     red_reason: >-
@@ -69,9 +65,7 @@ acceptance_tests:
   AC-5:
     tests:
       - tests.test_codex_wrapper_model_flag.EffortCombinationTest.test_effort_with_model_workdir_and_schema_in_any_order
-      - tests.test_codex_wrapper_model_flag.EffortCombinationTest.test_effort_with_litellm_workdir_and_schema_in_any_order
       - tests.test_codex_wrapper_model_flag.EffortCombinationTest.test_the_last_effort_wins
-      - tests.test_codex_wrapper_model_flag.EffortCombinationTest.test_the_last_effort_wins_on_the_litellm_route
     red_confirmed: true
     red_reason: >-
       Before the wrapper edit every order of the four option groups failed

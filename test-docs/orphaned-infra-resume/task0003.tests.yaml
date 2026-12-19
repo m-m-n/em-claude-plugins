@@ -1,0 +1,109 @@
+task_id: task0003
+# Baseline run (python3 -m unittest discover -s tests) before any change: 17824 tests, OK (skipped=1).
+baseline_failures: []
+# Re-executed after the SKILL.md edit, the new test module and this record were in place.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestAC1BothOriginsAndRemovedClaim.test_unreachable_claim_is_gone_from_the_whole_slice
+      - tests.test_orphaned_infra_resume_skill_block.TestAC1BothOriginsAndRemovedClaim.test_justification_sentence_is_gone
+      - tests.test_orphaned_infra_resume_skill_block.TestAC1BothOriginsAndRemovedClaim.test_states_the_batch_abort_origin
+      - tests.test_orphaned_infra_resume_skill_block.TestAC1BothOriginsAndRemovedClaim.test_states_the_same_runs_next_step_b_evaluation
+      - tests.test_orphaned_infra_resume_skill_block.TestAC1BothOriginsAndRemovedClaim.test_cites_step_i2c_for_the_aborts_classification
+      - tests.test_orphaned_infra_resume_skill_block.TestAC1BothOriginsAndRemovedClaim.test_states_the_interactive_origin
+    red_confirmed: true
+    red_reason: >-
+      With the new test module in place and the SKILL.md edit not yet applied,
+      python3 -m unittest tests.test_orphaned_infra_resume_skill_block failed
+      five of these six tests. The claim test and the justification test
+      failed with "AssertionError: True is not false" (the old claim and its
+      justification were still in step 4). The batch-abort-origin test, the
+      same-run-next-evaluation test and the Step I.2.c classification-citation
+      test failed with "AssertionError: False is not true". The
+      interactive-origin test passed, because that origin was already stated
+      before this task; it is listed to pin that the origin is kept.
+  AC-2:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestAC2UnchangedRegionsAreByteIdentical
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_pin_checker_reports_each_region_when_it_is_altered
+      - tests.test_failed_kind_resume_reentry.TestAC3WriteSetRationale
+    red_confirmed: false
+    red_reason: >-
+      The criterion pins regions this task leaves byte-identical, so the
+      checks passed before the edit by design and no red state occurred for
+      this criterion. A dedicated new module is out of scope beyond
+      tests.test_orphaned_infra_resume_skill_block, but the existing
+      tests.test_failed_kind_resume_reentry.TestAC3WriteSetRationale also
+      detects the tasks.* rationale paragraph wording. That the pins can fail
+      is shown by the negative proof
+      TestNegativeProofs.test_pin_checker_reports_each_region_when_it_is_altered,
+      which alters each region of the verbatim base-revision block in turn.
+  AC-3:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestAC3CapGateIsStillPassedBeforeStepSix
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_step_order_matcher_fails_when_step5_is_deleted_or_moved
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_step5_cap_stop_matcher_fails_without_step5_or_its_last_sentence
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_cap_bypass_matcher_fires_on_synthetic_exceptions
+    red_confirmed: false
+    red_reason: >-
+      Step 5 is unchanged and the base paragraph names no cap exception, so
+      the checks passed before the edit and no red state occurred for this
+      criterion. The negative proofs run the matchers against the verbatim
+      base block with step 5 deleted or reordered and against synthetic
+      paragraphs that name a cap exception or jump to step 6; each fails
+      there.
+  AC-4:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestAC4InteractiveBehaviorUnchanged
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_interactive_matcher_fires_on_an_extension_and_tolerates_the_origin
+    red_confirmed: false
+    red_reason: >-
+      Step 3 is unchanged and the base paragraph says nothing about
+      interactive runs beyond the origin it names, so the checks passed before
+      the edit and no red state occurred for this criterion. The negative
+      proof feeds the matcher a synthetic paragraph that extends the branch to
+      interactive runs; it fires there.
+  AC-5:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestAC5RetryOwnerCitedNotRestated.test_cites_step_i2c_as_owner_of_the_resumed_phases_retry
+      - tests.test_orphaned_infra_resume_skill_block.TestAC5RetryOwnerCitedNotRestated.test_does_not_restate_the_round_rule
+    red_confirmed: true
+    red_reason: >-
+      With the SKILL.md edit not yet applied, the retry-citation test failed
+      with "AssertionError: False is not true" (the base paragraph cites
+      references/implement-phase.md only for the old write rule, not for the
+      resumed phase's retry). The no-restatement test passed before the edit
+      and is listed as the guard that the cited sentence does not restate the
+      round rule.
+  AC-6:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestAC6LiteralDiscipline
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_forbidden_literal_matcher_fires_on_each_literal
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs.test_heading_counter_counts_a_second_occurrence
+      - tests.test_failed_kind_stop_condition.TestAC10NoRestatedVocabulary
+    red_confirmed: false
+    red_reason: >-
+      The base block already contained none of the forbidden literals and the
+      heading occurs once, so the checks passed before the edit and no red
+      state occurred for this criterion. A dedicated new module is out of
+      scope beyond tests.test_orphaned_infra_resume_skill_block, but the
+      existing tests.test_failed_kind_stop_condition.TestAC10NoRestatedVocabulary
+      detects a backticked kind value in this block. The negative proofs
+      inject each forbidden literal, and a second heading occurrence, into the
+      verbatim base block; each is detected.
+  AC-7:
+    tests:
+      - tests.test_orphaned_infra_resume_skill_block.TestNegativeProofs
+      - tests.test_orphaned_infra_resume_skill_block.TestNonVacuity
+      - tests.test_orphaned_infra_resume_skill_block.TestAC7ModuleHygiene
+    red_confirmed: false
+    red_reason: >-
+      The negative proofs, the stdlib-only check and most non-vacuity guards
+      run the matchers over the verbatim base block and synthetic variants, or
+      over the module's own source, so they pass whether or not SKILL.md is
+      edited and no red state occurred for this criterion. Only
+      TestNonVacuity.test_step4_second_paragraph_was_actually_replaced failed
+      before the edit ("AssertionError" showing the paragraph equal to the
+      base paragraph). The discriminating power of the matchers was observed
+      through the AC-1 and AC-5 failures listed above.

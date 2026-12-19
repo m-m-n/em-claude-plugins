@@ -3,24 +3,15 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_batch_quiet_output_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_batch_quiet_output_version_bump.TestPluginManifestVersion.test_name_field_unchanged
+    tests: []
     red_confirmed: true
     red_reason: "AssertionError: 51 not greater than 51 (patch was still 51, pre-bump)"
   AC-2:
-    tests:
-      - tests.test_batch_quiet_output_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_batch_quiet_output_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_batch_quiet_output_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_source_unchanged
+    tests: []
     red_confirmed: true
     red_reason: "AssertionError: 51 not greater than 51 (marketplace em-workflow entry's patch was still 51, pre-bump)"
   AC-3:
-    tests:
-      - tests.test_batch_quiet_output_version_bump.TestValidationDetectsRegressions.test_forged_pre_bump_version_is_well_formed
-      - tests.test_batch_quiet_output_version_bump.TestValidationDetectsRegressions.test_baseline_matcher_rejects_forged_pre_bump_version
-      - tests.test_batch_quiet_output_version_bump.TestValidationDetectsRegressions.test_forged_differing_versions_are_both_well_formed
-      - tests.test_batch_quiet_output_version_bump.TestValidationDetectsRegressions.test_equality_matcher_rejects_forged_differing_versions
+    tests: []
     red_confirmed: false
     red_reason: "These tests assert that the matchers reject forged/synthetic samples defined inside the test module itself (not the real registry files), so they were green from the moment the module was written -- there is no pre-implementation state in which they fail. This is the negative-proof/non-vacuity guard pattern from tests/test_batch_stop_contract_version_bump.py, which has the same property."
   AC-4:

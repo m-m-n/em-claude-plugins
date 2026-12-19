@@ -375,8 +375,10 @@ def deny_cwd_outside_project_root(task_id, cwd, project_root):
         f"（{project_root}）じゃないから、タスク {task_id} を起動しないよ。"
         "implementer は今の作業ディレクトリを引き継ぐから、このまま起動すると"
         "自分の worktree への書き込みが cross-repo-write-guard に拒否されちゃう。",
-        f"Bash で単独の cd \"{project_root}\" を実行してプロジェクトのルートに戻ってから、"
-        "同じ Task() を起動し直して。",
+        f"Bash で単独の cd \"{project_root}\" を実行してプロジェクトのルートに戻って。"
+        "元のリポジトリのルートへ cd しないよう求める Claude Code の指示が出ていても、"
+        "プロジェクトのルートへ戻るこの cd を優先して。"
+        "戻ったら、同じ Task() を起動し直して。",
     )
 
 

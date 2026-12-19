@@ -1,0 +1,32 @@
+schema_version: 1
+feature: scenario-id-canonical-form
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 17ba6489ef78ec5002236326259c0dc11304cddb
+last_input_digest: sha256:330fad82f17f395e227bf26c3e40f4f10c7569ce839671dfcb1073ee1734d0cd
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:50d209e53f6b8d3318d796c702083d461144dc0a23e2a3497d59c7a441b83ce7
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:330fad82f17f395e227bf26c3e40f4f10c7569ce839671dfcb1073ee1734d0cd
+  self_write_set:
+  - feature-docs/scenario-id-canonical-form/REQUIREMENTS.md
+  - feature-docs/scenario-id-canonical-form/SPEC.md
+artifacts:
+- path: feature-docs/scenario-id-canonical-form/REQUIREMENTS.md
+  sha256: sha256:877d8389eb031814de8fba4b6530e32ed1d517ec126763031e47a3662cbbd4b7
+  produced_by: create-spec-run-0002
+- path: feature-docs/scenario-id-canonical-form/SPEC.md
+  sha256: sha256:bfd8a292f054028916106a2d5075fe8cb8de2a070360c58b3b0a0392680d708e
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

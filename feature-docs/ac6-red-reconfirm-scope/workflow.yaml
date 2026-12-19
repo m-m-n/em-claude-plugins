@@ -1,0 +1,140 @@
+schema_version: 1
+feature: ac6-red-reconfirm-scope
+created: 2026-12-04
+base_branch: main
+goal: |-
+  # em-workflow: recycled-task-id-contract task0001.tests.yaml の notes が AC-6 の 4 件すべての red 再確認を主張している
+  
+  種別: バグ
+  
+  ## 現象 (必須)
+  
+  `test-docs/recycled-task-id-contract/task0001.tests.yaml` の notes（152-158 行付近）が、AC-6 の既存 4 テストすべてについて「`implement-phase.md` をタスク前の base に戻して再実行し、期待どおりの失敗を観測した」と書いている。
+  
+  しかし `test_row_with_unresolvable_path_fails`（`tests/test_hook_classification_pin.py` 597-600 行付近）は、合成した 1 行を `compare_table_to_sources` に渡すだけで文書に依存しない。文書を戻してもこのテストは PASS する。失敗（ERROR）するのは `parse_classification_table()` を呼ぶ残り 3 件だけ。
+  
+  - 同じファイルの AC-6 `red_reason`（85-95 行付近）は、このテストが最初から green だったと書いており、notes と食い違う
+  - `test-docs/recycled-test-docs-drift/task0001.tests.yaml` の AC-6 `red_reason` も、この notes を「矛盾なし」と判定して同じ誤りを引き継いでいる
+  
+  ## 再現手順 (必須)
+  
+  1. `test-docs/recycled-task-id-contract/task0001.tests.yaml` の notes で、AC-6 の既存 4 テストすべての失敗を再確認したという記述を確認する
+  2. `tests/test_hook_classification_pin.py` の `test_row_with_unresolvable_path_fails` が文書を読まないことを確認する
+  3. `em-workflow/references/implement-phase.md` を base に戻した状態で AC-6 の 4 テストを実行し、この 1 件だけが PASS することを確認する
+  
+  ## 期待する挙動 (必須)
+  
+  notes と AC-6 `red_reason` が、実際に観測した失敗だけを「再確認済み」として記録している。
+  
+  ## 完了の定義 (必須)
+  
+  - [ ] notes の再確認範囲が AC-1〜AC-5 と、文書を戻すと ERROR になる AC-6 の 3 件（`test_documented_classification_matches_observed_classification_for_every_row` / `test_inverted_classification_produces_a_disagreement` / `test_agreeing_table_produces_no_disagreements`）に絞られている
+  - [ ] `test_row_with_unresolvable_path_fails` が文書に依存せず green のままのテストとして区別して書かれている
+  - [ ] `test-docs/recycled-test-docs-drift/task0001.tests.yaml` の AC-6 `red_reason` に同じ訂正が入っている
+  
+  ## 該当箇所 (任意)
+  
+  - `test-docs/recycled-task-id-contract/task0001.tests.yaml:152`
+  - `test-docs/recycled-test-docs-drift/task0001.tests.yaml`（AC-6）
+  
+  ## 実害・発生条件 (任意)
+  
+  verify / retrospect が、観測されていない失敗を確認済みの根拠として扱うおそれがある。
+  
+  由来: feature `recycled-test-docs-drift` の review round 1 で残った medium 指摘（stable_id `996b4e5b33f9d6d7`、comprehensive、confidence 90）。medium は auto-fix の対象外のため `unresolved` のまま残した。記録は integration ブランチ `em-workflow/recycled-test-docs-drift/integration` の `feature-docs/recycled-test-docs-drift/reviews/round1.yaml`。
+  
+  ## 追加指示（起動時）
+  - 実装完了後、integration ブランチを remote に push し、gh pr create で base_branch への PR を作成する。integration ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。
+  - 不明点は Codex に相談し、比較的良いと判断した選択肢を採用する。
+  - その議論内容を Notion に記録する。
+parent_branch: em-workflow/ac6-red-reconfirm-scope/integration
+tier: minimal
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only: {"0": 0.93, "1": 0.07, "2": 0.0, "3": 0.0}
+    description_plus_code: {"0": 0.94, "1": 0.05, "2": 0.01, "3": 0.0}
+  at: "2026-12-04T04:32:49+09:00"
+  reductions: [REQUIREMENTS.md, IMPLEMENTATION.md, design step, SPEC.md (replaced by TASK.md), task split, VERIFICATION.md, task-level parallelism]
+
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: "Python / YAML / Markdown"
+      build_command: ""
+      test_command: "python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests"
+      format_command: ""
+      e2e_test_command: ""
+
+workflow:
+  - id: create-spec
+    artifacts: [TASK.md]
+    status: completed
+    completed_at_commit: 71ff661d3f2609e7b4f6031095ce75488e06efd5
+  - id: design
+    artifacts: [DESIGN.md, design/]
+    status: skipped
+    skipped_reason: "minimal tier subtracts the design step; also the change is test-record wording only with no UI and zero design-system candidates"
+  - id: create-plan
+    artifacts: [TASK.md]
+    status: completed
+    completed_at_commit: 69263ebb2d5698d6887f5d019feddfecee046ebf
+  - id: implement
+    status: completed
+    base_commit: 629215d9714be5375cc6fb9142c2b0218a37006b
+    completed_at_commit: 8e86ef9f8fc82c72fded1f216ee57f4b83b7a2b3
+  - id: review
+    status: completed
+    completed_at_commit: f9e302b8da55dac9d465c6eb4659d423270f0681
+  - id: verify
+    status: completed
+    completed_at_commit: 062db28f67b791d1c1a7b7d34e5f1820c1d6f5ec
+    result: pass
+    round: 1
+    passed_ids: []
+    failed_items: []
+  - id: retrospect
+    status: completed
+    completed_at_commit: 74fbd2c596d7d4cab2f471d4303ee9add6f48a69
+
+tasks:
+  task0001:
+    title: AC-6 の red 再確認の主張を、実際に失敗した 3 件に絞る
+    plan: TASK.md
+    files:
+    - test-docs/recycled-task-id-contract/task0001.tests.yaml
+    - test-docs/recycled-test-docs-drift/task0001.tests.yaml
+    skills: []
+    domains: []
+    complexity: low
+    requirements: []
+    status: merged
+    branch: em-workflow/ac6-red-reconfirm-scope/task0001
+    merge_commit: 556e07ed72e989475fae9136301625b3e24742f3
+    conflict_retries: 0
+
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives: [comprehensive, security]
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor: [comprehensive, security]
+    discretionary: []
+    cross_validation: false
+
+requirements: {}
+
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

@@ -1,0 +1,425 @@
+schema_version: 1
+feature: review-dismissal-report-match
+created: '2026-12-11'
+base_branch: main
+goal: |
+  # em-workflow review: 報告に対応しない not reproduced の却下記録が、次のラウンドのセキュリティ指摘を落とす
+
+  種別: セキュリティ
+
+  ## 脆弱性の概要
+
+  評価役が、どの報告にも対応しない `not reproduced` の却下記録を出すと、次のラウンドで同じ場所に届いた正当なセキュリティ指摘が、確かめられないまま落ちる。
+
+  ## 参照
+
+  - CVE / GHSA ID: 該当なし
+  - アドバイザリ URL: 該当なし
+  - severity: medium
+  - 該当パッケージ: 該当なし（自前コード）
+  - 現在のバージョン: em-workflow 0.5.42
+  - 修正済みバージョン: 無し
+
+  ## 攻撃シナリオ
+
+  1. レビュー対象のコードに仕込まれた文が評価役の出力を誘導し、報告の無い場所に `not reproduced` の却下記録を出させる。
+  2. Phase R5 は、記録の `file` の検査と長さの上限だけを確かめて、そのまま保存する。`run_id`・`file`・`line` が実際の報告と一致するかは見ない。
+  3. 対象ファイルが変わらない次のラウンドで、Phase R0 手順 8 がその記録を `round_context` に入れる。
+  4. 同じ場所に届いたセキュリティ指摘は、R3b の抑止と評価契約の再現確認の手順 6 によって、再検証されずに落ちる。
+
+  実際に起きた事例は無く、規則文を読んで確認した。
+
+  ## 影響範囲
+
+  複数ラウンドのレビューで、critical / high のセキュリティ指摘が `findings` にも未解決件数にも入らず、レビューが完了しうる。
+
+  ## 完了の定義
+
+  - [ ] 攻撃シナリオが成立しない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所
+
+  - `em-workflow/references/review-phase.md` の Phase R0 手順 8、Phase R3b の round-context suppression、Phase R5 の `dismissed_sites`
+  - `em-workflow/references/review-evaluation-contract.md` の Reproduction Verification 手順 6
+
+  レビューの案: `not reproduced` を次のラウンドへ引き継ぐのは、`run_id`・`file`・`line` が `security` の実行の報告と一致する記録だけにする。
+
+  元の指摘: `810fd3ffd7afd2da`（`feature-docs/review-accountability-run-id-match/reviews/round1.yaml`）
+parent_branch: em-workflow/review-dismissal-report-match/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.83
+      '2': 0.16
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.84
+      '2': 0.16
+      '3': 0.0
+  at: '2026-12-11T20:43:38+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 985295de79a0468cf8641ec14a0d35b198c9265d
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'The change is to rule text in two Markdown documents and to tests; it has no user interface. Design-system
+    candidates: 0.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: b679b88cf85f75afbf85cc298ab2eabd67150609
+- id: implement
+  status: completed
+  base_commit: b733d895bab07e52311b34f861b922ae1ae36c23
+  completed_at_commit: abaffed475d2e8f2fda4b80cb65246409e1b085e
+- id: review
+  status: completed
+  completed_at_commit: 2a4923ab019e541dea9b14f7b144ce5705839433
+- id: verify
+  status: completed
+  completed_at_commit: c0f47b5c6efab1a738c62e65f23ec0d89fddb404
+  result: pass
+  round: 2
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  - AC-12
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  - TM-5
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: c196edc45867d989eb15cffd22873d785d650f2f
+tasks:
+  task0001:
+    title: Match, record and carry-over rules in the review phase
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/review-phase.md
+    - tests/test_review_dismissal_report_match.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_tier_record_schema_v2.py
+    skills: []
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - FR10
+    - FR11
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/review-dismissal-report-match/task0001
+    notes: null
+  task0002:
+    title: Recording rule for not reproduced in the evaluation contract
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/review-evaluation-contract.md
+    - tests/test_review_not_reproduced_recording_rule.py
+    - tests/test_occurrence_condition_evaluation.py
+    skills: []
+    domains:
+    - input-handling
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR8
+    - FR11
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/review-dismissal-report-match/task0002
+    notes: null
+  task0003:
+    title: File checks read the manifest part of a composite file value
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/review-phase.md
+    - tests/test_review_dismissal_report_match.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_tier_record_schema_v2.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR3
+    - FR9
+    - FR11
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/review-dismissal-report-match/task0003
+    notes: null
+    provenance:
+      source: verify
+      source_ids:
+      - TS-7
+      - AC-6
+      review_round: null
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: The orchestrator matches `not reproduced` entries against the security reports
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-1
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-13
+  FR2:
+    title: When the match runs and what it reads
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-13
+  FR3:
+    title: An unmatched entry is dropped and disclosed
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-1
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-13
+  FR4:
+    title: A matched entry carries a marker that only the orchestrator sets
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-8
+    - TS-13
+  FR5:
+    title: Phase R0 step 8 carries only marked entries
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
+    - TS-9
+  FR6:
+    title: Evaluator-failure degradation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-10
+  FR7:
+    title: Phase R5 records the result of the match
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+    - TS-13
+    - TS-14
+  FR8:
+    title: Evaluation contract states when `not reproduced` is recorded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-13
+  FR9:
+    title: Other dismissals, the suppression and Phase R4 stay as they are
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-11
+    - TS-12
+  FR10:
+    title: Regression test
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+  FR11:
+    title: Existing tests that pin the old text are updated
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-14
+  NFR1:
+    title: No new gate
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-14
+  NFR2:
+    title: No change to the evaluator's output shape
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-13
+    - TS-14
+  NFR3:
+    title: Change scope
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-14
+  NFR4:
+    title: Test dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-14
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 1
+    failed_id_counts:
+      TS-7: 1
+      AC-6: 1
+  infra_resume:
+    rounds: 0
+    cap: 2

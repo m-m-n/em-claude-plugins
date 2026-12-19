@@ -77,7 +77,6 @@ acceptance_tests:
       numbers"/"sibling suites pass") rest on, and they pass now.
   AC-6:
     tests:
-      - tests.test_threat_model_review_phase.TestAC6ManifestVersionOnlyInvariant
       - tests.test_threat_model_review_phase.TestOwnModuleStdlibOnly
     red_confirmed: false
     red_reason: >-

@@ -1,0 +1,78 @@
+schema_version: 1
+feature: stopguard-medium-findings
+records:
+- question_id: requirement.finding1-containment
+  packet_id: create-spec-q0001
+  answered_at: '2026-11-30T20:26:23+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - payload_cwd_home_bound
+  freeform: null
+  normalized_answer: payload_cwd_home_bound
+  resolution_note: 'gate: create-spec.requirement-clarification (category security,
+    batch relaxed route); options: payload_cwd_home_bound / walk_depth_cap / commonpath_session_tree;
+    chosen payload_cwd_home_bound; not chosen: walk_depth_cap (does not block the
+    $HOME case within the cap), commonpath_session_tree (git toplevel forbidden; payload-cwd
+    boundary breaks the ancestor-walk tests); key points: stopping the walk before
+    $HOME blocks the shared ~/.claude/worktrees/em-workflow hijack while deep cwds
+    still find the project; codex_consulted: true (harness entry codex, 1 turn); opus_escalation:
+    false'
+- question_id: requirement.read-journal-cleanup
+  packet_id: create-spec-q0001
+  answered_at: '2026-11-30T20:26:23+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - keep_and_document
+  freeform: null
+  normalized_answer: keep_and_document
+  resolution_note: 'gate: create-spec.requirement-clarification; options: keep_and_document
+    / drop_branch; chosen keep_and_document; not chosen: drop_branch (TOCTOU would
+    treat every task as unlaunched and could exit 2, a new block path); key points:
+    None excludes the candidate, a direct unit test pins the branch; codex_consulted:
+    true (harness entry codex, 1 turn); opus_escalation: false'
+- question_id: requirement.version-bump
+  packet_id: create-spec-q0001
+  answered_at: '2026-11-30T20:26:23+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - follow_repo_rule
+  freeform: null
+  normalized_answer: follow_repo_rule
+  resolution_note: 'gate: create-spec.requirement-clarification; options: follow_repo_rule
+    / manual_bump_in_change; chosen follow_repo_rule; not chosen: manual_bump_in_change
+    (manual patch bump violates .claude/rules/core-plugin-version-bump.md); key points:
+    Actions bumps patch on push to main, the version criterion is dropped; codex_consulted:
+    true (harness entry codex, 1 turn); opus_escalation: false'
+- question_id: requirement.perf-lazy-enumeration
+  packet_id: create-spec-q0001
+  answered_at: '2026-11-30T20:26:23+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - reorder_only
+  freeform: null
+  normalized_answer: reorder_only
+  resolution_note: 'gate: create-spec.requirement-clarification; options: reorder_only
+    / reorder_and_lazy; chosen reorder_only; not chosen: reorder_and_lazy (outside
+    the acceptance criteria; eager evaluation keeps the current fail-open behaviour
+    on a later candidate''s exception); key points: stat first skips the full read
+    of stale candidates; Codex noted fresh not-in-progress candidates now pay one
+    extra stat; codex_consulted: true (harness entry codex, 1 turn); opus_escalation:
+    false'
+- question_id: requirement.constant-in-tests
+  packet_id: create-spec-q0001
+  answered_at: '2026-11-30T20:26:23+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - hook_only_constant
+  freeform: null
+  normalized_answer: hook_only_constant
+  resolution_note: 'gate: create-spec.requirement-clarification; options: hook_only_constant
+    / tests_reference_constant; chosen hook_only_constant; not chosen: tests_reference_constant
+    (a wrong constant value would go undetected); key points: tests keep an independent
+    expected literal, consolidated in the fixture; codex_consulted: true (harness
+    entry codex, 1 turn); opus_escalation: false'

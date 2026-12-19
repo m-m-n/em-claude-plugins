@@ -343,7 +343,7 @@ member on its own row.
 | `tier` | not carried directly -- it is the sibling top-level `tier` field, not `tier_decision` itself | `tier` |
 | `bases` | not carried as a single value -- folded into `confidence` via its two entry-member rows below | `bases` (verbatim) |
 | `bases[].basis` | part of `confidence`: each `bases` entry contributes one `confidence` entry keyed by this `basis` | `bases[].basis` (verbatim) |
-| `bases[].score` | part of `confidence`: that entry's four bucket probabilities (`score.probabilities`, buckets `"0"`-`"3"`) | `bases[].score` (verbatim) |
+| `bases[].score` | part of `confidence`: that entry's four bucket probabilities (`score.probabilities`, buckets `"0"`-`"3"`); a bucket the score lacks follows the rule below the table | `bases[].score` (verbatim) |
 | `bases[].observed_at` | not carried -- `tier_decision` has no per-basis timestamp slot | `bases[].observed_at` (verbatim) |
 | `pre_survey_estimate` | not carried -- `tier_decision` has no slot for it | `pre_survey_estimate` (verbatim) |
 | `decided_at` | `at` | not carried separately -- retrospect's own `collected_at` records when retrospect itself ran, not when the tier was decided |
@@ -362,6 +362,27 @@ unchanged on resume: its `bases` entries carry `probabilities` where a
 `schema_version: 2` entry carries `score`, feeding `confidence` the same
 way, and it never carries `fallback_reason` -- that row's target is simply
 never populated for such a record.
+
+**Confidence transcription rule.** The orchestrator builds one `confidence`
+entry for each entry of the persisted record's `bases`, keyed by that
+entry's `basis`. This paragraph is the only place the rule for the value of
+that entry is written; other documents cite this table and do not restate
+the rule.
+
+- **Source**: the entry's `score.probabilities` in a `schema_version: 2`
+  record, or the entry's `probabilities` in a `schema_version: 1` record.
+- **Present buckets only**: only the bucket keys `"0"`, `"1"`, `"2"` and
+  `"3"` that are present in the source are transcribed. Any other key is
+  not transcribed.
+- **Verbatim**: each transcribed value is copied as it is, a value that is
+  not a number included. Nothing is converted or validated.
+- **No filling**: a bucket missing from the source stays missing; it gets
+  no default and no zero.
+- **Missing source**: when the source is absent or is not a mapping, the
+  value for that basis is an empty mapping. The entry is still present.
+- **One per entry**: each `bases` entry yields exactly one `confidence`
+  entry.
+- **Old records**: a `schema_version: 1` record follows the same rule.
 
 After this point `workflow.yaml`'s `tier` is the value read. A later
 re-transcription — on resume, or on a subsequent partial re-entry of this

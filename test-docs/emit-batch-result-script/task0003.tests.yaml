@@ -1,0 +1,219 @@
+task_id: task0003
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_states_result_is_whole_final_message
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_covers_the_non_terminal_occasions_under_the_same_rule
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_states_the_input_document_rule
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_instructs_reading_the_contract_doc_before_emitting
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_states_general_message_boundary_rule
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineDefinitionCondition.test_definition_states_terminal_state_condition_without_old_limit
+      - tests.test_batch_stop_contract_skill_wiring.TestSkillMdNamesNoTerminalStateCount.test_replacement_wording_present
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_emission_rule_matcher_rejects_a_live_section_without_the_command
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_emission_rule_matcher_rejects_a_live_section_with_a_read_instruction
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_input_document_matcher_rejects_each_single_defect
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_matchers_reject_the_base_commit_section
+      - tests.test_batch_quiet_output_skill_wiring.TestTerminalLineSectionNonRegression.test_read_before_emit_instruction_present
+      - tests.test_batch_quiet_output_skill_wiring.TestTerminalLineSectionNonRegression.test_result_is_whole_final_message_rule_present
+      - tests.test_batch_quiet_output_skill_wiring.TestScriptEmissionRuleMatcherCanFail.test_matcher_rejects_the_base_commit_section
+      - tests.test_batch_quiet_output_skill_wiring.TestScriptEmissionRuleMatcherCanFail.test_matcher_rejects_a_section_that_still_instructs_a_read
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_opening_paragraph_states_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_no_result_paragraph_states_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_occasion_list_keeps_the_terminal_state_definition
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionMatchersCanFail.test_opening_matcher_rejects_base_commit_opening_paragraph
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionMatchersCanFail.test_no_result_matcher_rejects_base_commit_no_result_paragraph
+      - tests.test_verify_cap_run_continuation.TestTerminalLineCapReachedState.test_existing_section_content_is_retained
+      - tests.test_verify_cap_run_continuation.TestTerminalLineCapReachedState.test_general_message_boundary_rule_stated_alongside_cap_specific_pins
+      - tests.test_verify_rework_cap_step_value.TestSkillCapSentenceFollowsEmissionRule.test_live_section_states_the_rule_before_the_cap_sentence
+      - tests.test_verify_rework_cap_step_value.TestSkillCapSentenceFollowsEmissionRule.test_matcher_rejects_the_section_without_the_rule
+      - tests.test_verify_rework_cap_step_value.TestSkillCapSentenceFollowsEmissionRule.test_matcher_rejects_the_cap_sentence_before_the_rule
+    red_confirmed: true
+    red_reason: >
+      Against the base SKILL.md (the ten test modules edited, SKILL.md not
+      yet edited), test_subsection_states_result_is_whole_final_message
+      failed with "expected the section to state that the final assistant
+      message is the standard output of `python3
+      ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH`
+      and nothing else"; test_subsection_states_the_input_document_rule
+      failed with "expected the section to say the input document is written
+      with the file-writing tool under /tmp, with only its path on the
+      command line and never built in a shell";
+      test_subsection_instructs_reading_the_contract_doc_before_emitting
+      failed with "expected the section to tell the model to emit the output
+      of emit-batch-result.py and no longer to Read the contract document
+      immediately before emitting"; test_subsection_covers_the_non_terminal_occasions_under_the_same_rule
+      failed with "'`##Resultonanon-terminalturn`のfirst-match規則で選ぶ' not
+      found"; test_subsection_states_general_message_boundary_rule failed
+      with "expected the general SC10 rule -- subject: every terminal turn
+      -- stated in addition to the cap-reached run's own paragraph";
+      test_read_before_emit_instruction_present and
+      test_result_is_whole_final_message_rule_present failed on the missing
+      script command and the missing "標準出力そのもの（構造化結果）とし、
+      それ以外の内容を一切含まない"; test_opening_paragraph_states_the_nonterminal_result
+      and test_no_result_paragraph_states_the_nonterminal_result failed with
+      "expected the opening paragraph to state that the final assistant
+      message is the standard output of emit-batch-result.py and nothing
+      else" and "expected the occasion list to name the wait, launch and
+      wake turns and to cite the SSOT's non-terminal result section";
+      test_occasion_list_keeps_the_terminal_state_definition and
+      test_replacement_wording_present failed with "'ランが終端状態に達した
+      ターン' not found"; the two retargeted
+      test_verify_cap_run_continuation pins failed with "'python3${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.pyINPUT_JSON_PATH'
+      not found" and "'上記のすべてのターン' not found";
+      test_live_section_states_the_rule_before_the_cap_sentence failed with
+      "False is not true". test_emission_rule_matcher_rejects_a_live_section_without_the_command
+      also failed against the base section (the live section it starts from
+      lacked the command). The other matcher tests listed here
+      (with_a_read_instruction, the base-commit rejections, the
+      rejection of a forged section) pass before and after: they run over
+      forged text and are the rejection proofs.
+  AC-2:
+    tests:
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_cites_result_format_for_exit_1_without_restating_it
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_exit_1_matcher_rejects_a_restatement_and_a_missing_citation
+    red_confirmed: true
+    red_reason: >
+      Against the base SKILL.md,
+      test_subsection_cites_result_format_for_exit_1_without_restating_it
+      failed with "expected the section to cite the contract document's
+      `## Result format` for the exit-1 handling, without restating it", and
+      test_exit_1_matcher_rejects_a_restatement_and_a_missing_citation failed
+      because the live section lacked the citation the matcher accepts.
+  AC-3:
+    tests:
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_cites_the_stop_point_coverage_table
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_covers_the_terminating_stops
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_covers_step_a_and_docs_commit_conflict_stops
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_coverage_matcher_rejects_a_live_section_without_the_table_citation
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_pointer_matcher_rejects_a_section_that_does_not_cite_the_table
+      - tests.test_batch_stop_contract_skill_wiring.TestScriptEmissionMatchersCanFail.test_pointer_matcher_rejects_a_stop_report_without_the_pointer
+      - tests.test_batch_quiet_output_skill_wiring.TestTerminalLineSectionNonRegression.test_stop_point_enumeration_present
+      - tests.test_batch_quiet_output_skill_wiring.TestStopPointCoverageCitationMatcherCanFail.test_matcher_rejects_the_base_commit_enumeration
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_occasion_list_names_the_terminal_occasions_by_the_coverage_table
+      - tests.test_resume_steps_actor_labels.TestStopReportPointerResolves.test_live_pointer_resolves_to_a_section_citing_the_coverage_table
+      - tests.test_resume_steps_actor_labels.TestStopReportPointerResolves.test_pointer_does_not_resolve_when_the_section_lists_stop_conditions_by_hand
+      - tests.test_resume_steps_actor_labels.TestAC5StopReportParagraph.test_section_is_found_and_keeps_the_pre_change_text
+      - tests.test_review_gate_abort_skill_wiring.TestStopReportPointerResolves.test_live_pointer_resolves_to_a_section_citing_the_coverage_table
+      - tests.test_review_gate_abort_skill_wiring.TestStopReportPointerResolves.test_pointer_does_not_resolve_when_the_section_does_not_cite_the_table
+      - tests.test_review_gate_abort_skill_wiring.TestStopReportSectionCitesLegacyRecovery.test_stop_report_section_is_non_vacuous
+      - tests.test_verify_cap_run_continuation.TestTerminalLineCapReachedState.test_cap_paragraph_is_byte_identical_to_the_base_commit
+      - tests.test_verify_cap_run_continuation.TestCapParagraphByteGuardCanFail.test_a_one_character_edit_is_detected
+    red_confirmed: true
+    red_reason: >
+      The first bullet of the criterion (the section names its terminal
+      occasions by citing the Stop point coverage table, so the stop
+      report's pointer resolves) went red against the base SKILL.md:
+      test_subsection_cites_the_stop_point_coverage_table failed with "False
+      is not true", test_subsection_covers_the_terminating_stops with
+      "expected the section to name the terminating stops by citing the
+      SSOT's Stop point coverage table",
+      test_subsection_covers_step_a_and_docs_commit_conflict_stops with
+      "expected the stop report's pointer to the stop points listed by
+      「バッチ構造化結果」 to resolve to a section citing the coverage table",
+      test_stop_point_enumeration_present with "expected the section to cite
+      the SSOT's Stop point coverage table for the terminal stop points",
+      test_occasion_list_names_the_terminal_occasions_by_the_coverage_table
+      with "'##Stoppointcoverage' not found", and the two
+      TestStopReportPointerResolves live-pointer tests (in
+      test_resume_steps_actor_labels and test_review_gate_abort_skill_wiring)
+      with "False is not true". The second bullet (the cap-reached
+      paragraph and the 停止時の報告 section byte-identical to base_commit) is
+      a regression guard that held before the change, so no red state
+      exists for it: test_cap_paragraph_is_byte_identical_to_the_base_commit
+      pins the base paragraph verbatim, test_section_is_found_and_keeps_the_pre_change_text
+      pins the stop report, both pass before and after, and
+      test_a_one_character_edit_is_detected shows the cap guard rejects an
+      edited paragraph. The rejection tests over forged sections pass before
+      and after.
+  AC-4:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_opens_with_the_pinned_phrase_and_no_longer_cites_the_ssot
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_base_commit_note
+      - tests.test_nonterminal_result_develop_skill.TestNonBoundaryNote.test_note_keeps_pinned_phrases_and_cites_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestNonBoundaryNote.test_note_no_longer_says_the_ssot_defines_the_result_text
+      - tests.test_nonterminal_result_develop_skill.TestNonBoundaryNoteMatcherCanFail.test_matcher_rejects_base_commit_note
+      - tests.test_nonterminal_result_develop_skill.TestBatchEndingNote.test_note_says_the_turn_emits_only_the_script_output
+      - tests.test_nonterminal_result_develop_skill.TestBatchEndingNote.test_the_three_markers_of_the_once_section_are_present
+      - tests.test_nonterminal_result_develop_skill.TestBatchEndingNoteMatcherCanFail.test_matcher_rejects_base_commit_note
+      - tests.test_batch_quiet_output_skill_wiring.TestStopCondition5MarkerOnly.test_section_states_marker_line_only
+      - tests.test_batch_quiet_output_skill_wiring.TestOnceBoundaryBatchWiring.test_non_boundary_note_states_marker_line_only
+      - tests.test_batch_quiet_output_skill_wiring.TestOnceBoundaryBatchWiring.test_batch_once_boundary_states_terminal_line_only
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_batch_note_follows_item_8_unchanged
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_base_commit_batch_note_is_replaced_by_the_script_note
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_item_5_batch_note_non_boundary_note_and_ending_note_cite_the_script_output
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralMatchersCanFail.test_the_base_commit_notes_are_rejected_by_the_script_output_matcher
+      - tests.test_develop_docs_only_rework_doc.TestOnceNotesCiteTheScriptOutput.test_live_notes_cite_the_script_output_and_the_markers_stay
+      - tests.test_develop_docs_only_rework_doc.TestOnceNotesCiteTheScriptOutput.test_matcher_rejects_the_notes_as_they_stood_at_the_base_commit
+      - tests.test_nonterminal_result_develop_skill.TestNoSc3LiteralInSkillMd.test_whole_file_contains_no_sc3_literal
+      - tests.test_batch_quiet_output_skill_wiring.TestWholeFileForbiddenLiteralAbsence.test_no_violation_over_whole_file
+      - tests.test_batch_stop_contract_skill_wiring.TestStateValueGuardWholeFileScope.test_guard_raises_no_violation_over_whole_skill_md
+      - tests.test_develop_once_option.TestPlacementInvariantsD3.test_no_sc5_literal_anywhere_in_skill_md
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+      - tests.test_spec_change_verify_pending.TestAC5NegativeProofs.test_ac5_digest_changes_when_the_stop_list_is_edited
+    red_confirmed: true
+    red_reason: >
+      Against the base SKILL.md,
+      test_note_opens_with_the_pinned_phrase_and_no_longer_cites_the_ssot
+      failed with "'batch-terminal-line.md' unexpectedly found",
+      test_note_states_wait_turn_ends_with_only_the_nonterminal_result with
+      "expected the batch note to say that stop condition 5's wait turn
+      (both forms) ends with only the output of emit-batch-result.py,
+      naming stop point `wait`",
+      test_note_keeps_pinned_phrases_and_cites_the_nonterminal_result with
+      "expected the non-boundary note to keep its pinned phrases, to say
+      those turns end with only the output of emit-batch-result.py, ...",
+      test_note_no_longer_says_the_ssot_defines_the_result_text with
+      "'が定める結果のみを出す' unexpectedly found",
+      test_note_says_the_turn_emits_only_the_script_output with "expected
+      the batch モードの終了行 note to say that the turn emits no narration
+      other than the output of emit-batch-result.py", the three retargeted
+      test_batch_quiet_output_skill_wiring pins with "expected ... to state
+      that ... final assistant message is the output of emit-batch-result.py
+      and nothing else", test_batch_note_follows_item_8_unchanged with
+      "'8. Step A の事前見積り ...' not found" (the note the live text must
+      carry after item 8),
+      test_base_commit_batch_note_is_replaced_by_the_script_note with the
+      base-commit note "unexpectedly found", and the new notes pins in
+      test_develop_skill_rewiring and test_develop_docs_only_rework_doc with
+      "Lists differ" listing "does not name emit-batch-result.py" and "the
+      **非境界** note does not cite emit-batch-result.py" against []. The
+      pinned digest of the stop-condition block (which contains the batch
+      note this task rewrites) was refreshed to the digest of the block as
+      it must read after the change; against the base SKILL.md both
+      test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+      and test_ac5_digest_changes_when_the_stop_list_is_edited failed with
+      "'2c18d775...' != '5b5fbcd8...'", and they pass once SKILL.md carries
+      the new note (before the pin was refreshed, the edited SKILL.md made
+      both fail in the first full-suite re-run). The marker presence test, the
+      rejection tests over forged base-commit notes, and the four
+      whole-file literal-absence guards (no reason-code or state literal)
+      pass before and after: the pre-change SKILL.md already contained no
+      such literal, so no red state exists for that bullet; the guards
+      detect a reintroduced literal.
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_emit_batch_result_script_task0003_tests_yaml
+    red_confirmed: false
+    red_reason: >
+      The criterion has three parts. (1) Test-first order: the ten listed
+      modules were edited first and the run against the unedited SKILL.md
+      failed in every one of them (failures: test_nonterminal_result_develop_skill
+      13, test_batch_quiet_output_skill_wiring 6,
+      test_batch_stop_contract_skill_wiring 19, test_develop_once_option 2,
+      test_develop_skill_rewiring 6, test_verify_cap_run_continuation 2,
+      test_verify_rework_cap_step_value 1, test_resume_steps_actor_labels 1,
+      test_review_gate_abort_skill_wiring 1, test_develop_docs_only_rework_doc
+      1); this is a property of the working order, recorded under AC-1 to
+      AC-4, and has no test of its own. (2) Record ids still resolve: every
+      test module, class and method kept its name (renamed or removed test
+      names appear nowhere in the existing records), checked by the
+      per-record tests of tests/test_tests_yaml_id_resolution.py; they pass
+      before and after, and the one for this record did not exist before
+      this record was written, so it had no red state. (3) No new failure
+      against the baseline: the project test command ran before any edit
+      with no failure (22364 tests) and is re-run after the implementation
+      (see final_failures). No check for parts (2) and (3) can be made to
+      fail before the implementation.

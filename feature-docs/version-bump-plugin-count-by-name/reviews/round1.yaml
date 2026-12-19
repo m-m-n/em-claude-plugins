@@ -1,0 +1,130 @@
+round: 1
+executed_at: '2026-12-03T23:55:09+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5fe935d82503040605838c77e623743cd2f07fc9
+  head_commit: e95771c4646a76a89f26f7724ce6f285e423b1ad
+  changed_files:
+  - test-docs/goal-vs-spec-divergence/task0011.tests.yaml
+  - test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0001.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0002.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0003.tests.yaml
+  - tests/test_batch_policy_option_id_version_bump.py
+  - tests/test_batch_structured_result_output_version_bump.py
+  - tests/test_goal_vs_spec_divergence_version_bump.py
+  - tests/test_muse_consent_version_bump.py
+  - tests/test_rework_contract_drift_version_bump.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: ab88df5f189b5ee6
+  severity: medium
+  category: comprehensive
+  file: tests/test_batch_structured_result_output_version_bump.py
+  line: 181
+  title: 保護対象と同名のエントリを重複して追加しても marketplace の検査が通る
+  description: '`_marketplace_entry` は名前が一致した最初の1件だけを返す。`_canonicalize_marketplace`（batch_structured_result_output 181行、muse_consent 158行）はこの関数で保護対象を選ぶため、正しいエントリの後ろに同じ名前で `source` などが異なるエントリを足してもダイジェストは変わらない。batch_policy_option_id の `_assert_other_entries_match_expected_shape` も `next(...)` で最初の1件だけを照合する。goal_vs_spec_divergence と rework_contract_drift の `_assert_guarded_entries_present` は名前を set に入れて有無だけを見るので、こちらも重複を見逃す。変更前は、ダイジェストの2モジュールでは全エントリをハッシュし、件数を固定していた2モジュールでは長さが変わるので、この重複を検出できていた。別のプラグインを足すときに既存のエントリをコピーして名前を変え忘れる、というよくある間違いがまさにこの形になる。SPEC はこのケースに触れていないが、保護対象の名前ごとの件数を確かめても、配列の長さ・位置を見ないという SPEC の決まりとは矛盾しない'
+  suggestion: '5モジュールそれぞれで、保護対象の名前ごとに一致するエントリがちょうど1件であることを確かめる（例: `_marketplace_entry` で一致件数が1でなければ AssertionError を投げる）。別の名前のエントリを足しても通る挙動はそのまま残す。保護対象と同じ名前のエントリを末尾に足すと失敗する回帰テストを、メモリ上のデータで追加する'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual; filed as a follow-up task'
+- stable_id: ab88df5f189b5ee6
+  severity: medium
+  category: security
+  file: tests/test_batch_structured_result_output_version_bump.py
+  line: 181
+  title: 保護対象と同名のエントリを重複して追加しても marketplace の検査が通る
+  description: 変更後の `_canonicalize_marketplace` は、保護対象の名前（em-review / em-workflow / plugin-dev）それぞれについて `_marketplace_entry` が返す最初の一致だけをハッシュする。そのため、同じ名前で `source` が異なる2件目のエントリを後ろに足しても、固定の SHA-256 と一致したままになる。muse_consent の同じ処理と、batch_policy_option_id の配布元照合（`next(...)` で最初の一致だけを照合）も同じ。変更前は全エントリがハッシュに入っていたので、この追加を検出できた。コードを読んで再現手順をたどり、再現することを確認した。ただし、このテストは信頼境界を守るものではない（reviewer 自身の脅威モデル判定も no-trust-boundary）。テストの検出力が下がる問題であって、悪用できる脆弱性ではないので medium のまま扱う
+  suggestion: 保護対象の名前ごとに一致するエントリがちょうど1件あることを確かめてから照合する。別の名前のプラグインを足せる挙動は残し、保護対象の名前が重複したら失敗する回帰テストを追加する
+  reproduction: テスト用にメモリ上で `marketplace.json` の内容を複製し、既存の `em-review` 項目の `source` だけを `./fixture` に変えたコピーを `plugins` の末尾に追加する。追加前後のデータをそれぞれ `_canonicalize_marketplace`、続いて `_sha256` に渡すと、配布元の異なる同名項目が増えても両方が同じ値になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual; filed as a follow-up task'
+- stable_id: cccb7f8e24f7beb7
+  severity: medium
+  category: spec
+  file: tests/test_batch_structured_result_output_version_bump.py
+  line: 360
+  title: 保護対象のフィールドを変えると marketplace のダイジェストが変わることを確かめるテストがない（SPEC TS-4）
+  description: SPEC TS-4 は、ダイジェストを持つ2モジュールで、保護対象エントリの version 以外のフィールドを変えると marketplace のダイジェストが変わることを確かめるよう求めている。両モジュール（batch_structured_result_output 360行、muse_consent 315行）の `test_digest_check_rejects_a_mutated_nonversion_field` が対象にしているのは、プラグインのマニフェスト（`_canonicalize_manifest`）だけである。新しく足した marketplace のテストは、無関係なエントリの追加・保護対象の欠落・改名の3つしか扱っていない。task0003 のレコードも AC-5 にこのマニフェスト用のテストを挙げており、marketplace 側のケースが抜けていることを裏付けている
+  suggestion: '両モジュールに、保護対象エントリ（例: em-review の description）の version 以外のフィールドを1つだけ変えたメモリ上の marketplace を作るテストを足す。そのダイジェストが、変更前のダイジェストとも `MARKETPLACE_NONVERSION_SHA256` とも一致しないことを確かめる'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual; filed as a follow-up task'
+evaluation:
+  round_summary: 'ラウンド1（diff モード、cross_validation なし）。critical/high の指摘は無く、残すのは medium 3件。(1) 名前検索が最初の1件だけを見るので、保護対象と同じ名前のエントリを重複して足しても、5モジュールすべてで検出できなくなった。comprehensive と security が同じ箇所を指摘しており、カテゴリ別にそれぞれ残した（タイトルは揃えた）。security の再現手順はコードを読んでたどり、再現を確認した（実行はしていない）。(2) SPEC TS-4 の後半（保護対象のフィールドを変えると marketplace のダイジェストが変わること）のテストが無い。spec の1件目（goal_vs_spec_divergence / rework_contract_drift の FR4(a) テストで em-workflow のデータに description が無い）は false positive として扱った。em-workflow のキー集合などの検査は、リポジトリのデータを名前で引くテストメソッドで、メモリ上のマッピングを受け取らない。マッピングを受け取る検査（存在確認のヘルパー、名前検索、em-review の照合）はすべて FR4(a) のテストで確かめられている。プロンプトインジェクションの試みは見当たらなかった。観点ごとの確認状況: comprehensive = corroborated（5モジュールの差分を読み、重複の見逃しを確認した。ほかの問題は見つからなかった）。security = corroborated（再現した。ただし信頼境界は無いので medium）。spec = corroborated（2件目を確認し、1件目は false positive。FR1〜FR7 と FR5 の2レコードは acceptance_tests.*.tests だけが変わっていることを確認した）。読んだのは10ファイルで、読む上限に達した。test-docs/version-bump-plugin-count-by-name/task0001.tests.yaml と task0002.tests.yaml は読んでいない（spec の reviewer はこれらの
+    ID 解決が通ると報告している）。'
+  recommended_action: complete
+  action_rationale: critical/high は0件で、完了条件（residual_critical_high == 0）を満たしている。残る3件はどれもテストの検出力やテストシナリオの抜けに関する medium で、フィーチャーの目的（プラグインを足しても失敗せず、保護対象が変われば失敗する）は達成できている。auto-fix は critical/high だけを対象にするので、このラウンドでは使えない。重複名の検査と TS-4 のテストは小さな修正で入るので、人が必要と判断すれば追加の作業で対応できる。
+dismissed_sites:
+- file: tests/test_goal_vs_spec_divergence_version_bump.py
+  line: 510
+  run_id: spec#0
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-version-bump-plugin-count-by-name-20261203T145428Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

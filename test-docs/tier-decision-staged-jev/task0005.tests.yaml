@@ -3,9 +3,7 @@ baseline_failures: []          # python3 -m unittest discover -s tests, before t
 final_failures: []             # same command re-run after implementation: 5831 tests, all green (15 new tests added, no other test's outcome changed).
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_em_workflow_version.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_em_workflow_version.TestMarketplaceEntryVersion.test_entry_lookup_is_non_vacuous
+    tests: []
     red_confirmed: false
     red_reason: >-
       The equality this criterion states already held before any file was
@@ -20,12 +18,7 @@ acceptance_tests:
       real artifacts before implementation, so it does not establish
       red_confirmed: true for this criterion.
   AC-2:
-    tests:
-      - tests.test_em_workflow_version.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_em_workflow_version.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_em_workflow_version.TestVersionComparisonIsPerComponentNumeric.test_naive_string_comparison_gets_it_backwards
-      - tests.test_em_workflow_version.TestVersionComparisonIsPerComponentNumeric.test_parsed_tuple_ranks_0_2_10_above_0_2_9
-      - tests.test_em_workflow_version.TestVersionComparisonIsPerComponentNumeric.test_assert_version_past_baseline_is_immune_to_the_string_trap
+    tests: []
     red_confirmed: true
     red_reason: >-
       Ran `python3 -m unittest tests.test_em_workflow_version -v` with the
@@ -35,9 +28,7 @@ acceptance_tests:
       "AssertionError: (0, 2, 9) not greater than (0, 2, 9)". After bumping
       both manifests to 0.2.10, the same run was all green (15/15).
   AC-3:
-    tests:
-      - tests.test_em_workflow_version.TestPluginManifestVersion.test_manifest_has_a_version_key
-      - tests.test_em_workflow_version.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+    tests: []
     red_confirmed: false
     red_reason: >-
       Both manifests were already valid JSON before this task's edit, and

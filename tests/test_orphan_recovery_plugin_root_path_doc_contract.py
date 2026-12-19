@@ -54,6 +54,17 @@ tests.yaml, not reproduced here).
 Follows the established convention (standard library only, document text
 read from the repository root computed from this module's own path,
 module-level constants for each literal, whitespace-normalized matching).
+
+orphan-recovery-plan/task0002 (FR8, FR10): I.2.b step 1 now runs the
+script in plan mode, so this module follows the new text. Site A is the one
+plan-mode invocation sentence (`SITE_A_INVOCATION_PHRASE`); its marker clause
+and D2 precedence clause stay. Site B (the Same-session extension invocation
+contract) and the script-internal sentences that described the script's own
+helper calls are removed from I.2.b, so they are absence assertions below,
+each shown against a verbatim pre-change sample; the resolution-failure
+statement for the recovery script is rewritten and the old one is an absence
+assertion. Sites C and the Supporting cast sentences are unchanged. The
+test names are kept because test-docs records name them.
 """
 
 import ast
@@ -108,14 +119,20 @@ JOURNAL_HELPER_PLUGIN_ROOT_PATH = (
 STEP_I0_STEP4_CITATION = "Step I.0 step 4"
 PROJECT_ROOT_CWD = "`{project_root}`"
 
-# Site A -- Orphan recovery paragraph.
+# Site A -- the Recovery part's one plan-mode invocation sentence
+# (orphan-recovery-plan/task0002: no longer "for the candidate task").
 SITE_A_INVOCATION_PHRASE = (
     "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
-    "recover-orphaned-task.py` (resolved per Step I.0 step 4) for the "
-    "candidate task with `{project_root}` (the main working tree) as its "
-    "working directory"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
 )
-# Site B -- Same-session extension, "Invocation contract for this branch".
+# Site B -- the Same-session extension's "Invocation contract for this
+# branch". Removed from I.2.b by orphan-recovery-plan/task0002 (the re-run of
+# the plan-mode script replaces it); kept here as removed wording.
 SITE_B_INVOCATION_PHRASE = (
     "the orchestrator re-invokes the same `RECOVER_SCRIPT="
     "${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py` (resolved per "
@@ -135,7 +152,6 @@ SITE_C_INVOCATION_PHRASE = (
 # carry the `{project_root}` working directory)
 NEW_INVOCATION_SITES = (
     ("site A", SITE_A_INVOCATION_PHRASE, RECOVER_SCRIPT_PLUGIN_ROOT_PATH, True),
-    ("site B", SITE_B_INVOCATION_PHRASE, RECOVER_SCRIPT_PLUGIN_ROOT_PATH, True),
     ("site C", SITE_C_INVOCATION_PHRASE, JOURNAL_HELPER_PLUGIN_ROOT_PATH, False),
 )
 
@@ -149,7 +165,8 @@ SITE_A_MARKER_PASSING_PHRASE = (
 SITE_A_D2_FORM1_PRECEDENCE_PHRASE = (
     "D2 form 1 takes precedence over the marker scan"
 )
-# Retained after site B (AC-2): the inputs list is unchanged.
+# Site B's inputs list: removed from I.2.b with site B itself (the name is
+# kept; the phrase is now an absence assertion).
 SITE_B_INPUTS_RETAINED_PHRASE = (
     "the same journal, Agent-index and identity inputs the call above "
     "already passes, plus at least one of seven evidence inputs"
@@ -205,7 +222,20 @@ class TestNewInvocationWording(unittest.TestCase):
         self.assertIn(SITE_A_D2_FORM1_PRECEDENCE_PHRASE, self.i2b)
 
     def test_site_b_keeps_its_inputs_list(self):
-        self.assertIn(SITE_B_INPUTS_RETAINED_PHRASE, self.i2b)
+        # Converted to an absence assertion (the name is kept): the
+        # Same-session extension invocation contract is gone from I.2.b.
+        self.assertNotIn(SITE_B_INPUTS_RETAINED_PHRASE, self.i2b)
+        self.assertNotIn(SITE_B_INVOCATION_PHRASE, self.i2b)
+
+    def test_site_b_removed_wording_is_in_its_pre_change_sample(self):
+        sample = _normalize_ws(PRE_CHANGE_SITE_B_PLUGIN_ROOT_SAMPLE)
+        self.assertIn(SITE_B_INVOCATION_PHRASE, sample)
+        self.assertIn(SITE_B_INPUTS_RETAINED_PHRASE, sample)
+
+    def test_plan_mode_invocation_names_the_plan_and_rerun_options(self):
+        self.assertIn("`--plan`", self.i2b)
+        self.assertIn("`--outstanding`", self.i2b)
+        self.assertIn("`--stop-results`", self.i2b)
 
     def test_site_c_keeps_verbatim_merge_unverified_clause(self):
         self.assertIn(SITE_C_VERBATIM_CLAUSE_PHRASE, self.i2b)
@@ -215,7 +245,6 @@ class TestNewInvocationWording(unittest.TestCase):
         for phrase in (
             SITE_A_MARKER_PASSING_PHRASE,
             SITE_A_D2_FORM1_PRECEDENCE_PHRASE,
-            SITE_B_INPUTS_RETAINED_PHRASE,
             SITE_C_VERBATIM_CLAUSE_PHRASE,
         ):
             with self.subTest(phrase=phrase):
@@ -255,6 +284,22 @@ PRE_CHANGE_SITE_C_SAMPLE = (
     "     exactly once, with the task id and `--reason merge-unverified`,\n"
     "     supplying no launch identity (IMPLEMENTATION.md's SC-1, D4). Step 1"
 )
+# The plugin-root form of site B, as it stood at orphan-recovery-plan/task0002's
+# base commit, before the plan-mode re-run replaced the invocation contract.
+PRE_CHANGE_SITE_B_PLUGIN_ROOT_SAMPLE = (
+    "     Invocation contract for this branch: the orchestrator re-invokes\n"
+    "     the same\n"
+    "     `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`\n"
+    "     (resolved per Step I.0 step 4) for the same candidate task with\n"
+    "     `{project_root}` (the main working tree) as its working directory,\n"
+    "     and with the same journal, Agent-index and identity inputs the call\n"
+    "     above already passes, plus at least one of seven evidence inputs —"
+)
+
+# Present in both site B's pre-change sample and the live document (site B's
+# own inputs-list sentence, the old anchor, is removed from the live
+# document).
+SITE_B_SAMPLE_ANCHOR = "recover-orphaned-task.py"
 
 # (label, old form, verbatim pre-change sample, anchor present in BOTH the
 # sample and the live document -- guards the negative proof against passing
@@ -270,7 +315,7 @@ OLD_FORM_PROOFS = (
         "site B",
         OLD_SITE_B_FORM,
         PRE_CHANGE_SITE_B_SAMPLE,
-        SITE_B_INPUTS_RETAINED_PHRASE,
+        SITE_B_SAMPLE_ANCHOR,
     ),
     (
         "site C",
@@ -310,6 +355,55 @@ OUT_OF_SCOPE_RETAINED_PHRASES = (
     STALE_LAUNCHED_CAVEAT_PHRASE,
     SUPPORTING_CAST_JOURNAL_BULLET_PHRASE,
 )
+# orphan-recovery-plan/task0002: the three script-internal sentences described
+# what the script does inside I.2.b; the script's docstring owns that now, so
+# they are removed from I.2.b. The other two sit in the Supporting cast and
+# survive.
+REMOVED_SCRIPT_INTERNAL_PHRASES = (
+    SCRIPT_INTERNAL_ORPHANED_PHRASE,
+    SCRIPT_INTERNAL_STALE_LAUNCHED_PHRASE,
+    SCRIPT_INTERNAL_ON_FULL_PROOF_PHRASE,
+)
+SURVIVING_OUT_OF_SCOPE_PHRASES = (
+    STALE_LAUNCHED_CAVEAT_PHRASE,
+    SUPPORTING_CAST_JOURNAL_BULLET_PHRASE,
+)
+
+# Verbatim excerpts of implement-phase.md at orphan-recovery-plan/task0002's
+# base commit, each carrying one removed script-internal sentence.
+PRE_CHANGE_SCRIPT_INTERNAL_ORPHANED_SAMPLE = (
+    "     `transcript-active`). Only when every condition holds does it invoke\n"
+    "     `em-workflow/scripts/journal-append-failed.py` exactly once, with the\n"
+    "     task id and reason `orphaned`; that helper takes the journal's\n"
+    "     exclusive advisory lock, replays it, and appends `failed` only when\n"
+    "     the task's final event is still `launched` (a no-op when it is\n"
+    "     already `merged` or `failed`). This invocation is one of the"
+)
+PRE_CHANGE_SCRIPT_INTERNAL_STALE_LAUNCHED_SAMPLE = (
+    "     branch above. Only when every condition holds does this branch\n"
+    "     invoke `em-workflow/scripts/journal-append-failed.py` exactly once,\n"
+    "     with the task id and reason `stale-launched`, and it leaves the\n"
+    "     journal unchanged on any residual outcome exactly as the branch\n"
+    "     above does."
+)
+PRE_CHANGE_SCRIPT_INTERNAL_ON_FULL_PROOF_SAMPLE = (
+    "     branch above unchanged. On full proof that script — never the\n"
+    "     orchestrator — invokes `em-workflow/scripts/journal-append-failed.py`\n"
+    "     itself, passing `--launch-at` set to the launch identity observed when\n"
+    "     this chain started, which is what lets the helper compare launch\n"
+    "     identity rather than merely the event name inside its own lock."
+)
+PRE_CHANGE_SCRIPT_INTERNAL_SAMPLES = (
+    (SCRIPT_INTERNAL_ORPHANED_PHRASE, PRE_CHANGE_SCRIPT_INTERNAL_ORPHANED_SAMPLE),
+    (
+        SCRIPT_INTERNAL_STALE_LAUNCHED_PHRASE,
+        PRE_CHANGE_SCRIPT_INTERNAL_STALE_LAUNCHED_SAMPLE,
+    ),
+    (
+        SCRIPT_INTERNAL_ON_FULL_PROOF_PHRASE,
+        PRE_CHANGE_SCRIPT_INTERNAL_ON_FULL_PROOF_SAMPLE,
+    ),
+)
 
 
 class TestCwdRelativeInvocationFormsAbsent(unittest.TestCase):
@@ -340,9 +434,23 @@ class TestCwdRelativeInvocationFormsAbsent(unittest.TestCase):
                 self.assertIn(anchor, self.whole)
 
     def test_script_internal_and_out_of_scope_sentences_survive(self):
-        for phrase in OUT_OF_SCOPE_RETAINED_PHRASES:
+        # The two Supporting cast sentences survive; the three
+        # script-internal I.2.b sentences are gone (the name is kept).
+        for phrase in SURVIVING_OUT_OF_SCOPE_PHRASES:
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.whole)
+        for phrase in REMOVED_SCRIPT_INTERNAL_PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.whole)
+
+    def test_removed_script_internal_sentences_are_in_their_pre_change_samples(
+        self,
+    ):
+        # Negative proof: each absence matcher above WOULD fire on the
+        # verbatim pre-change wording.
+        for phrase, sample in PRE_CHANGE_SCRIPT_INTERNAL_SAMPLES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, _normalize_ws(sample))
 
     def test_old_forms_do_not_match_the_out_of_scope_sentences(self):
         for phrase in OUT_OF_SCOPE_RETAINED_PHRASES:
@@ -431,13 +539,29 @@ class TestFallbackLiteralsConfinedToStepI0(unittest.TestCase):
 # AC-4 (TS-4): resolution-failure outcomes.
 # ===========================================================================
 
-# Sites A and B: one statement covering both recovery invocations.
+# The recovery script: one statement for the plan-mode run and its re-run
+# (orphan-recovery-plan/task0002 rewrote it; the old statement named the
+# re-invocation under the Same-session extension and the candidate's
+# outcome).
 RECOVERY_RESOLUTION_FAILURE_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+OLD_RECOVERY_RESOLUTION_FAILURE_PHRASE = (
     "When RECOVER_SCRIPT cannot be resolved, whether for this invocation or "
     "for the re-invocation under the Same-session extension below, nothing "
     "is invoked — no other location, in particular no cwd-relative path, is "
     "tried — and this candidate's outcome is the Residual above, with the "
     "journal unchanged"
+)
+PRE_CHANGE_RECOVERY_RESOLUTION_SAMPLE = (
+    "     candidate's outcome. When RECOVER_SCRIPT cannot be resolved, whether\n"
+    "     for this invocation or for the re-invocation under the Same-session\n"
+    "     extension below, nothing is invoked — no other location, in\n"
+    "     particular no cwd-relative path, is tried — and this candidate's\n"
+    "     outcome is the Residual above, with the journal unchanged. Full\n"
+    "     contract: IMPLEMENTATION.md's SC2"
 )
 # Site C: an addition next to the existing Helper-failure residue.
 JOURNAL_HELPER_RESOLUTION_FAILURE_PHRASE = (
@@ -477,8 +601,17 @@ class TestResolutionFailureStatements(unittest.TestCase):
                 self.assertNotIn(phrase, forged)
 
     def test_recovery_statement_names_the_residual_and_the_unchanged_journal(self):
-        self.assertIn("the Residual above", RECOVERY_RESOLUTION_FAILURE_PHRASE)
-        self.assertIn("journal unchanged", RECOVERY_RESOLUTION_FAILURE_PHRASE)
+        self.assertIn("is Residual", RECOVERY_RESOLUTION_FAILURE_PHRASE)
+        self.assertIn(
+            "the journal is unchanged", RECOVERY_RESOLUTION_FAILURE_PHRASE
+        )
+
+    def test_old_recovery_statement_absent_and_found_in_its_sample(self):
+        self.assertNotIn(OLD_RECOVERY_RESOLUTION_FAILURE_PHRASE, self.i2b)
+        self.assertIn(
+            OLD_RECOVERY_RESOLUTION_FAILURE_PHRASE,
+            _normalize_ws(PRE_CHANGE_RECOVERY_RESOLUTION_SAMPLE),
+        )
 
     def test_journal_helper_statement_names_the_helper_failure_residue(self):
         self.assertIn(

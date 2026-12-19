@@ -1,0 +1,40 @@
+feature: implement-queue-state-script
+collected_at: "2026-12-13T12:28:44+09:00"
+session_ids: [01a26d71-616a-73eb-8f32-1ec9e6fcec8c]
+signals:
+  review_critical_high:
+    - {stable_id: f1fcf00b03cdbb83, category: security, file: em-workflow/hooks/queue_state_core.py, title: "TM-1: notes のブロックスカラー本文にあるタスク ID が宣言済みタスクとして列挙される", resolution: fixed}
+    - {stable_id: 8bfce1f33aa504ac, category: security, file: em-workflow/hooks/queue_state_core.py, title: "`tasks:` の行末コメントでタスク一覧が空になり phase_complete が返る", resolution: unresolved}
+    - {stable_id: 8527c6ac26a356ee, category: architecture, file: em-workflow/hooks/queue_state_core.py, title: "共通パーサーがスキーマで示されたコメント付きの記法を認識できない", resolution: unresolved}
+    - {stable_id: 29c828232ed21ee0, category: architecture, file: em-workflow/references/implement-phase.md, title: "起動時の書き込み対象を決めるためのジャーナルの基準位置が失われている", resolution: unresolved}
+    - {stable_id: d66b163c7423cfa3, category: architecture, file: em-workflow/references/implement-phase.md, title: "対話実行の中断時にスクリプトと異なる failed_kind を記録できる", resolution: unresolved}
+    - {stable_id: 7d2e301dcc6d9a6d, category: comprehensive, file: em-workflow/hooks/queue_state_core.py, title: "スキーマ例のコメント付き tasks キーで未完了タスクを見落とす", resolution: unresolved}
+    - {stable_id: b699e4f0f31aae7a, category: comprehensive, file: em-workflow/references/implement-phase.md, title: "起動状態の記録に必要な選択時点の journal の読み取り範囲を取得できない", resolution: unresolved}
+    - {stable_id: ae4ee4bb94896028, category: comprehensive, file: em-workflow/scripts/queue-state.py, title: "workflow.yaml の実際の読み取り失敗を正常な判定結果として返す", resolution: unresolved}
+    - {stable_id: cbc69b3d1b1f8ef3, category: security, file: em-workflow/hooks/queue_state_core.py, title: "TM-1: 行頭のコメント以降にあるタスクが判定から消える", resolution: unresolved}
+    - {stable_id: ffa2996f1f69a5d6, category: security, file: em-workflow/hooks/queue_state_core.py, title: "タスク間のコメントより後にある失敗タスクが判定から消える", resolution: unresolved}
+    - {stable_id: 6b12d2995c689264, category: security, file: em-workflow/hooks/queue_state_core.py, title: "正当な YAML 表記の failed 状態から失敗時の判断を飛ばせる", resolution: unresolved}
+    - {stable_id: 3aa9f1b89e3c9fe8, category: security, file: em-workflow/scripts/queue-state.py, title: "事前確認後の読み取り失敗が、完了や再試行の許可に変わる", resolution: unresolved}
+    - {stable_id: 999a4551aefe6dc5, category: spec, file: em-workflow/hooks/queue_state_core.py, title: "YAML の行末コメントがタスクと状態の読み取りを妨げる", resolution: unresolved}
+    - {stable_id: dac93589403acd7f, category: spec, file: em-workflow/references/implement-phase.md, title: "再開時に完了通知を受け取れないタスクがあっても失敗処理に進む", resolution: unresolved}
+    - {stable_id: bbcfb663712b2c56, category: spec, file: em-workflow/references/implement-phase.md, title: "対話時の中止で一件の失敗理由からフェーズ全体を分類する", resolution: unresolved}
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終読みがバケット 3（広い横断変更）に 0.95 を置いた"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 2.72, confidence: 0.71, probabilities: {'0': 0.0, '1': 0.01, '2': 0.27, '3': 0.72}}
+        observed_at: "2026-12-12T22:01:59+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 2.95, confidence: 0.95, probabilities: {'0': 0.0, '1': 0.0, '2': 0.05, '3': 0.95}}
+        observed_at: "2026-12-12T22:10:43+09:00"
+    pre_survey_estimate: {added_test_cases_approx: 65, body_change_kind: new_logic, caller_and_dependency_count: 40, change_containment: multiple_modules, changed_lines_approx: 3200, changes_behavior: true, changes_external_contract: true, covering_tests_exist: true, new_dependencies_needed: false, new_files_needed: true, new_functions_needed: true, test_change_kind: new_behavior_tests, work_still_required: true}
+follow_up_drafts: []
+lessons_candidates:
+  - "round 1 の critical/high 14 件は rework（task0003 / task0004）で解消し、round 2 は critical/high 0 件"
+  - "task0002 は 1 度 failed（implementer stopped without a merged event）になり、自動 retry で merged"

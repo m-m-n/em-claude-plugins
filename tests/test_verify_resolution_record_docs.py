@@ -70,7 +70,23 @@ REASON_SENTENCE = (
 )
 WRITER_PATH = "`em-workflow/scripts/resolve-verified-findings.py`"
 
+# Refreshed by review-cap-same-feature-rework task0001 (FR6): the gate paragraph
+# is reworded for the new residual count and the batch decision.
 COMPLETION_GATE_TEXT = (
+    "**Completion gate**: the review step may be marked `completed` ONLY when "
+    "`residual_critical_high == 0` or, in interactive mode only, when every "
+    "counted finding is `deferred` by the user's explicit acceptance, "
+    "recorded with its reason (this is the opt-out that keeps committed "
+    "records free of undisclosed critical items). Otherwise interactive mode "
+    "offers another round / rework / explicit user acceptance. Batch mode: "
+    "no acceptance arm; a residual critical/high finding is handled by the "
+    "batch paragraph below and is never recorded as `deferred` "
+    "(`references/batch-mode.md`'s Non-packet gates table, gate "
+    "`review.residual-critical-high`, summarizes that paragraph)."
+)
+# The gate paragraph as it stood before review-cap-same-feature-rework
+# (negative sample).
+BASE_COMPLETION_GATE_TEXT = (
     "**Completion gate**: the review step may be marked `completed` ONLY when "
     "`residual_critical_high == 0`. Otherwise: offer another round / rework / "
     "explicit user acceptance (recorded as `deferred` with reason — this is "
@@ -369,9 +385,18 @@ class TestAC2R5WordingStays(unittest.TestCase):
 
     def test_negative_proof_a_gate_paragraph_with_an_added_condition(self):
         forged = self.r5.replace(
-            "`residual_critical_high == 0`. Otherwise",
-            "`residual_critical_high == 0` AND `verify_resolution` is set. "
-            "Otherwise",
+            "`residual_critical_high == 0` or,",
+            "`residual_critical_high == 0` AND `verify_resolution` is set "
+            "or,",
+            1,
+        )
+        self.assertNotEqual(forged, self.r5)
+        self.assertFalse(completion_gate_is_unchanged(forged))
+
+    def test_negative_proof_the_base_commit_gate_is_rejected(self):
+        forged = self.r5.replace(
+            paragraph(self.r5, COMPLETION_LEAD),
+            BASE_COMPLETION_GATE_TEXT,
             1,
         )
         self.assertNotEqual(forged, self.r5)

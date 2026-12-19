@@ -1,0 +1,346 @@
+round: 2
+executed_at: '2026-12-03T16:58:23+09:00'
+scope:
+  review_mode: diff
+  base_commit: 56b571d7220755b1f68ff0ce24efe853bc044e69
+  head_commit: 6c6dde8846d6580c1a3729949b5a9b83332f0120
+  changed_files:
+  - em-workflow/README.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/journal-append-failed.py
+  - em-workflow/skills/worktree-task-workflow/SKILL.md
+  - test-docs/implement-guard-compatible-git-ops/task0001.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0001.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0002.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0003.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0004.tests.yaml
+  - test-docs/merged-task-branch-cleanup/task0005.tests.yaml
+  - tests/test_canonical_worktree_path_docs.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_journal_append_failed.py
+  - tests/test_merge_unverified_exit_doc_contract.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_set_aside_failure_queue_state.py
+  - tests/test_task_set_aside_git.py
+  - tests/test_worktree_skill_no_check_refs.py
+  - tests/test_write_rejection_parent_docs.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 1e8091248e6ce827
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 509
+  title: 退避失敗の記録手順に、ヘルパーの必須引数 --journal が書かれていない
+  description: I.2.a の退避段落（508–510 行）は、ヘルパーの呼び出しを「タスク ID と --reason set-aside-failed」とだけ定めている。journal-append-failed.py は --journal を required にしているので、書いてあるとおりに呼ぶと引数解析で終了コード 2 になり、何も書かれない。手順上はその場合 phase report に記録して T を書かないので、T はイベントのない pending に戻る。停止フックと次の I.2.a 選択は T を再び未起動として扱い、ラウンド 1 の 9092a123d66c404a の再選択の経路が戻ってくる。orphaned と merge-unverified の呼び出し箇所も同じ書き方で、既存の慣習を踏襲している。その点を考慮して medium とした。
+  suggestion: I.2.a の呼び出しに `--journal {project_root}/.claude/worktrees/em-workflow/{feature}/journal.jsonl --task {T} --reason set-aside-failed` を明記し、文書テストでこの 3 引数とその値を照合する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 56e341b9bcd5fb33
+  severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 516
+  title: 退避失敗の記録を持つタスクは以後選ばれないとする記述が、計画差し戻し後の再選択規則と矛盾する
+  description: 517 行は「その記録が journal の最後のイベントである限り、以後のどの I.2.a 選択でも T は選ばれない」と言い切っている。一方、I.2.c の計画差し戻しはその failed 行を tasks.{T}.routeback_failed_journal_line に記録し、T を pending に戻す。I.2.a の選択規則（319–336 行）も queue_stop_guard.py（ROUTEBACK_RECORD_KEY）も、この組み合わせを未起動として扱う。差し戻し後も最後のイベントは同じ set-aside-failed 行のままなので、文字どおりに読むと再計画で残した T を起動しない。停止フックはその間ずっと起動を求め続ける。到達には利用者が差し戻しを選ぶ必要があり、バッチでは自動で起きないため、high から下げた。
+  suggestion: 517 行の文に「I.2.c の差し戻しで記録した行と一致する場合（recycled task id の規則）を除き」という限定を加えるか、言い切りをやめて選択規則を引用する形にする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 90
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 6e032e6af12efc7b
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1601
+  title: 自動再試行で退避が再び失敗したとき、再試行を消費した記録が残らない
+  description: バッチは再試行の消費を tasks.{T}.notes で追跡する。一方、set-aside-failed 部の書き込みは status だけで、notes は書かない（712–719 行）。再試行の退避が終端でない形でもう一度失敗すると、新しい set-aside-failed 記録が増えるだけになる。そのため状態ファイルからは、初回の失敗と再試行後の失敗を区別できない。1601–1604 行の「次の失敗として数える」は、中断後の再開では再現できない。別タスクが動いている間は、自動再試行をもう一度選び得る。他のタスクがすべて終わった時点で終端として扱われるので、無限ループにはならない。
+  suggestion: 再試行で退避に入った時点で、消費を notes に永続化する（set-aside-failed 部の書き込みに再試行消費の記録を含める）。中断後の再開でも二度目の自動再試行を選ばないことを、文書テストで固定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: ecb3440e3f48a026
+  severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 521
+  title: 終端でない退避失敗の詳細が、中断と再開をまたぐと phase report に残らない
+  description: SPEC FR5・FR6 は、失敗した操作と git のメッセージ、そのフェーズで退避した名前を報告するよう求めている。終端でない退避失敗の場合、journal に残るのは reason set-aside-failed だけで、--batch の起動ターンの出力はマーカー行だけになる（829–832 行）。失敗した操作、git のメッセージ、途中まで退避した名前を永続化する場所は手順に無い。そのため、ターンをまたいで中断した後に再開すると、phase report に載せる情報の出どころが無くなる。
+  suggestion: 退避の結果（失敗した操作、メッセージ、退避した名前）を、起動ターンを終える前に永続化する場所を定める。フェーズの報告はそこから組み立てる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 45b94da798c46a7b
+  severity: medium
+  category: spec
+  file: tests/test_protocol_git_ops_pass_destructive_guard.py
+  line: 376
+  title: ガードの回帰テストが implement-phase.md の Git コマンドすべてを対象にしていない（ラウンド 1 から継続）
+  description: SPEC FR10・TS-1 は、implement-phase.md のすべての Git コマンドを、CLAUDE_BATCH があるときと無いときの両方で検査するよう求めている。テストは決まった範囲だけを抜き出しており、I.0 の git merge-tree、I.2.a の git worktree add -b、I.2.b の git merge-base --is-ancestor が漏れると報告されている。ラウンド 1 の b61b4eccab4c6aba（deferred）と同じ指摘で、まだ直っていない。
+  suggestion: 文書全体から実行用の Git コマンドを抜き出して両方のモードで検査する。退避を行う 2 箇所の個別の抽出確認はそのまま残す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 65
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 403db87c866478ba
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 469
+  title: 'TM-2: 退避先と親の確認を済ませてから git worktree move を実行するまでの間に、退避先を差し替えられる'
+  description: 親の確認（459–465 行）と番号の選択（466–470 行）は、476 行の git worktree move とは別のコマンドで行われ、移動はパス名で指定される。確認の後、移動の前に $WT_ROOT/retired が外部を指すシンボリックリンクに替わると、作業ツリーは $WT_ROOT の外へ移る。retired/{T}-{n} にディレクトリが作られた場合は、その下（retired/{T}-{n}/{T}）へ移る。どちらも TM-2 が防ぐとした退避内容の混在にあたる。前提は、$WT_ROOT に同じユーザー権限で並行して書き込むプロセスがあること。手順自身には retired/ を書く他の書き手はいない。権限の境界は越えず、内容も削除されないので medium とした。
+  suggestion: 移動の直後に git worktree list --porcelain で、登録されたパスが $WT_ROOT/retired/{T}-{n} であり、その realpath が $WT_ROOT の下にあることを確かめる。違っていたら、以降の手順を止めて報告する。
+  reproduction: 手順を静的に追うと、空き確認時には `retired` が実ディレクトリで、移動時には同じ名前が外部ディレクトリを指す状態を区別できない。476 行の移動には確認済みディレクトリへの参照が渡らず、パス名が再解決されるため、実際の退避先が `$WT_ROOT` の外になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 5213cc21bccb4586
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 455
+  title: 退避の移動元を、タスクのブランチと対応しているか確かめずに決めている（ラウンド 1 の e584c3de1e133972 と同じ系統）
+  description: worktree source は「$WT_ROOT/{T} に何かがある」ことだけで決まり（456 行）、そこに登録された作業ツリーが em-workflow/{feature}/{T} を使っているかは確かめていない。別ブランチの作業ツリー、またはリンク先の別の作業ツリーがそのパスにあると、476 行の移動がそれを retired へ移してしまう。削除はされないが、別の作業が元のパスから外れる。
+  suggestion: 移動の前に git worktree list --porcelain で、$WT_ROOT/{T} が登録済みで、そのブランチが em-workflow/{feature}/{T} であることを照合する。合わないときは退避を止めて報告する。
+  reproduction: タスクの予定パスに別ブランチの登録済み作業ツリーがあり、対象タスクのブランチは存在しない状態を手順に当てはめる。456 行の条件は成立し、476 行で別ブランチの作業ツリーが移動され、元のパスから利用できなくなる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 0a6056b6bd1e7df9
+  severity: medium
+  category: security
+  file: tests/test_implement_phase_task_set_aside_docs.py
+  line: 666
+  title: 'TM-4: implement-phase.md の Notion URL の検査が notion.so しか見ていない（ラウンド 1 から継続）'
+  description: THREAT-MODEL の TM-4 は、doc-redaction.md が定めるホスト（notion.so、notion.site、notion.com とそれぞれのサブドメイン）で両方の文書を検査すると定めている。reviewer の報告では、implement-phase.md 側の検査は notion.so しか見ていない。ラウンド 1 の 078825d63b31c50c と b63b0b383184bb40（どちらも deferred）と同じ指摘で、まだ直っていない。
+  suggestion: SKILL.md 側と同じホスト判定を implement-phase.md にも使う。notion.site と notion.com の例を、それぞれ検出できることを確かめる。
+  reproduction: 差分の `_hygiene_problems` に `https://example.notion.site/review` と `https://app.notion.com/review` を個別に渡すと、どちらも `[]` が返った。比較用の `https://www.notion.so/review` では `Notion URL` が返った。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 0f729bf2c331bc90
+  severity: medium
+  category: comprehensive
+  file: tests/test_task_set_aside_git.py
+  line: 308
+  title: テスト用の set_aside が、親ディレクトリ作成時の OSError を SetAsideResult で返さない（ラウンド 1 から継続）
+  description: comprehensive@s3#0 と architecture@s3#0 が、mkdir の OSError だけが結果に記録されず、例外のまま呼び出し元に伝わると報告している。ラウンド 1 の ed248d07a9949177（deferred）と同じ指摘で、まだ直っていない。
+  suggestion: mkdir の OSError を parent-directory 工程の失敗として返す。その後に移動と改名が実行されないことを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 65
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+- stable_id: 1baeeca705030146
+  severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 447
+  title: Step A.6 で復元したタスクの扱いと、退避に失敗したタスクの再試行規則がぶつかる
+  description: 447–450 行は、Step A.6 の failed 入口で復元したタスクは、保持していた作業ツリーとブランチをそのまま再利用し、Clean re-attempt は決して適用しないと定めている。一方 1596–1598 行は、journal の最後のイベントが set-aside-failed 記録のタスクの再試行は Clean re-attempt で、同じ作業ツリーの再利用は決してしないと定めている。この重なりでは 2 つの「決して」が両立しない。作業ツリーだけ退避済みのタスクには、再利用できる作業ツリーも無い。これはラウンド 1 の 5bb784a8d7292287（unresolved）の残りにあたる。
+  suggestion: 447–450 行に、journal の最後のイベントが set-aside-failed 記録のタスクは例外で、1596 行からの再試行規則に従うと明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:evaluator
+  confidence: 55
+  resolution: deferred
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate and the residual critical/high count'
+evaluation:
+  round_summary: 'ラウンド 2 では、5 観点・13 実行（すべて completed）の出力を照合した。high の報告は 7 件あったが、読んで確かめた結果、high のまま採用したものは無い。(1) journal の最終行に LF が無い件と、U+2028 で行の分け方が食い違う件（comprehensive@s1・s2、security@s1）は、journal-append-failed.py を読んで挙動そのものを確認した。最終行の LF の件は、security の再現手順として reproduced。ただし journal の書き手 4 種はどれも行を LF で終え、決まったフィールドしか書かないので、前提となる状態は生じない。追記処理もこの差分では変わっていないため、low に下げた。(2) 退避先の確認と移動の間の差し替え（security@s1）は、同じユーザー権限で並行して書き込むプロセスが前提で、結果が git の挙動に依拠するため unverifiable とした。security@s2・s3 の同じ箇所の報告とまとめて medium で採用した。(3) 計画差し戻し後の再選択との矛盾（architecture@s1）は、517 行を選択規則・停止フックと照らして確認した。利用者が差し戻しを選ぶ必要があるため medium とした。(4) --journal が書かれていない件（architecture@s2 ほか）は確認したうえで、既存の orphaned / merge-unverified の呼び出しと同じ書き方なので medium とした。独自の点検では、Step A.6 で復元したタスクの扱いと set-aside-failed タスクの再試行規則がぶつかる件（ラウンド 1 の 5bb784a8d7292287 の残り）を 1 件追加した。ラウンド 1 で deferred になった指摘（b61b4eccab4c6aba、078825d63b31c50c / b63b0b383184bb40、ed248d07a9949177）は、直らないまま再び報告されたので medium で引き継いだ。採用しなかったものは次のとおり。退避した作業ツリーの容量（performance@s1）は、SPEC が自動削除しないと定め、phase
+    report が名前を並べるので不採用。14818419b7caac57 と同じ扱い。テストで子プロセスが重複する件（performance@s2）は、0.2 秒程度の差なので不採用。rev-parse がタグ名まで解決する件（spec#0）は、人為的な前提で、結果も大きい番号を選ぶだけなので不採用。退避名の参照階層がぶつかる件（security@s1・s2）は、手順が作らない子参照が前提で、失敗しても何も壊れず TM-3 どおり報告されるので demoted。file URI を検出しない件（security@s3）も demoted。テスト補助の branch_resolves、-B の未検出、notion.so.example.org の誤検出、停止フックの判定をテストが見分けられない件は、どれも検出力の問題で影響が小さいので不採用。reviewer の出力に注入の試みは見当たらなかった。読み取り予算の 10 ファイルは使い切った。changed_files のテストファイルは読めていないので、テストファイルについての指摘は reviewer の報告に依拠している。観点ごとの状況: comprehensive — corroborated。security — corroborated。performance — corroborated。architecture — corroborated。spec — findings（A.6 との衝突を追加）。'
+  recommended_action: complete
+  action_rationale: 採用した指摘は medium 以下だけで、critical / high は残っていない。ラウンド 1 で rework に回した high（親の確認、退避失敗の記録、退避失敗の再試行）は、手順とヘルパーに反映されている。medium のうち、--journal の明記と 1000 行の古い書き方はどちらも数行の文書修正で済む。517 行の矛盾、A.6 との衝突、再試行の消費の永続化は、次に改善する候補として残す。
+dismissed_sites:
+- file: em-workflow/scripts/journal-append-failed.py
+  line: 281
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/journal-append-failed.py
+  line: 278
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: tests/test_journal_append_failed.py
+  line: 1186
+  run_id: comprehensive@s2#0
+  reason: duplicate of another finding
+- file: tests/test_set_aside_failure_queue_state.py
+  line: 108
+  run_id: comprehensive@s2#0
+  reason: duplicate of another finding
+- file: tests/test_implement_phase_task_set_aside_docs.py
+  line: 1418
+  run_id: architecture@s2#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-merged-task-branch-cleanup-20261203T075712Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

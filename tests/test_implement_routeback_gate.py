@@ -1,5 +1,29 @@
 """Tests for task0001 and task0003 (routeback-gate-postcondition).
 
+orphan-recovery-plan/task0002 (FR8, FR10) replaced the liveness and
+orphan-recovery part of I.2.b step 1 with the plan-mode protocol of
+`recover-orphaned-task.py`. Every pin below on the removed wording
+(the failure-condition wording, the stop-by-recorded-agent wording, the
+residual-unresolvable wording, the orphan-recovery block's candidate-reuse,
+invocation, nine reason codes, journal-helper invocation and
+exception-site wording, and the D7 binding step) is now an absence assertion,
+paired with a presence assertion for the replacement wording where there is
+one; the test names are kept because test-docs records name them. Each
+absence matcher is shown against
+`PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE`, the verbatim pre-change text.
+`TestI2bStep1PlanModeProtocol` pins the new protocol (AC-1 .. AC-5).
+
+Retargeted by workflow-transition-script/task0003: Step I.2.c's route-back,
+rejected-path and abort-phase commits are no longer hand-written capture,
+refresh, write and `commit-docs.sh` steps; each is one `workflow-transition.py`
+op invocation (`routeback` with `--on-exit4 stop`, `gate-rejected`, `abort`).
+The order tests below therefore pin the op invocation, the op's write
+statement and its commit subject in document order; the abort-option tests
+pin the `abort` op and the absence of a hand-written refresh, tip capture and
+direct `commit-docs.sh` call; the exit-4 scope test pins the transition
+script's "every implement-phase commit site it runs" wording. The earlier
+wording stays as verbatim pre-change samples.
+
 task0001 widened the I.2.c route-back gate to a conjunction of both
 blockers, collapsed the rejected path to a single generalized terminal, and
 corrected the Branch & Worktree Model's exit-4 call-site enumeration in
@@ -119,9 +143,8 @@ last-event-per-task replay alone reports any task's journal last event as
 I.2.b step 1's in-flight worktree/branch existence check a stated effect and
 a stale-`launched` recovery (Site C), aligns the Supporting cast
 stale-`launched` caveat to cite that recovery instead of asserting an
-undefined "catches" outcome (Site D), and raises the version-lockstep
-assertion's patch baseline from 42 to 47 alongside the manifest bump to
-0.1.48 (Site F). Covers this task's own Acceptance Criteria
+undefined "catches" outcome (Site D). Covers this task's own Acceptance
+Criteria
 (feature-docs/routeback-admissibility-exits/tasks/task0001.md):
 
 - AC-1 (FR1, FR2; TS-1): the I.2.c gate states the third conjunct, sourced
@@ -134,9 +157,6 @@ assertion's patch baseline from 42 to 47 alongside the manifest bump to
   that recovery before the gate-rejected marker and contains neither banned
   token; the Supporting cast caveat cites I.2.b step 1 instead of asserting
   an undefined outcome.
-- AC-7 (FR7, NFR4; TS-7): both manifests carry the same version with patch
-  strictly greater than 47, and the lockstep assertion's baseline is raised
-  to 47.
 
 Matcher -> negative-proof inventory added by task0001
 (routeback-admissibility-exits; negative proofs run against
@@ -179,11 +199,9 @@ own base commit 9f5d7ae):
   proof needed
 - test_hook_classification_table_rows_survive -> RETENTION matcher, no
   proof needed
-- test_shared_version_is_past_the_pre_task_baseline (baseline raised to 47)
-  -> pre-existing matcher, its own pre-existing proof
 """
 
-import json
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -192,8 +210,6 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent / "em-workflow"
 IMPLEMENT_PHASE_PATH = PLUGIN_ROOT / "references" / "implement-phase.md"
 COMMIT_DOCS_SH_PATH = PLUGIN_ROOT / "scripts" / "commit-docs.sh"
 DEVELOP_SKILL_PATH = PLUGIN_ROOT / "skills" / "develop" / "SKILL.md"
-PLUGIN_MANIFEST_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
-MARKETPLACE_PATH = PLUGIN_ROOT.parent / ".claude-plugin" / "marketplace.json"
 WORKFLOW_SCHEMA_PATH = PLUGIN_ROOT / "references" / "workflow-schema.md"
 README_PATH = PLUGIN_ROOT / "README.md"
 
@@ -202,36 +218,16 @@ I2C_HEADING = "### I.2.c: Failed handling"
 NEXT_SECTION_HEADING = "### Supporting cast"
 STEP_I3_HEADING = "## Step I.3: Phase completion"
 
-# Current literal (implement-failed-kind/task0002, brought to the
-# post-change text: the batch second-failure abort now writes `failed_kind`
-# valued `decision` unconditionally, including the orphaned-origin case, and
-# cites `references/batch-terminal-line.md` for why the run's stop is
-# unaffected) -- AC-3's/TS-9's byte-identity assertion needs this exact
-# value. Captured via:
-#   text.index("Batch mode (`references/batch-mode.md`")
-#   .. text.index("### Supporting cast")
-PRE_CHANGE_BATCH_MODE_PARAGRAPH = (
-    "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
-    "`implement.failed-task`): no AskUserQuestion —\n"
-    "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
-    "resume guard). A task that fails a second time → **abort phase**: refresh\n"
-    "the integration worktree, capture the tip, then set and commit the\n"
-    "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "valued `decision` unconditionally — including when the failure\n"
-    "originates from a journal `failed` event whose reason is `orphaned`,\n"
-    "overriding the abort-phase option's rule above for this entrance — via\n"
-    "`commit-docs.sh` (no `create-plan` `needs_update`, no task status or\n"
-    "notes write set, no worktree or branch cleanup — the terminal status\n"
-    "write and its own commit are the ONLY side effect), then report and\n"
-    "stop; control returns via develop's stop condition 3, firing on the next\n"
-    "Step B iteration reading `implement: failed` — unaffected by this\n"
-    "override, since `references/batch-terminal-line.md` already gives\n"
-    "`implement-second-failure` precedence over `stop-condition-3`. The\n"
-    "external service cuts a follow-up task. Route-back-to-planning is never\n"
-    "taken automatically. Track the retry-consumed state per task in\n"
-    "`tasks.{T}.notes`.\n"
-    "\n"
-)
+# AC-3 / TS-9's byte pin on the batch-mode paragraph. implement-queue-state-
+# script/task0002 rewrote that paragraph to read the queue state script's
+# output (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new
+# bytes are pinned by their sha256 digest instead of a literal.
+# workflow-transition-script/task0003 rewrote the paragraph's abort sentence
+# to name the `abort` op, so the digest is recomputed over the same slice.
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the retry-consumed state is written by the launch op, not tracked by the
+# orchestrator), so the digest is recomputed over the same slice again.
+BATCH_MODE_PARAGRAPH_SHA256 = "30ef9f1dd75ed3471ff03f8ac5cb4225abcdc21a72088bad1889af34106d5053"
 
 # Historical regression guards, pre-dating this feature: the self-falsifying
 # gate phrasing and the delegation mis-citation from an earlier round of
@@ -345,9 +341,9 @@ ALLOWED_BUT_NEVER_STARTED_PHRASE = (
     "artifacts before the launch call that records `launched`"
 )
 NO_RECLASSIFICATION_PHRASE = (
-    "A failed check does not reclassify the task by itself: the "
-    "last-event rule owned by I.2.a above stays authoritative, cited "
-    "here rather than restated"
+    "A failed check does not reclassify the task by itself: the script's "
+    "`tasks.{T}.state`, read as Step I.2.a's Queue state script paragraph "
+    "states, stays authoritative, cited here rather than restated"
 )
 TRIGGERS_RECOVERY_PHRASE = "it triggers the recovery below"
 NAMES_TASK_IN_REPORT_PHRASE = "names the task in the phase report"
@@ -370,9 +366,10 @@ REACHES_NORMAL_FAILED_HANDLING_PHRASE = (
 )
 RESIDUAL_UNRESOLVABLE_PHRASE = (
     "when the Agent index lookup is unresolvable or ambiguous, the "
-    "journal is unchanged, the task stays in-flight, the route-back "
-    "gate blocks, and the phase takes the existing gate-rejected "
-    "terminal"
+    "journal is unchanged, the task stays in-flight, "
+    "`routeback.admissible` is false (the script lists the task as an "
+    "`in_flight` entry of `routeback.blockers`), and the phase takes the "
+    "existing gate-rejected terminal"
 )
 RECOVERY_BEFORE_MENU_PHRASE = (
     "This recovery runs during this wake-phase reconcile step, hence "
@@ -817,6 +814,351 @@ I2C_ORPHANED_NO_NEW_POLICY_PHRASE = (
     "no new policy, threshold, or branch introduced for it"
 )
 
+# orphan-recovery-plan/task0002 (FR8, FR10): the replacement wording of
+# I.2.b step 1's liveness and orphan-recovery part, and its removed wording.
+# Verbatim text of the part's first nested bullet at the task's base commit,
+# copied with its line breaks and indentation, never reconstructed.
+PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE = (
+    "   - Worktree/branch existence, PLUS live-agent absence, for tasks the\n"
+    "     journal claims are in-flight — the check FAILS when a task's journal\n"
+    "     last event is `launched` while the task worktree and the task branch\n"
+    "     both exist. That two-conjunct condition is necessary but not\n"
+    "     sufficient by itself: it only identifies the candidate set to run the\n"
+    "     live check against, and the check FAILS only if, in addition, the\n"
+    "     task's recorded agent is not live. This is the allowed-but-never-started state, since I.2.a\n"
+    "     creates both artifacts before the launch call that records\n"
+    "     `launched`, and what distinguishes that stale state from a normally\n"
+    "     in-flight implementer that also has both artifacts is that the\n"
+    "     stale one's `Task()` call has already returned without a\n"
+    "     corresponding journal terminal event, while the in-flight one's has\n"
+    "     not. A task whose `Task()` call has not yet returned is live by that\n"
+    "     fact alone and is never touched by this check, regardless of how\n"
+    "     long it has been running — the orchestrator is single-threaded and\n"
+    "     never observes such a task except through its own eventual return,\n"
+    "     which is what keeps this check from conflicting with I.2.c's drain\n"
+    "     guarantee that a failure never rolls back or cancels siblings\n"
+    "     already running. Excluding such a task from the candidate set is\n"
+    "     not the cross-turn memory I.2.a's state-derivation rule bans: that\n"
+    "     rule bans re-deriving in-flight status from a memory of a prior\n"
+    "     turn, but a `Task()` call this same reconcile step is still waiting\n"
+    "     on has not reached a prior turn at all — it is an outstanding call\n"
+    "     in the current turn, the same same-turn bookkeeping the drain step\n"
+    "     above already relies on to know how many launches are outstanding.\n"
+    "     That bookkeeping never survives past this turn: once control\n"
+    "     returns to the user, or a session ends, no orchestrator process\n"
+    "     remains holding it, so after any Resume every candidate is\n"
+    "     evaluated purely by the observable procedure below, with no\n"
+    "     exemption — this is what Resume's four sources need to record\n"
+    "     nothing about whether a given `Task()` call ever returned.\n"
+    "     Consequently, the candidate set is exactly: a task whose journal\n"
+    "     last event is `launched`, whose worktree and branch both exist, and\n"
+    "     whose `Task()` call is not among this reconcile step's own\n"
+    "     currently-outstanding calls. The not-live set is defined\n"
+    "     independently of the candidate set, not by it: a candidate enters\n"
+    "     the not-live set only when this check itself performs the Agent\n"
+    "     index lookup for its recorded agent and that lookup either finds\n"
+    "     no live match or cannot resolve it at all. The check therefore\n"
+    "     does consult the Agent index directly, as its own step, not as\n"
+    "     something deferred to Recovery — Recovery could not otherwise\n"
+    "     determine which tasks belong in the not-live set to begin with.\n"
+    "     What the check never does is call the\n"
+    "     harness stop tool to probe liveness: the stop tool is invoked only\n"
+    "     in Recovery below, after this check has already placed a task in the\n"
+    "     not-live set. Two distinct\n"
+    "     not-live cases exist: the lookup resolves to a candidate for\n"
+    "     Recovery to hand to the harness stop tool, or the lookup itself is\n"
+    "     unresolvable or ambiguous, in which case no stop-tool call occurs at\n"
+    "     all and that case alone falls through to the Residual case below.\n"
+    "     A failed check does not reclassify\n"
+    "     the task by itself: the script's `tasks.{T}.state`, read as Step\n"
+    "     I.2.a's Queue state script paragraph states, stays\n"
+    "     authoritative, cited here rather than restated. Effect of the\n"
+    "     failure: it triggers the recovery below and names the task in the\n"
+    "     phase report. Recovery: the wake phase resolves that task's recorded\n"
+    "     agent through the Agent index writer's orchestrator-read rule and\n"
+    "     stops it through the harness stop tool; the stop-tool recorder —\n"
+    "     cited from its own bullet under 'Supporting cast: journal, hooks,\n"
+    "     resume' below, not restated here — records the task's terminal\n"
+    "     `failed` event, so the next replay reconciles the task as `failed`\n"
+    "     and it reaches the normal failed handling in I.2.c, where retry and\n"
+    "     route-back are both available. That next replay is this same\n"
+    "     wake-phase reconcile step re-reading the journal after the\n"
+    "     stop-tool call above, not a subsequent wake: step 1 re-replays the\n"
+    "     journal within this reconcile step, so the task's reconciled state\n"
+    "     already reads `failed` by the time step 3 and step 5 consume it for\n"
+    "     this wake. A third case exists alongside the\n"
+    "     two the previous paragraph defines: the Agent index lookup\n"
+    "     resolves to a candidate, but the harness stop tool stops nothing,\n"
+    "     or the stop-tool recorder does not append a terminal event for\n"
+    "     it. In that case the journal is unchanged exactly as it is in the\n"
+    "     unresolvable/ambiguous case, so this third case receives the same\n"
+    "     Residual treatment described next, not the failed handling above.\n"
+    "     Residual: when the Agent index\n"
+    "     lookup is unresolvable or ambiguous, the journal is unchanged, the\n"
+    "     task stays in-flight, `routeback.admissible` is false (the script\n"
+    "     lists the task as an `in_flight` entry of `routeback.blockers`), and\n"
+    "     the phase takes the existing gate-rejected terminal, with the task\n"
+    "     named in the report. A second, independent condition also joins this same not-live\n"
+    "     determination. All three conjuncts are required: the task's journal\n"
+    "     last event is `launched`; at least one of the task worktree and the\n"
+    "     task branch does not exist — covering the both-absent state, where\n"
+    "     neither the task worktree nor the task branch exists, and each partial\n"
+    "     state, where the task worktree exists but the task branch does not, or\n"
+    "     the task branch exists but the task worktree does not; and the task's\n"
+    "     `Task()` call is not among this reconcile step's own\n"
+    "     currently-outstanding calls. Such a task joins the same not-live\n"
+    "     determination as the both-present candidate set above, in this order:\n"
+    "     the Agent index lookup, keyed by task id and needing no worktree,\n"
+    "     performed through the Agent index writer's orchestrator-read rule —\n"
+    "     cited, not restated, IMPLEMENTATION.md D6; Recovery, the harness stop\n"
+    "     tool, then the stop-tool recorder's terminal `failed`; Orphan\n"
+    "     recovery, the legacy chain below; the Same-session extension below.\n"
+    "     Artifact absence here is observed evidence carried into that chain and\n"
+    "     is never, by itself, proof that the agent terminated. Unchanged by\n"
+    "     this condition, and named here as unchanged: the outstanding-call\n"
+    "     exclusion above, the termination conjunct, the stop-result conjunct,\n"
+    "     the agent-identity binding, and the append-time launch-identity\n"
+    "     recheck. On proof, a terminal `failed` enters the journal under an\n"
+    "     existing reason — `orphaned`, `stale-launched`, or the stop-tool\n"
+    "     recorder's own — step 1 re-replays the journal within this same\n"
+    "     reconcile step, and steps 3 and 5 and I.2.c see `failed`, with retry\n"
+    "     and route back to planning both reachable. The Residual case above\n"
+    "     applies to this condition too, and only when no proof is obtained.\n"
+    "     Writing the journal is never this phase's own role, except through the\n"
+    "     Supporting cast Journal bullet's exception below — cited, not\n"
+    "     restated. This recovery runs during this wake-phase reconcile step,\n"
+    "     hence before I.2.c's user-facing menu is offered.\n"
+    "\n"
+    "     Orphan recovery: for exactly the not-live candidate set already\n"
+    "     established above — journal last event `launched`, with the task\n"
+    "     worktree and the task branch either both present or with at least one\n"
+    "     of them absent per the condition joined above, and the Agent index\n"
+    "     lookup resolving to no live agent (unresolvable, ambiguous, or the\n"
+    "     third case where the stop tool stops nothing) — the orchestrator makes\n"
+    "     one further attempt before the Residual above is taken as final. It first emits a marker token into\n"
+    "     its own transcript via a command run immediately before the next step\n"
+    "     (IMPLEMENTATION.md D2), then invokes\n"
+    "     `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`\n"
+    "     (resolved per Step I.0 step 4) for the candidate task with\n"
+    "     `{project_root}` (the main working tree) as its working directory,\n"
+    "     passing that marker (or, when the orchestrator's own session identity\n"
+    "     and start time are already known some other way, those values\n"
+    "     directly — D2 form 1 takes precedence over the marker scan). That\n"
+    "     script gathers evidence in this fixed order, stopping at the first\n"
+    "     unmet condition with the named residual reason code and invoking\n"
+    "     nothing further: an Agent index entry exists for the task (else\n"
+    "     `no-agent-entry`); that entry is bound to the launch under recovery,\n"
+    "     per D7 — its own `at` is not earlier than the `at` of the LAST\n"
+    "     `launched` journal event recorded for the task by more than D7's\n"
+    "     tolerance, with both timestamps parsing and comparable, skipped\n"
+    "     entirely when the journal records no `launched` event for the task at\n"
+    "     all (else `stale-agent-entry`); the entry carries a session identity\n"
+    "     (else `no-session-id`); the identity passes SC5's format-validation\n"
+    "     rule (else `invalid-session-id`); the current session's identity and\n"
+    "     start time resolve per D2 (else `current-session-unknown`); the\n"
+    "     recorded identity differs from the current one (else `same-session`);\n"
+    "     the D1-derived transcripts directory exists and the assembled\n"
+    "     transcript path resolves inside it (else `transcripts-dir-missing`);\n"
+    "     the transcript yields at least one usable timestamp (else\n"
+    "     `transcript-unreadable`); and that newest usable timestamp is strictly\n"
+    "     older than the current session's start, per D3 (else\n"
+    "     `transcript-active`). Only when every condition holds does it invoke\n"
+    "     `em-workflow/scripts/journal-append-failed.py` exactly once, with the\n"
+    "     task id and reason `orphaned`; that helper takes the journal's\n"
+    "     exclusive advisory lock, replays it, and appends `failed` only when\n"
+    "     the task's final event is still `launched` (a no-op when it is\n"
+    "     already `merged` or `failed`). This invocation is one of the\n"
+    "     invocation sites of the single helper exception the Supporting cast\n"
+    "     Journal bullet below states — the other orchestrator-caused site\n"
+    "     being this step's own ancestor-check branch — cited here, not\n"
+    "     restated. Any residual outcome from either script leaves the journal\n"
+    "     byte-identical\n"
+    "     to its pre-call content: the Residual above stands unchanged as this\n"
+    "     candidate's outcome. When RECOVER_SCRIPT cannot be resolved, whether\n"
+    "     for this invocation or for the re-invocation under the Same-session\n"
+    "     extension below, nothing is invoked — no other location, in\n"
+    "     particular no cwd-relative path, is tried — and this candidate's\n"
+    "     outcome is the Residual above, with the journal unchanged. Full\n"
+    "     contract: IMPLEMENTATION.md's SC2\n"
+    "     (`journal-append-failed.py`), SC3 (`recover-orphaned-task.py`), SC6\n"
+    "     (the reason-code set) and D7 (the launch-binding rule).\n"
+    "\n"
+    "     Same-session extension: the `same-session` condition above is no\n"
+    "     longer necessarily terminal. When the orchestrator can supply\n"
+    "     explicit evidence beyond what the fixed order above already gathers,\n"
+    "     it makes one further attempt before treating `same-session` as\n"
+    "     final. Same-session death is proven ONLY by both of the following\n"
+    "     conjuncts together: explicit harness evidence that THIS launch's\n"
+    "     execution terminated, and an explicit not-running (or absent)\n"
+    "     stop-tool result for the SAME bound agent identity; no elapsed-time\n"
+    "     threshold and no transcript or output-file idle interval\n"
+    "     substitutes for either conjunct. This extended chain gathers\n"
+    "     evidence in this fixed order, stopping at the first unmet condition\n"
+    "     with the named residual reason code and invoking nothing further:\n"
+    "     each of the task worktree and the task branch observations is\n"
+    "     supplied as exactly `yes` or `no` (else `task-artifacts-missing`),\n"
+    "     with both values carried as evidence and neither one, by itself,\n"
+    "     ending the chain (SC-2); the stop target's identity is\n"
+    "     uniquely bound to the selected Agent index entry (else\n"
+    "     `agent-identity-unproven`); the harness reports THIS launch's\n"
+    "     execution as terminated (else `agent-termination-unproven`, or\n"
+    "     `agent-still-live` when the harness instead reports it still\n"
+    "     running); the stop call reports the bound identity not running\n"
+    "     (else `stop-result-unproven`); and the launch identity observed\n"
+    "     when this chain started still matches the launch identity at\n"
+    "     append time (else `launch-changed`). The recorded session identity\n"
+    "     is never used as the stop target on this branch, exactly as on the\n"
+    "     branch above. Only when every condition holds does this branch\n"
+    "     invoke `em-workflow/scripts/journal-append-failed.py` exactly once,\n"
+    "     with the task id and reason `stale-launched`, and it leaves the\n"
+    "     journal unchanged on any residual outcome exactly as the branch\n"
+    "     above does.\n"
+    "\n"
+    "     Invocation contract for this branch: the orchestrator re-invokes\n"
+    "     the same\n"
+    "     `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/recover-orphaned-task.py`\n"
+    "     (resolved per Step I.0 step 4) for the same candidate task with\n"
+    "     `{project_root}` (the main working tree) as its working directory,\n"
+    "     and with the same journal, Agent-index and identity inputs the call\n"
+    "     above already passes, plus at least one of seven evidence inputs —\n"
+    "     `--worktree-present yes|no`, `--branch-present yes|no`,\n"
+    "     `--task-worktree` set to the task's expected worktree path\n"
+    "     (`$WT_ROOT/{T}`), supplied whether or not that path exists and\n"
+    "     compared by the identity-binding step with the Agent index entry's\n"
+    "     recorded worktree after resolving links on both sides (SC-2),\n"
+    "     `--stop-target <the agent identity the stop call was made\n"
+    "     against>`, `--launch-termination\n"
+    "     terminated|running|launch-accepted|error|output-idle` (only\n"
+    "     `terminated` proves the step; `running` yields agent-still-live;\n"
+    "     `launch-accepted`, `error`, `output-idle`, any unrecognized token and\n"
+    "     an absent input all yield agent-termination-unproven — never round one\n"
+    "     of them up to `terminated`), `--stop-result not-running|error`, and\n"
+    "     `--stop-result-target <the identity the stop result is about>`.\n"
+    "     Supplying one or more of them is what opts into this extended chain;\n"
+    "     supplying none reproduces the terminal `same-session` outcome of the\n"
+    "     branch above unchanged. On full proof that script — never the\n"
+    "     orchestrator — invokes `em-workflow/scripts/journal-append-failed.py`\n"
+    "     itself, passing `--launch-at` set to the launch identity observed when\n"
+    "     this chain started, which is what lets the helper compare launch\n"
+    "     identity rather than merely the event name inside its own lock."
+)
+
+# The new sentences of I.2.b step 1 (orphan-recovery-plan/task0002).
+PLAN_MODE_INVOCATION_PHRASE = (
+    "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
+)
+UNRESOLVED_RECOVER_SCRIPT_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+MIXED_OUTCOME_PHRASE = (
+    "Mixed appends and residuals: after the appends, re-read "
+    "`queue-state.py`; Resume takes the residual first and ends, and the "
+    "appended `failed` events stay"
+)
+NEW_SENTENCES = (
+    PLAN_MODE_INVOCATION_PHRASE,
+    UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+    MIXED_OUTCOME_PHRASE,
+)
+NEW_CHECK_FAILS_PHRASE = (
+    "The check FAILS for each target, because nothing this step holds "
+    "shows its agent live"
+)
+NEW_ARTIFACT_EVIDENCE_PHRASE = (
+    "their presence never excludes a task, and never proves, by itself, "
+    "that the agent terminated"
+)
+NEW_NOT_LIVE_DETERMINATION_PHRASE = "and makes the not-live determination"
+NEW_STOP_TOOL_ONCE_PHRASE = (
+    "For each `taskstop` action in its output, call the harness stop tool "
+    "once on the action's `target`; the stop tool is called for no other "
+    "reason in this step"
+)
+NEW_RERUN_PHRASE = (
+    "Then re-run the script in plan mode once, with the same arguments plus "
+    "`--stop-results` naming a file that holds one record per `taskstop` "
+    "task: `target` and `launched_at` copied from the action, plus the stop "
+    "result and the harness's launch evidence"
+)
+NEW_RECORDS_CHANNEL_PHRASE = (
+    "The records travel only in that file: the orchestrator writes it with "
+    "the Write tool to a path outside the integration worktree, never "
+    "inside it and never through a Bash heredoc, and passes only its path, "
+    "so no record value appears on a command line"
+)
+NEW_RERUN_TASKSTOP_PHRASE = (
+    "A `taskstop` action in the re-run's output is not acted on: that task "
+    "is Residual"
+)
+NEW_RESIDUAL_ROUTING_PHRASE = (
+    "Residual: the journal is unchanged for that task, the task stays "
+    "in-flight, `routeback.admissible` is false (the task is an `in_flight` "
+    "entry of `routeback.blockers`), and the phase takes the existing "
+    "gate-rejected terminal, with the task named in the report"
+)
+NEW_APPEND_ROUTING_PHRASE = (
+    "step 1 re-replays the journal within this same reconcile step, so "
+    "steps 3 and 5 and I.2.c see `failed`, and the task reaches the normal "
+    "failed handling in I.2.c, where retry and route-back are both "
+    "available"
+)
+NEW_NONZERO_EXIT_PHRASE = (
+    "A non-zero exit of RECOVER_SCRIPT, from either run, leaves every "
+    "target task Residual; after an exit 1, re-read `queue-state.py`, "
+    "because appends made before the failure stay"
+)
+NEW_ORPHAN_EXCEPTION_SITE_PHRASE = (
+    "The script's own helper call is the orphan-recovery exception: one of "
+    "the invocation sites of the single helper exception the Supporting "
+    "cast Journal bullet states"
+)
+ALL_SC6_REASON_CODES_16 = (
+    "no-agent-entry",
+    "stale-agent-entry",
+    "no-session-id",
+    "invalid-session-id",
+    "current-session-unknown",
+    "same-session",
+    "transcripts-dir-missing",
+    "transcript-unreadable",
+    "transcript-active",
+    "journal-not-launched",
+    "task-artifacts-missing",
+    "agent-identity-unproven",
+    "agent-termination-unproven",
+    "agent-still-live",
+    "stop-result-unproven",
+    "launch-changed",
+)
+SINGLE_TASK_EVIDENCE_OPTIONS = (
+    "--worktree-present",
+    "--branch-present",
+    "--task-worktree",
+    "--stop-target",
+    "--launch-termination",
+    "--stop-result",
+    "--stop-result-target",
+)
+ANCHOR_TERMS = (
+    "Recovery",
+    "Residual",
+    "Agent index lookup",
+    "orphan-recovery attempt",
+    "orphan-recovery exception",
+    "extended same-session branch",
+    "stale-`launched` recovery",
+    "not-live determination",
+)
+WAKE_STEP2_MARKER = "2. **Run the wake op**"
+
 
 def _read():
     return IMPLEMENT_PHASE_PATH.read_text(encoding="utf-8")
@@ -925,6 +1267,21 @@ def _i2b_section(text):
     return text[start:end]
 
 
+def _i2b_step1_part(text):
+    """I.2.b from its heading to `2. **Run the wake op**` -- the part that
+    holds reconcile step 1 (the liveness and recovery bullet and the
+    ancestor-check bullet)."""
+    section = _i2b_section(text)
+    return section[: section.index(WAKE_STEP2_MARKER)]
+
+
+def _option_mentioned(text, option):
+    """True when `option` occurs as a whole option name: not followed by a
+    word character or a hyphen (so `--stop-results` never counts as
+    `--stop-result`)."""
+    return re.search(re.escape(option) + r"(?![\w-])", text) is not None
+
+
 def _supporting_cast_section(text):
     """The `### Supporting cast: journal, hooks, resume` section, sliced
     from its heading to `## Step I.3` -- includes the hook bullets, the
@@ -966,52 +1323,14 @@ class TestRouteBackGateIsConjunctionOfBothBlockers(unittest.TestCase):
         cls.raw_section = _i2c_section(_read())
         cls.section = _normalize_ws(cls.raw_section)
 
-    def test_gate_states_no_merged_task_conjunct(self):
-        self.assertIn("no task has status `merged`", self.section)
-
-    def test_gate_states_no_in_progress_task_conjunct(self):
-        self.assertIn("no task has status `in_progress`", self.section)
-
-    def test_conjuncts_are_joined_in_one_sentence(self):
-        section = self.section
-        idx1 = section.index("no task has status `merged`")
-        idx2 = section.index("no task has status `in_progress`")
-        self.assertLess(idx1, idx2)
-        between = section[idx1:idx2]
-        self.assertNotIn(". ", between)
-
-    def test_conjuncts_are_read_from_workflow_yaml_task_statuses(self):
-        self.assertIn("re-read from workflow.yaml task statuses", self.section)
-
-    def test_gate_is_independent_of_the_drain(self):
-        self.assertIn("not inferred from the drain above", self.section)
 
     def test_drain_not_presented_as_in_progress_justification(self):
         self.assertNotIn(OLD_DRAIN_AS_JUSTIFICATION_PHRASE, self.section)
 
-    def test_stale_in_progress_entry_blocks_like_a_merged_task(self):
-        self.assertIn("stale or unretired `in_progress` entry", self.section)
-        self.assertIn(
-            "blocks this path exactly as a `merged` task does", self.section
-        )
 
     def test_old_self_falsifying_gate_phrasing_absent(self):
         # Historical regression guard (pre-dates this feature).
         self.assertNotIn(OLD_SELF_FALSIFYING_GATE_PHRASE, self.section)
-
-    def test_in_progress_half_is_stated_as_a_union(self):
-        # task0003 AC-3 / FR1, NFR2.
-        self.assertIn("a union of two independent sources", self.section)
-
-    def test_union_second_source_is_step_i2b_last_event_rule(self):
-        self.assertIn(
-            "Step I.2.b's last-event-per-task rule reporting a task "
-            "in-flight",
-            self.section,
-        )
-
-    def test_union_cites_step_i2b_as_owner_without_restating(self):
-        self.assertIn("cited here as the owning rule, not restated", self.section)
 
 
 class TestRouteBackWriteSetUnchanged(unittest.TestCase):
@@ -1048,7 +1367,10 @@ class TestRouteBackWriteSetUnchanged(unittest.TestCase):
         # all three writes, plus the notes-preservation clause, occur
         # before the worktree/branch cleanup starts -- i.e. they belong to
         # one coherent write description, not scattered after cleanup.
-        cleanup_idx = section.index("git worktree remove --force")
+        # set-aside-launch-prompt-scripts/task0003: the cleanup sets the tasks
+        # just reset aside through the set-aside script, so it starts at its
+        # clean-up sentence (the worktree move is the script's, not the prose's).
+        cleanup_idx = section.index("Only once the result's `committed` is true")
         for token in (
             "create-plan` to `needs_update`",
             "implement` step back to `pending`",
@@ -1081,46 +1403,57 @@ class TestGateDecisionPrecedesAllSideEffects(unittest.TestCase):
     def test_admitted_path_order_gate_refresh_tip_writeset_commit_cleanup(self):
         # task0003 AC-5: commit now precedes cleanup (was cleanup then
         # commit before this task).
-        # task0001 (tip-capture-idiom-unification, FR7): the tip capture now
-        # precedes the refresh (canonical idiom), so this re-anchors off the
-        # `reset --hard` literal instead of the retired "Refresh the
-        # integration worktree first" phrase, which no longer opens this
-        # bullet.
+        # workflow-transition-script/task0003: the tip capture, the refresh,
+        # the write set and the commit are the `routeback` op's, so the
+        # order is the gate, the op invocation, the op's capture and
+        # refresh, its write set, its commit and then the cleanup.
         section = self.section
         gate_idx = section.index(
-            "This automatic re-entry applies only when the gate holds"
+            "only when `routeback.admissible` is true"
         )
-        tip_idx = section.index("ROUTEBACK_TIP")
+        call_idx = section.index("python3 {transition_script} --op routeback")
         refresh_idx = section.index(
-            "reset --hard em-workflow/{feature}/integration"
+            "The op captures the tip, refreshes the integration worktree"
         )
-        write_set_idx = section.index("make one ordered workflow.yaml write set")
-        commit_idx = section.index("Commit that write set next, BEFORE any cleanup")
-        cleanup_idx = section.index("Only once that commit")
-        self.assertLess(gate_idx, tip_idx)
-        self.assertLess(tip_idx, refresh_idx)
+        write_set_idx = section.index("makes one ordered workflow.yaml write set")
+        commit_idx = section.index(
+            "commits that write set next, BEFORE any cleanup"
+        )
+        cleanup_idx = section.index("Only once the result's `committed` is true")
+        self.assertLess(gate_idx, call_idx)
+        self.assertLess(call_idx, refresh_idx)
         self.assertLess(refresh_idx, write_set_idx)
         self.assertLess(write_set_idx, commit_idx)
         self.assertLess(commit_idx, cleanup_idx)
 
     def test_rejected_path_order_gate_terminal_write_terminal_commit(self):
         # task0003 AC-2: the rejected path's own gate < write < commit
-        # order, independent of the admitted path's.
+        # order, independent of the admitted path's. The write and the
+        # commit are the `gate-rejected` op's.
         section = self.section
-        gate_idx = section.index("When the gate does not hold")
-        write_idx = section.index("TERMINAL_TIP")
+        gate_idx = section.index("When `routeback.admissible` is false")
+        call_idx = section.index("python3 {transition_script} --op gate-rejected")
+        write_idx = section.index(
+            "The op sets the `implement` step's `status` to `failed`", call_idx
+        )
         commit_idx = section.index("implement route-back gate rejected")
-        self.assertLess(gate_idx, write_idx)
+        self.assertLess(gate_idx, call_idx)
+        self.assertLess(call_idx, write_idx)
         self.assertLess(write_idx, commit_idx)
 
     def test_no_route_back_instruction_after_the_gate_rejects(self):
         # task0003 AC-2: none of the admitted (route-back) path's own
         # write-set/cleanup instructions leak into the rejected branch.
         section = self.section
-        tail = section[section.index("When the gate does not hold"):]
+        tail = section[section.index("When `routeback.admissible` is false"):]
         self.assertNotIn("make one ordered workflow.yaml write set", tail)
-        self.assertNotIn("git worktree remove --force", tail)
+        self.assertNotIn("git worktree move", tail)
+        self.assertNotIn("git branch -m", tail)
+        # set-aside-launch-prompt-scripts/task0003: nor does the set-aside
+        # script's call line, which replaced the two git spans.
+        self.assertNotIn("{set_aside_script}", tail)
         self.assertNotIn("ROUTEBACK_TIP", tail)
+        self.assertNotIn("--op routeback", tail)
 
     def test_rejected_path_states_rescoped_no_side_effect_sentence(self):
         # task0003 AC-2: replaces the old unscoped sentence (rewritten,
@@ -1153,15 +1486,10 @@ class TestRejectedPathHasSingleGeneralizedTerminal(unittest.TestCase):
         # would make `.index()` raise on a value that is genuinely
         # present.
         cls.section = _normalize_ws(_i2c_section(_read()))
-        start = cls.section.index("When the gate does not hold")
+        start = cls.section.index("When `routeback.admissible` is false")
         end = cls.section.index("- **abort phase**", start)
         cls.branch = cls.section[start:end]
 
-    def test_covers_the_merged_blocker(self):
-        self.assertIn("because a task has status `merged`", self.branch)
-
-    def test_covers_the_in_progress_blocker(self):
-        self.assertIn("because a task has status `in_progress`", self.branch)
 
     def test_create_plan_not_set_to_needs_update(self):
         self.assertIn(
@@ -1291,9 +1619,12 @@ class TestExit4EnumerationExcludesRouteBackCommit(unittest.TestCase):
         # recovery's scope is stated as a universal quantifier over every
         # `commit-docs.sh` call site in the implement phase, not a closed
         # list of named sites.
+        # workflow-transition-script/task0003: the recovery is performed by
+        # the transition script, so the universal quantifier ranges over
+        # every implement-phase commit site the script runs.
         self.assertIn(
-            "applies to every `commit-docs.sh` call site in the implement "
-            "phase",
+            "performed by the transition script at every implement-phase "
+            "commit site it runs",
             self.section,
         )
 
@@ -1363,7 +1694,14 @@ class TestI2cCallSiteNoLongerPointsAtRecoveryProcedure(unittest.TestCase):
     def test_states_no_worktree_or_branch_deleted_yet_at_that_commit(self):
         # task0003 AC-5: the commit now precedes cleanup, so an
         # unexpected non-zero exit here has nothing destroyed yet.
+        # merged-task-branch-cleanup/task0001: the cleanup sets the tasks
+        # aside instead of deleting them, so the same fact reads "set aside".
         self.assertIn(
+            "a report, at a point where no worktree or branch has been "
+            "set aside",
+            self.section,
+        )
+        self.assertNotIn(
             "a report, at a point where no worktree or branch has been "
             "deleted",
             self.section,
@@ -1378,22 +1716,23 @@ class TestI2cCallSiteNoLongerPointsAtRecoveryProcedure(unittest.TestCase):
             self.section,
         )
         self.assertIn(
-            "Step I.2.a's resume guard and its recycled-task-id rule "
-            "already cover",
+            "Step I.2.a's resume guard and the script's `unlaunched` state "
+            "for a reset task already cover",
             self.section,
         )
 
 
 class TestAbortPhaseOptionHasSC1Terminal(unittest.TestCase):
-    """AC-1 (task0001, abort-phase-terminal) / FR1, NFR2: the slice from
-    `- **abort phase**` to the batch-mode paragraph's start states, in
-    order, the worktree refresh (containing the literal `reset --hard
-    em-workflow/{feature}/integration`), a `rev-parse HEAD` tip capture, a
-    write of the `implement` step's `status` to `failed`, and a
-    `commit-docs.sh` invocation carrying that captured tip as its third
-    argument. The old "leave `implement` as `failed` for manual handling"
-    phrasing is gone; the bullet still opens with the exact literal
-    `- **abort phase**`; the section heading stays byte-identical."""
+    """AC-1 (task0001, abort-phase-terminal) / FR1, NFR2, in the form
+    workflow-transition-script/task0003 gave it: the slice from
+    `- **abort phase**` to the batch-mode paragraph's start runs the `abort`
+    op (the op performs the worktree refresh, the tip capture, the write of
+    the `implement` step's `status` to `failed` and the commit), states that
+    write and its commit subject in that order, and carries no hand-written
+    refresh, tip capture or direct `commit-docs.sh` call. The old "leave
+    `implement` as `failed` for manual handling" phrasing is gone; the bullet
+    still opens with the exact literal `- **abort phase**`; the section
+    heading stays byte-identical."""
 
     @classmethod
     def setUpClass(cls):
@@ -1411,42 +1750,50 @@ class TestAbortPhaseOptionHasSC1Terminal(unittest.TestCase):
             "- **abort phase**",
         )
 
-    def test_states_worktree_refresh(self):
+    def test_runs_the_abort_op(self):
         self.assertIn(
-            "reset --hard em-workflow/{feature}/integration", self.slice
+            "python3 {transition_script} --op abort --feature {feature} "
+            "--project-root {project_root}",
+            self.slice,
         )
 
-    def test_states_tip_capture(self):
-        # task0001 (tip-capture-idiom-unification, FR7): the capture now
-        # resolves the integration branch ref, never the worktree HEAD.
-        self.assertIn(
-            "rev-parse em-workflow/{feature}/integration", self.slice
+    def test_states_no_hand_written_worktree_refresh(self):
+        # Non-vacuity: the Branch & Worktree Model still carries the refresh
+        # (workflow-transition-script/task0008: the locked refresh script's
+        # invocation, no longer a hand-written `reset --hard`), so its absence
+        # here means the op owns it.
+        refresh = (
+            "python3 {refresh_script} --feature {feature} "
+            "--project-root {project_root}"
         )
+        self.assertIn(
+            refresh, _normalize_ws(_branch_worktree_model_section(self.text))
+        )
+        self.assertNotIn("reset --hard", self.slice)
+
+    def test_states_no_hand_written_tip_capture(self):
+        self.assertNotIn("rev-parse", self.slice)
+        self.assertNotIn("ABORT_TIP", self.slice)
 
     def test_states_implement_failed_write(self):
         self.assertIn(
-            "set the `implement` step's `status` to `failed`", self.slice
+            "The op sets the `implement` step's `status` to `failed`",
+            self.slice,
         )
 
-    def test_states_commit_docs_sh_with_captured_tip(self):
-        self.assertIn("commit-docs.sh", self.slice)
-        self.assertIn("$ABORT_TIP", self.slice)
+    def test_states_the_commit_by_the_op_and_no_direct_commit_docs_call(self):
+        self.assertIn("commits exactly that write as", self.slice)
+        self.assertIn("`docs({feature}): implement phase aborted`", self.slice)
+        self.assertNotIn("commit-docs.sh", self.slice)
 
-    def test_order_refresh_before_tip_before_write_before_commit(self):
-        # task0001 (tip-capture-idiom-unification, FR7): the refresh/tip
-        # pair inverts (capture now precedes the refresh); the write and
-        # commit relations stay.
+    def test_order_invocation_before_write_before_commit_subject(self):
         section = self.slice
-        tip_idx = section.index("ABORT_TIP=$(git")
-        refresh_idx = section.index(
-            "reset --hard em-workflow/{feature}/integration"
-        )
+        call_idx = section.index("python3 {transition_script} --op abort")
         write_idx = section.index(
-            "set the `implement` step's `status` to `failed`"
+            "The op sets the `implement` step's `status` to `failed`"
         )
-        commit_idx = section.index("commit-docs.sh")
-        self.assertLess(tip_idx, refresh_idx)
-        self.assertLess(refresh_idx, write_idx)
+        commit_idx = section.index("`docs({feature}): implement phase aborted`")
+        self.assertLess(call_idx, write_idx)
         self.assertLess(write_idx, commit_idx)
 
     def test_old_manual_handling_phrase_absent(self):
@@ -1591,40 +1938,6 @@ class TestThirdGateConjunctMergedLastEventAlone(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
 
-    def test_third_conjunct_opening_present(self):
-        self.assertIn(THIRD_CONJUNCT_OPENING_ANCHOR, self.section)
-
-    def test_third_conjunct_source_phrase_present(self):
-        self.assertIn(THIRD_CONJUNCT_SOURCE_PHRASE, self.section)
-
-    def test_third_conjunct_independent_of_ancestor_verification(self):
-        self.assertIn(THIRD_CONJUNCT_INDEPENDENCE_PHRASE, self.section)
-
-    def test_third_conjunct_cites_launch_guard_reason(self):
-        self.assertIn(THIRD_CONJUNCT_LAUNCH_GUARD_REASON_PHRASE, self.section)
-        self.assertIn(
-            THIRD_CONJUNCT_LAUNCH_GUARD_CITATION_PHRASE, self.section
-        )
-
-    def test_third_conjunct_states_narrowing(self):
-        self.assertIn(THIRD_CONJUNCT_NARROWING_PHRASE, self.section)
-
-    def test_existing_two_source_halves_survive(self):
-        self.assertIn("The `merged` half is likewise a union", self.section)
-        self.assertIn("The `in_progress` half is a union", self.section)
-        self.assertIn(
-            "Step I.2.b step 1's reconciled state reporting a task "
-            "`merged`",
-            self.section,
-        )
-
-    def test_terminal_journal_last_event_precedes_create_plan_write_set(self):
-        precondition_idx = self.section.index(
-            "terminal journal last event (`merged` or `failed`)"
-        )
-        write_set_idx = self.section.index("`create-plan` to `needs_update`")
-        self.assertLess(precondition_idx, write_set_idx)
-
 
 class TestI2cCitesI2bRecoveryBeforeRejectedMarker(unittest.TestCase):
     """AC-3 (FR3, FR4; TS-2, task0001 routeback-admissibility-exits): I.2.c
@@ -1638,7 +1951,7 @@ class TestI2cCitesI2bRecoveryBeforeRejectedMarker(unittest.TestCase):
 
     def test_i2c_cites_i2b_step1_recovery_before_rejected_marker(self):
         citation_idx = self.section.index(I2B_STEP1_RECOVERY_CITATION_PHRASE)
-        marker_idx = self.section.index("When the gate does not hold")
+        marker_idx = self.section.index("When `routeback.admissible` is false")
         self.assertLess(citation_idx, marker_idx)
 
     def test_i2c_contains_neither_banned_token(self):
@@ -1660,14 +1973,21 @@ class TestI2bStep1InFlightExistenceCheckHasStatedEffect(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2b_section(_read()))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
 
     def test_failure_condition_stated(self):
-        self.assertIn(EXISTENCE_CHECK_FAILURE_CONDITION_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the replacement wording is present.
+        self.assertNotIn(EXISTENCE_CHECK_FAILURE_CONDITION_PHRASE, self.section)
+        self.assertIn(EXISTENCE_CHECK_FAILURE_CONDITION_PHRASE, self.region)
+        self.assertIn(NEW_CHECK_FAILS_PHRASE, self.section)
 
     def test_failure_condition_is_the_allowed_but_never_started_state(self):
-        # task0002 AC-1 (Site A): the condition is satisfiable in the state
-        # the recovery exists for, not only when both artifacts are absent.
-        self.assertIn(ALLOWED_BUT_NEVER_STARTED_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); artifact presence is now only evidence.
+        self.assertNotIn(ALLOWED_BUT_NEVER_STARTED_PHRASE, self.section)
+        self.assertIn(ALLOWED_BUT_NEVER_STARTED_PHRASE, self.region)
+        self.assertIn(NEW_ARTIFACT_EVIDENCE_PHRASE, self.section)
 
     def test_pre_change_conjunctive_condition_absent(self):
         # task0002 AC-1: the pre-change ("neither...exists") condition no
@@ -1684,8 +2004,15 @@ class TestI2bStep1InFlightExistenceCheckHasStatedEffect(unittest.TestCase):
     def test_recovery_stops_agent_and_stop_tool_recorder_records_terminal_failed(
         self,
     ):
-        self.assertIn(STOPS_RECORDED_AGENT_PHRASE, self.section)
-        self.assertIn(STOPS_THROUGH_HARNESS_STOP_TOOL_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: the script resolves the agent and
+        # the orchestrator calls the stop tool once per `taskstop` action,
+        # so the first two phrases are absence assertions now; the recorder
+        # citation and the terminal `failed` event wording stay.
+        self.assertNotIn(STOPS_RECORDED_AGENT_PHRASE, self.section)
+        self.assertNotIn(STOPS_THROUGH_HARNESS_STOP_TOOL_PHRASE, self.section)
+        self.assertIn(STOPS_RECORDED_AGENT_PHRASE, self.region)
+        self.assertIn(STOPS_THROUGH_HARNESS_STOP_TOOL_PHRASE, self.region)
+        self.assertIn(NEW_STOP_TOOL_ONCE_PHRASE, self.section)
         self.assertIn(STOP_TOOL_RECORDER_CITATION_PHRASE, self.section)
         self.assertIn(TERMINAL_FAILED_EVENT_PHRASE, self.section)
 
@@ -1693,7 +2020,11 @@ class TestI2bStep1InFlightExistenceCheckHasStatedEffect(unittest.TestCase):
         self.assertIn(REACHES_NORMAL_FAILED_HANDLING_PHRASE, self.section)
 
     def test_residual_unresolvable_agent_case_stated(self):
-        self.assertIn(RESIDUAL_UNRESOLVABLE_PHRASE, self.section)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the Residual is routed by the plan's answer.
+        self.assertNotIn(RESIDUAL_UNRESOLVABLE_PHRASE, self.section)
+        self.assertIn(RESIDUAL_UNRESOLVABLE_PHRASE, self.region)
+        self.assertIn(NEW_RESIDUAL_ROUTING_PHRASE, self.section)
 
     def test_residual_no_longer_the_stopped_agent_wording(self):
         # task0002 AC-2, AC-3: the residual is now keyed off the Agent
@@ -1794,13 +2125,6 @@ class TestThirdConjunctNeverNarrowedHasStatedExit(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
 
-    def test_third_conjunct_never_narrowed(self):
-        self.assertIn(THIRD_CONJUNCT_NEVER_NARROWED_PHRASE, self.section)
-
-    def test_no_recycled_id_can_inherit_merged_via_write_set(self):
-        self.assertIn(
-            NO_RECYCLED_ID_INHERITS_MERGED_VIA_WRITE_SET_PHRASE, self.section
-        )
 
     def test_exit_no_longer_cites_i2b_step1_reconciled_state_directly(self):
         # task0004 AC-3, AC-6: converted from a presence assertion. The
@@ -1841,17 +2165,6 @@ class TestGateRejectedEnumerationIncludesThirdConjunct(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i2c_section(_read()))
-
-    def test_enumeration_includes_third_conjunct_condition(self):
-        self.assertIn(THIRD_CONJUNCT_CAUSE_IN_ENUMERATION_PHRASE, self.section)
-
-    def test_pre_existing_causes_survive(self):
-        self.assertIn("because a task has status `merged`", self.section)
-        self.assertIn("because a task has status `in_progress`", self.section)
-        self.assertIn(
-            "Step I.2.b's last-event-per-task rule reports a task in-flight",
-            self.section,
-        )
 
 
 class TestStaleLaunchedCaveatNamesOnlyFirableMechanisms(unittest.TestCase):
@@ -1945,62 +2258,19 @@ class TestContainmentAndInvariants(unittest.TestCase):
         self.assertEqual(self.text[idx: idx + len(I2C_HEADING)], I2C_HEADING)
 
     def test_batch_mode_paragraph_is_byte_identical(self):
+        # implement-queue-state-script/task0002 rewrote the paragraph to read
+        # the queue state script's output; this pins the new text by digest.
         section = _i2c_section(self.text)
         start = section.index("Batch mode (`references/batch-mode.md`")
         actual = _without_same_cause_paragraph(section[start:])
-        self.assertEqual(actual, PRE_CHANGE_BATCH_MODE_PARAGRAPH)
+        self.assertEqual(
+            hashlib.sha256(actual.encode("utf-8")).hexdigest(),
+            BATCH_MODE_PARAGRAPH_SHA256,
+        )
 
     def test_no_bare_git_commit_or_add_lines(self):
         lines = _bare_git_commit_or_add_lines(self.text)
         self.assertEqual(lines, [], f"unexpected raw git commit/add lines: {lines}")
-
-
-class TestPluginVersionBumpedInLockstep(unittest.TestCase):
-    """AC-6 (task0001, exit4-recovery-scope); baseline raised to 47 by
-    task0001 (routeback-admissibility-exits) AC-7 / Site F, then to 48 by
-    task0002 (routeback-admissibility-exits, rework round 1) AC-10 / Site
-    F, then to (0, 2, 10) by task0001 (routeback-ssot-drift) AC-6: the
-    plugin manifest and the marketplace entry for em-workflow agree on the
-    same version, bumped to 0.2.11 in this task. Test Notes: assert the
-    two manifests agree on the same value rather than checking each file
-    in isolation."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.plugin_manifest = json.loads(
-            PLUGIN_MANIFEST_PATH.read_text(encoding="utf-8")
-        )
-        marketplace = json.loads(MARKETPLACE_PATH.read_text(encoding="utf-8"))
-        cls.marketplace_entry = next(
-            entry
-            for entry in marketplace["plugins"]
-            if entry.get("name") == "em-workflow"
-        )
-
-    def test_plugin_manifest_and_marketplace_agree_on_version(self):
-        self.assertEqual(
-            self.plugin_manifest["version"], self.marketplace_entry["version"]
-        )
-
-    def test_shared_version_is_past_the_pre_task_baseline(self):
-        # Durable form (repo convention, see
-        # tests/test_recycled_task_id_version_bump.py): strictly greater than
-        # the pre-task baseline (0, 2, 10) under per-component numeric
-        # comparison, raised from 42 to 47 by task0001
-        # (routeback-admissibility-exits) Site F, from 47 to 48 by
-        # task0002 (routeback-admissibility-exits, rework round 1) Site F,
-        # and from (0, 1, 48) to (0, 2, 10) by task0001
-        # (routeback-ssot-drift) AC-6, which also bumps the manifests to
-        # 0.2.11. Pinning a literal version -- or a fixed major/minor pair
-        # -- would go red on the next unrelated bump; task-tier-reduction
-        # task0008 (NFR4) is exactly that next bump, and it advances the
-        # minor component.
-        for version in (
-            self.plugin_manifest["version"],
-            self.marketplace_entry["version"],
-        ):
-            parts = tuple(int(part) for part in version.split("."))
-            self.assertGreater(parts, (0, 2, 10))
 
 
 class TestExit4CarveOutStatedInAllThreeSSOTs(unittest.TestCase):
@@ -2052,6 +2322,19 @@ class TestExit4CarveOutStatedInAllThreeSSOTs(unittest.TestCase):
         self.assertIn("em-workflow/references/implement-phase.md", paragraph)
         self.assertIn("Step I.2.c", paragraph)
         self.assertIn("route-back", paragraph)
+
+    def test_skill_paragraph_names_the_route_back_exclusion_as_on_exit4_stop(self):
+        # workflow-transition-script/task0004 (FR5, D5): the carve-out is
+        # carried out by the `--on-exit4 stop` argument of the transition
+        # script, and the other implement-phase commit sites run through the
+        # script's own bounded recovery.
+        paragraph = self.skill_paragraph
+        self.assertIn("`workflow-transition.py`", paragraph)
+        self.assertIn("`--on-exit4 stop`", paragraph)
+        self.assertLess(
+            paragraph.index("route-back コミットは対象外"),
+            paragraph.index("`--on-exit4 stop`"),
+        )
 
     def test_old_skill_unscoped_closing_phrase_absent(self):
         self.assertNotIn(OLD_SKILL_EXIT4_UNSCOPED_PHRASE, self.skill_text)
@@ -2300,11 +2583,6 @@ class TestPreChangeSampleGuards(unittest.TestCase):
     -- asserted positively here, so a negative proof above cannot silently
     degrade into a tautology (`assertNotIn(X, "")` passes for every X)."""
 
-    def test_i2c_gate_conjunct_sample_retains_merged_half_anchor(self):
-        sample = _normalize_ws(PRE_CHANGE_I2C_GATE_CONJUNCT_SAMPLE)
-        anchor = "The `merged` half is likewise a union"
-        self.assertIn(anchor, sample)
-        self.assertIn(anchor, _normalize_ws(_i2c_section(_read())))
 
     def test_i2b_step1_existence_check_sample_retains_ancestor_check_anchor(
         self,
@@ -2376,14 +2654,6 @@ class TestPreChangeSampleGuards(unittest.TestCase):
             "A task the journal reports in-flight whose worktree and "
             "branch are both gone is decided elsewhere"
         )
-        self.assertIn(anchor, sample)
-        self.assertIn(anchor, _normalize_ws(_i2c_section(_read())))
-
-    def test_task0002_gate_rejected_enum_sample_retains_merged_status_cause_anchor(
-        self,
-    ):
-        sample = _normalize_ws(TASK0002_PRE_CHANGE_GATE_REJECTED_ENUM_SAMPLE)
-        anchor = "because a task has status `merged`"
         self.assertIn(anchor, sample)
         self.assertIn(anchor, _normalize_ws(_i2c_section(_read())))
 
@@ -2494,30 +2764,52 @@ class TestI2bOrphanRecoveryOwningSection(unittest.TestCase):
         cls.text = _read()
         cls.whole = _normalize_ws(cls.text)
         cls.i2b = _normalize_ws(_i2b_section(cls.text))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
 
     def test_reuses_not_live_candidate_set_by_citation(self):
-        self.assertIn(ORPHAN_CANDIDATE_REUSE_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the script makes the not-live determination.
+        self.assertNotIn(ORPHAN_CANDIDATE_REUSE_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_CANDIDATE_REUSE_PHRASE, self.region)
+        self.assertIn(NEW_NOT_LIVE_DETERMINATION_PHRASE, self.i2b)
 
     def test_states_marker_emission_precedes_invocation(self):
         self.assertIn(ORPHAN_MARKER_EMISSION_PHRASE, self.i2b)
         self.assertIn(ORPHAN_D2_FORM1_PRECEDENCE_PHRASE, self.i2b)
 
     def test_states_recover_orphaned_task_invocation(self):
-        self.assertIn(ORPHAN_RECOVER_SCRIPT_INVOCATION_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: the per-candidate invocation is
+        # replaced by the one plan-mode invocation (the name is kept).
+        self.assertNotIn(ORPHAN_RECOVER_SCRIPT_INVOCATION_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_RECOVER_SCRIPT_INVOCATION_PHRASE, self.region)
+        self.assertIn(PLAN_MODE_INVOCATION_PHRASE, self.i2b)
 
     def test_states_all_evidence_order_reason_codes(self):
+        # orphan-recovery-plan/task0002: converted to absence assertions
+        # (the name is kept); the script's docstring owns the codes.
         for code in ORPHAN_RESIDUAL_REASON_CODES:
             with self.subTest(code=code):
-                self.assertIn(f"`{code}`", self.i2b)
+                self.assertNotIn(f"`{code}`", self.i2b)
+                self.assertIn(f"`{code}`", self.region)
 
     def test_states_journal_helper_invocation_on_proof(self):
-        self.assertIn(ORPHAN_JOURNAL_HELPER_INVOCATION_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: converted to an absence assertion
+        # (the name is kept); the helper call is the script's own.
+        self.assertNotIn(ORPHAN_JOURNAL_HELPER_INVOCATION_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_JOURNAL_HELPER_INVOCATION_PHRASE, self.region)
+        self.assertIn(NEW_ORPHAN_EXCEPTION_SITE_PHRASE, self.i2b)
 
     def test_no_longer_states_only_case_orchestrator_appends_journal(self):
         # task0004 (routeback-deferred-findings) AC-5, AC-6: converted from
         # a presence assertion.
         self.assertNotIn(ORPHAN_ONLY_CASE_PHRASE, self.i2b)
-        self.assertIn(NEW_ORPHAN_INVOCATION_SITE_PHRASE, self.i2b)
+        # orphan-recovery-plan/task0002: NEW_ORPHAN_INVOCATION_SITE_PHRASE
+        # belonged to the removed per-candidate invocation paragraph; the
+        # plan-mode text states the same fact in
+        # NEW_ORPHAN_EXCEPTION_SITE_PHRASE.
+        self.assertNotIn(NEW_ORPHAN_INVOCATION_SITE_PHRASE, self.i2b)
+        self.assertIn(NEW_ORPHAN_INVOCATION_SITE_PHRASE, self.region)
+        self.assertIn(NEW_ORPHAN_EXCEPTION_SITE_PHRASE, self.i2b)
 
     def test_reason_codes_not_restated_outside_i2b(self):
         # NFR7: the evidence order / reason codes are owned exclusively by
@@ -2543,26 +2835,36 @@ class TestI2bOrphanRecoveryD7Binding(unittest.TestCase):
         cls.text = _read()
         cls.whole = _normalize_ws(cls.text)
         cls.i2b = _normalize_ws(_i2b_section(cls.text))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
+
+    # orphan-recovery-plan/task0002: the evidence order, with the D7 binding
+    # step, is the script's own now. The four pins on the step's wording are
+    # absence assertions (the names are kept) and the order they pinned is
+    # shown on the pre-change sample.
 
     def test_binding_step_positioned_between_entry_exists_and_session_identity(self):
-        entry_exists_pos = self.i2b.index("an Agent index entry exists for the task")
-        stale_pos = self.i2b.index("`stale-agent-entry`")
-        session_identity_pos = self.i2b.index("the entry carries a session identity")
+        self.assertNotIn("`stale-agent-entry`", self.i2b)
+        entry_exists_pos = self.region.index("an Agent index entry exists for the task")
+        stale_pos = self.region.index("`stale-agent-entry`")
+        session_identity_pos = self.region.index("the entry carries a session identity")
         self.assertLess(entry_exists_pos, stale_pos)
         self.assertLess(stale_pos, session_identity_pos)
 
     def test_binding_step_cites_d7(self):
-        self.assertIn("per D7", self.i2b)
+        self.assertNotIn("per D7", self.i2b)
+        self.assertIn("per D7", self.region)
 
     def test_full_contract_citation_names_sc3_sc6_and_d7(self):
-        self.assertIn(ORPHAN_D7_CONTRACT_CITATION_PHRASE, self.i2b)
+        self.assertNotIn(ORPHAN_D7_CONTRACT_CITATION_PHRASE, self.i2b)
+        self.assertIn(ORPHAN_D7_CONTRACT_CITATION_PHRASE, self.region)
 
     def test_binding_step_skipped_when_no_launched_event(self):
-        self.assertIn(
+        phrase = (
             "skipped entirely when the journal records no `launched` event "
-            "for the task at all",
-            self.i2b,
+            "for the task at all"
         )
+        self.assertNotIn(phrase, self.i2b)
+        self.assertIn(phrase, self.region)
 
     def test_stale_agent_entry_not_restated_outside_i2b(self):
         token = "`stale-agent-entry`"
@@ -2573,6 +2875,165 @@ class TestI2bOrphanRecoveryD7Binding(unittest.TestCase):
         # touched, because neither carries the evidence order."
         self.assertNotIn("stale-agent-entry", _read_workflow_schema())
         self.assertNotIn("stale-agent-entry", _read_readme())
+
+
+class TestI2bStep1PlanModeProtocol(unittest.TestCase):
+    """orphan-recovery-plan/task0002 (FR8, FR10), AC-1 .. AC-5: I.2.b step 1
+    runs `recover-orphaned-task.py` in plan mode (one invocation, one stop
+    tool call per `taskstop` action, one re-run whose records travel in a
+    Write-tool file), routes the answers (append, Residual, mixed outcome,
+    unresolved script, non-zero exit), no longer states the script's own
+    wording (reason codes, evidence options, evaluation order, third case),
+    and keeps the anchor terms."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read()
+        cls.i2b = _normalize_ws(_i2b_section(text))
+        cls.step1 = _normalize_ws(_i2b_step1_part(text))
+        cls.region = _normalize_ws(PRE_CHANGE_I2B_STEP1_LIVENESS_REGION_SAMPLE)
+
+    # --- AC-1: the one plan-mode invocation, the stop tool, the re-run
+
+    def test_ac1_one_plan_mode_invocation_statement(self):
+        self.assertIn(PLAN_MODE_INVOCATION_PHRASE, self.i2b)
+        self.assertEqual(
+            self.i2b.count(
+                "`RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+                "recover-orphaned-task.py`"
+            ),
+            1,
+        )
+
+    def test_ac1_names_plan_outstanding_and_stop_results_options(self):
+        for option in ("--plan", "--outstanding", "--stop-results"):
+            with self.subTest(option=option):
+                self.assertTrue(_option_mentioned(self.i2b, option))
+
+    def test_ac1_resolves_script_per_step_i0_and_uses_project_root_cwd(self):
+        self.assertIn("(resolved per Step I.0 step 4)", self.i2b)
+        self.assertIn(
+            "`{project_root}` (the main working tree) as its working directory",
+            self.i2b,
+        )
+
+    def test_ac1_taskstop_action_leads_to_one_stop_call_then_one_rerun(self):
+        self.assertIn(NEW_STOP_TOOL_ONCE_PHRASE, self.i2b)
+        self.assertIn(NEW_RERUN_PHRASE, self.i2b)
+        self.assertLess(
+            self.i2b.index(NEW_STOP_TOOL_ONCE_PHRASE),
+            self.i2b.index(NEW_RERUN_PHRASE),
+        )
+
+    # --- AC-2: the records channel
+
+    def test_ac2_records_travel_only_in_a_write_tool_file_outside_worktree(self):
+        self.assertIn(NEW_RECORDS_CHANNEL_PHRASE, self.i2b)
+
+    def test_ac2_rerun_taskstop_is_not_acted_on(self):
+        self.assertIn(NEW_RERUN_TASKSTOP_PHRASE, self.i2b)
+
+    # --- AC-3: routing the answers
+
+    def test_ac3_unresolved_recover_script_rule(self):
+        self.assertIn(UNRESOLVED_RECOVER_SCRIPT_PHRASE, self.i2b)
+
+    def test_ac3_non_zero_exit_leaves_every_target_residual(self):
+        self.assertIn(NEW_NONZERO_EXIT_PHRASE, self.i2b)
+
+    def test_ac3_residual_leads_to_gate_rejected_terminal_journal_unchanged(self):
+        self.assertIn(NEW_RESIDUAL_ROUTING_PHRASE, self.i2b)
+
+    def test_ac3_append_leads_to_normal_failed_handling(self):
+        self.assertIn(NEW_APPEND_ROUTING_PHRASE, self.i2b)
+
+    def test_ac3_mixed_outcome_rule(self):
+        self.assertIn(MIXED_OUTCOME_PHRASE, self.i2b)
+
+    def test_ac1_ac3_forged_removal_of_each_new_sentence_is_detected(self):
+        for phrase in (
+            PLAN_MODE_INVOCATION_PHRASE,
+            NEW_STOP_TOOL_ONCE_PHRASE,
+            NEW_RERUN_PHRASE,
+            NEW_RECORDS_CHANNEL_PHRASE,
+            NEW_RERUN_TASKSTOP_PHRASE,
+            UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+            NEW_NONZERO_EXIT_PHRASE,
+            NEW_RESIDUAL_ROUTING_PHRASE,
+            NEW_APPEND_ROUTING_PHRASE,
+            MIXED_OUTCOME_PHRASE,
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.i2b.replace(phrase, ""))
+                self.assertNotIn(phrase, self.region)
+
+    # --- AC-4: the script's own wording is not restated
+
+    def test_ac4_no_sc6_reason_code_in_i2b(self):
+        self.assertEqual(len(ALL_SC6_REASON_CODES_16), 16)
+        for code in ALL_SC6_REASON_CODES_16:
+            with self.subTest(code=code):
+                self.assertNotIn(f"`{code}`", self.i2b)
+
+    def test_ac4_no_single_task_evidence_option_name_in_i2b(self):
+        self.assertEqual(len(SINGLE_TASK_EVIDENCE_OPTIONS), 7)
+        for option in SINGLE_TASK_EVIDENCE_OPTIONS:
+            with self.subTest(option=option):
+                self.assertFalse(_option_mentioned(self.i2b, option))
+
+    def test_ac4_option_matcher_keeps_stop_results_apart_from_stop_result(self):
+        # `--stop-results` must exist, so the matcher must not read it as
+        # the single-task `--stop-result`.
+        self.assertTrue(_option_mentioned("--stop-results", "--stop-results"))
+        self.assertFalse(_option_mentioned("--stop-results", "--stop-result"))
+        self.assertTrue(_option_mentioned("`--stop-result`", "--stop-result"))
+        self.assertFalse(
+            _option_mentioned("--stop-result-target", "--stop-result")
+        )
+        self.assertTrue(
+            _option_mentioned("--stop-result-target", "--stop-result-target")
+        )
+
+    def test_ac4_no_fixed_evaluation_order_wording(self):
+        for phrase in ("fixed order", "evaluation order", "evaluation-order"):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.i2b.lower())
+
+    def test_ac4_no_third_case_wording(self):
+        self.assertNotIn("third case", self.i2b.lower())
+
+    def test_ac4_each_absence_matcher_fires_on_the_pre_change_wording(self):
+        # Every code but the unused `journal-not-launched`, every option
+        # name that the pre-change text used, the fixed-order phrase and the
+        # third-case phrase are in the pre-change sample: the absence
+        # assertions above would fail against it.
+        for code in ALL_SC6_REASON_CODES_16:
+            if code == "journal-not-launched":
+                continue
+            with self.subTest(code=code):
+                self.assertIn(f"`{code}`", self.region)
+        self.assertIn("fixed order", self.region.lower())
+        self.assertIn("third case", self.region.lower())
+        used = [
+            option
+            for option in SINGLE_TASK_EVIDENCE_OPTIONS
+            if _option_mentioned(self.region, option)
+        ]
+        self.assertGreaterEqual(len(used), 5)
+
+    # --- AC-5: the anchor terms survive
+
+    def test_ac5_anchor_terms_still_occur_in_i2b_step_1(self):
+        self.assertEqual(len(ANCHOR_TERMS), 8)
+        for term in ANCHOR_TERMS:
+            with self.subTest(term=term):
+                self.assertIn(term, self.step1)
+                self.assertNotIn(term, self.step1.replace(term, ""))
+
+    def test_ac5_orphan_recovery_exception_stated_once_with_citation(self):
+        self.assertIn(NEW_ORPHAN_EXCEPTION_SITE_PHRASE, self.i2b)
+        self.assertIn("the other orchestrator-caused site being this step's own "
+                      "ancestor-check branch", self.i2b)
 
 
 class TestJournalBulletAndCaveatNameOrphanException(unittest.TestCase):

@@ -1,0 +1,87 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 em-workflow/hooks/tests/run-destructive-guard.py, 1754/1754 passed, exit 0, run before any file was touched
+final_failures: []             # re-executed after the hook change and the 12 cases: runner 1766/1766 passed, exit 0; unit modules reading the case table or the hook (lexer_agreement, extglob_units, command_substitution, hook_tests_rule_key_doc, guard_deferral_parity, hooks_registration; then merge_allow, env_route, env_route_tail, parent_ref, home_parent_ref, muse_guard, args_json, resolver_evidence, mixed_rm_precedence, multi_substitution_reason, rm_reason, rm_reason_positions): 596 + 866 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      The runner has no per-case selector, so the allow case is identified by
+      its label (quoted-heredoc-in-substitution(TS-1)) and the selectable ID
+      above is the existing unit test that runs the runner over the real case
+      table. Red was observed on the runner itself, before the hook changed:
+      with the case table holding the new cases, the runner was pointed at a
+      copy of the base-commit hooks directory placed outside the repository
+      (python3 em-workflow/hooks/tests/run-destructive-guard.py
+      <base-copy>/destructive-guard.py). It exited 1 with 1762/1764 passed and
+      printed "FAIL allow quoted-heredoc-in-substitution(TS-1) ... got=deny
+      rule=rm-root"; after the two command-name-override controls were added
+      the same run was 1764/1766, the only FAIL lines being the two allow
+      cases. The working hook file was never overwritten to obtain this.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >-
+      Same observation as AC-1: the AC-1 case, and the double-quoted-delimiter
+      allow case (FR1 b), were the only two cases failing against the
+      base-commit copy of the hook (got=deny rule=rm-root). Against the
+      modified hook the runner printed "ok allow" for both and exited 0.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-existed, by design: the FR3 deny control case
+      (quoted-heredoc-in-substitution(TS-2), ./x.sh <<'EOF' with git reset
+      --hard HEAD, rule git-reset-hard) pins a verdict the base-commit hook
+      already returns, so no red state can occur. It printed "ok deny" against
+      the base-commit copy and against the modified hook.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-existed, by design: each TM-1 control (unquoted
+      delimiter, host sort outside DATA_COMMANDS, quote-split outer command
+      word b"a"s"h" -c, host output piped to bash inside the substitution)
+      pins the verdict the base-commit hook returns (deny, rule rm-root), so
+      no red state can occur. Added beyond the plan, with the same property: a
+      quote-split sink word as an argument, a plain bash argument, an x.sh.bak
+      outer word whose sh does not end at a word end, and a command-name
+      override of the host (cat as a shell function) before and after the
+      call. All printed "ok deny" against the base-commit copy and against the
+      modified hook.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_runner_reports_every_case_passing detects any case (the timeout 10
+      bash -c "$(cat <<'EOF' ...)" deny case included) that stops passing, and
+      test_every_pre_task_command_preserved_with_only_named_changes detects a
+      removed or re-judged command among the cases of an earlier task; no red
+      state occurred for this change, because every pre-existing case kept its
+      verdict (runner 1766/1766 passed, exit 0). The additions-only shape of
+      the table diff was checked with git diff -U0: the only removed line is the
+      previous last case, re-emitted unchanged except for the comma that
+      appending after it requires.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_no_new_filesystem_or_subprocess_calls reads the real
+      em-workflow/hooks/destructive-guard.py and detects a process, file-stat
+      or realpath call introduced into it (the NFR1 half of this criterion); no
+      red state occurred for this change. No existing test reads SHELL_SINK,
+      SINK_WORD_RE or DATA_COMMANDS (a search of tests/ by those names, and by
+      the hook's path and basename, found none that asserts their
+      definitions), so the "definitions unchanged" half is checked by reading
+      the diff, as the task plan says: the three definitions are not touched,
+      and the added code only reads the command string and values derived from
+      it.

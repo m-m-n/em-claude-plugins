@@ -1,0 +1,704 @@
+round: 1
+executed_at: '2026-12-03T06:27:42+09:00'
+scope:
+  review_mode: diff
+  base_commit: 0b7df4a042fa33bce8c30ad481a5e532768fe3ba
+  head_commit: 53e984043ad3f1dd15884ca793d99313d31e2c24
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/batch-nonterminal-turn-result/task0001.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0002.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0003.tests.yaml
+  - test-docs/batch-nonterminal-turn-result/task0004.tests.yaml
+  - tests/test_assumptions_reversible_criterion.py
+  - tests/test_batch_once_relaunch_contract.py
+  - tests/test_batch_quiet_output_discipline.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_quiet_output_skill_wiring.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_nonterminal_result_batch_mode.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_nonterminal_result_implement_phase.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_prelaunch_inprogress_launch_order.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_resume_steps_actor_labels.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_verify_cap_run_continuation.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  - architecture
+  - performance
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: performance@s1#loop1.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: performance@s2#loop1.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: comprehensive@s1#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: comprehensive@s2#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s1#loop2.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s2#loop2.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s1#loop2.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s2#loop2.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: performance@s1#loop2.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: performance@s2#loop2.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: comprehensive@s1#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: comprehensive@s2#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s1#loop3.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: security@s2#loop3.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s1#loop3.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: architecture@s2#loop3.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  status: completed
+- run_id: performance@s1#loop3.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: performance@s2#loop3.0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  status: completed
+findings:
+- stable_id: 6bfee3b995eb2ba0
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 424
+  title: 起動済みのタスクだけが残ると、再開時の照合に到達できない
+  description: 新しい照合処理は I.1 の後にある。一方、I.0 の 235–242 行は、SPEC 変更による再入以外で pending も照合済みの failed もない再入を中断する。通常の起動で全タスクを
+    in_progress としてコミットした直後はこの条件に該当し、消費側が phase_done を受けて同じ feature を再起動しても、launched のタスクを調べる前に停止する
+  suggestion: I.0 で、implement が in_progress かつ journal に launched が残る通常の再開を明示的に受け入れ、I.1 から I.2.a の照合へ渡す
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loop 1 (I.0 admits a mid-phase resume with launched tasks)
+- stable_id: 5e12e9c2256480c5
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1738
+  title: 最後のタスクが再起動前にマージされると、完了を反映する通知が来ない
+  description: 663–664 行では、起動直後の再読時点で journal がすでに merged のタスクを起動コミットから除外し、workflow.yaml への反映を I.2.b に委ねる。この状態で再起動すると
+    launched は残っていないため、新しい再開規則は照合を次の wake に送る。最後の1件なら、新たに起動できるタスクも、新しいプロセスを起こす Task() もなく、I.3 に進めない
+  suggestion: 再開時に、journal が merged で workflow.yaml に未反映のタスクも照合する。既存の祖先確認と状態更新を経て、全件がマージ済みならそのターンで I.3
+    に進める
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-fix loops 1-3 (merged-but-unreflected task reconciled on resume); follow-on
+    findings from the fix are listed separately below
+- stable_id: d912bf1a721848d5
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 438
+  title: 再開時の状態コミットに必要な基準コミットを取得していない
+  description: 再開経路は I.2.b の step 1 から、失敗状態の書き込みに step 3 を参照する。step 3 のコミットは、step 2 が取得する `RECONCILE_TIP`
+    と、そこで最新化した作業ツリーを前提とする。新しいプロセスでこの経路に入ると、その値を取得する手順がなく、指定された基準コミットで失敗状態を保存できない。
+  suggestion: 再開時に書き込みが必要な場合は I.2.b の step 2 と step 3 を順に実行し、取得した `RECONCILE_TIP` をコミットに渡す。
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: not reached within the auto-fix loop cap
+- stable_id: b6b40f985041e543
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 68
+  title: '`phase_done` を走行の終端状態としても定義している'
+  description: SPEC FR2 は `phase_done` に非終端ターンの終了を含め、FR3 はそれを `--once` 境界と並ぶ停止以外の結果として扱うよう求めている。Field
+    values の冒頭は `phase_done` を「the run's terminal outcome」に含める一方、直後では非終端ターンにも使うと定めている。例えば implement の
+    launch ターンは走行の途中にあるが、同じ節の定義に従うと、その結果を終端結果にも分類できてしまう。
+  suggestion: '`state` の冒頭をターンが返す結果の分類として定義し、`phase_done` を返す二つの条件を明示する。旧定義を要求している回帰テストの文言も合わせて更新する。'
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: spec category; not an auto-fix candidate
+- stable_id: dd59b5c6b432045e
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_contract.py
+  line: 996
+  title: ''
+  description: ''
+  suggestion: ''
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: not reached within the auto-fix loop cap
+- stable_id: 31a868ed649d34c0
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 424
+  title: 再開時に別セッションで稼働中のタスクを失敗扱いにできる
+  description: 再開直後に呼ぶ I.2.b step 1 の別セッション向け復旧経路では、停止ツールが対象を見つけられず、元セッションの最終記録が再開時刻より古ければ、ほかの識別条件を満たしたタスクに
+    `failed` を追記する（888–925 行）。元の実装者が処理中でも、この時刻条件は成立する。バッチは同じ作業ツリーで再試行するため、二つの実装者が同じファイルを並行して変更し得る
+  suggestion: 別セッションの復旧でも、対象の起動に紐づく終了記録を `failed` 追記の条件にする。終了を確認できない場合は既存の Residual 処理に進める
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: outside SPEC FR5 scope (existing Orphan recovery procedure), per the evaluator
+- stable_id: 504998ec981af04b
+  severity: high
+  category: performance
+  file: em-workflow/references/batch-terminal-line.md
+  line: 441
+  title: 実装の起動直後に再起動を要求し、実行中の作業をやり直す
+  description: 実装エージェントを起動した直後にも `phase_done` を返し、利用側に同じ機能の再起動を要求する。起動元のプロセスが終了すると、実行中のエージェントは失われる。8d6d2a962
+    で `launched` のタスクが再開時の照合対象になったため、孤立と判定されると同じ実装を再試行する。再試行の起動結果も再起動を要求するため、通常のバッチ実行でも、完了前のエージェント呼び出しを再試行の上限まで繰り返し得る。
+  suggestion: 非終端の `phase_done` は進捗通知として扱い、起動元のセッションを維持して完了通知を受け取る。新規プロセスの起動はフェーズ境界に限定する。
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: declined
+  resolution_reason: contradicts SPEC A2 (the consumer reads only the last assistant message of a claude-batch
+    call) and A4 (the session continues while implementers run); Codex consultation chose decline
+- stable_id: bba39d872e27a211
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 68
+  title: 非終端の phase_done を走行の終端にも分類している
+  description: SPEC FR1・FR2 と A2 は implement 途中のターン終了にも `phase_done` を出すと定める。Field values の冒頭は `phase_done`
+    を走行の終端結果に含める。
+  suggestion: '`state` をターンが出力する結果の分類として定義し、テストも更新する。'
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: ca93a4c89dee0585
+  severity: medium
+  category: security
+  file: em-workflow/references/batch-terminal-line.md
+  line: 431
+  title: 監査記録の分量によってバッチの再開通知を消せる
+  description: 監査項目の合計が64 KiBを超えると結果全体が抑止され、呼び出し元は phase_done を受け取れない。
+  suggestion: 再開通知と監査本文の受け渡しを分ける。
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 6288dc60623e57d5
+  severity: high
+  category: security
+  file: em-workflow/references/batch-terminal-line.md
+  line: 437
+  title: パスに含まれる認証情報が非終端ターンの結果から外部へ送られる
+  description: 秘匿規則は164行でパスを伏せ字の対象から一律に除外している。URL パス部分が認証情報の Webhook が含まれると `detail` に残り外部へ転送される。
+  suggestion: パスの中でも認証情報に当たる部分は伏せる。
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review); handed to batch auto-rework
+- stable_id: 5aeba5233216a0e1
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 242
+  title: 最後のマージを記録した直後に中断すると再開できない
+  description: 最後の `merged` をコミット後、I.3 のコミット前に中断すると、次回 I.0 が ABORT する。
+  suggestion: I.3 の完了コミットだけが残っている状態を識別し続行できるようにする。
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: fffcf90a03eb6b7e
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 442
+  title: 別セッションで動作中のタスクを終了済みと誤判定して二重起動できる
+  description: 別セッションの復旧で `orphaned` が記録され、batch 自動再試行が二人目の実装者を起動する。
+  suggestion: 終了証拠を得てから `failed` を追記する。
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: b5e9aa1e4f6b4a4f
+  severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 454
+  title: 作業ツリーを失ったタスクを自動で再試行できない
+  description: SPEC FR5 は orphaned/stale-launched の batch 自動再試行を定めるが、ブランチだけが残る場合に作業ツリーを復元する手順がない。
+  suggestion: ブランチから作業ツリーを復元してから再試行する。
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 105eac6ac547d8da
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1760
+  title: 再開直後に照合する条件が、マージ済みタスクだけのケースで矛盾する
+  description: I.0 は未反映の `merged` タスクだけでも再開を認める。一方 Resume の前半は `launched` がなければ次の完了通知で照合すると定め、直後の文は同じタスクをこのターン中に照合すると定めている。配線テストも
+    `and on the next wake otherwise` を必須としている
+  suggestion: 再開直後に照合する条件を `launched` と未反映 `merged` の両方に統一し、テストを更新する
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review); handed to batch auto-rework
+- stable_id: 4459f6ae39cbd3b1
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1766
+  title: 失敗状態を保持したタスクを、起動ガードが拒否する再試行へ渡す
+  description: workflow.yaml `failed`・ジャーナル `merged` のタスクを I.2.c に送ると、再試行を選ぶが起動ガードが拒否する
+  suggestion: 起動ガードが拒否する再試行を選ばない停止経路を指定する
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review); handed to batch auto-rework
+- stable_id: 6f9d15d6b47b9070
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 1770
+  title: 作業開始時点のブランチでも、完了報告なしでタスクを完了扱いにできる
+  description: タスクブランチは統合ブランチ先端から作られるため、作業なしでも祖先判定に合格する。
+  suggestion: 完了報告を復元するか受入条件を独立に確認する。
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 8b250f5a27791d47
+  severity: high
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 1778
+  title: 実装者が稼働中でも実装フェーズを完了できる
+  description: 実装者が稼働中と判定されても `merged` に更新し削除だけを延期する。最後のタスクなら I.3 が完了報告を待たずにフェーズを完了する
+  suggestion: 稼働中のタスクがある間は I.3 に進めない
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  - codex:performance
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review); handed to batch auto-rework
+- stable_id: db359f2f39368547
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/implement-phase.md
+  line: 1780
+  title: 実装者が動作中でも最後のタスクを完了にできる
+  description: 実装者がまだ動いている場合にも `merged` を確定するため、最後のタスクなら直ちに I.3 に進み、元の実装者の `failed` 報告を反映せずにレビューを開始できる。
+  suggestion: 元の実装者が動作中の場合は完了判定を委ね、フェーズを進めない。
+  sources:
+  - codex:comprehensive
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review); handed to batch auto-rework
+- stable_id: 1dc31bd7206f09a4
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_contract.py
+  line: 349
+  title: 値の表に矛盾する定義があっても後の行で上書きされる
+  description: 同じキーの行を辞書に上書きする
+  suggestion: 重複キーで失敗させる
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: d199cc8c7750be4d
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_contract.py
+  line: 381
+  title: feature と branch の契約が変わっても固定のサンプル値で合格する
+  description: 固定サンプル値を代入する
+  suggestion: 表の記述を検証する
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 56b1f48eafe4c0b5
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_contract.py
+  line: 996
+  title: wake と launch の選択条件を入れ替えても合格する
+  description: 識別子をソートして比較している
+  suggestion: 項目順と条件を同じ項目内で検証する
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 78760b84220b83c4
+  severity: medium
+  category: comprehensive
+  file: tests/test_nonterminal_result_contract.py
+  line: 1028
+  title: detail の識別文を末尾に移す契約変更を検出できない
+  description: 識別文の位置を検証していない
+  suggestion: 先頭にあることを検証する
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 0766944160061b06
+  severity: high
+  category: comprehensive
+  file: tests/test_resume_launched_reconcile.py
+  line: 173
+  title: マージ直後の再開でも次の通知を待つ文言をテストが要求する
+  description: 正規表現は `launched` が残っている場合だけターン終了前に照合し、それ以外は次の通知で照合する文を必須にしている。未反映マージの再開では `launched` がなくてもターン内に照合する必要がある。
+  suggestion: '`launched` と未反映マージの両方を検証し、延期する記述を拒否する'
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review); handed to batch auto-rework
+- stable_id: 0f163654a0dd790e
+  severity: medium
+  category: architecture
+  file: tests/test_resume_launched_reconcile.py
+  line: 356
+  title: I.2.a からマージ済みタスクの再照合手順への参照が消えてもテストが通る
+  description: '`_states_trigger` はジャーナルの最終イベントが `launched` の場合だけを検査する。ループ3で追加された `merged` の場合への参照を I.2.a
+    から削除しても、テストはすべて通る。'
+  suggestion: I.2.a が `merged` で状態が `pending` または `in_progress` のタスクを `Resume` 段落へ案内することを検査する。
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 7916a0af4fe5645e
+  severity: medium
+  category: architecture
+  file: tests/test_resume_launched_reconcile.py
+  line: 440
+  title: 作業ツリーとブランチの削除に必要な終了確認が検査されない
+  description: '`Resume` 段落の判定は、マージ状態の反映と作業ツリーの削除を区別していない。'
+  suggestion: 削除にはステップ1の終了確認が必要で、稼働中または終了不明なら保持することを検査する。
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: 2a280f6a5f921206
+  severity: medium
+  category: architecture
+  file: tests/test_resume_launched_reconcile.py
+  line: 448
+  title: 再照合の対象と I.3 への遷移条件を誤った手順でも合格する
+  description: 判定は `merged` の最終イベントと同じターンでの I.3 遷移を別々に検索する。合格例は `failed` も対象に含めている。
+  suggestion: 合格例を現行手順に合わせ、対象と遷移の対応を検査する。
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+- stable_id: f6705e7abc58cada
+  severity: medium
+  category: security
+  file: tests/test_resume_launched_reconcile.py
+  line: 448
+  title: 再開処理のテストが `failed` を `merged` に戻せる旧規則を合格にする
+  description: 判定は、ジャーナルの最終イベントが `merged` であることと、同じターンで I.3 に進むことを示す文言を確認する。更新対象を `pending` と `in_progress`
+    に限定する条件は確認していない。正例は `failed` を含む全ての未マージ状態を更新対象にしている。
+  suggestion: 現在の正例を不合格例に変え、更新対象の限定と failed → I.2.c を検査する。
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after the auto-fix loop cap (loop 3 re-review)
+evaluation:
+  round_summary: '9 件の run の出力をすべて読んだ。インジェクションの試みは見つからなかった。high を持ち越したのは 2 件で、どちらも FR5（再起動時の reconcile）の到達性に関わる。1
+    件目は、I.0 の中断条件が、launched だけが残る途中再開を Resume reconcile より前に止める問題。2 件目は、journal が merged で workflow.yaml
+    に未反映のタスクが、再開後に来ない wake を待って止まる問題（spec#0 と comprehensive@s1 の同じ指摘を統合した）。却下した high は 1 件で、comprehensive@s1
+    と performance@s1 が指摘した『launch ターンの phase_done で再起動すると実装者を失う』である。SPEC の A2（消費側は最後のメッセージだけを読む）と A4（実装者がいる間はセッションが続き、終わったプロセスの実装者はプロセスと一緒に終わる）に反するので、false
+    positive とした。持ち越さなかった medium は次のとおり。performance@s1 の監査項目の再出力は SPEC A3 による。仕様書の読み直しは影響が小さい。performance@s2
+    は上の false positive と同じ前提に立っている。architecture@s2 の 3 件は comprehensive@s2 と同じ指摘を comprehensive として持ち越した。comprehensive@s2
+    のうち、テスト用チェッカーの厳しさに関する 3 件は持ち越さなかった（\\x70 のエスケープ、\\U00110000 の ValueError、stopped の空白だけの resume_conditions）。製品の文書に欠陥を通すものではないため。security@s1
+    の 2 件は、再現の手順を読んでたどった。パスの秘密値は reproduced で、変更前からの方針なので low で持ち越した。別セッションの orphaned は unverifiable で、根拠の一部をスクリプトで確かめたので
+    medium で持ち越した。読み取りの上限 10 ファイルは使い切った。SPEC.md、implement-phase.md、develop SKILL.md、batch-terminal-line.md、batch-mode.md、test_nonterminal_result_contract.py、test_nonterminal_result_develop_skill.py、test_resume_launched_reconcile.py、test_batch_stop_contract.py、scripts/recover-orphaned-task.py
+    の 10 件。観点ごとの確認結果は次のとおり。comprehensive: corroborated（文書 4 件と shard 2 のテスト 3 件で、指摘の大半を確かめた。high 1 件は却下）。security:
+    corroborated（s1 の 2 件は再現の手順をたどった。s2 の空の結果は、読んだ shard 2 のテスト 3 件では支持された。shard 2 の残り 7 件は読み取りの上限で読めていない）。spec:
+    corroborated（2 件とも確かめた）。architecture: corroborated（s1 の 4 件と s2 の 3 件を確かめ、うち 1 件の high は別の high に統合した）。performance:
+    corroborated（関連するファイルは読んだ。high は SPEC A2/A4 と矛盾するため却下し、medium は持ち越さなかった）。'
+  recommended_action: auto_fix
+  action_rationale: high の 2 件は implement-phase.md の I.0 と Resume reconcile / Resume 段落に限られる。それぞれ具体的な修正案があり、FR7
+    の形でテストを足せば閉じられる。medium の SSOT の文言（`state` の冒頭）と、テストの厳密化（選択順、feature/branch、否定形）も機械的に直せる。別セッションの orphaned
+    の medium は既存の Orphan recovery の手順に属し、SPEC FR5 の範囲外なので、自動修正には含めず別の変更として扱うのがよい。
+dismissed_sites:
+- file: em-workflow/references/batch-terminal-line.md
+  line: 441
+  run_id: comprehensive@s1#0
+  reason: false positive
+- file: em-workflow/references/batch-terminal-line.md
+  line: 441
+  run_id: performance@s1#0
+  reason: false positive
+- file: em-workflow/references/implement-phase.md
+  line: 424
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 426
+  run_id: comprehensive@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 756
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/references/implement-phase.md
+  line: 437
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+auto_fix:
+  loops_run: 3
+  applied_total: 3
+  termination: loop-cap
+  fix_commits:
+  - 8d6d2a962
+  - 388c0a420
+  - 53e984043
+residual_critical_high: 6
+rework_required: true
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

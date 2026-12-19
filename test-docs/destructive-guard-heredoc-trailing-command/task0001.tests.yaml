@@ -1,0 +1,93 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 em-workflow/hooks/tests/run-destructive-guard.py, 1751/1751 passed; python3 -m unittest tests.test_destructive_guard_lexer_agreement tests.test_destructive_guard_extglob_units, 497 tests, OK
+final_failures: []             # re-run after the three cases were added: runner 1754/1754 passed; the two unit modules above, 497 tests, OK; the other modules that read the case table (merge_allow, env_route, parent_ref, home_parent_ref, command_substitution, muse_guard, args_json, resolver_evidence, mixed_rm_precedence, hook_tests_rule_key_doc, guard_deferral_parity), 787 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope (changes to modules under tests/
+      are excluded by the task plan), but the existing
+      test_runner_reports_every_case_passing runs the real runner over the
+      real case file and detects a case that the in-tree guard does not
+      judge allow; no red state occurred for this change, because the guard
+      already allows case A (the three cases passed at once, as SPEC
+      Assumption 1 expects). The case count and the exact command and label
+      of A were checked by a throwaway script that parsed the case file
+      (exactly one case with command A, three elements, decision allow,
+      Japanese label); that script is not committed.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_runner_reports_every_case_passing detects a contrast case (B or C)
+      that the in-tree guard does not judge allow; no red state occurred for
+      this change, because the guard already allows both. The uniqueness,
+      the three-element form and the Japanese labels of B and C were checked
+      by the same uncommitted parsing script.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      The runner (python3 em-workflow/hooks/tests/run-destructive-guard.py)
+      is the executable check, and it had no failing state: before the
+      cases were added it reported 1751/1751 passed, and with A, B and C
+      added it exited 0 with an ok allow line for each and 1754/1754 passed
+      (1753 cases plus the unattended-demotion check). The existing
+      test_runner_reports_every_case_passing asserts exit 0, no FAIL and
+      N/N passed against the real case file.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_runner_reports_every_case_passing detects any existing case
+      (deny / ask included) that stops passing, and
+      test_every_pre_task_command_preserved_with_only_named_changes detects
+      a removed or re-judged command among the cases of an earlier task; no
+      red state occurred for this change. The additions-only line diff
+      (git diff --numstat: 3 added, 0 removed) and the parsed comparison of
+      the 1750 base cases against the current file (all present, unchanged,
+      in order) were checked by command and are not committed.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check can be made to fail for this criterion: a search
+      of tests/ for the case file by repository-relative path and by
+      basename (destructive-guard-cases.json) finds only modules that
+      iterate the case table, none of which asserts which paths a command
+      may contain. The criterion was verified by reading the three new
+      commands and by searching the added lines: the only absolute paths
+      are /tmp/p.txt and /home/user/valuable, with no tilde, no $HOME and no
+      other /home/ path.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check can be made to fail for this criterion: it
+      constrains which files the task's commits change, and no test under
+      tests/ inspects a task's commit list. It was verified from git diff
+      --stat before the commit (only
+      em-workflow/hooks/tests/destructive-guard-cases.json changed, apart
+      from this record under test-docs/); destructive-guard.py, the runner,
+      plugin.json and marketplace.json are untouched and no file other than
+      this record is added.
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_lexer_agreement
+      - tests.test_destructive_guard_extglob_units
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing modules
+      iterate every three-element case command (the lexer agreement
+      properties and the position-floor checks of earlier blocks) and detect
+      a new case that breaks them; no red state occurred for this change,
+      because both modules were OK before the cases were added (497 tests)
+      and stayed OK after (497 tests).

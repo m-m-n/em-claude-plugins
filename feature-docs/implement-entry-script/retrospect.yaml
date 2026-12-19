@@ -1,0 +1,92 @@
+feature: implement-entry-script
+collected_at: '2026-12-16T01:43:51+09:00'
+session_ids:
+- 01a27a95-9318-7153-bc96-b7d3b24d3d6b
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終読みでバケット 3 が 0.8（score 2.79）となり、閾値表に従って full
+      と決まった
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 2.37
+        confidence: 0.37
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.1
+          '2': 0.43
+          '3': 0.47
+      observed_at: '2026-12-15T23:02:00+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.79
+        confidence: 0.8
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.2
+          '3': 0.8
+      observed_at: '2026-12-15T23:07:00+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/scripts/implement-entry.py
+      - em-workflow/references/implement-phase.md
+      - tests/test_implement_entry.py
+      - tests/test_spec_change_implement_reentry.py
+      - tests/test_failed_kind_resume_reentry.py
+      - tests/test_resume_merged_routing.py
+      - tests/test_write_rejection_parent_docs.py
+      - tests/test_rework_synthesis_contract.py
+      - tests/test_recycled_task_id_consistency.py
+      - tests/test_routeback_reset_scope_consistency.py
+      changed_lines_approx: 1600
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - tests/test_spec_change_implement_reentry.py
+      - tests/test_failed_kind_resume_reentry.py
+      - tests/test_resume_merged_routing.py
+      - tests/test_write_rejection_parent_docs.py
+      - tests/test_rework_synthesis_contract.py
+      - tests/test_recycled_task_id_consistency.py
+      - tests/test_routeback_reset_scope_consistency.py
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 32
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 8
+      changes_external_contract: true
+      changes_behavior: false
+follow_up_drafts: []
+lessons_candidates:
+- task0002 の implementer が merged イベント無しで止まり journal に failed が記録されたが、再試行で merged
+  に到達した
+- review round 1 の medium 指摘 8 件（security 7 / spec 1）が unresolved のまま残った

@@ -62,6 +62,14 @@ populates `failed_items` instead and `review_round` does not apply.
 document paths (`implementation_path` / `spec_path` / `verification_path`)
 and `plugin_versioning` are present for both source types.
 
+An entry of `rework_source.findings` whose `category` is `vulnerability` has a
+composite value as its `file`, not a plain path. This input carries no run
+identity, so the `category` alone decides it. Whenever the planner needs a path
+from such an entry, for example for a task's `files`, it reads the manifest
+part of that value, not the whole value. The manifest part is defined in
+`references/review-phase.md`, Phase R3b, in the paragraph that begins with
+"`vulnerability` site identity"; this contract does not restate it.
+
 The `value_inputs` component of `input_digest` (rule R1) for this worker has
 two members, keyed `plugin_versioning` and `rework_source`. `rework_source`
 is digested itself — a content change to findings/failed_items requires a
@@ -216,7 +224,12 @@ The validation script (5.11.1) performs these four checks:
    `references/rework-task-synthesis.md` Section 12 states the full rule
    (cited, not restated).
 3. Every ID in `new_scenarios` actually exists in the `VERIFICATION.md` diff
-   (i.e. the scenario was really added, not merely claimed).
+   (i.e. the scenario was really added, not merely claimed). The scenario IDs
+   on both sides of that diff (the pre-change and the post-change
+   `VERIFICATION.md`) are read from whole ID cells only, and a needed side that
+   yields no scenario ID is rejected with the code `rework-index`;
+   `references/rework-task-synthesis.md` Section 12 states both rules (cited,
+   not restated).
 4. If `new_scenarios` is non-empty, the same IDs also appear in the
    `workflow_patch`'s `requirements_patch.entries.*.set.tests_append`.
 

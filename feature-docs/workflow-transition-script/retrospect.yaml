@@ -1,0 +1,313 @@
+feature: workflow-transition-script
+collected_at: '2026-12-14T21:24:00+09:00'
+session_ids:
+- 01a27481-a11e-779d-b112-01c50868b336
+signals:
+  review_critical_high:
+  - stable_id: 9a4230a03616e41b
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 'TM-5: refresh の reset --hard が並行マージを統合ブランチから巻き戻せる'
+    resolution: fixed
+  - stable_id: 82793711543029ec
+    category: spec
+    file: em-workflow/scripts/workflow-transition.py
+    title: wake の入力が報告の無いタスクの生存確認を表せず、再開時に merged を早まって書く
+    resolution: unresolved
+  - stable_id: 627bde651e8d0951
+    category: architecture
+    file: em-workflow/scripts/workflow-transition.py
+    title: batch 再試行の retry-consumed 記録を tasks.{T}.notes に書く経路が無い
+    resolution: unresolved
+  - stable_id: 76486e8a700d99d3
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 監査ファイルの書き込みが作業ツリー外へのリンクをたどる
+    resolution: fixed
+  - stable_id: ac48e398172d3bba
+    category: comprehensive
+    file: em-workflow/references/phase-state.md
+    title: exit 4 の復旧で再実行回数の更新が失われる
+    resolution: fixed
+  - stable_id: 13cb89f71d44027d
+    category: comprehensive
+    file: em-workflow/references/phase-state.md
+    title: worker_run の output_digest 更新規則が実装と一致していない
+    resolution: fixed
+  - stable_id: 6f328f4b1b13c8ae
+    category: comprehensive
+    file: tests/test_phase_state_transition_script_docs.py
+    title: worker_runs の更新規則が output_digest の初回記録と矛盾している
+    resolution: fixed
+  - stable_id: f59b1416d53dc8f4
+    category: security
+    file: tests/test_workflow_transition.py
+    title: テストが呼び出し元の Git インデックスを書き換える
+    resolution: fixed
+  - stable_id: 7c9b08e56405153e
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: TM-5 同名タグがあると統合ブランチを別のコミットへ巻き戻す
+    resolution: fixed
+  - stable_id: 7398c9e395d0009c
+    category: security
+    file: em-workflow/references/implement-phase.md
+    title: 実装担当の自己申告 ID で別タスクの状態を更新できる
+    resolution: fixed
+  - stable_id: 6e6822906e0cde61
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: リンク先の別機能の回答履歴が現在の機能へ複製される
+    resolution: fixed
+  - stable_id: 280c2804767e0693
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: YAML の共有参照により、1件の更新が別の監査欄も書き換える
+    resolution: fixed
+  - stable_id: 1df2ad6f5cfd5597
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: 小さな YAML 文書から上限のない再出力が生じる
+    resolution: fixed
+  - stable_id: 8eab94f84a40fddb
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: TM-2：未登録のタスクを拒否する前に未コミットの変更を消す
+    resolution: fixed
+  - stable_id: e5e1e7141ee7966c
+    category: comprehensive
+    file: em-workflow/references/phase-state.md
+    title: 終了コード4からの復旧でフェーズ全体の状態更新が失われる
+    resolution: fixed
+  - stable_id: 929b6dfe32390db6
+    category: comprehensive
+    file: em-workflow/references/phase-state.md
+    title: upsert が非ゼロ終了した場合の復旧中断条件が欠けている
+    resolution: fixed
+  - stable_id: 6f510ae96d62c033
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: 親ディレクトリのリンクを経由すると別のフェーズ状態を更新できる
+    resolution: fixed
+  - stable_id: 1323ddb4b556e124
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 同名ブランチを持つ別リポジトリでも破壊的なリセットが通る
+    resolution: fixed
+  - stable_id: 65725ae1162884ac
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 変更のない wake でも無関係な未検証ファイルをコミットできる
+    resolution: fixed
+  - stable_id: 853af4bd72c771cd
+    category: comprehensive
+    file: tests/test_phase_state_upsert.py
+    title: 旧形式の classification から再開できない動作を正しいと判定している
+    resolution: unresolved
+  - stable_id: 7d750c57ff3c3980
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 実際の変更がない wake でも未検証の成果物をコミットできる
+    resolution: unresolved
+  - stable_id: 165558dc8899a935
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 再開時のマージ判定に必要な情報が wake の入力契約に含まれていない
+    resolution: unresolved
+  - stable_id: 386c180ca239b245
+    category: architecture
+    file: em-workflow/references/implement-phase.md
+    title: 自動再試行の消費記録を書き込む処理が遷移契約から抜けている
+    resolution: unresolved
+  - stable_id: 99b3d9fa86d58dc2
+    category: architecture
+    file: tests/test_implement_phase_transition_script_docs.py
+    title: 再開時に未追跡の監査ファイルも破棄されるという誤った契約を固定している
+    resolution: unresolved
+  - stable_id: e4652d00724cf204
+    category: architecture
+    file: em-workflow/scripts/workflow-transition.py
+    title: 再開時に生存確認が未解決のタスクを merged に確定してしまう
+    resolution: unresolved
+  - stable_id: b03d93339fc457e7
+    category: architecture
+    file: em-workflow/scripts/workflow-transition.py
+    title: バッチ再試行の消費記録を書き込む経路がない
+    resolution: unresolved
+  - stable_id: d9131f79262d3c3b
+    category: spec
+    file: em-workflow/scripts/workflow-transition.py
+    title: 相対パスで指定したプロジェクトをコミットできない
+    resolution: unresolved
+  - stable_id: 69f7204154ea94e2
+    category: comprehensive
+    file: em-workflow/scripts/workflow-transition.py
+    title: バッチ再試行の消費記録を永続化する経路がない
+    resolution: unresolved
+  - stable_id: 1e9884c5f2d18aa9
+    category: comprehensive
+    file: em-workflow/references/implement-phase.md
+    title: 再開時のマージ判定から実装者の終了確認と実作業の確認が抜け落ちる
+    resolution: unresolved
+  - stable_id: 085a40f1524d39bb
+    category: comprehensive
+    file: em-workflow/references/phase-state.md
+    title: phase-state の復旧時に共有ロックなしでブランチをリセットする
+    resolution: unresolved
+  - stable_id: 7fd620e4d7c77274
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 親ディレクトリのリンクを通じて別の workflow.yaml を上書きできる
+    resolution: unresolved
+  - stable_id: 3588c9929af06f3a
+    category: security
+    file: em-workflow/references/phase-state.md
+    title: 復旧中の reset が並行マージを巻き戻し得る
+    resolution: unresolved
+  - stable_id: 5561f86df827234b
+    category: security
+    file: em-workflow/skills/develop/SKILL.md
+    title: 同名タグがあると復旧処理が統合ブランチをタグの位置へ移す
+    resolution: unresolved
+  - stable_id: 8da9c294f0e173a4
+    category: security
+    file: em-workflow/references/phase-state.md
+    title: 復旧時に別内容のパッチへ検証済み状態を引き継げる
+    resolution: unresolved
+  - stable_id: 473e758b1ec4acd9
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: 機能名が feature-docs だと親リンクの検査が途中で終わる
+    resolution: unresolved
+  - stable_id: 45ef60635ccdb6c2
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: TM-5 の再判定が complete の完了条件に適用されない
+    resolution: unresolved
+  - stable_id: b92411089405e531
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: TM-6 の履歴保護が YAML の重複キーを見落とす
+    resolution: unresolved
+  - stable_id: 94e875cc617cd2a8
+    category: security
+    file: em-workflow/scripts/phase-state.py
+    title: TM-6 の検証を通らない状態が noop として復旧を通過する
+    resolution: unresolved
+  - stable_id: 059f1c8349a2a32e
+    category: security
+    file: em-workflow/scripts/workflow-transition.py
+    title: 実際の変更がない wake が未検証の成果物をコミットする
+    resolution: unresolved
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終読みでバケット 2（新しいロジック・複数モジュール・外部契約の変更）が最も高く、full
+      を採用した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 2.45
+        confidence: 0.53
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.01
+          '2': 0.53
+          '3': 0.46
+      observed_at: '2026-12-13T17:58:15+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.33
+        confidence: 0.67
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.67
+          '3': 0.33
+      observed_at: '2026-12-13T17:58:15+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 120
+      body_change_kind: new_logic
+      caller_and_dependency_count: 25
+      change_containment: multiple_modules
+      changed_lines_approx: 5000
+      changes_behavior: true
+      changes_external_contract: true
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/scripts/workflow-transition.py
+      - em-workflow/scripts/phase-state.py
+      - em-workflow/scripts/validate-worker-output.py
+      - em-workflow/references/implement-phase.md
+      - em-workflow/references/phase-state.md
+      - em-workflow/references/workflow-schema.md
+      - em-workflow/skills/develop/SKILL.md
+      - tests/test_workflow_transition.py
+      - tests/test_phase_state_script.py
+      - tests/test_workflow_transition_docs.py
+      - tests/test_tip_capture_idiom_uniformity.py
+      - tests/test_exit4_tip_argument_consistency.py
+      - tests/test_completion_tip_single_capture.py
+      - tests/test_prelaunch_inprogress_launch_order.py
+      - tests/test_prelaunch_failed_launch_state.py
+      - tests/test_implement_routeback_gate.py
+      - tests/test_review_implement_develop_lock_contracts.py
+      - tests/test_implement_phase_guard_compatible_wording.py
+      - tests/test_protocol_git_ops_pass_destructive_guard.py
+      - tests/test_phase_state_doc.py
+      - tests/test_phase_state_schema_compatibility.py
+      - tests/test_self_write_digest_docs.py
+      - tests/test_abort_terminal_write_resume.py
+      - tests/test_implement_phase_task_set_aside_docs.py
+      - tests/test_routeback_record_schema_patch.py
+      - tests/test_final_path_correction_docs.py
+      - tests/test_queue_state_script_docs.py
+      - tests/test_routeback_reset_scope_consistency.py
+      - tests/test_orphaned_infra_resume_abort_classification.py
+      - tests/test_orchestrator_doc_edits_record_docs.py
+      - tests/test_validate_worker_output.py
+      new_dependencies_needed: false
+      new_files_needed: true
+      new_functions_needed: true
+      spillover_modules:
+      - em-workflow/scripts/validate-worker-output.py
+      - em-workflow/references/workflow-schema.md
+      - em-workflow/scripts/commit-docs.sh
+      - em-workflow/scripts/queue-state.py
+      - em-workflow/hooks/queue_state_core.py
+      - em-workflow/hooks/bash_guard.py
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/references/batch-terminal-line.md
+      - em-workflow/references/phases/create-spec-phase.md
+      - em-workflow/references/phases/create-plan-phase.md
+      - em-workflow/references/review-phase.md
+      - em-workflow/references/rework-task-synthesis.md
+      - tests/
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- review round1 で critical/high が多数出て、loop cap 到達分を batch rework 1 回で解消した（round2 は
+  medium のみ）。TM-5（reset --hard の巻き戻し）と symlink 経由の書き込みの指摘が繰り返し出た

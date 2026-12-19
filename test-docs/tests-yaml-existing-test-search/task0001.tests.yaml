@@ -98,24 +98,7 @@ acceptance_tests:
       AC-3), which is what exercises the matchers' actual acceptance
       purpose.
   AC-6:
-    tests:
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_key_set_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_name_field_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_author_field_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestPluginManifestVersion.test_description_field_retains_stable_anchor
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_agrees_with_manifest
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_top_level_key_set_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_key_set_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_name_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_author_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_category_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_source_unchanged
-      - tests.test_spec_file_set_completeness_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_description_retains_stable_anchor
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_entry_lookup_is_non_vacuous
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
+    tests: []
     red_confirmed: false
     red_reason: >-
       Per NFR3/Test Notes, no version-specific new test was added; searched

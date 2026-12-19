@@ -1,4 +1,5 @@
 task_id: task0001
+# retire-muse-spark task0004 (feature-docs/retire-muse-spark/tasks/task0004.md): the `--litellm` route, its launch-dedicated Codex home and the real-Codex checks of that route were retired; AC-5 and AC-6 named only their tests and are empty, AC-3 and AC-4 keep the default-route case; nothing else in this record changed.
 baseline_failures: []          # python3 -m unittest discover -s tests, run before any file was touched in this worktree: OK, no failures inherited; check-plugin-invariants.py: all PASS
 final_failures: []             # re-executed after implementation (wrapper, THREAT-MODEL.md, findings record and the new test module in place): python3 -m unittest discover -s tests OK, 0 failures and 0 skipped (7380 tests, 28 of them the new module); check-plugin-invariants.py: all PASS
 acceptance_tests:
@@ -29,14 +30,7 @@ acceptance_tests:
       they are not listed here.
   AC-3:
     tests:
-      - tests.test_codex_repo_hook_trust.TestProtectiveSpecificationOnLitellmRoute.test_ts1_user_config_trusts_the_working_directory_readonly
-      - tests.test_codex_repo_hook_trust.TestProtectiveSpecificationOnLitellmRoute.test_ts1_user_config_trusts_the_working_directory_readwrite
-      - tests.test_codex_repo_hook_trust.TestProtectiveSpecificationOnLitellmRoute.test_ts1_user_config_without_trust_readonly
-      - tests.test_codex_repo_hook_trust.TestProtectiveSpecificationOnLitellmRoute.test_ts1_user_config_without_trust_readwrite
       - tests.test_codex_repo_hook_trust.TestRoutesNotObservedExecutingKeepTheirLaunch.test_codex_home_and_isolation_flags_are_exactly_as_before
-      - tests.test_codex_repo_hook_trust.TestRepositoryHooksDoNotRunThroughTheWrapper.test_ts2_readonly_user_config_trusts_the_repository
-      - tests.test_codex_repo_hook_trust.TestRepositoryHooksDoNotRunThroughTheWrapper.test_ts2_readwrite_user_config_trusts_the_repository
-      - tests.test_codex_repo_hook_trust.TestRepositoryHooksDoNotRunThroughTheWrapper.test_ts2_readwrite_repository_not_trusted_by_the_user_config
     red_confirmed: true
     red_reason: >
       Observed by running the new module against a copy of the em-workflow tree as committed before
@@ -55,7 +49,6 @@ acceptance_tests:
       - tests.test_consultation_harness_chain
       - tests.test_codex_wrapper_single_invocation
       - tests.test_codex_reviewer_temp_file_isolation
-      - tests.test_codex_repo_hook_trust.TestProtectiveSpecificationOnLitellmRoute.test_ts1_launch_composition_other_than_the_home_is_kept
       - tests.test_codex_repo_hook_trust.TestRoutesNotObservedExecutingKeepTheirLaunch.test_codex_home_and_isolation_flags_are_exactly_as_before
     red_confirmed: false
     red_reason: >
@@ -68,10 +61,7 @@ acceptance_tests:
       but because its record also asserts the launch-dedicated home, not because of the
       composition checks, so it is not evidence that those checks can fail.
   AC-5:
-    tests:
-      - tests.test_codex_repo_hook_trust.TestProtectiveSpecificationOnLitellmRoute
-      - tests.test_codex_repo_hook_trust.TestSpecificationCheckIsNotVacuous
-      - tests.test_codex_repo_hook_trust.TestCredentialValueStaysOutOfOutput
+    tests: []
     red_confirmed: true
     red_reason: >
       Observed against the pre-change wrapper copy (same run as AC-3). In
@@ -87,13 +77,7 @@ acceptance_tests:
       pre-exists (the wrapper never prints the credential); they are the criterion's non-vacuity
       and sentinel parts and are reported in unconfirmed_reds.
   AC-6:
-    tests:
-      - tests.test_codex_repo_hook_trust.TestRepositoryHooksDoNotRunThroughTheWrapper.test_ts2_readonly_user_config_trusts_the_repository
-      - tests.test_codex_repo_hook_trust.TestRepositoryHooksDoNotRunThroughTheWrapper.test_ts2_readwrite_user_config_trusts_the_repository
-      - tests.test_codex_repo_hook_trust.TestRepositoryHooksDoNotRunThroughTheWrapper.test_ts2_readwrite_repository_not_trusted_by_the_user_config
-      - tests.test_codex_repo_hook_trust.TestRealCodexCheckSkipsInsteadOfPassing.test_codex_absent_skips
-      - tests.test_codex_repo_hook_trust.TestRealCodexCheckSkipsInsteadOfPassing.test_other_codex_version_skips
-      - tests.test_codex_repo_hook_trust.TestRealCodexCheckSkipsInsteadOfPassing.test_control_without_marker_skips
+    tests: []
     red_confirmed: true
     red_reason: >
       TS2 on the pre-change wrapper copy: all three cases failed with "repository hooks ran through

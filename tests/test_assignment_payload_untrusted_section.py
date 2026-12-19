@@ -43,6 +43,20 @@ Every check is a function from a document text to a list of problems. The
 live document must yield none; a conforming synthetic document must yield
 none; each mutated synthetic document, and the verbatim pre-change payload
 sample, must yield the problem the check exists to catch.
+
+Later change (set-aside-launch-prompt-scripts/task0004; IMPLEMENTATION.md
+SC-4, SC-7 and Decision D2): the payload block, its adjacent text and the
+rendering rules left Step I.2.a. `build-launch-prompt.py` prints the prompt
+(the script's own tests hold the field order, the `Untrusted data` label and
+the JSON literals), and Step I.2.a holds one `**Launch prompt**` paragraph
+that passes each output over exactly as printed. The live-document tests of
+this module therefore pin the hand-over: the document holds no payload block,
+the paragraph hands each output over verbatim, restates none of the payload
+rules, and carries none of the AC-5 ordering anchors. The check functions, the
+synthetic documents and their negative proofs are kept as the proof that each
+old pin would catch the old prose; the verbatim pre-change payload block and
+adjacent text, captured from the base revision, are the samples the new checks
+must flag.
 """
 
 import ast
@@ -72,7 +86,6 @@ TRUSTED_FIELDS = (
     "worktree_path",
     "task_plan_path",
     "implementation_md_path",
-    "lessons_path",
     "parent_branch",
     "merge_script",
     "tests_yaml_path",
@@ -416,6 +429,134 @@ def check_no_ordering_anchors(text, anchors):
     return problems
 
 
+# --- set-aside-launch-prompt-scripts/task0004: the hand-over checks. ---
+
+LAUNCH_LABEL = "**Launch prompt**"
+I2A_START = "### I.2.a: Launch phase"
+I2B_START = "### I.2.b: Wake phase"
+
+# The statements of the Launch prompt paragraph that pass each output over as
+# printed (whitespace-normalized).
+HAND_OVER_PHRASES = (
+    "each task's script output is passed as that task's implementer prompt "
+    "exactly as printed",
+    "nothing is added, removed, re-escaped or rebuilt by hand",
+    "no task-plan content is inlined",
+)
+
+# Names of the payload fields. The script owns them: the paragraph that runs it
+# names none of them.
+PAYLOAD_FIELD_NAMES = (
+    "task_id",
+    "worktree_path",
+    "task_plan_path",
+    "implementation_md_path",
+    "lessons_path",
+    "parent_branch",
+    "merge_script",
+    "tests_yaml_path",
+    "skills_to_load",
+    "project_commands",
+    "expected_files",
+)
+
+
+def i2a_section_lines(text):
+    """The lines of Step I.2.a (from its heading to the I.2.b heading), or
+    None when either heading is missing."""
+    start = text.find(I2A_START)
+    end = text.find(I2B_START)
+    if start < 0 or end < start:
+        return None
+    return text[start:end].splitlines()
+
+
+def launch_paragraphs(text):
+    """The whitespace-normalized paragraphs of Step I.2.a that open with the
+    `**Launch prompt**` label."""
+    lines = i2a_section_lines(text)
+    if lines is None:
+        return []
+    return [p for p in paragraphs(lines) if p.startswith(LAUNCH_LABEL)]
+
+
+def check_no_payload_in_document(text):
+    """The document holds no payload block and no payload header line: the
+    block is the script's output now."""
+    problems = []
+    found = payload_blocks(text)
+    if found:
+        problems.append(
+            f"the document holds {len(found)} fenced payload block(s) starting "
+            "with the header line"
+        )
+    header_lines = [line for line in text.splitlines() if HEADER_LINE_RE.match(line)]
+    if header_lines:
+        problems.append(
+            f"the document holds {len(header_lines)} payload header line(s)"
+        )
+    if any(line.startswith(LABEL_PREFIX) for line in text.splitlines()):
+        problems.append("the document holds an `## Untrusted data` label line")
+    return problems
+
+
+def _launch_paragraph(text):
+    found = launch_paragraphs(text)
+    if len(found) != 1:
+        return None, [
+            "expected exactly one Launch prompt paragraph in Step I.2.a, "
+            f"found {len(found)}"
+        ]
+    return found[0], []
+
+
+def check_launch_hands_over_output(text):
+    """The Launch prompt paragraph passes each output over as printed."""
+    paragraph, problems = _launch_paragraph(text)
+    if paragraph is None:
+        return problems
+    return [
+        f"the Launch prompt paragraph lacks: {phrase}"
+        for phrase in HAND_OVER_PHRASES
+        if phrase not in paragraph
+    ]
+
+
+def check_launch_restates_no_payload_rule(text):
+    """The Launch prompt paragraph states none of the payload rules the script
+    owns: no boundary statement, no JSON rendering rule, no field name, no
+    header or label line."""
+    paragraph, problems = _launch_paragraph(text)
+    if paragraph is None:
+        return problems
+    label, regex = AC2_REQUIREMENT
+    if re.search(regex, paragraph, re.DOTALL):
+        problems.append(f"the Launch prompt paragraph states: {label}")
+    for label, regex in AC3_REQUIREMENTS:
+        if re.search(regex, paragraph):
+            problems.append(f"the Launch prompt paragraph states: {label}")
+    for name in PAYLOAD_FIELD_NAMES:
+        if re.search(rf"\b{re.escape(name)}\b", paragraph):
+            problems.append(f"the Launch prompt paragraph names the field {name!r}")
+    for marker in ("# Task assignment", LABEL_PREFIX):
+        if marker in paragraph:
+            problems.append(f"the Launch prompt paragraph holds {marker!r}")
+    return problems
+
+
+def check_launch_has_no_ordering_anchors(text, anchors):
+    """AC-5: no ordering anchor phrase inside the Launch prompt paragraph."""
+    paragraph, problems = _launch_paragraph(text)
+    if paragraph is None:
+        return problems
+    for label, pattern in anchors:
+        if re.search(pattern, paragraph):
+            problems.append(
+                f"the Launch prompt paragraph contains the ordering anchor: {label}"
+            )
+    return problems
+
+
 # --- Synthetic documents for the negative proofs. ---
 
 LEAD_IN = "Prompt payload per task:"
@@ -503,6 +644,51 @@ def build_doc(block=GOOD_BLOCK, after=GOOD_AFTER, lead_in=LEAD_IN, tail=()):
     return "\n".join(parts) + "\n"
 
 
+# A conforming Step I.2.a for the hand-over checks: the Launch prompt paragraph
+# of the live document in miniature (the checks read phrases, so the sample
+# holds the phrases and the words around them).
+GOOD_LAUNCH = (
+    "**Launch prompt**: once every selected task has its worktree, run this "
+    "one line for every selected task:\n"
+    "```bash\n"
+    "python3 {launch_prompt_script} --project-root {project_root} "
+    "--feature {feature} --task {T}\n"
+    "```\n"
+    "When no selected task is rejected, each task's script output is passed as "
+    "that task's implementer prompt exactly as printed: nothing is added, "
+    "removed, re-escaped or rebuilt by hand, and no task-plan content is "
+    "inlined."
+)
+
+
+def build_launch_doc(launch=GOOD_LAUNCH, before="", after="", extra_block=()):
+    parts = [
+        "## Step I.2",
+        "",
+        I2A_START,
+        "",
+        "An introduction.",
+        "",
+    ]
+    if before:
+        parts += [before, ""]
+    if launch:
+        parts += [launch, ""]
+    if after:
+        parts += [after, ""]
+    parts += [
+        "Before launching, verify every `project_commands` string.",
+        "",
+        I2B_START,
+        "",
+        "Wake text.",
+        "",
+    ]
+    if extra_block:
+        parts += ["```", *extra_block, "```", ""]
+    return "\n".join(parts) + "\n"
+
+
 def move_line(block, name, before_name):
     lines = list(block)
     moved = lines.pop(_field_indices(lines, name)[0])
@@ -524,60 +710,73 @@ def with_block_lines(block, *, drop_prefix=None, insert_after=None, line=None):
 
 
 class TestLiveDocumentLocation(unittest.TestCase):
-    """Non-vacuity: the live document has the block and the adjacent text
-    the other tests read."""
+    """Non-vacuity: the live document has the Step I.2.a section and the one
+    Launch prompt paragraph the other tests read."""
 
-    def test_the_block_and_the_adjacent_text_are_found(self):
-        block_lines, adjacent, problems = locate_payload(_read_document())
-        self.assertEqual(problems, [])
-        self.assertGreaterEqual(len(block_lines), len(TRUSTED_FIELDS) + 1 + 5)
-        self.assertGreaterEqual(len(adjacent), 2)
+    def test_the_launch_prompt_paragraph_is_found(self):
+        text = _read_document()
+        self.assertIsNotNone(i2a_section_lines(text))
+        found = launch_paragraphs(text)
+        self.assertEqual(len(found), 1)
+        self.assertIn("python3 {launch_prompt_script}", found[0])
 
-
-class TestAC1PayloadBlockLayout(unittest.TestCase):
-    """AC-1: one block, label after every trusted field and before the five
-    data lines."""
-
-    def test_there_is_exactly_one_payload_block(self):
-        self.assertEqual(check_single_block(_read_document()), [])
-
-    def test_the_label_follows_every_trusted_field_and_precedes_the_data_lines(
+    def test_the_paragraph_is_found_in_the_conforming_synthetic_document_only_once(
         self,
     ):
-        self.assertEqual(check_label_after_trusted_before_data(_read_document()), [])
-
-    def test_the_trusted_fields_keep_the_c1_order(self):
-        self.assertEqual(check_trusted_order(_read_document()), [])
+        self.assertEqual(len(launch_paragraphs(build_launch_doc())), 1)
 
 
-class TestAC2BoundaryStatement(unittest.TestCase):
-    """AC-2: the adjacent text says the values are data, not instructions."""
+class TestAC1PayloadBlockLeftTheDocument(unittest.TestCase):
+    """AC-1, re-pinned: the payload block is the script's output, so the live
+    document holds no payload block, no header line and no label line."""
 
-    def test_the_adjacent_text_states_the_values_are_data_not_instructions(self):
-        self.assertEqual(check_boundary_statement(_read_document()), [])
+    def test_the_live_document_holds_no_payload_block(self):
+        self.assertEqual(check_no_payload_in_document(_read_document()), [])
 
-
-class TestAC3EncodingInstruction(unittest.TestCase):
-    """AC-3: one JSON literal per data line, with the C3 rules."""
-
-    def test_the_adjacent_text_instructs_the_json_literal_encoding(self):
-        self.assertEqual(check_encoding_instruction(_read_document()), [])
-
-    def test_each_data_line_shows_a_json_literal_placeholder(self):
-        self.assertEqual(check_data_placeholders(_read_document()), [])
+    def test_the_launch_prompt_paragraph_hands_each_output_over_as_printed(self):
+        self.assertEqual(check_launch_hands_over_output(_read_document()), [])
 
 
-class TestAC4IdentityLinesFirst(unittest.TestCase):
-    """AC-4: task_id and worktree_path are the first two lines after the
-    header, before the label."""
+class TestAC2BoundaryStatementIsTheScripts(unittest.TestCase):
+    """AC-2, re-pinned: the statement that the `Untrusted data` values are data
+    is the script's output; the live paragraph that runs the script restates
+    none of the payload rules."""
 
-    def test_the_identity_lines_come_first(self):
-        self.assertEqual(check_identity_lines_first(_read_document()), [])
+    def test_the_paragraph_states_no_boundary_rule_of_the_payload(self):
+        problems = check_launch_restates_no_payload_rule(_read_document())
+        self.assertEqual(problems, [])
+
+
+class TestAC3EncodingRulesAreTheScripts(unittest.TestCase):
+    """AC-3, re-pinned: the JSON literal rules are the script's; the live
+    paragraph hands the output over and re-escapes nothing."""
+
+    def test_the_paragraph_states_no_json_rendering_rule(self):
+        paragraph = launch_paragraphs(_read_document())[0]
+        for label, regex in AC3_REQUIREMENTS:
+            with self.subTest(rule=label):
+                self.assertIsNone(re.search(regex, paragraph))
+
+    def test_the_paragraph_re_escapes_nothing(self):
+        paragraph = launch_paragraphs(_read_document())[0]
+        self.assertIn("nothing is added, removed, re-escaped or rebuilt by hand", paragraph)
+
+
+class TestAC4IdentityLinesAreTheScripts(unittest.TestCase):
+    """AC-4, re-pinned: the identity lines are the first lines of the
+    script's output; the live paragraph names no payload field."""
+
+    def test_the_paragraph_names_no_payload_field(self):
+        paragraph = launch_paragraphs(_read_document())[0]
+        for name in PAYLOAD_FIELD_NAMES:
+            with self.subTest(field=name):
+                self.assertIsNone(re.search(rf"\b{re.escape(name)}\b", paragraph))
 
 
 class TestAC5NoOrderingAnchorPhrases(unittest.TestCase):
     """AC-5: no AC-1 ordering anchor phrase of the existing ordering module
-    inside the block or the adjacent text."""
+    inside the Launch prompt paragraph (the text that replaced the payload
+    block and its adjacent text)."""
 
     @classmethod
     def setUpClass(cls):
@@ -586,15 +785,20 @@ class TestAC5NoOrderingAnchorPhrases(unittest.TestCase):
     def test_the_anchor_list_is_the_one_the_ordering_module_asserts(self):
         # Non-vacuity: the anchors were really read, so "no hit" below means
         # "absent", not "nothing was searched for".
-        self.assertEqual(len(self.anchors), 8)
+        # workflow-transition-script/task0003: the capture, the refresh and the
+        # commit call are the `launch` op's, so the ordering module's anchors
+        # are the gate, the launch loop, the journal re-read, the op
+        # invocation, the in_progress write, the third-argument statement and
+        # the end-of-turn statement.
+        self.assertEqual(len(self.anchors), 7)
         for label, pattern in self.anchors:
             with self.subTest(anchor=label):
                 self.assertTrue(label)
                 re.compile(pattern)
 
-    def test_no_anchor_phrase_is_in_the_block_or_the_adjacent_text(self):
+    def test_no_anchor_phrase_is_in_the_launch_prompt_paragraph(self):
         self.assertEqual(
-            check_no_ordering_anchors(_read_document(), self.anchors), []
+            check_launch_has_no_ordering_anchors(_read_document(), self.anchors), []
         )
 
 
@@ -631,6 +835,14 @@ class TestConformingSyntheticDocumentPasses(unittest.TestCase):
         self.assertEqual(check_boundary_statement(doc), [])
         self.assertEqual(check_encoding_instruction(doc), [])
         self.assertEqual(check_no_ordering_anchors(doc, anchors), [])
+
+    def test_every_hand_over_check_accepts_the_conforming_launch_document(self):
+        doc = build_launch_doc()
+        anchors = load_ordering_anchors()
+        self.assertEqual(check_no_payload_in_document(doc), [])
+        self.assertEqual(check_launch_hands_over_output(doc), [])
+        self.assertEqual(check_launch_restates_no_payload_rule(doc), [])
+        self.assertEqual(check_launch_has_no_ordering_anchors(doc, anchors), [])
 
 
 class TestNegativeProofAC1(unittest.TestCase):
@@ -814,18 +1026,17 @@ class TestNegativeProofAC5(unittest.TestCase):
         samples = {
             "approval gate opening": "Before launching, verify every `project_commands`",
             "BACKGROUND launch loop": "Launch each selected task as a BACKGROUND",
-            "journal re-read statement": "re-read the latest journal",
-            "LAUNCH_TIP capture": (
-                "LAUNCH_TIP=$(git -C {integration_worktree} rev-parse "
-                "em-workflow/{feature}/integration)"
-            ),
-            "refresh to the branch name": (
-                "git -C {integration_worktree} reset --hard "
-                "em-workflow/{feature}/integration"
+            "journal re-read statement": "re-reads the latest journal",
+            "launch op invocation": (
+                "python3 {transition_script} --op launch --feature {feature} "
+                "--project-root {project_root} --tasks {tasks} "
+                "--selection-extent {selection_extent} "
+                "--set-aside-failed {set_aside_failed}"
             ),
             "in_progress write": "tasks.{T}.status = in_progress",
-            "commit-docs.sh call with LAUNCH_TIP": (
-                'commit-docs.sh {integration_worktree} "docs" "$LAUNCH_TIP"'
+            "third-argument statement": (
+                "with the captured tip as the third argument of "
+                "`commit-docs.sh`, the `expected_base_tip`"
             ),
             "end-of-turn statement": (
                 "**End the turn** after the launch-state commit, or after "
@@ -833,6 +1044,130 @@ class TestNegativeProofAC5(unittest.TestCase):
             ),
         }
         return samples[label]
+
+
+class TestNegativeProofHandOver(unittest.TestCase):
+    """The hand-over checks fail on the verbatim pre-change prose and on each
+    mutation they exist to catch. Each mutant differs from the conforming
+    sample."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.anchors = load_ordering_anchors()
+
+    def test_the_pre_change_payload_block_in_the_document_is_caught(self):
+        doc = build_doc(block=PRE_CHANGE_BLOCK, after=PRE_CHANGE_AFTER)
+        problems = check_no_payload_in_document(doc)
+        self.assertTrue(any("fenced payload block" in p for p in problems), problems)
+        self.assertTrue(any("payload header line" in p for p in problems), problems)
+
+    def test_the_conforming_payload_block_in_the_document_is_caught(self):
+        doc = build_doc()
+        problems = check_no_payload_in_document(doc)
+        self.assertTrue(any("fenced payload block" in p for p in problems), problems)
+        self.assertTrue(any("label line" in p for p in problems), problems)
+
+    def test_a_payload_block_added_after_the_launch_paragraph_is_caught(self):
+        doc = build_launch_doc(extra_block=GOOD_BLOCK)
+        self.assertNotEqual(check_no_payload_in_document(doc), [])
+
+    def test_a_document_with_the_pre_change_adjacent_text_has_no_launch_paragraph(
+        self,
+    ):
+        doc = build_launch_doc(launch="", after="\n\n".join(PRE_CHANGE_AFTER))
+        problems = check_launch_hands_over_output(doc)
+        self.assertEqual(
+            problems,
+            ["expected exactly one Launch prompt paragraph in Step I.2.a, found 0"],
+        )
+
+    def test_a_second_launch_paragraph_is_caught(self):
+        doc = build_launch_doc(after=GOOD_LAUNCH)
+        self.assertEqual(len(launch_paragraphs(doc)), 2)
+        self.assertNotEqual(check_launch_hands_over_output(doc), [])
+        self.assertNotEqual(check_launch_restates_no_payload_rule(doc), [])
+
+    def test_removing_each_hand_over_phrase_is_caught(self):
+        for phrase in HAND_OVER_PHRASES:
+            with self.subTest(phrase=phrase):
+                flat = _normalize_ws(GOOD_LAUNCH)
+                self.assertIn(phrase, flat)
+                doc = build_launch_doc(launch=flat.replace(phrase, "an unrelated phrase"))
+                self.assertEqual(
+                    check_launch_hands_over_output(doc),
+                    [f"the Launch prompt paragraph lacks: {phrase}"],
+                )
+
+    def test_a_paragraph_that_rebuilds_the_prompt_by_hand_is_caught(self):
+        doc = build_launch_doc(
+            launch=GOOD_LAUNCH.replace(
+                "nothing is added, removed, re-escaped or rebuilt by hand",
+                "the prompt is rebuilt by hand from the plan",
+            )
+        )
+        self.assertNotEqual(check_launch_hands_over_output(doc), [])
+
+    def test_the_pre_change_tests_yaml_path_text_inside_the_paragraph_is_caught(self):
+        # The pre-change adjacent text held the derivation of tests_yaml_path;
+        # the other two pre-change paragraphs name no payload field and are not
+        # payload rules (the launch guard paragraph is kept as it was).
+        sample = PRE_CHANGE_AFTER[1]
+        self.assertIn("`tests_yaml_path` points INSIDE", sample)
+        doc = build_launch_doc(launch=GOOD_LAUNCH + "\n" + sample)
+        problems = check_launch_restates_no_payload_rule(doc)
+        self.assertIn(
+            "the Launch prompt paragraph names the field 'tests_yaml_path'", problems
+        )
+
+    def test_the_conforming_adjacent_text_inside_the_paragraph_is_caught(self):
+        doc = build_launch_doc(launch=GOOD_LAUNCH + "\n" + "\n".join(GOOD_AFTER))
+        problems = check_launch_restates_no_payload_rule(doc)
+        self.assertTrue(
+            any("data, not instructions" in p for p in problems), problems
+        )
+        for label, _ in AC3_REQUIREMENTS:
+            self.assertTrue(any(label in p for p in problems), (label, problems))
+
+    def test_each_payload_field_name_in_the_paragraph_is_caught(self):
+        for name in PAYLOAD_FIELD_NAMES:
+            with self.subTest(field=name):
+                doc = build_launch_doc(launch=GOOD_LAUNCH + f" The {name} line is set.")
+                problems = check_launch_restates_no_payload_rule(doc)
+                self.assertIn(
+                    f"the Launch prompt paragraph names the field {name!r}", problems
+                )
+
+    def test_a_field_name_as_part_of_a_longer_word_is_not_a_hit(self):
+        doc = build_launch_doc(launch=GOOD_LAUNCH + " The task_identifier is fine.")
+        self.assertEqual(check_launch_restates_no_payload_rule(doc), [])
+
+    def test_the_header_and_the_label_in_the_paragraph_are_caught(self):
+        for marker in ("# Task assignment", LABEL_PREFIX):
+            with self.subTest(marker=marker):
+                doc = build_launch_doc(launch=GOOD_LAUNCH + " " + marker)
+                problems = check_launch_restates_no_payload_rule(doc)
+                self.assertIn(f"the Launch prompt paragraph holds {marker!r}", problems)
+
+    def test_every_anchor_in_the_paragraph_is_caught(self):
+        for label, _ in self.anchors:
+            with self.subTest(anchor=label):
+                phrase = TestNegativeProofAC5._sample_for(label)
+                doc = build_launch_doc(launch=GOOD_LAUNCH + " Extra " + phrase + ".")
+                problems = check_launch_has_no_ordering_anchors(doc, self.anchors)
+                self.assertTrue(any(label in p for p in problems), problems)
+
+    def test_an_anchor_in_the_text_around_the_paragraph_is_not_a_hit(self):
+        # The scope is the paragraph: the approval-gate paragraph that follows
+        # it holds the gate opening and must not be reported.
+        doc = build_launch_doc()
+        self.assertIn("Before launching, verify every `project_commands`", doc)
+        self.assertEqual(check_launch_has_no_ordering_anchors(doc, self.anchors), [])
+
+    def test_an_anchor_wrapped_across_lines_in_the_paragraph_is_caught(self):
+        doc = build_launch_doc(
+            launch=GOOD_LAUNCH + "\nThen Launch each selected\ntask as a BACKGROUND call."
+        )
+        self.assertNotEqual(check_launch_has_no_ordering_anchors(doc, self.anchors), [])
 
 
 if __name__ == "__main__":

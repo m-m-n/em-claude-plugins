@@ -7,10 +7,13 @@ Covers task0011 Acceptance Criteria
 (feature-docs/task-tier-reduction/tasks/task0011.md):
 
 - AC-1: both upgrade branches write the `phase-state/rework.yaml`
-  authorization record -- interruption reason, `origin_kind` / `origin_id`
-  taken from the trigger, recorded-at commit, unconsumed, re-planning
-  authorized -- and commit it with `commit-docs.sh` before any step status
-  is set; the document states that ordering explicitly.
+  authorization record -- taken from the first stage of
+  `scripts/tier.py upgrade`, called with the trigger, the origin ID taken
+  from the trigger and the recorded-at commit -- and commit it with
+  `commit-docs.sh` before any step status is set; the document states that
+  ordering explicitly. (tier-verify-retrospect-scripts task0005: the
+  per-field description of the record is replaced by the call; the call's
+  inputs are asserted here in its place.)
 - AC-2: `phase-state.md` names the tier-upgrade procedure as a writer of
   that record alongside rework's spec-change transition, introducing no
   new field and no new vocabulary value, and `workflow-patch.md`'s
@@ -45,8 +48,8 @@ negative proof over a forged/synthetic sample plus a non-vacuity guard):
   sentence against the offsets of the status-setting sentences within
   each branch, and the negative proof is a forged sample with the two
   swapped."
-- `_auth_record_states_required_fields` (AC-1 fields): negative proof is
-  TestAuthRecordFieldsMatcherCanFail.test_matcher_detects_a_missing_field.
+- `_auth_record_states_required_fields` (AC-1 call inputs): negative proof
+  is TestAuthRecordFieldsMatcherCanFail.test_matcher_detects_a_missing_field.
 - `_phase_state_names_tier_upgrade_as_second_writer` /
   `_workflow_patch_names_tier_upgrade_as_re_planning_transition` (AC-2):
   negative proofs are the respective `TestAC2...MatcherCanFail` classes.
@@ -219,12 +222,12 @@ class TestRecordOrderingMatcherCanFail(unittest.TestCase):
 
 
 AUTH_RECORD_REQUIRED_FIELDS = (
-    "`reason`",
-    "`origin_kind`",
-    "`origin_id`",
-    "`recorded_at_commit`",
-    "`consumed` は `false`",
-    "`replan_authorized` は `true`",
+    "scripts/tier.py upgrade",
+    "`--workflow",
+    "`--trigger",
+    "`--origin-id",
+    "`--recorded-at-commit",
+    "`phase-state/rework.yaml`",
     "commit-docs.sh",
 )
 
@@ -232,7 +235,9 @@ AUTH_RECORD_REQUIRED_FIELDS = (
 def _auth_record_states_required_fields(section):
     """AC-1 matcher: returns a list of human-readable violation
     descriptions if `section` (the 認可記録の先行書き込み block) is
-    missing any required field/value, empty when none is missing."""
+    missing any element of the `tier.py upgrade` call (the script, its four
+    inputs, the record's file and the commit), empty when none is
+    missing."""
     violations = []
     for field in AUTH_RECORD_REQUIRED_FIELDS:
         if not _contains(section, field):
@@ -241,9 +246,10 @@ def _auth_record_states_required_fields(section):
 
 
 class TestAC1AuthRecordFields(SkillDocTestCase):
-    """AC-1: the authorization record's fields -- interruption reason,
-    origin pair, recorded-at commit, unconsumed, re-planning authorized --
-    and the commit-docs.sh commit are all named."""
+    """AC-1: the authorization record is written by `tier.py upgrade`
+    called with the workflow file, the trigger, the origin ID and the
+    recorded-at commit, and its first stage is committed with
+    `commit-docs.sh`."""
 
     def test_no_auth_record_field_violation(self):
         self.assertEqual(
@@ -254,9 +260,15 @@ class TestAC1AuthRecordFields(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.auth_record_section,
-                "review の critical finding なら `review` とその finding の"
-                "安定識別子、verify の `failed` なら `verify` とその失敗"
-                "項目の識別子",
+                "review の critical finding なら `review`、verify の "
+                "`failed` なら `verify`",
+            )
+        )
+        self.assertTrue(
+            _contains(
+                self.auth_record_section,
+                "review の critical finding ならその finding の安定識別子、"
+                "verify の `failed` ならその失敗項目の識別子",
             )
         )
 
@@ -273,29 +285,31 @@ class TestAuthRecordFieldsMatcherCanFail(unittest.TestCase):
     """Negative proof + non-vacuity guard for
     `_auth_record_states_required_fields`."""
 
-    FORGED_RECORD_MISSING_REPLAN_AUTHORIZED = (
-        "`reason` にはトリガーとなった中断理由を、`origin_kind` / "
-        "`origin_id` にはトリガーの由来を記録し、`recorded_at_commit` "
-        "にはこの記録時点の commit を、`consumed` は `false` で書き、"
+    FORGED_CALL_MISSING_ORIGIN_ID = (
+        "`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tier.py upgrade` に "
+        "`--workflow {W}`、`--trigger {T}`、`--recorded-at-commit {SHA}` を"
+        "渡し、第 1 段（`phase-state/rework.yaml`）の entry を書いて "
         "commit-docs.sh でコミットする。"
     )
 
     def test_forged_record_is_well_formed_and_found(self):
-        for field in AUTH_RECORD_REQUIRED_FIELDS[:-1]:
-            if field == "`replan_authorized` は `true`":
+        # Non-vacuity: every element except `--origin-id` is present, so
+        # the failure below is attributable to that one missing input.
+        for field in AUTH_RECORD_REQUIRED_FIELDS:
+            if field == "`--origin-id":
                 continue
-            self.assertIn(field, self.FORGED_RECORD_MISSING_REPLAN_AUTHORIZED)
-        self.assertNotIn(
-            "replan_authorized", self.FORGED_RECORD_MISSING_REPLAN_AUTHORIZED
-        )
+            self.assertTrue(
+                _contains(self.FORGED_CALL_MISSING_ORIGIN_ID, field), field
+            )
+        self.assertNotIn("origin-id", self.FORGED_CALL_MISSING_ORIGIN_ID)
 
     def test_matcher_detects_a_missing_field(self):
         violations = _auth_record_states_required_fields(
-            self.FORGED_RECORD_MISSING_REPLAN_AUTHORIZED
+            self.FORGED_CALL_MISSING_ORIGIN_ID
         )
         self.assertTrue(
-            any("replan_authorized" in v for v in violations),
-            "expected the matcher to flag the missing replan_authorized value",
+            any("--origin-id" in v for v in violations),
+            "expected the matcher to flag the missing --origin-id input",
         )
 
 
@@ -491,8 +505,13 @@ def _attributes_documents_to_their_owning_steps(section):
         )
         and _contains(
             section,
-            "create-plan 自身が `reduced` tier でその作成を省いたことにより"
-            "未作成のままである",
+            "複数タスクが同一ファイルを宣言しなかったとき、create-plan 自身が "
+            "`reduced` tier でその作成を省いたことにより未作成のままである",
+        )
+        and _contains(
+            section,
+            "複数タスクが同一ファイルを宣言して IMPLEMENTATION.md を維持した"
+            "場合は作成済みである",
         )
         and _contains(
             section, "design step の skip はこのいずれの不在の原因でもない"

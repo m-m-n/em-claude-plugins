@@ -1,0 +1,180 @@
+round: 1
+executed_at: '2026-11-30T21:20:26+09:00'
+scope:
+  review_mode: diff
+  base_commit: f0a3b2c0269e9bd077b04182830972d60d04261e
+  head_commit: 306cb73de1ece9822baf6e8de5ed9a6c44e6f35c
+  changed_files:
+  - em-workflow/hooks/queue_stop_guard.py
+  - test-docs/stopguard-medium-findings/task0001.tests.yaml
+  - tests/test_queue_stop_guard.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: f36bae9cae8d234f
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_stop_guard.py
+  line: 853
+  title: 列挙ルートを glob パターンへそのまま埋め込むため、角括弧などを含むパスで別ディレクトリの機能を読み書きする
+  description: active_candidates は find_worktrees_root が返した worktrees_root をエスケープせずに glob パターンへ連結している。cwd
+    が /work/build[1] のとき、ルート探索は build[1] 側を採用するが glob は [1] を文字クラスと解釈して /work/build1 側の workflow.yaml
+    を列挙する。停止メッセージの機能名とサイドカーの書き込み先が build1 側になり、隣が無ければ本来の機能を見落として exit 0 になる。パターンの組み立ては従来からあり、今回ペイロードの
+    cwd（シンボリックリンク未解決）を起点にしたことでこの状態に入る経路が増えた。comprehensive / spec も同じ不具合を報告している。
+  suggestion: パターンを os.path.join(glob.escape(worktrees_root), '*', 'integration', 'feature-docs', '*',
+    'workflow.yaml') にし、角括弧を含むルートと一致する隣のディレクトリを置いたフィクスチャでテストする。
+  reproduction: 入力を cwd=/work/build[1] とし、build[1] と隣の build1 にそれぞれレイアウトがある場合のパスを追う。170–172 行は build[1]
+    側を返すが、856 行の glob は build1 側の workflow.yaml を返す。そこに進行中の機能と未起動タスクがあると、標準エラーには build1 側の機能名が出て、状態ファイルの保存先も
+    build1 側になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: severity medium のため R4 の auto-fix 候補ゲート（critical/high）に載らない
+- stable_id: 061f098159301080
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/queue_stop_guard.py
+  line: 1006
+  title: cwd が false や 0 のとき、AC4・NFR2 の exit 0 ではなくプロセスの cwd で解決する
+  description: 1006-1007 行は cwd が偽値ならプロセスの cwd を使うため、JSON の false や 0 もフォールバックし、プロセスの cwd の下に補充できる機能があれば
+    exit 2 になる。SPEC の AC4 末尾・NFR2（非文字列は exit 0）と FR3・AC4 冒頭（data.get("cwd") or os.getcwd()）が食い違っている。Claude
+    Code が送る cwd は常に文字列で、base でも同じ入力はプロセスの cwd で解決していたため退行ではない。architecture も同じ箇所を報告している。
+  suggestion: フォールバックを cwd が None か空文字列のときに限り、false と 0 で無出力 exit 0 になるテストを足す。コードを変えない場合は SPEC の AC4・NFR2
+    を FR3 に揃える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: severity medium のため R4 の auto-fix 候補ゲート（critical/high）に載らない
+- stable_id: da05cf10487e00de
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_stop_guard.py
+  line: 168
+  title: $HOME の外では探索がファイルシステムのルートまで続き、共有の祖先に置かれた他人のレイアウトで Stop がブロックされる
+  description: 開始ディレクトリが $HOME の配下に無いとき find_worktrees_root は上限なしに上へたどり、所有判定はパス文字列だけで行う。/tmp 配下など $HOME
+    の外の、自前のレイアウトを持たないプロジェクトでは、別ユーザーが共有の祖先に置いたレイアウトの機能で Stop がブロックされ、write_sidecar の失敗が握りつぶされるため 3 回上限も効かない。ただしこれは
+    SPEC FR1 が明示して残した base からの振る舞いで、今回の差分は経路を増やしていない。
+  suggestion: SPEC 上の判断に回す。候補は、$HOME の外では採用するレイアウトの所有者が os.geteuid() と一致することを確かめる、またはサイドカーを書けなかったときはブロックしない。
+  reproduction: 追加された test_ac1_layout_at_home_is_not_adopted_for_a_project_below_home の unrelated_home
+    側で確認できる。入力の cwd は専用レイアウトのない子ディレクトリで、実行時の HOME は別の場所を指す。フックは親のレイアウトを採用し、その機能名 sample-feature を標準エラーに出して終了コード
+    2 を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: severity medium のため R4 の auto-fix 候補ゲート（critical/high）に載らない
+evaluation:
+  round_summary: round 1 では 5 観点すべてが完了した。critical/high の指摘は無い。reviewer が報告した medium 9 件（performance 0、architecture
+    2、comprehensive 2、security 2、spec 4）を 3 件にまとめた。内訳は、glob のエスケープ漏れ（3 観点が報告したものを security の 1 件にまとめた）、cwd
+    が false/0 のときの SPEC との食い違い、$HOME の外での無制限の探索の 3 件。security の 2 件は、どちらも再現手順をコードを読んで確かめた（reproduced）。dismissed_sites
+    に記録したのは、NUL を含む cwd（降格）、鮮度判定の stat 2 回（誤検知）、AC6 テストが分割した文字列を厳しく検査しすぎる点（降格）、それに重複分。reviewer の出力に注入の試みは見当たらなかった。全観点
+    corroborated。
+  recommended_action: auto_fix
+  action_rationale: critical/high の指摘は無い。glob のエスケープ漏れと cwd が false/0 のケースは小さな修正で済む。$HOME の外での無制限の探索は
+    SPEC FR1 が明示して残した既存の振る舞いで、人の判断に回すことを勧める。
+dismissed_sites:
+- file: em-workflow/hooks/queue_stop_guard.py
+  line: 1006
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/queue_stop_guard.py
+  line: 853
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/queue_stop_guard.py
+  line: 1006
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/queue_stop_guard.py
+  line: 163
+  run_id: comprehensive#0
+  reason: demoted
+- file: em-workflow/hooks/queue_stop_guard.py
+  line: 163
+  run_id: spec#0
+  reason: demoted
+- file: em-workflow/hooks/queue_stop_guard.py
+  line: 776
+  run_id: spec#0
+  reason: false positive
+- file: tests/test_queue_stop_guard.py
+  line: 1565
+  run_id: architecture#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-stopguard-medium-findings-20261130T121955Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

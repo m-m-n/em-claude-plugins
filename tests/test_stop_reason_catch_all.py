@@ -26,9 +26,24 @@ the task plan's Design section 5 table:
   document, not hard-coded here.
 - TS-5 (AC-5): the Scope paragraph excludes wait turns, normal completion,
   `phase_done`, the infra auto-resume and the 64 KiB outcome.
+  Retargeted by batch-nonterminal-turn-result task0001: the paragraph now
+  lists the end of a non-terminal turn (stop condition 5, implement's
+  launch and wake turns) as a `phase_done` that is not a stop, and cites
+  `## Result on a non-terminal turn`.
 - TS-6/"Catch-all detail" (AC-4 Design item 3): the Catch-all result
   paragraph requires `detail` to name the stop site and the concrete
   cause, and states `resume_conditions` stays mandatory.
+
+emit-batch-result-script/task0002 retargets the checks that read the
+removed `## Stop reason codes` and `## Consumer constraints` sections: the
+13-code set is read from the Reason code column of the coverage table (each
+code once, with the `stopped` state that `## Result format` gives every stop
+point of the table); the catch-all statement is the opening paragraph of
+`## Stop point coverage`; the `command-refusal` row is checked in the
+coverage table and the `gate_fail_closed` Meaning cell is no longer read;
+and the 64 KiB no-reason-code-no-row wording is read from the exit-1
+handling of `## Result format`. Test names are kept because records cite
+them.
 
 Per D5 (IMPLEMENTATION.md), this module is self-contained: its own section
 splitter and table extractor, no import of any other test module, standard
@@ -163,16 +178,41 @@ FORGED_TABLE_MISSING_UNMAPPED_STOP = (
 )
 
 
+STOPPED_STATE_SENTENCE = (
+    "Each gives `state` `stopped` and the reason code of its row in that table"
+)
+
+
+def _extract_coverage_reason_code_pairs(coverage_section_text, result_format_text):
+    """The distinct codes of the coverage table's Reason code column, in
+    table order, each paired with `stopped` when `## Result format` gives
+    every stop point of the table that state (None otherwise)."""
+    state = "stopped" if STOPPED_STATE_SENTENCE in _normalize(result_format_text) else None
+    codes = []
+    for row in _table_rows(coverage_section_text):
+        code = _first_column_code(row[1])
+        if code not in codes:
+            codes.append(code)
+    return [(code, state) for code in codes]
+
+
 class TestReasonCodeSetMatcher(unittest.TestCase):
-    """TS-1."""
+    """TS-1. Retargeted by emit-batch-result-script/task0002: the code set
+    is the coverage table's Reason code column."""
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        cls.pairs = _extract_reason_code_applies_pairs(cls.section)
+        sections = _sections(_read(CONTRACT_PATH))
+        cls.section = sections["Stop point coverage"]
+        cls.pairs = _extract_coverage_reason_code_pairs(
+            cls.section, sections["Result format"]
+        )
 
     def test_thirteen_code_set_including_unmapped_stop_applies_stopped(self):
         _assert_reason_code_set_matches_13(self, self.pairs)
+
+    def test_the_removed_reason_code_table_is_absent(self):
+        self.assertNotIn("Stop reason codes", _sections(_read(CONTRACT_PATH)))
 
     def test_negative_proof_forged_twelve_row_table_is_rejected(self):
         pairs = _extract_reason_code_applies_pairs(FORGED_TABLE_MISSING_UNMAPPED_STOP)
@@ -198,9 +238,9 @@ def _reason_code_meaning(section_text, code):
 
 
 def _assert_catch_all_meaning_stated(test, meaning_cell):
-    test.assertIsNotNone(meaning_cell, "no `unmapped_stop` row found")
-    lowered = meaning_cell.lower()
-    test.assertIn("no other coverage row names", lowered)
+    test.assertIsNotNone(meaning_cell, "no `unmapped_stop` statement found")
+    lowered = _normalize(meaning_cell).lower()
+    test.assertIn("no other row names", lowered)
     test.assertNotIn("unknown", lowered)
     test.assertNotIn("undetermined", lowered)
 
@@ -216,9 +256,13 @@ class TestCatchAllMeaningMatcher(unittest.TestCase):
     """Catch-all meaning (design table row 2)."""
 
     def test_meaning_states_no_other_row_names_and_no_unknown_wording(self):
-        section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        meaning = _reason_code_meaning(section, "unmapped_stop")
-        _assert_catch_all_meaning_stated(self, meaning)
+        """Retargeted: the `unmapped_stop` Meaning cell is removed with the
+        reason-code table; the catch-all statement is the opening paragraph
+        of `## Stop point coverage`."""
+        section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
+        opening = section.strip().split("\n\n")[0]
+        self.assertIn("`unmapped_stop`", opening)
+        _assert_catch_all_meaning_stated(self, opening)
 
     def test_negative_proof_unknown_cause_wording_is_rejected(self):
         meaning = _reason_code_meaning(
@@ -241,12 +285,16 @@ def _extract_coverage_table(section_text):
     return [(_first_column_code(row[0]), _first_column_code(row[1]), row[2]) for row in rows]
 
 
-def _assert_refusal_row_and_meaning_stated(test, coverage_triples, gate_fail_closed_meaning):
+def _assert_refusal_row_stated(test, coverage_triples):
     mapping = {key: (code, source) for key, code, source in coverage_triples}
     test.assertIn("command-refusal", mapping)
     code, source = mapping["command-refusal"]
     test.assertEqual(code, "gate_fail_closed")
     test.assertEqual(source, "`references/batch-policies.yaml`")
+
+
+def _assert_refusal_row_and_meaning_stated(test, coverage_triples, gate_fail_closed_meaning):
+    _assert_refusal_row_stated(test, coverage_triples)
     test.assertIsNotNone(gate_fail_closed_meaning, "no `gate_fail_closed` row found")
     test.assertIn("references/question-resolution.md", gate_fail_closed_meaning)
     test.assertIn("both modes", gate_fail_closed_meaning)
@@ -277,11 +325,17 @@ class TestRefusalRowMatcher(unittest.TestCase):
     """TS-12."""
 
     def test_refusal_row_and_meaning_stated(self):
-        coverage_section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
-        reason_section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        triples = _extract_coverage_table(coverage_section)
-        meaning = _reason_code_meaning(reason_section, "gate_fail_closed")
-        _assert_refusal_row_and_meaning_stated(self, triples, meaning)
+        """Retargeted by emit-batch-result-script/task0002: the
+        `gate_fail_closed` Meaning cell is removed with the reason-code
+        table, so only the `command-refusal` coverage row is read, and no
+        Meaning cell for it remains."""
+        sections = _sections(_read(CONTRACT_PATH))
+        triples = _extract_coverage_table(sections["Stop point coverage"])
+        _assert_refusal_row_stated(self, triples)
+        self.assertNotIn("Stop reason codes", sections)
+        self.assertIsNone(
+            _reason_code_meaning(sections["Stop point coverage"], "gate_fail_closed")
+        )
 
     def test_negative_proof_pre_change_meaning_is_rejected(self):
         triples = _extract_coverage_table(FORGED_COVERAGE_WITH_COMMAND_REFUSAL_ROW)
@@ -440,6 +494,18 @@ def _assert_scope_exclusions_stated(test, tail_text):
     test.assertIn("`phase_done`", normalized)
     test.assertIn("infra auto-resume", normalized)
     test.assertIn("64 KiB", normalized)
+    # Retargeted by batch-nonterminal-turn-result task0001: the wait turn
+    # and implement's launch / wake turns are now the end of a non-terminal
+    # turn, a `phase_done` that is not a stop, and the sentence cites the
+    # new heading instead of the old one.
+    test.assertIn("a `phase_done` that is not a stop", normalized)
+    test.assertIn("the end of a non-terminal turn", normalized)
+    test.assertIn("`## Result on a non-terminal turn`", normalized)
+    test.assertNotIn("a wait turn", normalized)
+    # review-cap-same-feature-rework/task0005 (FR2): the review rework-pending
+    # stop is a `phase_done` that is not a stop, so the fallback never applies
+    # to it.
+    test.assertIn("the review rework-pending stop", normalized)
 
 
 FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS = (
@@ -450,8 +516,81 @@ FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS = (
 )
 
 
+# The Scope paragraph before batch-nonterminal-turn-result task0001, verbatim
+# from the base commit: it carries the old exclusions and the old heading.
+PRE_CHANGE_SCOPE_TEXT = (
+    "Fallback rule: a batch-terminating stop that no other row above names\n"
+    "binds to `unmapped_stop`.\n\n"
+    "Scope: the fallback applies only to a stop that ends a batch run with\n"
+    "`state` `stopped`. It never applies to: a wait turn — develop's stop\n"
+    "condition 5, or implement's launch and wake turns (see `## No result on\n"
+    "a wait turn`); normal completion; a `--once` phase boundary\n"
+    "(`phase_done`); the infra auto-resume, which is not a stop; or the 64\n"
+    "KiB size-collision outcome, which emits no result and, per `## Consumer\n"
+    "constraints`, adds no reason code and no coverage row."
+)
+
+
+# The Scope paragraph of the base commit of review-cap-same-feature-rework
+# task0005, verbatim: it does not name the review rework-pending stop.
+BASE_COMMIT_SCOPE_TEXT = (
+    "Scope: the fallback applies only to a stop that ends a batch run with\n"
+    "`state` `stopped`. It never applies to: a `phase_done` that is not a\n"
+    "stop — the end of a non-terminal turn (develop's stop condition 5, or\n"
+    "implement's launch and wake turns; see `## Result on a non-terminal\n"
+    "turn`) and a `--once` phase boundary; normal completion; the infra\n"
+    "auto-resume, which is not a stop; or the 64 KiB size-collision outcome,\n"
+    "which emits no result and, per `## Consumer constraints`, adds no reason\n"
+    "code and no coverage row."
+)
+
+
 class TestScopeMatcher(unittest.TestCase):
     """TS-5."""
+
+    def test_negative_proof_base_commit_scope_is_rejected(self):
+        # review-cap-same-feature-rework/task0005: non-vacuity first (the base
+        # commit paragraph holds every older anchor), then the rejection for
+        # the missing review rework-pending stop.
+        normalized = _normalize(BASE_COMMIT_SCOPE_TEXT)
+        for anchor in (
+            "stop condition 5",
+            "launch and wake turns",
+            "normal completion",
+            "`phase_done`",
+            "infra auto-resume",
+            "64 KiB",
+            "a `phase_done` that is not a stop",
+            "the end of a non-terminal turn",
+            "`## Result on a non-terminal turn`",
+        ):
+            self.assertIn(anchor, normalized)
+        self.assertNotIn("a wait turn", normalized)
+        with self.assertRaises(AssertionError):
+            _assert_scope_exclusions_stated(self, BASE_COMMIT_SCOPE_TEXT)
+
+    def test_negative_proof_pre_change_scope_is_rejected(self):
+        # Non-vacuity: the pre-change paragraph satisfies the six anchors
+        # this matcher held before the retarget, so it is rejected for the
+        # new wording only.
+        normalized = _normalize(PRE_CHANGE_SCOPE_TEXT)
+        for anchor in (
+            "stop condition 5",
+            "launch and wake turns",
+            "normal completion",
+            "`phase_done`",
+            "infra auto-resume",
+            "64 KiB",
+        ):
+            self.assertIn(anchor, normalized)
+        with self.assertRaises(AssertionError):
+            _assert_scope_exclusions_stated(self, PRE_CHANGE_SCOPE_TEXT)
+
+    def test_scope_cites_the_new_heading_and_not_the_old_one(self):
+        coverage_section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
+        normalized = _normalize(_fallback_tail(coverage_section))
+        self.assertIn("`## Result on a non-terminal turn`", normalized)
+        self.assertNotIn("No result on a wait turn", normalized)
 
     def test_scope_exclusions_stated(self):
         coverage_section = _sections(_read(CONTRACT_PATH))["Stop point coverage"]
@@ -467,12 +606,15 @@ class TestScopeMatcher(unittest.TestCase):
         self.assertIn("`unmapped_stop`", FORGED_SCOPE_TEXT_MISSING_EXCLUSIONS)
 
     def test_consumer_constraints_64kib_no_reason_code_no_row_wording_regression(self):
-        """Regression (NFR4 pure-regression exemption): `## Consumer
-        constraints` still says the 64 KiB / in-full collision adds no
-        reason code and no coverage row -- untouched by this task."""
-        consumer_section = _sections(_read(CONTRACT_PATH))["Consumer constraints"]
-        normalized = _normalize(consumer_section)
-        self.assertIn("adds no reason code and no", normalized)
+        """Regression (NFR4 pure-regression exemption), retargeted by
+        emit-batch-result-script/task0002: `## Consumer constraints` is
+        removed; the exit-1 handling of `## Result format` still says the
+        64 KiB outcome adds no reason code and no coverage row."""
+        sections = _sections(_read(CONTRACT_PATH))
+        self.assertNotIn("Consumer constraints", sections)
+        normalized = _normalize(sections["Result format"])
+        self.assertIn("64 KiB", normalized)
+        self.assertIn("adds no reason code and no row", normalized)
 
 
 # --- Catch-all detail (design table row "Catch-all detail"): detail names

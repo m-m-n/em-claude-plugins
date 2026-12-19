@@ -58,6 +58,7 @@ Only Python stdlib is imported (NFR1).
 """
 
 import glob
+import importlib.util
 import json
 import os
 import re
@@ -70,26 +71,94 @@ MAX_PARALLEL_IMPLEMENTERS = 6  # SSOT duplicated per IMPLEMENTATION.md; also
 MAX_CONSECUTIVE_BLOCKS = 3
 FRESHNESS_THRESHOLD_SECONDS = 24 * 60 * 60  # D3: abandoned-worktree cutoff.
 
+# The common module (IMPLEMENTATION.md C1-C3): the workflow.yaml readers, the
+# journal reader and the per-task journal-state judgment that this hook and
+# em-workflow/scripts/queue-state.py both run. It sits next to this file and is
+# loaded from that path only: never imported by name, never searched for in the
+# working directory, the payload's cwd, the project tree or the module search
+# path. This hook re-publishes the names it moved, under their old names, from
+# the loaded module.
+CORE_MODULE = "queue_state_core.py"
+CORE_FUNCTIONS = (
+    "implement_in_progress",
+    "task_ids_from_workflow",
+    "iter_task_block_lines",
+    "task_statuses_from_workflow",
+    "task_routeback_records_from_workflow",
+    "read_journal_entries",
+    "judge_task_journal_state",
+    "task_sort_key",
+    "_find_key_colon",
+    "_multiline_value_body_flags",
+)
+
+
+def _load_core():
+    """The module named by CORE_MODULE that sits next to the
+    queue_stop_guard.py file actually running, or None.
+
+    A copy of this file checked elsewhere uses its own sibling. The module is
+    loaded straight from its path (it is not put on sys.path or in
+    sys.modules) with bytecode writing off for the load only: the caller's
+    setting is put back on every exit and no `__pycache__` is written beside
+    the loaded file. A module that is missing, raises while loading
+    (SystemExit included) or lacks the functions named in CORE_FUNCTIONS gives
+    None, and then a hook run exits 0 with no output (fail-open, NFR3)."""
+    module = None
+    saved = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), CORE_MODULE
+        )
+        spec = importlib.util.spec_from_file_location("queue_state_core", path)
+        candidate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(candidate)
+        if all(callable(getattr(candidate, n, None)) for n in CORE_FUNCTIONS) and isinstance(
+            getattr(candidate, "_MultilineValueTracker", None), type
+        ):
+            module = candidate
+    except (Exception, SystemExit):
+        module = None
+    finally:
+        sys.dont_write_bytecode = saved
+    return module
+
+
+# The loaded module, or None when it could not be loaded.
+_core = _load_core()
+
+
+def _core_attr(name):
+    """The named attribute of the loaded module (None when it did not load)."""
+    return getattr(_core, name, None)
+
+
+# The layout root: where a directory holds its integration worktrees, relative
+# to that directory. This assignment is the one place the location is spelled
+# out; the root walk takes it from here by name.
+WORKTREES_LAYOUT_ROOT = ".claude/worktrees/em-workflow"
+
 FEATURE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-TASK_ID_RE = re.compile(r"^task[0-9]+$")
-TASK_NUM_RE = re.compile(r"^task([0-9]+)$")
+TASK_ID_RE = _core_attr("TASK_ID_RE")
+TASK_NUM_RE = _core_attr("TASK_NUM_RE")
 
 # workflow.yaml is read line-based on purpose (bash_guard.py pattern; NFR1 —
 # no YAML library). The `workflow:` list uses `- id: <name>` items followed
 # by their own indented keys; the `tasks:` mapping uses bare `taskNNNN:`
 # keys at a fixed indent under the top-level `tasks:` key.
-STEP_ID_RE = re.compile(r"^\s*-\s*id:\s*(\S+)\s*$")
-STEP_STATUS_RE = re.compile(r"^\s*status:\s*(\S+)\s*$")
-TASKS_SECTION_RE = re.compile(r"^tasks:\s*$")
-TASK_KEY_RE = re.compile(r"^\s+(task[0-9]+):\s*$")
-TASK_STATUS_RE = re.compile(r"^\s+status:\s*(\S+)\s*$")
+STEP_ID_RE = _core_attr("STEP_ID_RE")
+STEP_STATUS_RE = _core_attr("STEP_STATUS_RE")
+TASKS_SECTION_RE = _core_attr("TASKS_SECTION_RE")
+TASK_KEY_RE = _core_attr("TASK_KEY_RE")
+TASK_STATUS_RE = _core_attr("TASK_STATUS_RE")
 # A line whose key is exactly `status` (value or not): after its leading
 # whitespace it begins with `status:` and that colon is followed by a space, a
 # tab or the end of the line -- the colon rule of _find_key_colon. A key that
 # merely starts with `status:` (`status:detail: x`, `status:pending`) does not
 # match. The direct-child status read uses it to find the deciding line, then
 # TASK_STATUS_RE to extract the value from that same line.
-TASK_STATUS_KEY_RE = re.compile(r"^\s+status:(?=[ \t]|$)")
+TASK_STATUS_KEY_RE = _core_attr("TASK_STATUS_KEY_RE")
 # The route-back record, read from the direct keys of a task's own mapping
 # only: the line's indentation must equal the task block's direct-child
 # indentation (checked in task_routeback_records_from_workflow), so block
@@ -106,56 +175,74 @@ TASK_STATUS_KEY_RE = re.compile(r"^\s+status:(?=[ \t]|$)")
 # are never read as a task boundary, task id, status or record: the block scan
 # drops them before this regex sees a line, so a record-shaped line inside such
 # a value is not a record.
-ROUTEBACK_RECORD_KEY = "routeback_failed_journal_line"
-ROUTEBACK_RECORD_LINE_RE = re.compile(
-    r"^\s+" + ROUTEBACK_RECORD_KEY + r":(?=[ \t]|$)(.*)$", re.ASCII
-)
-ROUTEBACK_RECORD_VALUE_RE = re.compile(r"^[ \t]+([1-9][0-9]*)\s*$", re.ASCII)
+ROUTEBACK_RECORD_KEY = _core_attr("ROUTEBACK_RECORD_KEY")
+ROUTEBACK_RECORD_LINE_RE = _core_attr("ROUTEBACK_RECORD_LINE_RE")
+ROUTEBACK_RECORD_VALUE_RE = _core_attr("ROUTEBACK_RECORD_VALUE_RE")
 
-KNOWN_EVENTS = ("launched", "merged", "failed")
+KNOWN_EVENTS = _core_attr("KNOWN_EVENTS")
 
 
-def find_worktrees_root(cwd):
-    """Stage 1 (Enumeration root): walk up from `cwd` (itself included) to
-    the nearest ancestor containing `.claude/worktrees/em-workflow` as a
-    directory; return that worktrees directory itself, or None if the walk
-    reaches the filesystem root without a hit. No process invocation.
-    Duplicated deliberately (not factored into a shared module) from
-    queue_taskstop_net.py's find_worktrees_root — same semantics
-    (IMPLEMENTATION.md D2)."""
-    if not isinstance(cwd, str) or not cwd:
+def _path_segments(path):
+    return [segment for segment in path.split(os.sep) if segment]
+
+
+def _home_floor(start_segments):
+    """Depth (number of path segments) at which the root walk must stop
+    before examining a directory, or None when the walk is unbounded.
+
+    The boundary is `$HOME`, read from the HOME environment variable only (no
+    account-database fallback), and it applies only when that value is a
+    non-empty absolute path. It is lexically normalized (redundant
+    separators, a trailing separator and `.` segments removed) and never
+    resolved through symlinks. It binds only a start that is at or below it,
+    compared by path segment, so a sibling directory whose name merely begins
+    with the home directory's name is outside it."""
+    home = os.environ.get("HOME")
+    if not home or not os.path.isabs(home):
         return None
-    current = os.path.abspath(cwd)
-    while True:
-        candidate = os.path.join(current, ".claude", "worktrees", "em-workflow")
+    home_segments = _path_segments(os.path.normpath(home))
+    if start_segments[:len(home_segments)] != home_segments:
+        return None
+    return len(home_segments)
+
+
+def find_worktrees_root(start):
+    """Stage 1 (Enumeration root): walk up from `start` (itself included) to
+    the nearest ancestor holding `WORKTREES_LAYOUT_ROOT` as a directory;
+    return that layout root itself, or None when nothing matches. No process
+    invocation.
+
+    Any value is accepted: a truthy non-string `start` returns None without
+    raising, and a relative `start` is resolved against the process's current
+    directory. Examining a directory costs one directory check for the layout
+    root beneath it and nothing else.
+
+    A start at or below `$HOME` (see `_home_floor`) never adopts a layout at
+    `$HOME` or above: the walk stops before `$HOME`, so a start equal to
+    `$HOME` examines nothing. Any other start walks to the filesystem root,
+    inclusive. Not shared with queue_taskstop_net.py, which keeps its own
+    unbounded walk."""
+    if not isinstance(start, str):
+        return None
+    current = os.path.abspath(start)
+    segments = _path_segments(current)
+    depth = len(segments)
+    floor = _home_floor(segments)
+    while floor is None or depth > floor:
+        candidate = os.path.join(current, WORKTREES_LAYOUT_ROOT)
         if os.path.isdir(candidate):
             return candidate
         parent = os.path.dirname(current)
         if parent == current:
             return None
         current = parent
+        depth -= 1
+    return None
 
 
 def implement_in_progress(workflow_yaml_path):
     """True iff the `implement` step's own `status:` line reads in_progress."""
-    try:
-        with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
-    except OSError:
-        return False
-
-    current_step = None
-    implement_status = None
-    for line in lines:
-        step_match = STEP_ID_RE.match(line)
-        if step_match:
-            current_step = step_match.group(1)
-            continue
-        if current_step == "implement" and implement_status is None:
-            status_match = STEP_STATUS_RE.match(line)
-            if status_match:
-                implement_status = status_match.group(1)
-    return implement_status == "in_progress"
+    return _core.implement_in_progress(workflow_yaml_path)
 
 
 # Multi-line quoted scalars and flow collections. A line that opens a
@@ -169,14 +256,12 @@ def implement_in_progress(workflow_yaml_path):
 # its state from the first line of the file (a value opened anywhere earlier
 # is honoured). It never raises; a value that never closes makes every later
 # line a body line, which falls to "no record, no block".
-_ITEM_INDICATOR_RE = re.compile(r"-(?=[ \t]|$)")
+_ITEM_INDICATOR_RE = _core_attr("_ITEM_INDICATOR_RE")
 # First characters a plain scalar never starts with (the same set for a value
 # after a key and for an item's content): a quote, a bracket, a block scalar
 # header, a comment, an anchor, a tag, an alias.
-_NOT_PLAIN_START = "\"'[{|>#&!*"
-_BLOCK_SCALAR_HEADER_RE = re.compile(
-    r"^[|>](?:[+-][1-9]?|[1-9][+-]?)?(?:[ \t]+#.*|[ \t]*)$"
-)
+_NOT_PLAIN_START = _core_attr("_NOT_PLAIN_START")
+_BLOCK_SCALAR_HEADER_RE = _core_attr("_BLOCK_SCALAR_HEADER_RE")
 
 
 def _find_key_colon(text):
@@ -184,16 +269,10 @@ def _find_key_colon(text):
     (the content of a line after any item indicators), or None. A colon
     counts only when followed by a space, a tab or the end of the text; a
     comment (`#` after whitespace) before it means there is no key."""
-    length = len(text)
-    for index, char in enumerate(text):
-        if char == "#" and index > 0 and text[index - 1] in " \t":
-            return None
-        if char == ":" and (index + 1 == length or text[index + 1] in " \t"):
-            return index if index > 0 else None
-    return None
+    return _core._find_key_colon(text)
 
 
-class _MultilineValueTracker:
+class _MultilineValueTracker(_core_attr("_MultilineValueTracker") or object):
     """Decides, line by line in file order, whether a line is a BODY line of a
     multi-line quoted scalar or flow collection (see the comment above).
 
@@ -237,212 +316,12 @@ class _MultilineValueTracker:
     such whitespace followed by a non-whitespace character is not a non-ASCII
     blank line and is judged by its indentation."""
 
-    def __init__(self):
-        self._mode = None  # None, "dq", "sq" or "flow": the open value kind
-        self._depth = 0  # flow nesting depth
-        self._inner = None  # flow only: None, "dq" or "sq" (an inner string)
-        self._at_start = True  # flow only: a quote here opens an inner string
-        self._after_close = False  # flow only: just after a closed string / collection
-        self._block_parent = None  # indent a block scalar's body must exceed
-        self._pending = None  # column of a key / item whose value comes next
-        self._plain_parent = None  # column a plain scalar's continuation lines exceed
-
-    def feed(self, line):
-        """Consume the next physical line; return True iff it is a body
-        line."""
-        text = line.rstrip("\r\n")
-        if self._mode is not None:
-            self._scan(text, 0)
-            return True
-        if self._block_parent is not None:
-            if self._is_blank(text) or self._is_non_ascii_blank(text):
-                return False  # neither continues nor ends the block scalar
-            if len(text) - len(text.lstrip(" \t")) > self._block_parent:
-                return False  # a block scalar body line: never an opening
-            self._block_parent = None
-        self._read_line(text)
-        return False
-
-    @staticmethod
-    def _is_blank(text):
-        """The tracker's blank-line rule: a line (its line terminator already
-        removed) made only of U+0020 spaces and U+0009 tabs, the empty line
-        included. Any other whitespace character makes the line non-blank."""
-        return text.lstrip(" \t") == ""
-
-    @staticmethod
-    def _is_non_ascii_blank(text):
-        """A non-ASCII blank line (its line terminator already removed): empty
-        once all Unicode whitespace is stripped, which is the blank-line check
-        of the readers outside the tracker, yet not made only of U+0020 spaces
-        and U+0009 tabs (that is `_is_blank`; the empty line is one of those).
-        The block-scalar state and the plain-continuation state both use this
-        one classification: such a line neither continues nor ends either
-        state, whatever its indentation."""
-        return text.strip() == "" and text.lstrip(" \t") != ""
-
-    def _read_line(self, text):
-        stripped = text.lstrip(" \t")
-        if self._is_blank(text) or stripped.startswith("#"):
-            return  # blank and comment lines never open and never decide
-        pos = len(text) - len(stripped)
-        if self._plain_parent is not None:
-            if self._is_non_ascii_blank(text):
-                return  # neither continues nor ends the continuation state
-            if pos > self._plain_parent:
-                return  # a plain-scalar continuation line: never a value start
-            self._plain_parent = None  # at or above the parent: the scalar ended
-        pending, self._pending = self._pending, None
-        dash_col = None
-        while True:
-            match = _ITEM_INDICATOR_RE.match(text, pos)
-            if match is None:
-                break
-            dash_col = pos
-            pos = match.end()
-            while pos < len(text) and text[pos] in " \t":
-                pos += 1
-        value_start = dash_col is not None or (
-            pending is not None and pos > pending
-        )
-        rest = text[pos:]
-        if rest == "" or rest.startswith("#"):
-            if dash_col is not None:
-                self._pending = dash_col  # the item's value is on later lines
-            return
-        first = rest[0]
-        if first in "\"'[{":
-            if value_start:
-                self._open(text, pos)
-            return  # elsewhere: a quoted key or a plain continuation line
-        if first in "|>":
-            if value_start and _BLOCK_SCALAR_HEADER_RE.match(rest):
-                self._block_parent = dash_col if dash_col is not None else pending
-            return
-        colon = _find_key_colon(rest)
-        if colon is None:
-            # A plain scalar: nothing opens inside it, and the deeper lines
-            # after it continue it. An item's content continues past the item
-            # indicator's column; a value that started on the line after its
-            # key (or item indicator) continues past that key's column.
-            if first not in _NOT_PLAIN_START:
-                if dash_col is not None:
-                    self._plain_parent = dash_col
-                elif value_start:
-                    self._plain_parent = pending
-            return
-        value = rest[colon + 1:].lstrip(" \t")
-        value_pos = len(text) - len(value)
-        if value == "" or value.startswith("#"):
-            self._pending = pos  # the key's value is on later lines
-        elif value[0] in "\"'[{":
-            self._open(text, value_pos)
-        elif value[0] in "|>" and _BLOCK_SCALAR_HEADER_RE.match(value):
-            self._block_parent = pos
-        elif value[0] not in _NOT_PLAIN_START:
-            self._plain_parent = pos  # a plain scalar value: deeper lines continue it
-
-    def _open(self, text, pos):
-        char = text[pos]
-        if char == '"':
-            self._mode = "dq"
-        elif char == "'":
-            self._mode = "sq"
-        else:
-            self._mode = "flow"
-            self._depth = 1
-            self._inner = None
-            self._at_start = True
-            self._after_close = False
-        self._scan(text, pos + 1)
-
-    def _scan(self, text, index):
-        """Advance the open value over `text` from `index`; a close ends the
-        value and leaves the rest of the line (whitespace, a comment) unread."""
-        length = len(text)
-        if self._mode == "dq":
-            while index < length:
-                if text[index] == "\\":
-                    index += 2  # an escape, an escaped newline included
-                    continue
-                if text[index] == '"':
-                    self._mode = None
-                    return
-                index += 1
-        elif self._mode == "sq":
-            while index < length:
-                if text[index] == "'":
-                    if text[index + 1:index + 2] == "'":
-                        index += 2  # a doubled quote is an escaped quote
-                        continue
-                    self._mode = None
-                    return
-                index += 1
-        else:
-            self._scan_flow(text, index)
-
-    def _scan_flow(self, text, index):
-        length = len(text)
-        while index < length:
-            char = text[index]
-            if self._inner == "dq":
-                if char == "\\":
-                    index += 2
-                    continue
-                if char == '"':
-                    self._inner = None
-                    self._at_start, self._after_close = False, True
-            elif self._inner == "sq":
-                if char == "'":
-                    if text[index + 1:index + 2] == "'":
-                        index += 2
-                        continue
-                    self._inner = None
-                    self._at_start, self._after_close = False, True
-            elif char in " \t":
-                pass
-            elif char == "#" and (index == 0 or text[index - 1] in " \t"):
-                return  # a comment: its brackets are not counted
-            elif char in "[{":
-                self._depth += 1
-                self._at_start, self._after_close = True, False
-            elif char in "]}":
-                self._depth -= 1
-                self._at_start, self._after_close = False, True
-                if self._depth <= 0:
-                    self._mode = None
-                    return
-            elif char == ",":
-                self._at_start, self._after_close = True, False
-            elif char in "\"'" and self._at_start:
-                # A quote opens an inner string only at the start of a flow
-                # entry or a flow mapping value, never inside a plain scalar.
-                self._inner = "dq" if char == '"' else "sq"
-                self._at_start = self._after_close = False
-            elif char in ":?":
-                # A mapping indicator only before a space, a tab or the end of
-                # the line; a `:` also right after a closed inner string or
-                # nested collection (a JSON-like key), and a `?` only at the
-                # start of a flow entry (`_at_start`). Otherwise the `:` / `?`
-                # is an ordinary plain-scalar character, so a quote after it
-                # (on this line or a later one) does not open.
-                before_space = text[index + 1:index + 2] in ("", " ", "\t")
-                if char == ":":
-                    indicator = before_space or self._after_close
-                else:
-                    indicator = before_space and self._at_start
-                self._at_start, self._after_close = indicator, False
-            else:
-                self._at_start = self._after_close = False
-            index += 1
-
 
 def _multiline_value_body_flags(lines):
     """One bool per line of `lines` (physical lines of workflow.yaml in file
     order, as the readers below obtain them): True iff the line is a body line
     of a multi-line quoted scalar or flow collection."""
-    tracker = _MultilineValueTracker()
-    return [tracker.feed(line) for line in lines]
+    return _core._multiline_value_body_flags(lines)
 
 
 def task_ids_from_workflow(workflow_yaml_path):
@@ -451,32 +330,7 @@ def task_ids_from_workflow(workflow_yaml_path):
     read as a task boundary, task id, status or record: such a line neither
     starts nor ends the `tasks:` section (not even at column 0) and is never
     a task key, whatever its indentation."""
-    try:
-        with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
-    except OSError:
-        return []
-
-    ids = []
-    in_tasks = False
-    for line, is_body in zip(lines, _multiline_value_body_flags(lines)):
-        if is_body:
-            continue
-        if TASKS_SECTION_RE.match(line):
-            in_tasks = True
-            continue
-        if not in_tasks:
-            continue
-        if line.strip() == "":
-            continue
-        if not line[0].isspace():
-            # Dedent to another top-level key: the tasks: mapping ended.
-            in_tasks = False
-            continue
-        match = TASK_KEY_RE.match(line)
-        if match and TASK_ID_RE.match(match.group(1)):
-            ids.append(match.group(1))
-    return ids
+    return _core.task_ids_from_workflow(workflow_yaml_path)
 
 
 def iter_task_block_lines(workflow_yaml_path):
@@ -491,53 +345,7 @@ def iter_task_block_lines(workflow_yaml_path):
     a line is skipped before every other check, so it is never yielded and
     never ends the current task block or the `tasks:` section, whatever its
     indentation (the line that opens such a value is read as before)."""
-    try:
-        with open(workflow_yaml_path, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()
-    except OSError:
-        return
-
-    in_tasks = False
-    current_task = None
-    current_task_indent = None
-    for line, is_body in zip(lines, _multiline_value_body_flags(lines)):
-        if is_body:
-            continue
-        if TASKS_SECTION_RE.match(line):
-            in_tasks = True
-            current_task = None
-            current_task_indent = None
-            continue
-        if not in_tasks:
-            continue
-        if line.strip() == "":
-            continue
-        if not line[0].isspace():
-            # Dedent to another top-level key: the tasks: mapping ended.
-            in_tasks = False
-            current_task = None
-            current_task_indent = None
-            continue
-
-        indent = len(line) - len(line.lstrip(" "))
-        if current_task is not None and indent <= current_task_indent:
-            # Dedented to (or above) the current task's own key level:
-            # its block has ended, whether or not this line starts a new
-            # sibling task.
-            current_task = None
-            current_task_indent = None
-
-        key_match = TASK_KEY_RE.match(line)
-        if key_match and current_task is None:
-            if TASK_ID_RE.match(key_match.group(1)):
-                current_task = key_match.group(1)
-                current_task_indent = indent
-            continue
-
-        if current_task is None:
-            continue
-
-        yield current_task, line
+    return _core.iter_task_block_lines(workflow_yaml_path)
 
 
 def task_statuses_from_workflow(workflow_yaml_path):
@@ -562,27 +370,7 @@ def task_statuses_from_workflow(workflow_yaml_path):
     absent from the returned mapping; callers treat that the same as any other
     non-`pending` classification (D1). Block content is never interpreted
     beyond indentation, so no input makes this raise."""
-    statuses = {}
-    direct_indent = {}  # task id -> indentation of its direct-child keys
-    decided = set()  # task ids whose first direct status key was consulted
-    for task_id, line in iter_task_block_lines(workflow_yaml_path):
-        if task_id in decided:
-            continue
-        stripped = line.lstrip()
-        if stripped == "" or stripped.startswith("#"):
-            continue  # blank / comment lines never set the direct indent
-        indent = len(line) - len(line.lstrip(" "))
-        if task_id not in direct_indent:
-            direct_indent[task_id] = indent
-        if indent != direct_indent[task_id]:
-            continue
-        if not TASK_STATUS_KEY_RE.match(line):
-            continue  # not a status key line: keep reading this block
-        decided.add(task_id)
-        status_match = TASK_STATUS_RE.match(line)
-        if status_match:
-            statuses[task_id] = status_match.group(1)
-    return statuses
+    return _core.task_statuses_from_workflow(workflow_yaml_path)
 
 
 def task_routeback_records_from_workflow(workflow_yaml_path):
@@ -605,31 +393,18 @@ def task_routeback_records_from_workflow(workflow_yaml_path):
     multi-line quoted-scalar and flow-collection values are never read as a
     task boundary, task id, status or record: this read consumes only the
     block scan's output, which never contains them."""
-    records = {}
-    seen = set()
-    direct_indent = {}
-    for task_id, line in iter_task_block_lines(workflow_yaml_path):
-        if task_id in seen:
-            continue
-        indent = len(line) - len(line.lstrip(" "))
-        if task_id not in direct_indent:
-            if line.lstrip(" \t").startswith("#"):
-                continue  # a comment never sets the direct-child indent
-            direct_indent[task_id] = indent
-        if indent != direct_indent[task_id]:
-            continue  # nested deeper than a direct key: never a record
-        key_match = ROUTEBACK_RECORD_LINE_RE.match(line)
-        if not key_match:
-            continue
-        seen.add(task_id)
-        value_match = ROUTEBACK_RECORD_VALUE_RE.match(key_match.group(1))
-        if value_match:
-            records[task_id] = value_match.group(1)
-    return records
+    return _core.task_routeback_records_from_workflow(workflow_yaml_path)
 
 
 def read_journal(journal_path):
     """Last event per task, as {task: (event, physical_line)}.
+
+    Layout: the journal is `journal.jsonl` in the worktree-side feature
+    directory, `<layout root>/<feature>/`, next to that feature's
+    `integration` worktree. The `workflow.yaml` the caller enumerated sits
+    inside that integration worktree, at
+    `<feature>/integration/feature-docs/<feature>/workflow.yaml`, so the
+    journal directory is always an ancestor of the enumerated file.
 
     `physical_line` is the 1-based line number of that event in the file.
     Lines are delimited by LF only (a CR never starts a new line, so the
@@ -641,48 +416,21 @@ def read_journal(journal_path):
     - Journal file absent but its directory exists (implement phase started,
       no launch recorded yet): return {} — every declared task counts as
       unlaunched, so a forgotten INITIAL launch is still caught (FR4).
-    - Journal directory absent (phase's worktree layout not created), or the
-      file exists but is unopenable: return None — the feature is not
-      evaluable; fail-open and skip it.
+    - Journal directory absent: the directory is an ancestor of the
+      enumerated workflow.yaml, so this branch is reached only when that
+      directory disappears between enumeration and the read. Return None;
+      the feature is skipped (fail-open).
+    - Opening the journal fails with any other OS error (the journal path is
+      a directory, permissions, ...): return None, the same fail-open skip.
     """
-    try:
-        with open(journal_path, "rb") as fh:
-            raw = fh.read()
-    except FileNotFoundError:
-        if os.path.isdir(os.path.dirname(journal_path)):
-            return {}
+    entries = _core.read_journal_entries(journal_path)
+    if entries is None:
         return None
-    except OSError:
-        return None
-
-    segments = raw.split(b"\n")
-    if segments and segments[-1] == b"":
-        segments.pop()  # the file's last LF terminates a line, it adds none
-
-    last = {}
-    for line_number, segment in enumerate(segments, start=1):
-        line = segment.decode("utf-8", errors="replace").strip()
-        if not line:
-            continue
-        try:
-            record = json.loads(line)
-        except (ValueError, RecursionError):
-            continue  # malformed line: skip (fail-safe read)
-        if not isinstance(record, dict):
-            continue
-        task = record.get("task")
-        event = record.get("event")
-        if not isinstance(task, str) or not TASK_ID_RE.match(task):
-            continue
-        if event not in KNOWN_EVENTS:
-            continue
-        last[task] = (event, line_number)
-    return last
+    return {task: (entry.event, entry.line) for task, entry in entries.items()}
 
 
 def task_sort_key(task_id):
-    match = TASK_NUM_RE.match(task_id)
-    return int(match.group(1)) if match else task_id
+    return _core.task_sort_key(task_id)
 
 
 def fingerprint_for(unlaunched, in_flight):
@@ -793,21 +541,22 @@ def select_owned_unique_matches(matches):
 def active_candidates(worktrees_root, now=None):
     """Stage 2 (Active set): expand the layout pattern under
     `worktrees_root`, run the ownership + uniqueness selection step, and
-    keep only candidates whose implement step reads in_progress and that
-    pass the freshness condition. Returns a list of {"identity",
-    "workflow_yaml_path", "journal_dir"} dicts, stable and ascending by
-    identity."""
+    keep only candidates that pass the freshness condition and whose
+    implement step reads in_progress. Freshness (one stat) is evaluated
+    first, so a stale candidate's workflow.yaml is never opened. Returns a
+    list of {"identity", "workflow_yaml_path", "journal_dir"} dicts, stable
+    and ascending by identity."""
     pattern = os.path.join(
         worktrees_root, "*", "integration", "feature-docs", "*", "workflow.yaml"
     )
     matches = sorted(glob.glob(pattern))
     candidates = []
     for candidate in select_owned_unique_matches(matches):
-        if not implement_in_progress(candidate["workflow_yaml_path"]):
-            continue
         if not candidate_is_fresh(
             candidate["journal_dir"], candidate["workflow_yaml_path"], now=now
         ):
+            continue
+        if not implement_in_progress(candidate["workflow_yaml_path"]):
             continue
         candidates.append(candidate)
     return candidates
@@ -839,31 +588,30 @@ def evaluate_feature(candidate):
     task_statuses = None
     task_records = None
     for task_id in task_ids:
+        event = event_line = status = record = None
         last_event = last_events.get(task_id)
-        if last_event is None:
-            unlaunched.append(task_id)
-            continue
-        state, event_line = last_event
-        if state == "launched":
-            in_flight.append(task_id)
-        elif state == "failed":
+        if last_event is not None:
+            event, event_line = last_event
+        if event == "failed":
             if task_statuses is None:
                 task_statuses = task_statuses_from_workflow(workflow_yaml_path)
                 task_records = task_routeback_records_from_workflow(
                     workflow_yaml_path
                 )
-            if (
-                task_statuses.get(task_id) == "pending"
-                and task_records.get(task_id) == str(event_line)
-            ):
-                # Recycled-task-id carve-out (D1): the journal's last event
-                # is the one `failed` event a route-back reset returned to
-                # `pending`, identified by the task's own record. Any other
-                # `pending` + `failed` task is genuinely failed.
-                unlaunched.append(task_id)
-            else:
-                failed.append(task_id)
-        # "merged" tasks need no further tracking (terminal).
+            status = task_statuses.get(task_id)
+            record = task_records.get(task_id)
+        # The common module's judgment is the only place the recycled-task-id
+        # rule lives (D1): a `failed` last event is a task's own id returned to
+        # `pending` by route-back only when the module says so. A task with no
+        # event is unlaunched whatever its status (no `merged` exclusion here).
+        judged = _core.judge_task_journal_state(event, event_line, status, record)
+        if judged in (_core.STATE_NO_EVENT, _core.STATE_RECLASSIFIED_UNLAUNCHED):
+            unlaunched.append(task_id)
+        elif judged == _core.STATE_IN_FLIGHT:
+            in_flight.append(task_id)
+        elif judged == _core.STATE_FAILED:
+            failed.append(task_id)
+        # STATE_JOURNAL_MERGED tasks need no further tracking (terminal).
 
     if failed:
         return None  # user decision pending; never block on this feature
@@ -947,9 +695,13 @@ def hook_main():
     # unconditional block: blocking is decided solely by evaluate_feature().
     _ = bool(data.get("stop_hook_active"))
 
-    root = find_worktrees_root(os.getcwd())
+    # The root walk starts at the payload's cwd when that value is truthy and
+    # at the process's current directory otherwise. A truthy non-string cwd
+    # makes the walk return None: exit 0 with no output.
+    cwd = data.get("cwd")
+    root = find_worktrees_root(cwd if cwd else os.getcwd())
     if root is None:
-        return 0  # no enumeration root above cwd: no active feature
+        return 0  # no enumeration root above the start: no active feature
 
     for candidate in active_candidates(root):
         result = evaluate_feature(candidate)
@@ -1000,6 +752,8 @@ def hook_main():
 
 
 def main():
+    if _core is None:
+        return 0  # the common module did not load: fail open, no output
     try:
         return hook_main()
     except Exception:  # noqa: BLE001 - fail-open convention: never crash

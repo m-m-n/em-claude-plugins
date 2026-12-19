@@ -543,7 +543,9 @@ class TestMatchersFlagSyntheticSamples(unittest.TestCase):
 
 TASK0020_APPEND_PHRASE = "an append to that same task's `files`"
 TASK0020_SAME_COMMIT_PHRASE = "in the same commit as the status update"
-TASK0020_PERFORMED_BY_ORCH_PHRASE = "performed by the orchestrator"
+# workflow-transition-script/task0003: the append is made by the `wake` op,
+# not by hand-written orchestrator edits; the constant keeps its name.
+TASK0020_PERFORMED_BY_ORCH_PHRASE = "all performed by the op"
 TASK0020_NEVER_REMOVED_PHRASE = (
     "an existing entry is never removed or rewritten by this rule"
 )
@@ -600,7 +602,7 @@ def _states_resting_places_not_completion_report(text):
 
 class TestTask0020AC1FilesAppendSameCommitNeverRewritten(unittest.TestCase):
     """AC-1 (FR19): step 3 names `tasks.{T}.files` among what it updates,
-    as an append performed by the orchestrator in the same commit as the
+    as an append performed by the wake op in the same commit as the
     status update; an existing entry is never removed or rewritten, and
     re-admitting an already listed path is a no-op."""
 
@@ -679,7 +681,7 @@ class TestTask0020MatchersFlagSyntheticSamples(unittest.TestCase):
     ):
         full_sample = (
             "for each admitted deviation, an append to that same task's "
-            "`files`, performed by the orchestrator in the same commit as "
+            "`files`, all performed by the op in the same commit as "
             "the status update."
         )
         self.assertTrue(_states_files_append_in_same_commit(full_sample))

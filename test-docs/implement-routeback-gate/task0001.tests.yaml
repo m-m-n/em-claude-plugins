@@ -36,7 +36,6 @@ acceptance_tests:
       I.2.b's commits were named.
   AC-4:
     tests:
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_gate_states_no_merged_task_conjunct
       - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_old_self_falsifying_gate_phrasing_absent
     red_confirmed: true
     red_reason: >-

@@ -1,0 +1,45 @@
+feature: plugin-version-test-consolidation
+collected_at: "2026-12-14T22:05:30+09:00"
+session_ids:
+  - 01a274a7-3b15-73a3-b8ed-e63601ecf713
+signals:
+  review_critical_high:
+    - stable_id: 384b0dfc59a87e98
+      category: spec
+      file: test-docs/plugin-version-test-consolidation/task0003.tests.yaml
+      title: 全体テストが2件失敗したままで、AC-5・FR6・TS-3 を満たしていない
+      resolution: unresolved
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終スコア 2.12（confidence 0.72）が閾値表で full に該当した"
+    bases:
+      - basis: description_only
+        score:
+          score: 1.92
+          confidence: 0.72
+          probabilities: {'0': 0.0, '1': 0.18, '2': 0.72, '3': 0.1}
+        observed_at: "2026-12-13T18:15:00+09:00"
+      - basis: description_plus_code
+        score:
+          score: 2.12
+          confidence: 0.72
+          probabilities: {'0': 0.0, '1': 0.08, '2': 0.72, '3': 0.2}
+        observed_at: "2026-12-13T18:23:30+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 14250
+      change_containment: multiple_modules
+      body_change_kind: new_logic
+      changes_behavior: true
+      changes_external_contract: false
+      new_files_needed: true
+      new_dependencies_needed: false
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+  - "削除ファイルを多数含む統合差分で review-shards.py の実在チェックが review の開始を止め、先行タスク（削除パス対応）の完了待ちで走行が中断した"
+  - "review round1 の review rework（batch cap 1）で全体テストの失敗 2 件を解消し、round2 で critical/high が 0 になった"

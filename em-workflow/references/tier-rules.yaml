@@ -2,7 +2,7 @@
 #
 # The single place holding the Jev question set, the three threshold rows,
 # the Codex pre-survey output schema, and the availability fallback matrix.
-# Consumed by scripts/decide-tier.py, a deterministic evaluator that performs
+# Consumed by scripts/tier.py, whose evaluator is deterministic and performs
 # no model inference (NFR1) and no invocation of its own (the orchestrator
 # collects the observations; this file and its evaluator only decide).
 #
@@ -46,9 +46,9 @@ question_set:
 #    `probabilities` map, over buckets `"0"` to `"3"`. The first
 #    (description-only) reading, `expectation_clear` and `confidence` are
 #    never expressed as a threshold anywhere in this file or in
-#    scripts/decide-tier.py (AC-4).
+#    scripts/tier.py (AC-4).
 #
-#    scripts/decide-tier.py reads each row by the threshold members it
+#    scripts/tier.py reads each row by the threshold members it
 #    declares (bucket0_floor, bucket0_1_sum_floor), never by its `id`. A
 #    row declaring no threshold member at all is the only unconditional
 #    fallthrough; a row declaring at least one member always has its
@@ -58,11 +58,16 @@ question_set:
 #    them, so a renamed or removed member makes the row not match rather
 #    than reverting to a stale literal.
 #
-#    scripts/decide-tier.py validates the four-bucket probabilities (all of
+#    scripts/tier.py validates the four-bucket probabilities (all of
 #    "0"-"3" present, each finite and in [0, 1], sum within
 #    probability_sum_tolerance of 1) BEFORE evaluating any row below; a
 #    validation failure gives full with the offending bucket or the sum
 #    named in the reason, and never reaches these rows.
+#
+#    A non-finite floor (NaN, +Infinity or -Infinity) on a row this
+#    evaluator reaches is a rule-table defect: the evaluator gives full,
+#    naming the member in the reason. A row it never reaches is not
+#    inspected.
 # -----------------------------------------------------------------------
 threshold_rows:
   - id: minimal
@@ -88,26 +93,34 @@ threshold_rows:
       fail-open).
 
 # The maximum absolute difference between the four-bucket probability sum
-# and 1 that scripts/decide-tier.py still accepts; the boundary value
-# itself passes. A missing or non-numeric value here is a rule-table
-# defect: the evaluator gives full with a reason naming this member,
-# holding no numeric default of its own (NFR1).
+# and 1 that scripts/tier.py still accepts. The difference is judged
+# on exact decimal values, so the boundary value itself passes. A missing,
+# non-numeric, non-finite or negative value here is a rule-table defect:
+# the evaluator gives full with a reason naming this member, holding no
+# numeric default of its own (NFR1). Zero is valid.
 probability_sum_tolerance: 0.02
 
 # -----------------------------------------------------------------------
 # 3. codex_output_schema - the Codex pre-survey's invocation route and
 #    output contract. Codex reports observed facts only; it makes no
-#    size judgment and no tier judgment of its own.
+#    size judgment and no tier judgment of its own. "Codex" here and in the
+#    `codex_*` keys names this pre-survey; it walks the harnesses in
+#    `routes` order (agy, then codex) and runs on the first
+#    one that answers.
 # -----------------------------------------------------------------------
 codex_output_schema:
   role: >-
     Codex reports facts about the change under review; it makes no size
     judgment and no tier judgment.
   invocation:
-    route: "em-workflow/scripts/run_codex_exec.sh readonly"
+    routes:
+      - "em-workflow/scripts/run_agy_exec.py"
+      - "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high"
+    output_schema: "em-workflow/references/pre-survey-output-schema.json"
     forbidden: >-
-      the raw `codex exec` subcommand is never invoked directly for this
-      pre-survey -- always through run_codex_exec.sh
+      the raw `agy` command is never invoked directly for this
+      pre-survey -- always through run_agy_exec.py; the raw `codex exec`
+      subcommand likewise -- always through run_codex_exec.sh
   fields:
     - files_expected
     - changed_lines_approx

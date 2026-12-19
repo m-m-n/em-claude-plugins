@@ -6,7 +6,7 @@ acceptance_tests:
     tests:
       - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac1_live_check_finds_the_abort_phase_write_and_commit
       - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac1_added_text_cites_the_abort_phase_and_does_not_restate_it
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac1_forged_copy_without_the_terminal_handling_text_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac1_forged_copy_without_the_paragraph_fails
       - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac1_forged_copy_that_drops_one_element_names_that_element
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_section_yields_no_problem
     red_confirmed: true
@@ -47,12 +47,11 @@ acceptance_tests:
       held before and after the edit; it has no red state.
   AC-4:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac4_added_text_never_uses_the_abort_sentence_phrase
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac4_added_text_stays_inside_the_one_paragraph_block
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac4_pre_change_paragraph_text_is_the_paragraph_without_the_added_text
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac4_existing_sentences_of_the_paragraph_are_unchanged
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac4_existing_stop_check_still_passes
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac4_forged_copy_with_a_reworded_existing_sentence_fails_the_pin
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument.test_ac4_the_terminal_handling_does_not_use_the_old_abort_sentence_phrase
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_the_launch_prompt_paragraph_is_one_block
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac4_pre_change_paragraph_holds_the_same_facts_in_the_old_words
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_stops_before_any_launch_prompt
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac3_forged_copy_that_makes_the_kind_conditional_fails_the_pin
       - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument
     red_confirmed: true
     red_reason: >-
@@ -65,7 +64,7 @@ acceptance_tests:
       the edit by design and have no red state.
   AC-5:
     tests:
-      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac1_forged_copy_without_the_terminal_handling_text_fails
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac1_forged_copy_without_the_paragraph_fails
       - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies.test_ac3_forged_copy_with_another_value_in_place_of_decision_fails
       - tests.test_canonical_worktree_path_docs.TestAC4CitesTheRuleAndDoesNotRestateIt.test_ac4_this_module_imports_only_the_standard_library
     red_confirmed: true

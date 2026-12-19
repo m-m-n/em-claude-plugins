@@ -1,0 +1,96 @@
+schema_version: 2
+feature: develop-next-action-script
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 2.26
+    confidence: 0.68
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.03
+      '2': 0.68
+      '3': 0.29
+  observed_at: '2026-12-14T22:58:00+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.1
+    confidence: 0.9
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.9
+      '3': 0.1
+  observed_at: '2026-12-14T23:10:00+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/next-action.py
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/workflow-schema.md
+  - tests/test_next_action.py
+  - tests/test_develop_once_option.py
+  - tests/test_develop_skill_rewiring.py
+  - tests/test_develop_docs_only_rework_doc.py
+  - tests/test_failed_entry_develop_docs.py
+  - tests/test_failed_kind_stop_condition.py
+  - tests/test_failed_kind_resume_reentry.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_orphaned_infra_resume_skill_block.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_verify_cap_run_continuation.py
+  - tests/test_tier_reduction_develop_loop.py
+  - tests/test_tier_upgrade_authorization.py
+  - tests/test_spec_change_replan_authorization.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_review_gate_abort_skill_wiring.py
+  - tests/test_orchestrator_doc_edits_record_docs.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_quiet_output_skill_wiring.py
+  - tests/test_abort_terminal_commit_precedence.py
+  - tests/test_control_char_abort_stop_reason.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_no_work_required_stop.py
+  - tests/test_write_rejection_parent_docs.py
+  changed_lines_approx: 1800
+  new_functions_needed: true
+  new_files_needed: true
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/rework-task-synthesis.md
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/workflow-patch.md
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 45
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 9
+  changes_external_contract: true
+  changes_behavior: false
+decided_at: '2026-12-14T22:55:00+09:00'

@@ -28,7 +28,7 @@
 - **FR6 - 見積もりの Jev state への合流:** Codex の見積もり結果を Jev の `state` に足して判定する。記述のみの判定と、Codex 見積もりを足した判定の両方を `tier_decision` の根拠として残す。
 - **FR7 - work_still_required: false の停止表現:** `work_still_required: false` のときは走行を始めず、`references/batch-terminal-line.md` の構造化結果で終端する。同文書の閉じた stop reason code 集合に新コードを 1 件追加し（`no_work_required`）、`## Stop point coverage` 表にも対応する 1 行を追加する。報告は `state: "stopped"` / `step: "no-step"`（workflow.yaml step が未発効の停止点）とし、`resume_conditions` は空にできない規定があるため「再開不要である」旨を非空文字列で明記する。既存コードの流用はしない（`completed` は retrospect 到達を意味するため意味が歪む）。stop-recovery に Codex の根拠を入れる。外部コンシューマの受理語彙との歩調合わせは本フィーチャでは「新コードを文書化するところまで」がスコープ。
 - **FR8 - 外部タスク管理サービスに触れない:** Notion のステータス・本文は触らない。「中断」への遷移はディスパッチャの責務。`references/batch-terminal-line.md` の `## Responsibility boundary` を変えない。
-- **FR9 - reduced の引き算:** `reduced` は `full` から REQUIREMENTS.md / IMPLEMENTATION.md / design を引く。
+- **FR9 - reduced の引き算:** `reduced` は `full` から REQUIREMENTS.md / IMPLEMENTATION.md / design を引く。ただし複数タスクが同一ファイルを宣言する場合は IMPLEMENTATION.md を引かずに維持し、`## Shared Components` 節を含める。この節の要件は `references/phases/create-plan-phase.md` の Shared Components 節（`## 9. Planning invariants` 内の項）を参照する。
 - **FR10 - minimal の引き算:** `minimal` は `reduced` からさらに SPEC.md（`TASK.md` に置き換え）/ `tasks/` の分割 / VERIFICATION.md / 並列 worktree を引く。`TASK.md` は「変更点」と「期待結果」の 2 つだけを持つ。
 - **FR11 - minimal でもテストは全部走る:** `minimal` でも既存テストスイートは全部実行する。引くのは VERIFICATION.md という文書だけ。Step 0 の git-setup（gitleaks pre-commit）も全段階で走る。
 - **FR12 - 昇格のみ（降格禁止）:** tier の変更は昇格のみ許す。review で critical が出た場合、verify が落ちた場合に tier を上げて再走行できる。降格は許さない。
@@ -95,7 +95,7 @@ Step A: feature 決定
 | tier | full からの引き算 | 参照 |
 |------|------------------|------|
 | full | なし | — |
-| reduced | REQUIREMENTS.md / IMPLEMENTATION.md / design | FR9 |
+| reduced | REQUIREMENTS.md / IMPLEMENTATION.md（複数タスクが同一ファイルを宣言する場合は維持。FR9 参照）/ design | FR9 |
 | minimal | reduced の引き算 + SPEC.md（TASK.md に置換）/ `tasks/` の分割 / VERIFICATION.md / 並列 worktree | FR10、FR21 |
 
 全 tier で維持されるもの: 既存テストスイートの全実行、Step 0 の git-setup（gitleaks pre-commit）（FR11）、security 観点（NFR2、AS-7）、integration worktree（FR21、AS-5）。

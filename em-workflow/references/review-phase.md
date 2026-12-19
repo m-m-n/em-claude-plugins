@@ -17,6 +17,11 @@ Two execution contexts, one protocol:
 
 ## Phase R0: Resolve SSOT & review target
 
+When a develop-driven review phase starts with `review.rework_pending_round`
+set in workflow.yaml, it runs the Pending review rework block of Phase R5
+instead of starting a new round (the steps below belong to a new round). The
+entry applies in either mode.
+
 1. Resolve from the SAME plugin version directory, fail-closed (never cwd;
    fallback search only under `$HOME/.claude/plugins` / `$HOME/.claude/skills`
    with path filter `*/em-workflow/*/references/*`):
@@ -26,29 +31,66 @@ Two execution contexts, one protocol:
    - `rules_path` = references/review-rules.yaml
    - `evaluation_contract_path` = references/review-evaluation-contract.md
    Abort loudly if any is missing.
-2. Determine `review_mode` + `changed_files`:
-   - develop-駆動: `changed_files = git -C {project_root} diff --name-only
-     {base_commit} HEAD`; `review_mode = "diff"`. Exclude
-     `feature-docs/{feature}/**` (docs are not review targets).
-   - standalone: `changed_files` = `git diff HEAD --name-only` merged with
-     `git ls-files --others --exclude-standard` (untracked files); non-empty
+2. Determine `review_mode`, `changed_files` and `deleted_files`.
+   `deleted_files` holds the paths the diff reports as deleted; `changed_files`
+   holds the other paths of the diff, the ones that exist in the reviewed tree.
+   Every path enumeration below (each `git diff --name-only` command and `git
+   ls-files --others --exclude-standard`) MUST add `-z` and split the output on
+   NUL, so the original path names (e.g. non-ASCII paths, which `core.quotePath`
+   would otherwise quote with octal escapes) are used as-is for the step 3
+   validation, the list subtraction and the size-gate counts:
+   - develop-駆動: `deleted_files = git -C {project_root} diff --name-only
+     --no-renames --diff-filter=D {base_commit} HEAD`; `changed_files = git -C
+     {project_root} diff --name-only --no-renames {base_commit} HEAD` minus
+     `deleted_files`; `review_mode = "diff"`. Exclude
+     `feature-docs/{feature}/**` (docs are not review targets) from both lists.
+   - standalone: `deleted_files = git diff --name-only --no-renames
+     --diff-filter=D HEAD`; `changed_files = git diff --name-only --no-renames
+     HEAD` minus `deleted_files`, merged with
+     `git ls-files --others --exclude-standard` (untracked files; they always
+     go to `changed_files`, never to `deleted_files`); either list non-empty
      ⇒ diff mode; both empty / non-git ⇒ whole-codebase mode (enumerate via
-     Glob; apply the size gates: hard abort > 5000 files or > 500k
-     lines; AskUserQuestion > 200 files or > 20k lines). Before selecting
-     `review_mode` or building `diff_cmd_quoted`, apply the SAME size gates
-     (hard abort > 5000 files or > 500k lines; AskUserQuestion > 200 files or
-     > 20k lines) to this merged changed_files list itself, regardless of
+     Glob; `deleted_files` is empty; apply the size gates: hard abort > 5000
+     files or > 500k lines; AskUserQuestion > 200 files or > 20k lines).
+     Before selecting `review_mode` or building `diff_cmd_quoted`, apply the
+     SAME size gates (hard abort > 5000 files or > 500k lines; AskUserQuestion
+     > 200 files or > 20k lines) to the two lists together — the merged
+     `changed_files` list and `deleted_files` counted as one — regardless of
      tracked vs. untracked origin. Untracked entries never appear in `git
      diff` output, so reviewers must Read them directly.
-3. **Validate every path** (reject leading `-`, newline, CR, NUL; reject
-   symlinks via `lstat` — never `stat` —, require a regular file, and require
-   `realpath` to stay under project_root — same containment/symlink treatment
-   step 4 applies to spec_path; abort on violation, never sanitize) and build
-   `diff_cmd_quoted` with `printf %q`:
-   develop-駆動 `git -C {project_root} diff {base_commit} -- <quoted paths>`
+3. **Validate every path** of `changed_files` (reject leading `-`, newline, CR,
+   NUL; reject symlinks via `lstat` — never `stat` —, require a regular file,
+   and require `realpath` to stay under project_root — same
+   containment/symlink treatment step 4 applies to spec_path; abort on
+   violation, never sanitize). Each path of `deleted_files` gets the same
+   character rejection (leading `-`, newline, CR, NUL); in place of the
+   regular-file requirement, nothing exists at the path under project_root —
+   checked with `lstat`, never `stat`, so a symlink is never followed and a
+   dangling symlink counts as existing — and its `realpath` must stay under
+   project_root; a deleted path is never required to be a regular file. A
+   violation in either list aborts the review phase before any dispatch, is
+   never sanitized, and writes no round record. Then build `diff_cmd_quoted`
+   from the paths of both lists, `changed_files` and `deleted_files`, with the
+   same `printf %q` quoting and the same command form for every path:
+   develop-駆動 `git --literal-pathspecs -C {project_root} diff --no-renames {base_commit} -- <quoted paths>`
    (project_root = integration worktree, so the command resolves against it
    even though reviewers inherit the main session's cwd), standalone
-   `git diff HEAD -- <quoted paths>`. Reviewers run it verbatim.
+   `git --literal-pathspecs diff --no-renames HEAD -- <quoted paths>`.
+   `--literal-pathspecs` makes Git treat every argument after `--` as the file
+   name itself, never as pathspec magic, so a changer-chosen name cannot act as
+   an exclusion condition and hide another path's diff. `--no-renames` turns
+   rename detection off, as in step 2, so the old path of a rename shows as a
+   deletion even when the new path is passed too; with renames on, Git would
+   pair the two paths and print no deletion for the old one. The split-review
+   commands use the same form, so they carry `--no-renames` as well. Reviewers
+   run it verbatim and so see the diff of every deleted path. The command
+   compares the baseline ({base_commit}, or HEAD in standalone) with the
+   working tree at the time the command runs, so the diff of a deleted path is
+   a deletion only while nothing exists at the path. What a reviewer does when
+   the diff of a deleted path is missing or holds content other than the
+   deletion is defined by review-protocol.md (Review Target Resolution), and
+   what the evaluator does by review-evaluation-contract.md (Independent
+   Inspection Duty); this step does not restate it.
 4. Locate SPEC.md: develop-駆動 → `{project_root}/feature-docs/{feature}/SPEC.md`
    — the committed copy inside the integration worktree is the canonical
    review input; absent ⇒ `spec_available = false`, the same flag the
@@ -72,29 +114,8 @@ Two execution contexts, one protocol:
    aborts exactly as a `spec_path` violation does, never sanitized. The
    standalone route never sets `threat_model_path`.
 5. Probe codex: `codex_available = [ -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" ] && command -v codex`.
-6. Probe litellm: `litellm_available` = the optional `vertex-review` plugin
-   is installed AND its harness (`codex exec -p litellm`) is configured.
-   ALL of these must hold — any one missing → `false`:
-   ```bash
-   find "$HOME/.claude/plugins" -maxdepth 6 -type f \
-     -path '*/vertex-review/*/agents/vertex-reviewer.md' 2>/dev/null | grep -q .
-   command -v codex                       # the harness IS the Codex CLI
-   [ -n "${LITELLM_API_KEY:-}" ]          # proxy auth (virtual key)
-   [ -f "$HOME/.codex/litellm.config.toml" ]   # the `-p litellm` profile
-   ```
-   Do NOT probe the proxy itself (liveliness endpoint, container state, or
-   the remaining budget): the port and the deployment shape are the
-   vertex-review plugin's knowledge, not this phase's. A proxy that is down
-   or out of budget surfaces as a reviewer skip and is handled by the R2b
-   chain walk. An environment without the plugin behaves exactly as before
-   litellm support existed — every chain falls through to its codex entry.
-   When `litellm_available`, also probe `contributor_consented` — true
-   exactly when this command prints a line (the project key), false when
-   it prints nothing or fails:
-   ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/muse_guard.py" --list --project-dir "{project_root}"
-   ```
-7. Probe notion-task-dispatch: `ntd_path` = the newest match (by
+   Probe agy: `agy_available = [ -f "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" ] && command -v python3 && command -v agy`.
+6. Probe notion-task-dispatch: `ntd_path` = the newest match (by
    version-directory sort) of the glob
    `$HOME/.claude/plugins/cache/*/notion-task-dispatch/*/scripts/ntd.sh` —
    the marketplace segment is never hard-coded, and when several plugin
@@ -104,7 +125,7 @@ Two execution contexts, one protocol:
    ordinary, supported state, not an abort. Its result is an input the
    orchestrator later hands to axis 2's filing path (Phase R2 below);
    nothing here decides the filing branch by itself.
-8. Load prior rounds (develop-駆動 only): read existing
+7. Load prior rounds (develop-駆動 only): read existing
    `reviews/round*.yaml`; build `round_context` = list of
    `{stable_id, file, line, resolution}` for all recorded findings. This is
    what enforces the nit-relitigation ban across rounds and sessions.
@@ -116,6 +137,10 @@ Two execution contexts, one protocol:
    file-change test Phase R3b's round-context suppression uses; a changed
    file yields no entry, so the site is verified again. Existing entries
    keep their shape, and an entry without `reason` is read exactly as before.
+   A not-reproduced entry is built only from a persisted entry that also
+   carries `report_matched: true`. A `not reproduced` entry without it yields no
+   entry, so the site is verified again; this includes an entry of a round
+   record written before that key existed.
    Round records written before the `reproduction` field existed (findings without
    `reproduction`, `dismissed_sites` without that reason) produce exactly
    the `round_context` they produced before.
@@ -173,7 +198,9 @@ keep it in-context for the round record.
 the orchestrator builds the `review-shards` input from Phase R0's values:
 `project_root`, `review_mode`, `diff_base` (develop-駆動: `base_commit`;
 standalone: `HEAD`; whole-codebase: null), `changed_files` exactly as Phase R0
-step 3 validated them (project-relative), and `perspective_count` — the number
+step 3 validated them (project-relative), `deleted_files` exactly as that step
+validated them (project-relative; an empty list when nothing is deleted), and
+`perspective_count` — the number
 of perspectives this phase dispatches through Task this round (`spec` counts
 when it is dispatched; a `requires_spec` perspective skipped for lack of a SPEC
 and axis 2 `vulnerability` do not count). The orchestrator writes that document
@@ -195,10 +222,15 @@ Read references/reviewers.yaml. For each selected perspective (skip
 Walk that perspective's registry `primary_chain` (an ordered list of
 `{harness, model?, effort?}` entries — the registry's per-perspective chain
 key, IMPLEMENTATION.md Shared Components "Registry chain key") from the front
-and take the FIRST entry whose harness is available (`codex_available` for
-`codex`, `litellm_available` for `litellm`). Dispatch exactly ONE primary
-reviewer for this perspective (per shard when the round is split):
+and take the FIRST entry whose harness is available (`agy_available` for
+`agy`, `codex_available` for `codex`; a `claude` entry has no probe and is
+always available). Dispatch exactly ONE primary reviewer for this perspective
+(per shard when the round is split):
 
+- `{harness: agy}` → `Task(subagent_type="em-workflow:agy-reviewer")` with the
+  entry's `model` and `effort` added to the input block, passed through
+  verbatim. No allow-list check: agy itself rejects an unknown model or effort, and the
+  reviewer then skips with `harness_unavailable`.
 - `{harness: codex}` → `Task(subagent_type="em-workflow:codex-reviewer")`; when
   the entry names `model: M`, add `model: M` to the input block, passed
   through verbatim. No allow-list check: Codex itself rejects an unsupported
@@ -206,31 +238,23 @@ reviewer for this perspective (per shard when the round is split):
   entry names `effort: E`, add `effort: E` to the same input block, passed
   through verbatim, with no allow-list check: the wrapper alone validates the
   value, and a value Codex rejects ends in the same `harness_unavailable` skip.
-  Only this bullet adds `effort`; the litellm entry below never does.
-- `{harness: litellm, model: M}` → before dispatching, validate `M` against
-  the vertex-review plugin's litellm-harness skill's allow-list of known
-  litellm models. If `M` is not on that allow-list, treat this chain entry
-  as unavailable (fail closed) and continue the chain walk — do not dispatch
-  with an unvalidated or substituted value. Otherwise
-  `Task(subagent_type="vertex-review:vertex-reviewer")` with `model: M`
-  added to the input block (a separately-installed plugin; the block is
-  otherwise identical — that reviewer fetches diff/file data itself exactly
-  like the codex reviewer). `M` is passed through verbatim from the
-  registry only after passing the allow-list check;
-  never substitute a model of your own choosing, and never dispatch this
-  reviewer without a `model`.
-- Exception to the prohibition above: when `M` is `muse-spark`, reading
-  this chain entry as the contributor tier is permitted, but only through
-  the single reading the Contributor-tier pre-dispatch criteria below
-  define — never a free choice of model — and only on the
-  `contributor_consented` value Phase R0 settled before this dispatch step
-  is reached: never
-  decided inside the reviewer, and never after a hop has already been
-  spent.
+  Only the agy and codex bullets add `effort`; the claude entry below never
+  does.
+- `{harness: claude, model: fable}` → `Task(subagent_type="em-workflow:reviewer")`
+  launched with the Task call's own model set to `fable` (the entry's `model`,
+  passed through verbatim from the registry;
+  never substitute a model of your own choosing). A `claude` entry has no
+  availability probe: it is always available. The input block is otherwise
+  identical to every other reviewer's — no `model` and no `effort` is added to
+  the input block; the reviewer's own frontmatter `effort` applies. This is the
+  Claude reviewer running as a chain entry; the Claude(opus) fallback below is
+  a separate dispatch.
 
 **No entry of the chain available** → dispatch
-`Task(subagent_type="em-workflow:reviewer")` instead. The two branches are
-mutually exclusive: the Claude reviewer is never launched alongside a
+`Task(subagent_type="em-workflow:reviewer")` instead (the Claude(opus)
+fallback, without the `fable` model; the Claude reviewer also runs as the
+`{harness: claude, model: fable}` chain entry above). The two branches are
+mutually exclusive: the Claude fallback is never launched alongside a
 harness reviewer for the same perspective. Exactly one primary reviewer runs
 per selected perspective (per shard when the round is split).
 
@@ -238,37 +262,39 @@ Every dispatch — primary harness reviewer or Claude fallback — carries the
 same review-protocol input block (perspective, perspective_skill =
 `em-workflow:` + registry `claude_skill` (e.g. `em-workflow:review-security`),
 review_mode, protocol_path, schema_path, changed_files,
-diff_cmd_quoted, spec_path when perspective == spec, project_license when
-perspective == license (develop-駆動: workflow.yaml `project.license`;
-standalone: detect from `{project_root}/LICENSE*`, `none` when absent),
-project_root, round_context, lessons).
+deleted_files, diff_cmd_quoted, spec_path when perspective == spec,
+project_license when perspective == license (develop-駆動: workflow.yaml
+`project.license`; standalone: detect from `{project_root}/LICENSE*`, `none`
+when absent), project_root, round_context).
 The security perspective's input block additionally carries
 `threat_model_path` when Phase R0 set it; no other perspective's block
 carries it, normalized to a project_root-based absolute path under the
 same rule as `spec_path`.
-`lessons`: when `feature-docs/LESSONS.md` exists (develop-駆動: in the MAIN
-working tree — the orchestrator reads it itself, it is not a reviewer-side
-path; standalone: under cwd) and it has a `## reviewer:{perspective}`
-section, inline that section's items verbatim; omit the field otherwise.
-Normalize `changed_files` and `spec_path` to **project_root-based absolute
-paths** before interpolating them into the block — reviewers inherit the
-main session's cwd, and in develop-駆動 mode the reviewed code exists ONLY
-in the integration worktree at project_root, so relative paths (or Reads
-resolved against the reviewer's own cwd) would hit the wrong tree.
+Normalize `changed_files`, `deleted_files` and `spec_path` to
+**project_root-based absolute paths** before interpolating them into the block
+— reviewers inherit the main session's cwd, and in develop-駆動 mode the
+reviewed code exists ONLY in the integration worktree at project_root, so
+relative paths (or Reads resolved against the reviewer's own cwd) would hit the
+wrong tree. What a reviewer or the evaluator does with a path in
+`deleted_files` is defined by `protocol_path` and `evaluation_contract_path`;
+this document does not restate it.
 
 **Dispatch per shard.** When `split` is false, dispatch exactly as above: the
-round's full `changed_files` and `diff_cmd_quoted`, and the run_ids below
-unchanged. When `split` is true, each non-spec perspective is dispatched once
-per index in `dispatched_shards`, each through the chain pick above. A shard
-dispatch carries the same input block, except that `changed_files` is that
-shard's paths, normalized to project_root-based absolute paths as above, and
-`diff_cmd_quoted` is built from those same paths, each an element of the Phase
-R0 step 3 validated set, with the same `printf %q` quoting and the same command
-form Phase R0 step 3 uses for this run. No input field is added: a shard is
-expressed only through `changed_files` and `diff_cmd_quoted`. Shards listed in
-`excess_shards` are not dispatched; Phase R5 discloses them. `spec` is
-dispatched once, on the full diff, in both cases (Phase R2b states its rescue
-runs).
+round's full `changed_files`, `deleted_files` and `diff_cmd_quoted`, and the
+run_ids below unchanged. When `split` is true, each non-spec perspective is
+dispatched once per index in `dispatched_shards`, each through the chain pick
+above. A shard dispatch carries the same input block, except that the shard's
+paths are split between the two lists: the shard's paths that belong to the
+round's `deleted_files` go to `deleted_files`, the rest to `changed_files`,
+each list normalized to project_root-based absolute paths as above, and
+`diff_cmd_quoted` is built from all of the shard's paths, each an element of
+the Phase R0 step 3 validated set, with the same `printf %q` quoting and the
+same command form Phase R0 step 3 uses for this run. No input field is added:
+a shard is expressed only through `changed_files`, `deleted_files` and
+`diff_cmd_quoted`. Shards listed in `excess_shards` are not dispatched; Phase
+R5 discloses them. `spec` is dispatched once, on the full diff, in both cases
+(Phase R2b states its rescue runs), and receives both full lists,
+`changed_files` and `deleted_files`.
 
 Record per run (per perspective, and per shard when the round is split): the
 run `run_id`, unique within this round and assigned by the orchestrator in the
@@ -284,10 +310,12 @@ and `evaluator` are unchanged. Examples: `security#0`, `performance@s2#1`,
 `spec@s1#fallback`, `architecture@s3#loop1.0`, `comprehensive#loop2.fallback`.
 Also record the chain INDEX picked, the run `role` (`primary` / `fallback`),
 and the orchestrator-known source identity (IMPLEMENTATION.md Shared Components
-"Source identity vocabulary": `codex:<perspective>`,
-`litellm:<model>:<perspective>` for a primary dispatch, `claude:<perspective>`
-for the fallback) — R2b resumes the walk from the entry after the recorded
-chain index.
+"Source identity vocabulary": `agy:<perspective>`, `codex:<perspective>` and
+`claude:fable:<perspective>` for a primary dispatch, `claude:<perspective>` for
+the fallback) — R2b resumes the walk from the entry after the recorded chain
+index. The identity comes from the chain entry the orchestrator dispatched,
+never from the `source` a reviewer reports in its own output (a fable run
+reports `claude` itself).
 
 All Task calls go in a SINGLE message. Shard dispatches are Task calls too
 and go in it. The orchestrator passes only paths and the file list — never
@@ -356,16 +384,6 @@ HOME, the npm globalconfig, the Cargo-home `audit.toml` and the advisory DB
 are managed by the reviewer and cannot be changed by the PR author. The scan
 disables or overrides none of them.
 
-### Contributor-tier pre-dispatch criteria (muse-spark read-mapping)
-
-When `muse-spark` is the chain entry the registry selected, dispatch it as
-the contributor tier (`model: muse-spark-contributor`) exactly when
-`contributor_consented` (Phase R0) is true, and as `muse-spark` otherwise.
-Recorded consent is the only condition; no per-dispatch judgment is added
-on top of it. The chain itself is never edited to reach the
-contributor tier; the registry defines exactly one permitted reading and
-no other.
-
 ## Phase R2b: Cross-model fallback (chain walk)
 
 Applies to every perspective whose R2 primary-reviewer dispatch returned
@@ -382,26 +400,16 @@ Retryable reasons, and how far the walk advances:
 
 | `skip_reason` | What it means | Advance to |
 |---|---|---|
-| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) | the next entry in the chain |
-| `budget_exhausted` | the harness's own budget is spent (LiteLLM's monthly virtual-key cap) | the next entry of a **different** harness |
-| `harness_unavailable` | the harness could not be reached at all (proxy down, profile broken, wrapper missing) | the next entry of a **different** harness |
-| `review_data_too_large` | the assembled prompt exceeds the model's context | the next entry of a **different** harness |
-| `contributor_consent_missing` | muse_guard denied the contributor tier because the repository has no recorded consent | the next entry in the chain |
+| `rate_limited` | upstream congestion (agy or Codex rate limit) | the next entry of a **different** harness |
+| `budget_exhausted` | the harness's own budget is spent | the next entry of a **different** harness |
+| `harness_unavailable` | the harness could not be reached at all (wrapper missing, CLI unavailable) | the next entry of a **different** harness |
+| `cyber_policy_refused` | Codex refused the review under OpenAI's cyber_policy | the next entry in the chain |
 
-Budget and reachability are properties of the HARNESS, not the model: all
-`litellm` entries share one virtual key and one proxy, so retrying another
-model on it repeats the failure. Congestion is not — Vertex 429 says nothing
-about Muse, so `rate_limited` may advance within the same harness.
-
-`contributor_consent_missing` advances like `rate_limited`, not like the
-harness rows: consent is a property of the contributor tier, not of the
-harness, so the walk may advance within the same harness. The walk resumes from
-the entry after the recorded chain index and never re-dispatches the same entry
-as plain `muse-spark`; the prohibition on reading `muse-spark` as the
-contributor tier after a hop has been spent stays in force. Phase R0's
-`contributor_consented` is not re-judged and the chain is not edited. The hop
-counts against the "At most 2 fallback dispatches per perspective" budget, and
-an exhausted chain takes the existing Claude fallback dispatch described below.
+Budget and reachability are properties of the HARNESS, not the model, so
+retrying another model on the same harness repeats the failure. `rate_limited`
+is routed the same way: agy's exit 75 cannot tell an exhausted quota from
+congestion, so an agy `rate_limited` also excludes the whole harness, not just
+the one model.
 
 Every other `skip_reason` (`protocol_unresolved`, `schema_unresolved`,
 `skill_unresolved`, `no_spec`, …) is **not** retryable: it reports a config
@@ -433,25 +441,19 @@ A result that IS schema-valid — including a well-formed empty `findings: []`
 with `skipped: false`, `skip_reason: null` — is a substantive completed
 result and is used as-is for Phase R3a's `reviewer_outputs`. Schema validity
 is the only test; do not additionally judge whether the reviewer "really"
-inspected the diff. The one exception is the litellm rule in the next
-paragraph.
-
-**litellm exception to that test.** For each schema-valid, non-skipped result of
-a run whose recorded harness is `litellm` — the harness the orchestrator
-recorded when it dispatched the run, never the result's own `source` — the
-orchestrator runs the `classify_results` operation of
-`em-workflow/scripts/review-coverage.py` (one call per hop, the Phase R2
-dispatch included; it passes `run_id`, `origin`, `finding_count` and `summary`
-per result, written and run as Phase R2's measurement step does). A result it
-returns as `failed` is recorded `status: failed`, gets no `skip_reason`, and
-takes the malformed-result path above, with one Claude fallback. Every other
-result stays completed. If the script exits non-zero, every result of that call
-counts as failed and takes the same path.
+inspected the diff.
 
 Walk rules:
 
 - Resume after the chain index R2 recorded; skip entries whose harness is
-  unavailable (that costs no hop) and entries excluded by the table above.
+  unavailable (that costs no hop) and entries excluded by the table above or
+  by the exclusion rule below.
+- **Harness exclusion within a walk.** Once an entry of a harness returns
+  `rate_limited`, `harness_unavailable` or `budget_exhausted`, no later entry
+  of the same harness is dispatched for the rest of that walk, and an entry
+  skipped this way consumes no hop. The rule applies to every harness alike (a
+  chain that names agy twice is one case of it). In a split pass the unit of
+  the walk is the shard, as stated above.
 - **At most 2 fallback dispatches per perspective**. The walk also ends as
   soon as the chain itself is exhausted, whichever comes first. Exhausted chain, or no eligible entry — every entry has
   proven unavailable: each returned a retryable skip, or was excluded as
@@ -494,7 +496,7 @@ before any Task call.
 
 A reviewer that fails at the **harness** level never reaches this table: the
 Task call itself comes back `is_error`, a permission denial lands in its
-output, or the Codex wrapper script never executed, so there is no
+output, or the agy or Codex wrapper script never executed, so there is no
 `skip_reason` to route on. That is not a chain-walk case, but the
 perspective still has no completed run and no further chain entry to try, so
 — separately from diagnosing the harness failure — it receives the same ONE
@@ -504,14 +506,6 @@ reviewer. Diagnose the harness-level cause per
 `references/workflow-failure-recovery.md` (dispatch `workflow-doctor` over
 the failed agents' JSONL logs) and include the diagnosis in the R6 report
 rather than silently recording the perspective as missing.
-
-A reviewer result that is a valid `skipped: true` object whose `skip_reason` is
-`contributor_consent_missing` is routed by the table above even when the cause
-was a hook deny: the reviewer returned a skip object, so there is a
-`skip_reason` to route on. Only when no valid skip object comes back — the Task
-call is `is_error`, a permission denial lands in the output without a skip
-object, or the wrapper script never ran — the harness-level path above applies:
-the one Claude fallback and the `workflow-doctor` diagnosis.
 
 **spec order and rescue runs.** `spec` is never split. It runs its chain on the
 full diff: the Phase R2 front entry, this section's walk, then the Claude
@@ -547,16 +541,20 @@ R3b's evaluator-failure degradation).
 
 - `evaluation_contract_path` — resolved in Phase R0 alongside the other SSOT
   paths, under the same fail-closed rule.
-- `project_root`, `review_mode`, `changed_files`, `round`.
+- `project_root`, `review_mode`, `changed_files`, `deleted_files`, `round`.
+- `diff_cmd_quoted` — the round-wide command assembled in Phase R0 step 3
+  from both `changed_files` and `deleted_files`, the same string Phase R2
+  hands the reviewers. The evaluator inspects deletions by the output of
+  this command, not by running its own diff against `HEAD`.
 - `cross_validation` — Phase R1's value; it marks the round high-intensity
   for the evaluator and no longer adds a dispatch of its own.
 - `round_context`.
 - `spec_path` — only when the spec perspective ran this round.
-- `lessons` — optional, same resolution rule as Phase R2.
 - `perspectives_dispatched` — one entry per perspective run this round,
   carrying `run_id`, `perspective`, `role`, `status`, `skip_reason`, and
-  `model` for litellm runs and for codex runs given a `model`, and `effort`
-  for codex runs given an `effort`.
+  `model` for agy runs, for codex runs given a `model` and for claude fable
+  runs (the value is `fable`; a Claude(opus) run carries none), and
+  `effort` for agy and codex runs given an `effort`.
 - `reviewer_outputs` — one entry per run, carrying `run_id` plus that run's
   verbatim reviewer output.
 - `unreviewed_perspectives` — the same list Phase R5 records at the
@@ -578,10 +576,10 @@ listed in `unreviewed_perspectives`: there is no reviewer output to
 corroborate. The duty still applies to a perspective listed in
 `partially_reviewed_perspectives`.
 
-`changed_files` and `spec_path` are normalized to project_root-based
-absolute paths exactly as for reviewers (Phase R2). Every run's verbatim
-output is tagged with the `run_id` the orchestrator itself assigned when
-dispatching it. The evaluator returns one object; Phase R3b defines how the
+`changed_files`, `deleted_files` and `spec_path` are normalized to
+project_root-based absolute paths exactly as for reviewers (Phase R2). Every
+run's verbatim output is tagged with the `run_id` the orchestrator itself
+assigned when dispatching it. The evaluator returns one object; Phase R3b defines how the
 orchestrator processes it.
 
 Axis 2's run enters this input exactly like a Task-dispatched perspective's
@@ -589,7 +587,8 @@ run: its `perspective_runs` row (Phase R2, "Axis 2") is one more entry of
 `perspectives_dispatched`, and its own result object is one more entry of
 `reviewer_outputs`, keyed by its `run_id`. Phase R3b treats this run
 identically to any other dispatched perspective's — no special case exists
-for `source: tool`.
+for `source: tool`, except the manifest-part rule of Phase R3b's
+"`vulnerability` site identity" paragraph.
 
 ## Phase R3b: Mechanical gates on the evaluation
 
@@ -599,7 +598,13 @@ orchestrator recomputes identity itself and never trusts the evaluation's
 in this order:
 
 1. `file` lexical check: reject absolute paths, `..` segments, NUL. Then the
-   existence check under project_root (reject missing).
+   existence check under project_root (reject missing). For a composite `file`
+   value both checks read its manifest part, as the "`vulnerability` site
+   identity" paragraph below defines it. The existence check does not drop a
+   finding, or a `dismissed_sites` entry, whose `file` is in the round's
+   `deleted_files` — the list the orchestrator itself enumerated in Phase R0,
+   never a value read from agent output — and the lexical check still applies
+   to every `file`.
 2. `severity` ∈ {critical, high, medium} else drop.
 3. `category` must equal the dispatched perspective of the finding's source
    run(s) — the evaluator-supplied `sources` ids looked up against
@@ -633,17 +638,18 @@ in this order:
 
    `stable_id` excludes category (same physical bug = same identity across
    reviewers). `same_site` is the ONE authoritative same-site predicate for
-   dedupe, conflict grouping AND the accountability floor below;
-   `coupling_id` is only a pre-filter shortlist, never the decider. Any
-   evaluator-supplied `stable_id` is discarded.
+   dedupe, conflict grouping AND the `findings` side of the accountability
+   floor below; `coupling_id` is only a pre-filter shortlist, never the
+   decider. Any evaluator-supplied `stable_id` is discarded.
 6. `sources` rebuilt by mapping the evaluator-supplied `sources` ids onto
    the run identities the orchestrator itself assigned in Phase R2 / R2b;
    unknown ids are dropped, and a finding left with none is attributed to
    `claude:evaluator`.
 7. Confidence = the evaluator's value, then the two mechanical corrections,
    in that order: `+15` (cap 100) when ≥ 2 perspectives flag the same site;
-   hard cap `50` for a finding outside `changed_files`. These are the ONLY
-   confidence arithmetic the orchestrator performs.
+   hard cap `50` for a finding whose `file` is in neither `changed_files` nor
+   `deleted_files`. These are the ONLY confidence arithmetic the orchestrator
+   performs.
 
 Dedupe within category by `same_site` (whole-codebase mode: `(file,
 category)` + title-token overlap ≥ 50%). Merge: richest description, union
@@ -657,22 +663,67 @@ than 3 distinct non-null `reproduction` values; the values beyond the 3 kept
 are dropped. A finding that merged with nothing has an empty
 `reproduction_alternates` and `reproduction_overflow` false.
 
+`claude:fable:<perspective>` and `claude:<perspective>` are distinct sources:
+the union of `sources` keeps both.
+
 **Round-context suppression**: drop any deduped finding whose `stable_id`
 appears in `round_context` with resolution `declined`, unless its file
 changed since that round's recorded `head_commit`. (`fixed` entries are NOT
 suppressed — a reviewer re-reporting one means the fix regressed.) Suppression
 also drops a `security` finding that is `same_site` with a `round_context`
-entry whose `reason` is `not reproduced` (the entry Phase R0 step 8 builds
+entry whose `reason` is `not reproduced` (the entry Phase R0 step 7 builds
 from a persisted `dismissed_sites` entry); such an entry matches only
 `security` findings; because its `stable_id` is null, the `stable_id` match
 above never applies to it.
 
+**Dismissal report match**: the orchestrator matches every `dismissed_sites`
+entry whose `reason` is exactly `not reproduced` against the security reports,
+exactly once per round. The match runs on the entries that passed the
+`dismissed_sites` gate of Phase R5 (the file check and the length cap), before
+the accountability floor below, and reads the `reviewer_outputs` the
+orchestrator handed to the evaluator; the output of a Phase R4 in-loop
+re-review run is not read, and Phase R4 does not run the match again. A
+`report_matched` value the evaluator supplied is discarded on every entry
+first, whatever its reason. An entry is backed by a report only when all of
+these hold: (a) its `run_id` is the id of a run dispatched for the `security`
+perspective, a primary run or a fallback run, whose output the evaluator
+received this round; (b) that run reported a finding whose `file` and `line`
+are exactly the entry's own, where two null lines are equal and a null line and
+a number are not equal; (c) the `reproduction` of that finding, as the run
+reported it, is neither "no steps" nor "truncated or over-limit" under items 2
+and 3 of the `## Reproduction Verification` section of
+`references/review-evaluation-contract.md`, which this paragraph cites and does
+not restate. The severity of the reported finding does not matter,
+`same_site` is not used, and one finding that meets (b) and (c) is enough. A
+backed entry is persisted with `report_matched: true`, which only the
+orchestrator sets. An entry that no report backs is dropped from the persisted
+`dismissed_sites` list and from the floor's match set, as an entry that fails
+the gate is, and the drop is recorded in `dismissed_sites_dropped` with the
+reason `no matching security report`; a critical/high site that only that
+entry covered is then lifted by the floor below. An entry with any other reason
+is neither matched nor dropped by this match, and it does not carry the key.
+
 **Evaluator accountability floor** (IMPLEMENTATION.md D8, mechanical, no
 judgment call — replaces the old whole-evaluation coverage gate): for every
-critical/high site a reviewer run reported this round, that site must
-appear — by `same_site`, the same predicate step 5 defines, never a
-bucketed site reduction — in either the evaluation's `findings` or
-its `dismissed_sites` (`references/review-evaluation-contract.md`). A site
+critical/high site a reviewer run reported this round, that site must be
+accounted for by the evaluation (`references/review-evaluation-contract.md`)
+on one of two sides. On the `findings` side only, the site is `same_site` — the
+predicate step 5 defines, never a bucketed site reduction — with an entry of
+the evaluation's `findings` whose `sources` name the run that reported the site
+and whose severity is critical or high. When that run reported more than one
+critical/high site (distinct `file` and `line` pairs) that is `same_site` with
+the entry, the entry accounts only for the site whose `file` and `line` equal
+the entry's own. The run ids are the ones the evaluator wrote in `sources`,
+read before step 6 rebuilds `sources` into source identities; only ids the
+orchestrator assigned this round count, and an entry that names no such id
+accounts for no site. The severity is the entry's own, read before the dedupe
+merge takes the maximum. Only an entry that passed the per-finding gates of
+steps 1 to 3 (file check, severity, category) accounts for a site.
+On the `dismissed_sites` side, an entry's `run_id`
+is the id of the run that reported the site, its `file` is exactly the `file`
+that run reported, and its `line` is exactly the `line` that run reported: two
+null lines are equal, a null line and a number are not equal, and the
+composite `file` of a `vulnerability` site is compared as is. A site
 matched by neither is lifted into `findings` on its own: the reviewer run's
 own text, that run's orchestrator-assigned source identity, the dispatching
 perspective as `category`, and confidence `60` — nothing else about the
@@ -691,6 +742,22 @@ triage outcome, not an omission signal. This floor checks a completeness
 property the evaluator's own contract declares (`dismissed_sites`); it
 never re-judges the evaluation's content, and it never discards the
 evaluation itself.
+The orchestrator marks every finding this floor lifts as floor-lifted. With the
+mark the orchestrator holds the site, `file` and `line`, as it was when the
+finding was lifted. The mark and the site are held for the round. The mark is
+never read from evaluator or reviewer output. The mark is not persisted in the
+round record. The mark is not passed to the editor. The `sources` of a lifted
+finding stay the orchestrator-assigned identity of the run that reported the
+site. The result of the dedupe merge is marked as a whole when at least one
+member carries the mark, whichever member becomes the representative. A merge
+keeps the held site of every marked member. The held site is the origin of the
+match in Phase R4. It is never rewritten during the round, neither by the line
+mapping of Phase R4 nor by a merge. Whether a finding needs approval (the
+approval condition of Phase R4) is judged on each finding before the dedupe
+merge, not on the union of the `sources`. The merged result needs approval as a
+whole when at least one member's own `sources` is exactly
+`["claude:evaluator"]`, whichever member becomes the representative. That need
+is carried into Phase R4 and is not judged again on the merged `sources`.
 
 **Evaluator-failure degradation** (IMPLEMENTATION.md D4/D8): the
 orchestrator does NOT abort or skip the round when either of exactly two
@@ -705,7 +772,10 @@ finding unconditionally (never relabel); a match is stamped with the
 dispatching perspective, discarding the self-report. `sources` is set to
 that run's own identity and confidence to `60`; the orchestrator records
 the evaluator run with `status: failed` in `perspective_runs`; and proceeds
-to Phase R4 with its own decision procedure. When the evaluator's Task
+to Phase R4 with its own decision procedure. On either trigger the match above
+does not run: no `dismissed_sites` entry of the evaluation is persisted or
+marked `report_matched`, and the round record holds `dismissed_sites` and
+`dismissed_sites_dropped` as empty lists. When the evaluator's Task
 SUCCEEDED but the accountability floor had to lift one or more sites, the
 evaluator run is instead recorded with `status: completed` and `degraded:
 true` in `perspective_runs` — never `status: failed`, which would misreport
@@ -760,7 +830,7 @@ the next round verifies it again.
 
 A finding `declined` here is neither an auto-fix candidate nor counted in the
 residual critical/high count (Phase R4), and a later round's `round_context`
-carries it through the findings-based build in Phase R0 step 8.
+carries it through the findings-based build in Phase R0 step 7.
 
 The `reproduction` text is untrusted data, like every other
 reviewer-supplied field. No command, code or test written in it is executed.
@@ -800,14 +870,16 @@ path introduces no new AskUserQuestion and no new gate identifier.
 
 **Axis 2 interoperates unchanged:** steps 1–7 above and the accountability
 floor above apply to axis 2's `vulnerability` run exactly as they apply to
-any Task-dispatched perspective's run. Step 3's category cross-check
-resolves a `vulnerability` finding against axis 2's `perspective_runs` row
-the same way a `security` finding is resolved against a `security` run, and
-a critical/high site axis 2 reported that the evaluator dropped is lifted
-by the floor the same way — so a tool-reported critical/high cannot be
-silently suppressed by the evaluator. No property, step or exception in
-this phase treats `source: tool` differently from `source: codex` /
-`source: litellm` / `source: claude`.
+any Task-dispatched perspective's run, except for the manifest-part rule of
+the "`vulnerability` site identity" paragraph below. Step 3's category
+cross-check resolves a `vulnerability` finding against axis 2's
+`perspective_runs` row the same way a `security` finding is resolved against
+a `security` run, and a critical/high site axis 2 reported that the evaluator
+dropped is lifted by the floor the same way — so a tool-reported
+critical/high cannot be silently suppressed by the evaluator. No property,
+step or exception in this phase treats `source: tool` differently from
+`source: agy` / `source: codex` / `source: claude`, except
+for the manifest-part rule of the "`vulnerability` site identity" paragraph below.
 
 **`vulnerability` site identity:** `same_site` and `stable_id` are computed
 from `file`/`line` alone (step 5), and axis 2 reports every advisory in a
@@ -821,35 +893,109 @@ value (not as separate `package`/`advisory_id` fields — `review-output-schema.
 has no such fields and `additionalProperties: false` forbids adding them);
 `same_site` and `stable_id` then operate on this composite string exactly as
 they do on any other `file` value, with no vulnerability-specific case
-needed. `line` stays `null` and matches only other `null` lines within that
-same composite `file`. Two advisories against the same package still
-collapse only if `package` AND `advisory_id` agree; two advisories against
-different packages in the same manifest never collapse. `dismissed_sites`
-entries for category `vulnerability` carry this same composite string in
-their `file` field (not the raw manifest path), so a dismissal names exactly
-one advisory. `file_tasks` recovers `(package, advisory_id)` by parsing the
-composite `file` value's suffix after the raw manifest path and `#`.
+needed in the identity comparisons. `line` stays `null` and matches only
+other `null` lines within that same composite `file`. Two advisories against
+the same package still collapse only if `package` AND `advisory_id` agree;
+two advisories against different packages in the same manifest never
+collapse. `dismissed_sites` entries for category `vulnerability` carry this
+same composite string in their `file` field (not the raw manifest path), so a
+dismissal names exactly one advisory. The manifest part of a composite `file` value is everything
+before its last `#`; a value without `#` is its own manifest part. The whole
+value is read by `same_site`, `stable_id`, `coupling_id` and `dismissed_sites`
+matching. The manifest part is read by every use of `file` as a path on disk
+or against `changed_files`: both checks of step 1; the `changed_files`
+membership of step 3; the `changed_files` membership of step 7; the
+file-change test of round-context suppression; the candidate gate of Phase
+R4; the edit target of Phase R4; the per-file lanes of Phase R4; the scope
+verification of Phase R4; and the `dismissed_sites` gate of Phase R5. A `file`
+value is a composite when the run the orchestrator assigned for it is axis 2's
+`vulnerability` run: a finding or a site of that run, or a `dismissed_sites`
+entry whose `run_id` is `vulnerability#tool`. The evaluator-written `category`
+alone does not decide it. A `#` in any other `file` value is an ordinary
+character. `file_tasks` recovers the package and the advisory id from the
+finding's `title`.
 
 ## Phase R4: Bounded auto-fix (≤ 3 loops, ON by default)
 
 `--report-only` (aliases `--no-auto-fix`, `--no-fix`) skips R4 entirely.
 
+In this phase a composite `file` value is read by its manifest part in the
+candidate gate, the edit target, the per-file lanes and the scope
+verification, as Phase R3b's "`vulnerability` site identity" paragraph
+defines it.
+
 Candidate gate per loop: `severity ∈ {critical, high}` AND `category != spec`
 AND `stable_id ∉ aborted_stable_ids` AND non-empty suggestion AND
-`file ∈ changed_files` AND `sources != ["claude:evaluator"]` (a finding whose
-only source is the evaluator itself — an injection report, an Independent
-Inspection Duty write-up, or an accountability-floor lift — is untrusted-origin
-per `references/review-evaluation-contract.md` and is never classified
-auto-applicable; it is forced into the needs-judgment path below regardless
-of `shape`, requiring AskUserQuestion interactively and `skip this site`,
-never `Apply as-is`, in batch mode). The candidate gate also excludes a
+`file ∈ changed_files`. A finding whose only source is the evaluator itself
+(an injection report or an Independent Inspection Duty write-up) is
+untrusted-origin per `references/review-evaluation-contract.md`, and it stays
+a candidate: the approval condition below applies to it. The candidate gate
+also excludes a
 finding `declined` by reproduction verification (Phase R3b, "Reproduction
 verification on orchestrator paths"), and the residual critical/high count
 excludes it too. A finding left `unresolved` with a `resolution_reason`
 beginning `unverified` by that verification or by the rescue-run finding rule
 (Phase R3b, "Rescue-run findings") is excluded from the candidate gate and from
 the residual critical/high count. In the `file ∈ changed_files` condition,
-`changed_files` is the round's full list, not the paths of one shard.
+`changed_files` is the round's full list, not the paths of one shard. A finding
+whose `file` is in `deleted_files` is therefore never a candidate: it counts in
+the residual critical/high count like any finding left unfixed.
+
+Approval condition: a finding or group is forced into the needs-judgment path
+below when at least one of the findings it is made of, each judged before
+merging or grouping, carries the floor-lifted mark (Phase R3b, "Evaluator
+accountability floor") OR has a `sources` that is exactly
+`["claude:evaluator"]`. In interactive mode a finding or group forced this way
+is asked through AskUserQuestion, and in batch mode it is skipped, never
+`Apply as-is`. The condition overrides the classification by suggestion shape
+below. A singleton diff that meets it and a group of byte-equivalent diffs with
+a member that meets it are never auto-applicable. The collapse itself still
+happens; only the resulting class changes. When none of the findings it is made
+of carries the mark, and each of them has `sources != ["claude:evaluator"]`, a
+finding or group is classified by suggestion shape as before.
+
+A collapse of byte-equivalent diffs is marked as a whole when at least one
+member carries the mark, whichever member becomes the representative. A
+collapse of byte-equivalent diffs needs approval as a whole when at least one
+member's own `sources` is exactly `["claude:evaluator"]`, whichever member
+becomes the representative and whatever the union of the `sources` is. A merge
+of compatible prose is marked as a whole when at least one member carries the
+mark, whichever member becomes the representative. A merge of compatible prose
+needs approval as a whole when at least one member's own `sources` is exactly
+`["claude:evaluator"]`, whichever member becomes the representative and
+whatever the union of the `sources` is. A `same_site` group is marked as a whole
+when at least one member carries the mark, whichever member becomes the
+representative. A `same_site` group needs approval as a whole when at least one
+member's own `sources` is exactly `["claude:evaluator"]`, whichever member
+becomes the representative and whatever the union of the `sources` is. A group
+that classifies as conflict stays on the conflict path, also when a member
+carries the mark or has the evaluator as its only source.
+
+Skipping a marked finding or group, by the user or in batch mode, adds the
+`stable_id` of every member to `aborted_stable_ids`. Every finding that the
+Phase R3b dedupe merged into a finding counts as a member of it. The skip
+therefore adds the `stable_id` of each merged finding, marked or not, and not
+only the representative's.
+
+In the same round, a finding of an in-loop re-review inherits the mark when it
+is `same_site` with the held site of a marked finding, mapped to the current
+lines. This is judged on each re-review finding on its own, before the Phase R3b
+dedupe merge of the re-review output. The line of the held site is mapped
+through every diff applied to that file in the same round since the lift, in the
+order they were applied, up to the content the re-review read. The mapping is
+unique exactly when no applied diff removes or replaces the line. The mapped
+line is the line at the time of the lift, plus the lines added above it, minus
+the lines removed above it. A site whose file no applied diff touched, and a
+site whose line is null, map to themselves. In every other case, every finding
+of that file that an in-loop re-review of the same round reports from then on
+inherits the mark, whatever its line. Findings of other files are not affected.
+The match always starts from the site at the time of the lift, never from the
+site of a finding that inherited the mark. A finding that inherited the mark
+adds no held site. A merged finding can hold several sites. Each is mapped and
+matched on its own, and one match or one mapping that is not unique is enough.
+Neither the category nor the title is part of this condition. An applied diff is
+the change an editor dispatch left in the file, whatever the shape of the
+suggestion was. The text of a suggestion is not the diff.
 
 Classification (mechanical only — never fuzzy semantic judgment):
 
@@ -895,11 +1041,12 @@ conflicting prescriptions are not mechanically resolvable —
 `references/batch-mode.md`'s Non-packet gates table, gate
 `review.auto-fix-conflict`). **needs-judgment** → auto-select `Apply as-is
 (editor interprets)` (`references/batch-mode.md`'s Non-packet gates table,
-gate `review.auto-fix-judgment`), EXCEPT a finding forced into
-needs-judgment by the `sources != ["claude:evaluator"]` candidate-gate
-condition above: that one is always skipped in batch mode, never
+gate `review.auto-fix-judgment`), EXCEPT a finding or group that the approval
+condition above forces into needs-judgment, by the floor-lifted mark or by the
+`claude:evaluator` source: that one is always skipped in batch mode, never
 auto-selected — the gate exists precisely to keep untrusted-origin text out
-of an unattended `Apply as-is`.
+of an unattended `Apply as-is`. The exception also covers a merged finding or
+group in which only one member meets the condition.
 
 Each approved candidate dispatches to
 `Task(subagent_type="em-workflow:review-editor")` with `target_file_abs`
@@ -1010,8 +1157,9 @@ nothing, ever.
 
 Re-review shards and pass record: before each productive loop's re-review, the
 orchestrator runs review-shards again (the Phase R2 step, cited here and not
-restated) with the same `diff_base`, `changed_files` and `perspective_count` as
-the round's Phase R2 run, so that the shards are rebuilt from the current diff.
+restated) with the same `diff_base`, `changed_files`, `deleted_files` and
+`perspective_count` as the round's Phase R2 run, so that the shards are rebuilt
+from the current diff.
 It applies the cap again for that loop, and dispatches the re-review per shard
 under the Phase R2b rules per shard, spec order and rescue runs included. A
 non-zero exit of that run aborts the review phase before the re-review is
@@ -1056,16 +1204,29 @@ user-resolvable candidates → `no-progress`.
    notion-task-dispatch entry point IF R0's probe found one. Selecting
    which findings are "unresolved" (resolution other than `fixed`, category
    `vulnerability`) is the orchestrator's job; the script never re-decides
-   it.
+   it. Two kinds of finding are left out of that input first. When the
+   closing disposition of step 2 is `rework`, `rework-pending` or
+   `rework-cap`, every finding counted in `residual_critical_high` is left
+   out: those findings go to a same-feature rework or to the Rework cap
+   stop, never to a task of their own. Within one launch (one develop
+   invocation), a `stable_id` that an earlier filing run of that launch
+   already passed to the script, and whose package the summary reported as
+   filed, appended or suppressed as a duplicate, is left out of a later
+   run's input; the orchestrator keeps that set in memory for the launch and
+   writes it nowhere.
 2. **When it runs**: exactly once per review phase, immediately before the
    final round's R5 — never per round. The deterministic signal is this
    round's **closing disposition** (IMPLEMENTATION.md D3): computed after
    Phase R4's loop termination and before the round record is written,
    from values the orchestrator already holds — the residual critical/high
    count, the `--report-only` flag, the loop termination reason, and the
-   batch rework counter. The disposition is `another-round` or one of
-   `complete` / `rework` / `defer`. Filing runs iff the disposition is NOT
-   `another-round`.
+   batch rework counter, together with the per-finding rework counts and
+   whether a review-sourced rework was already applied in this launch
+   (Phase R5's batch decision order uses both). The disposition is
+   `another-round` or one of `complete` / `rework` / `rework-pending` /
+   `rework-cap` / `defer`; `rework-pending` and `rework-cap` are produced
+   only in batch (the Rework-pending stop and the Rework cap stop of
+   Phase R5). Filing runs iff the disposition is NOT `another-round`.
 3. **Why neither failure mode can arise**: a non-final round always yields
    the `another-round` disposition, so filing cannot fire early, in a
    non-final round. A run that dies before R5 wrote no round record, so
@@ -1123,6 +1284,7 @@ scope:
   base_commit: {sha}        # diff base (develop: implement base_commit)
   head_commit: {sha}        # HEAD at review time
   changed_files: [...]
+  deleted_files: [...]      # always written; [] when the round has no deleted path
 plan:
   floor: [...]
   discretionary:
@@ -1130,12 +1292,13 @@ plan:
       reason: "..."
   cross_validation: true
 perspective_runs:
-  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: skipped, skip_reason: "rate_limited"}
-  - {run_id: "security#1", perspective: security, role: primary, source: litellm, model: muse-spark, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: skipped, skip_reason: "rate_limited"}
+  - {run_id: "security#1", perspective: security, role: primary, source: claude, model: fable, status: completed}
   - {run_id: "performance#fallback", perspective: performance, role: fallback, source: claude, status: completed}
   - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
-  # `model` は litellm ハーネスと、`model` を渡した codex のときだけ付ける。
-  # `effort` は `effort` を渡した codex のときだけ付ける。litellm の行には付けず、
+  # `model` は agy のハーネス、`model` を渡した codex、claude fable のときだけ付ける（fable の値は `fable`）。
+  # Claude(opus) の行には付けない。
+  # `effort` は `effort` を渡した agy と codex のときだけ付ける。claude の行には付けず、
   # `effort` を渡していない codex の行にも付けない。
   # `run_id` は round 内で一意:
   # 形式は `{perspective}[@s{k}]#[loop{N}.]{chain_index|fallback}`。`@s{k}` は
@@ -1161,7 +1324,7 @@ findings:                    # post-dedupe, post-sanitize; FULL detail
     reproduction: "..."      # R3b step 4's normalized value; null when there are no steps
     reproduction_alternates: []   # other distinct values, longest first, at most 2; [] when none
     reproduction_overflow: false  # true when more than 3 distinct values were merged
-    sources: [claude:security, litellm:muse-spark:security]
+    sources: [claude:security, claude:fable:security]
     confidence: 95
     resolution: fixed        # fixed | declined | deferred | unresolved
     resolution_reason: "auto-applied loop 1"   # declined は理由必須
@@ -1170,7 +1333,9 @@ evaluation:                   # evaluator's round_summary/recommended_action/act
   round_summary: "..."        # gated through R3b step 4's 4096-byte cap before persist
   recommended_action: "..."
   action_rationale: "..."
-dismissed_sites:             # evaluator's dismissed critical/high sites, gated (not verbatim): each entry's file
+dismissed_sites:             # evaluator's dismissed critical/high sites, and its dismissals as
+                              # `not reproduced` or `no realistic occurrence` at any severity
+                              # (`medium` included); gated (not verbatim): each entry's file
                               # passes R3b step 1 (absolute-path/`..`/NUL rejection + existence check under
                               # project_root) and step 4's length cap (reason included); entries failing the
                               # gate are dropped from the persisted list and from the accountability floor's
@@ -1179,8 +1344,11 @@ dismissed_sites:             # evaluator's dismissed critical/high sites, gated 
   - file: src/bar.go
     line: 88
     run_id: {run_id}
-    reason: "..."             # the evaluator's reasons, or `not reproduced`
-dismissed_sites_dropped:     # entries removed from dismissed_sites by the gate above; present and empty when none
+    reason: "..."             # the evaluator's reasons, `not reproduced`, or `no realistic occurrence`
+    report_matched: true      # only on a matched `not reproduced` entry; only the orchestrator sets it
+dismissed_sites_dropped:     # entries removed from dismissed_sites by the gate above or by the
+                              # Phase R3b match (fixed reason `no matching security report`);
+                              # present and empty when none
   - run_id: {run_id}
     reason: "failed R3b step 1 file check"
 auto_fix:
@@ -1203,18 +1371,26 @@ triage_filing:               # present and empty when this round's disposition w
   malformed_findings: []       # findings the script skipped: position + fixed-token reason
   listing_dropped_count: 0     # task-listing entries the script dropped item-wise
   unattempted_packages: []     # failed package + later packages never attempted, in processing order
+rework_cap: null             # null when no cap was reached; else a mapping of reason and stable_ids (defined below)
 ```
+
+The round record's `scope` carries `deleted_files` directly after
+`changed_files`: the round's `deleted_files` list exactly as Phase R0 step 3
+validated it (project-relative), always written, as an empty list when the
+round has no deleted path.
 
 `perspective_runs` entries gain a `role` field: `primary` (a `primary_chain`
 entry ran for that perspective), `fallback` (the entry's `source` is
-`claude`; no chain entry was available — whether that was decided at Phase
-R2 fan-out from the availability probes, or discovered only after Phase
-R2b's chain walk exhausted every entry, or reached via R2b's
+`claude` and carries no `model`; no chain entry was available — whether that
+was decided at Phase R2 fan-out from the availability probes, or discovered
+only after Phase R2b's chain walk exhausted every entry, or reached via R2b's
 malformed-result case), or `evaluator` (the round's single evaluator run —
-the only entry with no `perspective` field). `source: claude` on a
-perspective entry now means the fallback run — whichever of those routes
-triggered it (IMPLEMENTATION.md D1, D9); it is never a second, parallel run
-alongside a harness reviewer for the same perspective. The `evaluator`
+the only entry with no `perspective` field). A `{harness: claude, model: fable}`
+chain entry is a `primary` run, recorded `source: claude` with `model: fable`.
+`source: claude` on a perspective entry with `role: fallback` means the
+fallback run — whichever of those routes triggered it (IMPLEMENTATION.md D1,
+D9); it is never a second, parallel run alongside a harness reviewer for the
+same perspective. The `evaluator`
 entry additionally carries `degraded: true` whenever its Task succeeded but
 Phase R3b's accountability floor had to lift one or more sites into
 `findings`; its `status` stays `completed` in that case (IMPLEMENTATION.md
@@ -1235,8 +1411,16 @@ existence check under `project_root`) and each entry's `reason` (plus
 `file`) is run through step 4's length cap; an entry failing either check
 is dropped from the persisted `dismissed_sites` list and from the
 accountability floor's match set, and the drop is recorded in
-`dismissed_sites_dropped`. This is disclosure only: it introduces no new
-gate identifier and never affects the completion gate below.
+`dismissed_sites_dropped`. For a composite `file` value, step 1's checks read
+its manifest part, as Phase R3b's "`vulnerability` site identity" paragraph
+defines it. The Phase R3b match of `not reproduced` entries
+against the security reports drops an unmatched entry the same way, with the
+fixed reason `no matching security report`. Phase R5 persists the result of
+that match and does not match again: a matched entry carries
+`report_matched: true`, only the orchestrator sets that key, and a
+`report_matched` value the evaluator supplied is discarded. This is disclosure
+only: it introduces no new gate identifier and never affects the completion
+gate below.
 
 The round record's finding entries carry `reproduction` — the value after
 Phase R3b step 4's normalization, null when there are no steps. The finding
@@ -1247,7 +1431,18 @@ the dedupe merge left them. A round record whose finding entries lack these
 keys is read with an empty list and false, and produces the same
 `round_context` as before. The `dismissed_sites` entries may carry the
 `reason` `not reproduced` (a confirmed non-reproduction by the evaluator);
-Phase R0 step 8 reads those back into `round_context` in later rounds. A
+Phase R0 step 7 reads those back into `round_context` in later rounds. An
+entry may also carry the `reason` `no realistic occurrence`; it is recorded for
+every severity, `medium` included, and the judgment is the evaluator's, under
+the `## Occurrence Condition` section of
+`references/review-evaluation-contract.md` and the `## Severity` section of
+`references/review-protocol.md`. The reason `no realistic occurrence` is not
+read back into `round_context`; Phase R0 step 7 and the round-context
+suppression of Phase R3b keep reading `not reproduced` only. On the three paths
+that bypass the evaluator — the re-review of Phase R4, the degradation after an
+evaluator failure, and a site lifted by the accountability floor — the
+occurrence condition is applied by the reviewers that received the `## Severity`
+section, and the orchestrator adds no judgment of its own. A
 finding `declined` by the orchestrator's reproduction verification is recorded
 as an ordinary finding with `resolution: declined` and its
 `resolution_reason`. A finding left `unverifiable` by that verification
@@ -1332,22 +1527,39 @@ goes to the script's stderr only). This is disclosure and audit only: it
 introduces no new gate identifier and never affects the completion gate
 below.
 
+The round record's root field `rework_cap` is written on every round: null
+when no cap was reached. When the Rework cap stop below is taken, it is a
+mapping with exactly `reason` and `stable_ids`. `reason` is `total_cap` or
+`finding_cap`, and `total_cap` when both caps are reached. `stable_ids` lists
+the residual critical/high `stable_id`s in the order of the record's
+`findings`: for `finding_cap`, those at or above the finding cap; for
+`total_cap`, every one of them.
+
 develop-駆動: update workflow.yaml `review` block (rounds_completed,
 perspectives, residual_critical_high, needs_rework, status), then commit
 both the round record and the workflow.yaml update in the same step —
 `commit-docs.sh {integration_worktree} "docs({feature}): review round {N}"`
 ("レビュー記録はデフォルトでコミット" policy). There is no deferred
 end-of-run sync: each round's records and resolution updates land on the
-integration branch immediately, including the batch-mode rework/defer
+integration branch immediately, including the batch-mode rework and stop
 updates below.
 
+`residual_critical_high` counts the critical/high findings whose
+`resolution` is `unresolved` or `deferred`. It does not count a `fixed`
+finding or a `declined` finding. Nor does it count an `unresolved` finding
+whose `resolution_reason` begins `unverified`. The round record and the
+`review` block of workflow.yaml carry this same count.
+
 **Completion gate**: the review step may be marked `completed` ONLY when
-`residual_critical_high == 0`. Otherwise: offer another round / rework /
-explicit user acceptance (recorded as `deferred` with reason — this is the
-opt-out that keeps committed records free of undisclosed critical items).
-Batch mode: same rule, recorded as `deferred` per `references/batch-mode.md`'s
-Non-packet gates table (gate `review.residual-critical-high`) rather than
-offered interactively.
+`residual_critical_high == 0` or, in interactive mode only, when every
+counted finding is `deferred` by the user's explicit acceptance, recorded
+with its reason (this is the opt-out that keeps committed records free of
+undisclosed critical items). Otherwise interactive mode offers another round
+/ rework / explicit user acceptance. Batch mode: no acceptance arm; a
+residual critical/high finding is handled by the batch paragraph below and
+is never recorded as `deferred` (`references/batch-mode.md`'s Non-packet
+gates table, gate `review.residual-critical-high`, summarizes that
+paragraph).
 
 **Unreviewed-perspective disclosure** (record-keeping only — never a
 completion blocker): among perspectives actually dispatched this round in
@@ -1387,8 +1599,14 @@ review-sourced rework — the orchestrator writes `review.needs_rework = true`
 and `review.status = pending` directly to workflow.yaml FIRST (this write is
 the orchestrator's own; it is NEVER carried inside a worker patch), THEN
 dispatches rework-planner, THEN validates and applies rework-planner's patch
-(`tasks_patch` + `step_patches` + `preserve`). `implement` returning to
-`pending` is carried inside that patch's `step_patches` in the last step —
+(`tasks_patch` + `step_patches` + `preserve`). The `review.status = pending`
+write targets the `status` of the top-level `review:` summary block. It does
+not touch the status of the review step in `workflow[]`
+(`workflow[review].status`), which stays `in_progress` after the write. The
+`step_patches` of rework-planner's patch return that review step to
+`pending` when the orchestrator applies the patch; this write does not.
+`implement` returning to `pending` is carried inside that patch's
+`step_patches` in the last step —
 it is never a separate write, and it never happens before the patch has
 registered at least one pending rework task
 (`references/rework-task-synthesis.md` Invariant 1). Task synthesis itself —
@@ -1400,24 +1618,103 @@ When rework-planner's validated result is a review-sourced docs-only round
 cited here and not restated), the applied patch returns only `review` to
 `pending` and leaves `implement` completed.
 
-Batch mode (develop-駆動 only): no offer — auto-rework with cap 1. When
-`batch.review_rework_count == 0` in workflow.yaml: follow the SAME ordering
-as the interactive path above (`references/rework-task-synthesis.md`
+Batch mode (develop-駆動 only): no offer. When `residual_critical_high` is
+above 0, the orchestrator decides in this order, and the first condition that
+holds ends the evaluation: (1) the total cap is reached, or (2) the finding
+cap is reached — the Rework cap stop below; (3) the per-launch flag is false
+— the auto-rework below; (4) otherwise — the Rework-pending stop below. The
+two caps are defined in the Rework cap stop below. The per-launch flag is
+held in the orchestrator's memory for the current develop invocation only and
+is never written to workflow.yaml; it is true once any validated
+review-sourced rework patch has been applied in this launch, the Pending
+review rework below included. With `residual_critical_high == 0` the step
+completes as the completion gate above says. A residual finding is never
+marked `deferred` in batch. The auto-rework of condition (3) follows the SAME
+ordering as the interactive path above (`references/rework-task-synthesis.md`
 Section 10) — write `review.needs_rework = true` and `review.status =
 pending` directly, dispatch rework-planner to synthesize rework tasks from
 the residual critical/high findings per `references/rework-task-synthesis.md`,
 then validate and apply its patch (`implement` returning to `pending` is
 carried inside that patch, exactly as in the interactive path — never a
-separate write here either), and increment the counter. When the counter is
-already ≥ 1: mark each residual finding `resolution: deferred` with
-`resolution_reason: "batch mode: rework cap reached"` and complete the step
-— the round record keeps them visible for the human evaluator. In the
-auto-rework above, a review-sourced docs-only round (the docs-only
+separate write here either). The
+`review.status = pending` write targets the `status` of the top-level
+`review:` summary block. It does not touch the status of the review step in
+`workflow[]` (`workflow[review].status`), which stays `in_progress` after the
+write. The `step_patches` of rework-planner's patch return that review step
+to `pending` when the orchestrator applies the patch; this write does not.
+In the auto-rework above, a review-sourced docs-only round (the docs-only
 correction route of `references/rework-task-synthesis.md`) is handled as in
 the interactive path: the applied patch returns only `review` to `pending`
 and leaves `implement` completed.
 
-This batch auto-rework / defer-at-cap behaviour above, its counter and its
+Each validated review-sourced rework patch the orchestrator applies — the
+auto-rework above or the Pending review rework below — adds 1 to
+`batch.review_rework_count` and adds 1 to the
+`batch.review_rework.finding_counts` value of every `stable_id` the patch
+targets, in the commit that applies the patch (an absent block or key reads
+as 0). Nothing else increments them, and a gate abort does not.
+
+**Rework-pending stop**: taken at condition (4) of the batch decision order.
+The orchestrator writes `review.rework_pending_round` as the number of the
+round just recorded, keeps `workflow[review].status` at `in_progress`, and
+writes `review.needs_rework` as `true` and `review.status` as `in_progress`;
+these writes belong to the `review` block update above and are committed with
+the round record by `commit-docs.sh`. The residual findings stay `unresolved`
+and are neither marked `deferred` nor filed. Right after that commit the
+orchestrator passes the `review-rework-pending` kind to
+`scripts/next-action.py` (cited, not restated), and the turn ends with the
+review rework-pending stop of `references/batch-terminal-line.md` (cited by
+name; its values are stated there only). The next launch of the same feature
+finds `review.rework_pending_round` at Phase R0 and runs the Pending review
+rework below.
+
+**Pending review rework**: runs when the review phase starts with
+`review.rework_pending_round` set (the Phase R0 entry), in either mode, in
+place of a new round. It follows `references/rework-task-synthesis.md`
+Section 10 unchanged — the writes, the dispatch of rework-planner, then the
+validation and application of its patch, in that order — with the
+`unresolved` critical/high findings of the round that
+`review.rework_pending_round` names, read from `reviews/round{N}.yaml`, those
+whose `resolution_reason` begins `unverified` excluded, as the findings
+rework-planner receives. In the commit that applies the validated patch the
+orchestrator also adds 1 to `batch.review_rework_count`, adds 1 to the
+`batch.review_rework.finding_counts` value of every targeted `stable_id` and
+removes `review.rework_pending_round`; the per-launch flag is then true.
+Right after that commit the orchestrator passes the `review-rework` kind to
+`scripts/next-action.py` (cited, not restated). When a spec-change gate abort
+is reached while this rework is built, the commit of that abort removes
+`review.rework_pending_round` as well, so the resume path of the gate abort
+block below, a new round, holds unchanged. When the SPEC.md-change path of
+Section 10 ("When rework needs a SPEC.md change") is chosen instead, the
+commit that applies that transition (the one that sets create-spec to
+`needs_update`) removes `review.rework_pending_round` if it is set, without
+applying any patch. The
+re-entry after the spec update, re-plan and re-implementation then starts the
+review phase at a new round, not at the Pending review rework of the round
+before the spec change.
+
+**Rework cap stop**: taken at conditions (1) and (2) of the batch decision
+order. `finding cap: 2` is reached when the
+`batch.review_rework.finding_counts` value of some residual critical/high
+finding is greater than or equal to the cap; `total cap: 3` is reached when
+`batch.review_rework_count` is greater than or equal to the cap. Both are
+evaluated before the per-launch flag, the total cap first. When either is
+reached, the orchestrator writes `workflow[review].status` and `review.status`
+as `failed`, leaves the residual findings `unresolved`, records `rework_cap`
+in the round record and commits these writes with the round record by
+`commit-docs.sh`; stop condition 3 of `skills/develop/SKILL.md` then ends the
+run with the structured result it already gives (unchanged). The residual
+findings are not filed and nothing is merged. The Legacy review-failure
+recovery below does not apply to a review left `failed` by this stop, which
+is recognized by a `rework_cap` that is not null in the latest round record.
+The recovery the stop report carries has two steps: an AI step lists the
+round and the `stable_id`s of `rework_cap`; then a human step, a value
+judgment, decides whether to fix the findings by hand or to accept them,
+after which `workflow[review].status` and `review.status` are restored to
+`pending` and `/em-workflow:develop <feature>` is run interactively, so that
+the completion gate offers the three choices.
+
+This batch auto-rework and stop behaviour above, its counters and its
 round-record writes are unchanged by `references/batch-mode.md`'s
 output-suppression discipline; any abort reached during this phase is a
 stop under that document's stop/abort exception and keeps its full
@@ -1426,7 +1723,11 @@ output.
 **Spec-change gate abort (review-sourced rework)**: in review-sourced
 rework, after step 1 of `references/rework-task-synthesis.md` Section 10
 has written `review.needs_rework = true` and `review.status = pending`, a
-spec-change question that ends the run is a gate abort. Exactly four stops
+spec-change question that ends the run is a gate abort. The
+`review.status = pending` write targets the `status` of the top-level
+`review:` summary block. It does not touch the status of the review step in
+`workflow[]` (`workflow[review].status`), which stays `in_progress` after the
+write. Exactly four stops
 are gate aborts, each defined in `references/question-resolution.md` and
 not restated here: the Classification gate's verdict stop (including the
 stop that verdict (a), goal not met, produces), the Classification gate's
@@ -1481,10 +1782,10 @@ adds no Step B branch and no stop-condition-3 exception.
 Rendering rules: skip-aware perspective sections, summary
 table (severity × counts × confidence × auto-fixed × residual),
 confidence-scored integrated findings, per-loop auto-fix stats, and 推奨事項.
-Each critical/high entry of the round record's `dismissed_sites` is
-rendered as one line (file, line, reason) in its own subsection — an
-interactive-mode-only surfacing of Phase R5's `dismissed_sites`
-disclosure, not a new gate.
+Every entry of the round record's `dismissed_sites` is rendered, without
+filtering by severity, as one line (file, line, reason) in its own
+subsection — an interactive-mode-only surfacing of Phase R5's
+`dismissed_sites` disclosure, not a new gate.
 When the round record's `triage_filing.unattempted_packages` is non-empty,
 the report also shows "triage filing incomplete" together with that package
 list (Phase R4's "Triage filing" states the policy). This is disclosure

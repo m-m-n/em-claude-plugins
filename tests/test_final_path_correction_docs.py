@@ -43,8 +43,17 @@ corrected rules (AC-1 to AC-5 of that task; the tests are named for them):
   sentence says that both versions are normalized to one text.
 - `TestValidatorCallSites.test_section_9_lists_the_two_new_codes` -- section
   9 of create-plan-phase.md lists the two new codes.
+
+develop-next-action-script/task0003 (FR13) refreshes the byte pin of the
+"Precedence rule:" paragraph in batch-terminal-line.md
+(`PP_PRECEDENCE_PARAGRAPH`): the two spans that named
+`skills/develop/SKILL.md` as the place of the infra automatic-resume / cap
+decision now name `scripts/next-action.py`, and every other byte of the
+paragraph is unchanged. `test_negative_the_pre_refresh_citation_spans_are_flagged`
+keeps the negative proof for the refreshed pin.
 """
 
+import importlib.util
 import re
 import unittest
 from pathlib import Path
@@ -96,14 +105,28 @@ OLD_CANONICAL_BLOCK = (
     "    --digest-source {digest-source.json} \\\n"
     "    --dry-run-apply\n"
 )
+# implement-queue-state-script/task0002: the Readers paragraph now names the
+# queue state script and the common module instead of I.2.a / I.2.b readers.
 OLD_ROUTEBACK_TAIL = (
-    "**Readers.** I.2.a selection, I.2.b step 1 reconcile and "
-    "`queue_stop_guard.py` read it. `references/implement-phase.md` owns how "
-    "they use it and is not restated here."
+    "**Readers.** `scripts/queue-state.py` and `queue_stop_guard.py` read it, "
+    "through `hooks/queue_state_core.py`. `references/implement-phase.md` owns "
+    "how the orchestrator uses the script's output and is not restated here."
 )
 
 RESTORATION_LABEL = "**Failed-entry restoration.**"
+# workflow-transition-script/task0004: the paragraph also names the script op
+# the orchestrator writes the record through, and "Scripts" became "Other
+# scripts" because that op is itself a script.
 WRITER_SENTENCE = (
+    "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's "
+    "route-back write set, and it writes the record through "
+    "`scripts/workflow-transition.py --op routeback`. A reset task with no "
+    "journal event gets no record. Other scripts, hooks and worker patches "
+    "never write it."
+)
+# The Writer paragraph before workflow-transition-script/task0004 (verbatim,
+# from that task's base revision): the negative sample for WRITER_SENTENCE.
+PRE_TASK0004_WRITER_SENTENCE = (
     "**Writer.** The orchestrator is the sole writer, inside Step I.2.c's "
     "route-back write set. A reset task with no journal event gets no record. "
     "Scripts, hooks and worker patches never write it."
@@ -963,6 +986,11 @@ class TestSchemaFailedEntryRestorationAndMarker(unittest.TestCase):
         self.assertIn(_norm(WRITER_SENTENCE), flat)
         self.assertIn(_norm(LIFECYCLE_SENTENCE), flat)
 
+    def test_pre_task0004_writer_sentence_is_gone(self):
+        flat = _norm(self.record)
+        self.assertNotIn(_norm(PRE_TASK0004_WRITER_SENTENCE), flat)
+        self.assertNotIn(_norm(PRE_TASK0004_WRITER_SENTENCE), _norm(WRITER_SENTENCE))
+
     def test_restoration_paragraph_sits_after_the_pinned_ones(self):
         flat = _norm(self.record)
         self.assertLess(flat.index(_norm(LIFECYCLE_SENTENCE)), flat.index(RESTORATION_LABEL))
@@ -1790,6 +1818,18 @@ class TestNewTextCarriesNoForbiddenContent(unittest.TestCase):
 # separately; batch-terminal-line.md binds the check's stop to the
 # `stop-condition-3` row. Every matcher below fails against a verbatim
 # pre-change sample or a forged copy of the live text.
+#
+# set-aside-launch-prompt-scripts/task0004 (IMPLEMENTATION.md SC-4, SC-7):
+# `build-launch-prompt.py` builds the prompt and owns the plan-path rules, and
+# Step I.2.a holds one `**Launch prompt**` paragraph that runs it, names the
+# Control-character check and the Plan-path check as its two rejections and
+# stops the phase on any rejection. The Step I.2.a pins below therefore pin
+# that paragraph (the abort, the wording) and the absence of the prose the
+# script owns (the payload block, the task_plan_path line, the four rules);
+# each is paired with a negative proof on a verbatim pre-change excerpt. The
+# excerpts are read by file path from tests/test_launch_prompt_script_docs.py.
+# The pins on create-plan-phase.md section 2a and on batch-terminal-line.md
+# are unchanged.
 # ===========================================================================
 
 PP_IMPLEMENT_DOC = PLUGIN_ROOT / "references" / "implement-phase.md"
@@ -1833,82 +1873,97 @@ PP_PRE_CHANGE_PAYLOAD_BLOCK = (
 )
 
 
+def _pp_load_pre_change_checks():
+    """The verbatim pre-change Canonical worktree path, Control-character
+    check and Plan-path check paragraphs of Step I.2.a (base revision), read
+    from the module that owns the excerpts so there is one copy."""
+    spec = importlib.util.spec_from_file_location(
+        "_launch_prompt_pre_change_excerpts",
+        REPO_ROOT / "tests" / "test_launch_prompt_script_docs.py",
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.PRE_CHANGE_CHECKS
+
+
+PP_PRE_CHANGE_CHECKS = _pp_load_pre_change_checks()
+PP_LAUNCH_LABEL = "**Launch prompt**"
+PP_SET_ASIDE_LABEL = "**Set-aside of a task's worktree and branch**"
+# What the script owns now: none of it is in Step I.2.a any more.
+PP_SCRIPT_OWNED_NEEDLES = (
+    PP_PAYLOAD_INTRO,
+    "# Task assignment",
+    PP_UNTRUSTED_LABEL,
+    "task_plan_path",
+    "tests_yaml_path",
+    "tasks.{T}.plan",
+    "is_safe_relative_path",
+    "path_segments",
+    "realpath",
+    "symlink",
+    "Unicode general category Cc",
+    "**Canonical worktree path**",
+    "**Control-character check**",
+    "**Plan-path check**",
+)
+
+
 def _pp_i2a(text):
     """Step I.2.a of implement-phase.md, from its heading to the next one."""
     return _between(text, PP_I2A_START, PP_I2A_END)
 
 
-def _pp_payload_block(text):
-    """The fenced prompt payload block of Step I.2.a, fence lines excluded."""
-    i2a = _pp_i2a(text)
-    intro = i2a.index(PP_PAYLOAD_INTRO)
-    opening = i2a.index(FENCE + "\n", intro) + len(FENCE) + 1
-    return i2a[opening : i2a.index("\n" + FENCE, opening) + 1]
+def _pp_blocks(text):
+    """The blank-line-separated blocks of Step I.2.a."""
+    return re.split(r"\n[ \t]*\n", _pp_i2a(text))
 
 
-def _pp_payload_problems(block):
-    """Problems of the `task_plan_path` line of a payload block; [] when sound."""
-    lines = block.split("\n")
-    plan_at = [i for i, line in enumerate(lines) if line.startswith("task_plan_path:")]
-    label_at = [i for i, line in enumerate(lines) if line.startswith(PP_UNTRUSTED_LABEL)]
-    if len(plan_at) != 1:
-        return ["task_plan_path lines: %d, expected 1" % len(plan_at)]
-    if len(label_at) != 1:
-        return ["untrusted-data label lines: %d, expected 1" % len(label_at)]
-    problems = []
-    if plan_at[0] > label_at[0]:
-        problems.append("the task_plan_path line is after the untrusted-data label")
-    if not lines[plan_at[0] - 1].startswith("worktree_path:") or not lines[
-        plan_at[0] + 1
-    ].startswith("implementation_md_path:"):
-        problems.append("the task_plan_path line left its place among the trusted fields")
-    problems += [
-        "the task_plan_path line lacks %r" % n
-        for n in _missing(lines[plan_at[0]], PP_PAYLOAD_LINE_NEEDLES)
-    ]
-    # plan-path-backslash-binding/task0001: the line holds neither the pre-fix
-    # phrase nor a word about backslashes (the normalization is cited, not
-    # described).
-    if PP_PAYLOAD_PRE_FIX_PHRASE in _norm(lines[plan_at[0]]):
-        problems.append(
-            "the task_plan_path line holds the pre-fix phrase %r"
-            % PP_PAYLOAD_PRE_FIX_PHRASE
+def _pp_launch_paragraph(text):
+    """The Launch prompt paragraph of Step I.2.a; fails clearly unless there
+    is exactly one."""
+    found = [b for b in _pp_blocks(text) if _norm(b).startswith(PP_LAUNCH_LABEL)]
+    if len(found) != 1:
+        raise AssertionError(
+            "Launch prompt paragraphs in Step I.2.a: %d, expected 1" % len(found)
         )
-    if "\\" in lines[plan_at[0]] or "backslash" in lines[plan_at[0]].lower():
-        problems.append("the task_plan_path line names a backslash")
-    if "tasks/{T}.md" in block:
-        problems.append("the payload block names tasks/{T}.md")
-    return problems
+    return found[0]
 
 
-class TestPlanPathPayloadLine(unittest.TestCase):
-    """TS-7 / AC-1: the payload of Step I.2.a gives `task_plan_path` from the
-    stored `tasks.{T}.plan` value, on one line before the untrusted-data
-    label, and no text of the payload block names `tasks/{T}.md`."""
+def _pp_residual_problems(text):
+    """Problems of Step I.2.a: it holds none of the prose the script owns."""
+    flat = _norm(_pp_i2a(text))
+    return [
+        "Step I.2.a still holds %r" % n for n in PP_SCRIPT_OWNED_NEEDLES if n in flat
+    ]
+
+
+def _pp_with_added(text, sample):
+    """TEXT with SAMPLE added as a paragraph of Step I.2.a, before the
+    approval-gate paragraph."""
+    forged = text.replace(PP_GATE_OPENING, sample + "\n\n" + PP_GATE_OPENING, 1)
+    if forged == text:
+        raise AssertionError("the approval-gate opening is not in the text")
+    return forged
+
+
+class TestPlanPathLineIsTheScripts(unittest.TestCase):
+    """TS-7 / AC-1, re-pinned by set-aside-launch-prompt-scripts/task0004: the
+    `task_plan_path` line and the rules behind it are the script's. Step I.2.a
+    holds no payload block, no `task_plan_path` line, no derivation of the
+    plan path and none of the four plan-path rules."""
 
     @classmethod
     def setUpClass(cls):
-        cls.block = _pp_payload_block(_read(PP_IMPLEMENT_DOC))
-        cls.line = next(
-            line for line in cls.block.split("\n") if line.startswith("task_plan_path:")
-        )
+        cls.text = _read(PP_IMPLEMENT_DOC)
 
-    def test_the_live_payload_block_is_sound(self):
-        self.assertEqual(_pp_payload_problems(self.block), [])
+    def test_the_live_step_i2a_holds_none_of_the_prose_the_script_owns(self):
+        self.assertEqual(_pp_residual_problems(self.text), [])
 
-    def test_exactly_one_task_plan_path_line_before_the_untrusted_data_label(self):
-        lines = self.block.split("\n")
-        plan_at = [i for i, l in enumerate(lines) if l.startswith("task_plan_path:")]
-        label_at = [i for i, l in enumerate(lines) if l.startswith(PP_UNTRUSTED_LABEL)]
-        self.assertEqual(len(plan_at), 1)
-        self.assertEqual(len(label_at), 1)
-        self.assertLess(plan_at[0], label_at[0])
-
-    def test_the_line_gives_the_feature_directory_joined_with_the_stored_value(self):
-        self.assertEqual(_missing(self.line, PP_PAYLOAD_LINE_NEEDLES), [])
-
-    def test_no_text_of_the_payload_block_names_the_fixed_task_document(self):
-        self.assertNotIn("tasks/{T}.md", self.block)
+    def test_the_launch_prompt_paragraph_does_not_derive_the_plan_path(self):
+        flat = _norm(_pp_launch_paragraph(self.text))
+        for needle in ("feature-docs", "tasks.{T}.plan", "path_segments", "backslash"):
+            with self.subTest(needle=needle):
+                self.assertNotIn(needle, flat)
 
     def test_non_vacuity_the_pre_change_block_is_the_base_payload(self):
         lines = PP_PRE_CHANGE_PAYLOAD_BLOCK.split("\n")
@@ -1921,53 +1976,64 @@ class TestPlanPathPayloadLine(unittest.TestCase):
         )
 
     def test_negative_the_pre_change_block_is_flagged(self):
-        problems = _pp_payload_problems(PP_PRE_CHANGE_PAYLOAD_BLOCK)
-        self.assertIn("the payload block names tasks/{T}.md", problems)
-        self.assertIn(
-            "the task_plan_path line lacks 'tasks.{T}.plan'", problems,
+        sample = (
+            PP_PAYLOAD_INTRO + "\n" + FENCE + "\n" + PP_PRE_CHANGE_PAYLOAD_BLOCK + FENCE
         )
+        forged = _pp_with_added(self.text, sample)
+        self.assertNotEqual(forged, self.text)
+        problems = _pp_residual_problems(forged)
+        for needle in (
+            PP_PAYLOAD_INTRO,
+            "# Task assignment",
+            PP_UNTRUSTED_LABEL,
+            "task_plan_path",
+            "tests_yaml_path",
+        ):
+            self.assertIn("Step I.2.a still holds %r" % needle, problems)
 
-    def test_negative_a_second_task_plan_path_line_is_flagged(self):
-        forged = self.block.replace(self.line + "\n", self.line + "\n" + self.line + "\n")
-        self.assertNotEqual(forged, self.block)
-        self.assertEqual(
-            _pp_payload_problems(forged), ["task_plan_path lines: 2, expected 1"]
-        )
+    def test_negative_a_task_plan_path_line_alone_is_flagged(self):
+        forged = _pp_with_added(self.text, PP_PRE_FIX_PLAN_LINE)
+        problems = _pp_residual_problems(forged)
+        self.assertIn("Step I.2.a still holds 'task_plan_path'", problems)
+        self.assertIn("Step I.2.a still holds 'tasks.{T}.plan'", problems)
 
-    def test_negative_a_line_after_the_untrusted_data_label_is_flagged(self):
-        label = next(
-            l for l in self.block.split("\n") if l.startswith(PP_UNTRUSTED_LABEL)
-        )
-        forged = self.block.replace(self.line + "\n", "", 1).replace(
-            label + "\n", label + "\n" + self.line + "\n", 1
-        )
-        self.assertNotEqual(forged, self.block)
-        self.assertIn(
-            "the task_plan_path line is after the untrusted-data label",
-            _pp_payload_problems(forged),
-        )
+    def test_negative_each_script_owned_needle_is_flagged(self):
+        for needle in PP_SCRIPT_OWNED_NEEDLES:
+            with self.subTest(needle=needle):
+                forged = _pp_with_added(self.text, "Added: " + needle)
+                self.assertIn(
+                    "Step I.2.a still holds %r" % needle, _pp_residual_problems(forged)
+                )
 
-    def test_negative_a_line_without_the_stored_value_is_flagged(self):
-        forged = self.block.replace("tasks.{T}.plan", "tasks/{T}.md")
-        self.assertNotEqual(forged, self.block)
-        problems = _pp_payload_problems(forged)
-        self.assertIn("the payload block names tasks/{T}.md", problems)
-        self.assertIn("the task_plan_path line lacks 'tasks.{T}.plan'", problems)
-
-    def test_negative_a_line_moved_out_of_its_place_is_flagged(self):
-        lines = self.block.split("\n")
-        at = lines.index(self.line)
-        lines[at], lines[at + 1] = lines[at + 1], lines[at]
-        problems = _pp_payload_problems("\n".join(lines))
-        self.assertIn(
-            "the task_plan_path line left its place among the trusted fields",
-            problems,
+    def test_negative_the_pre_change_paragraphs_in_place_of_the_launch_paragraph_are_flagged(
+        self,
+    ):
+        forged = self.text.replace(
+            _pp_launch_paragraph(self.text), PP_PRE_CHANGE_CHECKS, 1
         )
+        self.assertNotEqual(forged, self.text)
+        problems = _pp_residual_problems(forged)
+        for needle in (
+            "**Canonical worktree path**",
+            "**Control-character check**",
+            "**Plan-path check**",
+            "Unicode general category Cc",
+            "is_safe_relative_path",
+            "path_segments",
+            "tasks.{T}.plan",
+            "realpath",
+            "symlink",
+        ):
+            self.assertIn("Step I.2.a still holds %r" % needle, problems)
 
 
 PP_CONTROL_LABEL = "**Control-character check**"
 PP_PLAN_LABEL = "**Plan-path check**"
 PP_GATE_OPENING = "Before launching, verify every `project_commands`"
+# The wording of the pre-change Plan-path check paragraph: when it ran, why the
+# path could stand in the trusted part, and its four rules. All of it is the
+# script's now; the phrases are kept as the vocabulary the non-vacuity tests
+# look for in the verbatim pre-change paragraph.
 PP_WHEN_NEEDLES = (
     "once the Control-character check above has passed",
     "before any implementer launch prompt is built",
@@ -1979,7 +2045,7 @@ PP_TRUST_NEEDLES = (
     "yet is placed before the untrusted-data label",
     "it reaches the payload only after this check passes",
 )
-# One entry per rule: the name and the phrases its bullet holds, in the order
+# One entry per rule: the name and the phrases its bullet held, in the order
 # of the plan's rules 1 to 4.
 PP_RULES = (
     (
@@ -1990,7 +2056,7 @@ PP_RULES = (
             "names at least one segment once `path_segments` normalization is applied",
         ),
     ),
-    # plan-path-backslash-binding/task0001: rules 2 and 3 judge the path that
+    # plan-path-backslash-binding/task0001: rules 2 and 3 judged the path that
     # `task_plan_path` carries, the `path_segments` segments joined onto the
     # feature directory, not the stored value joined as-is.
     (
@@ -2027,32 +2093,38 @@ PP_AS_IS_PHRASES = (
     "the joined path",
 )
 
+# The two Launch prompt statements that name the script's rejections.
+PP_CHECK_NAME_NEEDLES = (
+    "The script's control-character rejection is the Control-character check "
+    "and its plan-path rejection is the Plan-path check",
+    "a component-count rejection, any non-zero exit and a script that cannot be "
+    "resolved also count as a rejection of that task",
+)
+
 
 def _pp_blocks(text):
     """The blank-line-separated blocks of Step I.2.a."""
     return re.split(r"\n[ \t]*\n", _pp_i2a(text))
 
 
-def _pp_check_paragraph(text):
-    """The Plan-path check paragraph of Step I.2.a; None unless there is one."""
-    found = [b for b in _pp_blocks(text) if PP_PLAN_LABEL in _norm(b)]
-    return found[0] if len(found) == 1 else None
-
-
-def _pp_required_paragraph(text):
-    """The Plan-path check paragraph; fails clearly when there is not one."""
-    paragraph = _pp_check_paragraph(text)
-    if paragraph is None:
-        raise AssertionError("no unique Plan-path check paragraph in Step I.2.a")
-    return paragraph
+def _pp_pre_change_paragraph(label):
+    """The pre-change paragraph of Step I.2.a that opens with LABEL."""
+    found = [
+        b
+        for b in re.split(r"\n[ \t]*\n", PP_PRE_CHANGE_CHECKS)
+        if _norm(b).startswith(label)
+    ]
+    if len(found) != 1:
+        raise AssertionError("pre-change paragraphs opening with %r: %d" % (label, len(found)))
+    return found[0]
 
 
 def _pp_placement_problems(text):
-    """Problems with the place of the Plan-path check paragraph: exactly one,
-    directly after the Control-character check paragraph and directly before
-    the approval-gate paragraph."""
+    """Problems with the place of the Launch prompt paragraph: exactly one,
+    after the set-aside paragraph and directly before the approval-gate
+    paragraph."""
     problems = []
-    label_count = _norm(text).count(PP_PLAN_LABEL)
+    label_count = _norm(text).count(PP_LAUNCH_LABEL)
     if label_count != 1:
         problems.append(
             "the label occurs %d times in the document, expected 1" % label_count
@@ -2060,8 +2132,8 @@ def _pp_placement_problems(text):
     blocks = _pp_blocks(text)
     places = {}
     for name, is_it in (
-        ("control", lambda b: _norm(b).startswith(PP_CONTROL_LABEL)),
-        ("plan", lambda b: PP_PLAN_LABEL in _norm(b)),
+        ("set-aside", lambda b: _norm(b).startswith(PP_SET_ASIDE_LABEL)),
+        ("launch", lambda b: PP_LAUNCH_LABEL in _norm(b)),
         ("gate", lambda b: _norm(b).startswith(PP_GATE_OPENING)),
     ):
         found = [i for i, b in enumerate(blocks) if is_it(b)]
@@ -2071,76 +2143,65 @@ def _pp_placement_problems(text):
             places[name] = found[0]
     if len(places) < 3:
         return problems
-    if not _norm(blocks[places["plan"]]).startswith(PP_PLAN_LABEL):
+    if not _norm(blocks[places["launch"]]).startswith(PP_LAUNCH_LABEL):
         problems.append("the label does not open its paragraph")
-    if places["plan"] != places["control"] + 1:
-        problems.append(
-            "the paragraph is not directly after the Control-character check paragraph"
-        )
-    if places["gate"] != places["plan"] + 1:
+    if places["launch"] < places["set-aside"]:
+        problems.append("the paragraph is not after the set-aside paragraph")
+    if places["gate"] != places["launch"] + 1:
         problems.append("the paragraph is not directly before the approval-gate paragraph")
     return problems
 
 
-def _pp_rule_problems(paragraph):
-    """Problems with the four rules: one bullet each, each bullet one
-    sentence that holds the phrases of its rule."""
-    bullets = _bullets(paragraph)
-    if len(bullets) != len(PP_RULES):
-        return ["bullets: %d, expected %d" % (len(bullets), len(PP_RULES))]
-    problems = []
-    for (name, needles), bullet in zip(PP_RULES, bullets):
-        problems += ["rule %r lacks %r" % (name, n) for n in _missing(bullet, needles)]
-        if len(re.findall(r"\.(?:\s|$)", bullet)) != 1:
-            problems.append("rule %r is not a sentence of its own" % name)
-        # plan-path-backslash-binding/task0001: no rule states its target as
-        # the stored value joined as-is.
-        problems += [
-            "rule %r joins the stored value as-is (%r)" % (name, p)
-            for p in PP_AS_IS_PHRASES
-            if p in bullet
-        ]
-    return problems
-
-
 class TestPlanPathCheckParagraph(unittest.TestCase):
-    """TS-7 / AC-2: exactly one Plan-path check paragraph sits after the
-    Control-character check paragraph and before the approval-gate paragraph;
-    it applies to each selected task and states the four rules."""
+    """TS-7 / AC-2, re-pinned by set-aside-launch-prompt-scripts/task0004:
+    exactly one Launch prompt paragraph sits after the set-aside paragraph and
+    directly before the approval-gate paragraph; it names the Plan-path check
+    as one of the script's two rejections. The four rules of the check are the
+    script's: no Plan-path check paragraph remains."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(PP_IMPLEMENT_DOC)
-        cls.paragraph = _pp_required_paragraph(cls.text)
+        cls.paragraph = _pp_launch_paragraph(cls.text)
 
     def test_the_paragraph_exists_and_sits_between_its_neighbours(self):
         self.assertIsNotNone(self.paragraph)
         self.assertEqual(_pp_placement_problems(self.text), [])
 
-    def test_it_runs_after_the_control_character_check_over_each_selected_task(self):
-        self.assertEqual(_missing(self.paragraph, PP_WHEN_NEEDLES), [])
+    def test_it_names_the_plan_path_check_as_a_rejection_of_the_script(self):
+        self.assertEqual(_missing(self.paragraph, PP_CHECK_NAME_NEEDLES), [])
 
-    def test_it_states_why_the_path_may_stand_in_the_trusted_part(self):
-        self.assertEqual(_missing(self.paragraph, PP_TRUST_NEEDLES), [])
+    def test_no_paragraph_opens_with_the_plan_path_check_label_any_more(self):
+        self.assertEqual(
+            [b for b in _pp_blocks(self.text) if PP_PLAN_LABEL in _norm(b)], []
+        )
 
-    def test_it_states_the_four_rules_as_four_bullets_of_one_sentence_each(self):
-        self.assertEqual(_pp_rule_problems(self.paragraph), [])
+    def test_the_four_rules_are_not_stated_in_step_i2a(self):
+        flat = _norm(_pp_i2a(self.text))
+        for name, needles in PP_RULES:
+            for needle in needles:
+                with self.subTest(rule=name, needle=needle):
+                    self.assertNotIn(needle, flat)
 
-    def test_the_symlink_rule_and_the_containment_rule_are_separate_bullets(self):
-        bullets = _bullets(self.paragraph)
-        self.assertEqual(_missing(bullets[1], PP_RULES[1][1]), [])
-        self.assertEqual(_missing(bullets[2], PP_RULES[2][1]), [])
-        self.assertNotIn("realpath", bullets[1])
-        self.assertNotIn("symlink", bullets[2])
+    def test_non_vacuity_the_pre_change_paragraph_held_the_when_trust_and_rules(self):
+        flat = _norm(_pp_pre_change_paragraph(PP_PLAN_LABEL))
+        for needle in PP_WHEN_NEEDLES + PP_TRUST_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, flat)
+        for name, needles in PP_RULES:
+            for needle in needles:
+                with self.subTest(rule=name, needle=needle):
+                    self.assertIn(needle, flat)
 
     def test_negative_a_document_without_the_paragraph_is_flagged(self):
         forged = self.text.replace(self.paragraph + "\n\n", "", 1)
         self.assertNotEqual(forged, self.text)
-        self.assertIsNone(_pp_check_paragraph(forged))
         self.assertIn(
             "the label occurs 0 times in the document, expected 1",
             _pp_placement_problems(forged),
         )
+        with self.assertRaises(AssertionError):
+            _pp_launch_paragraph(forged)
 
     def test_negative_a_duplicated_paragraph_is_flagged(self):
         forged = self.text.replace(
@@ -2149,20 +2210,20 @@ class TestPlanPathCheckParagraph(unittest.TestCase):
         self.assertNotEqual(forged, self.text)
         problems = _pp_placement_problems(forged)
         self.assertIn("the label occurs 2 times in the document, expected 1", problems)
-        self.assertIn("plan blocks: 2, expected 1", problems)
+        self.assertIn("launch blocks: 2, expected 1", problems)
 
-    def test_negative_a_paragraph_before_the_control_character_check_is_flagged(self):
-        control = next(
-            b for b in _pp_blocks(self.text) if b.startswith(PP_CONTROL_LABEL)
+    def test_negative_a_paragraph_before_the_set_aside_paragraph_is_flagged(self):
+        set_aside = next(
+            b for b in _pp_blocks(self.text) if b.startswith(PP_SET_ASIDE_LABEL)
         )
-        forged = self.text.replace(
-            control + "\n\n" + self.paragraph + "\n\n",
-            self.paragraph + "\n\n" + control + "\n\n",
-            1,
+        # The set-aside paragraph is not adjacent to the launch paragraph, so
+        # move the launch paragraph to just before the set-aside paragraph.
+        forged = self.text.replace(self.paragraph + "\n\n", "", 1).replace(
+            set_aside, self.paragraph + "\n\n" + set_aside, 1
         )
         self.assertNotEqual(forged, self.text)
         self.assertIn(
-            "the paragraph is not directly after the Control-character check paragraph",
+            "the paragraph is not after the set-aside paragraph",
             _pp_placement_problems(forged),
         )
 
@@ -2174,13 +2235,9 @@ class TestPlanPathCheckParagraph(unittest.TestCase):
             1,
         )
         self.assertNotEqual(forged, self.text)
-        problems = _pp_placement_problems(forged)
         self.assertIn(
-            "the paragraph is not directly after the Control-character check paragraph",
-            problems,
-        )
-        self.assertIn(
-            "the paragraph is not directly before the approval-gate paragraph", problems
+            "the paragraph is not directly before the approval-gate paragraph",
+            _pp_placement_problems(forged),
         )
 
     def test_negative_a_label_that_does_not_open_the_paragraph_is_flagged(self):
@@ -2191,66 +2248,50 @@ class TestPlanPathCheckParagraph(unittest.TestCase):
             "the label does not open its paragraph", _pp_placement_problems(forged)
         )
 
-    def test_negative_a_paragraph_without_a_rule_phrase_or_bullet_is_flagged(self):
-        bullets = _bullets(self.paragraph)
-        for at, (name, needles) in enumerate(PP_RULES):
-            for needle in needles:
-                mutated = list(bullets)
-                mutated[at] = mutated[at].replace(needle, "")
-                with self.subTest(rule=name, needle=needle):
-                    self.assertNotEqual(mutated[at], bullets[at])
-                    self.assertIn(
-                        "rule %r lacks %r" % (name, needle),
-                        _pp_rule_problems("\n".join(["intro"] + mutated)),
-                    )
-            dropped = bullets[:at] + bullets[at + 1 :]
-            with self.subTest(rule=name, dropped=True):
-                self.assertEqual(
-                    _pp_rule_problems("\n".join(["intro"] + dropped)),
-                    ["bullets: 3, expected 4"],
-                )
-
-    def test_negative_a_when_or_trust_phrase_that_is_missing_is_flagged(self):
-        for needle in PP_WHEN_NEEDLES + PP_TRUST_NEEDLES:
+    def test_negative_a_paragraph_without_a_check_name_is_flagged(self):
+        for needle in PP_CHECK_NAME_NEEDLES:
             with self.subTest(needle=needle):
                 forged = _norm(self.paragraph).replace(needle, "")
                 self.assertEqual(_missing(forged, (needle,)), [needle])
 
-    def test_negative_a_rule_split_over_two_sentences_is_flagged(self):
-        bullets = _bullets(self.paragraph)
-        mutated = list(bullets)
-        mutated[1] = mutated[1].replace(
-            "is a symlink.", "is a symlink. Nothing else is checked."
+    def test_negative_the_pre_change_plan_path_paragraph_in_place_of_the_launch_paragraph_is_flagged(
+        self,
+    ):
+        forged = self.text.replace(
+            self.paragraph, _pp_pre_change_paragraph(PP_PLAN_LABEL), 1
         )
-        self.assertNotEqual(mutated[1], bullets[1])
+        self.assertNotEqual(forged, self.text)
         self.assertIn(
-            "rule 'no symlink' is not a sentence of its own",
-            _pp_rule_problems("\n".join(["intro"] + mutated)),
+            "the label occurs 0 times in the document, expected 1",
+            _pp_placement_problems(forged),
+        )
+        self.assertNotEqual(
+            [b for b in _pp_blocks(forged) if PP_PLAN_LABEL in _norm(b)], []
         )
 
 
 PP_ABORT_NEEDLES = (
-    "When the value of one or more selected tasks fails, the phase aborts with "
-    "the terminal handling of the Control-character check above",
-    "report the IDs of the failing tasks",
-    "build no launch prompt for any selected task",
-    "launch no implementer",
-    "make one write that sets the `implement` step's `status` to `failed`",
+    "report the IDs of the rejected tasks",
+    "launch no implementer for any selected task (clean ones included)",
+    # workflow-transition-script/task0003: the write and its commit are the
+    # `abort` op's, run with `--failed-kind decision`.
+    "take the terminal handling of Step I.2.c's abort phase, through its "
+    "`abort` op with `--failed-kind decision` added",
+    "sets the `implement` step's `status` to `failed` together with "
     "`failed_kind` valued `decision`",
-    "committed with `commit-docs.sh`",
-    "Nothing is repaired, stripped or replaced",
-    "nothing falls back to `tasks/{T}.md`",
-    "Tasks launched by an earlier refill are not waited for, not cancelled and "
-    "not rolled back",
+    "and commits exactly that write",
+    "a non-null `stop_reason` of its result is handled as the abort phase handles it",
+    "nothing is stripped, repaired or replaced",
+    "nothing falls back to a hand-built prompt or to `tasks/{T}.md`",
+    "without waiting for the tasks launched by an earlier refill",
+    "those tasks are neither cancelled nor rolled back",
     "Control then returns to the user through develop's stop condition 3",
 )
-# Commands of the abort phase's terminal handling. The Control-character
-# check paragraph cites them from Step I.2.c, and so does this paragraph, so
-# none of them may be restated in it.
+# Commands of the abort phase's terminal handling. The Launch prompt paragraph
+# cites them from Step I.2.c, so none of them may be restated in it.
 PP_RESTATED_COMMAND_PHRASES = (
     "capture the integration branch tip",
     "refresh the integration worktree",
-    "under the commit subject",
 )
 
 
@@ -2264,19 +2305,16 @@ def _pp_abort_problems(paragraph):
 
 
 class TestPlanPathCheckAbort(unittest.TestCase):
-    """TS-7 / AC-3: a failing value aborts the phase: the failing task IDs
-    reported, no launch prompt, no implementer, one committed `implement`
-    `failed` / `decision` write, no repair, no fallback to `tasks/{T}.md`,
-    earlier-refill tasks left alone, and control back through stop
-    condition 3."""
+    """TS-7 / AC-3, re-pinned by set-aside-launch-prompt-scripts/task0004: a
+    rejected task aborts the phase: the rejected task IDs reported, no
+    implementer, one committed `implement` `failed` / `decision` write, no
+    repair, no fallback to `tasks/{T}.md`, earlier-refill tasks left alone, and
+    control back through stop condition 3."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(PP_IMPLEMENT_DOC)
-        cls.paragraph = _pp_required_paragraph(cls.text)
-        cls.control = next(
-            b for b in _pp_blocks(cls.text) if b.startswith(PP_CONTROL_LABEL)
-        )
+        cls.paragraph = _pp_launch_paragraph(cls.text)
 
     def test_the_paragraph_states_the_abort(self):
         self.assertEqual(_pp_abort_problems(self.paragraph), [])
@@ -2287,9 +2325,18 @@ class TestPlanPathCheckAbort(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, flat)
 
-    def test_non_vacuity_the_control_check_paragraph_holds_the_cited_commands(self):
-        flat = _norm(self.control)
-        for phrase in PP_RESTATED_COMMAND_PHRASES[:2]:
+    def test_non_vacuity_the_pre_change_control_check_paragraph_held_the_cited_op(
+        self,
+    ):
+        # The pre-change Control-character check paragraph held the terminal
+        # handling that the Launch prompt paragraph cites now: the `abort` op
+        # run with `--failed-kind decision`, committed under the abort phase's
+        # subject.
+        flat = _norm(_pp_pre_change_paragraph(PP_CONTROL_LABEL))
+        for phrase in (
+            "through its `abort` op with `--failed-kind decision`",
+            "under the commit subject",
+        ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat)
 
@@ -2316,22 +2363,29 @@ class TestPlanPathCheckAbort(unittest.TestCase):
 
     def test_negative_a_fallback_to_the_fixed_task_document_is_flagged(self):
         forged = _norm(self.paragraph).replace(
-            "nothing falls back to `tasks/{T}.md`", "it falls back to `tasks/{T}.md`"
+            "nothing falls back to a hand-built prompt or to `tasks/{T}.md`",
+            "it falls back to `tasks/{T}.md`",
         )
         self.assertIn(
-            "the abort lacks 'nothing falls back to `tasks/{T}.md`'",
+            "the abort lacks 'nothing falls back to a hand-built prompt or to "
+            "`tasks/{T}.md`'",
             _pp_abort_problems(forged),
         )
 
+    def test_negative_the_pre_change_plan_path_paragraph_is_flagged(self):
+        problems = _pp_abort_problems(_pp_pre_change_paragraph(PP_PLAN_LABEL))
+        self.assertIn("the abort lacks %r" % PP_ABORT_NEEDLES[0], problems)
+        self.assertIn("the abort lacks %r" % PP_ABORT_NEEDLES[2], problems)
 
-# Neighbouring pinned tests of Step I.2.a own these phrases and thresholds; the
-# new paragraph must not trip them (tests/test_canonical_worktree_path_docs.py
-# and tests/test_prelaunch_inprogress_launch_order.py).
+
+# Phrases and thresholds that the neighbouring pinned tests of Step I.2.a own
+# (tests/test_canonical_worktree_path_docs.py and
+# tests/test_prelaunch_inprogress_launch_order.py); the Launch prompt paragraph
+# must not trip them. The scope phrases of the removed Control-character check
+# are not listed: the paragraph holds a scope phrase of its own.
 PP_FORBIDDEN_PHRASES = (
     "Unicode general category Cc",
     "strict realpath",
-    "every task selected in this entry into Step I.2.a",
-    "each of those tasks, not only the first or the current one",
     "ABORT the implement phase",
     "symbolic link",
     "link component",
@@ -2360,20 +2414,21 @@ def _pp_wording_problems(paragraph):
 
 
 class TestPlanPathCheckWording(unittest.TestCase):
-    """TS-7 / AC-2: the paragraph's wording stays clear of the locators and
-    thresholds that the neighbouring pinned tests of Step I.2.a own."""
+    """TS-7 / AC-2: the Launch prompt paragraph's wording stays clear of the
+    locators and thresholds that the neighbouring pinned tests of Step I.2.a
+    own."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(PP_IMPLEMENT_DOC)
-        cls.paragraph = _pp_required_paragraph(cls.text)
+        cls.paragraph = _pp_launch_paragraph(cls.text)
 
     def test_the_paragraph_holds_none_of_the_neighbours_phrases(self):
-        self.assertEqual(_pp_wording_problems(self.paragraph), [])
+        self.assertEqual(_pp_wording_problems(_norm(self.paragraph)), [])
 
-    def test_the_control_character_check_locator_stays_unique_in_step_i2a(self):
+    def test_the_control_character_check_locator_is_not_in_step_i2a(self):
         self.assertEqual(
-            _norm(_pp_i2a(self.text)).count("Unicode general category Cc"), 1
+            _norm(_pp_i2a(self.text)).count("Unicode general category Cc"), 0
         )
 
     def test_negative_each_forbidden_phrase_is_flagged(self):
@@ -2407,6 +2462,12 @@ class TestPlanPathCheckWording(unittest.TestCase):
                 )
         self.assertEqual(
             _pp_wording_problems(self.paragraph + " Every task, all tasks."), []
+        )
+
+    def test_negative_the_pre_change_control_check_paragraph_is_flagged(self):
+        self.assertIn(
+            "holds 'Unicode general category Cc'",
+            _pp_wording_problems(_norm(_pp_pre_change_paragraph(PP_CONTROL_LABEL))),
         )
 
 
@@ -2591,27 +2652,17 @@ PP_PRE_FIX_2A_GROUP = (
 
 
 class TestPlanPathBackslashBindingPins(unittest.TestCase):
-    """AC-5 of plan-path-backslash-binding/task0001 (FR5): the pins of the
-    task_plan_path line, rules 2 and 3 and the section 2a resolution sentence
-    require the `path_segments` wording, and each verbatim pre-fix sample is
-    flagged by its matcher."""
+    """AC-5 of plan-path-backslash-binding/task0001 (FR5), re-pinned by
+    set-aside-launch-prompt-scripts/task0004: the derivation of the plan path
+    (the `path_segments` segments joined onto the feature directory) is the
+    script's, so Step I.2.a holds none of the prose that stated it; section 2a
+    of create-plan-phase.md keeps stating it, and each verbatim pre-fix sample
+    is flagged by its matcher."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read(PP_IMPLEMENT_DOC)
-        cls.paragraph = _pp_required_paragraph(cls.text)
-        cls.block = _pp_payload_block(cls.text)
-        cls.line = next(
-            line for line in cls.block.split("\n") if line.startswith("task_plan_path:")
-        )
         cls.section = _pp_2a_section(_read(CREATE_PLAN_DOC))
-
-    def _rule_problems_with(self, at, sample):
-        """Problems of the live paragraph with the bullet `at` (0-based)
-        replaced by the pre-fix `sample` bullet."""
-        mutated = list(_bullets(self.paragraph))
-        mutated[at] = _norm(sample)
-        return _pp_rule_problems("\n".join(["intro"] + mutated))
 
     # -- the samples are the base text ---------------------------------------
 
@@ -2634,25 +2685,22 @@ class TestPlanPathBackslashBindingPins(unittest.TestCase):
         self.assertEqual(_missing(flat, PP_2A_STORED), [])
         self.assertEqual(_missing(flat, PP_2A_RESOLVED), list(PP_2A_RESOLVED[:1]))
 
-    # -- the live text states the derivation ---------------------------------
+    def test_non_vacuity_the_pre_change_plan_path_paragraph_held_the_derivation(self):
+        flat = _norm(_pp_pre_change_paragraph(PP_PLAN_LABEL))
+        self.assertIn("`path_segments`", flat)
+        for phrase in PP_AS_IS_PHRASES:
+            self.assertNotIn(phrase, flat)
 
-    def test_the_live_line_joins_the_segments_and_not_the_stored_value(self):
-        flat = _norm(self.line)
-        self.assertNotIn(PP_PAYLOAD_PRE_FIX_PHRASE, flat)
-        self.assertIn("path_segments", flat)
-        self.assertIn("scripts/validate-worker-output.py", flat)
+    # -- the live text ---------------------------------------------------------
+
+    def test_the_live_step_i2a_names_no_segments_derivation(self):
+        flat = _norm(_pp_i2a(self.text))
+        self.assertNotIn("path_segments", flat)
+        self.assertNotIn("scripts/validate-worker-output.py", flat)
         self.assertNotIn("backslash", flat.lower())
-        self.assertNotIn("\\", flat)
-
-    def test_the_live_rules_two_and_three_name_the_path_that_task_plan_path_carries(
-        self,
-    ):
-        bullets = _bullets(self.paragraph)
-        for at in (1, 2):
-            with self.subTest(rule=PP_RULES[at][0]):
-                self.assertIn("`task_plan_path`", bullets[at])
-                for phrase in PP_AS_IS_PHRASES:
-                    self.assertNotIn(phrase, bullets[at])
+        for phrase in PP_AS_IS_PHRASES + (PP_PAYLOAD_PRE_FIX_PHRASE,):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, flat)
 
     def test_the_live_section_2a_does_not_join_the_value_as_is(self):
         self.assertNotIn(PP_2A_AS_IS_PHRASE, _norm(self.section))
@@ -2661,74 +2709,36 @@ class TestPlanPathBackslashBindingPins(unittest.TestCase):
     # -- negative proofs: each pre-fix sample is flagged ---------------------
 
     def test_negative_the_pre_fix_task_plan_path_line_is_flagged(self):
-        forged = self.block.replace(self.line, PP_PRE_FIX_PLAN_LINE, 1)
-        self.assertNotEqual(forged, self.block)
+        forged = _pp_with_added(self.text, PP_PRE_FIX_PLAN_LINE)
+        self.assertNotEqual(forged, self.text)
         self.assertEqual(
-            _pp_payload_problems(forged),
+            _pp_residual_problems(forged),
             [
-                "the task_plan_path line lacks %r" % PP_PAYLOAD_LINE_NEEDLES[1],
-                "the task_plan_path line holds the pre-fix phrase %r"
-                % PP_PAYLOAD_PRE_FIX_PHRASE,
+                "Step I.2.a still holds 'task_plan_path'",
+                "Step I.2.a still holds 'tasks.{T}.plan'",
             ],
         )
 
-    def test_negative_a_task_plan_path_line_that_names_a_backslash_is_flagged(self):
-        for word in ("backslash", "Backslash", "a\\b"):
-            with self.subTest(word=word):
-                forged = self.block.replace(
-                    self.line, self.line.rstrip("}") + ", " + word + "}", 1
-                )
-                self.assertNotEqual(forged, self.block)
-                self.assertIn(
-                    "the task_plan_path line names a backslash",
-                    _pp_payload_problems(forged),
-                )
-
-    def test_negative_a_task_plan_path_line_missing_its_wording_is_flagged(self):
-        for needle in PP_PAYLOAD_LINE_NEEDLES:
-            with self.subTest(needle=needle):
-                forged_line = _norm(self.line).replace(needle, "")
-                self.assertNotEqual(forged_line, _norm(self.line))
-                forged = self.block.replace(self.line, forged_line, 1)
-                self.assertIn(
-                    "the task_plan_path line lacks %r" % needle,
-                    _pp_payload_problems(forged),
-                )
+    def test_negative_a_line_that_derives_the_path_from_the_segments_is_flagged(self):
+        forged = _pp_with_added(
+            self.text, "The path is built from the `path_segments` of the value."
+        )
+        self.assertEqual(
+            _pp_residual_problems(forged),
+            ["Step I.2.a still holds 'path_segments'"],
+        )
 
     def test_negative_the_pre_fix_rule_2_is_flagged(self):
-        problems = self._rule_problems_with(1, PP_PRE_FIX_RULE_2)
+        forged = _pp_with_added(self.text, PP_PRE_FIX_RULE_2)
         self.assertEqual(
-            problems,
-            [
-                "rule 'no symlink' lacks %r" % PP_RULES[1][1][0],
-                "rule 'no symlink' joins the stored value as-is (%r)"
-                % PP_AS_IS_PHRASES[0],
-            ],
+            _pp_residual_problems(forged), ["Step I.2.a still holds 'symlink'"]
         )
 
     def test_negative_the_pre_fix_rule_3_is_flagged(self):
-        problems = self._rule_problems_with(2, PP_PRE_FIX_RULE_3)
+        forged = _pp_with_added(self.text, PP_PRE_FIX_RULE_3)
         self.assertEqual(
-            problems,
-            [
-                "rule 'containment' lacks %r" % PP_RULES[2][1][0],
-                "rule 'containment' joins the stored value as-is (%r)"
-                % PP_AS_IS_PHRASES[1],
-            ],
+            _pp_residual_problems(forged), ["Step I.2.a still holds 'realpath'"]
         )
-
-    def test_negative_a_rule_that_joins_the_stored_value_as_is_is_flagged(self):
-        bullets = list(_bullets(self.paragraph))
-        for at, phrase in ((1, PP_AS_IS_PHRASES[0]), (2, PP_AS_IS_PHRASES[1])):
-            with self.subTest(rule=PP_RULES[at][0]):
-                mutated = list(bullets)
-                mutated[at] = mutated[at].rstrip(".") + ", " + phrase + "."
-                self.assertNotEqual(mutated[at], bullets[at])
-                self.assertIn(
-                    "rule %r joins the stored value as-is (%r)"
-                    % (PP_RULES[at][0], phrase),
-                    _pp_rule_problems("\n".join(["intro"] + mutated)),
-                )
 
     def test_negative_the_pre_fix_2a_group_is_flagged(self):
         live_group = _between(self.section, PP_2A_GROUP_START, PP_2A_GROUP_END)
@@ -2747,7 +2757,10 @@ class TestPlanPathBackslashBindingPins(unittest.TestCase):
         )
 
     def test_the_older_pre_change_samples_stay_flagged(self):
-        self.assertNotEqual(_pp_payload_problems(PP_PRE_CHANGE_PAYLOAD_BLOCK), [])
+        sample = (
+            PP_PAYLOAD_INTRO + "\n" + FENCE + "\n" + PP_PRE_CHANGE_PAYLOAD_BLOCK + FENCE
+        )
+        self.assertNotEqual(_pp_residual_problems(_pp_with_added(self.text, sample)), [])
         live_group = _between(self.section, PP_2A_GROUP_START, PP_2A_GROUP_END)
         forged = self.section.replace(live_group, PP_PRE_CHANGE_2A_GROUP, 1)
         self.assertNotEqual(forged, self.section)
@@ -2781,9 +2794,25 @@ PP_BATCH_FORBIDDEN = (
     "Control-character check of Step I.2.a in",
 )
 
-# The "Precedence rule:" paragraph at the base revision, captured verbatim
-# with `git show HEAD:em-workflow/references/batch-terminal-line.md` before
-# this task's edit. It stays byte-identical.
+# The "Precedence rule:" paragraph as it reads now, byte-pinned. It was
+# captured verbatim with `git show HEAD:em-workflow/references/batch-terminal-line.md`
+# before the Plan-path task's edit and stayed byte-identical through it.
+# orphaned-infra-resume/task0004 updated the pinned bytes in place (NFR4): the
+# collision sentence now names the `failed_kind` value the abort's
+# classification chose, and one sentence states the develop skill's automatic
+# resume. The Control-character exception sentences are unchanged.
+# same-run-failed-stop-mapping/task0001 updated the pinned bytes in place
+# (FR5): the `stop-condition-3` restriction sentence gained the current-run
+# clause for a step other than `implement`, and the Control-character
+# exception sentences are unchanged.
+# develop-next-action-script/task0003 updated the pinned bytes in place (FR13):
+# the two citation spans of the infra automatic-resume / cap decision (the
+# automatic-resume clarification and the restriction sentence's cap clause)
+# now name `scripts/next-action.py`; nothing else of the paragraph moved.
+# emit-batch-result-script/task0002 updated the pinned bytes in place (D2):
+# the restriction sentence cites the missing-value case of `failed_kind`
+# (`references/workflow-schema.md`) where the removed `step_needs_intervention`
+# row used to, and the cap clause no longer points at that row.
 PP_PRECEDENCE_PARAGRAPH = (
     "Precedence rule: when a stop matches more than one row above, the\n"
     "phase-specific stop point takes precedence over the generic\n"
@@ -2795,17 +2824,27 @@ PP_PRECEDENCE_PARAGRAPH = (
     "reaches the stop through that phase's own abort route. This includes\n"
     "`implement-second-failure`, which the same run realizes through its next\n"
     "Step B evaluation when that evaluation reads the `failed` the run wrote.\n"
+    "When the develop skill's automatic resume (`scripts/next-action.py`)\n"
+    "admits that `failed` below its cap, the evaluation resumes the phase and\n"
+    "reaches no stop, so no row applies; at the cap, the stop binds as this\n"
+    "rule already states: `implement-second-failure` for the run that wrote\n"
+    "the `failed`, `stop-condition-3` for a later run that reads it.\n"
     "Correspondingly, the `stop-condition-3` row's meaning binds a stop at Step\n"
     "B's entry evaluation that reads a `failed` / `needs_update` status no\n"
     "route of the current run produced — for example, a `failed` left by an\n"
-    "earlier run's `implement-second-failure` — and, for the `implement`\n"
+    "earlier run's `implement-second-failure` — or a status the current run\n"
+    "wrote as the ordinary failure of a step other than `implement` (for\n"
+    "example, `review`'s `failed`, or `verify`'s `failed` below the rework\n"
+    "cap), when it was not written through a route that has a row of its own\n"
+    "(a phase-specific stop point or a gate's abort); and, for the `implement`\n"
     "step's `failed`, further restricted to the cases where `failed_kind`\n"
-    "reads `decision`, or where the automatic-resume attempt count has reached\n"
-    "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`\n"
-    "row above). The one such collision: the batch second-failure abort's\n"
-    "terminal status commit (Step I.2.c abort-phase terminal status commit)\n"
-    "returns exit 4 on its first attempt and exit 4 again on its single\n"
-    "exit-4 retry. That stop matches both `implement-second-failure` and\n"
+    "reads `decision` (including the missing-value case per\n"
+    "`references/workflow-schema.md`), or where the automatic-resume attempt\n"
+    "count has reached its cap per `scripts/next-action.py`. The one such\n"
+    "collision: the batch second-failure abort's terminal status commit (Step\n"
+    "I.2.c abort-phase terminal status commit) returns exit 4 on its first\n"
+    "attempt and exit 4 again on its single exit-4 retry.\n"
+    "That stop matches both `implement-second-failure` and\n"
     "`docs-commit-conflict`. The row whose commit failure directly caused the\n"
     "stop wins, and this stop binds to `docs_commit_conflict_aborted`, not to\n"
     "`implement_task_failed`. This stop ends the run: the run never reaches a\n"
@@ -2813,8 +2852,9 @@ PP_PRECEDENCE_PARAGRAPH = (
     "so neither `implement-second-failure` nor `stop-condition-3` applies to\n"
     "that run. A first exit 4 followed by a successful retry instead commits\n"
     "the terminal status write, and that stop keeps `implement_task_failed`.\n"
-    "In this collision's case, the terminal status write — the pair\n"
-    "`implement: failed` / `failed_kind: decision` — exists in the\n"
+    "In this collision's case, the terminal status write — `implement: failed`\n"
+    "together with the `failed_kind` value the abort's classification chose\n"
+    "(`references/implement-phase.md` Step I.2.c) — exists in the\n"
     "integration worktree but stays uncommitted and never reaches the\n"
     "branch; this is distinct from \"no status written\". How that leftover is\n"
     "disposed of and handled by the next run is defined by the abort\n"
@@ -2944,6 +2984,30 @@ class TestPlanPathBatchStopBinding(unittest.TestCase):
             _pp_binding_problems(forged),
             ["the Precedence rule paragraph is not byte-identical"],
         )
+
+    def test_negative_the_pre_refresh_citation_spans_are_flagged(self):
+        # develop-next-action-script/task0003: each of the two refreshed spans,
+        # put back to the SKILL.md citation, breaks the byte pin on its own.
+        spans = (
+            ("automatic resume (`scripts/next-action.py`)",
+             "automatic resume (`skills/develop/SKILL.md`)"),
+            ("its cap per `scripts/next-action.py`",
+             "its cap per `skills/develop/SKILL.md`"),
+        )
+        for refreshed, retired in spans:
+            with self.subTest(span=refreshed):
+                self.assertEqual(PP_PRECEDENCE_PARAGRAPH.count(refreshed), 1)
+                self.assertNotIn("skills/develop/SKILL.md", PP_PRECEDENCE_PARAGRAPH)
+                forged = self.text.replace(
+                    PP_PRECEDENCE_PARAGRAPH,
+                    PP_PRECEDENCE_PARAGRAPH.replace(refreshed, retired, 1),
+                    1,
+                )
+                self.assertNotEqual(forged, self.text)
+                self.assertEqual(
+                    _pp_binding_problems(forged),
+                    ["the Precedence rule paragraph is not byte-identical"],
+                )
 
     def test_negative_a_paragraph_in_the_wrong_place_is_flagged(self):
         same = next(b for b in self.blocks if b.startswith(PP_SAME_CAUSE_OPENING))

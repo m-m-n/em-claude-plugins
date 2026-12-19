@@ -1,0 +1,444 @@
+schema_version: 1
+feature: orphaned-infra-resume
+created: '2026-11-29'
+base_branch: main
+goal: |
+  # em-workflow batch: 外部要因で 2 回 orphaned になったタスクが、tasks.{T}.notes を手で書き換えないと再開できない
+
+  種別: 改善
+
+  ## やりたいこと
+
+  em-workflow の batch で、実装者が外部要因（レート制限、ディスパッチャーの再起動など）で取り残された（orphaned）タスクを、人が `workflow.yaml` の `tasks.{T}.notes` を手で書き換えなくても再開できるようにする。
+
+  ## 背景
+
+  `references/implement-phase.md` の I.2.c の batch 規則では、`orphaned` の失敗も通常の失敗と同じく 1 回だけ自動リトライし、2 回目で abort phase に進み、`implement` を `failed` にして `failed_kind` を無条件に `decision` にする。リトライ済みの記録は `tasks.{T}.notes` に残る。
+
+  ある feature の task0002 は、次の 2 回とも外部要因で取り残された。
+
+  - 1 回目: 2026-11-28 16:17 JST に起動。17:05 JST に週の使用量上限（`rate_limit`）でセッションが止まった
+  - 2 回目: 20:09 JST に再起動。20:17:40 JST にディスパッチャーの再起動で、走っていた claude-batch 4 本がそろって終了コード 129 で終わった（実装者の Bash は終了コード 137）
+
+  その結果、21:09 JST の起動で implement が `failed`（`failed_kind: decision`）になった。`implement` の status を `pending` に戻すだけでは、再開した implement フェーズが journal の `failed`（reason `orphaned`）と `notes` のリトライ済みの記録から同じ abort を導き出すため、再開できない。triage が書き換えてよいのはステップの status と付随する項目だけで、`tasks.{T}.notes` には触れられない。
+
+  ## 受け入れ条件
+
+  - [ ] 外部要因の `orphaned` で 2 回失敗したタスクを、人が `tasks.{T}.notes` を書き換えずに再開できる経路がある
+  - [ ] その経路を検出するテストがある
+  - [ ] 既存のテストが通る
+
+  ## 制約・前提
+
+  `batch.infra_resume`（`rounds` / `cap`）が `references/workflow-schema.md` と `references/batch-mode.md` にあるが、`skills/develop/SKILL.md` には参照が見当たらない。
+
+  ## 追加指示
+
+  - Once the implementation is finished, push the integration branch to the remote and create a Pull Request against base_branch with gh pr create. Keep the integration branch both locally and on the remote (do not auto-merge it into base_branch).
+  - Consult Codex on any unclear points and adopt the option judged to be comparatively better.
+  - Record the content of that discussion in Notion.
+parent_branch: em-workflow/orphaned-infra-resume/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.67
+      '2': 0.33
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.44
+      '2': 0.55
+      '3': 0.01
+  at: '2026-11-29T22:23:07+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: markdown-python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: bf745969e808a843766f472adbaeb31f991a3d07
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: No UI or visual surface; the change is to workflow protocol documents and tests only.
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: c34e3c7a0d3eab3f299c45564784bae38f7905c8
+- id: implement
+  status: completed
+  completed_at_commit: fe0eed498698399730182bcc06e24b58a9e16dc9
+  base_commit: ea03645e211788f8e9390ea96cf82cb6d6e6c573
+- id: review
+  status: completed
+  completed_at_commit: 38ba479dce1dd700467cfc9f73f5f58b69916c8a
+- id: verify
+  status: completed
+  completed_at_commit: c746e238ab37145a8916b7eb26f231f93a25b09b
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 77633b4b5ff4f3106d67562aa7a83099971a374a
+tasks:
+  task0001:
+    title: Classify the batch second-failure abort's failed_kind (implement-phase.md)
+    plan: tasks/task0001.md
+    files:
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - em-workflow/references/implement-phase.md
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_abort_terminal_write_resume.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_write_rejection_parent_docs.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    - data-persistence
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/orphaned-infra-resume/task0001
+    notes: null
+  task0002:
+    title: Round-scoped retry after an infra auto-resume (implement-phase.md)
+    plan: tasks/task0002.md
+    files:
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - em-workflow/references/implement-phase.md
+    - tests/test_write_rejection_parent_docs.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    - data-persistence
+    - input-handling
+    complexity: high
+    requirements:
+    - FR3
+    - FR5
+    - FR7
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/orphaned-infra-resume/task0002
+    notes: null
+  task0003:
+    title: Develop skill auto-resume accepts batch-originated failures (SKILL.md)
+    plan: tasks/task0003.md
+    files:
+    - tests/test_orphaned_infra_resume_skill_block.py
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_failed_kind_stop_condition.py
+    - tests/test_failed_kind_resume_reentry.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR2
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/orphaned-infra-resume/task0003
+    notes: null
+  task0004:
+    title: Align batch-mode.md row and batch-terminal-line.md Precedence paragraph
+    plan: tasks/task0004.md
+    files:
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - em-workflow/references/batch-mode.md
+    - em-workflow/references/batch-terminal-line.md
+    - tests/test_final_path_correction_docs.py
+    - tests/test_abort_terminal_commit_precedence.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_control_char_abort_stop_reason.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR1
+    - FR4
+    - FR6
+    - FR7
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/orphaned-infra-resume/task0004
+    notes: null
+  task0005:
+    title: "Batch abort classification covers every failed task, not only reconciled ones (implement-phase.md, batch-mode.md)"
+    plan: tasks/task0005.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/batch-mode.md
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_exit4_tip_argument_consistency.py
+    - tests/test_tip_capture_idiom_uniformity.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_control_char_abort_stop_reason.py
+    - tests/test_abort_terminal_commit_precedence.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    - data-persistence
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR6
+    - FR7
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/orphaned-infra-resume/task0005
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - fbd52fff49fc6da2
+      review_round: 1
+review:
+  status: completed
+  plan:
+    floor: [comprehensive, security, performance, architecture, spec]
+    discretionary: []
+    cross_validation: true
+  rounds_completed: 2
+  perspectives: [comprehensive, security, performance, architecture, spec]
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Classification of the batch second-failure abort
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0004
+    - task0005
+    tests:
+    - TS-1
+    - TS-4
+    - TS-5
+    - TS-7
+    - TS-9
+  FR2:
+    title: Infra auto-resume applies to batch-originated failures
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-2
+  FR3:
+    title: Retry after resume without editing notes
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-3
+    - TS-5
+  FR4:
+    title: Behavior at cap
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-6
+  FR5:
+    title: Interactive behavior unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-8
+  FR6:
+    title: Consistent documentation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-1
+    - TS-2
+    - TS-4
+    - TS-6
+  FR7:
+    title: Detection test
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-9
+  NFR1:
+    title: 追加しないもの
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-2
+    - TS-6
+  NFR2:
+    title: 書き込みの単位
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-2
+  NFR3:
+    title: テストの形式
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+  NFR4:
+    title: 既存テストの扱い
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-8
+batch:
+  review_rework_count: 1
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

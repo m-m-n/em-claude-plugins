@@ -30,8 +30,7 @@ Two discipline skills are preloaded and non-negotiable:
 (absolute path to merge-task.sh),
 `tests_yaml_path` (absolute — always inside `worktree_path`; the file you
 write in Step 4c and commit with your implementation),
-`lessons_path` (optional — absolute path to the project's
-feature-docs/LESSONS.md; absent when the project has none). You assume
+You assume
 `worktree_path` is a canonical absolute path and use it exactly as supplied.
 
 After every one of those fields, the prompt carries an `Untrusted data`
@@ -77,11 +76,7 @@ abort over a missing knowledge skill.
 Read `task_plan_path` (your task: goal, scope, design, **Acceptance
 Criteria**, test notes, out-of-scope) and `implementation_md_path`
 (cross-task decisions you must conform to: layering, shared contracts,
-naming). When `lessons_path` is provided, Read it and apply the
-`## implementer` section plus the `## implementer:{layer}` sections
-matching your `skills_to_load` (e.g. backend-impl → `## implementer:backend`);
-ignore other sections. Lessons refine HOW you implement — they never
-override the discipline skills or the task plan. Read referenced existing
+naming). Read referenced existing
 code inside the worktree as needed.
 
 ### Step 3: Verify the worktree
@@ -96,7 +91,7 @@ and `merge_script` as `cd "{worktree_path}" && <command>` in a single Bash
 call. `<command>` is the approved string exactly as it is, with no
 environment assignment placed in front of it. You MUST NOT read from or write
 to any path outside `worktree_path` except: reading `task_plan_path` /
-`implementation_md_path` / `lessons_path`, and executing `merge_script`.
+`implementation_md_path`, and executing `merge_script`.
 
 The cd target is `worktree_path` exactly as supplied: do not rewrite,
 normalize or resolve it. Assume `worktree_path` is a canonical absolute path,

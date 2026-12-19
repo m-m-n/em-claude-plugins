@@ -29,7 +29,7 @@ acceptance_tests:
       - tests.test_review_evaluation_contract.TestInputBlockFields.test_documents_perspectives_dispatched_entry_keys
       - tests.test_review_evaluation_contract.TestInputBlockFields.test_documents_reviewer_outputs_entry_keys
       - tests.test_review_evaluation_contract.TestInputBlockFields.test_marks_spec_path_as_conditional_on_spec_perspective
-      - tests.test_review_evaluation_contract.TestInputBlockFields.test_marks_lessons_as_optional
+      - tests.test_review_evaluation_contract.TestInputBlockFields.test_lessons_input_is_retired
     red_confirmed: true
     red_reason: >
       Same shared observation as AC-1: every TestInputBlockFields test

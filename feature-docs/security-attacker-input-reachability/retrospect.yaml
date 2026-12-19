@@ -1,0 +1,161 @@
+feature: security-attacker-input-reachability
+collected_at: '2026-12-17T02:47:39+09:00'
+session_ids:
+- 01a27ff6-b4f9-72ec-9da9-86b0ffd8d4fc
+signals:
+  review_critical_high:
+  - stable_id: b46091f43ac81f14
+    category: comprehensive
+    file: em-workflow/references/review-protocol.md
+    title: 攻撃者から除外した供給者だけが存在する場合に判定条件を適用できない
+    resolution: fixed
+  - stable_id: c526bafc7fe9bb2d
+    category: comprehensive
+    file: em-workflow/references/review-evaluation-contract.md
+    title: 再現できても供給者の条件を満たさない指摘の処理が競合する
+    resolution: fixed
+  - stable_id: 9b106c4e60e608ed
+    category: comprehensive
+    file: tests/test_attacker_input_protocol.py
+    title: 自動修正後の規約とテストの期待値が一致していない
+    resolution: unresolved
+  - stable_id: 9b106c4e60e608ed
+    category: architecture
+    file: tests/test_attacker_input_protocol.py
+    title: 規約の修正後もテストが旧定義を要求している
+    resolution: unresolved
+  - stable_id: c684bf3b4bdae16a
+    category: architecture
+    file: tests/test_reviewer_roles_protocol.py
+    title: 規約を固定する2つのハッシュ値が修正前のままになっている
+    resolution: unresolved
+  - stable_id: 58c3dc6b3043fb77
+    category: spec
+    file: tests/test_attacker_input_protocol.py
+    title: Severity節の改訂で文書契約テストが失敗する
+    resolution: unresolved
+  - stable_id: a5c56f478293bc6a
+    category: spec
+    file: em-workflow/references/review-protocol.md
+    title: 供給者の属性だけで権限外の操作も免除 (b) から外れる
+    resolution: fixed
+  - stable_id: a4450542b121a354
+    category: security
+    file: em-workflow/references/review-protocol.md
+    title: 'TM-2: 同権限プロセスを一律に除外しており、権限ゲートやガードを抜ける指摘まで落ちる'
+    resolution: fixed
+  - stable_id: 868c4ffc7b345d1d
+    category: security
+    file: em-workflow/references/review-protocol.md
+    title: コミット権限だけで、保護された秘密に届く経路まで報告対象から外れる
+    resolution: fixed
+  - stable_id: 868c4ffc7b345d1d
+    category: spec
+    file: em-workflow/references/review-protocol.md
+    title: コミット権限だけで権限外への漏洩を退けてしまう
+    resolution: fixed
+  - stable_id: 4b6d62f89b9f749f
+    category: architecture
+    file: tests/test_attacker_input_protocol.py
+    title: 判定規則の正本と契約テストの期待値が一致していない
+    resolution: unresolved
+  - stable_id: 9088904134ec9729
+    category: spec
+    file: tests/test_attacker_input_protocol.py
+    title: 攻撃者入力のテストが現行の Severity 節を不合格にする
+    resolution: unresolved
+  - stable_id: 14cc503d76d82780
+    category: spec
+    file: tests/test_reviewer_roles_protocol.py
+    title: プロトコルの固定ハッシュが現行の文面と一致しない
+    resolution: unresolved
+  - stable_id: f1cc6925caecb98f
+    category: comprehensive
+    file: tests/test_cyber_policy_refused_skip_semantics.py
+    title: プロトコル全体のハッシュ値が修正後の内容と一致しない
+    resolution: unresolved
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終読みが score 1.89（confidence 0.88、バケット 2 が 0.88）で、削減しない
+      full を採用した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.35
+        confidence: 0.33
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.18
+          '1': 0.3
+          '2': 0.51
+          '3': 0.01
+      observed_at: '2026-12-16T22:22:14+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.89
+        confidence: 0.88
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.11
+          '2': 0.88
+          '3': 0.01
+      observed_at: '2026-12-16T22:22:14+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/review-protocol.md
+      - em-workflow/references/review-evaluation-contract.md
+      - em-workflow/skills/review-security/SKILL.md
+      - em-workflow/skills/plan-writing/SKILL.md
+      - em-workflow/references/templates/threat-model.md
+      - tests/test_occurrence_condition_protocol.py
+      - tests/test_occurrence_condition_evaluation.py
+      - tests/test_threat_model_review_security.py
+      - tests/test_threat_model_template.py
+      - tests/test_reviewer_roles_protocol.py
+      - tests/test_cyber_policy_refused_skip_semantics.py
+      - tests/test_reproduction_reviewer_instructions.py
+      - tests/test_review_security_prose_reproduction.py
+      changed_lines_approx: 230
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - em-workflow/skills/plan-writing
+      - em-workflow/references/templates/threat-model.md
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 12
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 9
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- review round 1 の auto-fix で規約本文を直したあと、規約を固定する SHA-256 ダイジェストとテストの期待文言が追随せず、loop
+  cap 到達で rework（task0005）に回った。editor はダイジェストを再計算できない
+- implementer 報告の conflict_retries / deviations は journal に残っておらず、conflict_reworks
+  と file_prediction_misses は空として収集した

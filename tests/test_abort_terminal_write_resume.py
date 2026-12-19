@@ -33,6 +33,23 @@ Covers task0002 Acceptance Criteria
   (IMPLEMENTATION.md Conventions: no task modifies an existing test
   module); this module's own new content never touches those regions.
 
+Corrected by workflow-transition-script/task0003 (IMPLEMENTATION.md AC-7,
+D3): the exception no longer covers "exactly this stop". Every op of the
+transition script that stops at its second exit 4 leaves its re-applied
+write uncommitted in the integration worktree and not on the branch, and a
+stop on another non-zero `commit-docs.sh` exit after the write leaves its
+write the same way; the abort stop is the one whose resumed handling the
+bullet defines. The bullet keeps its name, "never carries uncommitted state
+across turns" scoping and the discard pointer; the phrases "exactly this
+stop" and "no other exit-4 call site leaves uncommitted state" are pinned
+absent.
+
+Refined by workflow-transition-script/task0008 (IMPLEMENTATION.md D3, rework
+round 1): the script resets or discards no tracked state after the write, and
+the bullet no longer claims that Step A's refresh discards every post-stop
+write. It states that the wake op removes the untracked audit file a stopped
+wake created, and that Step A's refresh discards the tracked leftover.
+
 This module reads only `em-workflow/references/implement-phase.md`,
 `em-workflow/skills/develop/SKILL.md` and `em-workflow/scripts/commit-docs.sh`.
 It does not import from, and is not imported by, any other test module
@@ -63,7 +80,16 @@ SKILL_RESUME_BRANCH_END = (
 )
 
 HANDOFF_PHRASE = "そのまま Step A.5 → Step B へ進む"
-REFRESH_COMMAND_PHRASE = "reset --hard em-workflow/{feature}/integration"
+# workflow-transition-script/task0009 (TS-40): the resume-entry refresh is one
+# `integration-refresh.py` invocation instead of a `git reset --hard` with the
+# branch name; its failure stops the run before Step A.5.
+REFRESH_COMMAND_PHRASE = (
+    'python3 {refresh_script} --feature {feature} --project-root "$PROJECT_ROOT"'
+)
+REFRESH_STOP_PHRASE = (
+    "`stop_reason` が null でない、終了コードが 0 でない、または JSON が出ないときは、"
+    "そこで中断し、状況をユーザーに報告する"
+)
 
 
 def _read(path):
@@ -75,6 +101,13 @@ def _normalize_ws(text):
     single space, so a multi-word assertion never depends on where this
     task's prose happens to wrap a line."""
     return re.sub(r"\s+", " ", text)
+
+
+def _squash_ws(text):
+    """_normalize_ws, with the whitespace next to any non-ASCII character
+    dropped, so a Japanese phrase survives the document's hard line wrapping
+    inside it."""
+    return re.sub(r"\s*([^\x00-\x7f])\s*", r"\1", _normalize_ws(text))
 
 
 def _normalize_comment_block(text):
@@ -137,20 +170,68 @@ class TestImplementPhaseAbortExceptionNamedAndScoped(unittest.TestCase):
         # otherwise displace, so this bullet paraphrases the field instead
         # of restating its literal name.
         self.assertIn("`implement: failed`", self.section)
-        self.assertIn("accompanying kind field valued `decision`", self.section)
+        # orphaned-infra-resume/task0001: the kind field no longer carries a
+        # fixed value; it carries the value Step I.2.c's batch
+        # classification chose.
         self.assertIn(
-            "stays uncommitted in the integration worktree", self.section
+            "accompanying kind field carrying the value Step I.2.c's batch "
+            "classification chose",
+            self.section,
         )
-        self.assertIn("is not on the branch", self.section)
+        self.assertIn(
+            "An op that stops at its second exit 4 leaves its re-applied "
+            "write uncommitted in the integration worktree and not on the "
+            "branch (`stop_reason` `second_exit4`)",
+            self.section,
+        )
 
     def test_scopes_to_the_never_carries_uncommitted_state_claim(self):
         self.assertIn(
             "never carries uncommitted state across turns", self.section
         )
-        self.assertIn("exactly this stop", self.section)
+        # AC-7 / D3: the exception covers every stop that leaves an
+        # uncommitted write, not exactly the abort stop.
+        self.assertNotIn("exactly this stop", self.section)
+        self.assertNotIn(
+            "no other exit-4 call site leaves uncommitted state", self.section
+        )
+        self.assertIn(
+            "A stop on another non-zero `commit-docs.sh` exit after the "
+            "write leaves its write the same way (`unexpected_commit_exit`, "
+            "`commit_failed`)",
+            self.section,
+        )
+        # workflow-transition-script/task0008 (D3 rework): the script resets
+        # or discards no tracked state after the write; it removes only an
+        # untracked audit file that the stopped run itself created.
+        self.assertIn(
+            "the script performs no reset or discard of tracked state after "
+            "the write",
+            self.section,
+        )
+        self.assertIn(
+            "Of these stops, the abort stop is the one whose resumed "
+            "handling this bullet defines",
+            self.section,
+        )
 
     def test_points_to_develop_skill_step_a_for_the_discard(self):
         self.assertIn("`skills/develop/SKILL.md` Step A", self.section)
+        # workflow-transition-script/task0008 (D3 rework): Step A's refresh
+        # discards the tracked leftover; an untracked audit file that a
+        # stopped wake created is removed by the op itself, so the discard is
+        # no longer claimed for every post-stop write.
+        self.assertIn(
+            "The tracked leftover of any of these stops (workflow.yaml, and an "
+            "audit file that existed before the run) is discarded by the "
+            "resume-entry refresh in `skills/develop/SKILL.md` Step A",
+            self.section,
+        )
+        self.assertNotIn(
+            "The leftover of any of these stops is discarded by the "
+            "resume-entry refresh",
+            self.section,
+        )
 
 
 # --- AC-2: re-derivation from committed facts only, no extra retry,
@@ -237,6 +318,19 @@ class TestSkillResumeRefresh(unittest.TestCase):
 
     def test_contains_the_refresh_command(self):
         self.assertIn(REFRESH_COMMAND_PHRASE, self.section)
+
+    def test_refresh_command_is_the_script_invocation_not_a_git_reset(self):
+        self.assertNotIn("reset --hard", self.section)
+        self.assertNotIn("rev-parse", self.section)
+
+    def test_refresh_failure_stops_before_the_step_a5_handoff(self):
+        section = _squash_ws(self.raw_section)
+        stop = _squash_ws(REFRESH_STOP_PHRASE)
+        self.assertIn(stop, section)
+        self.assertLess(
+            section.index(_squash_ws(REFRESH_COMMAND_PHRASE)), section.index(stop)
+        )
+        self.assertLess(section.index(stop), section.index(_squash_ws(HANDOFF_PHRASE)))
 
     def test_refresh_precedes_step_a5_handoff(self):
         # Non-vacuity: the hand-off phrase this task never touches is still

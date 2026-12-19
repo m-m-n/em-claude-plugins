@@ -126,7 +126,6 @@ class TestPlannerContract(unittest.TestCase):
             "requirements_path",
             "spec_path",
             "design_path",
-            "lessons_path",
             "impl_skills_registry",
             "review_rules",
             "license_compat",

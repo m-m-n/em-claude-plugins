@@ -24,7 +24,8 @@ Covers task0006 Acceptance Criteria
 - AC-6 (NFR2): failures without the marker keep their handling and the
   pinned wording stays.
 - AC-7 (FR6): Step I.0 and the paragraph after the Resume guard state the
-  restart.
+  restart. Since implement-entry-script/task0002, Step I.0 states it as the
+  `rework` route that the entry script returns for the Step A.6 restoration.
 
 The module reads only `em-workflow/references/implement-phase.md`,
 `em-workflow/references/batch-mode.md` and
@@ -58,7 +59,17 @@ STEP4_START = "4. **Clean up**"
 I2C_HEADING = "### I.2.c: Failed handling"
 SUPPORTING_CAST_HEADING = "### Supporting cast: journal, hooks, resume"
 RESUME_GUARD_START = "**Resume guard**"
-CANONICAL_PATH_START = "**Canonical worktree path**"
+# IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
+# so this end anchor is the approval-gate opening.
+CANONICAL_PATH_START = "Before launching, verify every `project_commands`"
+# set-aside-launch-prompt-scripts/task0003: the Clean bullet of the base revision (verbatim), the negative proof of the
+# re-pinned bullet assertion.
+PRE_CHANGE_CLEAN_BULLET = (
+    "- Clean re-attempt (fresh implementer, no prior branch state to keep): first\n"
+    "  set T aside by the set-aside paragraph below, then, only when that set-aside\n"
+    "  had no failure, recreate the worktree and branch from the current\n"
+    "  integration branch with the `git worktree add -b` above.\n"
+)
 BATCH_PARAGRAPH_START = "Batch mode (`references/batch-mode.md`'s Non-packet gates table,"
 COVERAGE_HEADING = "## Stop point coverage"
 
@@ -111,7 +122,10 @@ def _i2c(text):
 
 def _same_cause(text):
     """The Same-cause write rejection paragraph and its bullets: from the
-    label to the end of Step I.2.c, where this block is the last item."""
+    label to the end of Step I.2.c. Since orphaned-infra-resume task0002 the
+    slice also carries the `**Retry after an infra auto-resume**` paragraph
+    that follows this block; the assertions here are presence checks and
+    do not depend on that tail."""
     i2c = _i2c(text)
     begin = i2c.find(LABEL)
     if begin == -1:
@@ -192,12 +206,18 @@ def _assert_same_cause_paragraph(test, paragraph_text):
     test.assertIn(MARKER, normalized)
     # AC-3
     test.assertIn("In-flight tasks drain as before", normalized)
-    test.assertIn("Interactive: **retry** is not offered for that task", normalized)
-    test.assertIn("Batch: no automatic retry is consumed for that task", normalized)
-    test.assertIn("Other failed tasks keep their single retry", normalized)
+    # implement-queue-state-script/task0002: the suppression is the queue
+    # state script's `retry_allowed` for the marked task, not a restated rule.
+    test.assertIn(
+        "Interactive: **retry** is not offered for a task whose "
+        "`retry_allowed` is false",
+        normalized,
+    )
+    test.assertIn("Batch: such a task consumes no retry", normalized)
     test.assertIn(
         "When no retry remains to dispatch and nothing is in flight, the "
-        "abort phase runs with `failed_kind` valued `decision`",
+        "abort phase runs; its single write adds no task status or notes "
+        "write set",
         normalized,
     )
     # AC-4
@@ -250,13 +270,13 @@ def _assert_stop_bound(test, coverage_text):
 
 
 def _assert_i0_restart(test, step_i0_text):
-    """AC-7: Step I.0 treats the failed-entry restoration as the rework
-    re-entry route."""
+    """AC-7: Step I.0 treats the failed-entry restoration as the `rework`
+    route the entry script returns, not as a fresh first pass."""
     normalized = _normalize(step_i0_text)
     test.assertIn(STEP_A6_CITATION, normalized)
     test.assertIn("`## Step A.6: failed からの入口`", normalized)
-    test.assertIn("meets the rework re-entry's condition", normalized)
-    test.assertIn("is treated as that route here", normalized)
+    test.assertIn("That restoration is returned as the `rework` route", normalized)
+    test.assertIn("is handled as that route, not as a fresh first pass", normalized)
 
 
 def _assert_resume_guard_restart(test, text):
@@ -394,10 +414,14 @@ class TestAC5StopBinding(unittest.TestCase):
 
 class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
     PINNED = (
-        "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a "
-        "resume guard). A task that fails a second time",
-        "Route-back-to-planning is never taken automatically. Track the retry-consumed "
-        "state per task in `tasks.{T}.notes`.",
+        "After the drain, auto-select **retry** for a task only when its "
+        "`failure_policy.tasks.{T}.retry_allowed` is true",
+        # workflow-transition-script/task0008: the retry-consumed state is
+        # written by the launch op, so the sentence after the route-back one
+        # states where the state lives instead of telling the orchestrator to
+        # track it.
+        "Route-back-to-planning is never taken automatically. The retry-consumed "
+        "state is tracked per task in `tasks.{T}.notes`, and the launch op writes it",
         "There is NO skip option: a task is either merged, retried, or re-planned",
     )
 
@@ -413,18 +437,32 @@ class TestAC6ExistingHandlingKept(_ImplementPhaseCase):
 
     def test_step_i0_opening_and_resume_guard_bullets_are_retained(self):
         normalized = _normalize(self.text)
-        self.assertIn("Step I.0 recognises four entry routes into", normalized)
+        # Now: item 5 names the seven routes of the entry script.
+        self.assertIn(
+            "`route` is one of `fresh`, `rework`, `infra_resume`, `mid_resume`, "
+            "`spec_change`, `all_merged` and `protocol_error`",
+            normalized,
+        )
         self.assertIn(
             "- Retry on the same worktree (user chose \"retry\" in I.2.c): reuse the "
             "existing worktree as-is and re-launch the implementer against it.",
             normalized,
         )
         self.assertIn(
+            # set-aside-launch-prompt-scripts/task0003: the clean re-attempt runs
+            # the set-aside mode of the set-aside script and re-creates only
+            # when its result is not `failed`.
             "- Clean re-attempt (fresh implementer, no prior branch state to keep): "
-            "first `git worktree remove --force \"$WT_ROOT/{T}\"` and "
-            "`git branch -D \"em-workflow/{feature}/{T}\"`, then recreate the "
-            "worktree and branch from the current integration branch as above.",
+            "run the set-aside mode by the set-aside paragraph below, then, only "
+            "when its result is not `failed`, re-create the worktree and branch "
+            "from the current integration branch with the `git worktree add -b` "
+            "above. A `failed` result follows the set-aside paragraph below.",
             normalized,
+        )
+        # Negative proof: the base revision's Clean bullet does not match.
+        self.assertNotIn(
+            "run the set-aside mode by the set-aside paragraph below",
+            _normalize(PRE_CHANGE_CLEAN_BULLET),
         )
 
     def test_deliverables_hold_no_notion_url_or_home_path(self):
@@ -444,9 +482,10 @@ class TestAC7Restart(_ImplementPhaseCase):
         _assert_resume_guard_restart(self, self.text)
 
     def test_restart_sentence_follows_the_abort_text_of_step_i0(self):
+        # Now: the ABORT bullet (non-zero exit status, `protocol_error`).
         step = _normalize(_step_i0(self.text))
         self.assertLess(
-            step.index("with nothing to launch"),
+            step.index("ABORT the phase immediately with a clear report"),
             step.index(STEP_A6_CITATION),
         )
 
@@ -508,6 +547,16 @@ class TestNegativeProofs(unittest.TestCase):
 
     def test_i0_matcher_rejects_step_i0_without_the_sentence(self):
         self._must_fail(_assert_i0_restart, "5. **Re-entry precondition**: three routes")
+        # The pre-change sentence, verbatim: the restoration "meets the
+        # rework re-entry's condition" and "is treated as that route here".
+        self._must_fail(
+            _assert_i0_restart,
+            "   The failed-entry restoration of `skills/develop/SKILL.md` Step A.6\n"
+            "   (`## Step A.6: failed からの入口`) sets `implement` and the target task's\n"
+            "   `status` back to `pending`. That restoration meets the rework re-entry's\n"
+            "   condition above — at least one task whose `status == pending` — and is\n"
+            "   treated as that route here, not as a fresh first pass.\n",
+        )
 
     def test_resume_guard_matcher_rejects_the_guard_without_the_paragraph(self):
         sample = f"{RESUME_GUARD_START}: x\n- Retry on the same worktree\n\n{CANONICAL_PATH_START}"

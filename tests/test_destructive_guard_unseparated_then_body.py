@@ -129,7 +129,7 @@ PAYLOAD_FORMS = (
     ("a command substitution body", "if [[ x ]] then $(git branch -D foo); fi"),
     (
         "a command substitution as the command name",
-        "if [[ x ]] then $(echo git) branch -D foo; fi",
+        "if [[ x ]] then $(command -v git) branch -D foo; fi",
     ),
     ("a bash -c payload", "if [[ x ]] then bash -c 'git branch -D foo'; fi"),
     ("an eval payload", "if [[ x ]] then eval 'git branch -D foo'; fi"),

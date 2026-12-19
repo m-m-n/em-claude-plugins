@@ -1,0 +1,55 @@
+schema_version: 1
+feature: review-accountability-run-id-match
+records:
+- question_id: create-spec.requirement-clarification.dismissal-matching
+  packet_id: null
+  answered_at: '2026-12-11T00:02:42+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: A dismissed_sites entry accounts for a critical/high site only when its run_id is the id of
+    the run that reported the site and its file and line are exactly the ones that run reported (two null lines
+    are equal; the composite file of a vulnerability site is used as is). same_site is no longer used on the dismissed_sites
+    side of the floor; the same_site formula itself does not change.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) run_id equal + same_site, (b) run_id equal + exact
+    file and line, (c) (a) with one entry discharging at most one site; choice: b; not chosen: a, c. Key points:
+    with (a) a run that reports a high at line 40 and a medium at line 43 still hides the high behind the medium''s
+    dismissal; (c) can mix the two up as well; with (b) an entry whose line the evaluator shifted only causes a
+    lift, which is the safe side. Known limit: two findings of the same run at the same file and line are not told
+    apart.'
+- question_id: create-spec.requirement-clarification.findings-side
+  packet_id: null
+  answered_at: '2026-12-11T00:02:42+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: The findings side of the floor stays as it is (same_site). It is out of scope of this feature
+    and is filed as a separate task.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) leave the findings side unchanged, (b) tighten it
+    here too; choice: a; not chosen: b. Key points: Codex preferred (b), because a nearby medium in findings hides
+    a forgotten high in the same way and it would need sources plus severity and a demoted record for every lowered
+    finding; the orchestrator chose (a), because the task''s expected behavior and named places cover dismissal
+    records only and (b) adds a new recording duty for lowered findings. The remaining hole is filed as a follow-up
+    task.'
+- question_id: create-spec.requirement-clarification.evaluator-side-text
+  packet_id: null
+  answered_at: '2026-12-11T00:02:42+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - b
+  freeform: null
+  normalized_answer: review-evaluation-contract.md's dismissed_sites entry definition and review-evaluator.md Step
+    2 state that a dismissal is recorded per reporting run, with that run's run_id and the file and line that run
+    reported; a site two runs reported and the evaluator dismisses gets one entry per run.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) change review-phase.md only, (b) change the evaluator-side
+    text too; choice: b; not chosen: a. Key points: exact matching needs the evaluator to copy the reported run_id,
+    file and line; without the text, a legitimate dismissal of a site two runs reported would be lifted for the
+    second run. Codex-noted risk: Phase R6 can show the same line twice.'

@@ -1,0 +1,122 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests ran 18568 tests, OK (skipped=1), 0 failures
+final_failures: []             # re-executed after implementation: python3 -m unittest discover -s tests, 0 failures
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_recycled_contract_red_records.TestTask0003TargetsNotRecordedAsObservedRed.test_every_target_entry_is_false_with_empty_tests
+      - tests.test_recycled_contract_red_records.TestTask0003TargetsUseNoForbiddenExpression.test_no_target_reason_contains_a_forbidden_expression
+    red_confirmed: true
+    red_reason: >-
+      Observed by running the new module against the two records before they
+      were edited. Check (a) FAILED with "red_confirmed is true, expected
+      false" for each of AC-1, AC-6, AC-7, AC-8 and AC-9 of the task0003
+      record. Check (b) FAILED naming AC-1 (the double-quoted word red), AC-6
+      (unverified, unconfirmed assumption and the double-quoted word red) and
+      AC-7 (unconfirmed assumption). Both pass after the task0003 edits. The
+      byte-identity of task_id, baseline_failures, final_failures and the
+      AC-2 to AC-5 blocks against the base commit has no test; it was
+      compared directly against the base revision of the file.
+  AC-2:
+    tests:
+      - tests.test_recycled_contract_red_records.TestTask0001Ac6ListsEveryAddedId.test_ac6_tests_contain_every_failure_modes_and_non_vacuity_id
+      - tests.test_recycled_contract_red_records.TestTask0001Ac6ListsEveryAddedId.test_ac6_tests_hold_twenty_ids_without_duplicate_existing_ids_first
+      - tests.test_recycled_contract_red_records.TestTask0001Ac6ReasonNamesBackedClasses.test_every_test_class_named_in_the_reason_has_an_id_in_tests
+    red_confirmed: true
+    red_reason: >-
+      Observed by running the new module against the two records before they
+      were edited. Check (c) FAILED with "tests is missing 13 added ID(s)"
+      and listed the 10 FailureModes IDs and the 3 NonVacuityGuards IDs. The
+      20-ID test FAILED with "7 != 20". Check (d) FAILED naming
+      TestParseClassificationTableFailureModes as a Test class in AC-6's
+      red_reason with no ID in tests. All three pass after the task0001
+      edit. That AC-6 keeps red_confirmed true and that the red_reason keeps
+      the account of the existing reds and avoids the forbidden expressions
+      was compared against the base revision and by grep; no test covers
+      those two points.
+  AC-3:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the wording of the notes field of the task0001
+      record; no executable check of that wording can be made to fail, and
+      the task plan assigns it to review against its Design section 2. The
+      search of tests/ by the record path and by the file name found only
+      tests/test_tests_yaml_id_resolution.py, which reads the record and
+      judges the tests IDs and the record notation, not the notes wording,
+      and fixtures and other features' references that do not read this
+      record. Compared directly against the base revision: the phrase "four
+      pre-existing tests" is gone, the sentences on the
+      recycled-test-docs-drift re-observation and on AC-7 are unchanged,
+      and task_id, baseline_failures, final_failures and the AC-1 to AC-5
+      and AC-7 blocks are byte-identical.
+  AC-4:
+    tests:
+      - tests.test_recycled_contract_red_records.TestTargetList
+      - tests.test_recycled_contract_red_records.TestRecordReaderOnRealRecords
+      - tests.test_recycled_contract_red_records.TestRecordReader
+      - tests.test_recycled_contract_red_records.TestExpectedMethodSource
+      - tests.test_recycled_contract_red_records.TestCheckA
+      - tests.test_recycled_contract_red_records.TestCheckB
+      - tests.test_recycled_contract_red_records.TestCheckC
+      - tests.test_recycled_contract_red_records.TestCheckD
+    red_confirmed: false
+    red_reason: >-
+      These classes drive the checks and the reader with fixed inputs
+      (synthetic records in a temporary directory, the pin source parsed as
+      text, and the two real records for the reader guards), which is
+      normal for negative-proof tests, as the task plan's Test Notes say.
+      They passed on their first run, together with the reader guards,
+      before the records were edited; no failure of them was observed
+      before the implementation, so no red is claimed. The explicit
+      two-entry target list is asserted by TestTargetList.
+  AC-5:
+    tests:
+      - tests.test_recycled_contract_red_records.TestTask0003TargetsNotRecordedAsObservedRed.test_every_target_entry_is_false_with_empty_tests
+      - tests.test_recycled_contract_red_records.TestTask0003TargetsUseNoForbiddenExpression.test_no_target_reason_contains_a_forbidden_expression
+      - tests.test_recycled_contract_red_records.TestTask0001Ac6ListsEveryAddedId.test_ac6_tests_contain_every_failure_modes_and_non_vacuity_id
+      - tests.test_recycled_contract_red_records.TestTask0001Ac6ReasonNamesBackedClasses.test_every_test_class_named_in_the_reason_has_an_id_in_tests
+    red_confirmed: true
+    red_reason: >-
+      Observed by running python3 -m unittest
+      tests.test_recycled_contract_red_records from the repository root with
+      the new module in place and both records still unedited: Ran 43 tests,
+      FAILED (failures=5), the five failures being the four checks and the
+      20-ID test of AC-2. Check (a) failed on all five target entries (AC-1,
+      AC-6, AC-7, AC-8, AC-9). Check (b) failed on AC-1, AC-6 and AC-7.
+      Check (c) failed with 13 missing added IDs. Check (d) failed on
+      TestParseClassificationTableFailureModes. After the record edits the
+      same command exits 0 (Ran 43 tests, OK).
+  AC-6:
+    tests:
+      - tests.test_recycled_contract_red_records.TestModuleImports.test_this_module_imports_only_standard_library_modules
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_recycled_task_id_contract_task0001_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_recycled_task_id_contract_task0003_tests_yaml
+    red_confirmed: false
+    red_reason: >-
+      The import test passed on its first run: the module was written with
+      standard-library imports only, and the judge behind the test is
+      itself driven with a yaml import, a test-module import and a
+      third-party import in TestModuleImports. The two TestRecordResolution
+      tests existed before this task, passed in the 4a baseline run, and
+      pass again after the record edits; the edits did not make them fail,
+      so no red state occurred for this change. The module name, the Test
+      class names and the test_<condition>_<expected_result> method names
+      follow test/README.md, and python3 -m unittest discover -s tests runs
+      the module (the full-suite run after implementation includes it and
+      shows no new failure against the 4a baseline).
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the set of files the task changes; no test reads the
+      git diff of this task. The search of tests/ by repository-relative
+      path and by file name for the two records and the new module found no
+      test that checks the changed-file set. Compared directly:
+      git diff --stat against the base commit lists only the two records and
+      the new module, plus this tests.yaml record that every task ships. No
+      file under em-workflow/, em-review/ or plugin-dev/ changed, and none
+      of .claude-plugin/marketplace.json, tests/test_hook_classification_pin.py
+      or test-docs/recycled-task-id-contract/task0002.tests.yaml changed.
+      A grep of the three files found no absolute home-directory path and no
+      Notion URL.

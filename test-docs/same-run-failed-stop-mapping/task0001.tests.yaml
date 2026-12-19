@@ -1,0 +1,62 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18553 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record was committed: python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMapping.test_current_run_half_passes_on_the_live_document
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMapping.test_whole_matcher_passes_on_the_live_document
+    red_confirmed: true
+    red_reason: "Run against the unrewritten document, both failed with AssertionError: 'the current run wrote as the ordinary failure of a step other than `implement`' not found in the Correspondingly-sentence (which still read '... status no route of the current run produced ... — and, for the `implement` step's `failed`, further restricted ...'). They pass after the rewrite."
+  AC-2:
+    tests:
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMapping.test_earlier_run_half_passes_on_the_live_document
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMapping.test_the_sentence_keeps_the_implement_failed_kind_restriction
+      - tests.test_failed_kind_batch_docs.TestPrecedenceParagraphStatesBothRestrictions.test_states_the_failed_kind_restriction_for_implement
+      - tests.test_failed_kind_batch_docs.TestPrecedenceParagraphStatesBothRestrictions.test_both_restrictions_are_one_coherent_statement
+    red_confirmed: false
+    red_reason: "Retained wording: all four passed against the unrewritten document (the earlier-run clause and the implement failed_kind restriction pre-existed), so no red state occurred for them. The one new element of this criterion, clause (b) naming `implement` as excluded, is asserted by the current-run half listed under AC-1, which was observed red. The earlier-run half's own rejection of a paragraph without the earlier-run clause is shown by tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_earlier_run_half_rejects_a_paragraph_without_the_earlier_run_clause."
+  AC-3:
+    tests:
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_whole_matcher_rejects_the_pre_change_paragraph
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_earlier_run_half_passes_on_the_pre_change_paragraph
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_current_run_half_rejects_the_pre_change_paragraph
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_pre_change_paragraph_is_otherwise_well_formed
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_earlier_run_half_rejects_a_paragraph_without_the_earlier_run_clause
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMappingMatcherNegativeProof.test_missing_paragraph_is_rejected_by_both_halves
+      - tests.test_batch_stop_contract.TestSameRunFailedPreChangeConstantNonVacuity.test_begins_with_the_precedence_rule_label
+      - tests.test_batch_stop_contract.TestSameRunFailedPreChangeConstantNonVacuity.test_carries_the_earlier_run_clause
+      - tests.test_batch_stop_contract.TestSameRunFailedPreChangeConstantNonVacuity.test_lacks_the_current_run_clause
+      - tests.test_batch_stop_contract.TestSameRunFailedPreChangeConstantNonVacuity.test_is_distinct_from_the_older_pre_change_constant
+    red_confirmed: false
+    red_reason: "These tests assert properties of PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH, a verbatim copy of the base paragraph, so they hold before and after the document rewrite and cannot be red against it; they passed on their first run, together with the matcher they exercise. Their discriminating power is shown by the AC-1 tests, which ran the same current-run half against the live document and failed before the rewrite while the earlier-run half passed. The module docstring entry has no executable check."
+  AC-4:
+    tests:
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_precedence_rule_paragraph_is_byte_identical
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_live_binding_is_sound
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_negative_a_changed_precedence_paragraph_is_flagged
+    red_confirmed: true
+    red_reason: "With the document rewritten and PP_PRECEDENCE_PARAGRAPH still holding the base bytes, all three failed: test_the_precedence_rule_paragraph_is_byte_identical with AssertionError: 'Prec[1308 chars]e` — or a status the current run\\nwrote as the[2626 chars]on`.' != 'Prec[1308 chars]e` — and, for the `implement`\\nstep...'; test_the_live_binding_is_sound with Lists differ: ['the Precedence rule paragraph is not byte-identical'] != []; test_negative_a_changed_precedence_paragraph_is_flagged because the forged text equalled the live text. They pass after the pin update. The pin comment extension has no executable check."
+  AC-5:
+    tests:
+      - tests.test_abort_terminal_commit_precedence
+      - tests.test_control_char_abort_stop_reason
+      - tests.test_orphaned_infra_resume_batch_docs
+      - tests.test_failed_kind_batch_docs
+      - tests.test_no_work_required_stop
+      - tests.test_stop_reason_catch_all
+      - tests.test_write_rejection_parent_docs
+    red_confirmed: false
+    red_reason: "Preservation criterion: a dedicated new module is out of scope, but these existing modules (found by searching tests/ for batch-terminal-line by path and by basename) pin the anchor phrases, the raw cap clause, the word after the automatic-resume sentence, the Control-character tail and the Plan-path and Same-cause paragraphs, and all of them passed against the unrewritten document and still pass against the rewritten one; no red state occurred for this change. Byte-identity of the seven modules to base_commit is checked on the diff."
+  AC-6:
+    tests:
+      - tests.test_batch_stop_contract.TestStopPointCoverage.test_pairing_matches_expected_key_code_mapping
+      - tests.test_batch_stop_contract.TestStopPointCoverage.test_bidirectional_coverage
+      - tests.test_batch_stop_contract.TestStopReasonCodes
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_table_keeps_its_rows_and_gains_no_row
+    red_confirmed: false
+    red_reason: "Preservation criterion: a dedicated new module is out of scope, but these existing tests detect the 14-row coverage table, the 13-code set and the unchanged Meaning rows (found by searching tests/ for batch-terminal-line by path and by basename); they passed before and after the rewrite, so no red state occurred for this change. The no-new-failure part is the full-suite run (final_failures)."
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "No executable check exists for a diff-scope criterion: no test in tests/ reads the diff of a task branch (the search of tests/ for batch-terminal-line by path and basename found only content pins of the document, none about which files a task touches). It is checked by reading git diff --stat against base_commit, which lists only em-workflow/references/batch-terminal-line.md, tests/test_batch_stop_contract.py, tests/test_final_path_correction_docs.py and this record."

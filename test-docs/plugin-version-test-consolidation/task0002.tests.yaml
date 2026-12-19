@@ -1,0 +1,88 @@
+task_id: task0002
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check exists that fails while a deleted module is still
+      present. The search of tests/ by repository-relative path and by file
+      name for the deleted modules and for the retained workflow test module
+      found only docstring and comment mentions, and no test asserts that a
+      module is absent or that the workflow test module is unchanged. The
+      criterion is checked by comparing the tree with the implement base
+      commit: all 35 files are absent and the workflow test module is
+      byte-identical to the base.
+  AC-2:
+    tests:
+      - tests.test_abort_terminal_commit_precedence
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_abort_terminal_commit_precedence detects a retained test that
+      lost a module-level name it still uses (NameError or ImportError at
+      load); no red state occurred for this change. The absence of the two
+      version classes and the ID equality are checked by loading the module at
+      the base commit and now: 34 IDs before, 27 now, the 7 removed IDs are
+      exactly those of the two classes, and the order of the rest is kept.
+  AC-3:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No test reads this module's docstring. The search of tests/ by
+      repository-relative path and by file name for the module found one hit,
+      a comment in test_control_char_abort_stop_reason.py, which does not read
+      the file. The criterion is checked by inspecting the docstring after the
+      edit, which no longer lists the version criterion.
+  AC-4:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution
+    red_confirmed: true
+    red_reason: >-
+      After the 35 modules were deleted and the two version classes were
+      removed from the abort-precedence module, and before any record edit, a
+      run of tests.test_tests_yaml_id_resolution reported 67 failures. 65 were
+      per-record tests of this task's records, each reporting "attribute not
+      found" for a removed ID (for example "tests.test_abort_terminal_commit_precedence
+      has no attribute" naming one of the two removed classes in
+      abort-docs-commit-precedence/task0001). The other 2 are the inherited
+      baseline failures. After the record edits only those 2 remain.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No test compares a record with the implement base commit byte for byte;
+      the search of tests/ for the changed records by relative path and by file
+      name found no test reading one of them directly (the record check
+      enumerates test-docs/ and checks notation and ID resolution, not the
+      edit rule). The criterion is checked by diffing each of the 70 records
+      against the base: only item lines of removed IDs are deleted, a tests key
+      line becomes tests: [] only where its AC kept no ID, and the extracted
+      IDs of every AC equal the base IDs minus the removed ones, in order.
+      Five of the 70 records name removed IDs only in baseline_failures and
+      final_failures, which stay as they are, so they are unchanged.
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: true
+    red_reason: >-
+      Same observation as AC-4: with the modules and classes removed and the
+      records not yet edited, tests.test_tests_yaml_id_resolution failed with
+      67 failures, 65 of them for unresolved IDs in this task's records. After
+      the record edits no record of this task reports an unresolved ID or an
+      extraction error. The two remaining failures are baseline failures in
+      records outside this task (codex-interactive-guard-hook/task0003 and
+      codex-wrapper-fallback-removal/task0002), left untouched.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No single test asserts that every plugin.json and marketplace.json is
+      unchanged; the criterion is checked by the list of changed files
+      against the base commit, which holds no manifest, and by the full-suite
+      run, which ends with no failure outside the baseline.

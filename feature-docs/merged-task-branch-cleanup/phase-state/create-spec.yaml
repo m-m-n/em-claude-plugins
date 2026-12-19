@@ -1,0 +1,147 @@
+schema_version: 1
+feature: merged-task-branch-cleanup
+phase: create-spec
+status: completed
+generation: 1
+base_revision: d65b3db02660e33282e646bcf0e5219a652f4ca9
+last_input_digest: sha256:29e1a04835b2142bc6756cef0cc68d627a84ed357557b51e0f5f67dd433723a6
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T13:41:00+09:00'
+    questions:
+    - question_id: requirement.recreate-task-deletion
+      status: answered
+    - question_id: requirement.retreat-leftovers
+      status: answered
+    - question_id: requirement.step4-clean-up-form
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-03T13:36:00+09:00'
+    source: batch-decision-table
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: merged-task-branch-cleanup'
+  requirement.recreate-task-deletion:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - rename_and_retreat
+    freeform: null
+    normalized_answer: Recreate a failed task by renaming the task branch (git branch -m) and moving the task worktree (git worktree move) aside, then recreating from integration. destructive-guard is not changed.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (1 turn, codex entry); Codex chose rename_and_retreat: keeps unmerged commits and uncommitted changes, guard allows branch -m / worktree move in normal and batch mode, force-delete option needs rewriting deny case 1160. Not chosen: allow_task_force_delete. Caveats: locked worktrees or initialized submodules make worktree move fail; partial-retreat retry must be handled; test_protocol_git_ops_pass_destructive_guard.py exclusions must be updated. Opus escalation: not run.'
+  requirement.retreat-leftovers:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - retired_namespace_report
+    freeform: null
+    normalized_answer: Retreated branch goes to em-workflow/{feature}/retired/{T}-<seq>, worktree to $WT_ROOT/retired/{T}-<seq>; never auto-deleted; the phase report lists each name.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true; Codex chose retired_namespace_report: the existing report already lists leftover branches and worktrees. Not chosen: retired_namespace_silent. Caveat: a branch named em-workflow/{feature}/retired cannot coexist with the retired/ namespace; the sequence number must be free for both the branch name and the worktree path. Opus escalation: not run.'
+  requirement.step4-clean-up-form:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_cleanup_script
+    freeform: null
+    normalized_answer: I.2.b step 4 keeps calling cleanup-task.py (non-forced deletion relative to integration); the two-line form in the definition of done counts as satisfied by the script.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true; Codex chose keep_cleanup_script: rewriting to two lines loses the ancestry check under the shared lock, the tip recheck and the upstream check; tests/test_cleanup_task.py covers cwd independence. Not chosen: rewrite_two_lines. Caveat: the literal two-line wording of the definition of done is not written into the procedure. Opus escalation: not run.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T13:45:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: Design step skipped (no UI).
+    resolution_note: 'gate: create-spec.design-step; batch policy decide_autonomously -> accepted the analyst''s recommendation (skip).'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:049022cd69ba0b5e5f0215bab733fde0eb6ef3b7f7e763bf4f1b9c978d03834a
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementer.md: sha256:e3130b98a56199fb376a9bd2bd991b4c19d2d1586d5824862d58b8be2b61b8fe
+    em-workflow/hooks/destructive-guard.py: sha256:ac50712d138dd34de7c564fc2b2e0dfbb9ec86446aa6b129444083a2f4fbb529
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:d3cf431db4b308c9254791737f6ebaf7373aa3eab0cdab84aa14a04a975c6502
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/implement-phase.md: sha256:69688adbd69a7f23d9caa6546d68e7228c75a148782083c8335a6c908443c1e5
+    em-workflow/scripts/cleanup-task.py: sha256:ea1d62bea0d4734b358baa5e90b80c9b8a4cbe2aecdcc617e8b92762e619e0af
+    em-workflow/scripts/merge-task.sh: sha256:277239fed7353be3c5c1e1b755788b8acb31dbfe43142e4e115bcf71fd97e754
+    em-workflow/skills/worktree-task-workflow/SKILL.md: sha256:a6a537d252572ed3fc65322f8d95af5c7244da732475f5b5bf5764cc8a281995
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_cleanup_task.py: sha256:7a2ede469ff727592d260d29a473db96475efa97ad7332ca1614ca2e3ab9b342
+    tests/test_destructive_guard_args_json.py: sha256:4079c8d197476c2fae2c3105c58af6202f48c9d862ec6a68ef96998f60ba1f61
+    tests/test_destructive_guard_env_route.py: sha256:412983c7e71f651519a973babec8f130d0f940ec0701c2b07777555816a34cfe
+    tests/test_destructive_guard_env_route_tail.py: sha256:e2b96b6606cf41eaac962aacfdb9838efbc57a7ab8b5e8f1c35de02e8228f242
+    tests/test_failed_run_cleanup_guard.py: sha256:22e2048849f0376c11d656554cb2fe769d9a998d1cad0ae1870e6891a0a6ddc8
+    tests/test_implement_phase_guard_compatible_wording.py: sha256:a163a746e4a82703029efca3e48732a9e24ef97fada4ef1fa1b2e1ffac143dda
+    tests/test_implement_phase_step4_cleanup_script.py: sha256:0d04b57feada7c48ff6a3beb02fe4a12dcfc87948929f1d234434e9cb3d46ba0
+    tests/test_merge_skill_doc.py: sha256:c727108b7fcb905b1126e5599f449c562e12bc6c7bff8ef56f4d3e333c3cde18
+    tests/test_prelaunch_failed_launch_state.py: sha256:c58ca9dadb7ede4dfec2ae109cf108123a391888f706d2cf4d38840435ddf154
+    tests/test_prelaunch_inprogress_launch_order.py: sha256:4729005347de2dd540cbfd2c6b9f7c53173cf09ae5599e9fa641ed44e386c311
+    tests/test_protocol_git_ops_pass_destructive_guard.py: sha256:8ca17f8ab10dbd87cc9c204231c3c57bf067c38bb152a32c61e0d6e00132c673
+    tests/test_routeback_reset_scope_consistency.py: sha256:213b2ee6efb172deafa6be8ccfb879b2a1abe9ad6674eec47fa7289c7529b7a3
+    tests/test_write_rejection_parent_docs.py: sha256:51097a0bbf1696b4956d4683e03d0617f4a8ce83d248b01d8402dca6b9134083
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:29e1a04835b2142bc6756cef0cc68d627a84ed357557b51e0f5f67dd433723a6
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementer.md: sha256:e3130b98a56199fb376a9bd2bd991b4c19d2d1586d5824862d58b8be2b61b8fe
+    em-workflow/hooks/destructive-guard.py: sha256:ac50712d138dd34de7c564fc2b2e0dfbb9ec86446aa6b129444083a2f4fbb529
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:d3cf431db4b308c9254791737f6ebaf7373aa3eab0cdab84aa14a04a975c6502
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/implement-phase.md: sha256:69688adbd69a7f23d9caa6546d68e7228c75a148782083c8335a6c908443c1e5
+    em-workflow/scripts/cleanup-task.py: sha256:ea1d62bea0d4734b358baa5e90b80c9b8a4cbe2aecdcc617e8b92762e619e0af
+    em-workflow/scripts/merge-task.sh: sha256:277239fed7353be3c5c1e1b755788b8acb31dbfe43142e4e115bcf71fd97e754
+    em-workflow/skills/worktree-task-workflow/SKILL.md: sha256:a6a537d252572ed3fc65322f8d95af5c7244da732475f5b5bf5764cc8a281995
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_cleanup_task.py: sha256:7a2ede469ff727592d260d29a473db96475efa97ad7332ca1614ca2e3ab9b342
+    tests/test_destructive_guard_args_json.py: sha256:4079c8d197476c2fae2c3105c58af6202f48c9d862ec6a68ef96998f60ba1f61
+    tests/test_destructive_guard_env_route.py: sha256:412983c7e71f651519a973babec8f130d0f940ec0701c2b07777555816a34cfe
+    tests/test_destructive_guard_env_route_tail.py: sha256:e2b96b6606cf41eaac962aacfdb9838efbc57a7ab8b5e8f1c35de02e8228f242
+    tests/test_failed_run_cleanup_guard.py: sha256:22e2048849f0376c11d656554cb2fe769d9a998d1cad0ae1870e6891a0a6ddc8
+    tests/test_implement_phase_guard_compatible_wording.py: sha256:a163a746e4a82703029efca3e48732a9e24ef97fada4ef1fa1b2e1ffac143dda
+    tests/test_implement_phase_step4_cleanup_script.py: sha256:0d04b57feada7c48ff6a3beb02fe4a12dcfc87948929f1d234434e9cb3d46ba0
+    tests/test_merge_skill_doc.py: sha256:c727108b7fcb905b1126e5599f449c562e12bc6c7bff8ef56f4d3e333c3cde18
+    tests/test_prelaunch_failed_launch_state.py: sha256:c58ca9dadb7ede4dfec2ae109cf108123a391888f706d2cf4d38840435ddf154
+    tests/test_prelaunch_inprogress_launch_order.py: sha256:4729005347de2dd540cbfd2c6b9f7c53173cf09ae5599e9fa641ed44e386c311
+    tests/test_protocol_git_ops_pass_destructive_guard.py: sha256:8ca17f8ab10dbd87cc9c204231c3c57bf067c38bb152a32c61e0d6e00132c673
+    tests/test_routeback_reset_scope_consistency.py: sha256:213b2ee6efb172deafa6be8ccfb879b2a1abe9ad6674eec47fa7289c7529b7a3
+    tests/test_write_rejection_parent_docs.py: sha256:51097a0bbf1696b4956d4683e03d0617f4a8ce83d248b01d8402dca6b9134083
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:1c3aa3135747432c3f0f19e8063e93a2a7a9651fdb281b515334946ab7c3ffb3
+  output_digest: null
+  self_write_set:
+  - feature-docs/merged-task-branch-cleanup/REQUIREMENTS.md
+  - feature-docs/merged-task-branch-cleanup/SPEC.md
+artifacts:
+- path: feature-docs/merged-task-branch-cleanup/REQUIREMENTS.md
+  sha256: sha256:6de04c32604b14e8ef7d25e50e7787eacecec62e67e20c4aee97a1697ca6280d
+  produced_by: create-spec-run-0003
+- path: feature-docs/merged-task-branch-cleanup/SPEC.md
+  sha256: sha256:038eb353d537fa22c05e5a48aee027768314e782f87e6ee0d811edd4c199dc58
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

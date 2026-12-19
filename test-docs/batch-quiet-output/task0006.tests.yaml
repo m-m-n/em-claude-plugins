@@ -103,9 +103,7 @@ acceptance_tests:
       `em-workflow/references/phase-state.md` modified, plus the new test
       file -- none of the five named files appear.
   AC-8:
-    tests:
-      - tests.test_batch_quiet_output_version_bump
-      - tests.test_plugin_version_parity
+    tests: []
     red_confirmed: false
     red_reason: >-
       The pre-existing version-bump test only pins the relation

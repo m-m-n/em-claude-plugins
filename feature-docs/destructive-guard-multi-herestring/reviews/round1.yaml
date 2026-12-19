@@ -1,0 +1,510 @@
+round: 1
+executed_at: '2026-12-05T19:05:00+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5b63e818f30a9d85c8324861abf1174b3974d9c2
+  head_commit: 3bdc82956c7efac8f9c60c2583bbc33e301f0fca
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/destructive-guard-multi-herestring/task0001.tests.yaml
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: 9aca36a09ea561e0
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4350
+  title: 名前付きFDのヒアストリングを標準入力向けと誤判定し、実際に標準入力へ入る本文が追加候補から外れる
+  description: 演算子の途中の行継続、または span を失った対象語（引用した '>' など）で、名前付きFD向けのヒアストリングが stdin_at を上書きし、実際に標準入力から実行される一つ前の本文が検査されない（TM-1）。
+  suggestion: 名前付きFDと演算子の隣接を行継続を除いた形で判定し、判定できないときは標準入力の候補を減らさない。
+  reproduction: 本文を順に `first`、`middle`、`side` とし、最初の二つを標準入力、最後を名前付きFDに向ける。最後の `<<<` の途中にバックスラッシュと改行を入れると、Bash の `read` は `middle` を読む。一方、4350行の照合では最後の転送先が登録されず、抽出処理は `first` と `side` を選ぶ。最後の演算子を通常表記に戻し、転送先を引用した `'>'` にしても、4216行で作り直したトークンの `span` がなく、4381行で同じ誤判定になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 406a2cb1060fc650
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4608
+  title: シェル名より前に `{fd}` リダイレクトがあると、シェル呼び出しとして認識されず、標準入力の本文が検査されない
+  description: split_redirects() は `{name}` 語を words に残すため、`{fd}<<< x bash <<< 'BODY'` で head(words) が `{fd}` を返し、シェルの分岐に入らない。ベース版も同じ。
+  suggestion: head() の前に、演算子に接する引用もエスケープもされていない `{name}` 語を words から取り除く。
+  reproduction: 抽出処理に、名前付きFDへの `side` のリダイレクト、コマンド名 `bash`、標準入力への `echo marker` のリダイレクトをこの順で渡す。`split_redirects()` 後の単語列は `['{fd}', 'bash']` となり、抽出結果は4要素すべて `None` になる。Bash の文法上のコマンド名は `bash` で、標準入力の本文は `echo marker` になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: auto-fix aborted in loop 1 (the editor's change broke the existing deny case TS-14 (2) and was reverted); routed to batch auto-rework (round 1)
+- stable_id: 9add4d713d4e2aef
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4378
+  title: バックスラッシュでエスケープした数字や `{name}` を記述子と扱い、最後の標準入力本文を候補から外す
+  description: '`\3` や `\{fd}` は Bash では通常の引数だが、フックはエスケープ除去後の値で記述子と判定し、標準入力向けのヒアストリングを別FD向けとして扱う（FR2、TM-1）。'
+  suggestion: 元の文字列でエスケープや引用が無いことを確かめてから記述子と扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 6b25b8e946c8eb07
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12334
+  title: 追加候補が走査予算を先に使うため、後続の payload の deny が走査予算超過の ask に変わる
+  description: 追加候補が予算を1つ余分に消費するため、境界で後続の `-c` 本文が queue されず、deny が scan-budget の ask に変わる（AC-6、A-2 の文言から外れる）。
+  suggestion: 従来の候補を先に数え、追加候補は残りから取るか、SPEC に許容を明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 135c5e8712ece411
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4318
+  title: 名前付きFDの隣接判定が _args_json_strip_redirections() と二重化し、行継続の扱いが食い違っている
+  description: SPEC A-6 は既存の隣接判定の流用を想定しているが、新しい関数が追加され、行継続の扱いが既存処理と食い違う。
+  suggestion: 隣接判定を字句解析段階で一度だけ行い、両方の処理で使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 3f24a2bcef681efd
+  severity: medium
+  category: spec
+  file: test-docs/destructive-guard-multi-herestring/task0001.tests.yaml
+  line: 82
+  title: 判定が変わった12入力が SPEC の Test Scenarios に載っていない
+  description: AC-6 は判定が変わった全入力を Test Scenarios に載せることを求めるが、TS-13、TS-14、TS-15、TS-17、TS-19 の12件が SPEC に無い。loop 1 後の再レビューでも同じ指摘。
+  suggestion: 欠けている12入力と変更前後の判定を SPEC の Test Scenarios に追記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 902eaed3e6a92ef1
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4654
+  title: FDの複製（`<&`）で標準入力に戻された本文を検査しない（SPEC A-3 で対象外、既存の挙動）
+  description: '`<&` による複製を追わないため、別FDに置いた本文を標準入力へ複製すると実行される本文が検査されない。ベース版も同じ。loop 1 再レビューでも high で再報告。'
+  suggestion: リダイレクトを左から処理し、最後に FD 0 が指す本文を追跡する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: deferred
+  resolution_reason: 'deferred: out of SPEC scope, pre-existing behaviour; to be filed as a separate task (batch: Codex-consulted decision to end auto-fix after loop 1)'
+- stable_id: 39392d3eb1597da1
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4617
+  title: 位置引数の `-c` が標準入力の検査を打ち切る（変更していない `-c` 分岐の既存の挙動）
+  description: '`bash -s -- -c arg` で `-c` は位置引数だが、ガードは `-c` の次の語を本文として返す（SPEC A-4 で対象外、既存）。'
+  suggestion: '`--` などのオプション終端を考慮し、有効な `-c` だけで本文を切り替える。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: deferred
+  resolution_reason: 'deferred: out of SPEC scope, pre-existing behaviour; to be filed as a separate task (batch: Codex-consulted decision to end auto-fix after loop 1)'
+- stable_id: fe3035bd041d75f7
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4615
+  title: 'TM-1: 先頭に名前付きのリダイレクトがあると Bash の入力を検査しない'
+  description: コマンド名の前の `{fd}` が words に残り head() がそれをコマンド名として返すため、後続のシェルの標準入力が検査されない。spec の再レビューも同じ箇所を報告。
+  suggestion: 演算子に直接接する名前付き記述子をリダイレクトの一部として取り出してからコマンド名を決定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: reproduced (hook allows `{fd}<<< 'echo hi' bash <<< <destructive>`); routed to batch auto-rework (round 1)
+- stable_id: bfde2d726a483dae
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4624
+  title: 'TM-1: 位置引数の `-c` が標準入力の検査を打ち切る'
+  description: '`bash -s --` の後ろの `-c` を本文の指定と誤認し、標準入力の本文を検査しない。round 1 の 39392d3eb1597da1 と同じ既存の挙動（A-4）。'
+  suggestion: オプション終端を考慮して有効な `-c` だけを優先する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'deferred: out of SPEC scope, pre-existing behaviour; to be filed as a separate task (batch: Codex-consulted decision to end auto-fix after loop 1)'
+- stable_id: d4eb906bfb53d3bf
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4385
+  title: 'TM-1: エスケープされた引数をファイル記述子と誤認する'
+  description: '`\3` や `\{fd\}` が演算子に接すると通常の引数を別FDとみなし、標準入力の本文が検査されない。spec の 9add4d713d4e2aef と同じ原因。'
+  suggestion: 元の入力範囲で記述子を判定し、エスケープされた語は引数として扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: reproduced (hook allows); routed to batch auto-rework (round 1)
+- stable_id: 574690cf947e9b6a
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4408
+  title: ANSI-C 引用の本文を一つのコマンド名として検査する / コマンド置換の出力がスクリプトになる場合に確認なしで許可する
+  description: （same_site で統合）`$'…'` の本文を復号せずに再検査するためコマンド名の境界がずれる。また最後の本文が引用されたコマンド置換だけのとき候補が無く、出力がスクリプトとして実行される段階に判定が無い（FR7）。どちらも先頭のヒアストリングや `-c` でも同じ既存の挙動。
+  suggestion: 静的に確定できる ANSI-C 引用や置換出力はスクリプトとして検査し、確定できない場合は確認判定にする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'deferred: out of SPEC scope, pre-existing behaviour; to be filed as a separate task (batch: Codex-consulted decision to end auto-fix after loop 1)'
+- stable_id: c9a64d4ee174d3a0
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4683
+  title: Zsh が連結する複数の標準入力から中間の本文が漏れる
+  description: zsh の MULTIOS では同じ標準入力への複数のリダイレクトが連結されるため、先頭と末尾だけの検査では中間の本文が漏れる。
+  suggestion: Zsh で入力が連結され得る場合は全ての標準入力候補を予算内で検査する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'deferred: out of SPEC scope, pre-existing behaviour; to be filed as a separate task (batch: Codex-consulted decision to end auto-fix after loop 1)'
+- stable_id: ef02f1041be1a1c1
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4340
+  title: 行継続を含む標準入力のヒアストリングを名前付きFDと誤認する
+  description: バックスラッシュで引用された波括弧を含む引数も、引用除去後の値が `{name}` に一致すると名前付きFDとして扱われ、最後の本文ではなく直前の本文が選ばれる（FR1、FR2）。
+  suggestion: 行継続を除いた元の文字列で判定し、バックスラッシュで引用された文字を含む語は通常の引数として扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 897d37e1680e6619
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4408
+  title: 行継続の直後にある引用済みの本文を途中までしか走査しない
+  description: '`<<<` の途中に行継続があると、空白を含む引用済みの対象語が複数トークンに分かれ、先頭の断片だけが再走査される（FR1、FR3）。comprehensive の c96bd97f6e3d70bd と同じ箇所。'
+  suggestion: 行継続を含む演算子でも、追加候補には引用と単語境界を保った対象語全体を渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 6207c04dea73f645
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4615
+  title: 名前付きFDがコマンド名より先にあるとシェルを見落とす
+  description: 名前付きFDのリダイレクトが bash より前にあると head(words) が `{name}` をコマンド名として扱い、追加候補を返さない（FR1）。security の fe3035bd041d75f7 と同じ。
+  suggestion: シェル判定では名前付きFDを構成する接頭辞をコマンド名の探索から外す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: d3e9f4e87ca7ce64
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12352
+  title: 追加候補が予算を先に消費して従来の拒否を確認要求に弱める
+  description: loop 1 後も 6b25b8e946c8eb07 の挙動が残っている（AC-6）。
+  suggestion: 基準版が再走査する候補の枠を先に確保し、残りを追加候補に割り当てる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 3d1e82974e7868ce
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4344
+  title: 末尾の CR を除去した引数を名前付き FD と誤認する
+  description: _disregard_trailing_cr() が除いた後の `{fd}` を照合するため、末尾に CR を持つ通常の引数を名前付きFDと判定し、最後の本文が検査対象から外れる。
+  suggestion: _as_bash_receives(word) で復元した値を照合する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: 6f717834eec99311
+  severity: high
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4344
+  title: 名前付き記述子の判定がトークンの末尾の復帰文字を失う
+  description: 正規化済みの word を `{name}` と照合するため、元の値が名前付き記述子でなくても一致し、標準入力へ渡る最後の本文が再検査から外れる。
+  suggestion: 名前付き記述子の照合には _as_bash_receives(word) を使い、テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: reproduced (hook allows when the destructive body follows a `{fd}<CR>` word); routed to batch auto-rework (round 1)
+- stable_id: 4dc7285600be0685
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4661
+  title: '`source_text` を省略すると通常の `<<<` でも最後の本文が失われる'
+  description: loop 1 で入った undecidable 分岐により、source_text を省略した呼び出しでは FD 指定の無い `<<<` もすべて判定不能となり、最後の本文が失われる。statements() は source_text を渡すため本番経路では起きない。
+  suggestion: 名前付きFDになり得る語が無い場合は最後の `<<<` を確定し、判定不能時の扱いを _here_string_feeds_stdin() に集約する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: c64f628bd7489c7f
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4661
+  title: 標準入力の判定が呼び出し元と補助関数で食い違う
+  description: loop 1 の undecidable 分岐が _here_string_feeds_stdin() を通らず、判定材料が不足したときの扱いが二箇所に分かれる。
+  suggestion: 判定材料が不足した場合の扱いを _here_string_feeds_stdin() に集約する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: c96bd97f6e3d70bd
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4412
+  title: 最後の `<<<` の評価でシェル自身のオプションを本文として再検査する
+  description: 未引用のコマンド置換の処理で _payload_index(words, 1) がコマンド全体の第2語から探すため、`<<<` より前のオプションが追加候補に選ばれ予算を消費する。
+  suggestion: 追加候補では対象の位置より前の語を選ばない。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+- stable_id: e996dd5642c92716
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1808
+  title: TS-14 は修正対象の演算子内改行を通らない
+  description: loop 1 の修正（演算子の途中の行継続）を固定するケースが無い。
+  suggestion: 名前付きFDの演算子を1個目・2個目の `<` の直後で行継続するケースを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: routed to batch auto-rework (round 1)
+evaluation:
+  round_summary: 'ラウンド1（diff、cross_validation=true）。差分で追加された「最後の標準入力ヒアストリングを追加候補にする」処理について、ヒアストリングが標準入力向けか別FD向けかの判定を Bash と食い違わせて迂回できる経路を3つ確認した。(1) 演算子の途中の行継続や、`.span` を失った対象語で、名前付きFDを標準入力向けと誤判定する。(2) シェル名より前の `{fd}` でシェル呼び出しを認識しない。(3) エスケープした数字や `{name}` を記述子と誤判定する。いずれもベース版より緩くはなっていないが、TM-1 の対策が満たされていない。このほか、走査予算の境界で deny が ask に変わる点（AC-6 と A-2 の文言から外れる）、名前付きFD判定の二重化、AC-6 が求める Test Scenarios の記載漏れを medium として残した。`<&`（A-3）と位置引数の `-c`（A-4）は、範囲外の既存の穴として medium、置換の出力（FR7）と過剰検査の2件は low とした。security#0 の reproduction 5件は、どれも実行せずコードを読むだけで追い、すべて reproduced だった。そのうち3件は、SPEC が範囲外と明記している既存の挙動なので、深刻度を下げて残した。comprehensive#0 の medium（4350行、行継続）は security#0 の high と同じ箇所なので、統合した。FR4（ケースを修正より前のコミットで追加）と NFR4（version を変更していない）は、git log と差分で確かめた。reviewer の出力に、注入の試みは見当たらなかった。観点ごとの確認結果: security — corroborated / comprehensive — corroborated / architecture — corroborated / spec — corroborated。'
+  recommended_action: auto_fix
+  action_rationale: high の3件（4350、4608、4378）は、どれも extract_shell_payload_anchored() とその補助関数の中で直せる局所的な判定漏れで、deny で固定すべき入力も具体的に分かっている。行継続を除いた字句解析の段階で `{name}` の隣接とエスケープを一度だけ判定するように一本化すれば、architecture の medium も同時に片付く。判定できないときに標準入力の候補を減らさないようにすれば、同じ種類の取りこぼしも防げる。直すときは .claude/rules/hook-tests.md に従い、ケースを先に追加してから、ベース版と比べて判定が変わったものを全件確かめる。12334行の予算の扱いと Test Scenarios の記載は、SPEC の文言をどうするかの判断になる。4654（`<&`）、4617（位置引数の `-c`）、4403（置換の出力）は SPEC が範囲外と定めている既存の穴なので、今回の修正には含めず、別タスクにするのがよい。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4347
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4608
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4607
+  run_id: spec#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 1
+  applied_total: 1
+  termination: no-progress
+  termination_note: 'ended after loop 1 by a batch Codex-consulted decision (recorded in phase-state/batch-audit.yaml): the loop-2 candidates were mostly pre-existing out-of-scope holes and the one in-scope Edit-only fix attempted (406a2cb1060fc650) broke an existing deny case; in-scope residuals go to the batch auto-rework so they are fixed test-first'
+  aborted_stable_ids:
+  - 406a2cb1060fc650
+residual_critical_high: 8
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+dropped_by_severity_gate:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4403
+  severity: low
+  run_id: security#0
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4404
+  severity: low
+  run_id: comprehensive#0
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4668
+  severity: low
+  run_id: comprehensive#0

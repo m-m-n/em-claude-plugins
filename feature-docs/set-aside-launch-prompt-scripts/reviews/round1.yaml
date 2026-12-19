@@ -1,0 +1,611 @@
+round: 1
+executed_at: '2026-12-16T10:35:19+09:00'
+scope:
+  review_mode: diff
+  base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
+  head_commit: 1ca95418debfc774ba38fe004b411b809536a518
+  changed_files:
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/build-launch-prompt.py
+  - em-workflow/scripts/journal-append-failed.py
+  - em-workflow/scripts/set-aside-task.py
+  - test-docs/cd-prefix-canonical-path-only/task0002.tests.yaml
+  - test-docs/control-char-abort-terminal-state/task0001.tests.yaml
+  - test-docs/final-path-plan-binding/task0003.tests.yaml
+  - test-docs/implementer-assignment-untrusted-boundary/task0001.tests.yaml
+  - test-docs/plan-path-backslash-binding/task0001.tests.yaml
+  - test-docs/set-aside-launch-prompt-scripts/task0001.tests.yaml
+  - test-docs/set-aside-launch-prompt-scripts/task0002.tests.yaml
+  - test-docs/set-aside-launch-prompt-scripts/task0003.tests.yaml
+  - test-docs/set-aside-launch-prompt-scripts/task0004.tests.yaml
+  - test-docs/worktree-path-control-char-stop/task0001.tests.yaml
+  - tests/test_assignment_payload_untrusted_section.py
+  - tests/test_build_launch_prompt.py
+  - tests/test_canonical_worktree_path_docs.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_implement_entry_docs.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_implement_phase_transition_script_docs.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_launch_prompt_script_docs.py
+  - tests/test_partial_artifact_retry_resume_guard_doc_contract.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_queue_state_script_docs.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_set_aside_script_docs.py
+  - tests/test_set_aside_task.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_workflow_schema_journal_readers_doc_contract.py
+  - tests/test_write_rejection_parent_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: faa658d43dd0f7da
+  severity: medium
+  category: security
+  file: em-workflow/scripts/build-launch-prompt.py
+  line: 217
+  title: 作業ツリーのリンク先を検証せずに正規の worktree_path として扱う
+  description: canonical_worktree_path() は $WT_ROOT/T の strict な realpath を返すだけで、解決先がこのリポジトリに登録された worktree か、em-workflow/F/T をチェックアウトしているかを確かめない。set-aside-task.py の observe() も lexists とブランチの有無だけで both_present を真にする。$WT_ROOT/T が別機能の worktree や未登録のディレクトリへのリンクに差し替えられると、その場所が worktree_path と tests_yaml_path に載る。tests/test_build_launch_prompt.py の 454〜465 行は、os.makedirs で作っただけのディレクトリへのリンクを成功例として固定している。WT_ROOT 内に書き込める前提が要り、SPEC FR7 の strict realpath の規定も旧文章も同じ挙動なので medium とした。queue_launch_guard.py の journal 選択への波及は予算内で読んでいない。
+  suggestion: 解決後のパスが git worktree list に登録され、em-workflow/F/T をチェックアウトしていることを照合し、違えば固定の理由で却下する。テストは、未登録ディレクトリや別タスクの worktree へのリンクを却下する側に改める。
+  reproduction: '[security@s1#1] 対象ブランチが残り、タスクのディレクトリが同じリポジトリ内の別機能の作業ツリーを指す状態をコード上で追う。`observe()` は `both_present` を真とし、生成される `worktree_path` は別機能の絶対パスになる。`queue_launch_guard.py` の `journal_path_for()` もその親を選ぶ / [security@s2#1] 追加されたテストの `real-worktree` は `os.makedirs` で作っただけのディレクトリだが、460 行目と 464 行目は、そのパスが起動指示の作業先とテスト記録先に現れることを成功条件にしている。`build-launch-prompt.py` の `canonical_worktree_path` を照合すると、リンク解決と制御文字検査だけでその値が返ることを静的に確認できる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: b1e6e089f03adf77
+  severity: medium
+  category: security
+  file: em-workflow/scripts/build-launch-prompt.py
+  line: 371
+  title: implementation_md_path と tests_yaml_path をリンク検査なしで信頼済みの行に出力する
+  description: plan には 4 規則を当てる一方、IMPLEMENTATION.md と test-docs/F/T.tests.yaml のパスは連結しただけで、信頼済みのフィールドに載る（371〜375 行）。task worktree の test-docs/F や integration 側の IMPLEMENTATION.md がリポジトリ内のリンクなら、implementer の読み書き先がリンク先に移る。旧文章でも検査されておらず、リンクを仕込む前提が要るので medium とした。
+  suggestion: 2 つのパスにも plan と同じリンク検査（各要素の lstat）と包含検査を当て、違反なら却下する。リンク経由のケースをテストに加える。
+  reproduction: タスクの作業ツリー内で `test-docs/{feature}` が別機能のテスト記録ディレクトリを指す場合を追う。生成処理はそのディレクトリを調べずに `tests_yaml_path` を出力するため、パスを解決すると別機能の同じタスク番号の記録を指す。`IMPLEMENTATION.md` 自体がリンクの場合も、読み取り先が同様に変わる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 01dfae8c051b3856
+  severity: medium
+  category: security
+  file: em-workflow/scripts/set-aside-task.py
+  line: 311
+  title: 親ディレクトリの検査後、worktree move までの間に retired をリンクへ差し替えられる
+  description: parent_check_reason()（311 行）の後に choose_n() が git を呼ぶ。その後の os.makedirs(exist_ok=True)（319 行）と git worktree move（326〜335 行）は、パス文字列を改めて解決する。この間に $WT_ROOT/retired がディレクトリへのリンクに置き換わると makedirs は成功し、未コミットの変更を含む worktree がリンク先へ移る。TM-5 の検査はこの経路を防げない。WT_ROOT への書き込みと短い時間窓が重なる必要があるので medium とした。
+  suggestion: makedirs の直後と move の直前に、retired がリンクでないディレクトリであることを lstat で確かめ直し、検査時の st_dev と st_ino が一致しなければ移動せず parent_check で失敗させる。検査と移動の間に親が変わるケースを回帰テストに加える。
+  reproduction: '[security@s1#1] `parent_check_reason()` が成功した時点と `git.operate()` に渡す移動先を比較する。保持しているのはパス文字列だけなので、空き番号の探索中に `retired` の参照先が変わった場合、移動に使われるのは変更後のディレクトリになる / [security@s3#1] 静的に確認できる。`retired` が存在しない入力では、`parent_check_reason` は成功を返す。そこから `choose_n`、`os.makedirs`、`git.operate` の順に追うと、Git に渡るのは検査済みディレクトリへの参照ではなく、331 行目で組み立てたパス名だと分かる。検査後にその名前がディレクトリへのリンクを指す状態では、移動先はリンク先の子ディレクトリになる / [security@s4#1] 追加テスト `test_the_same_link_without_the_check_would_move_the_worktree_through_it` は、移動時にリンクがあると、その参照先に作業ツリーが現れることを確認する。実装では親の検査と移動の間に採番用の Git 呼び出しがあり、その間に設置されたリンクにも同じ移動処理が適用される'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 7e4a816842992ef0
+  severity: medium
+  category: security
+  file: em-workflow/scripts/build-launch-prompt.py
+  line: 252
+  title: 存在しない plan ファイルが Plan-path check を通る
+  description: has_symbolic_link() は FileNotFoundError の要素を見逃し、rule 3 の realpath も存在を要求しない。このため、存在しない plan でも task_plan_path が信頼済みの行に出力される。承認ゲートから implementer が読むまでの間にその位置へリンクが置かれると、feature-docs の外のファイルが計画として読まれる。
+  suggestion: plan が既存の通常ファイルであることを rule 2/3 の一部として要求し（lstat で S_ISREG）、存在しなければ却下する。
+  reproduction: '`tasks.{T}.plan` がまだ存在しないファイルを指す場合、`FileNotFoundError` は無視され、文字列上の包含検査が成功してパスが出力される。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 5876967c2fd1527f
+  severity: medium
+  category: security
+  file: em-workflow/scripts/build-launch-prompt.py
+  line: 234
+  title: 検証モジュールと merge-task.sh をリンクの置き場から解決する
+  description: path_helpers()（234 行）と merge_script（363〜365 行）は abspath(__file__) を基点にする。スクリプト単体へのリンク経由で起動すると、リンクの隣の validate-worker-output.py を exec_module で実行し、merge_script もリンクの隣を指す。set-aside-task.py は realpath(__file__) を使っており（379 行）、THREAT-MODEL の TM-9 と docstring の「this file's own location」にも合わない。
+  suggestion: realpath(__file__) のディレクトリを一度だけ確定し、検証モジュールと merge-task.sh の両方をそこから解決する。リンク経由で起動するテストを加える。
+  reproduction: 本体と起動用リンクが別ディレクトリにある配置で、`spec_from_file_location()` の引数を静的に確認する。引数はリンクと同じディレクトリの検証モジュールになり、`exec_module()` はそのファイルを読み込む。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 753c477cac42ef7f
+  severity: medium
+  category: security
+  file: em-workflow/scripts/build-launch-prompt.py
+  line: 377
+  title: YAML の別名参照で files の出力が入力の何倍にも膨らむ
+  description: string_list() は件数にも合計長にも上限がない。safe_load は別名参照を同じ文字列オブジェクトとして共有するが、json_literal(files) は参照ごとに全体を書き出す。小さな workflow.yaml から巨大なプロンプトが生成され、メモリを使い果たし得る。workflow.yaml を書き換えられる前提が要るので信頼度は低くした。
+  suggestion: JSON 化の前に files と skills の件数と合計文字数に上限を設け、超えたら固定の理由で却下する。
+  reproduction: 同じ文字列を複数回参照する `tasks.{T}.files` をコード上で追う。`string_list()` は全要素を受理し、`json_literal(files)` は参照ごとに文字列全体を出力する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 35
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 384f3fd9b16d2671
+  severity: medium
+  category: security
+  file: tests/test_set_aside_task.py
+  line: 211
+  title: テスト用の git シムが git のパスをシェルのソースに直接埋め込む
+  description: SHIM の exec "REAL_GIT" を shutil.which("git") の結果で文字列置換しているため、パスに $( やバッククォートを含むディレクトリがあると、シム起動時にシェルがそれを評価する。ただし PATH を握る者はすでに git を差し替えられるので、得られるものは小さい。
+  suggestion: 解決した絶対パスを環境変数 REAL_GIT で子プロセスに渡し、固定のシムから exec "$REAL_GIT" "$@" で起動する。
+  reproduction: 確認箇所は `SHIM` の `exec` 行と211行目の置換処理。ディレクトリ名を含む Git のパスがシェルのソースにそのまま入り、生成されたスクリプトの起動時にシェルがその文字列を解析する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 25
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 4aed75046b27c27c
+  severity: medium
+  category: security
+  file: tests/test_set_aside_script_docs.py
+  line: 867
+  title: ヘルパーの改変検査が docstring 終了行の後ろに続く文を見落とす
+  description: '_helper_docstring_and_rest() は lines[node.end_lineno:] を rest とし、docstring の終了行を丸ごとハッシュの対象から外す。終了行で閉じ引用符の後に続く Python の文（例: 閉じ引用符; 任意の文）を足しても、1436 行目のハッシュ比較は通る。FR9 の「判定ロジックを変えない」を固定する検査に穴がある。'
+  suggestion: AST の end_col_offset を使い、docstring のリテラルのバイト範囲だけを除いて、残りのソース全体（終了行の残りを含む）をハッシュする。終了行に文を足した版で失敗する否定ケースを加える。
+  reproduction: 文書文字列の終了行に後続文がある版と、その文だけを除いた版では、`_helper_docstring_and_rest` が返す `rest` は同一になる。1436行目はこの `rest` のハッシュを比較するため、両者を区別できない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: e1a4aede1d976e64
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/build-launch-prompt.py
+  line: 316
+  title: 複数 component のプロジェクトでは起動が必ず却下されるが、スキーマは複数を許したまま
+  description: command_strings() は project.components がちょうど 1 件でなければ却下する。これは SPEC FR7 と AC-4 の規定どおりだが、workflow-schema.md の components は今も「one entry per buildable component」で、旧文章（project.components.*）も複数を拒んでいなかった。複数の component を持つ workflow.yaml では、毎回すべての起動が abort（decision）で止まる。実装の欠陥ではなく、SPEC の決定とスキーマや上流が食い違っているので medium とした。
+  suggestion: 1 件に限る決定を保つなら、workflow-schema.md と create-spec 側にその制約を書き、却下理由から利用者が対処できるようにする。複数を許すなら選択規則を SPEC で決める必要があり、人の判断が要る。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 09728f86d5d58966
+  severity: medium
+  category: comprehensive
+  file: tests/test_build_launch_prompt.py
+  line: 720
+  title: 正常系の plan がすべて tasks/{T}.md に解決し、格納値が反映されることを検証していない
+  description: expected_lines() は plan_path() の既定値 tasks/{T}.md を期待する（229 行）。区切り文字の正規化ケース（720〜730 行）も、スタブの検証関数のケースも、path_segments が ['tasks','task0001.md'] を返すので（745〜754 行）同じパスになる。検証の後で出力だけを既定パスに固定する退行が通ってしまう。architecture@s2#1 の 229 行の指摘も同じ内容。
+  suggestion: 'plan: plans/custom.md のような既定外の値でそのファイルだけを作り、task_plan_path がその絶対パスになることを検証する。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 759c8e54e3d05ca0
+  severity: medium
+  category: comprehensive
+  file: tests/test_protocol_git_ops_pass_destructive_guard.py
+  line: 950
+  title: observe モードの呼び出し行を展開前の形で照合していない
+  description: reviewer によれば、observe 行の検証はサンプル値へ展開した後にしか行わない。手順書の --task {T} を --task task0001 に変えても通り、ほかの 2 モードにある展開前の照合が observe にだけ無い。このファイルは予算内で読んでおらず、他のテストが同じ行を固定しているかは確かめていない。
+  suggestion: Resume guard から抜き出した展開前の observe 行が OBSERVE_CALL_LINE と一致することを検証し、タスク ID を固定した文面で失敗する否定ケースを加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 26728f08d660f230
+  severity: medium
+  category: comprehensive
+  file: tests/test_set_aside_script_docs.py
+  line: 835
+  title: journal の書き手を抽出する範囲が記録モードの引用で打ち切られる
+  description: SCHEMA_WRITER_END が「invoked only by the record mode of」に変わり、_writer_names() はその手前までしか見ない（849〜858 行）。workflow-schema.md の引用より後ろから従来の終端「outside this one exception」までに 6 件目の書き手を書き足しても、抽出結果は 5 件のままで検出されない。architecture@s4#1 の 838 行も同じ指摘。
+  suggestion: 終端を従来の「outside this one exception」に戻し、引用された set-aside-task.py だけを除外する。引用の後ろに書き手を足すと失敗する否定ケースを加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: b4a7c87fcd5659a9
+  severity: medium
+  category: architecture
+  file: em-workflow/references/implement-phase.md
+  line: 599
+  title: component 数による起動の却下がバッチの停止理由に対応付けられていない
+  description: reviewer によれば、新しく加わった component 数による却下は batch-terminal-line.md の対応表に無く、バッチ実行では停止理由が unmapped_stop になる（IMPLEMENTATION.md 156〜161 行にもそう書かれているという）。batch-terminal-line.md と IMPLEMENTATION.md は予算内で読んでいない。
+  suggestion: 起動プロンプトの却下（component 数を含む）を停止理由の対応表に加え、意図した分類になることを契約テストで確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: c9d2a865cfc35c96
+  severity: medium
+  category: spec
+  file: test-docs/cd-prefix-canonical-path-only/task0002.tests.yaml
+  line: 7
+  title: 別機能の test-docs 6 件の変更が Declared Change Set に入っていない
+  description: 差分は cd-prefix-canonical-path-only、control-char-abort-terminal-state、final-path-plan-binding、implementer-assignment-untrusted-boundary、plan-path-backslash-binding、worktree-path-control-char-stop の tests.yaml を変更している。一方、feature-docs/set-aside-launch-prompt-scripts/workflow.yaml のどのタスクの files にも test-docs/ の項目は無い。SPEC の Declared Change Set（実際の変更が宣言範囲に含まれること）に反する。
+  suggestion: これら 6 ファイルを、それぞれを更新したタスクの files に加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+evaluation:
+  round_summary: 'agy の 17 run はすべて rate_limited で skip、codex の 17 run が完了した。reviewer の出力に注入の試みは無かった。reviewer の critical/high 6 件は、どれも medium に下げて引き継いだ。multi-component の却下は SPEC FR7 の規定どおりで、セキュリティの 3 系統（リンクの検証、TOCTOU、未検査のパス）は WT_ROOT やリポジトリへの書き込みが前提になるため。セキュリティの指摘はすべて、コードを読んで再現を確かめた。medium として、次のものを引き継いでいない。performance の 6 件（テスト時間が数秒延びる、起動前の再解析が 0.23 秒など、medium に届かない）。_pp_blocks の二重定義（2 つの本体が同一で実害なし）。過去機能の tests.yaml の AC 対応（並び順は tests/test_build_launch_prompt.py の expected_lines で検証済み）。テスト間の文言の重複（スタイル）。integration 自体のリンク（rule 2 の範囲は旧規則どおりの feature-docs 以下で、integration は workflow.yaml を読む信頼の起点でもある）。architecture@s2#1 の 229 行と architecture@s4#1 の 838 行（comprehensive と同じ箇所の重複）。exit 3、記録モードの exit 2、PyYAML 依存、exit 3 のテスト未検証、ヘルパー spy の空振りは、git の異常や PyYAML の無い環境など特別な条件が要るので no realistic occurrence として記録した。読んだファイルは 10 件（両スクリプト、SPEC.md、implement-phase.md、workflow-schema.md、workflow.yaml、テスト 4 件）。batch-terminal-line.md、IMPLEMENTATION.md、THREAT-MODEL.md、test_protocol_git_ops_pass_destructive_guard.py
+    は予算の都合で読んでいない。Coverage: comprehensive — corroborated。security — corroborated。performance — corroborated（事実は合っているが medium に届かない）。architecture — corroborated（s3#1 の空の結果とも矛盾しない）。spec — corroborated。'
+  recommended_action: auto_fix
+  action_rationale: 評価後に critical/high は残っていない。medium 14 件の大半は機械的に直せる（realpath への統一、テストの範囲と検証の補強、files への宣言の追加、retired の再確認、パスの検査）。ただし複数 component の扱いは SPEC の決定とスキーマが食い違う問題で、人の判断が要る。
+dismissed_sites:
+- file: em-workflow/scripts/build-launch-prompt.py
+  line: 316
+  run_id: comprehensive@s1#1
+  reason: demoted
+- file: em-workflow/scripts/build-launch-prompt.py
+  line: 217
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/build-launch-prompt.py
+  line: 371
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/set-aside-task.py
+  line: 310
+  run_id: security@s1#1
+  reason: demoted
+- file: tests/test_build_launch_prompt.py
+  line: 454
+  run_id: security@s2#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/set-aside-task.py
+  line: 311
+  run_id: security@s4#1
+  reason: demoted
+- file: tests/test_set_aside_task.py
+  line: 382
+  run_id: comprehensive@s4#1
+  reason: no realistic occurrence
+- file: tests/test_set_aside_task.py
+  line: 1127
+  run_id: comprehensive@s4#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/set-aside-task.py
+  line: 432
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/set-aside-task.py
+  line: 431
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/references/implement-phase.md
+  line: 560
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/build-launch-prompt.py
+  line: 184
+  run_id: spec#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-set-aside-launch-prompt-scripts-20261216T013405Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

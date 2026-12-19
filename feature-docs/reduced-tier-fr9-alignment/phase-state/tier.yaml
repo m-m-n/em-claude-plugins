@@ -1,0 +1,68 @@
+schema_version: 2
+feature: reduced-tier-fr9-alignment
+tier: minimal
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 0.54
+    confidence: 0.48
+    legend:
+      '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+      '1': '1: A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.'
+      '2': '2: New logic, a change reaching across several modules, or a change to
+        an external contract.'
+      '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.61
+      '1': 0.26
+      '2': 0.13
+      '3': 0.0
+  observed_at: '2026-12-03T11:39:45+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 0.19
+    confidence: 0.82
+    legend:
+      '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+      '1': '1: A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.'
+      '2': '2: New logic, a change reaching across several modules, or a change to
+        an external contract.'
+      '3': '3: A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.85
+      '1': 0.12
+      '2': 0.03
+      '3': 0.0
+  observed_at: '2026-12-03T11:41:33+09:00'
+pre_survey_estimate:
+  files_expected:
+  - feature-docs/task-tier-reduction/SPEC.md
+  changed_lines_approx: 2
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules:
+  - feature-docs/task-tier-reduction/REQUIREMENTS.md
+  - feature-docs/task-tier-reduction/IMPLEMENTATION.md
+  - em-workflow/skills/develop/SKILL.md
+  work_still_required: true
+  test_change_kind: none
+  added_test_cases_approx: 0
+  body_change_kind: wording_or_rule_addition
+  change_containment: single_module
+  caller_and_dependency_count: 0
+  changes_external_contract: false
+  changes_behavior: false
+  evidence: 現行の main に SPEC.md があり、FR9（31行）と Tier Reduction Table（98行）は IMPLEMENTATION.md
+    の削減に例外を設けていない。em-workflow/skills/develop/SKILL.md:759 は同一ファイルを複数タスクが宣言する場合に維持する。em-workflow/references/phases/create-plan-phase.md:344–349
+    が Shared Components 節を要求し、em-workflow/scripts/validate-worker-output.py:4625–4635
+    が検証する。tests/test_tier_reduction_develop_loop.py:204–232 は削減表の語句を確認するが、FR9 との整合や例外条件は検証しない。波及先にも無条件の削減を前提とする記述がある。見積もりは
+    SPEC.md の2箇所に既存の例外を明記する案に基づく。
+decided_at: '2026-12-03T11:41:37+09:00'

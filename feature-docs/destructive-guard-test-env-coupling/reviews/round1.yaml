@@ -1,0 +1,48 @@
+round: 1
+executed_at: "2026-12-02T23:03:11+09:00"
+scope:
+  review_mode: diff
+  base_commit: 21152af0262a109b167d7f0d247cb245b124ccb6
+  head_commit: db64bcd8324290aa443bcfdf624f724f281b1cfc
+  changed_files:
+  - test-docs/destructive-guard-test-env-coupling/task0001.tests.yaml
+  - tests/test_destructive_guard_command_substitution.py
+plan:
+  floor: [comprehensive, security, performance, spec]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "performance#0", perspective: performance, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "spec#0", perspective: spec, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings: []
+evaluation:
+  round_summary: "round 1（diff、cross_validation=false）。変更はテスト 1 本（TestUnflaggedTargetReasonTextUnchanged）の環境組み立てと task0001 のテスト記録だけ。子プロセスの env は固定 HOME と gio スタブだけを置いた一時ディレクトリの PATH から組み立てられ、CLAUDE_BATCH を含まない（FR1, NFR2）。削除対象は固定 HOME 配下（FR2）。期待文字列は不変（FR3）。run_guard()/decision() とガード本体は無変更（FR4）。一時ディレクトリは addCleanup で片付け、追加 import は標準ライブラリの tempfile のみ（NFR1, NFR3）。comprehensive#0 の medium 2 件（noexec / ':' を含む TMPDIR での誤失敗、ヘルパーの重複）は事実関係は正しいが、前者は SPEC が指示した既存テストと同じ作り方で実例が無く、後者は FR4 の制約から生じるため demoted とした。プロンプトインジェクションの試みは無し。観点ごとの確認状況: comprehensive / security / performance / spec いずれも corroborated。"
+  recommended_action: complete
+  action_rationale: "critical/high の指摘は無い。medium 2 件は SPEC が指示したやり方と FR4 の制約から生じたもので、実際の不具合も見逃しのおそれも無いため demoted。SPEC の FR1〜FR4・NFR1〜NFR3 を満たしていることを確認した。"
+dismissed_sites:
+  - {file: tests/test_destructive_guard_command_substitution.py, line: 866, run_id: "comprehensive#0", reason: demoted}
+  - {file: tests/test_destructive_guard_command_substitution.py, line: 170, run_id: "comprehensive#0", reason: demoted}
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-destructive-guard-test-env-coupling-20261202T140254Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

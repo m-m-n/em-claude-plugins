@@ -1,0 +1,96 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18568 tests, OK (skipped=1), measured in the task worktree before any change
+final_failures: []             # re-executed after implementation and after this record was written: python3 -m unittest discover -s tests -> Ran 18569 tests, OK (skipped=1); run-destructive-guard.py 1797/1797 passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      The 26 cases were appended and committed before the first commit that changes
+      destructive-guard.py. The case runner (the check this test runs against the
+      worktree hook), pointed at a copy of the base-commit destructive-guard.py and
+      merge_pr_allow.py placed in a directory outside the repository, ended with
+      1778/1797 passed; the FAIL lines include TS-1 and TS-2, both with got=allow. The
+      unit-test wrapper itself was not run on its own at that point; the runner it
+      wraps was observed to fail.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      Runner against the base-commit copy: TS-1, TS-2, TS-3, TS-12 and the five forms
+      of TS-17 each FAIL with got=allow (expected deny). TS-7 and TS-18 are ok on the
+      base copy by design: they pin verdicts the base hook already gives (the first
+      body is kept; a receiver that is not a shell word stays allow), so they are
+      no-loosening guards and were not red.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      Runner against the base-commit copy: TS-4, TS-9, the three forms of TS-13 and
+      the two forms of TS-14 each FAIL with got=allow (expected deny). TS-5, TS-6 and
+      TS-11 are ok on the base copy by design: they pin the unchanged first candidate
+      (deny on base), so they are no-loosening guards and were not red.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      Runner against the base-commit copy: TS-10 and TS-15 each FAIL with got=allow
+      (expected deny). TS-16 is ok on the base copy by design: a quoted whole-word
+      substitution as the last target gives no extra payload and the first body is
+      kept (deny on base), so it is a no-loosening guard and was not red.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      Runner against the base-commit copy: TS-19 FAILs with got=allow (expected ask
+      with reason id scan-budget-exceeded). TS-20 is ok on the base copy by design: it
+      pins that two candidates resolving to the same token take no second count
+      (allow on base and after), so it is a no-regression guard and was not red.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+      - tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged
+      - tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place
+      - tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first
+      - tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_the_entries_present_at_the_feature_base_are_unchanged
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_round2_deferred_cases_come_only_after_the_base_entries
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing tests listed here detect
+      the behavior: the 1770 pre-existing cases are present, unchanged and in their
+      original positions (the digest and position tests), and the runner passes with
+      zero failures. They passed against the table after the 26 cases were appended
+      (appending at the end keeps the leading entries intact) and the 1770 pre-existing
+      cases were ok on the base-commit copy too; no red state occurred for this change.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      The base-versus-new comparison is a procedure over two runner outputs, not a
+      check a test command can run: the case runner was run once against the
+      base-commit copy and once against the new hook over the whole table, and the
+      per-case results were compared. No existing test compares the verdicts of two
+      copies of the hook (destructive-guard-cases.json and run-destructive-guard.py
+      were searched in tests/ by relative path and by file name; the tests that read
+      them check the table or run the runner on one hook), so no executable red
+      exists. The result is in the task report: 19 cases changed, all new cases, 18
+      from allow to deny and TS-19 from allow to ask with reason id
+      scan-budget-exceeded; no pre-existing case changed.
+  AC-8:
+    tests:
+      - tests.test_destructive_guard_extglob_units.TestModuleContract.test_hook_and_test_import_only_the_standard_library
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing tests listed here detect
+      the behavior: the hook imports only standard-library modules and holds no
+      subprocess or filesystem-probe call shape. They passed on the changed hook and
+      no red state occurred for this change. That the diff changes no file outside the
+      Scope list (apart from this record) is read from git diff --name-only; no test
+      checks it.

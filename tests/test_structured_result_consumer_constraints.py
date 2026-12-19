@@ -14,15 +14,17 @@ Covers task0004 Acceptance Criteria
 
 Per IMPLEMENTATION.md D5, this module declares SC1's key set independently.
 Its escaping copy (`_DIRECT_ESCAPES` / `_needs_unicode_escape`, derived from
-`_RESIDUAL_RANGES`) and its baseline's `state`/`step`/`reason` values are
-bound to the SSOT instead of declared independently: SC12
-(feature-docs/batch-structured-result-output/tasks/task0009.md) is a named,
-scoped exception to D5, admissible only because task0008's plan fixes
-`## Escaping` and `## Result format` as byte-identical across this round,
-and leaves `## Stop reason codes` and the `state`/`step`/`reason` bullets of
-`## Field values` unrewritten (task0009's AC-5) -- so no concurrent task's
-unmerged edit can affect what is read here. This module reads exactly those
-sections of `em-workflow/references/batch-terminal-line.md` and no other.
+`_RESIDUAL_RANGES`) is a local reference applier: since the
+emit-batch-result-script feature (task0002) the SSOT no longer states the
+escaping rule, so the copy is not bound to the document -- the script owns
+the format and its own tests pin it. This module's baseline `state`/`step`/
+`reason` values are bound to the SSOT's post-change contract: the Reason code
+column of the `## Stop point coverage` table, the states `## Result format`'s
+stop_point vocabulary gives, and the `step` bullet of `## Field values`.
+The five consumer constraints below are checked by this module's own
+reference checker (`rejection_reasons`); the document no longer carries a
+`## Consumer constraints` section, and the 64 KiB outcome is the exit-1
+handling of `## Result format`.
 Per the task plan's Design ("Module-local reference applier"), this module
 carries its own small copy of the reference applier rather than importing
 one from `test_structured_result_conformance.py` -- each conformance module
@@ -49,10 +51,16 @@ the one field under test can be responsible for the rejection.
 
 task0009 additions (SC12) and their negative proofs (NFR4):
 
-- `_assert_escaping_copy_bound_to_ssot` (AC-4): negative proofs are
-  `test_forged_copy_missing_a_direct_escape_row_is_rejected` and
-  `test_forged_copy_missing_a_residual_range_is_rejected`; non-vacuity is
+- `_assert_escaping_delegated_to_script` (AC-4, retargeted): negative proofs
+  are `test_forged_copy_missing_a_direct_escape_row_is_rejected` (a forged
+  document that still has `## Escaping`) and
+  `test_forged_copy_missing_a_residual_range_is_rejected` (a forged document
+  without the script invocation); non-vacuity is
   `test_direct_escapes_and_residual_ranges_match_ssot`.
+- `_assert_consumer_constraints_delegated_to_script` (retargeted): negative
+  proofs are `test_forged_document_with_a_consumer_constraints_section_is_rejected`
+  and `test_forged_document_without_the_rule_l_outcome_is_rejected`;
+  non-vacuity is `test_consumer_constraints_section_is_absent_and_rule_l_is_stated`.
 - `_assert_sample_conforms_to_ssot_domains` (AC-2/AC-3), applied to
   `_baseline_source_values()`: negative proofs are
   `test_forged_baseline_with_out_of_domain_reason_is_rejected` and
@@ -124,11 +132,15 @@ def _needs_unicode_escape(code_point):
     return any(lo <= code_point <= hi for lo, hi in _RESIDUAL_RANGES)
 
 
-# --- SC12: reads `em-workflow/references/batch-terminal-line.md` to bind
-# this module's escaping copy and its baseline's `state`/`step`/`reason`
-# values to the SSOT. Scoped exception to D5 (see module docstring); reads
-# exactly `## Escaping`, `## Stop reason codes` and the `state`/`step`/
-# `reason` bullets of `## Field values`, and no other section. ------------
+# --- SC12 (retargeted by emit-batch-result-script task0002): the document no
+# longer holds the escaping rule, so this module's escaping copy
+# (`_DIRECT_ESCAPES` / `_RESIDUAL_RANGES`) is no longer bound to it. The
+# behaviours that copy pins are pinned against `scripts/emit-batch-result.py`
+# by that script's own tests. What this module still reads from
+# `em-workflow/references/batch-terminal-line.md`: that `## Escaping` is gone
+# and `## Result format` delegates to the script, the Reason code column of
+# the `## Stop point coverage` table, the stop_point vocabulary of
+# `## Result format`, and the `step` bullet of `## Field values`. ----------
 
 _SSOT_PATH = (
     Path(__file__).resolve().parent.parent
@@ -138,6 +150,10 @@ _SSOT_PATH = (
 )
 
 _HEADING_RE = re.compile(r"^## (.+?)\s*$", re.MULTILINE)
+
+_SCRIPT_INVOCATION = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
 
 
 def _ssot_text():
@@ -178,98 +194,34 @@ def _table_rows(section_text):
     return raw_rows[1:] if raw_rows else []
 
 
-_BACKTICK_SINGLE_CHAR_RE = re.compile(r"^`(.)`$")
-_NAMED_CODEPOINT_RE = re.compile(r"^[A-Z]+ \(U\+([0-9A-Fa-f]{4,6})\)$")
+def _assert_escaping_delegated_to_script(test, ssot_text):
+    """AC-4/SC12 (retargeted): the document holds no escaping rule -- there
+    is no `## Escaping` section -- and `## Result format` delegates the
+    result to the script's invocation. Fails loudly (never a vacuous pass)
+    if either half is missing."""
+    sections = _ssot_sections(ssot_text)
+    test.assertNotIn("Escaping", sections)
+    test.assertIn("Result format", sections)
+    test.assertIn(_SCRIPT_INVOCATION, sections["Result format"])
 
 
-def _parse_escaping_source_cell(cell):
-    """Parses `## Escaping`'s first-column cell into the literal source
-    character it names -- either a single backticked character or a named
-    "NAME (U+XXXX)" form. Returns None for a cell of neither shape."""
-    backtick_match = _BACKTICK_SINGLE_CHAR_RE.match(cell)
-    if backtick_match is not None:
-        return backtick_match.group(1)
-    named_match = _NAMED_CODEPOINT_RE.match(cell)
-    if named_match is not None:
-        return chr(int(named_match.group(1), 16))
-    return None
-
-
-def _parse_escaping_emitted_cell(cell):
-    """Parses `## Escaping`'s second-column cell (always backticked) into
-    the literal emitted string. Returns None if not backtick-wrapped."""
-    if len(cell) >= 2 and cell.startswith("`") and cell.endswith("`"):
-        return cell[1:-1]
-    return None
-
-
-def _extract_direct_escapes_from_ssot(escaping_section_text):
-    """Extracts `## Escaping`'s table into a {source_char: emitted_str}
-    dict. Returns (mapping, malformed_rows) -- a non-empty malformed_rows
-    means a row's cells did not parse, so a caller can fail loudly instead
-    of silently dropping a row."""
-    mapping = {}
-    malformed = []
-    for row in _table_rows(escaping_section_text):
-        source_char = _parse_escaping_source_cell(row[0])
-        emitted_str = _parse_escaping_emitted_cell(row[1])
-        if source_char is None or emitted_str is None:
-            malformed.append(tuple(row))
-        else:
-            mapping[source_char] = emitted_str
-    return mapping, malformed
-
-
-_RESIDUAL_RANGE_SENTENCE_RE = re.compile(
-    r"falls in (.+?) becomes a backslash", re.DOTALL
-)
-_RESIDUAL_RANGE_TOKEN_RE = re.compile(
-    r"U\+([0-9A-Fa-f]{4,6})(?:-U\+([0-9A-Fa-f]{4,6}))?"
-)
-
-
-def _extract_residual_ranges_from_ssot(escaping_section_text):
-    """Extracts the ordered (lo, hi) code-point range tuples named in the
-    residual-range sentence following `## Escaping`'s table. Returns None
-    when the sentence is not found."""
-    sentence_match = _RESIDUAL_RANGE_SENTENCE_RE.search(escaping_section_text)
-    if sentence_match is None:
-        return None
-    ranges = []
-    for token_match in _RESIDUAL_RANGE_TOKEN_RE.finditer(sentence_match.group(1)):
-        lo = int(token_match.group(1), 16)
-        hi = int(token_match.group(2), 16) if token_match.group(2) else lo
-        ranges.append((lo, hi))
-    return ranges
-
-
-def _assert_escaping_copy_bound_to_ssot(test, direct_escapes, residual_ranges):
-    """AC-4/SC12: binds this module's executable escaping copy to the
-    SSOT's `## Escaping` table and residual-range sentence. Fails loudly
-    (never a vacuous pass) if either extraction comes back empty or
-    unparsed."""
-    escaping_section = _ssot_sections(_ssot_text())["Escaping"]
-
-    extracted_pairs, malformed_rows = _extract_direct_escapes_from_ssot(
-        escaping_section
-    )
-    test.assertEqual(
-        malformed_rows, [], f"unparsed `## Escaping` row(s): {malformed_rows}"
-    )
-    test.assertGreater(len(extracted_pairs), 0)
-    test.assertEqual(direct_escapes, extracted_pairs)
-
-    extracted_ranges = _extract_residual_ranges_from_ssot(escaping_section)
-    test.assertIsNotNone(
-        extracted_ranges, "residual-range sentence not found in `## Escaping`"
-    )
-    test.assertGreater(len(extracted_ranges), 0)
-    test.assertEqual(list(residual_ranges), extracted_ranges)
+def _assert_consumer_constraints_delegated_to_script(test, ssot_text):
+    """The document holds no consumer-constraint list -- there is no
+    `## Consumer constraints` section -- and `## Result format` states the
+    64 KiB outcome as the exit-1 handling of `rule (l)`: no result is
+    emitted for that turn."""
+    sections = _ssot_sections(ssot_text)
+    test.assertNotIn("Consumer constraints", sections)
+    test.assertIn("Result format", sections)
+    result_format = _normalize(sections["Result format"])
+    test.assertIn("`rule (l)`", result_format)
+    test.assertIn("The turn emits no result, and", result_format)
+    test.assertIn("an oversize result is never emitted", result_format)
 
 
 _BACKTICK_CELL_RE = re.compile(r"^`([^`]+)`$")
 _BACKTICK_TOKEN_RE = re.compile(r"`([a-zA-Z0-9_-]+)`")
-_STATE_DOMAIN_RE = re.compile(r"`state` [—-]+ the run's terminal outcome: (.+?)\.")
+_STATE_VALUE_RE = re.compile(r"`state` `([a-z_]+)`")
 _STEP_IDS_RE = re.compile(r"the seven `workflow\.yaml` step ids \(([^)]*)\)")
 _STEP_SENTINEL_RE = re.compile(r"single sentinel `([a-z-]+)`")
 _COMPLETED_STEP_RE = re.compile(
@@ -277,30 +229,36 @@ _COMPLETED_STEP_RE = re.compile(
 )
 
 
-def _extract_reason_codes_from_ssot(stop_reason_codes_section_text):
-    """Extracts `## Stop reason codes`'s table into the ordered list of
-    reason codes. Returns (codes, malformed_cells)."""
+def _extract_reason_codes_from_coverage_table(coverage_section_text):
+    """Extracts the Reason code column (the second column) of the
+    `## Stop point coverage` table into the ordered list of distinct reason
+    codes. Returns (codes, malformed_cells)."""
     codes = []
     malformed = []
-    for row in _table_rows(stop_reason_codes_section_text):
-        match = _BACKTICK_CELL_RE.match(row[0])
+    for row in _table_rows(coverage_section_text):
+        match = _BACKTICK_CELL_RE.match(row[1])
         if match is None:
-            malformed.append(row[0])
-        else:
+            malformed.append(row[1])
+        elif match.group(1) not in codes:
             codes.append(match.group(1))
     return codes, malformed
 
 
 def _ssot_domains():
-    """Reads `## Stop reason codes` and the `state`/`step`/`reason`
-    bullets of `## Field values` into the closed domains AC-2/AC-3 bind
-    the baseline against, plus FR13's `completed` -> `retrospect` value."""
+    """Reads the coverage table's Reason code column, the states
+    `## Result format`'s stop_point vocabulary gives, and the `step` bullet
+    of `## Field values` into the closed domains AC-1/AC-2/AC-3 bind
+    samples against, plus FR13's `completed` -> `retrospect` value."""
     sections = _ssot_sections(_ssot_text())
     field_values = _normalize(sections["Field values"])
-    reason_codes, malformed = _extract_reason_codes_from_ssot(
-        sections["Stop reason codes"]
+    result_format = _normalize(sections["Result format"])
+    reason_codes, malformed = _extract_reason_codes_from_coverage_table(
+        sections["Stop point coverage"]
     )
-    state_match = _STATE_DOMAIN_RE.search(field_values)
+    state_domain = []
+    for state in _STATE_VALUE_RE.findall(result_format):
+        if state not in state_domain:
+            state_domain.append(state)
     step_ids_match = _STEP_IDS_RE.search(field_values)
     step_sentinel_match = _STEP_SENTINEL_RE.search(field_values)
     completed_step_match = _COMPLETED_STEP_RE.search(field_values)
@@ -310,11 +268,7 @@ def _ssot_domains():
             step_sentinel_match.group(1)
         ]
     return {
-        "state_domain": (
-            _BACKTICK_TOKEN_RE.findall(state_match.group(1))
-            if state_match is not None
-            else None
-        ),
+        "state_domain": state_domain or None,
         "step_domain": step_domain,
         "reason_codes": reason_codes,
         "reason_codes_malformed": malformed,
@@ -325,7 +279,7 @@ def _ssot_domains():
 
 
 def _assert_sample_conforms_to_ssot_domains(test, values):
-    """AC-2/AC-3/SC12: `values['state']`, `values['step']` and
+    """AC-1/AC-2/AC-3/SC12: `values['state']`, `values['step']` and
     `values['reason']` are members of the SSOT's closed domains -- `reason`
     additionally restricted to the reserved `none` only for a `state` that
     permits it (never `stopped`) -- and, when `state` is `completed`,
@@ -437,30 +391,64 @@ def _build(source_values):
 
 
 class TestEscapingCopyBoundToSSOT(unittest.TestCase):
-    """AC-4 (SC12): this module's executable escaping copy (`_DIRECT_ESCAPES`
-    / `_RESIDUAL_RANGES`, the source `_needs_unicode_escape` is derived
-    from) is bound to the SSOT's `## Escaping` table and residual-range
-    sentence -- both the direct-escape pairs and the residual ranges."""
+    """AC-4 (SC12, retargeted by emit-batch-result-script task0002): the
+    escaping rule is no longer stated in the SSOT, so this module's
+    executable escaping copy (`_DIRECT_ESCAPES` / `_RESIDUAL_RANGES`) is not
+    bound to it. The SSOT is bound to the post-change contract instead: it
+    has no `## Escaping` section and its `## Result format` delegates the
+    result to `scripts/emit-batch-result.py`. The method names stay because
+    `test-docs` records name them."""
 
     def test_direct_escapes_and_residual_ranges_match_ssot(self):
-        _assert_escaping_copy_bound_to_ssot(self, _DIRECT_ESCAPES, _RESIDUAL_RANGES)
+        # The module's local copy stays non-empty (the reference applier
+        # below depends on it); the SSOT no longer states the rule.
+        self.assertGreater(len(_DIRECT_ESCAPES), 0)
+        self.assertGreater(len(_RESIDUAL_RANGES), 0)
+        _assert_escaping_delegated_to_script(self, _ssot_text())
 
     def test_forged_copy_missing_a_direct_escape_row_is_rejected(self):
-        forged = dict(_DIRECT_ESCAPES)
-        del forged["\n"]
+        # Negative proof: a document that still carries an `## Escaping`
+        # section (the pre-change shape) is rejected.
+        forged = _ssot_text() + (
+            "\n## Escaping\n\n| Source character | Emitted |\n|---|---|\n"
+            "| `\\` | `\\\\` |\n"
+        )
         with self.assertRaises(AssertionError):
-            _assert_escaping_copy_bound_to_ssot(self, forged, _RESIDUAL_RANGES)
+            _assert_escaping_delegated_to_script(self, forged)
 
     def test_forged_copy_missing_a_residual_range_is_rejected(self):
-        forged = _RESIDUAL_RANGES[:-1]  # drops the U+FFFF row
+        # Negative proof: a document whose `## Result format` does not
+        # carry the script invocation is rejected.
+        forged = _ssot_text().replace(_SCRIPT_INVOCATION, "(invocation removed)")
+        self.assertNotEqual(forged, _ssot_text())
         with self.assertRaises(AssertionError):
-            _assert_escaping_copy_bound_to_ssot(self, _DIRECT_ESCAPES, forged)
+            _assert_escaping_delegated_to_script(self, forged)
+
+
+class TestConsumerConstraintsDelegatedToScript(unittest.TestCase):
+    """The removed `## Consumer constraints` section's checks, retargeted:
+    the section is absent and the 64 KiB outcome is stated once, as the
+    exit-1 handling of `## Result format`."""
+
+    def test_consumer_constraints_section_is_absent_and_rule_l_is_stated(self):
+        _assert_consumer_constraints_delegated_to_script(self, _ssot_text())
+
+    def test_forged_document_with_a_consumer_constraints_section_is_rejected(self):
+        forged = _ssot_text() + "\n## Consumer constraints\n\nThe consumer rejects.\n"
+        with self.assertRaises(AssertionError):
+            _assert_consumer_constraints_delegated_to_script(self, forged)
+
+    def test_forged_document_without_the_rule_l_outcome_is_rejected(self):
+        forged = _ssot_text().replace("`rule (l)`", "`rule (x)`")
+        self.assertNotEqual(forged, _ssot_text())
+        with self.assertRaises(AssertionError):
+            _assert_consumer_constraints_delegated_to_script(self, forged)
 
 
 # AC-1: neither this module nor test_structured_result_conformance.py may
 # contain, as contiguous source text, the specific out-of-domain `reason`
 # literal review round 1 found in the old samples -- it names no code the
-# SSOT's `## Stop reason codes` table lists. Built from two fragments so
+# SSOT's `## Stop point coverage` table lists. Built from two fragments so
 # this check does not itself reintroduce the exact banned contiguous text.
 _BANNED_REASON_LITERAL = "awaiting_user" + "_input"
 

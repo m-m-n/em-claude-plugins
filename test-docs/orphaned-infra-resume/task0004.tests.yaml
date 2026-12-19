@@ -1,0 +1,59 @@
+task_id: task0004
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 17824 tests, OK (skipped=1), run before any file was touched
+final_failures: []             # re-executed after implementation and after writing this record: python3 -m unittest discover -s tests -> Ran 17886 tests, OK (skipped=1); subset of baseline_failures
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheClassification.test_the_live_row_states_the_classification
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheClassification.test_negative_the_base_row_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheClassification.test_negative_the_unconditional_clause_back_in_the_row_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheClassification.test_negative_a_backticked_infra_in_the_row_is_flagged
+    red_confirmed: true
+    red_reason: "Against the unchanged row, test_the_live_row_states_the_classification failed: AssertionError: Lists differ: ['the row lacks the classification clause', 'the row still sets the value unconditionally'] != []. The negative proofs that forge a variant of the new row failed at their assertNotEqual guard until the row carried the new wording."
+  AC-2:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheResumeAndKeepsItsClauses.test_the_live_row_states_the_resume_and_keeps_every_clause
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheResumeAndKeepsItsClauses.test_the_resume_cites_the_develop_skill_and_the_retry_cites_the_step
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheResumeAndKeepsItsClauses.test_negative_the_base_row_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheResumeAndKeepsItsClauses.test_negative_a_row_that_lost_a_kept_clause_is_flagged
+    red_confirmed: true
+    red_reason: "Against the unchanged row, test_the_live_row_states_the_resume_and_keeps_every_clause failed: AssertionError: Lists differ: ['missing \"also sets `failed_kind` ...'] != [] (the classification, resume and one-more-retry clauses were all missing), and test_the_resume_cites_the_develop_skill_and_the_retry_cites_the_step failed on the missing one-more-retry sentence."
+  AC-3:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestCollisionSentenceNamesTheClassifiedValue.test_the_live_collision_sentence_is_sound
+      - tests.test_orphaned_infra_resume_batch_docs.TestCollisionSentenceNamesTheClassifiedValue.test_the_control_character_exception_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_batch_docs.TestCollisionSentenceNamesTheClassifiedValue.test_negative_the_base_paragraph_is_flagged
+    red_confirmed: true
+    red_reason: "Against the unchanged paragraph, test_the_live_collision_sentence_is_sound failed: AssertionError: Lists differ: [\"the collision sentence still names '`failed_kind: decision`'\", 'the collision sentence lacks the classification wording'] != []. The byte-identity test of the Control-character exception sentences passed before and after the change; it guards the unchanged region."
+  AC-4:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestAutomaticResumeClarification.test_the_live_paragraph_states_the_clarification_after_the_anchor
+      - tests.test_orphaned_infra_resume_batch_docs.TestAutomaticResumeClarification.test_the_step_needs_intervention_row_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_batch_docs.TestAutomaticResumeClarification.test_negative_the_base_paragraph_is_flagged
+    red_confirmed: true
+    red_reason: "Against the unchanged paragraph, test_the_live_paragraph_states_the_clarification_after_the_anchor failed: AssertionError: Lists differ: ['the automatic-resume clarification is not directly after the next-Step-B-evaluation sentence'] != []. The byte-identity test of the step_needs_intervention row passed before and after the change; it guards the unchanged cap clause."
+  AC-5:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_the_code_table_keeps_its_thirteen_codes_in_order
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_the_coverage_table_keeps_its_fourteen_rows_in_order
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_neither_document_restates_the_vocabulary
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_the_paragraph_keeps_its_form_and_anchors
+    red_confirmed: false
+    red_reason: "These are regression guards of an invariant (13 codes, 14 rows, no backticked infra, paragraph form) that held before the change and must hold after it, so no red state occurred for this change. The existing tests in tests/test_failed_kind_batch_docs.py (TestStopReasonCodeTableUnchangedExceptMeaning, TestCoverageTableMappingUnchanged, TestNoRestatedVocabularyOrGloss) detect the same table and vocabulary drift. The new matchers are shown to fire by the module's negative proofs against synthetic variants (an added code row, an added coverage row, a backticked infra, a gloss phrase, a blank line inside the paragraph, a non-negated unmapped_stop, a named no-work-required)."
+  AC-6:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestSlicesAreNotVacuous.test_the_row_is_found_by_its_anchor_as_one_line
+      - tests.test_orphaned_infra_resume_batch_docs.TestSlicesAreNotVacuous.test_the_paragraph_is_found_from_its_label
+      - tests.test_orphaned_infra_resume_batch_docs.TestSlicesAreNotVacuous.test_the_base_samples_are_the_pre_change_text
+      - tests.test_orphaned_infra_resume_batch_docs.TestSlicesAreNotVacuous.test_the_new_wording_constants_are_not_in_the_base_samples
+      - tests.test_orphaned_infra_resume_batch_docs.TestWholeLiveTextIsSound.test_negative_the_base_row_and_paragraph_fail_the_whole_set
+    red_confirmed: false
+    red_reason: "The criterion is about the new module itself (standard library only, normalized exact-wording constants, a negative proof per matcher, non-vacuity guards). Its checks are the negative-proof and guard tests above, which compare the matchers with verbatim base-revision samples and passed from their first run; no red state occurred for them. The matchers' red against the unchanged documents is recorded under AC-1 to AC-4."
+  AC-7:
+    tests:
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_live_binding_is_sound
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_precedence_rule_paragraph_is_byte_identical
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_negative_a_changed_precedence_paragraph_is_flagged
+      - tests.test_abort_terminal_commit_precedence.TestWrittenButUncommittedDistinctionStated.test_written_but_uncommitted_distinction_stated
+    red_confirmed: true
+    red_reason: "After the Precedence paragraph was edited and before PP_PRECEDENCE_PARAGRAPH was updated, three tests of tests/test_final_path_correction_docs.py failed: test_the_live_binding_is_sound, test_the_precedence_rule_paragraph_is_byte_identical and test_negative_a_changed_precedence_paragraph_is_flagged (the Precedence rule paragraph is not byte-identical). The updated collision literal of tests/test_abort_terminal_commit_precedence.py was observed to fail against the verbatim base-revision paragraph (the new collision wording not found), and the old literal passed against the new text because the Control-character exception sentences still hold the pair."

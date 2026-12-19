@@ -3,23 +3,26 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
+    # The tests were renamed; retire-muse-spark task0009 updated these IDs to the current tests.
     tests:
-      - tests.test_codex_wrapper_timeout_alignment.TestConfigTimeoutIsWrapperValue.test_em_workflow_config_timeout_is_540
-      - tests.test_codex_wrapper_timeout_alignment.TestConfigTimeoutIsWrapperValue.test_em_review_config_timeout_is_540
+      - tests.test_codex_wrapper_timeout_alignment.TestConfigTimeoutIsWrapperValue.test_em_workflow_config_timeout_is_86400
+      - tests.test_codex_wrapper_timeout_alignment.TestConfigTimeoutIsWrapperValue.test_em_review_config_timeout_is_86400
     red_confirmed: true
     red_reason: "AssertionError: 600 != 540 (both codex-cli.yaml files still read 600 before the edit)"
   AC-2:
+    # The tests were renamed; retire-muse-spark task0009 updated these IDs to the current tests.
     tests:
-      - tests.test_codex_wrapper_timeout_alignment.TestBashToolTimeoutDeclaredAtEachInvocationSite.test_em_workflow_step5_declares_600000ms
-      - tests.test_codex_wrapper_timeout_alignment.TestBashToolTimeoutDeclaredAtEachInvocationSite.test_em_review_step5_declares_600000ms
-      - tests.test_codex_wrapper_timeout_alignment.TestBashToolTimeoutDeclaredAtEachInvocationSite.test_question_resolution_wrapper_invocation_declares_600000ms
+      - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_em_workflow_step5_launches_in_background
+      - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_em_review_step5_launches_in_background
+      - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_question_resolution_wrapper_invocation_launches_in_background
     red_confirmed: true
     red_reason: "AssertionError: no Bash-tool timeout declared as 'timeout of <N> milliseconds' in its own section (none of the three sites stated it before this task)"
   AC-3:
+    # The tests were renamed; retire-muse-spark task0009 updated these IDs to the current tests.
     tests:
-      - tests.test_codex_wrapper_timeout_alignment.TestTimeoutNestingRelation.test_em_workflow_nesting_holds
-      - tests.test_codex_wrapper_timeout_alignment.TestTimeoutNestingRelation.test_em_review_nesting_holds
-      - tests.test_codex_wrapper_timeout_alignment.TestTimeoutNestingRelation.test_question_resolution_wrapper_invocation_nesting_holds
+      - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_em_workflow_step5_launches_in_background
+      - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_em_review_step5_launches_in_background
+      - tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite.test_question_resolution_wrapper_invocation_launches_in_background
     red_confirmed: true
     red_reason: "AssertionError: no Bash-tool timeout declared (dependent on AC-2's sites, which were absent pre-task, so the nesting relation could not yet be evaluated)"
   AC-4:

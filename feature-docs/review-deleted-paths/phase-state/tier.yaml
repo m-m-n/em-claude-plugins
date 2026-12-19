@@ -1,0 +1,74 @@
+schema_version: 2
+feature: review-deleted-paths
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.24
+    confidence: 0.76
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+  observed_at: '2026-12-13T20:14:41+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.95
+    confidence: 0.91
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.07
+      '2': 0.91
+      '3': 0.02
+  observed_at: '2026-12-13T20:14:41+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 15
+  body_change_kind: new_logic
+  caller_and_dependency_count: 11
+  change_containment: multiple_modules
+  changed_lines_approx: 420
+  changes_behavior: true
+  changes_external_contract: true
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/references/review-phase.md
+  - em-workflow/scripts/review-shards.py
+  - tests/test_review_shards.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_occurrence_condition_review_phase.py
+  new_dependencies_needed: false
+  new_files_needed: false
+  new_functions_needed: true
+  spillover_modules:
+  - em-workflow/references/review-protocol.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/scripts/review-coverage.py
+  - em-workflow/scripts/scan-dependencies.py
+  - em-workflow/agents/reviewer.md
+  - em-workflow/agents/codex-reviewer.md
+  - em-workflow/agents/agy-reviewer.md
+  - em-workflow/agents/review-evaluator.md
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-13T20:14:41+09:00'

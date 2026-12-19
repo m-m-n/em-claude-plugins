@@ -1491,8 +1491,30 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # check and the plan check), the requirements_patch limit and the
     # Re-planning path are unchanged. PINNED_VALIDATOR_TEST_LINE below is
     # unaffected and still asserted. Same rationale: refresh, don't remove.
+    #
+    # Refreshed again by scenario-id-canonical-form/task0001 (FR1 to FR3):
+    # `extract_verification_scenario_ids` takes IDs only from whole ID cells
+    # of the scenario table (the first cell of each row that is neither a
+    # header row nor a separator row; the new private reader
+    # `_scenario_id_cells` and the whole-cell matchers, with `_TS_ID_RE`
+    # unchanged), `_load_scenario_ids` tells a readable file with no ID from
+    # one with IDs, `_VerificationDiff` and `_validate_rework_index` report one
+    # `rework-index` error per needed file with no ID and accept nothing on it,
+    # and the scenario-ID form check also reports the ID cells of VERIFICATION.md
+    # that are not exactly the TS-n form (the new
+    # `find_non_canonical_scenario_id_cells`). `find_hyphenless_scenario_ids`
+    # is unchanged. PINNED_VALIDATOR_TEST_LINE below is unaffected and still
+    # asserted. Same rationale: refresh, don't remove.
+    #
+    # Refreshed again by workflow-transition-script/task0001 (FR8):
+    # `validate_phase_state` reads an answers entry's missing `question_id`
+    # from its map key and passes `allow_null_packet_id` to `validate_answer`,
+    # which accepts `packet_id: null` only for that caller; `--kind answers`
+    # still requires `question_id` and `packet_id`.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "78be469e021d955235e23ccaac77998314ae454bccb17afeff89c39159ef470d"
+        "9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-
@@ -1614,8 +1636,19 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # writing turned off only for that load and puts the caller's value back;
     # no test and no assertion changes. PINNED_VALIDATOR_TEST_LINE below is
     # unaffected and still asserted. Same rationale: refresh, don't remove.
+    #
+    # Refreshed again by scenario-id-canonical-form/task0001 (FR5):
+    # TestScenarioIdWholeCellReading, TestScenarioIdMalformedTables,
+    # TestReworkIndexZeroExtraction, TestReworkIndexZeroExtractionCli,
+    # TestScenarioIdCellFormCheck and TestNonCanonicalCellFinder are new,
+    # pinning the ID cell rule, the rejection of a needed VERIFICATION.md that
+    # yields no ID and the ID-cell form check. `_write_verification_md` writes
+    # a table, the substring-extraction test is replaced by a whole-cell one,
+    # and the tests that put a hyphen-less ID in an ID cell are updated.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     TEST_VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "ca941c627d00d57fedb4c0f5dcbb60cc951ecc5837383d5023ed03244bdef6eb"
+        "2fce63c57463f90d967d985c24cdca8788ad4056ad0981d6035a18bacfd0817b"
     )
     FIXTURE_SHA256 = (
         "c8414e673876bb05dc9d35c571b35e255a53c185586d7bc876edf5aadd1f05f5"

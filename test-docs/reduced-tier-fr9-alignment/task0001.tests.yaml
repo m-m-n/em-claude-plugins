@@ -1,0 +1,33 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18253 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 18254 tests, OK (skipped=1)
+# TASK.md carries no numbered Acceptance Criteria; AC-1 .. AC-5 below are its five
+# "Expected Result" bullets in order.
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: false
+    red_reason: "No existing test reads feature-docs/task-tier-reduction/SPEC.md, REQUIREMENTS.md or IMPLEMENTATION.md (searched tests/ by the repository-relative path, by the basenames and by the feature directory name; the only hits are docstrings and version-bump tests that do not read those documents). The edits those documents needed (SPEC.md FR9 and Tier Reduction Table, REQUIREMENTS.md FR9 and the term definition, IMPLEMENTATION.md Tier reduction table row) were already present at the base commit, written by the create-plan phase, so no executable red state occurred in this task. Agreement with the owner's `reduced` row in em-workflow/skills/develop/SKILL.md was checked by reading the four passages."
+  AC-2:
+    tests:
+      - tests.test_tier_upgrade_authorization.TestAC4AttributionCorrected.test_documents_attributed_to_owning_steps
+    red_confirmed: true
+    red_reason: "After the assertion in _attributes_documents_to_their_owning_steps was updated to the conditional wording and before em-workflow/skills/develop/SKILL.md was edited, the test failed: AssertionError: False is not true (the old SKILL.md text still said the implementation plan is unconditionally left uncreated). It passes once the reduced -> full paragraph states the unconditional absence only for the no-shared-file case and the created-and-kept case otherwise."
+  AC-3:
+    tests:
+      - tests.test_tier_reduction_develop_loop.TestReductionTableListsSubtractionsAndKept.test_no_reduction_table_violation
+      - tests.test_validate_worker_output
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_tier_reduction_develop_loop.TestReductionTableListsSubtractionsAndKept detects a missing subtraction term in the SKILL.md Tier reduction table, and tests.test_validate_worker_output exercises em-workflow/scripts/validate-worker-output.py; no red state occurred for this change because none of the three files (the SKILL.md table row, em-workflow/references/phases/create-plan-phase.md, em-workflow/scripts/validate-worker-output.py) was edited; git diff against the base commit shows no change in them."
+  AC-4:
+    tests:
+      - tests.test_tier_upgrade_authorization.TestAC4AttributionCorrected.test_documents_attributed_to_owning_steps
+      - tests.test_tier_upgrade_authorization.TestAttributionMatcherCanFail.test_old_sentence_is_well_formed
+      - tests.test_tier_upgrade_authorization.TestAttributionMatcherCanFail.test_matcher_detects_old_attribution
+      - tests.test_tier_upgrade_authorization.TestAttributionMatcherCanFail.test_positive_attribution_matcher_fails_on_forged_copy
+    red_confirmed: true
+    red_reason: "The first test is the updated assertion that failed (AssertionError: False is not true) against the unchanged SKILL.md, as recorded under AC-2. The three TestAttributionMatcherCanFail tests are the existing negative proof; they are unchanged and pass, and the positive matcher still returns False on the pre-task0011 sentence. No test case or module was added."
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: "The criterion is the outcome of the project test command (python3 -m unittest discover -s tests), which was green at baseline and is green after the change; no check for it can be made to fail first."

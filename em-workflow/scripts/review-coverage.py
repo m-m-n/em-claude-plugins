@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Review result classification and coverage determination (em-workflow
-plugin, task0003 of feature-docs/large-diff-review-coverage; FR3, FR4, FR8,
-FR9, FR11, FR13, FR14, FR18, NFR3, NFR4, NFR6).
+"""Review coverage determination (em-workflow plugin, task0003 of
+feature-docs/large-diff-review-coverage; FR4, FR8, FR9, FR11, FR13, FR14,
+FR18, NFR3, NFR4, NFR6).
 
 The review phase's orchestrator -- never a reviewer -- runs this script. It
-decides, from run_ids, run statuses and shard manifests alone, which results
-count as failed and which perspectives went unreviewed or only partly
-reviewed. It reads no diff text and no file of the reviewed tree, so no
-review content can reach the orchestrator's context through it.
+decides, from run_ids, run statuses and shard manifests alone, which
+perspectives went unreviewed or only partly reviewed. It reads no diff text
+and no file of the reviewed tree, so no review content can reach the
+orchestrator's context through it.
 
 CLI contract:
     python3 review-coverage.py INPUT_DOCUMENT
@@ -15,21 +15,9 @@ CLI contract:
   no options: the argument is a file name even when it begins with `-`. Any
   other argument count is a usage error.
 
-Input document: one UTF-8 JSON object whose `operation` member selects one
-of two operations. A missing member, a member not listed for the selected
-operation, an unknown operation or a repeated key is invalid input.
-
-  classify_results   members: results
-      results   a list of objects with exactly `run_id` (non-empty string),
-                `origin` (`codex`, `litellm` or `claude`, the harness the
-                orchestrator recorded at dispatch), `finding_count` (integer
-                of 0 or more) and `summary` (string).
-      Output: {"results": [{"run_id", "status"}, ...]} in input order.
-      `status` is `failed` exactly when `origin` is `litellm`,
-      `finding_count` is 0 and `summary` is identical, character for
-      character, to `litellm model output truncated` or
-      `litellm returned non-JSON output` (no trimming, no case folding, no
-      prefix match). Every other result is `completed`.
+Input document: one UTF-8 JSON object whose `operation` member is
+`coverage`. A missing member, a member not listed for the operation, any
+other operation or a repeated key is invalid input.
 
   coverage   members: perspectives, passes, perspective_runs
       perspectives      the Task-dispatched perspectives of the round, in
@@ -119,20 +107,13 @@ PROGRAM = "review-coverage"
 USAGE = (
     "usage: python3 review-coverage.py INPUT_DOCUMENT\n"
     "  INPUT_DOCUMENT is the path of one UTF-8 JSON object whose `operation`\n"
-    "  member is classify_results or coverage.\n"
+    "  member is coverage.\n"
     "  Exit codes: 0 success, 2 usage error, invalid input or failure.\n"
 )
 
 OPERATION_MEMBERS = {
-    "classify_results": ("results",),
     "coverage": ("perspectives", "passes", "perspective_runs"),
 }
-
-ORIGINS = frozenset({"codex", "litellm", "claude"})
-LITELLM_EMPTY_SUMMARIES = (
-    "litellm model output truncated",
-    "litellm returned non-JSON output",
-)
 
 STATUSES = frozenset({"completed", "skipped", "failed"})
 MANIFEST_KEYS = (
@@ -222,26 +203,6 @@ def _check_path(value, where):
     if ".." in value.split("/"):
         raise InputError(f"{where}: a `..` segment is not accepted, got {_show(value)}")
     return value
-
-
-def _check_results(results):
-    _check_list(results, "results")
-    for position, result in enumerate(results):
-        where = f"results[{position}]"
-        _check_object(result, where, ("run_id", "origin", "finding_count", "summary"))
-        run_id = result["run_id"]
-        if not isinstance(run_id, str) or run_id == "":
-            raise InputError(f"{where}.run_id must be a non-empty string, got {_show(run_id)}")
-        origin = result["origin"]
-        if not isinstance(origin, str) or origin not in ORIGINS:
-            raise InputError(
-                f"{where}.origin must be one of {sorted(ORIGINS)}, got {_show(origin)}"
-            )
-        _check_count(result["finding_count"], f"{where}.finding_count")
-        if not isinstance(result["summary"], str):
-            raise InputError(
-                f"{where}.summary must be a string, got {_show(result['summary'])}"
-            )
 
 
 def _check_perspectives(perspectives):
@@ -452,21 +413,6 @@ def _read_rows(perspectives, passes, rows):
 # ------------------------------------------------------------ operations ----
 
 
-def classify_results(results):
-    """The `classify_results` operation (D6) over a validated list."""
-    classified = []
-    for result in results:
-        failed = (
-            result["origin"] == "litellm"
-            and result["finding_count"] == 0
-            and result["summary"] in LITELLM_EMPTY_SUMMARIES
-        )
-        classified.append(
-            {"run_id": result["run_id"], "status": "failed" if failed else "completed"}
-        )
-    return classified
-
-
 def compute_coverage(perspectives, by_loop, groups, rescue_seen):
     """The `coverage` operation (D5) over validated input.
 
@@ -586,10 +532,6 @@ def _run(document):
     for name in document:
         if name != "operation" and name not in members:
             raise InputError(f"{operation}: the member {name} is not accepted")
-
-    if operation == "classify_results":
-        _check_results(document["results"])
-        return {"results": classify_results(document["results"])}
 
     _check_perspectives(document["perspectives"])
     passes = _check_passes(document["passes"])

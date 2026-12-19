@@ -29,7 +29,6 @@ planning_inputs:
   requirements_path: /absolute/.../REQUIREMENTS.md
   spec_path: /absolute/.../SPEC.md
   design_path: /absolute/.../DESIGN.md        # null if design step was skipped
-  lessons_path: /absolute/.../LESSONS.md      # null if the project has none
   impl_skills_registry: /absolute/.../references/impl-skills.yaml
   review_rules: /absolute/.../references/review-rules.yaml
   license_compat: /absolute/.../references/license-compat.md
@@ -233,7 +232,7 @@ preserved constraint, an invariant, or a fact pinned by an existing test
 Per 5.0 R1, the orchestrator builds `input_digest` from exactly the set this
 contract declares — the planner does not expand it:
 
-- `REQUIREMENTS.md`, `SPEC.md`, `DESIGN.md`, `LESSONS.md`, `workflow.yaml`
+- `REQUIREMENTS.md`, `SPEC.md`, `DESIGN.md`, `workflow.yaml`
 - `references/impl-skills.yaml`, `references/review-rules.yaml`,
   `references/license-compat.md`, `references/workflow-schema.md`
 - `references/templates/task-plan.md`, `skills/plan-writing/SKILL.md`,

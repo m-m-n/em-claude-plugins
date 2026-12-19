@@ -20,6 +20,8 @@ is your operating discipline; deviations are bugs.
   not the state file.
 - Never enter other tasks' worktrees. Never check out another branch in
   yours. Never detach HEAD.
+- Never create a branch or any other ref to check something. Check
+  directly with `git rev-parse` or `git merge-base --is-ancestor`.
 - Stay within the task plan's file scope. A file outside `expected_files`
   that genuinely must change: make the minimal change and record it under
   `deviations` in your report. `tests_yaml_path` is exempt — it is part of

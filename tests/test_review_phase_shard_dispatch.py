@@ -16,25 +16,20 @@ Acceptance criteria covered:
   `{perspective}#loop{N}` form is left in Phase R2 or Phase R2b.
 - AC-4: Phase R2b applies the walk, the two-hop budget, the Claude fallback and
   the last-result replacement per shard.
-- AC-5: the Phase R2b table has a fourth row for `review_data_too_large` and
-  a fifth, last row for `contributor_consent_missing`; the schema-validity
-  paragraph states the litellm exception decided by `classify_results` on the
-  recorded harness.
+- AC-5: the Phase R2b table has four rows (retire-muse-spark task0002, FR6: the
+  `review_data_too_large` and `contributor_consent_missing` rows and the
+  litellm exception decided by `classify_results` on the recorded harness were
+  removed; the table ends with `cyber_policy_refused`).
 - AC-6: Phase R2b states the spec order and the rescue runs.
 - AC-7: the README states per-shard dispatch and the `review_data_too_large`
   route; the reviewer input fields and `review-output-schema.json` are
   unchanged; this module uses only the standard library.
 
-muse-guard-deny-recovery task0003 adds:
-
-- the fifth Phase R2b routing row, `contributor_consent_missing`, advancing to
-  the next entry in the chain (FR3);
-- the note on that row (consent belongs to the contributor tier, the walk
-  resumes after the recorded chain index, no re-judgment and no chain edit, the
-  2-hop budget, an exhausted chain takes the Claude fallback) (FR3);
-- the precedence statement placed right after the harness-level paragraph
-  (FR4);
-- the README hop paragraph putting the value in the next-entry group (FR8).
+muse-guard-deny-recovery task0003 added the `contributor_consent_missing` row,
+the note on it and the precedence statement after the harness-level paragraph;
+retire-muse-spark task0002 (FR6) removed those three from review-phase.md and
+their tests with them. The harness-level paragraph stays byte-identical. The
+README hop paragraph (FR8) is outside this task and its tests are unchanged.
 
 The matchers slice Phase R2 and Phase R2b by their headings and compare
 whitespace-normalized phrases. Every matcher gets forged texts it must reject.
@@ -148,9 +143,12 @@ MEASURE_PHRASES = [
 
 SPLIT_ANCHOR = "Dispatch per shard."
 
+# Refreshed by task0002 of review-deleted-paths (FR4): the unsplit dispatch
+# carries the round's full `changed_files`, `deleted_files` and
+# `diff_cmd_quoted`.
 SPLIT_PHRASES = [
     "When `split` is false, dispatch exactly as above",
-    "the round's full `changed_files` and `diff_cmd_quoted`",
+    "the round's full `changed_files`, `deleted_files` and `diff_cmd_quoted`",
     "run_ids below unchanged",
     "When `split` is true, each non-spec perspective is dispatched once per "
     "index in `dispatched_shards`",
@@ -262,29 +260,38 @@ class TestAC1PhaseR2MeasurementAndDispatch(unittest.TestCase):
 # AC-2: the shard input block
 # ---------------------------------------------------------------------------
 
+# Refreshed by task0002 of review-deleted-paths (FR4): a shard dispatch splits
+# the shard's paths between `deleted_files` and `changed_files`, builds
+# `diff_cmd_quoted` from all of the shard's paths, and is expressed only through
+# the three fields.
 SHARD_INPUT_PHRASES = [
     "A shard dispatch carries the same input block",
-    "`changed_files` is that shard's paths",
+    "the shard's paths that belong to the round's `deleted_files` go to "
+    "`deleted_files`, the rest to `changed_files`",
     "normalized to project_root-based absolute paths as above",
-    "`diff_cmd_quoted` is built from those same paths",
+    "`diff_cmd_quoted` is built from all of the shard's paths",
     "each an element of the Phase R0 step 3 validated set",
     "the same `printf %q` quoting",
     "the same command form Phase R0 step 3 uses",
     "No input field is added",
-    "a shard is expressed only through `changed_files` and `diff_cmd_quoted`",
+    "a shard is expressed only through `changed_files`, `deleted_files` and "
+    "`diff_cmd_quoted`",
 ]
 
 # The input block's field list as Phase R2 stated it before this feature: the
 # reviewers' inputs do not change (NFR5).
+# Refreshed by task0002 of review-deleted-paths (FR4): the field list gained
+# `deleted_files` directly after `changed_files`.
 INPUT_BLOCK_FIELDS_SENTENCE = (
     "same review-protocol input block (perspective, perspective_skill = "
     "`em-workflow:` + registry `claude_skill` (e.g. "
     "`em-workflow:review-security`), review_mode, protocol_path, "
-    "schema_path, changed_files, diff_cmd_quoted, spec_path when perspective "
+    "schema_path, changed_files, deleted_files, diff_cmd_quoted, spec_path "
+    "when perspective "
     "== spec, project_license when perspective == license (develop-駆動: "
     "workflow.yaml `project.license`; standalone: detect from "
     "`{project_root}/LICENSE*`, `none` when absent), project_root, "
-    "round_context, lessons)."
+    "round_context)."
 )
 
 
@@ -341,7 +348,7 @@ class TestAC2ShardInputBlock(unittest.TestCase):
 
     def test_forged_field_list_with_a_shard_field_is_rejected(self):
         forged = self.r2.replace(
-            "round_context, lessons)", "round_context, lessons, shard_index)", 1
+            "round_context)", "round_context, shard_index)", 1
         )
         self.assertTrue(forged != self.r2, "mutation did not apply")
         self.assertFalse(input_block_fields_unchanged(forged))
@@ -578,26 +585,32 @@ class TestAC4PerShardWalk(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-5: the fourth routing row and the litellm exception
+# AC-5: the routing table (four rows) and the retired litellm exception
 # ---------------------------------------------------------------------------
+#
+# retire-muse-spark task0002 (FR6): the table keeps the three original
+# retryable reasons, with the Vertex / LiteLLM / proxy wording removed and
+# `rate_limited` advancing to the next entry of a different harness
+# (IMPLEMENTATION.md C5, C6), and the last row `cyber_policy_refused`. The rows
+# `review_data_too_large` and `contributor_consent_missing`, the note on the
+# latter, the precedence statement after the harness-level paragraph and the
+# litellm exception paragraph (`classify_results`) were removed. Test names that
+# records list are kept where the check still has a meaning; the others were
+# removed together with the text they pinned.
 
 ORIGINAL_ROW_LINES = [
-    "| `rate_limited` | upstream congestion (Codex rate limit, Vertex 429) "
-    "| the next entry in the chain |",
-    "| `budget_exhausted` | the harness's own budget is spent (LiteLLM's "
-    "monthly virtual-key cap) | the next entry of a **different** harness |",
+    "| `rate_limited` | upstream congestion (agy or Codex rate limit) "
+    "| the next entry of a **different** harness |",
+    "| `budget_exhausted` | the harness's own budget is spent "
+    "| the next entry of a **different** harness |",
     "| `harness_unavailable` | the harness could not be reached at all "
-    "(proxy down, profile broken, wrapper missing) | the next entry of a "
+    "(wrapper missing, CLI unavailable) | the next entry of a "
     "**different** harness |",
 ]
+# security-review-cyber-policy-refusal task0004 (FR5): the last row.
 FOURTH_ROW_LINE = (
-    "| `review_data_too_large` | the assembled prompt exceeds the model's "
-    "context | the next entry of a **different** harness |"
-)
-FIFTH_ROW_LINE = (
-    "| `contributor_consent_missing` | muse_guard denied the contributor "
-    "tier because the repository has no recorded consent | the next entry "
-    "in the chain |"
+    "| `cyber_policy_refused` | Codex refused the review under OpenAI's "
+    "cyber_policy | the next entry in the chain |"
 )
 
 
@@ -618,46 +631,31 @@ def _first_table_lines(section):
 
 
 def routing_table_ok(r2b):
+    # Four data rows: the three original rows, then `cyber_policy_refused`.
     table = _first_table_lines(r2b)
-    if len(table) != 2 + 5:
+    if len(table) != 2 + 4:
         return False
-    return table[2:] == ORIGINAL_ROW_LINES + [FOURTH_ROW_LINE, FIFTH_ROW_LINE]
+    return table[2:] == ORIGINAL_ROW_LINES + [FOURTH_ROW_LINE]
 
 
-LITELLM_ANCHOR = "classify_results"
-LITELLM_ANCHOR_PARAGRAPH = "For each schema-valid, non-skipped result"
-
-LITELLM_PHRASES = [
-    "For each schema-valid, non-skipped result of a run whose recorded "
-    "harness is `litellm`",
-    "the harness the orchestrator recorded when it dispatched the run, never "
-    "the result's own `source`",
-    "runs the `classify_results` operation of "
-    "`em-workflow/scripts/review-coverage.py`",
-    "one call per hop",
-    "A result it returns as `failed`",
-    "is recorded `status: failed`",
-    "gets no `skip_reason`",
-    "takes the malformed-result path above",
-    "one Claude fallback",
-    "If the script exits non-zero, every result of that call counts as failed",
+RETIRED_EXCEPTION_PHRASES = [
+    "classify_results",
+    "review-coverage.py",
+    "recorded harness is `litellm`",
+    "litellm exception",
+    "The one exception is",
 ]
 
-
-def litellm_exception_ok(r2b):
-    paragraph = _paragraph(r2b, "For each schema-valid, non-skipped result")
-    if not paragraph or not _contains_all(paragraph, LITELLM_PHRASES):
-        return False
-    # The key is the recorded harness: the paragraph never makes the
-    # result's own `source` the condition.
-    return not re.search(
-        r"(whose|if the|when the) (result's )?(own )?`source` "
-        r"(is|starts|begins|contains|names)",
-        _norm(paragraph),
-    )
-
-
 SCHEMA_VALIDITY_ANCHOR = "is a substantive completed"
+
+
+def retired_exception_absent_ok(r2b):
+    """The schema-validity paragraph stands alone: no exception paragraph
+    follows it before the walk rules."""
+    norm = _norm(r2b)
+    if SCHEMA_VALIDITY_ANCHOR not in norm or "Walk rules:" not in norm:
+        return False
+    return not any(phrase in norm for phrase in RETIRED_EXCEPTION_PHRASES)
 
 
 class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
@@ -666,48 +664,60 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
         cls.r2b = _Doc.r2b()
 
     def test_table_has_four_rows_and_the_three_old_rows_are_unchanged(self):
-        # The name is kept so the records that list it keep resolving. The
-        # table now has five data rows: the four earlier rows byte-identical,
-        # then `contributor_consent_missing` as the last row.
+        # The table has four data rows: the three original rows (their
+        # retire-muse-spark wording), then `cyber_policy_refused` as the last
+        # row.
         self.assertTrue(routing_table_ok(self.r2b))
 
     def test_litellm_exception_is_stated_with_the_recorded_harness(self):
-        self.assertTrue(litellm_exception_ok(self.r2b))
+        # The name is kept so the records that list it keep resolving. The
+        # litellm exception was retired (FR6): the schema-validity paragraph
+        # stands alone and the `classify_results` text is gone.
+        self.assertTrue(retired_exception_absent_ok(self.r2b))
+        forged = self.r2b.replace(
+            "Walk rules:",
+            "The one exception is the litellm rule in the next paragraph.\n\n"
+            "Walk rules:",
+            1,
+        )
+        self.assertTrue(forged != self.r2b, "mutation did not apply")
+        self.assertFalse(retired_exception_absent_ok(forged))
 
     def test_exception_sits_with_the_schema_validity_paragraph(self):
+        # The name is kept so the records that list it keep resolving. The
+        # schema-validity paragraph still precedes the walk rules, and nothing
+        # sits between them.
         norm = _norm(self.r2b)
         self.assertLess(
-            norm.index(SCHEMA_VALIDITY_ANCHOR),
-            norm.index("For each schema-valid, non-skipped result"),
+            norm.index(SCHEMA_VALIDITY_ANCHOR), norm.index("Walk rules:")
         )
-        self.assertLess(
-            norm.index("For each schema-valid, non-skipped result"),
-            norm.index("Walk rules:"),
-        )
-
-    def test_every_litellm_phrase_is_load_bearing(self):
-        for phrase in LITELLM_PHRASES:
-            with self.subTest(phrase=phrase):
-                mutated = _forge(self.r2b, LITELLM_ANCHOR_PARAGRAPH, phrase)
-                self.assertFalse(litellm_exception_ok(mutated))
+        between = norm[norm.index(SCHEMA_VALIDITY_ANCHOR) : norm.index("Walk rules:")]
+        self.assertNotIn("exception", between.lower())
 
     def test_forged_three_row_table_is_rejected(self):
         forged = self.r2b.replace(FOURTH_ROW_LINE + "\n", "", 1)
         self.assertTrue(forged != self.r2b, "mutation did not apply")
         self.assertFalse(routing_table_ok(forged))
 
-    def test_forged_four_row_table_without_the_fifth_row_is_rejected(self):
-        forged = self.r2b.replace(FIFTH_ROW_LINE + "\n", "", 1)
+    def test_forged_five_row_table_is_rejected(self):
+        forged = self.r2b.replace(
+            FOURTH_ROW_LINE + "\n",
+            FOURTH_ROW_LINE
+            + "\n| `review_data_too_large` | the assembled prompt exceeds the "
+            "model's context | the next entry of a **different** harness |\n",
+            1,
+        )
         self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertEqual(len(_first_table_lines(forged)), 2 + 4)
+        self.assertEqual(len(_first_table_lines(forged)), 2 + 5)
         self.assertFalse(routing_table_ok(forged))
 
-    def test_forged_fifth_row_advancing_to_a_different_harness_is_rejected(
-        self,
-    ):
+    def test_forged_fourth_row_advancing_within_the_harness_is_rejected(self):
+        # The name is kept so the records that list it keep resolving. The
+        # fourth row is `cyber_policy_refused` now and advances to the next
+        # entry in the chain; a forged hop to a different harness is rejected.
         forged = self.r2b.replace(
-            FIFTH_ROW_LINE,
-            FIFTH_ROW_LINE.replace(
+            FOURTH_ROW_LINE,
+            FOURTH_ROW_LINE.replace(
                 "the next entry in the chain",
                 "the next entry of a **different** harness",
             ),
@@ -716,30 +726,23 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
         self.assertTrue(forged != self.r2b, "mutation did not apply")
         self.assertFalse(routing_table_ok(forged))
 
-    def test_forged_fifth_row_with_a_changed_meaning_is_rejected(self):
+    def test_forged_rate_limited_advancing_within_the_harness_is_rejected(self):
         forged = self.r2b.replace(
-            "muse_guard denied the contributor tier because the repository "
-            "has no recorded consent",
-            "muse_guard denied the contributor tier",
-            1,
-        )
-        self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(routing_table_ok(forged))
-
-    def test_forged_fifth_row_ahead_of_the_fourth_is_rejected(self):
-        forged = self.r2b.replace(
-            FOURTH_ROW_LINE + "\n" + FIFTH_ROW_LINE,
-            FIFTH_ROW_LINE + "\n" + FOURTH_ROW_LINE,
+            ORIGINAL_ROW_LINES[0],
+            ORIGINAL_ROW_LINES[0].replace(
+                "the next entry of a **different** harness",
+                "the next entry in the chain",
+            ),
             1,
         )
         self.assertTrue(forged != self.r2b, "mutation did not apply")
         self.assertFalse(routing_table_ok(forged))
 
     def test_forged_changed_old_row_after_the_fifth_row_is_rejected(self):
+        # The name is kept so the records that list it keep resolving: a
+        # rewritten `harness_unavailable` row is rejected.
         forged = self.r2b.replace(
-            "| `harness_unavailable` | the harness could not be reached at all "
-            "(proxy down, profile broken, wrapper missing) | the next entry of "
-            "a **different** harness |",
+            ORIGINAL_ROW_LINES[2],
             "| `harness_unavailable` | the harness could not be reached | the "
             "next entry of a **different** harness |",
             1,
@@ -747,102 +750,31 @@ class TestAC5RoutingTableAndLitellmException(unittest.TestCase):
         self.assertTrue(forged != self.r2b, "mutation did not apply")
         self.assertFalse(routing_table_ok(forged))
 
-    def test_forged_fourth_row_advancing_within_the_harness_is_rejected(self):
-        forged = self.r2b.replace(
-            FOURTH_ROW_LINE,
-            FOURTH_ROW_LINE.replace(
-                "the next entry of a **different** harness",
-                "the next entry in the chain",
-            ),
-            1,
-        )
-        self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(routing_table_ok(forged))
-
     def test_forged_changed_old_row_is_rejected(self):
         forged = self.r2b.replace(
-            "| `rate_limited` | upstream congestion (Codex rate limit, Vertex "
-            "429) | the next entry in the chain |",
-            "| `rate_limited` | upstream congestion | the next entry in the "
-            "chain |",
+            ORIGINAL_ROW_LINES[0],
+            "| `rate_limited` | upstream congestion | the next entry of a "
+            "**different** harness |",
             1,
         )
         self.assertTrue(forged != self.r2b, "mutation did not apply")
         self.assertFalse(routing_table_ok(forged))
 
-    def test_forged_rule_keyed_on_the_result_source_is_rejected(self):
-        forged = _forge(
-            self.r2b,
-            LITELLM_ANCHOR_PARAGRAPH,
-            "the harness the orchestrator recorded when it dispatched the "
-            "run, never the result's own `source`",
-            "the result's own `source`",
-        )
-        self.assertFalse(litellm_exception_ok(forged))
-
-    def test_forged_rule_whose_source_starts_with_litellm_is_rejected(self):
-        forged = _forge(
-            self.r2b,
-            LITELLM_ANCHOR_PARAGRAPH,
-            "whose recorded harness is `litellm`",
-            "whose own `source` starts with `litellm:`",
-        )
-        self.assertFalse(litellm_exception_ok(forged))
-
-    def test_forged_failed_result_with_a_skip_reason_is_rejected(self):
-        forged = _forge(
-            self.r2b,
-            LITELLM_ANCHOR_PARAGRAPH,
-            "gets no `skip_reason`",
-            "gets a `harness_unavailable` skip_reason",
-        )
-        self.assertFalse(litellm_exception_ok(forged))
-
     def test_table_keeps_exactly_four_retryable_rows_by_count(self):
-        # The name is kept so the records that list it keep resolving. The
-        # section holds five `| the next entry` occurrences: one per data row,
-        # none in the prose outside the table.
-        self.assertEqual(self.r2b.count("| the next entry"), 5)
-        self.assertEqual(len(_first_table_lines(self.r2b)) - 2, 5)
+        # The section holds four `| the next entry` occurrences: one per data
+        # row, none in the prose outside the table.
+        self.assertEqual(self.r2b.count("| the next entry"), 4)
+        self.assertEqual(len(_first_table_lines(self.r2b)) - 2, 4)
 
 
 # ---------------------------------------------------------------------------
-# muse-guard-deny-recovery task0003: the note on the `contributor_consent_missing`
-# row (FR3) and the precedence over the harness-level path (FR4)
+# The harness-level paragraph stays byte-identical (FR4 of
+# muse-guard-deny-recovery task0003; the note on the `contributor_consent_missing`
+# row and the precedence statement after it were removed by retire-muse-spark
+# task0002, FR6)
 # ---------------------------------------------------------------------------
 
-CONSENT_NOTE_ANCHOR = "consent is a property of the contributor tier"
 WALK_RULES_MARKER = "Walk rules:"
-
-CONSENT_NOTE_PHRASES = [
-    "consent is a property of the contributor tier, not of the harness",
-    "so the walk may advance within the same harness",
-    "resumes from the entry after the recorded chain index",
-    "never re-dispatches the same entry as plain `muse-spark`",
-    "Phase R0's `contributor_consented` is not re-judged",
-    "the chain is not edited",
-    'The hop counts against the "At most 2 fallback dispatches per '
-    'perspective" budget',
-    "an exhausted chain takes the existing Claude fallback",
-]
-
-
-def contributor_consent_note_ok(r2b):
-    """The note sits in prose after the routing table (after its last row,
-    before the walk rules), outside the table, and states every point."""
-    paragraph = _paragraph(r2b, CONSENT_NOTE_ANCHOR)
-    if not paragraph or paragraph.lstrip().startswith("|"):
-        return False
-    if not _contains_all(paragraph, CONSENT_NOTE_PHRASES):
-        return False
-    norm = _norm(r2b)
-    if norm.count(CONSENT_NOTE_ANCHOR) != 1:
-        return False
-    last_row = norm.find(FIFTH_ROW_LINE)
-    note = norm.find(CONSENT_NOTE_ANCHOR)
-    walk_rules = norm.find(WALK_RULES_MARKER)
-    return -1 < last_row < note < walk_rules
-
 
 HARNESS_LEVEL_ANCHOR = (
     "A reviewer that fails at the **harness** level never reaches this table"
@@ -852,7 +784,7 @@ HARNESS_LEVEL_ANCHOR = (
 HARNESS_LEVEL_PARAGRAPH = (
     "A reviewer that fails at the **harness** level never reaches this table: "
     "the Task call itself comes back `is_error`, a permission denial lands in "
-    "its output, or the Codex wrapper script never executed, so there is no "
+    "its output, or the agy or Codex wrapper script never executed, so there is no "
     "`skip_reason` to route on. That is not a chain-walk case, but the "
     "perspective still has no completed run and no further chain entry to "
     "try, so — separately from diagnosing the harness failure — it receives "
@@ -864,16 +796,11 @@ HARNESS_LEVEL_PARAGRAPH = (
     "report rather than silently recording the perspective as missing."
 )
 
-PRECEDENCE_PHRASES = [
-    "a valid `skipped: true` object whose `skip_reason` is "
-    "`contributor_consent_missing`",
-    "is routed by the table above even when the cause was a hook deny",
-    "no valid skip object comes back",
-    "the Task call is `is_error`",
-    "a permission denial lands in the output without a skip object",
-    "the wrapper script never ran",
-    "the harness-level path above applies",
-    "the one Claude fallback and the `workflow-doctor` diagnosis",
+RETIRED_CONSENT_PHRASES = [
+    "contributor_consent_missing",
+    "contributor_consented",
+    "muse-spark",
+    "consent is a property of the contributor tier",
 ]
 
 
@@ -887,19 +814,9 @@ def harness_level_paragraph_unchanged_ok(r2b):
     return len(holders) == 1 and _norm(holders[0]) == HARNESS_LEVEL_PARAGRAPH
 
 
-def precedence_statement_ok(r2b):
-    """The precedence statement is the paragraph immediately after the
-    harness-level paragraph, and states both halves."""
-    blocks = _blocks(r2b)
-    holders = [
-        i for i, b in enumerate(blocks) if HARNESS_LEVEL_ANCHOR in _norm(b)
-    ]
-    if len(holders) != 1 or holders[0] + 1 >= len(blocks):
-        return False
-    following = blocks[holders[0] + 1]
-    if not following.strip() or following.lstrip().startswith("|"):
-        return False
-    return _contains_all(following, PRECEDENCE_PHRASES)
+def consent_note_absent_ok(r2b):
+    norm = _norm(r2b)
+    return not any(phrase in norm for phrase in RETIRED_CONSENT_PHRASES)
 
 
 class TestContributorConsentMissingNoteAndPrecedence(unittest.TestCase):
@@ -907,134 +824,25 @@ class TestContributorConsentMissingNoteAndPrecedence(unittest.TestCase):
     def setUpClass(cls):
         cls.r2b = _Doc.r2b()
 
-    # -- non-vacuity: the matchers pass on the real text ------------------
-
-    def test_note_matcher_passes_on_the_real_text(self):
-        self.assertTrue(_paragraph(self.r2b, CONSENT_NOTE_ANCHOR))
-        self.assertTrue(contributor_consent_note_ok(self.r2b))
-
     def test_precedence_matcher_passes_on_the_real_text(self):
+        # The name is kept so the records that list it keep resolving. The
+        # precedence statement was removed with the consent row; the
+        # harness-level paragraph it followed stays byte-identical.
         self.assertTrue(harness_level_paragraph_unchanged_ok(self.r2b))
-        self.assertTrue(precedence_statement_ok(self.r2b))
+        self.assertTrue(consent_note_absent_ok(self.r2b))
 
     def test_harness_level_sentence_is_still_pinned_verbatim(self):
         self.assertIn(HARNESS_LEVEL_ANCHOR, _norm(self.r2b))
 
-    # -- the note (FR3) ----------------------------------------------------
-
-    def test_every_note_phrase_is_load_bearing(self):
-        for phrase in CONSENT_NOTE_PHRASES:
-            with self.subTest(phrase=phrase):
-                mutated = _forge(self.r2b, CONSENT_NOTE_ANCHOR, phrase)
-                self.assertFalse(contributor_consent_note_ok(mutated))
-
-    def test_forged_text_without_the_note_is_rejected(self):
-        paragraph = _paragraph(self.r2b, CONSENT_NOTE_ANCHOR)
-        forged = self.r2b.replace(paragraph, "", 1)
-        self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(contributor_consent_note_ok(forged))
-
-    def test_forged_note_that_re_dispatches_as_plain_muse_spark_is_rejected(
-        self,
-    ):
-        forged = _forge(
-            self.r2b,
-            CONSENT_NOTE_ANCHOR,
-            "never re-dispatches the same entry as plain `muse-spark`",
-            "re-dispatches the same entry as plain `muse-spark`",
-        )
-        self.assertFalse(contributor_consent_note_ok(forged))
-
-    def test_forged_note_that_re_judges_consent_is_rejected(self):
-        forged = _forge(
-            self.r2b,
-            CONSENT_NOTE_ANCHOR,
-            "Phase R0's `contributor_consented` is not re-judged",
-            "Phase R0's `contributor_consented` is judged again",
-        )
-        self.assertFalse(contributor_consent_note_ok(forged))
-
-    def test_forged_note_moved_before_the_routing_table_is_rejected(self):
-        paragraph = _paragraph(self.r2b, CONSENT_NOTE_ANCHOR)
-        moved = self.r2b.replace(paragraph, "", 1).replace(
-            R2B_TABLE_HEADER, paragraph.strip() + "\n\n" + R2B_TABLE_HEADER, 1
-        )
-        self.assertTrue(moved != self.r2b, "mutation did not apply")
-        self.assertFalse(contributor_consent_note_ok(moved))
-
-    def test_forged_note_moved_after_the_walk_rules_is_rejected(self):
-        paragraph = _paragraph(self.r2b, CONSENT_NOTE_ANCHOR)
-        moved = self.r2b.replace(paragraph, "", 1) + "\n\n" + paragraph
-        self.assertTrue(moved != self.r2b, "mutation did not apply")
-        self.assertFalse(contributor_consent_note_ok(moved))
-
-    def test_forged_note_written_as_a_table_row_is_rejected(self):
-        paragraph = _paragraph(self.r2b, CONSENT_NOTE_ANCHOR)
+    def test_forged_consent_note_is_detected(self):
         forged = self.r2b.replace(
-            paragraph, "| " + _norm(paragraph) + " |\n", 1
-        )
-        self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(contributor_consent_note_ok(forged))
-
-    def test_note_adds_no_next_entry_cell_outside_the_table(self):
-        paragraph = _paragraph(self.r2b, CONSENT_NOTE_ANCHOR)
-        self.assertNotIn("| the next entry", _norm(paragraph))
-
-    # -- the precedence over the harness-level path (FR4) -----------------
-
-    def test_every_precedence_phrase_is_load_bearing(self):
-        following = self._following_paragraph(self.r2b)
-        for phrase in PRECEDENCE_PHRASES:
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, _norm(following))
-                mutated = self.r2b.replace(
-                    following, _norm(following).replace(phrase, "", 1), 1
-                )
-                self.assertTrue(mutated != self.r2b, "mutation did not apply")
-                self.assertFalse(precedence_statement_ok(mutated))
-
-    def test_forged_text_without_the_precedence_statement_is_rejected(self):
-        following = self._following_paragraph(self.r2b)
-        forged = self.r2b.replace(following, "", 1)
-        self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(precedence_statement_ok(forged))
-
-    def test_forged_precedence_statement_before_the_harness_paragraph_is_rejected(
-        self,
-    ):
-        following = self._following_paragraph(self.r2b)
-        harness = _paragraph(self.r2b, HARNESS_LEVEL_ANCHOR)
-        swapped = self.r2b.replace(
-            harness.strip() + "\n\n" + following.strip(),
-            following.strip() + "\n\n" + harness.strip(),
-            1,
-        )
-        self.assertTrue(swapped != self.r2b, "mutation did not apply")
-        self.assertFalse(precedence_statement_ok(swapped))
-
-    def test_forged_precedence_statement_not_adjacent_is_rejected(self):
-        following = self._following_paragraph(self.r2b)
-        forged = self.r2b.replace(
-            following, "An unrelated sentence.\n\n" + following, 1
-        )
-        self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(precedence_statement_ok(forged))
-
-    def test_forged_statement_that_drops_the_harness_level_fallback_is_rejected(
-        self,
-    ):
-        following = self._following_paragraph(self.r2b)
-        forged = self.r2b.replace(
-            following,
-            _norm(following).replace(
-                "the one Claude fallback and the `workflow-doctor` diagnosis",
-                "nothing further",
-                1,
-            ),
+            WALK_RULES_MARKER,
+            "`contributor_consent_missing` advances like `rate_limited`.\n\n"
+            + WALK_RULES_MARKER,
             1,
         )
         self.assertTrue(forged != self.r2b, "mutation did not apply")
-        self.assertFalse(precedence_statement_ok(forged))
+        self.assertFalse(consent_note_absent_ok(forged))
 
     def test_forged_harness_level_paragraph_with_a_changed_byte_is_rejected(
         self,
@@ -1055,17 +863,6 @@ class TestContributorConsentMissingNoteAndPrecedence(unittest.TestCase):
         )
         self.assertTrue(forged != self.r2b, "mutation did not apply")
         self.assertFalse(harness_level_paragraph_unchanged_ok(forged))
-        self.assertFalse(precedence_statement_ok(forged))
-
-    @staticmethod
-    def _following_paragraph(r2b):
-        blocks = _blocks(r2b)
-        index = next(
-            i
-            for i, b in enumerate(blocks)
-            if HARNESS_LEVEL_ANCHOR in _norm(b)
-        )
-        return blocks[index + 1]
 
 
 # ---------------------------------------------------------------------------
@@ -1166,8 +963,11 @@ README_PRIMARY_ADDITION = (
     "レビュー入力が大きい（200,000 文字超）ときは、入力をファイル単位の"
     "シャードに分割し、シャードごとに専用のレビュアーを起動する"
 )
+# Refreshed by task0008 of retire-muse-spark (FR7, FR9): `review_data_too_large`
+# was retired, and `rate_limited` joined the different-harness group (the
+# in-walk harness exclusion rule); the group of the three values is pinned.
 README_HOP_PHRASES = [
-    "`budget_exhausted` / `harness_unavailable` / `review_data_too_large` は"
+    "`rate_limited` / `budget_exhausted` / `harness_unavailable` は"
     "**別ハーネス**の次エントリへ飛ぶ",
     "ホップ数はシャードごとに数える",
 ]
@@ -1191,20 +991,26 @@ def readme_hop_paragraph_ok(readme):
     return bool(paragraph) and all(p in paragraph for p in README_HOP_PHRASES)
 
 
-# muse-guard-deny-recovery task0003 (FR8): the hop paragraph lists
-# `contributor_consent_missing` in the group that advances to the next entry
-# (the `rate_limited` group), not in the different-harness group.
-README_NEXT_ENTRY_GROUP = (
-    "`rate_limited` / `contributor_consent_missing` は次のエントリへ、"
-)
+# muse-guard-deny-recovery task0003 (FR8) put `contributor_consent_missing` in
+# the group of the hop paragraph that advances to the next entry, and
+# security-review-cyber-policy-refusal task0004 (FR6) added
+# `cyber_policy_refused` to it. retire-muse-spark task0008 (FR7, FR9) retired
+# the consent value: the group that advances to the next entry is now
+# `cyber_policy_refused` alone, and the other three retryable values are the
+# different-harness group. The function and test names that say "consent" are
+# kept so the records that list them keep resolving.
+README_NEXT_ENTRY_GROUP = "`cyber_policy_refused` は次のエントリへ、"
 
 
 def readme_consent_in_next_entry_group_ok(readme):
     paragraph = _paragraph(readme, README_HOP_ANCHOR)
     if not paragraph or README_NEXT_ENTRY_GROUP not in paragraph:
         return False
-    other_group = paragraph[paragraph.index("`budget_exhausted`"):]
-    return "`contributor_consent_missing`" not in other_group
+    other_group = paragraph[paragraph.index("`rate_limited`"):]
+    return (
+        "`cyber_policy_refused`" not in other_group
+        and "`contributor_consent_missing`" not in paragraph
+    )
 
 
 class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
@@ -1216,7 +1022,11 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
         self.assertTrue(readme_primary_paragraph_ok(self.readme))
 
     def test_hop_paragraph_names_review_data_too_large_and_per_shard_hops(self):
+        # The name is kept so the records that list it keep resolving;
+        # `review_data_too_large` was retired (retire-muse-spark task0008,
+        # FR7), so the paragraph names the three different-harness values.
         self.assertTrue(readme_hop_paragraph_ok(self.readme))
+        self.assertNotIn("review_data_too_large", self.readme)
 
     def test_forged_readme_without_the_shard_sentence_is_rejected(self):
         forged = self.readme.replace(README_PRIMARY_ADDITION, "")
@@ -1237,7 +1047,9 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
 
     def test_forged_readme_without_the_new_reason_is_rejected(self):
         forged = self.readme.replace(
-            " / `review_data_too_large`", "", 1
+            " / `harness_unavailable` は**別ハーネス**",
+            " は**別ハーネス**",
+            1,
         )
         self.assertTrue(forged != self.readme, "mutation did not apply")
         self.assertFalse(readme_hop_paragraph_ok(forged))
@@ -1250,19 +1062,22 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
         self.assertTrue(readme_hop_paragraph_ok(self.readme))
 
     def test_forged_readme_without_the_consent_value_is_rejected(self):
-        forged = self.readme.replace(" / `contributor_consent_missing`", "", 1)
+        forged = self.readme.replace(README_NEXT_ENTRY_GROUP, "", 1)
         self.assertTrue(forged != self.readme, "mutation did not apply")
         self.assertFalse(readme_consent_in_next_entry_group_ok(forged))
 
     def test_forged_readme_with_the_consent_value_in_the_other_group_is_rejected(
         self,
     ):
+        # Rebuilt from the paragraph with `cyber_policy_refused` in the
+        # next-entry group (security-review-cyber-policy-refusal task0004):
+        # the consent value moves to the different-harness group and the
+        # new value stays last in the next-entry group.
         forged = self.readme.replace(
-            " / `contributor_consent_missing` は次のエントリへ、"
-            "`budget_exhausted` / `harness_unavailable` / "
-            "`review_data_too_large` は",
-            " は次のエントリへ、`budget_exhausted` / `harness_unavailable` / "
-            "`review_data_too_large` / `contributor_consent_missing` は",
+            "`cyber_policy_refused` は次のエントリへ、"
+            "`rate_limited` / `budget_exhausted` / `harness_unavailable` は",
+            "`rate_limited` / `budget_exhausted` / `harness_unavailable` / "
+            "`cyber_policy_refused` は",
             1,
         )
         self.assertTrue(forged != self.readme, "mutation did not apply")
@@ -1271,13 +1086,19 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
     def test_readme_has_one_slash_listing_ending_in_review_data_too_large(
         self,
     ):
-        # An existing forged-text test removes the first such occurrence and
-        # expects the hop paragraph to lose it, so none may precede it.
-        self.assertEqual(self.readme.count(" / `review_data_too_large`"), 1)
+        # The name is kept so the records that list it keep resolving. The
+        # forged-text test above removes the first occurrence of
+        # " / `harness_unavailable` は**別ハーネス**" and expects the hop
+        # paragraph to lose it, so none may precede it; and the retired
+        # value is nowhere in the README (retire-muse-spark task0008, FR7).
+        self.assertEqual(
+            self.readme.count(" / `harness_unavailable` は**別ハーネス**"), 1
+        )
         self.assertIn(
-            " / `review_data_too_large`",
+            " / `harness_unavailable` は**別ハーネス**",
             _paragraph(self.readme, README_HOP_ANCHOR),
         )
+        self.assertNotIn("review_data_too_large", self.readme)
 
     def test_forged_readme_without_per_shard_hops_is_rejected(self):
         forged = self.readme.replace("ホップ数はシャードごとに数える", "", 1)
@@ -1290,13 +1111,16 @@ class TestAC7ReadmeAndUnchangedInterfaces(unittest.TestCase):
         self.assertNotIn("shard", json.dumps(schema).lower())
 
     def test_vertex_reviewer_block_is_still_otherwise_identical(self):
-        # The vertex reviewer is dispatched with the same input block plus
-        # `model`; sharding adds nothing it would have to understand.
+        # The name is kept so the records that list it keep resolving. The
+        # vertex reviewer was retired (retire-muse-spark task0002, FR6); the
+        # `{harness: claude, model: fable}` entry is dispatched with the input
+        # block of every other reviewer and adds nothing to it, so sharding adds
+        # nothing it would have to understand.
         norm = _norm(_Doc.r2())
-        self.assertIn("the block is otherwise identical", norm)
         self.assertIn(
-            "that reviewer fetches diff/file data itself exactly like the "
-            "codex reviewer",
+            "The input block is otherwise identical to every other "
+            "reviewer's — no `model` and no `effort` is added to the input "
+            "block",
             norm,
         )
 

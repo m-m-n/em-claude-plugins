@@ -1,0 +1,31 @@
+feature: scenario-id-canonical-form
+collected_at: "2026-12-03T11:18:00+09:00"
+session_ids: [01a239b0-c407-74e2-8866-2deae2878b43.jsonl]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終読みがバケット 2（新しいロジック・複数モジュール・外部契約の変更）を確信度 0.98 で示した"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.66, confidence: 0.66}
+        observed_at: "2026-12-03T09:13:24+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 2.0, confidence: 0.98}
+        observed_at: "2026-12-03T09:13:24+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 145
+      new_functions_needed: 1
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      changes_external_contract: true
+follow_up_drafts: []
+lessons_candidates:
+  - "review round 1 の medium 指摘 5 件（同一 stable_id 8d5cc3cf98f24b13 の 2 観点を含む）は auto-fix 対象外で unresolved のまま残った。シナリオ節の終端判定・見出しの誤検出・行頭 | 前提・check 3 の例外欠落・AC-3 の red_reason 記録"

@@ -1,0 +1,101 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18130 tests, OK (skipped=1)
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 18194 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac1_the_task_reproduction_takes_ts_1_to_ts_7_and_not_ts_8
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac1_a_ts_8_row_adds_exactly_ts_8
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac1_header_row_separator_row_and_bullets_yield_no_id
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac1_a_separator_row_with_alignment_colons_is_not_an_id_cell
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac1_every_row_of_a_table_with_no_separator_is_a_data_row
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac1_ids_are_read_from_every_table_of_the_section
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the task-reproduction test failed with AssertionError: Items in the first set but not the second (the substring read took TS-8 out of the TS-8-T3 in prose, in the bullet, in a second cell and in the second table's ID cell), and the header/separator/bullets test failed on the bullet-only section (the bullets' IDs were returned instead of the empty set). The remaining listed tests (the TS-8-row case, the alignment-colon separator, the table with no separator, two tables in a section) passed before the change: they guard that the new reader keeps reading the valid rows, and no red state occurred for them."
+  AC-2:
+    tests:
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac2_cells_that_are_not_a_whole_id_yield_nothing
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac2_whole_cells_yield_their_literal_strings
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac2_ts_13_and_the_hyphen_less_13_stay_distinct
+      - tests.test_validate_worker_output.TestScenarioIdWholeCellReading.test_ac2_the_read_grammar_and_the_hyphenless_finder_are_retained
+      - tests.test_validate_worker_output.TestScenarioIdExtractionAcceptsBothForms.test_every_whole_cell_id_the_hyphenated_only_rule_finds_is_still_found
+      - tests.test_validate_worker_output.TestHyphenlessScenarioIdFinder
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the non-ID-cell test failed for the cells TS-8-T3, TS-1b, TS-12abc, TS1b, the backtick-wrapped and the bold ID (each returned a substring ID instead of the empty set), and the whole-cell counterpart of the replaced substring test failed for every text that holds an ID inside a longer cell content. The whole-cell, TS-13 distinctness and retention tests (the _TS_ID_RE pattern and the hyphen-less finder results) passed before the change, as AC-2's last sentence states it must; the existing TestHyphenlessScenarioIdFinder tests passed before and after without modification."
+  AC-3:
+    tests:
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3a_a_post_change_document_with_only_non_canonical_id_cells
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3a_no_per_id_error_is_reported_for_any_declared_id
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3a_a_bullet_only_post_change_document_is_the_same_case
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3b_a_readable_baseline_with_no_valid_id_cell
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3b_a_baseline_with_a_header_and_no_row_is_the_same_case
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3b_a_baseline_without_the_scenario_section_is_the_same_case
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3c_an_absent_baseline_is_still_the_empty_set
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3c_an_absent_baseline_directory_is_the_empty_set_too
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3c_an_existing_scenario_is_still_not_new_against_a_baseline_that_holds_it
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3d_a_baseline_that_no_judgement_needs_gives_no_error
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3d_a_post_change_set_that_no_judgement_needs_gives_no_error
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3d_no_baseline_directory_means_the_post_change_set_is_not_needed
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3d_no_declaration_needs_no_set
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3e_a_zero_id_file_is_reported_once_however_many_ids_need_it
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3e_each_of_two_zero_id_files_is_reported_once
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3e_the_post_change_judgement_of_a_covered_id_gives_no_per_id_error
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3e_the_rename_confirmation_gives_no_per_id_error
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3_the_hyphen_less_form_in_an_existing_document_still_counts_as_an_id
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3_the_loader_tells_a_readable_file_with_no_id_from_one_with_ids
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtraction.test_ac3_an_unreadable_file_keeps_its_own_error
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the (a), (b) and (e) tests failed: a post-change document whose ID cells are all non-canonical gave only the per-ID error \"task0007: new_scenarios 'TS-9' is not a new VERIFICATION.md scenario\" (AssertionError: the file path was not found in that message), a zero-ID baseline gave no error at all and accepted the new scenario against the empty baseline, and the covered-ID and rename judgements gave their per-ID errors instead of one error per file. The (c) and (d) tests, the TSn-in-an-existing-document test, the loader test and the unreadable-file test passed before the change (an absent baseline was already the empty set, an unneeded set already gave no error, an unreadable file already had its own error); they guard those behaviors and no red state occurred for them. The loader test was added after the red run and was not observed red."
+  AC-4:
+    tests:
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtractionCli.test_ac4_a_post_change_document_with_no_valid_id_cell_exits_one_with_the_id_form_error
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtractionCli.test_ac4_a_baseline_with_no_valid_id_cell_exits_one_with_the_id_form_error
+      - tests.test_validate_worker_output.TestReworkIndexZeroExtractionCli.test_ac4_the_same_result_against_valid_documents_has_no_id_form_error
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the CLI run (--kind worker-result --worker rework-planner with --feature-dir and --baseline-dir) exited 1 but its JSON errors held no ID-form rework-index error (AssertionError: 0 != 1) and did hold \"task0007: new_scenarios 'TS-9' is not a new VERIFICATION.md scenario\", for both the zero-ID post-change document and the zero-ID baseline. The control test (valid documents give neither message) passed before the change."
+  AC-5:
+    tests:
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_suffixed_id_cell_is_rejected_naming_the_cell_string
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_the_other_non_canonical_shapes_are_rejected
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_the_cell_strings_are_listed_once_each_in_sorted_order
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_an_empty_id_cell_is_visible_in_the_message
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_hyphen_less_id_cell_gets_both_errors
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_cell_is_judged_on_its_trimmed_content
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_table_of_ts_n_cells_only_gives_no_error
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_cells_other_than_the_first_and_prose_are_not_checked
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_an_id_cell_inside_a_fenced_block_or_an_html_comment_is_not_checked
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_an_id_cell_after_a_closed_fence_is_checked
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_rework_planner_result_is_not_checked
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_an_absent_verification_md_is_not_an_error
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_the_document_is_not_scanned_on_the_correction_entry
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_file_that_fails_the_read_safety_checks_gives_only_the_not_scanned_error
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_a_not_utf8_file_gives_only_the_not_scanned_error
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_the_cli_exits_one_with_the_code_for_a_suffixed_id_cell
+      - tests.test_validate_worker_output.TestScenarioIdCellFormCheck.test_ac5_the_cli_exits_zero_for_ts_n_cells_only
+      - tests.test_validate_worker_output.TestNonCanonicalCellFinder.test_the_finder_returns_the_trimmed_literal_strings
+      - tests.test_validate_worker_output.TestNonCanonicalCellFinder.test_a_tilde_block_is_excluded_here_and_read_by_the_read_side
+      - tests.test_validate_worker_output.TestScenarioIdFormCheckOnVerification
+      - tests.test_validate_worker_output.TestScenarioIdFormCheckScope
+      - tests.test_validate_worker_output.TestScenarioIdFormCheckReadSafety
+      - tests.test_validate_worker_output.TestScenarioIdFormCheckCli
+    red_confirmed: true
+    red_reason: "Against the unchanged validator a completed implementation-planner result with the ID cell TS-8-T3 or TS-1b gave no scenario-id-form error (AssertionError: 0 != 1 in the suffixed-cell test), and the other non-canonical shapes, the sorted/once-each listing, the empty cell, the hyphen-less cell (two errors expected, none for the cell), the closed-fence case and the correction-entry contrast (the same patch without a workflow must be scanned) failed the same way; the CLI test saw exit 0 instead of 1; the finder tests failed with AttributeError: module has no attribute 'find_non_canonical_scenario_id_cells'. The tests for trimming, TS-n-only tables, cells other than the first, fenced blocks and comments, the rework-planner result, the absent file and the read-safety failures passed before the change: they guard the unchanged skip and exclusion rules and no red state occurred for them. The existing TestScenarioIdFormCheck* classes were updated where a hyphen-less ID sat in an ID cell and are re-run unchanged otherwise."
+  AC-6:
+    tests:
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_reading_returns_the_ids_of_the_valid_rows_without_raising
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_the_scenario_id_form_check_returns_without_raising
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_the_cell_finder_returns_a_set_for_every_document
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_an_empty_id_cell_is_reported_by_the_form_check_as_an_empty_string
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_the_rework_index_check_reports_errors_instead_of_raising
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_the_cli_exits_one_with_json_errors_for_every_document_on_the_rework_path
+      - tests.test_validate_worker_output.TestScenarioIdMalformedTables.test_ac6_the_cli_never_exits_two_for_a_planner_result_on_any_document
+      - tests.test_validate_worker_output.TestNonCanonicalCellFinder.test_the_finder_never_raises_and_returns_a_set
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the reading test failed for the section with no table (the bullet's ID was returned), the finder tests errored with AttributeError (no find_non_canonical_scenario_id_cells), the empty-cell form-check test failed (no cell error), and the rework-index test failed for the documents that yield no ID (the per-ID 'is not a new VERIFICATION.md scenario' error instead of the one ID-form error). The form-check no-raise test and the two CLI tests (exit 1 with JSON on the rework path, never exit 2 on the planner path) passed before the change: the old code did not raise on these documents either, so they guard NFR2 for the new reader and no red state occurred for them."
+  AC-7:
+    tests:
+      - tests.test_gate_option_vocabulary.TestFrozenMachineReadSurface.test_validate_worker_output_py_byte_identical
+      - tests.test_gate_option_vocabulary.TestFrozenMachineReadSurface.test_test_validate_worker_output_py_byte_identical
+      - tests.test_gate_option_vocabulary.TestFrozenMachineReadSurface.test_pinned_validator_test_line_unchanged
+    red_confirmed: true
+    red_reason: "After the validator and test edits, with the previous digests put back in VALIDATE_WORKER_OUTPUT_SHA256 and TEST_VALIDATE_WORKER_OUTPUT_SHA256 for one run (then restored), the two byte-identity tests failed with AssertionError: 'eaafd2808fd9796b4a34bfa8590f8eca8a4cbc4f7106fe7872280e7b422585aa' != '78be469e021d955235e23ccaac77998314ae454bccb17afeff89c39159ef470d' for the validator and AssertionError: '2fce63c57463f90d967d985c24cdca8788ad4056ad0981d6035a18bacfd0817b' != 'ca941c627d00d57fedb4c0f5dcbb60cc951ecc5837383d5023ed03244bdef6eb' for the test module; they pass with the refreshed pins. The pinned-line test passed before and after. The other parts of the criterion (the refresh comment paragraphs above the two pins, the standard-library-only imports of the new tests, plugin.json and marketplace.json untouched, the changed existing tests named in the completion report) have no executable check: a search of tests/ by repository-relative path and by basename for the two pinned files found the byte-identity tests above, the bytecode-free load-site check (tests.test_bytecode_free_loads_validator, which this change leaves green) and modules that run the validator, and none of them checks the refresh comments, the imports of the new tests or the untouched plugin.json and marketplace.json, so those parts are verified by reading git diff. The suite-level part (no new failure compared with base_commit) is the full discover run recorded in baseline_failures and final_failures."

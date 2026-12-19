@@ -503,8 +503,76 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # (FR7, FR8): Phase R2's codex bullet gained the `effort` input field, and the
 # Phase R3a `perspectives_dispatched` description and the Phase R5
 # `perspective_runs` example and comment gained the `effort` record field.
+# Refreshed by retrospect-direct-apply: the `lessons` input field was removed
+# from Phase R2 and Phase R3a when feature-docs/LESSONS.md was retired.
+# Refreshed by task0004 of security-review-cyber-policy-refusal (FR5): Phase
+# R2b's retryable-reasons table gained the sixth and last row,
+# `cyber_policy_refused`.
+# Refreshed by task0004 of review-realistic-occurrence-criterion
+# (FR4, FR10, FR12, FR13): Phase R5 gained the `no realistic occurrence`
+# dismissal reason in the `dismissed_sites` comments of the record example and
+# in its prose, the statement that the reason is not read back into
+# `round_context`, and the statement that the three paths bypassing the
+# evaluator leave the occurrence condition to the reviewers.
+# Refreshed by task0001 of review-accountability-run-id-match (FR1, FR3): Phase
+# R3b's accountability floor paragraph stated the dismissal-side match (the
+# reporting run's `run_id`, the exact `file` and `line`) and the step 5
+# sentence named the `findings` side of the floor as the user of `same_site`.
+# Refreshed by review-r6-dismissed-site-listing (FR3): Phase R6 now renders
+# every entry of `dismissed_sites`, without filtering by severity.
+# Recomputed at the merge of the two features above: the digest covers both
+# edits.
+# Refreshed by task0001 of review-accountability-findings-run-match (FR1, FR2, FR3).
+# Refreshed by task0002 of vulnerability-composite-site-file (FR2-FR7, FR10).
+# Refreshed by task0001 of review-dismissal-report-match (FR1-FR7, FR9): Phase
+# R0 step 8 gained the marker condition, Phase R3b the match paragraph and the
+# no-match statement of the evaluator-failure degradation, and Phase R5 the
+# `report_matched` key and the gate sentences on the match.
+# Refreshed by task0003 of review-dismissal-report-match (FR3, FR9): Phase R3a,
+# Phase R3b (step 1 and the axis 2 and site identity paragraphs) and the Phase
+# R5 gate paragraph stated that a composite `file` value is read by its
+# manifest part.
+# Recomputed at the merge of vulnerability-composite-site-file and
+# review-dismissal-report-match: the digest covers both edits.
+# Refreshed by task0001 of review-floor-lift-needs-approval (FR1-FR5): Phase
+# R3b's accountability floor paragraph stated the floor-lifted mark, and Phase
+# R4's candidate gate passage and batch paragraph stated the approval
+# condition.
+# Refreshed by task0002 of review-floor-lift-needs-approval (FR1-FR5): Phase
+# R3b's accountability floor paragraph stated that the need for approval is
+# judged on each finding, and Phase R4's candidate gate passage and batch
+# paragraph stated the approval condition per finding, the line mapping of the
+# held site and the skip of every merged finding.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): Phase R0
+# lost the litellm probe step and the steps after it were renumbered, Phase R2
+# gained the `{harness: claude, model: fable}` entry and lost the litellm
+# entry and the Contributor-tier section, Phase R2b lost the litellm and
+# contributor-consent text and gained the harness exclusion rule, and the
+# source identity, dedupe and record example text gained the fable source.
+# (feature-docs/retire-muse-spark/tasks/task0002.md)
+# Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): Phase R0
+# steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and 7, Phase R4 and
+# Phase R5 stated the `deleted_files` list.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): Phase R0 step 3
+# states both review commands with `--no-renames` and that the command compares
+# the baseline with the working tree at the time it runs, and cites
+# review-protocol.md and review-evaluation-contract.md for a deleted path whose
+# diff is missing or holds content other than the deletion. The digest also
+# covers the edits review round 1 made to the document after the line above.
+# Refreshed by task0002 of rework-review-expected-status (FR2): Phase R5's
+# interactive rework path, batch paragraph and spec-change gate abort block
+# state that the `review.status = pending` write targets the `review:` summary
+# block and leaves the review step in `workflow[]` at `in_progress`.
+# Refreshed by review-cap-same-feature-rework task0001 (FR1, FR3-FR7): Phase R0
+# gained its entry paragraph, Phase R4's triage filing gained the exclusion,
+# the per-launch dedup and the `rework-pending` and `rework-cap` dispositions,
+# and Phase R5 gained the `rework_cap` root key and paragraph, the residual
+# count definition, the reworded completion gate, the batch decision order and
+# the Rework-pending stop, Pending review rework and Rework cap stop blocks.
+# Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_SHA256 = (
-    "f04bcbbf76623331e4f062020f22f4fdc2ce8f918d6127efd90ed90fc0a11a73"
+    "a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

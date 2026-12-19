@@ -1,0 +1,65 @@
+schema_version: 2
+feature: heredoc-stdin-guard-dquote-subst
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.24
+    confidence: 0.76
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+  observed_at: '2026-12-05T20:03:04+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.22
+    confidence: 0.78
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.78
+      '2': 0.22
+      '3': 0.0
+  observed_at: '2026-12-05T20:04:36+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/hooks/heredoc-stdin-guard.py
+  - tests/test_heredoc_stdin_guard.py
+  changed_lines_approx: 40
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: extend_existing_one_to_one
+  added_test_cases_approx: 6
+  body_change_kind: new_logic
+  change_containment: single_function
+  caller_and_dependency_count: 6
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: フックを実行すると、引用符なしの `echo $(cat)` は書き換わり、二重引用符内の `$(...)` とバッククォートでは、入力なしの
+    `cat` と `tee` のいずれも標準出力が空だった。Bash で `echo "$(cat)"` を実行すると、標準入力を開いている間は終了せず、閉じると終了した。`_analyze`
+    の283–293行は二重引用符内の文字を単語に追加し、置換の開始判定に進まない。既存の2つのテスト表には、この条件を検証する例がない。FR2は置換を外側のコマンドの引数として扱い、置換内の入力リダイレクトを先頭の入力リダイレクトの判定から除外する。40行は関連する3分岐と、書き換える5例・書き換えない1例の追加を基にした概算で、参照数は
+    `_analyze` の直接の呼び出し元1件と関数外の依存5件を数えた。
+decided_at: '2026-12-05T20:04:50+09:00'

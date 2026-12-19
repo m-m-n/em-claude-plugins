@@ -1,0 +1,104 @@
+schema_version: 1
+feature: recycled-contract-red-records
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 9e27cce368bbb6d27ffd66d4c043457293e9dcad
+last_input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-04T01:07:02+09:00'
+    questions:
+    - question_id: requirement.scope.task0003-ac1-ac9
+      status: answered
+    - question_id: requirement.task0001-ac6.listing
+      status: answered
+    - question_id: requirement.regression-test.form
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.scope.task0003-ac1-ac9:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T01:07:02+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - include_same_file_entries
+    freeform: null
+    normalized_answer: 'task0003 AC-1 と AC-9 も同じ規則で red_confirmed: false と理由に直す'
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+      true; recorded as assumption; Codex: AC-1/AC-9 も目視・grep を根拠に true としており implementer.md
+      Step 4c に反する'
+  requirement.task0001-ac6.listing:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T01:07:02+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - add_keep_true_state_green
+    freeform: null
+    normalized_answer: 'TestParseClassificationTableFailureModes と TestNonVacuityGuards
+      の全テストをメソッド単位の ID で AC-6 の tests: に追加する。AC-6 の red_confirmed は true のまま。red_reason
+      は追加したテストそれぞれについて、red を観測したかどうかを実態どおりに書く'
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+      true; recorded as assumption; Codex: 既存テストの red 観測記録があるので AC 単位は true 維持。TestNonVacuityGuards
+      は前 feature の SPEC A5 が漏れとして挙げているので追加。パーサー系の一部は後続 feature で red 観測記録がある'
+  requirement.regression-test.form:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T01:07:02+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - pin_these_records
+    freeform: null
+    normalized_answer: tests/ に標準ライブラリのみの新しいテストモジュールを置き、この 2 記録を固定して検査する。修正前の記録で red
+      を観測する
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+      true; recorded as assumption; Codex: tests/test_exit4_ac2_test_id_drift.py に同形の先例がある'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T01:07:02+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: design step を skip する（UI なし）
+    resolution_note: 'gate: create-spec.design-step; policy decide_autonomously ->
+      analyst recommendation skip'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:108c2f388ebd732ce048fd5bff7845d42d8bef1b5242c5a2d68870c777363721
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:bb178892a402fd841c6d943f5ef4f698a6e7eab9438bc4376d39cb5584c79a6b
+artifacts:
+- path: feature-docs/recycled-contract-red-records/SPEC.md
+  sha256: sha256:0b16887baba91cf5326c521cdc0be9a6442d6fb39494bd35006f6b6bd67ad2bd
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    resolved_at_generation: 1
+    paths:
+    - test-docs/recycled-task-id-contract/task0001.tests.yaml
+    - test-docs/recycled-task-id-contract/task0003.tests.yaml
+    - em-workflow/agents/implementer.md
+    - tests/test_tests_yaml_id_resolution.py
+    - tests/test_implementer_tests_yaml_record_contract.py
+  design_system_candidates:
+    resolved_at_generation: 1
+    paths: []
+  e2e:
+    resolved_at_generation: 1
+    paths: []
+last_error: null

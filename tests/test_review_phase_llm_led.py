@@ -65,9 +65,12 @@ Also covers task0006 (rework round 1) Acceptance Criteria
   surviving coverage-gate discard of the whole evaluation, and a
   Task-succeeded-but-floor-lifted-sites run is recorded `status: completed`
   plus `degraded: true`, never `status: failed`.
-- AC-3: the per-site accountability floor -- `same_site` against neither
-  `findings` nor `dismissed_sites` lifts a site individually with the
-  pinned values; no `(file, line_bucket)` site reduction survives.
+- AC-3: the per-site accountability floor -- a site that is neither
+  `same_site` with an entry of `findings` that names the reporting run in its
+  `sources` and has severity critical or high, nor matched by an entry of
+  `dismissed_sites` (the reporting run's `run_id`, the exact `file` and
+  `line`) is lifted individually with the pinned values; no
+  `(file, line_bucket)` site reduction survives.
 - AC-5: `source_run_ids` has zero occurrences in review-phase.md and in
   `agents/review-evaluator.md`; `sources` is the field name in both, and
   both still state the orchestrator-overwrite / `claude:evaluator`
@@ -96,7 +99,6 @@ R6_HEADING = "## Phase R6: Report (Japanese)"
 
 EVALUATOR_DISPATCH = 'Task(subagent_type="em-workflow:review-evaluator")'
 CODEX_REVIEWER_DISPATCH = 'Task(subagent_type="em-workflow:codex-reviewer")'
-VERTEX_REVIEWER_DISPATCH = 'Task(subagent_type="vertex-review:vertex-reviewer")'
 CLAUDE_REVIEWER_DISPATCH = 'Task(subagent_type="em-workflow:reviewer")'
 
 # The old scheme's literals that must have no surviving occurrence anywhere
@@ -111,18 +113,20 @@ FORBIDDEN_OLD_LITERALS = [
 
 # IMPLEMENTATION.md Shared Components "Evaluator input block": every field
 # name that must appear (as an exact backtick-quoted token) inside Phase R3a.
+# Refreshed by task0002 of review-deleted-paths (FR5): the evaluator input
+# gained `deleted_files` directly after `changed_files`.
 EVALUATOR_INPUT_FIELDS = [
     "evaluation_contract_path",
     "project_root",
     "review_mode",
     "changed_files",
+    "deleted_files",
     "round",
     "cross_validation",
     "perspectives_dispatched",
     "reviewer_outputs",
     "round_context",
     "spec_path",
-    "lessons",
     "run_id",
     "perspective",
     "role",
@@ -234,24 +238,43 @@ class TestAC1PhaseR2PrimaryReviewerDispatch(unittest.TestCase):
         self.assertIn("FIRST entry whose harness is available", self.r2)
 
     def test_codex_and_litellm_primary_dispatch_present(self):
+        # The name is kept so the records that list it keep resolving.
+        # retire-muse-spark task0002 (FR3, FR6): the litellm primary dispatch
+        # is gone; the codex dispatch stays and the `{harness: claude, model:
+        # fable}` entry takes its place as a dispatchable chain entry.
         self.assertIn(CODEX_REVIEWER_DISPATCH, self.r2)
-        self.assertIn(VERTEX_REVIEWER_DISPATCH, self.r2)
+        self.assertIn("{harness: claude, model: fable}", self.r2)
+        self.assertNotIn("vertex-review", self.r2)
+        self.assertNotIn("litellm", self.r2.lower())
 
     def test_claude_reviewer_dispatched_only_on_no_available_entry_branch(self):
+        # retire-muse-spark task0002 (FR3): the Claude reviewer is also a chain
+        # entry now, `{harness: claude, model: fable}`, so the dispatch string
+        # appears once in that entry's bullet. Every other dispatch of the
+        # Claude reviewer is still the Claude(opus) fallback, and it must be
+        # introduced by the no-available-entry branch, not stand alone.
         self.assertIn(CLAUDE_REVIEWER_DISPATCH, self.r2)
         no_entry_idx = self.r2.index("No entry of the chain available")
-        dispatch_idx = self.r2.index(CLAUDE_REVIEWER_DISPATCH)
+        fallback_idx = self.r2.index(CLAUDE_REVIEWER_DISPATCH, no_entry_idx)
         self.assertLess(
             no_entry_idx,
-            dispatch_idx,
-            "the Claude reviewer dispatch must be introduced by the "
+            fallback_idx,
+            "the Claude fallback dispatch must be introduced by the "
             "no-available-entry branch, not stand alone",
         )
-        # And the no-available-entry sentence must be the ONLY thing
-        # preceding this dispatch string within the branch -- i.e. no
-        # unconditional/parallel dispatch of the Claude reviewer exists
-        # elsewhere in R2.
-        self.assertEqual(self.r2.count(CLAUDE_REVIEWER_DISPATCH), 1)
+        # No unconditional/parallel dispatch of the Claude reviewer exists
+        # after the branch is introduced: exactly one dispatch string follows
+        # it, and it is the fallback.
+        self.assertEqual(self.r2.count(CLAUDE_REVIEWER_DISPATCH, no_entry_idx), 1)
+        # The one earlier dispatch string belongs to the fable chain entry's
+        # bullet and to nothing else.
+        before = self.r2[:no_entry_idx]
+        self.assertEqual(before.count(CLAUDE_REVIEWER_DISPATCH), 1)
+        bullet_start = before.index("- `{harness: claude, model: fable}`")
+        self.assertLess(bullet_start, before.index(CLAUDE_REVIEWER_DISPATCH))
+        self.assertNotIn(
+            "\n\n", before[bullet_start : before.index(CLAUDE_REVIEWER_DISPATCH)]
+        )
 
     def test_exactly_one_primary_reviewer_per_perspective_stated(self):
         norm = _norm(self.r2)
@@ -304,32 +327,33 @@ class TestAC2PhaseR2bChainWalk(unittest.TestCase):
 
     def test_exactly_three_retryable_skip_reasons_unchanged(self):
         # large-diff-review-coverage task0004 (FR10): the table gained a
-        # fourth row, `review_data_too_large`; the three original rows stay
-        # byte-identical. muse-guard-deny-recovery task0003 (FR3): the table
-        # gained a fifth and last row, `contributor_consent_missing`; the four
-        # earlier rows stay byte-identical. The test keeps its name so the
-        # records that list it keep resolving.
+        # fourth row, `review_data_too_large`. muse-guard-deny-recovery task0003
+        # (FR3): a fifth row, `contributor_consent_missing`.
+        # security-review-cyber-policy-refusal task0004 (FR5): a sixth and last
+        # row, `cyber_policy_refused`. retire-muse-spark task0002 (FR6): the
+        # three rows that only the litellm and muse-spark harnesses could
+        # return were removed (`review_data_too_large`,
+        # `contributor_consent_missing`) and the wording of the other rows no
+        # longer names Vertex, LiteLLM or the proxy; `rate_limited` now
+        # advances to the next entry of a different harness (IMPLEMENTATION.md
+        # C5, C6). The table has four rows and no fifth was added, and the
+        # note prose outside the table adds no `| the next entry` occurrence.
+        # The test keeps its name so the records that list it keep resolving.
         table = (
             "| `skip_reason` | What it means | Advance to |\n"
             "|---|---|---|\n"
-            "| `rate_limited` | upstream congestion (Codex rate limit, "
-            "Vertex 429) | the next entry in the chain |\n"
+            "| `rate_limited` | upstream congestion (agy or Codex rate limit) "
+            "| the next entry of a **different** harness |\n"
             "| `budget_exhausted` | the harness's own budget is spent "
-            "(LiteLLM's monthly virtual-key cap) | the next entry of a "
-            "**different** harness |\n"
+            "| the next entry of a **different** harness |\n"
             "| `harness_unavailable` | the harness could not be reached "
-            "at all (proxy down, profile broken, wrapper missing) | the "
+            "at all (wrapper missing, CLI unavailable) | the "
             "next entry of a **different** harness |\n"
-            "| `review_data_too_large` | the assembled prompt exceeds the "
-            "model's context | the next entry of a **different** harness |\n"
-            "| `contributor_consent_missing` | muse_guard denied the "
-            "contributor tier because the repository has no recorded consent "
-            "| the next entry in the chain |"
+            "| `cyber_policy_refused` | Codex refused the review under "
+            "OpenAI's cyber_policy | the next entry in the chain |"
         )
         self.assertIn(table, self.r2b)
-        # Exactly five retryable reasons -- no sixth was added, and the note
-        # prose outside the table adds no `| the next entry` occurrence.
-        self.assertEqual(self.r2b.count("| the next entry"), 5)
+        self.assertEqual(self.r2b.count("| the next entry"), 4)
 
     def test_two_fallback_cap_unchanged(self):
         self.assertIn(
@@ -584,8 +608,14 @@ class TestAC6PhaseR5RoleVocabulary(unittest.TestCase):
         self.assertNotIn("perspective:", evaluator_line)
 
     def test_source_claude_now_means_fallback(self):
+        # retire-muse-spark task0002 (FR3): a `{harness: claude, model: fable}`
+        # chain entry is recorded `source: claude` with `model: fable` and
+        # `role: primary`, so `source: claude` alone no longer identifies the
+        # fallback run; the `role: fallback` row (no `model`) does. The test
+        # keeps its name so the records that list it keep resolving.
         self.assertIn(
-            "`source: claude` on a perspective entry now means the fallback run",
+            "`source: claude` on a perspective entry with `role: fallback` "
+            "means the fallback run",
             _norm(self.r5),
         )
 
@@ -733,12 +763,18 @@ class TestTask0006AC3AccountabilityFloor(unittest.TestCase):
     def test_floor_checked_by_same_site_against_findings_and_dismissed_sites(self):
         norm = _norm(self.r3b)
         self.assertIn(
-            "that site must appear — by `same_site`, the same predicate "
-            "step 5 defines",
+            "On the `findings` side only, the site is `same_site` — the "
+            "predicate step 5 defines, never a bucketed site reduction — "
+            "with an entry of the evaluation's `findings` whose `sources` "
+            "name the run that reported the site and whose severity is "
+            "critical or high",
             norm,
         )
         self.assertIn(
-            "in either the evaluation's `findings` or its `dismissed_sites`",
+            "On the `dismissed_sites` side, an entry's `run_id` is the id of "
+            "the run that reported the site, its `file` is exactly the "
+            "`file` that run reported, and its `line` is exactly the `line` "
+            "that run reported",
             norm,
         )
 

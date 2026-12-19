@@ -1,4 +1,5 @@
 task_id: task0002
+# retire-muse-spark task0004 (feature-docs/retire-muse-spark/tasks/task0004.md): test IDs of the retired `--litellm` route were dropped or replaced by the `-m MODEL` successor; nothing else in this record changed.
 baseline_failures: []          # python3 -m unittest discover -s tests: 11570 tests OK (1 skipped, none failing) before any edit
 final_failures: []             # re-executed after implementation and after writing this record: all tests OK, none failing
 acceptance_tests:
@@ -6,8 +7,6 @@ acceptance_tests:
     tests:
       - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_workflow_default_path_readonly
       - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_workflow_default_path_readwrite
-      - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_workflow_litellm_path_readonly
-      - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_workflow_litellm_path_readwrite
       - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_review_readonly
       - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_review_readwrite
       - tests.test_codex_hook_wrapper_args.TestStopHookRegistrationOnEveryLaunch.test_stop_ac1_anchor_stays_an_ancestor_of_the_launch
@@ -37,7 +36,7 @@ acceptance_tests:
     red_reason: "The PreToolUse registration pre-exists and was not changed; a dedicated new module is out of scope, but the existing tests.test_codex_hook_wrapper_args.TestHookRegistrationOnEveryLaunch (and the hostile-path class beside it) detects the PreToolUse registration on every launch path; no red state occurred for this change. The added combined test failed before the wrappers were edited, but only on its Stop half (`found 0` Stop values), so it does not show a red for the PreToolUse claim of this criterion."
   AC-5:
     tests:
-      - tests.test_codex_hook_wrapper_args.TestStopRegistrationLeavesTheLaunchContractAlone.test_stop_ac5_stop_value_stays_out_of_the_profile_words_and_before_the_prompt
+      - tests.test_codex_hook_wrapper_args.TestStopRegistrationLeavesTheLaunchContractAlone.test_stop_ac5_stop_value_stays_out_of_the_model_words_and_before_the_prompt
       - tests.test_codex_hook_wrapper_args.TestStopRegistrationLeavesTheLaunchContractAlone.test_stop_ac5_isolation_flags_and_overrides_survive_next_to_the_stop_value
       - tests.test_codex_hook_wrapper_args.TestWrapperContractIsUnchanged
       - tests.test_codex_hook_wrapper_args.TestConfigIsolationIsPreserved

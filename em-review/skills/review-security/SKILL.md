@@ -44,3 +44,8 @@ observable result.
 
 `reproduction` is null only when neither steps nor a confirmation method
 can be given.
+
+Write the reproduction steps as prose that states the input, the path it
+takes to the vulnerable code, and the result. Do not construct inputs that
+use a bypass technique and actually run them through a guard or a command
+to confirm the finding; the prose description is the reproduction.

@@ -1,0 +1,69 @@
+schema_version: 1
+feature: decide-tier-nonfinite-rule-guard
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 7869c50587310ffbce098953d2e492d9ccc5d83e
+last_input_digest: sha256:ceefdb8fd73d666adbff54cf7ed6baec4cb27268e01a65e7702567707ac6a858
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-04T15:40:00+09:00'
+    questions:
+    - question_id: requirement.fr4.missing-bucket-confidence
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-04T15:33:00+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: decide-tier-nonfinite-rule-guard'
+  requirement.fr4.missing-bucket-confidence:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-04T15:44:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - present_buckets_verbatim
+    normalized_answer: Transcribe into each confidence entry only the buckets "0"-"3"
+      that exist in that bases entry's score.probabilities, values copied verbatim
+      (non-numeric included); a missing bucket stays absent (never filled); when probabilities
+      is absent or not a mapping, that basis's confidence value is an empty mapping.
+      One confidence entry per bases entry is kept. The create-spec-phase.md mapping
+      table owns the rule; phase-state.md and SKILL.md Step A step 8 cite it.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation,
+      record_as_assumption); codex_consulted: true (entry codex, 1 turn); Codex and
+      the worker both chose present_buckets_verbatim (keeps absent vs explicit null
+      distinguishable, preserves the one-entry-per-basis mapping pinned by tests).
+      fill_missing_with_null rejected: writes unobserved keys. omit_incomplete_basis
+      rejected: drops a recorded basis and breaks the 1:1 mapping. Adopted. Opus escalation:
+      not run.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:df6734b0f6bfe55c975a4f422a8c7c3ab1fb16a4967bd21ed40808dd71d9f6fe
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:16960c44a07bad573676f23e9d585c65740cfe60fd12db1ec8b2bf7ba644a046
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:ceefdb8fd73d666adbff54cf7ed6baec4cb27268e01a65e7702567707ac6a858
+  self_write_set:
+  - feature-docs/decide-tier-nonfinite-rule-guard/REQUIREMENTS.md
+  - feature-docs/decide-tier-nonfinite-rule-guard/SPEC.md
+artifacts:
+- path: feature-docs/decide-tier-nonfinite-rule-guard/REQUIREMENTS.md
+  sha256: sha256:75e5a0c705f1b43b1a4beef5e0688450d492ec0679560bc60e2e6afea990df0a
+  produced_by: create-spec-run-0003
+- path: feature-docs/decide-tier-nonfinite-rule-guard/SPEC.md
+  sha256: sha256:cc53ed807af999f539685c91fca6adfffe158e1104ac5429be4536758fe937e5
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

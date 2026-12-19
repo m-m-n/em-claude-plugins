@@ -70,7 +70,10 @@ acceptance_tests:
       the site.
   AC-7:
     tests:
-      - tests.test_protocol_git_ops_pass_destructive_guard.TestExclusionList
+      # merged-task-branch-cleanup/task0001: TestExclusionList was removed with
+      # the exclusion list it tested; the class below replaces it and covers
+      # the two former exclusions as ordinary sites.
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites
     red_confirmed: true
     red_reason: >-
       Same as AC-6: written before _exclusion_spans()/_verify_site() existed

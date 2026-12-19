@@ -1,0 +1,99 @@
+schema_version: 1
+feature: tier-verify-retrospect-scripts
+records:
+- question_id: create-spec.tier-decide-shape
+  packet_id: null
+  answered_at: '2026-12-16T08:18:06+09:00'
+  source: batch-codex-consultation
+  answer_mode: select
+  selected_option_ids:
+  - decide_and_record_split
+  freeform: null
+  normalized_answer: decide_and_record_split
+  resolution_note: 'gate: create-spec assumption review (unlisted-gate fallback, orchestrator-opened);
+    option chosen: decide_and_record_split; options not chosen: two_stage_with_write_flag,
+    single_call_model_decides; key points: 評価器は判定確定時に 1 回だけ実行し、worktree 確保後の書き込みを
+    record に分けると責務が明確になる。単一呼び出しでは可用性判定がモデルに残る; Codex was consulted (codex, gpt-6.3-astra,
+    effort high); the Opus escalation did not run'
+- question_id: create-spec.decide-tier-shim
+  packet_id: null
+  answered_at: '2026-12-16T08:18:06+09:00'
+  source: batch-codex-consultation
+  answer_mode: select
+  selected_option_ids:
+  - remove_and_migrate
+  freeform: null
+  normalized_answer: remove_and_migrate
+  resolution_note: 'gate: create-spec assumption review (unlisted-gate fallback, orchestrator-opened);
+    option chosen: remove_and_migrate; options not chosen: keep_thin_shim; key points:
+    既存テストは評価器のソースと説明文も検査しているため、shim を残してもテストの移行は要る; Codex was consulted (codex, gpt-6.3-astra,
+    effort high); the Opus escalation did not run'
+- question_id: create-spec.tier-upgrade-completion-record
+  packet_id: null
+  answered_at: '2026-12-16T08:18:06+09:00'
+  source: batch-codex-consultation
+  answer_mode: select
+  selected_option_ids:
+  - add_upgrade_complete_subcommand
+  freeform: null
+  normalized_answer: add_upgrade_complete_subcommand
+  resolution_note: 'gate: create-spec assumption review (unlisted-gate fallback, orchestrator-opened);
+    option chosen: add_upgrade_complete_subcommand; options not chosen: leave_in_prose;
+    key points: 昇格完了記録は再開時の rework 開始条件に使われる決まった書き込みなので、スクリプトに移すのが目的に合う。consumed の消費は
+    §8a 側に残す; Codex was consulted (codex, gpt-6.3-astra, effort high); the Opus escalation
+    did not run'
+- question_id: create-spec.retrospect-implementer-inputs
+  packet_id: null
+  answered_at: '2026-12-16T08:18:06+09:00'
+  source: batch-codex-consultation
+  answer_mode: select
+  selected_option_ids:
+  - orchestrator_assembled_json
+  freeform: null
+  normalized_answer: orchestrator_assembled_json
+  resolution_note: 'gate: create-spec assumption review (unlisted-gate fallback, orchestrator-opened);
+    option chosen: orchestrator_assembled_json; options not chosen: read_journal_jsonl,
+    leave_to_model; key points: conflict_retries と deviations は implementer の完了報告にしか無く、journal.jsonl
+    と agents.jsonl は保持していない; Codex was consulted (codex, gpt-6.3-astra, effort high);
+    the Opus escalation did not run'
+- question_id: create-spec.verify-counter-mode
+  packet_id: null
+  answered_at: '2026-12-16T08:18:06+09:00'
+  source: batch-codex-consultation
+  answer_mode: select
+  selected_option_ids:
+  - batch_fail_only
+  freeform: null
+  normalized_answer: batch_fail_only
+  resolution_note: 'gate: create-spec assumption review (unlisted-gate fallback, orchestrator-opened);
+    option chosen: batch_fail_only; options not chosen: always_update; key points:
+    batch.verify_rework は batch の自動差し戻し上限の履歴で、next-action.py も batch 時だけ上限を評価する。interactive
+    の失敗で batch の予算を消費しない; Codex was consulted (codex, gpt-6.3-astra, effort high);
+    the Opus escalation did not run'
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T09:44:38+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of test-docs/task-tier-reduction/task0013.tests.yaml"
+  normalized_answer: "decline auto-addition of test-docs/task-tier-reduction/task0013.tests.yaml"
+  resolution_note: "task_id: task0004; path: test-docs/task-tier-reduction/task0013.tests.yaml; declined: evidence part 2 missing (no AC-n of task0004's plan nor registered requirement id named) and part 3 not stated as a named test that cannot pass without the path (rationale was repairing test IDs that task0004 renamed, so the record-ID resolution test keeps passing). Path passes shape check and is outside workflow control paths. Change stays on the branch as an ordinary deviation for the containment check."
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T09:44:38+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of test-docs/task-tier-reduction/task0014.tests.yaml"
+  normalized_answer: "decline auto-addition of test-docs/task-tier-reduction/task0014.tests.yaml"
+  resolution_note: "task_id: task0004; path: test-docs/task-tier-reduction/task0014.tests.yaml; declined: evidence part 2 missing (no AC-n of task0004's plan nor registered requirement id named) and part 3 not stated as a named test that cannot pass without the path (rationale was repairing test IDs that task0004 renamed, so the record-ID resolution test keeps passing). Path passes shape check and is outside workflow control paths. Change stays on the branch as an ordinary deviation for the containment check."
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T09:44:38+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline auto-addition of test-docs/tier-decision-staged-jev/task0003.tests.yaml"
+  normalized_answer: "decline auto-addition of test-docs/tier-decision-staged-jev/task0003.tests.yaml"
+  resolution_note: "task_id: task0004; path: test-docs/tier-decision-staged-jev/task0003.tests.yaml; declined: evidence part 2 missing (no AC-n of task0004's plan nor registered requirement id named) and part 3 not stated as a named test that cannot pass without the path (rationale was repairing test IDs that task0004 renamed, so the record-ID resolution test keeps passing). Path passes shape check and is outside workflow control paths. Change stays on the branch as an ordinary deviation for the containment check."

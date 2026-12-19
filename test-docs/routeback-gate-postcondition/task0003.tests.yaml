@@ -55,10 +55,7 @@ acceptance_tests:
       false for that one test, kept as regression coverage, not counted as
       new red->green evidence.
   AC-3:
-    tests:
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_in_progress_half_is_stated_as_a_union
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_union_second_source_is_step_i2b_last_event_rule
-      - tests.test_implement_routeback_gate.TestRouteBackGateIsConjunctionOfBothBlockers.test_union_cites_step_i2b_as_owner_without_restating
+    tests: []
     red_confirmed: true
     red_reason: >-
       Same stash-and-rerun method. All three: AssertionError, none of "a

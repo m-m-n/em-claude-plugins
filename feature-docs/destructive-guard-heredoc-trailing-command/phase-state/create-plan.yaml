@@ -1,0 +1,51 @@
+schema_version: 1
+feature: destructive-guard-heredoc-trailing-command
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 6d6cfc56dea5ef88bbb8b56343c8de4a8037947d
+last_input_digest: sha256:608012b80abec4d1b2303a872571a5f2494f65d0e39192296e7f9fdd8a5e02ca
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:608012b80abec4d1b2303a872571a5f2494f65d0e39192296e7f9fdd8a5e02ca
+  output_digest: sha256:491b779639c315b5b06ac1ca47900e5a4e799aa182c6df8466fac6684d0c1b7a
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:18464486c0546613d92935cba80087c4980d3791d41838162d23840e431da515
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:55eb61de4f1fb012275915f2f1aa689accca46ef30c5d6f8407f655da6cbb814
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:5bd8500c203c4f17cde4193ee43d561073fe7f47099d61a55eb593e098881d87
+    em-workflow/skills/plan-writing/SKILL.md: sha256:737b3e84404bb5b80210a14ea8c16fe3e9af8abc3455c6579f5bc5247db390d0
+    feature-docs/destructive-guard-heredoc-trailing-command/SPEC.md: sha256:8bfaaf5abb6a5ce7aca9532849fd66925c4ab752c11199f179fc228466ecc9cc
+    feature-docs/destructive-guard-heredoc-trailing-command/workflow.yaml: sha256:4b6ec792a457e6ebcfdd605ccdb163049875fcbdd043344d68e8bd19df08f47c
+  self_write_set:
+  - feature-docs/destructive-guard-heredoc-trailing-command/THREAT-MODEL.md
+  - feature-docs/destructive-guard-heredoc-trailing-command/VERIFICATION.md
+  - feature-docs/destructive-guard-heredoc-trailing-command/tasks/task0001.md
+artifacts:
+- path: feature-docs/destructive-guard-heredoc-trailing-command/VERIFICATION.md
+  sha256: sha256:6e49f750c0b5be32056d776b0f52213fa92923d1748e3d973981d8fbd944e130
+  produced_by: create-plan-run-0001
+- path: feature-docs/destructive-guard-heredoc-trailing-command/THREAT-MODEL.md
+  sha256: sha256:f0cd0fda77301cf6c968ad6ea4ffb29313f1e1facb715098e11feaa592651a48
+  produced_by: create-plan-run-0001
+- path: feature-docs/destructive-guard-heredoc-trailing-command/tasks/task0001.md
+  sha256: sha256:20371053ce19aa7dd02ce736429df3e4ba5e76565b89f09d46bb28ecaa58e1a9
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: create-plan-p0001
+  status: applied
+  base_input_digest: sha256:608012b80abec4d1b2303a872571a5f2494f65d0e39192296e7f9fdd8a5e02ca
+  base_workflow_blob: a9bb0b66330194a05abc07b4fd1de50366301ba3
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

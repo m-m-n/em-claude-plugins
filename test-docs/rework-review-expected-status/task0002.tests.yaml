@@ -1,0 +1,53 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21556 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21584 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_summary_status_write.TestSection10Step1.test_step1_states_every_part
+      - tests.test_review_summary_status_write.TestSection10Step1.test_ac1_items_one_to_four_keep_their_numbering
+      - tests.test_review_summary_status_write.TestSection10Step1.test_ac1_item_one_still_opens_with_its_base_text
+      - tests.test_review_summary_status_write.TestSection10Step1.test_ac1_the_dispatch_and_patch_steps_stay_items_two_and_three
+    red_confirmed: true
+    red_reason: "Against the unchanged rework-task-synthesis.md, test_step1_states_every_part failed with AssertionError: Lists differ: ['D1', 'D2', 'D3'] != [] (no part of the distinction is stated in item 1). The other three tests are guards for the numbering and the unchanged writes; they passed before and after."
+  AC-2:
+    tests:
+      - tests.test_review_summary_status_write.TestPhaseR5InteractivePath.test_interactive_path_states_every_part
+      - tests.test_review_summary_status_write.TestPhaseR5BatchParagraph.test_batch_paragraph_states_every_part
+    red_confirmed: true
+    red_reason: "Against the unchanged review-phase.md, both failed with AssertionError: Lists differ: ['D1', 'D2', 'D3'] != [] (the interactive rework path and the batch paragraph state none of the three parts)."
+  AC-3:
+    tests:
+      - tests.test_review_summary_status_write.TestPhaseR5GateAbortBlock.test_gate_abort_block_states_d1_and_d2
+      - tests.test_review_summary_status_write.TestPhaseR5GateAbortBlock.test_gate_abort_block_still_writes_the_review_step_as_pending
+      - tests.test_review_gate_abort_review_phase.TestSc1BlockInDocument.test_each_sc1_element_is_stated
+    red_confirmed: true
+    red_reason: "Against the unchanged review-phase.md, test_gate_abort_block_states_d1_and_d2 failed with AssertionError: Lists differ: ['D1', 'D2'] != []. The other two tests keep the existing statement that a gate abort writes workflow[review].status as pending; they passed before and after."
+  AC-4:
+    tests:
+      - tests.test_review_summary_status_write.TestPinnedRegionsAreNonEmpty
+      - tests.test_review_summary_status_write.TestBaseCommitTextIsRejected
+      - tests.test_review_summary_status_write.TestMatchersAcceptCompleteSamples
+      - tests.test_review_summary_status_write.TestRemovalAndMutantSamples
+      - tests.test_review_summary_status_write.TestRegionBoundaries
+    red_confirmed: false
+    red_reason: "The matchers and their negative samples are the code of the new module itself, so these tests passed on their first run; no red state occurred for them against a prior implementation. Non-vacuity was observed instead: with the D3 matcher replaced by one that accepts everything and the D2 matcher reduced to a bare keyword (in-process, no file edited), TestBaseCommitTextIsRejected and TestRemovalAndMutantSamples failed (for example 'matcher D3 accepted the base text of step1' and 'matcher D2 accepted weakened mutant 0')."
+  AC-5:
+    tests:
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+    red_confirmed: true
+    red_reason: "After the review-phase.md edit and before the pins were refreshed, test_review_phase_md_unchanged failed with a sha256 mismatch (AssertionError: '2be93612...' != '36a4010f...', the file digest against the old pin) and test_removing_the_l2_line_restores_the_base_commit_content failed with AssertionError: False is not true. Both pass with the refreshed pins."
+  AC-6:
+    tests:
+      - tests.test_occurrence_condition_review_phase
+      - tests.test_review_gate_abort_review_phase
+      - tests.test_rework_synthesis_contract
+      - tests.test_develop_docs_only_rework_doc
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_occurrence_condition_review_phase detects the forbidden-word counts and the pinned region digests of review-phase.md, tests.test_review_gate_abort_review_phase detects the elements of the spec-change gate abort block, tests.test_rework_synthesis_contract detects the Section 10 order and the Phase R5 rework strings, and tests.test_develop_docs_only_rework_doc detects the Phase R5 docs-only clause; no red state occurred for this change. All four pass without edits."
+  AC-7:
+    tests:
+      - tests.test_validate_worker_output
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_validate_worker_output detects the behavior of application rule 3 (expected-mismatch) of validate-worker-output.py; no red state occurred for this change. The change set check is git diff against the implement base commit (e77af001b), which lists no change to em-workflow/scripts/validate-worker-output.py, and the full suite shows no failure absent from the baseline."

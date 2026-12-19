@@ -1,0 +1,107 @@
+schema_version: 1
+feature: set-aside-launch-prompt-scripts
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 6dc944446cdf67bf2ccedc1d068c9750085f1ee0
+last_input_digest: sha256:0310e8add2c8e4025a5df6be3d98cbe31ed406903030525e86fc9b5e8b4f80db
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-16T08:20:00+09:00'
+    questions:
+    - question_id: requirement.set-aside-journal-record
+      status: answered
+    - question_id: requirement.retry-observation-source
+      status: answered
+    - question_id: requirement.cleanup-step4-scope
+      status: answered
+    - question_id: requirement.script-locator-args
+      status: answered
+    - question_id: requirement.multi-component-commands
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.set-aside-journal-record:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-16T08:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - keep-timing
+    freeform: null
+    normalized_answer: 記録は set-aside-task.py の記録専用モード（同じスクリプト内から journal-append-failed.py
+      を呼ぶ）で、launch ループの後・非終端の失敗だけに行う。終端の失敗と route-back では記録しない今の挙動を保つ。記録結果（appended
+      等）はその記録専用モードの出力に含め、--set-aside-failed の判定に使う
+  requirement.retry-observation-source:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-16T08:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - set-aside-observe
+    freeform: null
+    normalized_answer: set-aside-task.py に読み取り専用の観測（worktree と branch が両方あるかを返す）を持たせ、retry
+      の分岐はその both_present を読む
+  requirement.cleanup-step4-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-16T08:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - out-of-scope
+    freeform: null
+    normalized_answer: I.2.b step 4 の cleanup-task.py 出力の読み方は今回触らない
+  requirement.script-locator-args:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-16T08:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - project-root
+    freeform: null
+    normalized_answer: 2 つのスクリプトは --feature / --task に加えて --project-root を必須で取る
+  requirement.multi-component-commands:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-16T08:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - reject-multiple
+    freeform: null
+    normalized_answer: project.components が 1 件ならそれを使い、複数あれば rejected（理由付き）を返す
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-16T08:30:00+09:00'
+    source: batch-policy
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: design step は skipped（UI が無い）
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:3c18edce8365b823c9c0b0d27d87ea7402228f6aee91c9abd33b9bad2b7c411d
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:0310e8add2c8e4025a5df6be3d98cbe31ed406903030525e86fc9b5e8b4f80db
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:4f0538d87654e069a0c912e828e06064eb1c106c65ba84da058a617ccb9a68bd
+  self_write_set:
+  - feature-docs/set-aside-launch-prompt-scripts/REQUIREMENTS.md
+  - feature-docs/set-aside-launch-prompt-scripts/SPEC.md
+artifacts:
+- path: feature-docs/set-aside-launch-prompt-scripts/REQUIREMENTS.md
+  sha256: sha256:c72a03ae20151e16b07da57501e916e044dc3ecd075ee919704d3f996e460469
+  produced_by: create-spec-run-0003
+- path: feature-docs/set-aside-launch-prompt-scripts/SPEC.md
+  sha256: sha256:2ee91f95e02b8de56e623d404d6ae94ddb0a38c1a6f1d14955170160e62213e0
+  produced_by: create-spec-run-0003
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

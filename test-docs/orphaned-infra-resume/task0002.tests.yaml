@@ -1,0 +1,64 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 17824 tests, OK (skipped=1), before any file was touched
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 17872 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_label_occurs_exactly_once_in_the_document
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_label_is_inside_step_i2c
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_paragraph_follows_the_same_cause_last_bullet_by_one_blank_line
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_paragraph_precedes_the_supporting_cast_heading_by_one_blank_line
+      - tests.test_orphaned_infra_resume_retry_round.TestAC1LabelPlacementAndRound.test_scope_and_round_in_the_record
+    red_confirmed: true
+    red_reason: "Against the unchanged implement-phase.md all five failed: the label count was 0 (AssertionError: 0 != 1), the label was not found in the Step I.2.c slice, the text after the Same-cause last bullet did not start with the label, the heading slice raised ValueError: substring not found, and the scope matcher stopped at AssertionError: '' is not true : no Retry after an infra auto-resume paragraph."
+  AC-2:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestAC2CountingAndConsequence.test_counting_rule_and_consequence
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_counting_matcher_rejects_the_earlier_round_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_counting_matcher_rejects_the_current_count_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_counting_matcher_rejects_the_consequence_removed
+    red_confirmed: true
+    red_reason: "Against the unchanged document the counting test failed with AssertionError: '' is not true : no Retry after an infra auto-resume paragraph, and each synthetic-variant test failed because the clause it removes (for example 'A record naming an earlier count, ... is not counted') was not found in the empty paragraph. After the paragraph was written, the matcher accepts it and rejects each variant with a clause removed."
+  AC-3:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestAC3StatusNotResetAndNoRederivation.test_status_is_not_reset_and_the_abort_is_not_rederived
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_status_matcher_rejects_the_no_reset_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_status_matcher_rejects_the_no_rederivation_clause_removed
+    red_confirmed: true
+    red_reason: "Against the unchanged document the status test failed with AssertionError: '' is not true : no Retry after an infra auto-resume paragraph; the two variant tests failed because 'The auto-resume does not reset `tasks.{T}.status`' and 'It does not re-derive the abort from records of an earlier round' were not found in the empty paragraph."
+  AC-4:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestAC4MarkerWinsInEveryRound.test_marker_check_first_and_never_a_record
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_marker_matcher_rejects_the_marker_first_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_marker_matcher_rejects_the_never_a_record_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_marker_matcher_rejects_the_no_retry_in_any_round_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_marker_matcher_rejects_the_marker_untouched_clause_removed
+    red_confirmed: true
+    red_reason: "Against the unchanged document the marker test failed with AssertionError: '' is not true : no Retry after an infra auto-resume paragraph; each variant test failed because its clause (for example 'The marker check comes first') was not found in the empty paragraph. The order check (marker check before the never-a-record clause) is also covered by test_marker_matcher_rejects_a_marker_clause_that_comes_after_the_record, which passed before the change by construction (its sample is built inside the test)."
+  AC-5:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestAC5BoundAndLiteralDiscipline.test_count_advances_only_through_the_single_write_set
+      - tests.test_orphaned_infra_resume_retry_round.TestAC5BoundAndLiteralDiscipline.test_paragraph_keeps_clear_of_the_literal_discipline
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_bound_matcher_rejects_the_single_write_set_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_bound_matcher_rejects_the_per_round_bound_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_bound_matcher_rejects_the_terminal_commit_exception_removed
+    red_confirmed: true
+    red_reason: "Against the unchanged document the bound test and the literal-discipline test both failed with AssertionError: '' is not true : no Retry after an infra auto-resume paragraph; each bound variant test failed because its clause (single auto-resume write set, at most one retry per round, abort terminal-commit exception) was not found in the empty paragraph. The negative proof of the literal-discipline matcher (test_literal_matcher_rejects_added_literals) and the Step I.2.c-wide detector check (test_step_i2c_as_a_whole_still_keeps_clear_of_the_detectors) passed before the change by design: the first builds its samples inside the test and the second guards the existing text."
+  AC-6:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestAC6InteractiveUnaffectedAndSameCauseBlockUnchanged.test_interactive_runs_are_unaffected
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_interactive_matcher_rejects_the_clause_removed
+      - tests.test_orphaned_infra_resume_retry_round.TestAC6InteractiveUnaffectedAndSameCauseBlockUnchanged.test_same_cause_block_is_byte_identical_to_the_base_revision
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_same_cause_comparison_rejects_a_changed_block
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_same_cause_comparison_rejects_a_changed_interior_bullet
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_same_cause_comparison_is_raw_not_whitespace_normalized
+    red_confirmed: true
+    red_reason: "The interactive-runs clause was observed red: test_interactive_runs_are_unaffected failed with AssertionError: '' is not true : no Retry after an infra auto-resume paragraph, and its variant test failed because 'interactive runs are unaffected' was not found in the empty paragraph. The byte-identity half is a pin of text this task must leave unchanged, so test_same_cause_block_is_byte_identical_to_the_base_revision passed against the base revision by design; its three comparison negative proofs show the pin fails on a changed last bullet, a changed interior bullet and a re-wrapped line."
+  AC-7:
+    tests:
+      - tests.test_orphaned_infra_resume_retry_round.TestRegionsAreLocated.test_paragraph_region_exists
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_every_matcher_accepts_the_live_paragraph
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_every_matcher_rejects_the_base_revision_tail
+      - tests.test_orphaned_infra_resume_retry_round.TestNegativeProofs.test_every_content_matcher_rejects_the_whole_base_tail_as_a_paragraph
+    red_confirmed: true
+    red_reason: "Against the unchanged document test_paragraph_region_exists failed (AssertionError: 0 not greater than 200) and test_every_matcher_accepts_the_live_paragraph failed once per matcher (AssertionError: '' is not true : no Retry after an infra auto-resume paragraph). The two base-tail rejection tests are the base-revision negative proofs and pass by design: they feed the verbatim base-revision Step I.2.c tail to every matcher and require rejection. The module imports only the standard library; python3 -m unittest discover -s tests passes (see final_failures)."

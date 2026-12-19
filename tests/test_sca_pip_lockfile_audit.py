@@ -378,7 +378,9 @@ class TestLockfileFormIsTheOnlyLaunch(LockfileScanCase):
         self.install_pip_audit(vulnerable=["django==3.2.0"])
         result = self.scan(["requirements.txt", "pyproject.toml", "poetry.lock"])
         self.assertEqual(len(self.calls()), 1)
-        self.assertEqual({f["file"] for f in result["findings"]}, {"poetry.lock"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]}, {"poetry.lock#django@PYSEC-django-3.2.0"}
+        )
 
     def test_the_first_of_two_lockfiles_is_the_one_audited(self):
         self.write("Pipfile.lock", pipfile_lock_text(default={"django": pin("3.2.0")}))
@@ -388,7 +390,9 @@ class TestLockfileFormIsTheOnlyLaunch(LockfileScanCase):
         self.install_pip_audit(vulnerable=["django==3.2.0"])
         result = self.scan(["Pipfile.lock", "poetry.lock"])
         self.assertEqual(len(self.calls()), 1)
-        self.assertEqual({f["file"] for f in result["findings"]}, {"Pipfile.lock"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]}, {"Pipfile.lock#django@PYSEC-django-3.2.0"}
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -402,7 +406,7 @@ class TestEndToEndFindings(LockfileScanCase):
         django = [f for f in result["findings"] if f["title"].startswith("django:")]
         self.assertGreaterEqual(len(django), 1)
         for finding in django:
-            self.assertEqual(finding["file"], lockfile)
+            self.assertEqual(finding["file"], f"{lockfile}#django@PYSEC-django-3.2.0")
             self.assertIn("affected: 3.2.0", finding["description"])
             self.assertEqual(finding["category"], "vulnerability")
             self.assertEqual(finding["severity"], "critical")
@@ -574,7 +578,10 @@ class TestSplitRuns(LockfileScanCase):
         result = self.scan(["poetry.lock"])
         self.assertFalse(result["skipped"], result)
         self.assertEqual(self.finding_ids(result), ["PYSEC-foo-1.0", "PYSEC-foo-2.0"])
-        self.assertEqual({f["file"] for f in result["findings"]}, {"poetry.lock"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]},
+            {"poetry.lock#foo@PYSEC-foo-1.0", "poetry.lock#foo@PYSEC-foo-2.0"},
+        )
 
     def test_split_names_are_compared_in_canonical_form(self):
         self.write(
@@ -827,7 +834,7 @@ class TestUnconvertibleLockfiles(LockfileScanCase):
         self.write("pyproject.toml", PYPROJECT_DJANGO)
         self.write("requirements.txt", "django==3.2.0\n")
         result = self.scan(["pyproject.toml", "requirements.txt", "poetry.lock"])
-        self.assertSkipped(result, "pip_lockfile_unconvertible")
+        self.assertSkipped(result, "pip_lockfile_unconvertible+pip_unselected_targets")
         self.assertNotLaunched()
 
     def test_with_cargo_absent_and_npm_completing_the_reasons_combine_and_npm_findings_stay(self):

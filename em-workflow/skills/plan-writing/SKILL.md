@@ -68,6 +68,8 @@ there.
 3. **`files` prediction is a contract**: list every file the task should
    create or modify. Review scoping and deviation tracking depend on it —
    when unsure whether a task touches a file, INCLUDE it.
+   Search the tests for ones that pin the wording or a hash (such as a
+   sha256) of a document the task edits, and list those tests in `files`.
 4. **Interface contracts instead of sequencing**: ALL tasks are implemented
    fully in parallel — there is no ordering mechanism between tasks. When one
    task's code uses a component another task builds, pin that component's
@@ -79,6 +81,8 @@ there.
 5. **Acceptance Criteria**: mandatory, objectively verifiable, test-
    translatable. They are the implementer's TDD contract ("テスト通過 =
    タスク完了").
+   When an AC requires a whole test suite to pass, state it as "no new
+   failure compared with base_commit", not as "every test passes".
 6. Use `${CLAUDE_PLUGIN_ROOT}/references/templates/task-plan.md` verbatim as
    the structure.
 7. **Integration wiring must have an owner**: when a consumer task is
@@ -201,6 +205,17 @@ outside the project, another process, untrusted text interpolated into an
 LLM prompt, or a privilege change. Each boundary found becomes one `TB-n`
 subsection in THREAT-MODEL.md.
 
+Every `TB-n` names, on its `Supplied by:` line, who supplies the input that
+crosses it. Who is not counted as an attacker follows the attacker-input
+condition in the `## Severity` section of `references/review-protocol.md`. A
+party that can commit to the repository is excluded only where that condition
+excludes it; a path by which its attack reaches beyond its own privileges is
+not excluded. Whether a file that only such a party or the local user can write
+is a trust boundary follows the same condition; a file through which an attack
+gets beyond the writer's own privileges is not excluded. This covers a process
+restricted by a permission system, a sandbox or a guard hook whose attack gets
+past that restriction.
+
 ### Picking applicable STRIDE categories
 
 For each trust boundary, ask which of the six STRIDE categories (Spoofing,
@@ -319,6 +334,18 @@ Scenario IDs follow one rule, which stays outside the template block:
 - These two are the only scenario ID forms.
 - Scenario IDs are compared as literal strings, so `TS13` and `TS-13` are
   distinct IDs.
+- The ID cell is the first cell of a row of a table under the
+  `### Test Scenarios from SPEC.md` heading. The header row (the row directly
+  before the separator row) and the separator row are not ID cells. A cell is
+  judged on its whole content, trimmed of surrounding whitespace.
+- The ID cell of each scenario row holds exactly one scenario ID and nothing
+  else: no failed-item suffix (as in `TS-8-T3`), no letter suffix (as in
+  `TS-1b`), no second ID and no decoration such as backticks or bold.
+- `em-workflow/scripts/validate-worker-output.py` takes scenario IDs only from
+  whole ID cells; prose, bullets and other cells never yield a scenario ID.
+- An implementation-planner result whose VERIFICATION.md has an ID cell whose
+  whole content is not exactly one ID in the TS-n form is rejected by the
+  scenario-ID form check (`scenario-id-form`), and the error names the cell.
 
 ## Report Artifact Names
 
@@ -374,6 +401,8 @@ restate it.
 - [ ] Every cross-task component use has its contract pinned in
       IMPLEMENTATION.md Shared Components.
 - [ ] Every task plan has non-empty, verifiable Acceptance Criteria.
+- [ ] Every test that pins the wording or a hash of an edited document is
+      in that task's files.
 - [ ] Every FR/NFR maps to ≥ 1 task and ≥ 1 test (or is flagged as a gap).
 - [ ] skills values exist in impl-skills.yaml; domains values in the 8-value
       vocabulary; complexity in {low, medium, high}.

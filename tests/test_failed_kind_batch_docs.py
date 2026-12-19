@@ -11,8 +11,9 @@ Covers task0004 Acceptance Criteria
   Step I.2.c as the rule's owner.
 - AC-2 (FR10): the failure-stops bullet no longer asserts unconditionally
   that every failure stops the run; it names the bounded, counted
-  auto-resume as the exception and cites `skills/develop/SKILL.md` for the
-  branch and the cap.
+  auto-resume as the exception and cites `scripts/next-action.py` for the
+  branch and the cap (develop-next-action-script/task0003 refreshed this
+  pin from `skills/develop/SKILL.md`; FR13).
 - AC-3 (FR10): the `step_needs_intervention` Meaning cell states that an
   `implement` `failed` counts only when `failed_kind` reads the
   decision-required value, and cites `references/workflow-schema.md` for
@@ -40,6 +41,27 @@ Neither this task nor its test module restates the `failed_kind`
 vocabulary's meanings or the missing-value read rule -- both live in
 `em-workflow/references/workflow-schema.md` (task0001), cited here by path
 only.
+
+emit-batch-result-script/task0002 addendum: `## Stop reason codes` and
+`## Consumer constraints` are removed from `batch-terminal-line.md`. The
+reason-code set is the Reason code column of the coverage table, so AC-5's
+code check reads that column (`_reason_code_state_pairs` pairs each distinct
+code with the `stopped` state that `## Result format` gives every stop point
+of the table). The `step_needs_intervention` Meaning cell is gone with the
+table; AC-3's `failed_kind` restriction (the `implement` step's `failed`
+counts only when `failed_kind` reads `decision`, with the missing-value case
+cited to `references/workflow-schema.md`) now lives in the Precedence rule
+paragraph, where `TestStepNeedsInterventionMeaningNarrowed` reads it. The
+"Precedence rule:" slice of AC-4 now ends at `## Result on a non-terminal
+turn`, after the rest of `## Stop point coverage`.
+
+batch-nonterminal-turn-result/task0001 addendum: the "Precedence rule:"
+slice of AC-4 ends at the heading that follows `## Consumer constraints`.
+That task renames this heading from `## No result on a wait turn` to
+`## Result on a non-terminal turn`, so the slice end anchor names the new
+heading. `TestPrecedenceSliceEndAnchor` guards the retargeted anchor: it is
+present exactly once, the old one is gone, and a document that still has the
+old heading is not sliced silently.
 """
 
 import ast
@@ -119,11 +141,29 @@ def _parse_pipe_rows(section_text):
     return rows
 
 
+STOPPED_STATE_SENTENCE = (
+    "Each gives `state` `stopped` and the reason code of its row in that table"
+)
+
+
+def _coverage_table_section(text):
+    return _section(text, "## Stop point coverage", "Precedence rule:")
+
+
 def _reason_code_state_pairs(text):
-    section = _section(text, "## Stop reason codes", "## Stop point coverage")
-    rows = _parse_pipe_rows(section)
-    data_rows = [r for r in rows if re.match(r"^`[a-z_]+`$", r[0])]
-    return [(r[0].strip("`"), r[-1].strip("`")) for r in data_rows]
+    """Retargeted by emit-batch-result-script/task0002: the distinct codes of
+    the coverage table's Reason code column, in table order, each paired with
+    the `stopped` state that `## Result format` gives every stop point of the
+    table (the pair is empty-stated when that sentence is absent)."""
+    rows = _parse_pipe_rows(_coverage_table_section(text))
+    data_rows = [r for r in rows if re.match(r"^`[a-z0-9_-]+`$", r[0])]
+    state = "stopped" if STOPPED_STATE_SENTENCE in _norm(text) else ""
+    codes = []
+    for row in data_rows:
+        code = row[1].strip("`")
+        if code not in codes:
+            codes.append(code)
+    return [(code, state) for code in codes]
 
 
 def backtick_quoted_vocab_terms_present(text):
@@ -220,9 +260,13 @@ class TestImplementFailedTaskRowCarriesFailedKind(BatchModeDocTestCase):
         )
 
     def test_row_does_not_name_the_infra_value(self):
-        # The row is a summary of one write path (D2: batch second-failure
-        # is unconditionally `decision`) -- it must not restate the other
-        # write paths' classification, which would require naming `infra`.
+        # The row is a summary of one write path -- it must not restate the
+        # other write paths' classification, which would require naming
+        # `infra`. orphaned-infra-resume/task0004: the batch second-failure
+        # abort no longer writes `decision` unconditionally (D2 of
+        # implement-failed-task is superseded); the row now cites the
+        # abort's classification in `references/implement-phase.md` Step
+        # I.2.c and still names no `infra`.
         row = self._row()
         self.assertNotIn("`infra`", row)
 
@@ -241,8 +285,21 @@ class TestFailureStopsBulletNarrowed(BatchModeDocTestCase):
         self.assertIn("counted", bullet)
 
     def test_cites_develop_skill_for_branch_and_cap(self):
+        # develop-next-action-script/task0003 (FR13): the branch and the cap
+        # are decided by `scripts/next-action.py`; the bullet no longer cites
+        # SKILL.md for them.
         bullet = self._bullet()
-        self.assertIn("skills/develop/SKILL.md", bullet)
+        self.assertIn("scripts/next-action.py", bullet)
+        self.assertNotIn("skills/develop/SKILL.md", bullet)
+
+    def test_negative_proof_a_bullet_citing_the_retired_place_is_detected(self):
+        bullet = self._bullet()
+        forged = bullet.replace(
+            "scripts/next-action.py", "skills/develop/SKILL.md", 1
+        )
+        self.assertNotEqual(forged, bullet)
+        self.assertIn("skills/develop/SKILL.md", forged)
+        self.assertNotIn("scripts/next-action.py", forged)
 
     def test_unconditional_phrasing_is_gone(self):
         bullet = self._bullet()
@@ -264,15 +321,23 @@ class TestFailureStopsBulletNarrowed(BatchModeDocTestCase):
 
 
 class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
+    """Retargeted by emit-batch-result-script/task0002 (D2): the Meaning cell
+    of the `step_needs_intervention` row is removed with the reason-code
+    table. The `failed_kind` restriction is stated by the Precedence rule
+    paragraph's `stop-condition-3` restriction sentence, which this class
+    reads in place of the row. The class and method names are kept because
+    records cite them."""
+
     def _row(self):
-        return _table_row(self.text, "| `step_needs_intervention` |")
+        return _norm(_section(
+            self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR))
 
     def test_doc_exists(self):
         self.assertTrue(os.path.isfile(TERMINAL_LINE_PATH))
 
     def test_row_restricts_implement_failed_to_decision(self):
         row = self._row()
-        self.assertIn("for the `implement` step", row)
+        self.assertIn("for the `implement` step's `failed`", row)
         self.assertIn("`failed_kind` reads `decision`", row)
 
     def test_row_cites_schema_for_missing_value_case_without_restating(self):
@@ -284,9 +349,12 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
         self.assertNotRegex(row, MISSING_VALUE_RESTATEMENT_RE)
 
     def test_row_code_and_state_columns_unchanged(self):
-        row = self._row()
-        self.assertTrue(row.startswith("| `step_needs_intervention` |"))
-        self.assertTrue(row.rstrip().endswith("| `stopped` |"))
+        # The code column keeps its coverage row; the state is the `stopped`
+        # that `## Result format` gives every stop point of the table.
+        self.assertIn(EXPECTED_COVERAGE_ROW, self.text)
+        self.assertNotIn("Stop reason codes", self.text)
+        self.assertIn(("step_needs_intervention", "stopped"),
+                      _reason_code_state_pairs(self.text))
 
     def test_row_does_not_name_the_infra_value(self):
         row = self._row()
@@ -295,16 +363,24 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
 
 # --- AC-4: precedence paragraph states both restrictions coherently -------
 
+# The heading that ends the "Precedence rule:" slice (the section after
+# `## Stop point coverage`; it was the one after `## Consumer constraints`
+# before emit-batch-result-script/task0002).
+PRECEDENCE_SLICE_END_ANCHOR = "\n\n## Result on a non-terminal turn"
+PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR = "\n\n## No result on a wait turn"
+
 
 class TestPrecedenceParagraphStatesBothRestrictions(TerminalLineDocTestCase):
     def _paragraph(self):
         # End marker retargeted by batch-structured-result-output task0001
         # (deviation, outside that task's own expected_files): that task
         # renames this heading "No line on a wait turn" -> "No result on a
-        # wait turn" (SC2). The "Precedence rule:" paragraph this slices is
-        # otherwise untouched by that rename.
+        # wait turn" (SC2). Retargeted again by
+        # batch-nonterminal-turn-result task0001: "No result on a wait turn"
+        # -> "Result on a non-terminal turn". The "Precedence rule:"
+        # paragraph this slices is otherwise untouched by either rename.
         return _section(
-            self.text, "Precedence rule:", "\n\n## No result on a wait turn"
+            self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR
         )
 
     def test_states_the_phase_specific_row_restriction(self):
@@ -350,6 +426,36 @@ class TestPrecedenceParagraphStatesBothRestrictions(TerminalLineDocTestCase):
             self.assertIn(point, paragraph)
 
 
+class TestPrecedenceSliceEndAnchor(TerminalLineDocTestCase):
+    """batch-nonterminal-turn-result/task0001: the retargeted slice end
+    anchor of the "Precedence rule:" paragraph."""
+
+    def test_new_end_anchor_is_present_exactly_once(self):
+        self.assertEqual(self.text.count(PRECEDENCE_SLICE_END_ANCHOR), 1)
+
+    def test_old_end_anchor_is_gone(self):
+        self.assertNotIn(PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR, self.text)
+
+    def test_slice_is_non_empty_and_stops_before_the_new_heading(self):
+        paragraph = _section(self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR)
+        self.assertTrue(paragraph.startswith("Precedence rule:"))
+        self.assertNotIn("## Consumer constraints", self.text)
+        self.assertIn("`context_budget_reached`", paragraph)
+        self.assertNotIn("## Result on a non-terminal turn", paragraph)
+
+    def test_document_with_the_old_heading_is_not_sliced_silently(self):
+        # Negative proof: the same text with the old heading in place of the
+        # new one has no new end anchor, so the slice fails loudly instead of
+        # running to the document's end.
+        forged = self.text.replace(
+            "## Result on a non-terminal turn", "## No result on a wait turn"
+        )
+        self.assertNotEqual(forged, self.text)
+        self.assertIn(PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR, forged)
+        with self.assertRaises(ValueError):
+            _section(forged, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR)
+
+
 # --- AC-5: regression backbone ---------------------------------------------
 
 
@@ -360,18 +466,21 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
         )
 
     def test_negative_proof_added_code_is_detected(self):
-        section = _section(self.text, "## Stop reason codes", "## Stop point coverage")
+        section = _coverage_table_section(self.text)
         synthetic = self.text.replace(
-            section, section + "| `extra_code` | Something new | `stopped` |\n"
+            section,
+            section.rstrip("\n")
+            + "\n| `extra-stop` | `extra_code` | `references/x.md` |\n\n",
         )
+        self.assertNotEqual(synthetic, self.text)
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), EXPECTED_REASON_CODE_STATE_PAIRS
         )
 
     def test_negative_proof_removed_code_is_detected(self):
         removed_row = (
-            "| `docs_commit_conflict_aborted` | A phase aborted after a "
-            "second consecutive `commit-docs.sh` exit 4 | `stopped` |\n"
+            "| `docs-commit-conflict` | `docs_commit_conflict_aborted` | "
+            "`references/phase-state.md` |\n"
         )
         self.assertIn(removed_row, self.text)
         synthetic = self.text.replace(removed_row, "")
@@ -606,10 +715,16 @@ class TestCapOwnershipCitationNamesEachOwner(unittest.TestCase):
         )
 
     def test_cites_develop_skill_for_the_branch_and_consuming_judgment(self):
+        # develop-next-action-script/task0003 (FR13): the owner is now
+        # `scripts/next-action.py`.
         sentence = _norm(self._cap_sentence())
         self.assertIn(
             "The branch and the cap's consuming judgment are "
-            "`skills/develop/SKILL.md`'s to define",
+            "`scripts/next-action.py`'s to define",
+            sentence,
+        )
+        self.assertNotIn(
+            "consuming judgment are `skills/develop/SKILL.md`'s to define",
             sentence,
         )
 
@@ -628,6 +743,21 @@ class TestCapOwnershipCitationNamesEachOwner(unittest.TestCase):
         text = _norm(_read(BATCH_MODE_PATH))
         self.assertNotIn(
             "the cap are `skills/develop/SKILL.md`'s to define", text
+        )
+
+    def test_negative_proof_the_retired_owner_wording_is_detected(self):
+        # Found-input guard for the assertNotIn in the owner test above: the
+        # live sentence with its owner put back to SKILL.md matches the
+        # forbidden pattern, so its absence now is meaningful.
+        sentence = _norm(self._cap_sentence())
+        forged = sentence.replace(
+            "`scripts/next-action.py`'s to define",
+            "`skills/develop/SKILL.md`'s to define",
+            1,
+        )
+        self.assertNotEqual(forged, sentence)
+        self.assertIn(
+            "consuming judgment are `skills/develop/SKILL.md`'s to define", forged
         )
 
     def test_negative_proof_pre_task_wording_would_have_matched_the_forbidden_pattern(

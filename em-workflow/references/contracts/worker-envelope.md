@@ -33,7 +33,7 @@ keeps its current input/output form.
 | Applies | Does not apply |
 |---|---|
 | `requirements-analyst` (new) | `implementer` |
-| `spec-writer` (new) | `reviewer` / `codex-reviewer` |
+| `spec-writer` (new) | `reviewer` / `agy-reviewer` / `codex-reviewer` |
 | `rework-planner` (new) | `review-editor` |
 | `implementation-planner` (revised) | `gitignore-guard` / `git-setup-guard` |
 | `designer` (revised) | |

@@ -1,0 +1,346 @@
+round: 1
+executed_at: '2026-12-17T21:23:28+09:00'
+scope:
+  review_mode: diff
+  base_commit: c01a8670feb0b0257831c1e12a4af018b52bf61a
+  head_commit: 897e5e67d3253be080574b057854b10ffdecbee4
+  changed_files:
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/pre-survey-raw-output/task0001.tests.yaml
+  - test-docs/pre-survey-raw-output/task0002.tests.yaml
+  - tests/test_agy_reviewer_docs.py
+  - tests/test_develop_pre_survey_raw_output.py
+  - tests/test_develop_tier_script_calls.py
+  - tests/test_tier_decide_fenced_pre_survey.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: 4ee613f7d04481c3
+  severity: high
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 286
+  title: codex の診断出力を 1 行として扱っていて、codex 経路の事前調査が毎回使用不可になる
+  description: 手順 3 は、ラッパーが連結する診断バナーを「2 つの既知の診断行」の 1 つとして扱っていた。run_codex_exec.sh は codex exec の標準エラー出力をまるごと標準出力の後ろに連結するため、診断出力は複数行になる。バナーを 1 行として除くと残った診断行で JSON として読めず、codex 経路の事前調査が使用不可になる。
+  suggestion: 手順 3 で除く対象を、ラッパーが返答の後ろに連結する診断出力のまとまり全体と、ハーネスが末尾に付ける [exited with code N] の行に書き直す。固定文言のテストも合わせて直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 7a09a4d989b89856
+  severity: high
+  category: comprehensive
+  file: tests/test_develop_pre_survey_raw_output.py
+  line: 85
+  title: 複数行の診断出力に対応した手順と3つのテストの期待値が一致していない
+  description: loop 1 の修正後も RAW_HANDOFF_PHRASES が旧文言を要求していて、テストが失敗する。
+  suggestion: テストの期待値を現在の手順の文言に合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 63f4c9cbeb89dda2
+  severity: high
+  category: comprehensive
+  file: tests/test_agy_reviewer_docs.py
+  line: 262
+  title: 複数行の診断出力への修正後も旧文言を要求している
+  description: SKILL.md の修正後も、このテストが「除くのは、この 2 つの既知の診断行だけにする」を要求していて、必ず失敗する。
+  suggestion: 現行の文言に合わせて検証を更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 88d8b30e2fb981dd
+  severity: high
+  category: spec
+  file: tests/test_agy_reviewer_docs.py
+  line: 262
+  title: 自動修正後の手順3で回帰テストが失敗する
+  description: SPEC の AC4・FR5・TS-6 は手順書テストが新しい文言に合わせて通ることを求めるが、このテストと tests/test_develop_tier_script_calls.py が旧文言を要求していた。
+  suggestion: 検査を現行の手順3の文言に合わせて更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: fixed
+  resolution_reason: resolved by the loop 3 fix of the same site (63f4c9cbeb89dda2, 348d6180a42f039c); the loop 3 spec re-review confirmed it
+- stable_id: 348d6180a42f039c
+  severity: high
+  category: comprehensive
+  file: tests/test_develop_tier_script_calls.py
+  line: 252
+  title: STEP3_PHRASES に修正前の診断行数の指定が残っている
+  description: STEP3_PHRASES が現行の SKILL.md に存在しない「この 2 つの既知の診断行」を要求している。
+  suggestion: STEP3_PHRASES を更新済みの RAW_HANDOFF_PHRASES と整合させる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 1cdec575f6524725
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 303
+  title: JSONとして読めない出力が保存先ルールの対象から外れる
+  description: 手順3は診断行を除いた出力を一時ファイルに保存するが、保存先の参照（question-resolution.md の step 2）は「事前調査が返す JSON をファイルに保存する場合」に限られている。
+  suggestion: 診断行を除いた出力を保存する一時ファイルの置き場所は、JSON として読めるかどうかにかかわらず参照先の step 2 に従うと明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; reported by loop 1-3 re-reviews, not an auto-fix candidate (the round-1 evaluator judged the same site a false positive)
+- stable_id: 4172c273af1905d9
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 288
+  title: 終了行を二重に除去するため、外部モデルの不正な形式の返答が判定を通る
+  description: 手順3で終了行を除いた後、tier.py の読み取りが末尾の終了行形式の行をもう一度除くため、モデル本文の末尾にある同形式の行が診断情報として扱われうる。
+  suggestion: 終了行を除く処理を一か所に集約する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; reported by loop 1 re-review, not an auto-fix candidate (loop 2 and 3 security re-reviews did not re-report it)
+evaluation:
+  round_summary: ラウンド 1（diff モード）。agy の run は全観点で rate_limited になり、codex の run がレビューした。comprehensive#1 の high 1 件（手順 3 が複数行の診断出力を 1 行として扱う）は読んで裏付けが取れたので high のまま残した。spec#1 の medium 1 件（302〜304 行の保存先の引用が JSON の場合に限られている）は false positive として退けた。security は指摘なし。インジェクションの試みは無かった。読み取り予算を使い切り、tests/test_develop_pre_survey_raw_output.py と test-docs の 2 ファイルは evaluator が読めなかった。
+  recommended_action: auto_fix
+  action_rationale: 残った high 1 件は SKILL.md 手順 3 の文言と、それを固定している 2 本のテストを直すだけで済む。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 4
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
