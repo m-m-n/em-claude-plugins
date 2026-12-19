@@ -4,15 +4,15 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: c71617b89d86e853ace936aefc18417b58060878
-last_input_digest: sha256:44ac5fbdb54550616a004abff0b9ea7e6547aa25d2a762c2f8b59291b0cb9114
-active_request_id: create-spec-run-0001
+last_input_digest: sha256:9e423d9a5e0a29dbd73dad110ab43f0a0dca67e35738961501637930db2ffa3f
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:44ac5fbdb54550616a004abff0b9ea7e6547aa25d2a762c2f8b59291b0cb9114
-  output_digest: null
+  output_digest: sha256:e79fa488f5502935a6586061e935e254671219a1160447adff11e58475d8f107
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/references/batch-mode.md: sha256:aa40cb8298278e44a75a1de0e5b46776c512b4efa42cf5bd4e077565011b1fcf
@@ -77,6 +77,15 @@ worker_runs:
     tests/test_verify_cap_run_continuation.py: sha256:24279cb508b8f9e083999b8e02462ffb0a496edee2f6668d7963b6a89eba18f1
     tests/test_verify_rework_cap_step_value.py: sha256:ab04c6b05d3bcfabd5eb3500cb28a16fc23507ee758815a136ecd7e8591e6cb5
     tests/test_write_rejection_parent_docs.py: sha256:23694f6fcd159bba8b659cb4fdbeb869839c55ff80a2bcd13928f16bacfd996e
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:9e423d9a5e0a29dbd73dad110ab43f0a0dca67e35738961501637930db2ffa3f
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
