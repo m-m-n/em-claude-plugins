@@ -207,9 +207,9 @@ tasks:
       - CR-2
       - CR-7
       review_round: null
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/batch-result-doc-test-drift/task0003
 review:
   status: completed
   rounds_completed: 1
