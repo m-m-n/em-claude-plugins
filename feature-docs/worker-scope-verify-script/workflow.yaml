@@ -245,6 +245,7 @@ tasks:
     - em-workflow/scripts/scope-verify.py
     - tests/test_scope_verify.py
     - tests/test_scope_verify_ignore_rules.py
+    - "tests/test_scope_verify_git_state.py"
     skills:
     - infra-impl
     domains:
@@ -265,7 +266,7 @@ tasks:
       - b8014d78bba366c2
       - 26b6ce700b5099df
       review_round: 1
-    status: in_progress
+    status: merged
     notes: "retry-consumed: round 0"
     branch: em-workflow/worker-scope-verify-script/task0005
   task0006:
