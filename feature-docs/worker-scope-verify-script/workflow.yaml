@@ -428,9 +428,9 @@ tasks:
       source_ids:
       - 5978079bc299fefc
       review_round: 1
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0011
   task0012:
     title: dispatch-time write before the snapshot and the new removal kinds (documents)
     plan: tasks/task0012.md
