@@ -6,7 +6,7 @@ acceptance_tests:
     tests:
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_section_has_a_dispatch_order_subsection
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_dispatch_order_subsection_comes_before_the_precondition
-      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_order_runs_write_then_snapshot_then_verification_then_dispatch
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_order_runs_precheck_then_write_then_pinned_snapshot_then_verification_then_dispatch
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_dispatch_time_write_is_the_active_request_id_and_the_dispatched_entry
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_snapshot_call_writes_the_write_policy_document_outside_the_worktree
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_pre_dispatch_verification_follows_the_snapshot_in_the_order
@@ -16,7 +16,7 @@ acceptance_tests:
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_no_write_statement_is_the_last_item_of_the_order
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_snapshot_call_and_the_post_dispatch_comparison_follow_the_order_subsection
       - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_lead_paragraph_numbers_its_steps_as_post_dispatch_steps
-      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_precondition_points_an_exit_after_the_commit_at_the_abandoned_dispatch
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_precondition_says_a_precheck_exit_is_not_an_abandoned_dispatch
     red_confirmed: true
     red_reason: >-
       Run with the new module present and the four documents at the base
@@ -28,13 +28,13 @@ acceptance_tests:
       "AssertionError: no sentence contains all of ('write-policy document',
       '`snapshot`')" and "('JSON document',)" for the order sentences, and
       "False is not true" for the order and lead-paragraph checks. The order
-      probe (test_probe_fires_on_the_commit_after_the_snapshot_order) is a
+      probe (test_probe_fires_on_the_commit_before_the_snapshot_order) is a
       matcher self-test on forged text and passed before the change by design.
   AC-2:
     tests:
       - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_cites_the_create_spec_dispatch_order
-      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_commits_the_dispatch_time_write_before_the_snapshot
-      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_writes_the_dispatched_entry_before_the_snapshot
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_commits_the_dispatch_time_write_after_the_precheck_and_before_the_pinned_snapshot
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_writes_the_dispatched_entry_before_the_pinned_snapshot
       - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_names_the_abandoned_dispatch_for_a_refusal_and_a_mismatch
       - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_create_plan_section_4_cites_the_create_spec_order
       - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_create_plan_section_4_names_the_order_only_in_the_create_spec_order
