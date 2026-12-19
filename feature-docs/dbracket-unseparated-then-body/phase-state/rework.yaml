@@ -1,11 +1,11 @@
 schema_version: 1
 feature: dbracket-unseparated-then-body
 phase: rework
-status: in_progress
+status: completed
 generation: 2
 base_revision: 98fbacf01c8157334b6953a6931dc7d992d5c298
 last_input_digest: sha256:3665a4168935bc4d4a0fb83fc06a45af55fd437ff4d544984b28335c8379d42e
-active_request_id: rework-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -30,7 +30,7 @@ worker_runs:
   - feature-docs/dbracket-unseparated-then-body/VERIFICATION.md
   - feature-docs/dbracket-unseparated-then-body/tasks/task0002.md
 - request_id: rework-run-0002
-  status: dispatched
+  status: completed
   rework_source: review
   review_round: 2
   input_digest: sha256:3665a4168935bc4d4a0fb83fc06a45af55fd437ff4d544984b28335c8379d42e
@@ -47,17 +47,27 @@ worker_runs:
     feature-docs/dbracket-unseparated-then-body/tasks/task0001.md: sha256:e9748b1b4388bf65e12bbe0af7b0358bc3a4ae0ae6a74e3edb55a77143d0c76c
     feature-docs/dbracket-unseparated-then-body/tasks/task0002.md: sha256:44f986822bea9b5842b8d4d440614285ee7eec874a57ae92a786c34ff9515389
     feature-docs/dbracket-unseparated-then-body/workflow.yaml: sha256:580774f7ce0b0fb3e8fd0a573f409f118a3d68b86e1e541062dcbff9cd39dccd
+  self_write_set:
+  - feature-docs/dbracket-unseparated-then-body/VERIFICATION.md
+  - feature-docs/dbracket-unseparated-then-body/tasks/task0003.md
 artifacts:
 - path: feature-docs/dbracket-unseparated-then-body/VERIFICATION.md
-  sha256: sha256:845cb176e252611802603578701de549f1901a9cd2d07c6f33cf9a28030852c1
-  produced_by: rework-run-0001
+  sha256: sha256:87c6404637c7b026c696135e25543c7c0a1cf052ba70b26800c30855f391e3ee
+  produced_by: rework-run-0002
 - path: feature-docs/dbracket-unseparated-then-body/tasks/task0002.md
   sha256: sha256:44f986822bea9b5842b8d4d440614285ee7eec874a57ae92a786c34ff9515389
   produced_by: rework-run-0001
+- path: feature-docs/dbracket-unseparated-then-body/tasks/task0003.md
+  sha256: sha256:848eec4d49309a52cc6a214ed7eecd23c5b560812c5ce56856aab55f1ca9a6de
+  produced_by: rework-run-0002
 classification: []
 patches:
 - patch_id: dbracket-unseparated-then-body-rework-r1-p0001
   status: applied
   base_input_digest: sha256:90f5c10343762a378b66f63144eafce5f24db6763a75d63eaf625044c049dfa3
   base_workflow_blob: 2a9311058f5483f90eaa99cfdeab6839c218a4c2
+- patch_id: rework-round2-p0001
+  status: applied
+  base_input_digest: sha256:3665a4168935bc4d4a0fb83fc06a45af55fd437ff4d544984b28335c8379d42e
+  base_workflow_blob: 9469f0d8fb44ee0f76c2ee0e57b27e8cfb65a206
 stale_redispatch_count: 0
