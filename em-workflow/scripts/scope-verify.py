@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Scope verification of one worker dispatch (em-workflow plugin, task0001,
-task0005, task0006 and task0013 of feature-docs/worker-scope-verify-script;
+task0005, task0006 and task0018 of feature-docs/worker-scope-verify-script;
 FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
@@ -60,14 +60,14 @@ snapshot:
     head_ref                what HEAD points at: the full name of the branch
                             reference, or null when HEAD is detached
     index_flags             the index entries that carry a flag telling git to
-                            skip its working-tree check: an object keyed by
-                            path, each value the sorted list of that entry's
-                            flags (`assume-unchanged`, `skip-worktree`); empty
-                            when no entry carries one
-    flagged_absent          the flagged paths with nothing at the path in the
+                            skip its working-tree check, each flagged path
+                            once: an object keyed by path, each value an object
+                            with `flags`, the sorted list of that entry's flags
+                            (`assume-unchanged`, `skip-worktree`), and
+                            `absent`, true when nothing is at the path in the
                             working tree at the snapshot (a sparse checkout
                             leaves tracked paths so; git reports nothing for
-                            them), ascending
+                            them); empty when no entry carries a flag
     git_binding             the git state the worktree uses, outside the
                             change set: what `.git` is, the git directory and
                             the common directory of a linked worktree, and
@@ -115,25 +115,33 @@ snapshot:
                             null -- a mapping, a sequence, a timestamp or a
                             binary used as a key; a Markdown content that is
                             not UTF-8) or `absent`. A present `yaml_key_paths`
-                            baseline carries `entries`, ascending by key path
-                            (compared level by level, a level by its type name
-                            and then its value; a path sorts before its
-                            extensions): `{path, map: true}` for a map value
-                            and `{path, value}` for any other value. `path` is
-                            the non-empty list of the key path's levels from
-                            the root, each level `{type, value}`: `string`
-                            (the text), `integer` (the number), `float` (the
-                            Python `repr` text of the number), `boolean`
-                            (true or false) or `null` (value null). Two key
-                            paths are equal only when they have the same
-                            number of levels and every level is equal in type
-                            and value; levels are never joined into one string
-                            (an empty-string key, a key holding `.`, the
-                            integer key 1 and the string key "1" are each an
-                            ordinary level of their own). Repeating one key in
-                            a map keeps the last occurrence, as the loaded map
-                            does. A present `markdown_prefix` baseline carries
-                            `text`, the full text.
+                            baseline carries `tree`, the key paths and values
+                            recorded as a tree: an object, the root map, whose
+                            members are the keys of one map, each key stated
+                            once under its parent, so that a prefix shared by
+                            many key paths is stated once. A member is named
+                            by its key level, a one-letter type tag, a colon
+                            and the key's text: `s:` the string (the text),
+                            `i:` the integer (its decimal text), `f:` the
+                            Python `repr` text of the float, `b:` `true` or
+                            `false`, and `n:` with nothing after it for null.
+                            The integer key 1 (`i:1`) and the string key "1"
+                            (`s:1`) stay two levels, and a key holding `.`
+                            (`s:a.b`) or the empty string (`s:`) is an ordinary
+                            level of its own; levels are never joined into one
+                            string. A member's value is an object, the
+                            children of the map the key holds (the same way),
+                            or a list of one element, the value of any other
+                            key. Repeating one key in a map keeps the last
+                            occurrence, as the loaded map does. A present
+                            `markdown_prefix` baseline carries `text`, the full
+                            text.
+  The serialized size of the `snapshot` member grows with the size of the
+  extend_only sources it records, not with the number of key paths times their
+  depth: the `tree` states each key once, and `index_flags` records each flagged
+  path once, with its flags and whether nothing is at the path. `compare` reads
+  the key paths, the values and both flagged-path facts back from those
+  records.
   `snapshot_digest` is `sha256:` and 64 lowercase hex digits, the sha256 of the
   `snapshot` member serialized by Rule R1's normalization
   (`references/contracts/worker-envelope.md`: keys sorted, separators `,` and
@@ -146,19 +154,7 @@ snapshot:
   uncommitted changes of tracked paths and untracked paths that are not
   ignored. Ignored paths never count, except a path that an untracked ignore
   file hides: that file is no part of the pinned tree, so the path is refused
-  as an `untracked-file`.
-  A tracked path whose index entry carries an index flag (see `index_flags`) is
-  skipped by git's own status comparison, so the clean check observes each such
-  path that is present in the working tree directly (blob id, mode and file
-  type by the observed entry state under `compare`, a symlink never followed)
-  and compares it with its entry in the pinned tree. Any difference in blob id,
-  mode or file type -- an edit made before the dispatch, a changed owner-
-  execute bit, a regular file replaced by a symlink or the other way round --
-  refuses the path with the reason `flagged-uncommitted-change`; a path that
-  the pinned tree does not hold differs from anything present at it. A flagged
-  path with nothing at it (`flagged_absent`) is not compared and not refused,
-  and `compare` keeps treating it as unchanged while it stays absent. No flag
-  is changed and nothing is cleaned. The containment check refuses every
+  as an `untracked-file`. The containment check refuses every
   target path and root, as given, that is empty or holds NUL, is absolute, has
   a `..` segment, has a symlink at the path or at any existing segment beneath
   the project root, resolves outside the project root, or collides only by
@@ -176,8 +172,7 @@ snapshot:
   differ as given. Differently spelled forms of one path (empty and `.`
   segments) are one path.
   Refusal reasons:
-    staged-change, uncommitted-change, untracked-file, unmerged-path,
-    flagged-uncommitted-change
+    staged-change, uncommitted-change, untracked-file, unmerged-path
     invalid-path, absolute-path, parent-segment, symlink,
     outside-project-root, case-collision
   An entry with several faults is named once, with the first reason of the
@@ -188,6 +183,9 @@ compare:
   Precondition: J2's `snapshot_digest` is present and well formed, and equals
   the digest of S's `snapshot` member computed the same way; otherwise exit 2
   with nothing on stdout.
+  Only the shape `snapshot` writes now is read: a snapshot document in an
+  earlier shape is an input error (exit 2, nothing on stdout), as any malformed
+  snapshot is.
   Exit 2, with nothing on stdout, is also the outcome when the control state
   recorded in `git_binding` differs now (a changed content, a changed
   owner-execute bit of a hook, a file or a hook that appeared or vanished, a
@@ -208,9 +206,10 @@ compare:
   whose index entry carries an index flag, at the snapshot or now, is a
   candidate as well: git's own comparison skips the working tree for it, so it
   is observed directly from the working tree and compared with its pinned
-  entry, and a difference is a change judged like any other; one that is in
-  `flagged_absent` and still has nothing at the path is not a candidate (the
-  worker changed nothing there). Observed entry state of an entry:
+  entry, and a difference is a change judged like any other; one whose
+  `index_flags` record says `absent` and that still has nothing at the path is
+  not a candidate (the worker changed nothing there). Observed entry state of
+  an entry:
     file_type  `file`, `symlink`, or `absent` (nothing at the path, an entry
                that is neither, or a symlink or non-directory at a parent
                segment)
@@ -349,11 +348,7 @@ after `--`. Content hashing and blob-id lookup run only for the candidate paths
 and the flagged paths. The one read of the whole index is the flag read
 (`git ls-files -v`): it carries no blob id and no mode into the comparison,
 reads no working-tree file and hashes nothing, and the script keeps only the
-flagged entries from it. `snapshot` then observes and hashes only the flagged
-paths that are present in the working tree, in the batches described under
-"Observation cost", and reads their entries of the pinned tree with one
-`git ls-tree` per chunk of paths that names those paths; no other tracked path
-is hashed. No whole-index blob-id or mode listing runs. The
+flagged entries from it. No whole-index blob-id or mode listing runs. The
 control files are hashed by the script itself, not through git. While a rule
 source differs, the ignore files of the pinned tree in the directories above a
 judged path are read by name (`git ls-tree` with the ignore file names, or with
@@ -416,8 +411,6 @@ MARKDOWN_RULE = "markdown_prefix"
 FLAG_ASSUME_UNCHANGED = "assume-unchanged"
 FLAG_SKIP_WORKTREE = "skip-worktree"
 FLAG_REASON = "index-flag-changed"
-# The `snapshot` refusal of a flagged path that differs from its pinned entry.
-FLAGGED_CHANGE_REASON = "flagged-uncommitted-change"
 
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -1162,6 +1155,91 @@ def _read_regular_file(root, parts):
         raise InputError(f"cannot read an extend_only target: {exc.strerror}") from None
 
 
+_LEVEL_TAGS = {
+    "string": "s",
+    "integer": "i",
+    "float": "f",
+    "boolean": "b",
+    "null": "n",
+}
+_TAG_LEVELS = {tag: type_ for type_, tag in _LEVEL_TAGS.items()}
+
+
+def _level_name(level):
+    """The member name of a key level in a baseline tree: the one-letter tag of
+    the level's type, a colon and the key's text. Two levels have one name only
+    when they are equal in type and value."""
+    type_, value = level
+    if type_ == "boolean":
+        text = "true" if value else "false"
+    elif type_ == "null":
+        text = ""
+    else:
+        text = str(value)
+    return f"{_LEVEL_TAGS[type_]}:{text}"
+
+
+def _level_from_name(name):
+    """The (type, value) level a baseline tree member name stands for, None
+    when the name is not one `_level_name` writes."""
+    if len(name) < 2 or name[1] != ":" or name[0] not in _TAG_LEVELS:
+        return None
+    type_, text = _TAG_LEVELS[name[0]], name[2:]
+    if type_ == "string" or type_ == "float":
+        return (type_, text)
+    if type_ == "boolean":
+        return (type_, text == "true") if text in ("true", "false") else None
+    if type_ == "null":
+        return (type_, None) if text == "" else None
+    try:
+        number = int(text)
+        canonical = str(number) == text
+    except ValueError:
+        return None
+    return (type_, number) if canonical else None
+
+
+def _baseline_tree(keys):
+    """The baseline tree of the key paths `yaml_key_paths` returns: a map is an
+    object of its children by level name, any other value a list holding the
+    value. A key is stated once, under its parent."""
+    root = {}
+    maps = {(): root}
+    for path in sorted(keys):
+        kind, text = keys[path]
+        node = {} if kind == "map" else [json.loads(text)]
+        maps[path[:-1]][_level_name(path[-1])] = node
+        if kind == "map":
+            maps[path] = node
+    return root
+
+
+def _tree_is_well_formed(tree):
+    """True when `tree` is an object whose every member name is a level name
+    and whose every member value is an object or a list of one element."""
+    if not isinstance(tree, dict):
+        return False
+    pending = [tree]
+    while pending:
+        for name, child in pending.pop().items():
+            if _level_from_name(name) is None:
+                return False
+            if isinstance(child, dict):
+                pending.append(child)
+            elif not (isinstance(child, list) and len(child) == 1):
+                return False
+    return True
+
+
+def _ordered_children(node):
+    """The members of a baseline tree map as (level, child) pairs, ascending by
+    level (a level by its type name and then its value)."""
+    return sorted(
+        ((_level_from_name(name), child) for name, child in node.items()),
+        key=lambda pair: pair[0],
+    )
+
+
 def _make_baseline(rule, data):
     if data is None:
         return {"rule": rule, "state": "absent"}
@@ -1171,50 +1249,12 @@ def _make_baseline(rule, data):
         keys = yaml_key_paths(data)
         if keys is None:
             return {"rule": rule, "state": "uncomparable"}
-        entries = []
-        for path in sorted(keys):
-            kind, text = keys[path]
-            levels = [{"type": type_, "value": value} for type_, value in path]
-            if kind == "map":
-                entries.append({"path": levels, "map": True})
-            else:
-                entries.append({"path": levels, "value": json.loads(text)})
-        return {"rule": rule, "state": "present", "entries": entries}
+        return {"rule": rule, "state": "present", "tree": _baseline_tree(keys)}
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return {"rule": rule, "state": "uncomparable"}
     return {"rule": rule, "state": "present", "text": text}
-
-
-def _level_from_json(level):
-    """The (type, value) level of a baseline entry's path, None when the
-    level is malformed."""
-    if not isinstance(level, dict) or "value" not in level:
-        return None
-    type_, value = level.get("type"), level["value"]
-    if type_ == "string" and isinstance(value, str):
-        pass
-    elif type_ == "integer" and isinstance(value, int) and not isinstance(value, bool):
-        pass
-    elif type_ == "float" and isinstance(value, str):
-        pass
-    elif type_ == "boolean" and isinstance(value, bool):
-        pass
-    elif type_ == "null" and value is None:
-        pass
-    else:
-        return None
-    return (type_, value)
-
-
-def _path_from_json(levels):
-    """The key path (a tuple of levels) of a baseline entry, None when the
-    path is not a non-empty list of well-formed levels."""
-    if not isinstance(levels, list) or not levels:
-        return None
-    path = tuple(_level_from_json(level) for level in levels)
-    return None if None in path else path
 
 
 def _check_baseline(path, rule, baseline):
@@ -1226,11 +1266,7 @@ def _check_baseline(path, rule, baseline):
         raise InputError(f"{where} is malformed")
     if state == "present":
         if rule == YAML_RULE:
-            entries = baseline.get("entries")
-            if not isinstance(entries, list) or not all(
-                isinstance(e, dict) and _path_from_json(e.get("path")) is not None
-                for e in entries
-            ):
+            if not _tree_is_well_formed(baseline.get("tree")):
                 raise InputError(f"{where} is malformed")
         elif not isinstance(baseline.get("text"), str):
             raise InputError(f"{where} is malformed")
@@ -1242,19 +1278,25 @@ def _judge_yaml(baseline, data):
     new = yaml_key_paths(data)
     if new is None:
         return "extend-only-uncomparable"
-    entries = sorted(
-        ((_path_from_json(e["path"]), e) for e in baseline["entries"]),
-        key=lambda pair: pair[0],
-    )
-    for path, entry in entries:
-        if path not in new:
-            return "extend-only-key-removed"
-        kind, text = new[path]
-        if entry.get("map") is True:
-            if kind != "map":
+    # Pre-order, each map's children ascending by level: a key path is judged
+    # before its extensions, and the first failing one decides the reason.
+    pending = [((), iter(_ordered_children(baseline["tree"])))]
+    while pending:
+        prefix, children = pending[-1]
+        for level, child in children:
+            path = prefix + (level,)
+            if path not in new:
+                return "extend-only-key-removed"
+            kind, text = new[path]
+            if isinstance(child, dict):
+                if kind != "map":
+                    return "extend-only-value-changed"
+                pending.append((path, iter(_ordered_children(child))))
+                break
+            if kind != "value" or text != _canonical_text(child[0]):
                 return "extend-only-value-changed"
-        elif kind != "value" or text != _canonical_text(entry.get("value")):
-            return "extend-only-value-changed"
+        else:
+            pending.pop()
     return None
 
 
@@ -1610,28 +1652,6 @@ def _read_untracked_ignore_files(body):
     return decoded
 
 
-def _flagged_refusals(root, tree, present):
-    """The (path, reason) refusals of the flagged paths that are present in the
-    working tree and differ from their entry in the pinned tree. Git's own
-    status comparison skips a path that carries an index flag, so each is
-    observed directly (blob id, mode and file type, a symlink never followed)
-    and compared with its pinned entry; a path the pinned tree does not hold
-    differs from anything present at it. Only these paths are observed and
-    hashed, in the batches `compare` uses."""
-    paths = sorted(present)
-    if not paths:
-        return set()
-    pinned = _pinned_entries(root, tree, paths)
-    observed = _observe_all(root, paths)
-    refusals = set()
-    for path in paths:
-        entry = pinned.get(path)
-        now = observed[path]
-        if entry is None or (now.mode, now.blob_id) != entry:
-            refusals.add((path, FLAGGED_CHANGE_REASON))
-    return refusals
-
-
 def snapshot(worktree, policy_path):
     policy = read_policy(policy_path)
     root = _resolve_worktree(worktree)
@@ -1644,11 +1664,6 @@ def snapshot(worktree, policy_path):
         refusals.add((path, _dirty_reason(code)))
     head = _rev_parse_head(root)
     refusals |= containment_refusals(root, policy, head)
-    index_flags = _index_flags(root)
-    flagged_absent = sorted(p for p in index_flags if _nothing_at(root, p))
-    refusals |= _flagged_refusals(
-        root, head, set(index_flags) - set(flagged_absent)
-    )
     if refusals:
         listing = [{"path": p, "reason": r} for p, r in sorted(refusals)]
         return 1, {"refusals": listing}
@@ -1664,8 +1679,10 @@ def snapshot(worktree, policy_path):
     body = {
         "head": head,
         "head_ref": _head_ref(root),
-        "index_flags": index_flags,
-        "flagged_absent": flagged_absent,
+        "index_flags": {
+            path: {"flags": kinds, "absent": _nothing_at(root, path)}
+            for path, kinds in _index_flags(root).items()
+        },
         "untracked": sorted(untracked),
         "untracked_ignore_files": _record_untracked_ignore_files(root),
         "targets": policy.entries,
@@ -1708,7 +1725,9 @@ def _read_snapshot_body(body):
 
 
 def _read_git_state(body):
-    """(head_ref, index_flags, flagged_absent) of the snapshot body."""
+    """(head_ref, flags, absent) of the snapshot body: the flags of each
+    flagged path and the set of the flagged paths with nothing at the path at
+    the snapshot."""
     if "head_ref" not in body:
         raise InputError("the snapshot document has no head_ref")
     head_ref = body["head_ref"]
@@ -1716,24 +1735,26 @@ def _read_git_state(body):
         isinstance(head_ref, str) and head_ref.startswith("refs/")
     ):
         raise InputError("the snapshot document's head_ref is malformed")
-    flags = body.get("index_flags")
-    if not isinstance(flags, dict) or not all(
-        isinstance(kinds, list)
-        and kinds
-        and all(kind in (FLAG_ASSUME_UNCHANGED, FLAG_SKIP_WORKTREE) for kind in kinds)
-        for kinds in flags.values()
-    ):
+    if "flagged_absent" in body:
+        raise InputError("the snapshot document is in an earlier shape")
+    records = body.get("index_flags")
+    if not isinstance(records, dict):
         raise InputError("the snapshot document's index_flags is malformed")
-    absent = body.get("flagged_absent")
-    if not isinstance(absent, list) or not all(
-        isinstance(path, str) and path in flags for path in absent
-    ):
-        raise InputError("the snapshot document's flagged_absent is malformed")
-    return (
-        head_ref,
-        {path: sorted(set(kinds)) for path, kinds in flags.items()},
-        set(absent),
-    )
+    flags = {}
+    absent = set()
+    for path, record in records.items():
+        kinds = record.get("flags") if isinstance(record, dict) else None
+        if (
+            not isinstance(kinds, list)
+            or not kinds
+            or not all(kind in (FLAG_ASSUME_UNCHANGED, FLAG_SKIP_WORKTREE) for kind in kinds)
+            or not isinstance(record.get("absent"), bool)
+        ):
+            raise InputError("the snapshot document's index_flags is malformed")
+        flags[path] = sorted(set(kinds))
+        if record["absent"]:
+            absent.add(path)
+    return head_ref, flags, absent
 
 
 def _read_artifacts(document, path):
