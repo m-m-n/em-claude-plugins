@@ -1,6 +1,6 @@
 task_id: task0020
-baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23787 tests, OK (skipped=8)
-final_failures: []             # python3 -m unittest discover -s tests re-executed on the committed implementation and this record -> Ran 23857 tests, OK (skipped=8)
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23787 tests, OK (skipped=8). Refreshed after the parent-side adoption of phase-state.md: the parent's state adds no failure of its own (the merged suite below is green)
+final_failures: []             # python3 -m unittest discover -s tests re-executed on the re-implementation on the updated parent -> Ran 24061 tests, OK
 acceptance_tests:
   AC-1:
     tests:
