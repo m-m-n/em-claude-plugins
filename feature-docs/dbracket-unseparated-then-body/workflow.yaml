@@ -193,7 +193,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
     provenance:
       source: review
       source_ids:
@@ -203,6 +203,7 @@ tasks:
       - 11d5e7f496cd65a2
       - 8f75f5a85969bc6b
       review_round: 2
+    branch: em-workflow/dbracket-unseparated-then-body/task0003
 review:
   status: pending
   plan:
