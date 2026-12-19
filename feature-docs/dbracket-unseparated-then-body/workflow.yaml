@@ -137,7 +137,8 @@ workflow:
   - TM-6
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 3bdf01d4a9ca2c08eb8e3cf9ce62e934c61fd909
 tasks:
   task0001:
     title: Split statements at an unseparated reserved word after a closing ]]
