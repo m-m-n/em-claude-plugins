@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scope verification of one worker dispatch (em-workflow plugin, task0001,
-task0005, task0006 and task0018 of feature-docs/worker-scope-verify-script;
-FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
+task0005, task0006, task0015 and task0018 of
+feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -198,6 +198,15 @@ compare:
                   pinned SHA; HEAD movement never adds a change-set entry
     violations    `{path, reason, removal}`, one per path, ascending by path
     change_set    `{path, kind, blob_id, mode, file_type}`, ascending by path
+    rollback      `{path, removal}`, one for every `change_set` path that is
+                  not a violation, ascending by path: the removal that undoing
+                  that path needs, decided by the rule that decides the removal
+                  of a violation (see `removal` below). Every changed path is
+                  therefore in `violations` or in `rollback`, never in both; a
+                  path that did not change (a declared path that is unchanged,
+                  an invalid declared path) is in `violations` only. `rollback`
+                  is present on every exit 0 and exit 1 and is empty when
+                  nothing changed.
   The change set holds every path whose index entry or working-tree state
   differs from the pinned tree (never the live HEAD), every new untracked path
   that is not ignored and every snapshot-untracked path now gone, except a
@@ -245,8 +254,12 @@ compare:
   index or working-tree changes (one whose state equals its pinned state in
   content, mode, file type and index entry is none), or an untracked ignore
   file is added, removed or rewritten. When no source differs the untracked
-  paths are those git lists now, and nothing runs under the pinned rule set.
-  When one differs:
+  paths are those git lists now, and nothing runs under the pinned rule set
+  over them. A path may predate the dispatch also when it is a new index entry
+  (absent from the pinned tree, present in the index now) that the pinned rule
+  set ignores: that is decided for every new index entry, whether or not a rule
+  source differs, and only for the new index entries and the paths a rule
+  change exposes, never for the tracked paths. When one differs:
     1. an untracked entry that is ignored now (a directory entry as git
        reports it, collapsed) and that the pinned set did not ignore is new:
        a directory entry is expanded and each path beneath it judged the same
@@ -254,8 +267,9 @@ compare:
        and every new path is a candidate of kind `created`
     2. an untracked path that is not ignored now and that the pinned set
        ignored was exposed by the rule change and may predate the dispatch: it
-       is a candidate of kind `created` whose removal is `retain` when it is a
-       violation, as is a new index entry that the pinned set ignored
+       is a candidate of kind `created` whose removal is `retain` (`unstage`
+       when it also has an index entry), as is a new index entry that the
+       pinned set ignored
     3. a path ignored under both sets stays outside the change set
   The pinned set is judged by `git check-ignore` in a private temporary
   repository, outside the worktree, that holds copies of its sources; the
@@ -341,7 +355,8 @@ compare:
                        symlink-in-path, case-collision, declared-unchanged
     a declared path that has no project-relative form
                        invalid-declared-path
-  `removal` tells the orchestrator what to undo for one violation:
+  `removal` tells the orchestrator what to undo for one changed path, for a
+  violation and for a `rollback` entry alike:
     tracked    the path exists in the pinned tree (restore index and working
                tree from the pinned blob); also every `index-flag-changed`
                violation of a path that exists in the pinned tree (one that
@@ -349,17 +364,27 @@ compare:
     untracked  the path is absent from the pinned tree and from the index, and
                was not ignored under the pinned rule set (move it aside)
     staged     the path is absent from the pinned tree but has an index entry,
-               a conflict stage included (remove the index entry, so that the
+               a conflict stage included, and neither may predate the dispatch
+               nor lies beneath a symlink (remove the index entry, so that the
                index matches the pinned tree for the path, and move the
                working-tree file aside)
-    retain     the path is absent from the pinned tree and was ignored under
-               the pinned rule set, so it may predate the dispatch: nothing is
-               moved, removed or restored for it, and the orchestrator lists
-               it in its abort report
+    retain     the path is absent from the pinned tree and from the index and
+               was ignored under the pinned rule set, so it may predate the
+               dispatch: nothing is moved, removed or restored for it, and the
+               orchestrator lists it in its abort report
+    unstage    the path is absent from the pinned tree, has an index entry, and
+               either was ignored under the pinned rule set (so it may predate
+               the dispatch; whether or not a rule source changed during the
+               window) or lies beneath a symlink segment of the worktree (a
+               symlink at a directory segment above the final one): only the
+               index entry is removed, so that the index matches the pinned
+               tree for the path, and nothing in the working tree is moved,
+               removed or restored; the orchestrator lists the path in its
+               abort report
     none       nothing in the worktree to undo (a declared path that did not
                change, an invalid declared path, a deleted untracked path)
-  When several apply the precedence is `retain`, then `staged`, then `tracked`
-  or `untracked`.
+  When several apply the precedence is `unstage`, then `retain`, then
+  `staged`, then `tracked` or `untracked`.
 
 Exit codes:
     0   success: snapshot passed, or compare found no violation
@@ -411,6 +436,13 @@ inspection and a hashing pass of their own before the other candidates, because
 whether one of them changed decides whether a rule source differs (see "Ignore
 rules" under `compare`); a run without such a candidate reads all its
 candidates in one pair of passes.
+
+Removal cost (compare): deciding the removal of a changed path starts no git
+process of its own. Whether a path may predate the dispatch is the one judgment
+under the pinned rule set, run over the new index entries and the paths a rule
+change exposes only; whether a path lies beneath a symlink is read with lstat on
+the segments above its final one, and only for a path with an index entry that
+is absent from the pinned tree.
 """
 
 import argparse
@@ -2516,15 +2548,33 @@ class _Judge:
         return judge(data)
 
 
-def _removal(change):
-    """What the orchestrator must undo for a violation of this change; the
-    precedence is `retain`, `staged`, then `tracked` or `untracked`."""
-    if change.exposed:
-        return "retain"
+def _beneath_symlink(root, path):
+    """True when a directory segment above the final segment of the path is a
+    symlink in the working tree: the path then names a file that lies somewhere
+    else, which no removal may move. The final segment is not looked at (a
+    symlink there is itself the working-tree entry)."""
+    parent = path.split("/")[:-1]
+    return bool(parent) and _symlink_in_path(root, parent)
+
+
+def _removal(root, change):
+    """What the orchestrator must undo for this change, whether the change is
+    a violation or an entry of `rollback`. First match wins:
+    `unstage` (absent from the pinned tree, has an index entry, and either may
+    predate the dispatch or lies beneath a symlink segment), `retain` (absent
+    from the pinned tree and from the index, and may predate the dispatch),
+    `staged` (absent from the pinned tree, has an index entry), `tracked` (in
+    the pinned tree), `untracked` (any other created path), else `none`."""
     if change.pinned is not None:
         return "tracked"
+    if change.indexed:
+        if change.exposed or _beneath_symlink(root, change.path):
+            return "unstage"
+        return "staged"
+    if change.exposed:
+        return "retain"
     if change.kind == "created":
-        return "staged" if change.indexed else "untracked"
+        return "untracked"
     return "none"
 
 
@@ -2594,7 +2644,7 @@ def compare(snapshot_path, artifacts_path):
         reason = judge.judge_change(change)
         if reason is None:
             continue
-        violations[change.path] = (reason, _removal(change))
+        violations[change.path] = (reason, _removal(root, change))
     for path in sorted(declared - changed_paths):
         violations[path] = (judge.path_fault(path) or "declared-unchanged", "none")
     for raw in invalid:
@@ -2605,7 +2655,7 @@ def compare(snapshot_path, artifacts_path):
         removal = "tracked"
         if change is not None and change.pinned is None:
             # absent from the pinned tree: nothing to restore it from
-            removal = violations.get(path, ("", _removal(change)))[1]
+            removal = violations.get(path, ("", _removal(root, change)))[1]
             removal = "untracked" if removal == "none" else removal
         index_state = change.index_state if change is not None else None
         violations[path] = (judge.path_fault(path, index_state) or FLAG_REASON, removal)
@@ -2620,6 +2670,14 @@ def compare(snapshot_path, artifacts_path):
         }
         for c in changes
     ]
+    # Every changed path that is not a violation is listed with the removal that
+    # undoing it needs, decided by the rule that decides a violation's removal;
+    # the violations were all settled above, the flag-changed ones included.
+    rollback = [
+        {"path": c.path, "removal": _removal(root, c)}
+        for c in changes
+        if c.path not in violations
+    ]
     result = {
         "ok": not violations,
         "head_moved": head_now != pinned,
@@ -2628,6 +2686,7 @@ def compare(snapshot_path, artifacts_path):
             for p in sorted(violations)
         ],
         "change_set": sorted(change_set, key=lambda e: e["path"]),
+        "rollback": sorted(rollback, key=lambda e: e["path"]),
     }
     return (0 if result["ok"] else 1), result
 

@@ -680,20 +680,22 @@ class TestRetain(Case):
         self.assertRemoval(result, "cache/a.bin", "retain")
         self.assertRemoval(result, "cache/sub/b.bin", "retain")
 
-    def test_ac3_retain_wins_over_staged(self):
+    def test_ac3_an_exposed_file_that_is_also_staged_is_unstage(self):
+        # A path that may predate the dispatch and has an index entry: only the
+        # index entry is undone (task0015), the file is never moved.
         sc = exposed_file(self)
         sc.repo.git("add", "cache.tmp")
         result = sc.repo.compare(sc.snap, sc.written)
-        self.assertRemoval(result, "cache.tmp", "retain")
+        self.assertRemoval(result, "cache.tmp", "unstage")
 
-    def test_ac3_a_staged_file_ignored_before_the_dispatch_is_retained_without_a_rule_change(self):
+    def test_ac3_a_staged_file_ignored_before_the_dispatch_is_unstaged_without_a_rule_change(self):
         repo = self.make_repo(ignore="*.tmp\n")
         repo.write("cache.tmp", "c\n")
         snap = repo.dispatch([], [ROOT])
         repo.git("add", "-f", "cache.tmp")
         result = repo.compare(snap, [])
         self.assertCreated(result, "cache.tmp")
-        self.assertRemoval(result, "cache.tmp", "retain")
+        self.assertRemoval(result, "cache.tmp", "unstage")
 
     def test_ac3_a_nested_ignore_file_deleted_exposes_its_files(self):
         repo = self.make_repo(files={**BASE_FILES, "sub/.gitignore": "*.dat\n"})
