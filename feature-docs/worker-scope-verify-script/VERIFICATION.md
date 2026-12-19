@@ -75,9 +75,9 @@
 | FR4 | task0002, task0004, task0010, task0011, task0016, task0017 | TS-12, TS-13, TS-14, TS-22, TS-23, TS-24, TS-29, TS-30 |
 | FR5 | task0001, task0002, task0005, task0006, task0012, task0013, task0015, task0020 | TS-2, TS-15, TS-17, TS-18, TS-26, TS-28, TS-33 |
 | FR6 | task0002, task0003, task0004, task0012, task0016, task0019, task0020 | TS-8, TS-12, TS-16, TS-25, TS-29, TS-32, TS-33 |
-| FR7 | task0003, task0004, task0011, task0012, task0017, task0019, task0020 | TS-16, TS-24, TS-25, TS-30, TS-32, TS-33 |
+| FR7 | task0003, task0004, task0011, task0012, task0017, task0019, task0020, task0021 | TS-16, TS-24, TS-25, TS-30, TS-32, TS-33 |
 | FR8 | task0001 | TS-7, TS-9, TS-10 |
-| NFR1 | task0001, task0002, task0003, task0004, task0005, task0007, task0010, task0014 | TS-4, TS-5, TS-6, TS-7, TS-9, TS-10, TS-11, TS-12, TS-13, TS-16, TS-17, TS-20, TS-22, TS-27 |
+| NFR1 | task0001, task0002, task0003, task0004, task0005, task0007, task0010, task0014, task0021 | TS-4, TS-5, TS-6, TS-7, TS-9, TS-10, TS-11, TS-12, TS-13, TS-16, TS-17, TS-20, TS-22, TS-27 |
 | NFR2 | task0001, task0005, task0006, task0009, task0013, task0015, task0018 | TS-1, TS-7, TS-21, TS-26, TS-28, TS-31 |
 | NFR3 | task0001, task0002, task0003, task0004 | TS-1, TS-12, TS-14 |
 | NFR4 | task0002, task0010, task0016, task0017 | TS-13, TS-14, TS-29, TS-30 |

@@ -113,14 +113,14 @@ workflow:
   status: completed
   completed_at_commit: bb1f720e8ef41382ff49e5157595bb682418e04f
 - id: implement
-  status: completed
+  status: pending
   base_commit: 5aa73db327d4691f8d73419743a8509c9cec55f7
   completed_at_commit: 2a6f23ed2b617550a5ae10ea82efa920a38cf38f
 - id: review
   status: completed
   completed_at_commit: 13b6a7b24de4d0694a5a77c18bf4de3768ddc9c4
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 1
   passed_ids:
@@ -624,7 +624,7 @@ tasks:
     - em-workflow/scripts/worker-return.py
     - tests/test_worker_return_rollback.py
     - tests/test_worker_return.py
-    - "tests/test_worker_return_artifact_paths.py"
+    - tests/test_worker_return_artifact_paths.py
     skills:
     - infra-impl
     domains:
@@ -805,6 +805,27 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0020
+  task0021:
+    title: the design step passes a null validator_args again
+    plan: tasks/task0021.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_scope_verify_return_sites_docs.py
+    skills:
+    - infra-impl
+    domains:
+    - api-contract
+    complexity: low
+    requirements:
+    - FR7
+    - NFR1
+    provenance:
+      source: verify
+      source_ids:
+      - SC-7
+      review_round: null
+    status: pending
+    notes: null
 review:
   status: completed
   rounds_completed: 3
@@ -954,6 +975,7 @@ requirements:
     - task0017
     - task0019
     - task0020
+    - task0021
     tests:
     - TS-16
     - TS-24
@@ -986,6 +1008,7 @@ requirements:
     - task0007
     - task0010
     - task0014
+    - task0021
     tests:
     - TS-4
     - TS-5
