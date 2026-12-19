@@ -815,8 +815,8 @@ transitions and in its `active_request_id` lifecycle.
      snapshot's blob (identical content in both, since the worktree was
      clean before dispatch).
    - `untracked`: move it aside with `gio trash --`, run with its working
-     directory fixed to the verified integration worktree root (`git -C`
-     does not change the working directory of a later process, and `gio`
+     directory fixed to the verified integration worktree root (git's
+     `-C` option does not change the working directory of a later process, and `gio`
      resolves a relative path against its own working directory). **If `gio`
      is unavailable, do not delete or move anything** — list the offending
      paths and abort the phase instead.
