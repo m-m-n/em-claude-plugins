@@ -137,7 +137,7 @@ workflow:
   - TM-6
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Split statements at an unseparated reserved word after a closing ]]
