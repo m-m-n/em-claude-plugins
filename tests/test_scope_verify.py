@@ -1394,21 +1394,17 @@ class TestExtendOnlyYaml(ScopeCase):
         baseline = snap["snapshot"]["extend_only_baselines"][TOKENS_PATH]
         self.assertEqual("yaml_key_paths", baseline["rule"])
         self.assertEqual("present", baseline["state"])
-        # A key path is the list of its levels; each level keeps the key's
-        # type and value (task0007).
-        def levels(*names):
-            return tuple(("string", name) for name in names)
-
+        # The key paths and values are a tree (task0018): each key is stated
+        # once under its parent, named by its level (type tag and text); a map
+        # is an object, any other value a one-element list.
         self.assertEqual(
             {
-                levels("colors"), levels("colors", "primary"),
-                levels("colors", "secondary"), levels("spacing"),
-                levels("spacing", "sm"), levels("version"), levels("flag"),
+                "s:colors": {"s:primary": ["#fff"], "s:secondary": ["#000"]},
+                "s:spacing": {"s:sm": [4]},
+                "s:version": [1],
+                "s:flag": [True],
             },
-            {
-                tuple((level["type"], level["value"]) for level in entry["path"])
-                for entry in baseline["entries"]
-            },
+            baseline["tree"],
         )
 
     def test_ac6_added_top_level_key_is_accepted(self):
@@ -1533,15 +1529,8 @@ class TestExtendOnlyYaml(ScopeCase):
         baseline = snap["snapshot"]["extend_only_baselines"][TOKENS_PATH]
         self.assertEqual("present", baseline["state"])
         self.assertEqual(
-            {
-                (("string", "a"),),
-                (("string", "a"), ("string", "b")),
-                (("string", "a.b"),),
-            },
-            {
-                tuple((level["type"], level["value"]) for level in entry["path"])
-                for entry in baseline["entries"]
-            },
+            {"s:a": {"s:b": [1]}, "s:a.b": [2]},
+            baseline["tree"],
         )
 
 

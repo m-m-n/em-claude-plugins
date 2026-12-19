@@ -1,0 +1,122 @@
+task_id: task0018
+baseline_failures: []          # none at the base commit: the 22 test modules that read scope-verify.py or its documents passed on an archive of the base commit (1485 tests); the one full-suite run made before the first edit saw only four failures, all caused by this task's own in-flight script edits (see notes of the report)
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_snapshot_size.TestTokensSnapshotSize.test_ac1_snapshot_of_2000_tokens_four_levels_deep_is_at_most_twice_the_file
+      - tests.test_scope_verify_snapshot_size.TestTokensSnapshotSize.test_ac1_baseline_does_not_repeat_a_key_once_per_level_of_depth
+    red_confirmed: true
+    red_reason: >-
+      Observed on the unchanged script: the 2,000-token test failed with
+      "AssertionError: 427201 not less than or equal to 110980 : snapshot member
+      427201 bytes, tokens.yaml 55490 bytes" and the deep-nesting test with
+      "AssertionError: 180245 not less than or equal to 22220 : baseline 180245
+      bytes, tokens.yaml 11110 bytes".
+  AC-2:
+    tests:
+      - tests.test_scope_verify_snapshot_size.TestFlaggedPathsRecordedOnce.test_ac2_each_skip_worktree_path_absent_from_the_working_tree_occurs_once
+      - tests.test_scope_verify_snapshot_size.TestFlaggedPathsRecordedOnce.test_ac2_a_flagged_path_that_is_present_occurs_once_too
+    red_confirmed: true
+    red_reason: >-
+      Observed on the unchanged script: both tests failed in the subTest of each
+      of the three skip-worktree paths absent from the working tree with
+      "AssertionError: 1 != 2" (the path occurred in index_flags and again in
+      flagged_absent).
+  AC-3:
+    tests:
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_added_keys_at_every_depth_are_accepted
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_reordered_keys_are_accepted
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_a_removed_token_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_a_removed_scale_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_a_changed_value_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_a_map_replaced_by_a_scalar_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_a_scalar_replaced_by_a_map_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_the_full_2000_token_file_is_judged_the_same_way
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_keys_that_look_alike_are_separate_keys
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_the_first_failing_key_in_sorted_order_decides_the_reason
+      - tests.test_scope_verify_snapshot_size.TestTokensJudgmentsOverGeneratedInput.test_ac3_uncomparable_contents_are_judged_as_before
+      - tests.test_scope_verify.TestExtendOnlyYaml
+      - tests.test_scope_verify_yaml_keys.TestNumericAndDottedKeys
+      - tests.test_scope_verify_yaml_keys.TestMovedKeys
+      - tests.test_scope_verify_yaml_keys.TestKeyTypeChange
+      - tests.test_scope_verify_yaml_keys.TestNonScalarKeys
+    red_confirmed: false
+    red_reason: >-
+      The criterion is "the compare result does not change", so the behavior
+      pre-existed: every judgment test of tests.test_scope_verify_snapshot_size
+      passed on the unchanged script, and the existing
+      tests.test_scope_verify.TestExtendOnlyYaml and
+      tests.test_scope_verify_yaml_keys classes detect the key removal, changed
+      value, added key, non-map, alias, merge key, integer, dotted and
+      empty-string cases (TS-9, TS-20); no red state occurred for this change.
+      The three existing assertions that read the baseline's internal shape
+      (test_ac6_baseline_records_key_paths_and_values,
+      test_ac6_dotted_key_beside_a_nested_path_is_a_separate_key_path,
+      test_ac1_baseline_is_comparable_and_keeps_every_level) did fail on the
+      unchanged script with "KeyError: 'tree'" once they were updated to the
+      new shape; that is the shape change, not a judgment. A differential run of
+      the old and the new _judge_yaml over 3,220 generated tokens.yaml pairs
+      (mixed key types, nesting, removal, change, addition) gave the same result
+      in every pair.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_snapshot_size.TestFlaggedJudgments.test_ac4_flagged_paths_still_absent_are_no_change
+      - tests.test_scope_verify_snapshot_size.TestFlaggedJudgments.test_ac4_a_flagged_absent_path_written_by_the_worker_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestFlaggedJudgments.test_ac4_clearing_the_flag_of_an_absent_path_is_deleted_and_a_flag_violation
+      - tests.test_scope_verify_snapshot_size.TestFlaggedJudgments.test_ac4_a_flagged_present_path_changed_by_the_worker_is_a_violation
+      - tests.test_scope_verify_snapshot_size.TestFlaggedJudgments.test_ac4_setting_a_flag_during_the_window_is_a_flag_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent
+      - tests.test_scope_verify_git_state.TestFlagChanges
+    red_confirmed: false
+    red_reason: >-
+      The criterion is "the compare result does not change", so the behavior
+      pre-existed: the five judgment tests of
+      tests.test_scope_verify_snapshot_size passed on the unchanged script, and
+      the existing tests.test_scope_verify_git_state.TestFlaggedContent and
+      TestFlagChanges classes detect the flagged-path content, sparse-checkout
+      absence and flag-change cases (TS-19); no red state occurred for this
+      change. The two existing assertions that read the flagged paths' internal
+      shape (test_ac3_snapshot_records_the_flagged_entries and
+      test_ac3_snapshot_records_the_flagged_entries_absent_from_the_working_tree)
+      did fail on the unchanged script with "TypeError: list indices must be
+      integers or slices, not str" once they were updated to the new shape; that
+      is the shape change, not a judgment.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_snapshot_size.TestPreviousShapeIsRefused.test_ac5_a_baseline_with_per_path_entries_is_an_input_error
+      - tests.test_scope_verify_snapshot_size.TestPreviousShapeIsRefused.test_ac5_flagged_paths_in_the_flag_set_and_the_absent_set_are_an_input_error
+      - tests.test_scope_verify_snapshot_size.TestPreviousShapeIsRefused.test_ac5_the_absent_set_member_of_the_previous_shape_is_an_input_error
+      - tests.test_scope_verify_snapshot_size.TestPreviousShapeIsRefused.test_ac5_the_unchanged_document_is_read
+      - tests.test_scope_verify_snapshot_size.TestModuleDocstring.test_ac5_docstring_states_the_size_property
+      - tests.test_scope_verify_snapshot_size.TestModuleDocstring.test_ac5_docstring_describes_the_tokens_baseline_as_a_tree
+      - tests.test_scope_verify_snapshot_size.TestModuleDocstring.test_ac5_docstring_describes_one_record_per_flagged_path
+      - tests.test_scope_verify_snapshot_size.TestModuleDocstring.test_ac5_docstring_says_an_earlier_shape_is_an_input_error
+    red_confirmed: true
+    red_reason: >-
+      Observed on the unchanged script: the three previous-shape tests failed
+      with "AssertionError: 2 != 0" (compare exited 0 with ok true for the
+      previous-shape document); the four docstring tests failed with
+      "AssertionError: '`tree`' not found in ..." (and the same for 'grows with
+      the size of the extend_only sources', 'each flagged path once' and
+      'earlier shape is an input error'). test_ac5_the_unchanged_document_is_read
+      is the control that a rewritten document in the current shape is read; it
+      passes before and after.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_snapshot_size.TestNoMutation.test_ac6_tokens_snapshot_and_compare_change_nothing
+      - tests.test_scope_verify_snapshot_size.TestNoMutation.test_ac6_flagged_snapshot_and_compare_change_nothing
+      - tests.test_scope_verify.TestNoMutation
+      - tests.test_scope_verify_yaml_keys.TestNoMutation
+      - tests.test_scope_verify_git_state.TestNoMutation
+    red_confirmed: false
+    red_reason: >-
+      The invariant pre-existed: neither subcommand writes anything, and this
+      task changes only how the recorded values are encoded, so the two new
+      no-mutation tests passed on the unchanged script. The existing
+      tests.test_scope_verify.TestNoMutation, tests.test_scope_verify_yaml_keys
+      TestNoMutation and tests.test_scope_verify_git_state.TestNoMutation detect
+      a worktree, index or ref change by snapshot and compare; no red state
+      occurred for this change. The whole suite also ends with no failure
+      against a base of none (the "no new failure compared with base_commit"
+      half of the criterion).
