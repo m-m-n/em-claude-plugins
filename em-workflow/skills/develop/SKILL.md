@@ -1118,7 +1118,9 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    `artifact_validation_failure` が null でない結果は採用しない。`stale` なら、
    返された violations を、それぞれの `removal` に従って除去してから、
    scope verification が定める stale handling
-   （`references/phases/create-spec-phase.md`）に従う。`scope_violation` なら、
+   （`references/phases/create-spec-phase.md`）に従う。ただし、共通の除去手順が
+   中止を指示した場合（retain が 1 件でもある場合など）は、stale handling に
+   進まず中止する。`scope_violation` なら、
    返された violations を除去してから中止する。`validator_failure` または
    `artifact_validation_failure` が null でないときは、
    `references/phases/create-plan-phase.md` の section 8 と同じに扱う。

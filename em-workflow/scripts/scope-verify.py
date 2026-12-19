@@ -2299,15 +2299,29 @@ class _Judge:
                 return _judge_yaml(baseline, data)
             return _judge_markdown(baseline, data)
 
-        # The staged version is judged as well as the working-tree one.
+        # The staged version is judged as well as the working-tree one. An
+        # existing extend_only file must keep a regular stage-0 index entry: a
+        # missing entry (deleted from the index) or a conflict is a violation.
+        # The index blob is compared with a baseline built from the pinned
+        # tree's blob (the same representation), the working tree with the
+        # snapshot baseline (the working-tree bytes at the snapshot).
         staged = _index_entry(self.root, change.path)
-        if staged is not None:
-            mode, sha = staged
-            if mode not in ("100644", "100755"):
-                return "extend-only-uncomparable"
-            reason = judge(_read_blobs(self.root, [sha])[sha])
-            if reason is not None:
-                return reason
+        if staged is None:
+            return "extend-only-uncomparable"
+        mode, sha = staged
+        if mode not in ("100644", "100755"):
+            return "extend-only-uncomparable"
+        pinned_mode, pinned_sha = change.pinned
+        if pinned_mode not in ("100644", "100755"):
+            return "extend-only-uncomparable"
+        blobs = _read_blobs(self.root, [sha, pinned_sha])
+        staged_baseline = _make_baseline(baseline["rule"], blobs[pinned_sha])
+        if baseline["rule"] == YAML_RULE:
+            reason = _judge_yaml(staged_baseline, blobs[sha])
+        else:
+            reason = _judge_markdown(staged_baseline, blobs[sha])
+        if reason is not None:
+            return reason
         data = _read_regular_file(self.root, change.path.split("/"))
         if not isinstance(data, bytes):
             return "extend-only-uncomparable"
