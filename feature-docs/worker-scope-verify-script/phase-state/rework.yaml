@@ -70,5 +70,9 @@ artifacts:
 - path: feature-docs/worker-scope-verify-script/VERIFICATION.md
   sha256: sha256:5867b2ae401b034f8995b261b56a7612238c9a1ec97122acaa79cffaab833ffe
   produced_by: rework-run-0001
-patches: []
+patches:
+- patch_id: worker-scope-verify-script-rework-r1-p0001
+  status: applied
+  base_input_digest: sha256:b9f4decbd8fd5d6f7e130489d13f376a5a5f33f77e5b785ac4201dca8fbb67ed
+  base_workflow_blob: 2a4032006e8b66b530f8566e15fff04a5a587a0e
 last_error: null
