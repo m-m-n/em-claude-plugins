@@ -266,7 +266,7 @@ tasks:
       - 26b6ce700b5099df
       review_round: 1
     status: in_progress
-    notes: null
+    notes: "retry-consumed: round 0"
     branch: em-workflow/worker-scope-verify-script/task0005
   task0006:
     title: git control state, HEAD reference and index flags in scope-verify
@@ -293,7 +293,7 @@ tasks:
       - 155091c1533a19e6
       - a8f0935cdb9257cd
       review_round: 1
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0006
   task0007:
@@ -429,7 +429,7 @@ tasks:
       - 5978079bc299fefc
       review_round: 1
     status: in_progress
-    notes: null
+    notes: "retry-consumed: round 0"
     branch: em-workflow/worker-scope-verify-script/task0011
   task0012:
     title: dispatch-time write before the snapshot and the new removal kinds (documents)
@@ -472,7 +472,7 @@ tasks:
       - 7b51ecbac6172d78
       review_round: 1
     status: in_progress
-    notes: null
+    notes: "retry-consumed: round 0"
     branch: em-workflow/worker-scope-verify-script/task0012
 review:
   status: pending
