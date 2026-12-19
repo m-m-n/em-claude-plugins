@@ -362,9 +362,10 @@ dispatch must be listed in `written_artifacts` and declared in
 `compare` checks this from the post-return document, which carries the
 declared fixes. The recording phase-state write appends one
 `other_feature_doc_fixes` entry per declared fix (`path`, `change`, `reason`,
-and `produced_by` set to the run's `request_id`). That is the same write that
-records layer 5 and `self_write_set`; `references/phase-state.md` defines the
-record.
+and `produced_by` set to the run's `request_id`): the fixes are
+`other_feature_doc_fix` records of `phase_state_write`, stored by the one
+`upsert-many` call. That is the same write that records layer 5 and
+`self_write_set`; `references/phase-state.md` defines the record.
 
 ## 9. Planning invariants — the validator-implemented subset, and human review for the rest
 

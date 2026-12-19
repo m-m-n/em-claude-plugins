@@ -134,14 +134,26 @@ by a newline, with exactly these members in this order:
                                `{kind: artifact, entry: {path, sha256,
                                produced_by}}` per distinct normalized
                                `written_artifacts` path in first-occurrence
-                               order, then one `{kind: worker_run, entry}`,
-                               entry being `worker_run` with `self_write_set`
-                               set to the self-write set. With empty (null or
-                               absent) `written_artifacts` only the worker_run
-                               record is present. The `sha256` values come
-                               from step 6 and equal the digest of the bytes
-                               that step 7 read, never a value from the
-                               worker.
+                               order, then one `{kind: other_feature_doc_fix,
+                               entry: {path, change, reason, produced_by}}`
+                               per element of J2's `other_feature_doc_fixes`
+                               in list order, then one `{kind: worker_run,
+                               entry}`, entry being `worker_run` with
+                               `self_write_set` set to the self-write set.
+                               With empty (null or absent) `written_artifacts`
+                               and no declared fix only the worker_run record
+                               is present. The `sha256` values come from step
+                               6 and equal the digest of the bytes that step 7
+                               read, never a value from the worker.
+Other-feature document fixes: J2's `other_feature_doc_fixes` (create-plan
+only; null or absent is the empty list) is read when the records are built,
+that is only for a result that `phase_state_write` is set for. Each element
+becomes one `other_feature_doc_fix` record, its `path`, `change` and `reason`
+copied as declared (`compare` has already matched the paths with the
+`amend_other_feature` targets) and its `produced_by` set to the `request_id` of
+`worker_run`. A member that is not a list, or an element that is not an object
+with string `path`, `change` and `reason`, is an input error (exit 2).
+
 Failure members hold what the steps before the stop found.
 
 stale_reasons vocabulary (the reason of the stop):
@@ -262,6 +274,9 @@ VALIDATOR_STALE_CODE = "stale-input-digest"
 # The characters the quoting rule of `references/artifact-digest.md` keeps out
 # of a command line (NUL is already unusable at normalization).
 QUOTING_CHARACTERS = ("'", "\n", "\r")
+
+# The members of a declared other-feature document fix that the records keep.
+FIX_MEMBERS = ("path", "change", "reason")
 
 OK = "ok"
 STALE = "stale"
@@ -600,10 +615,8 @@ def _validate(inp, substituted, workdir):
     return False, {"exit_code": 1, "errors": errors}
 
 
-def _written_paths(post_return):
-    """The `written_artifacts` paths of the post-return document, in order.
-    An absent or null member is an empty list (a needs_user_input result
-    carries none)."""
+def _read_post_return(post_return):
+    """The post-return document as a JSON object."""
     try:
         with open(post_return, "rb") as handle:
             value = _loads(handle.read().decode("utf-8"))
@@ -611,6 +624,14 @@ def _written_paths(post_return):
         raise StepError("the post-return document cannot be read as JSON") from None
     if not isinstance(value, dict):
         raise StepError("the post-return document is not a JSON object")
+    return value
+
+
+def _written_paths(post_return):
+    """The `written_artifacts` paths of the post-return document, in order.
+    An absent or null member is an empty list (a needs_user_input result
+    carries none)."""
+    value = _read_post_return(post_return)
     listed = value.get("written_artifacts")
     if listed is None:
         listed = []
@@ -625,6 +646,26 @@ def _written_paths(post_return):
         else:
             raise StepError("a written_artifacts element is neither a path nor an object with a path")
     return paths
+
+
+def _declared_fixes(post_return):
+    """The `other_feature_doc_fixes` of the post-return document, in list
+    order, each as `(path, change, reason)`. An absent or null member is an
+    empty list."""
+    listed = _read_post_return(post_return).get("other_feature_doc_fixes")
+    if listed is None:
+        return []
+    if not isinstance(listed, list):
+        raise StepError("the post-return document has an other_feature_doc_fixes that is not a list")
+    fixes = []
+    for element in listed:
+        members = [element.get(name) for name in FIX_MEMBERS] if isinstance(element, dict) else []
+        if not members or not all(isinstance(member, str) for member in members):
+            raise StepError(
+                "an other_feature_doc_fixes element is not an object with string path, change and reason"
+            )
+        fixes.append(tuple(members))
+    return fixes
 
 
 def _within(path, root):
@@ -853,7 +894,7 @@ def _recheck(worktree, self_write_set, change_set, artifact_digests):
 # ------------------------------------------------------------------- flow ----
 
 
-def _phase_state_write(inp, paths, digests, self_write_set):
+def _phase_state_write(inp, paths, digests, fixes, self_write_set):
     request_id = inp["worker_run"]["request_id"]
     records = [
         {
@@ -862,6 +903,13 @@ def _phase_state_write(inp, paths, digests, self_write_set):
         }
         for path in paths
     ]
+    records.extend(
+        {
+            "kind": "other_feature_doc_fix",
+            "entry": {"path": path, "change": change, "reason": reason, "produced_by": request_id},
+        }
+        for path, change, reason in fixes
+    )
     entry = dict(inp["worker_run"])
     entry["self_write_set"] = list(self_write_set)
     records.append({"kind": "worker_run", "entry": entry})
@@ -906,7 +954,8 @@ def _evaluate(inp, workdir):
 
     if outcome.validator_failure is None and outcome.artifact_validation_failure is None:
         paths = [path for path, _ in distinct]
-        outcome.phase_state_write = _phase_state_write(inp, paths, digests, self_write_set)
+        fixes = _declared_fixes(inp["post_return"])
+        outcome.phase_state_write = _phase_state_write(inp, paths, digests, fixes, self_write_set)
     return outcome
 
 

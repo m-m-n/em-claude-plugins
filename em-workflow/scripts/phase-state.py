@@ -18,20 +18,30 @@ following a symbolic link, whatever the feature is named (a feature named
 any of them is a read failure. J is a JSON record file written by the
 orchestrator with the Write tool, a single object with these keys:
 
-  kind   packet | answer | worker_run | artifact | patch | classification
+  kind   packet | answer | worker_run | artifact | other_feature_doc_fix |
+         patch | classification
   key    required for packet (the packet_id) and answer (the question_id),
          absent for every other kind
   index  required for classification (a 0-based list position, a JSON integer),
          absent for every other kind
   entry  the entry exactly as stored (a mapping); an answer's `question_id`
-         may be omitted and, when present, must equal `key`
+         may be omitted and, when present, must equal `key`; an
+         other_feature_doc_fix entry holds exactly `path`, `change`, `reason`
+         and `produced_by`, each a non-empty string
 
 Any other shape, the kinds `spec_change` and `resolved_input_cache` included,
 is a protocol error.
 
 Identity: packet and answer by `key`; worker_run by `request_id`; artifact by
-the pair (`path`, `produced_by`); patch by `patch_id`; classification by its
-position.
+the pair (`path`, `produced_by`); other_feature_doc_fix by its four members;
+patch by `patch_id`; classification by its position.
+
+An other_feature_doc_fix record is allowed only in a file whose `phase` is
+`create-plan`; in a file of any other phase it is a protocol error. Applying
+it appends the entry to `other_feature_doc_fixes` (created when absent). An
+entry equal in all four members to a stored entry is a no-op, and a stored
+entry is never rewritten or removed. The candidate is judged by the same
+validator as for every other kind, which already knows the list.
 
 A `classification` stored as one mapping (the pre-change shape of
 references/phase-state.md, "Pre-change record compatibility") is read as a
@@ -103,7 +113,8 @@ are the read failures, the exit codes and the result words:
                   error, or the final candidate is rejected by
                   validate_phase_state
 
-`upsert` itself is unchanged.
+`upsert` itself is unchanged, except that both commands accept the record kind
+other_feature_doc_fix.
 
 No git command runs and nothing is committed. Neither stdout nor stderr ever
 carries record or file text: stderr holds fixed text and the path concerned.
@@ -136,9 +147,11 @@ NOOP = "noop"
 WRITTEN = "written"
 PROTOCOL_ERROR = "protocol_error"
 
-KINDS = ("packet", "answer", "worker_run", "artifact", "patch", "classification")
+KINDS = (
+    "packet", "answer", "worker_run", "artifact", "other_feature_doc_fix", "patch", "classification")
 KEYED_KINDS = ("packet", "answer")
 RECORD_KEYS = frozenset({"kind", "key", "index", "entry"})
+OTHER_FEATURE_DOC_FIX_FIELDS = ("path", "change", "reason", "produced_by")
 
 # references/phase-state.md, "worker_runs[].status transitions".
 RETURNED_STATUSES = frozenset(
@@ -398,6 +411,11 @@ def check_record(record):
     if kind == "answer" and "question_id" in record["entry"]:
         if not same(record["entry"]["question_id"], record["key"]):
             raise ProtocolError()
+    if kind == "other_feature_doc_fix":
+        entry = record["entry"]
+        if set(entry) != set(OTHER_FEATURE_DOC_FIX_FIELDS) or not all(
+                non_empty_string(entry[field]) for field in OTHER_FEATURE_DOC_FIX_FIELDS):
+            raise ProtocolError()
     return kind
 
 
@@ -494,6 +512,22 @@ def apply_artifact(record, candidate):
         lambda item: item.get("path") == path and item.get("produced_by") == produced_by)
 
 
+def apply_other_feature_doc_fix(record, candidate):
+    """Appended to `other_feature_doc_fixes`, create-plan only. An entry equal
+    in all four members to a stored entry is a no-op; a stored entry is never
+    rewritten or removed."""
+    if candidate.get("phase") != "create-plan":
+        raise ProtocolError()
+    items = section(candidate, "other_feature_doc_fixes", list)
+    entry = record["entry"]
+    for item in items:
+        if isinstance(item, dict) and all(
+                same(item.get(field, MISSING), entry[field]) for field in OTHER_FEATURE_DOC_FIX_FIELDS):
+            return False
+    items.append(copy.deepcopy(entry))
+    return True
+
+
 def apply_patch(record, candidate):
     patch_id = identity_value(record["entry"], "patch_id")
     return apply_appended(record, candidate, "patches", lambda item: item.get("patch_id") == patch_id)
@@ -584,6 +618,7 @@ APPLY = {
     "answer": apply_answer,
     "worker_run": apply_worker_run,
     "artifact": apply_artifact,
+    "other_feature_doc_fix": apply_other_feature_doc_fix,
     "patch": apply_patch,
     "classification": apply_classification,
 }
