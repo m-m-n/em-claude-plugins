@@ -155,9 +155,9 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: failed
+    status: in_progress
     branch: em-workflow/dbracket-unseparated-then-body/task0002
-    notes: "retry-consumed: round 0"
+    notes: "retry-consumed: round 1"
     provenance:
       source: review
       source_ids:
