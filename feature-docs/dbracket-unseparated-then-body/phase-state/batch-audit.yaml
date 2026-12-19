@@ -47,3 +47,13 @@ records:
   normalized_answer: all project.components commands already approved; nothing newly recorded
   resolution_note: 'gate: create-spec.command-approval (policy: auto_record); commands: `python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests` (test_command,
     already approved in bash_guard --list); build_command / format_command empty; refusal patterns: none'
+- question_id: develop.completion.base-conflict
+  packet_id: orchestrator-direct
+  answered_at: '2026-12-20T00:47:00+09:00'
+  source: codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - B
+  freeform: null
+  normalized_answer: merge origin/main into the integration branch, resolve the two conflicts, re-run the test command, then push and open the PR
+  resolution_note: 'gate: Step C PR route, base branch conflicts (unlisted, non-packet). origin/main had advanced and conflicted in destructive-guard.py (one hunk) and destructive-guard-cases.json (one hunk). Options: (A) open the PR as-is and report the conflict; (B) merge origin/main first, resolve, re-run tests, fall back to A on failure. Chosen B. Not chosen: A. Codex consulted: yes (codex entry, 1 turn). Opus escalation: not run. Follow-ups during the merge: main''s resolver-only-evidence change makes `$(echo git)` no evidence, so the substitution-led case now uses `$(command -v git)`; this branch''s cases were moved after main''s cases for main''s position-pinning tests. Test command: 2372/2372 cases, 23024 unittests OK.'
