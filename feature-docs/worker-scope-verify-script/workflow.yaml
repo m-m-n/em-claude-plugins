@@ -577,6 +577,7 @@ tasks:
     - em-workflow/scripts/worker-return.py
     - tests/test_worker_return_rollback.py
     - tests/test_worker_return.py
+    - "tests/test_worker_return_artifact_paths.py"
     skills:
     - infra-impl
     domains:
@@ -597,7 +598,7 @@ tasks:
       - f2c8f4bc1172da89
       - c051670fc9907744
       review_round: 2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0016
   task0017:
