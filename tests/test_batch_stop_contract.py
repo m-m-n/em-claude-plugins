@@ -331,12 +331,28 @@ input key (no `reason` bullet), and the reason-code set is read from the
 coverage table. Class and method names are kept, because `*.tests.yaml`
 records cite them by ID. The matchers whose live section is gone keep their
 forged-sample proofs; the two that read the removed section's text use
-`PRE_CHANGE_CONSUMER_CONSTRAINTS_SECTION` (verbatim from the base commit). No
-assertion here runs or imports the script.
+`PRE_CHANGE_CONSUMER_CONSTRAINTS_SECTION` (verbatim from the base commit).
+
+--- batch-result-doc-test-drift/task0002 additions ---
+
+`## Result format` keeps the `stop_point` vocabulary and the scene each value
+is chosen for, and no longer says which `state` and `reason` a value gives:
+the four derivation sentences are gone (`_derivation_sentence_problems`, with
+`TestResultFormatDerivationSentencesAbsent`). The pair a value gives is read
+from the standard output of `scripts/emit-batch-result.py`, run by the probe
+`script_outcome` as a subprocess; this is the only place a pair is taken from.
+The vocabulary is read from the document (`_documented_stop_points`), and
+every outcome check has a negative proof over a forged outcome table
+(`_outcome_problems`, `TestScriptOutcomesOfTheVocabulary`). The module-level
+constants that hold the old `## Result format` text stay literal.
 """
 
+import json
 import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -586,6 +602,166 @@ SC3_ESCAPING_PAIRS = [
 HEADING_RE = re.compile(r"^## (.+?)\s*$", re.MULTILINE)
 BACKTICK_CELL_RE = re.compile(r"^`([^`]*)`$")
 FENCED_YAML_RE = re.compile(r"```yaml\n(.*?)```", re.DOTALL)
+
+
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
+
+
+# The four sentences `## Result format` no longer holds: the script derives
+# `state` and `reason` from `stop_point`, so the list gives the vocabulary and
+# the scene each value is chosen for, never the pair a value gives.
+RESULT_FORMAT_DERIVATION_SENTENCES = (
+    "Each gives `state` `stopped` and the reason code of its row in that table",
+    "It gives `state` `completed` and `reason` `none`",
+    "It gives `state` `phase_done` and `reason` `none`",
+    "Each gives `state` `phase_done` and `reason` `none`",
+)
+
+
+def _derivation_sentence_problems(section_text):
+    """The derivation sentences found in `## Result format`'s text, compared
+    whitespace-normalized; empty means none is stated."""
+    normalized = re.sub(r"\s+", " ", section_text)
+    return [
+        sentence
+        for sentence in RESULT_FORMAT_DERIVATION_SENTENCES
+        if sentence in normalized
+    ]
+
+
+def _outcome_problems(coverage_pairs, names, outcomes):
+    """The ways the script's outcomes (`outcomes` maps a stop point to its
+    (state, reason)) break the rule over the listed `names`: each coverage stop
+    point gives `stopped` with the code of its row, and every other listed
+    value gives a state other than `stopped` with the reason `none`. Empty
+    means the outcomes follow the rule."""
+    coverage = dict(coverage_pairs)
+    problems = []
+    for name in names:
+        state, reason = outcomes[name]
+        if name in coverage:
+            if (state, reason) != ("stopped", coverage[name]):
+                problems.append("coverage:%s" % name)
+        elif state == "stopped" or reason != "none":
+            problems.append("non-stop:%s" % name)
+    return problems
+
+
+def _probed_outcomes():
+    """The script's (state, reason) for each stop point the live
+    `## Result format` lists."""
+    _, names = _documented_stop_points(_read(CONTRACT_PATH))
+    return {name: script_outcome(name) for name in names}
 
 
 def _read(path):
@@ -1391,9 +1567,15 @@ class TestContractDocumentStructure(unittest.TestCase):
         ]
         self.assertEqual(len(coverage_keys), 14)
         listing_start = section.index("- the 14 stop points of")
-        listing_end = section.index("Each gives", listing_start)
+        listing_end = section.index("- `completed` — ", listing_start)
         listed = re.findall(r"`([a-z0-9-]+)`", section[listing_start:listing_end])
         self.assertEqual(listed, coverage_keys)
+        declared, names = _documented_stop_points(section)
+        self.assertEqual(declared, 19)
+        self.assertEqual(
+            names,
+            coverage_keys + ["completed", "once-boundary", "wait", "launch", "wake"],
+        )
         for extra in ("completed", "once-boundary"):
             with self.subTest(extra=extra):
                 self.assertIn(f"- `{extra}` — ", section)
@@ -1492,19 +1674,16 @@ class TestContractDocumentStructure(unittest.TestCase):
         self.assertNotIn("reason", _extract_field_values_bullet_order(field_values))
         self.assertNotIn(NONE_RESERVED_OLD_PHRASE_FIELD_VALUES, field_values)
         result_format = _normalize(self.sections["Result format"])
-        self.assertIn("It gives `state` `completed` and `reason` `none`", result_format)
-        self.assertIn(
-            "once-boundary` — a `--once`-flagged launch that ended its turn "
-            "at a single phase boundary. It gives `state` `phase_done` and "
-            "`reason` `none`",
-            result_format,
+        # batch-result-doc-test-drift/task0002: the document states none of
+        # the four derivation sentences; the pair each value gives is the
+        # script's.
+        self.assertEqual(
+            _derivation_sentence_problems(self.sections["Result format"]), []
         )
-        self.assertIn("Each gives `state` `phase_done` and `reason` `none`", result_format)
-        self.assertIn(
-            "Each gives `state` `stopped` and the reason code of its row",
-            result_format,
-        )
-        self.assertEqual(result_format.count("`reason` `none`"), 3)
+        self.assertEqual(result_format.count("`reason` `none`"), 0)
+        _, names = _documented_stop_points(self.text)
+        coverage = _extract_coverage_table(self.sections["Stop point coverage"])
+        self.assertEqual(_outcome_problems(coverage, names, _probed_outcomes()), [])
 
     def test_field_values_step_precedence_stated(self):
         _assert_step_precedence_stated(self, self.sections["Field values"])
@@ -1528,6 +1707,228 @@ class TestContractDocumentStructure(unittest.TestCase):
         declaration_index = section.index("a closed value domain:")
         anchor_index = section.index("`no-step` applies whenever")
         self.assertLess(declaration_index, anchor_index)
+
+
+# -- batch-result-doc-test-drift/task0002: `## Result format` states no
+# `state` and no `reason`; the script gives them --------------------------
+
+# The `stop_point` list of `## Result format` as it stood before this change,
+# verbatim: the negative sample of the absence matcher and of the vocabulary
+# reader. It differs from the live list only by the four derivation
+# sentences.
+PRE_CHANGE_STOP_POINT_LIST = (
+    "`stop_point` is one of these 19 values:\n"
+    "\n"
+    "- the 14 stop points of the Stop point coverage table below:\n"
+    "  `stop-condition-2`, `stop-condition-3`, `stop-condition-4`,\n"
+    "  `stop-condition-6`, `fail-closed-abort`, `policy-option-unavailable`,\n"
+    "  `command-refusal`, `implement-second-failure`, `verify-rework-cap`,\n"
+    "  `step-c-abort`, `step-a-abort`, `docs-commit-conflict`,\n"
+    "  `no-work-required` and `unmapped-terminating-stop`. Each gives `state`\n"
+    "  `stopped` and the reason code of its row in that table;\n"
+    "- `completed` — Step C's normal completion. It gives `state` `completed` and\n"
+    "  `reason` `none`;\n"
+    "- `once-boundary` — a `--once`-flagged launch that ended its turn at a\n"
+    "  single phase boundary. It gives `state` `phase_done` and `reason` `none`;\n"
+    "- `wait`, `launch` and `wake` — the end of a non-terminal turn, chosen by the\n"
+    "  first-match rule of `## Result on a non-terminal turn`. Each gives `state`\n"
+    "  `phase_done` and `reason` `none`.\n"
+    "\n"
+    "When the script exits 1, the input document broke one of its rules.\n"
+)
+
+# The five values outside the coverage table, as the `stop_point` list names
+# them.
+NON_STOP_POINT_NAMES = ["completed", "once-boundary", "wait", "launch", "wake"]
+
+
+class TestResultFormatDerivationSentencesAbsent(unittest.TestCase):
+    """AC-1, AC-2: the `stop_point` list of `## Result format` keeps the count
+    line, the 14 coverage stop points in table order and the scene of each
+    other value, and none of the four derivation sentences. Each forged
+    section restores one sentence at its real place."""
+
+    # (label, text before the closing punctuation, that punctuation, the
+    # sentence restored between them)
+    RESTORED = (
+        (
+            "stopped-state",
+            "`unmapped-terminating-stop`",
+            ";",
+            RESULT_FORMAT_DERIVATION_SENTENCES[0],
+        ),
+        (
+            "completed",
+            "Step C's normal completion",
+            ";",
+            RESULT_FORMAT_DERIVATION_SENTENCES[1],
+        ),
+        (
+            "once-boundary",
+            "at a single phase boundary",
+            ";",
+            RESULT_FORMAT_DERIVATION_SENTENCES[2],
+        ),
+        (
+            "non-terminal",
+            "`## Result on a non-terminal turn`",
+            ".",
+            RESULT_FORMAT_DERIVATION_SENTENCES[3],
+        ),
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(CONTRACT_PATH)
+        cls.section = _sections(cls.text)["Result format"]
+        cls.normalized = _normalize(cls.section)
+
+    def _forged(self, before, punctuation, sentence):
+        anchor = before + punctuation
+        self.assertEqual(self.normalized.count(anchor), 1, anchor)
+        return self.normalized.replace(anchor, f"{before}. {sentence}{punctuation}")
+
+    def test_the_live_section_states_none_of_the_four_sentences(self):
+        self.assertEqual(_derivation_sentence_problems(self.section), [])
+        self.assertEqual(len(RESULT_FORMAT_DERIVATION_SENTENCES), 4)
+
+    def test_the_live_section_keeps_the_count_line_and_the_scenes(self):
+        for kept in (
+            "`stop_point` is one of these 19 values:",
+            "- the 14 stop points of the Stop point coverage table below:",
+            "- `completed` — Step C's normal completion;",
+            "- `once-boundary` — a `--once`-flagged launch that ended its turn "
+            "at a single phase boundary;",
+            "- `wait`, `launch` and `wake` — the end of a non-terminal turn, "
+            "chosen by the first-match rule of `## Result on a non-terminal "
+            "turn`.",
+            "The model does not pass `state` or `reason`: the script derives "
+            "both from `stop_point`.",
+        ):
+            with self.subTest(kept=kept):
+                self.assertEqual(self.normalized.count(kept), 1)
+
+    def test_the_opening_paragraph_names_the_script_as_the_owner_of_the_derivation(self):
+        head = _normalize(self.text[: self.text.index("## Purpose")])
+        self.assertIn(
+            "The script `scripts/emit-batch-result.py` owns the format, the "
+            "escaping, the normalization, the checks and the derivation of "
+            "`state` and `reason`.",
+            head,
+        )
+
+    def test_the_pre_change_list_is_rejected_with_all_four_sentences(self):
+        self.assertEqual(
+            _derivation_sentence_problems(PRE_CHANGE_STOP_POINT_LIST),
+            list(RESULT_FORMAT_DERIVATION_SENTENCES),
+        )
+
+    def test_the_pre_change_list_differs_from_the_live_list_only_by_the_sentences(self):
+        # Non-vacuity for the proof above: removing the four sentences (and
+        # the full stop before each) from the pre-change list leaves the live
+        # list.
+        stripped = _normalize(PRE_CHANGE_STOP_POINT_LIST)
+        for sentence in RESULT_FORMAT_DERIVATION_SENTENCES:
+            self.assertEqual(stripped.count(". " + sentence), 1)
+            stripped = stripped.replace(". " + sentence, "")
+        live_list = self.normalized[
+            self.normalized.index("`stop_point` is one of these 19 values:") :
+            self.normalized.index("When the script exits 1")
+        ]
+        self.assertEqual(
+            stripped[: stripped.index("When the script exits 1")], live_list
+        )
+
+    def test_each_forged_section_is_rejected(self):
+        for label, before, punctuation, sentence in self.RESTORED:
+            with self.subTest(restored=label):
+                forged = self._forged(before, punctuation, sentence)
+                self.assertEqual(_derivation_sentence_problems(forged), [sentence])
+
+    def test_each_forged_section_differs_from_the_live_section_only_by_that_sentence(self):
+        # Non-vacuity: the forged section is the live section plus the one
+        # sentence, so the rejection above comes from that sentence.
+        for label, before, punctuation, sentence in self.RESTORED:
+            with self.subTest(restored=label):
+                forged = self._forged(before, punctuation, sentence)
+                self.assertNotEqual(forged, self.normalized)
+                self.assertEqual(forged.count(sentence), 1)
+                self.assertEqual(forged.replace(". " + sentence, "", 1), self.normalized)
+                self.assertEqual(_derivation_sentence_problems(self.normalized), [])
+
+    def test_the_vocabulary_reader_ignores_the_derivation_sentences(self):
+        # The reader returns the same names with or without the sentences, so
+        # no state or reason is read through it.
+        coverage_keys = [
+            key
+            for key, _code in _extract_coverage_table(
+                _sections(self.text)["Stop point coverage"]
+            )
+        ]
+        expected = (19, coverage_keys + NON_STOP_POINT_NAMES)
+        self.assertEqual(_documented_stop_points(self.text), expected)
+        self.assertEqual(_documented_stop_points(PRE_CHANGE_STOP_POINT_LIST), expected)
+
+
+class TestScriptOutcomesOfTheVocabulary(unittest.TestCase):
+    """AC-3, AC-4: the `state` and the `reason` of each listed value are the
+    script's. Each outcome check has a negative proof over a forged outcome
+    table."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(CONTRACT_PATH)
+        cls.coverage = _extract_coverage_table(
+            _sections(cls.text)["Stop point coverage"]
+        )
+        _, cls.names = _documented_stop_points(cls.text)
+        cls.outcomes = _probed_outcomes()
+
+    def test_every_listed_value_has_an_outcome(self):
+        self.assertEqual(len(self.names), 19)
+        self.assertEqual(sorted(self.outcomes), sorted(self.names))
+
+    def test_the_coverage_stop_points_give_stopped_with_the_code_of_their_row(self):
+        self.assertEqual(len(self.coverage), 14)
+        for stop_point, code in self.coverage:
+            with self.subTest(stop_point=stop_point):
+                self.assertEqual(self.outcomes[stop_point], ("stopped", code))
+
+    def test_the_other_five_values_give_their_state_and_none(self):
+        self.assertEqual(
+            {name: self.outcomes[name] for name in NON_STOP_POINT_NAMES},
+            {
+                "completed": ("completed", "none"),
+                "once-boundary": ("phase_done", "none"),
+                "wait": ("phase_done", "none"),
+                "launch": ("phase_done", "none"),
+                "wake": ("phase_done", "none"),
+            },
+        )
+
+    def test_the_outcomes_follow_the_rule(self):
+        self.assertEqual(_outcome_problems(self.coverage, self.names, self.outcomes), [])
+
+    def test_a_forged_outcome_table_is_rejected(self):
+        forged_outcomes = {
+            "coverage-state": ("stop-condition-2", ("phase_done", "step_stuck")),
+            "coverage-code": ("stop-condition-3", ("stopped", "step_stuck")),
+            "coverage-none": ("verify-rework-cap", ("stopped", "none")),
+            "non-stop-stopped": ("wait", ("stopped", "none")),
+            "non-stop-reason": ("completed", ("completed", "step_stuck")),
+        }
+        for label, (name, forged_outcome) in forged_outcomes.items():
+            with self.subTest(forged=label):
+                forged = dict(self.outcomes)
+                forged[name] = forged_outcome
+                # Non-vacuity: the forged table differs from the probed one in
+                # that value only.
+                self.assertEqual(
+                    [k for k in forged if forged[k] != self.outcomes[k]], [name]
+                )
+                self.assertNotEqual(
+                    _outcome_problems(self.coverage, self.names, forged), []
+                )
 
 
 # -- AC-9 (task0008): `## Escaping` and `## Result format` stay byte-identical
@@ -2032,12 +2433,24 @@ class TestStopReasonCodes(unittest.TestCase):
         self.assertNotIn(CONTEXT_BUDGET_REACHED, self.codes)
 
     def test_none_documented_as_reserved_for_non_stop_states(self):
-        """Retargeted: `none` is not a coverage code, and `## Result format`
-        gives it to the non-stop `stop_point` values only."""
+        """Retargeted: `none` is not a coverage code, and the script gives it
+        to the five non-stop `stop_point` values only
+        (batch-result-doc-test-drift/task0002: `## Result format` states no
+        `reason` any more, so the pair is the script's)."""
         text = _read(CONTRACT_PATH)
         self.assertNotIn("none", self.codes)
         result_format = _normalize(self.sections["Result format"])
-        self.assertEqual(result_format.count("`reason` `none`"), 3)
+        self.assertEqual(result_format.count("`reason` `none`"), 0)
+        _, names = _documented_stop_points(text)
+        coverage = dict(_extract_coverage_table(self.section))
+        non_stop = [name for name in names if name not in coverage]
+        self.assertEqual(len(non_stop), 5)
+        outcomes = _probed_outcomes()
+        self.assertEqual([outcomes[name][1] for name in non_stop], ["none"] * 5)
+        self.assertEqual(
+            sorted(name for name in names if outcomes[name][1] == "none"),
+            sorted(non_stop),
+        )
         self.assertNotIn(NONE_RESERVED_OLD_PHRASE_STOP_REASON_CODES, text)
 
     def test_states_step_and_detail_fields_also_carried(self):
@@ -3309,10 +3722,10 @@ class TestConsumerConstraints(unittest.TestCase):
     def test_phase_done_requires_none_and_empty_resume_conditions(self):
         normalized = _normalize(self.sections["Result on a non-terminal turn"])
         self.assertIn("`pr_url` and `resume_conditions` are empty", normalized)
-        self.assertIn(
-            "Each gives `state` `phase_done` and `reason` `none`",
-            _normalize(self.section),
-        )
+        # batch-result-doc-test-drift/task0002: the pair is the script's.
+        for point in ("wait", "launch", "wake"):
+            with self.subTest(point=point):
+                self.assertEqual(script_outcome(point), ("phase_done", "none"))
 
     def test_branch_and_pr_url_control_character_constraint_stated(self):
         normalized = _normalize(self.text)
