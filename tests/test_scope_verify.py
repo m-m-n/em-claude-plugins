@@ -1390,12 +1390,21 @@ class TestExtendOnlyYaml(ScopeCase):
         baseline = snap["snapshot"]["extend_only_baselines"][TOKENS_PATH]
         self.assertEqual("yaml_key_paths", baseline["rule"])
         self.assertEqual("present", baseline["state"])
+        # A key path is the list of its levels; each level keeps the key's
+        # type and value (task0007).
+        def levels(*names):
+            return tuple(("string", name) for name in names)
+
         self.assertEqual(
             {
-                "colors", "colors.primary", "colors.secondary",
-                "spacing", "spacing.sm", "version", "flag",
+                levels("colors"), levels("colors", "primary"),
+                levels("colors", "secondary"), levels("spacing"),
+                levels("spacing", "sm"), levels("version"), levels("flag"),
             },
-            {entry["path"] for entry in baseline["entries"]},
+            {
+                tuple((level["type"], level["value"]) for level in entry["path"])
+                for entry in baseline["entries"]
+            },
         )
 
     def test_ac6_added_top_level_key_is_accepted(self):
@@ -1512,11 +1521,24 @@ class TestExtendOnlyYaml(ScopeCase):
             "items:\n  - {a: 1}\n  - {b: 2}\nmore: 1\n", original=original
         )
 
-    def test_ac6_dotted_key_colliding_with_a_nested_path_is_uncomparable(self):
+    def test_ac6_dotted_key_beside_a_nested_path_is_a_separate_key_path(self):
+        # task0007: key paths keep every level, so the dotted key "a.b" never
+        # collides with the nested path a -> b.
         original = "a:\n  b: 1\n\"a.b\": 2\n"
         repo, snap = self.setup_tokens(original)
         baseline = snap["snapshot"]["extend_only_baselines"][TOKENS_PATH]
-        self.assertEqual("uncomparable", baseline["state"])
+        self.assertEqual("present", baseline["state"])
+        self.assertEqual(
+            {
+                (("string", "a"),),
+                (("string", "a"), ("string", "b")),
+                (("string", "a.b"),),
+            },
+            {
+                tuple((level["type"], level["value"]) for level in entry["path"])
+                for entry in baseline["entries"]
+            },
+        )
 
 
 TASK_PATH = "feature-docs/feat/TASK.md"
