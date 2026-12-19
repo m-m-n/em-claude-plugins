@@ -10,7 +10,7 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: stale
+  status: discarded_stale
   input_digest: sha256:2eabe32a9f3dec325e4e56a3f4997162782c507baa6cd0bdfa80cd8fdd1aae10
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
