@@ -506,9 +506,9 @@ tasks:
       - 7a1cec3977a2a73b
       - 9ccc216c590b7d6e
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0013
   task0014:
     title: compare judges the index entry of every changed path
     plan: tasks/task0014.md
@@ -533,9 +533,9 @@ tasks:
       - 6a2126544cd95fa8
       - 8afc3fb743979c47
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0014
   task0015:
     title: the unstage removal and the rollback list in compare
     plan: tasks/task0015.md
@@ -567,9 +567,9 @@ tasks:
       - f2c8f4bc1172da89
       - c051670fc9907744
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0015
   task0016:
     title: worker-return returns the rollback list on every result
     plan: tasks/task0016.md
@@ -597,9 +597,9 @@ tasks:
       - f2c8f4bc1172da89
       - c051670fc9907744
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0016
   task0017:
     title: record other-feature document fixes in the one recording write
     plan: tasks/task0017.md
@@ -634,9 +634,9 @@ tasks:
       - a54333927c35d20d
       - 7f6241025c64c0fd
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0017
   task0018:
     title: a snapshot whose size follows its sources
     plan: tasks/task0018.md
@@ -660,9 +660,9 @@ tasks:
       source_ids:
       - 13e3dd04421d109d
       review_round: 2
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/worker-scope-verify-script/task0018
   task0019:
     title: the clean check runs before the dispatch-time commit (documents)
     plan: tasks/task0019.md
