@@ -1,6 +1,6 @@
 task_id: task0006
-baseline_failures: []          # full suite (23315 tests) was green before this task started
-final_failures: []             # full suite re-run after the implementation and this record: no failure
+baseline_failures: []          # full suite (23315 tests) was green before this task started; the parent-side adoption added no failure outside this task's own new tests
+final_failures: []             # full suite re-run after the re-implementation on the updated parent and this record: no failure
 acceptance_tests:
   AC-1:
     tests:
@@ -64,6 +64,10 @@ acceptance_tests:
       - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_preserve_target_content_change_is_a_violation
       - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_mode_change_is_modified
       - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_deleted_flagged_file_is_deleted_and_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_absent_at_the_snapshot_then_written_is_modified
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_present_at_the_snapshot_then_removed_is_deleted
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flag_cleared_on_a_file_absent_at_the_snapshot_is_deleted_and_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_snapshot_records_the_flagged_entries_absent_from_the_working_tree
       - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_snapshot_records_the_flagged_entries
       - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_snapshot_records_no_flag_when_none_is_set
     red_confirmed: true
@@ -73,9 +77,11 @@ acceptance_tests:
       change set, e.g. "AssertionError: {'path': 'src/app.py', 'reason':
       'action-forbids-change', 'removal': 'tracked'} != {'path': 'src/app.py',
       'reason': 'declared-unchanged', 'removal': 'none'}", and the snapshot-
-      record tests raised KeyError: 'index_flags'. Guard tests that passed
-      before and after by design: a flagged file left alone or only touched is
-      no change.
+      record tests failed with KeyError: 'index_flags' and "AssertionError:
+      ['src/app.py'] != None" (no flagged_absent member). Guard tests that
+      passed before and after by design: a flagged file left alone or only
+      touched is no change, and a flagged file that was absent from the working
+      tree at the snapshot (a sparse checkout) and still is gives no violation.
   AC-4:
     tests:
       - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_setting_a_bit_without_a_content_change_is_a_violation

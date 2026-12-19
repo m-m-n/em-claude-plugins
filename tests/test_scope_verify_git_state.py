@@ -798,6 +798,64 @@ class TestFlaggedContent(GitStateCase):
                 self.assertAccepted(result)
                 self.assertEqual([], result.out["change_set"])
 
+    def hidden(self, bit, rel="src/app.py"):
+        """A flagged tracked file removed from the working tree before the
+        snapshot, as a sparse checkout leaves it: git reports nothing."""
+        sb = self.make_sandbox()
+        sb.flag(rel, bit)
+        os.remove(sb.path(rel))
+        self.assertEqual("", sb.git("status", "--porcelain"))
+        return sb
+
+    def test_ac3_flagged_file_absent_at_the_snapshot_and_still_absent_is_no_change(self):
+        for bit in BITS:
+            with self.subTest(bit=bit):
+                sb = self.hidden(bit)
+                snap = sb.dispatch()
+                result = sb.compare(snap, [])
+                self.assertAccepted(result)
+                self.assertEqual([], result.out["change_set"])
+
+    def test_ac3_flagged_file_absent_at_the_snapshot_then_written_is_modified(self):
+        for bit in BITS:
+            with self.subTest(bit=bit):
+                sb = self.hidden(bit)
+                snap = sb.dispatch()
+                sb.write("src/app.py", "print('worker')\n")
+                result = sb.compare(snap, ["src/app.py"])
+                self.assertEqual(1, result.code, (result.out, result.err))
+                self.assertViolation(result, "src/app.py", "not-a-target", "tracked")
+                entry = {c["path"]: c for c in result.out["change_set"]}["src/app.py"]
+                self.assertEqual(("modified", "file"), (entry["kind"], entry["file_type"]))
+
+    def test_ac3_flagged_file_present_at_the_snapshot_then_removed_is_deleted(self):
+        for bit in BITS:
+            with self.subTest(bit=bit):
+                sb, snap = self.flagged(bit)
+                os.remove(sb.path("src/app.py"))
+                result = sb.compare(snap, [])
+                self.assertEqual(1, result.code, (result.out, result.err))
+                self.assertViolation(result, "src/app.py", "not-a-target", "tracked")
+                entry = {c["path"]: c for c in result.out["change_set"]}["src/app.py"]
+                self.assertEqual("deleted", entry["kind"])
+
+    def test_ac3_flag_cleared_on_a_file_absent_at_the_snapshot_is_deleted_and_a_violation(self):
+        sb = self.hidden("skip-worktree")
+        snap = sb.dispatch()
+        sb.flag("src/app.py", "skip-worktree", on=False)
+        result = sb.compare(snap, [])
+        self.assertEqual(1, result.code, (result.out, result.err))
+        self.assertViolation(result, "src/app.py", FLAG_REASON, "tracked")
+        entry = {c["path"]: c for c in result.out["change_set"]}["src/app.py"]
+        self.assertEqual("deleted", entry["kind"])
+
+    def test_ac3_snapshot_records_the_flagged_entries_absent_from_the_working_tree(self):
+        sb = self.hidden("skip-worktree")
+        sb.flag("src/lib.py", "assume-unchanged")
+        body = sb.dispatch()["snapshot"]
+        self.assertEqual(["src/app.py"], body.get("flagged_absent"))
+        self.assertEqual({"src/app.py", "src/lib.py"}, set(body["index_flags"]))
+
     def test_ac3_snapshot_records_the_flagged_entries(self):
         sb = self.make_sandbox()
         sb.flag("src/app.py", "assume-unchanged")
