@@ -2829,11 +2829,15 @@ def _lex_pass(
                 if c == "|" and f.cs and f.cs[-1] in _LEX_CASE_PATTERN_STATES:
                     i += 1
                     continue
-                if text.startswith("&&", i) or text.startswith("||", i) or text.startswith("|&", i):
-                    if (f.cond or f.dbl) and not text.startswith("|&", i):
-                        # A new expression starts after `&&` / `||`.
+                op2 = skip_pairs(i + 1)
+                if op2 < state.limit and (
+                    text[op2] == c or (c == "|" and text[op2] == "&")
+                ):
+                    if (f.cond or f.dbl) and not (c == "|" and text[op2] == "&"):
+                        # A new expression starts after `&&` / `||`
+                        # (a line continuation may sit between the two).
                         f.cop = 0
-                    i += 2
+                    i = op2 + 1
                 else:
                     i += 1
                 f.cmd = kind != "array" and not (f.cond or f.dbl)
@@ -2888,13 +2892,18 @@ def _lex_pass(
                 eg_k = i - 1
                 while eg_k > 0 and text[eg_k] == "\n" and text[eg_k - 1] == "\\":
                     eg_k -= 2
+                # Count the backslashes right before the prefix char; an even
+                # count leaves it unescaped, with or without a continuation.
+                eg_bs = 0
+                while eg_k - 1 - eg_bs >= 0 and text[eg_k - 1 - eg_bs] == "\\":
+                    eg_bs += 1
                 if (
                     (f.cond or f.dbl)
                     and in_word
                     and i > 0
                     and eg_k >= 0
                     and text[eg_k] in _LEX_EXTGLOB_PREFIXES
-                    and (eg_k == i - 1 or eg_k == 0 or text[eg_k - 1] != "\\")
+                    and eg_bs % 2 == 0
                 ):
                     # An extended-glob pattern inside `[[ ]]`: bash reads
                     # `?(...)` `*(...)` `+(...)` `@(...)` `!(...)` as one
@@ -3459,10 +3468,11 @@ def _lex_pass(
             if c == "\\":
                 i = j + 2
             elif c == "<" or c == ">":
-                if text.startswith("(", j + 1) and (j == 0 or text[j - 1] not in "<>"):
+                paren = skip_pairs(j + 1)
+                if text.startswith("(", paren):
                     # A process substitution runs inside a pattern too.
                     push(f, "procsub", "process-substitution", j, cmd=True)
-                    i = j + 2
+                    i = paren + 1
                 else:
                     i = j + 1
             elif c == "(":
