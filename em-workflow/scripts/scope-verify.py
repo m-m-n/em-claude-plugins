@@ -88,9 +88,20 @@ snapshot:
   ignored. Ignored paths never count. The containment check refuses every
   target path and root, as given, that is empty or holds NUL, is absolute, has
   a `..` segment, has a symlink at the path or at any existing segment beneath
-  the project root, resolves outside the project root, or equals another
-  target or root under case folding while being a different path; a target
-  with no segment (`.`) is empty, a root `.` names the whole project root.
+  the project root, resolves outside the project root, or collides only by
+  case, at any of its segments, with an existing name or with another target
+  or root (below); a target with no segment (`.`) is empty, a root `.` names
+  the whole project root.
+  A case collision is judged for every prefix of an entry's segments (its
+  first segment, its first two segments, and so on up to the whole path). A
+  prefix collides with an existing name when the directory that holds its last
+  segment, in the working tree or in the pinned tree, has an entry whose name
+  equals that segment under case folding but differs as given; this is the
+  judgment `compare` applies to a changed path, and the two subcommands share
+  one implementation of it. Two prefixes, taken from two entries, collide when
+  they have the same number of segments, are equal under case folding and
+  differ as given. Differently spelled forms of one path (empty and `.`
+  segments) are one path.
   Refusal reasons:
     staged-change, uncommitted-change, untracked-file, unmerged-path
     invalid-path, absolute-path, parent-segment, symlink,
@@ -551,6 +562,44 @@ def _symlink_in_path(root, parts):
     return False
 
 
+class _Siblings:
+    """The names that exist beside a path segment, read from the pinned tree
+    and from the working tree. It is the one existing-name case-collision
+    judgment of the script: `snapshot` applies it to the policy entries before
+    the dispatch and `compare` to the changed paths after it."""
+
+    def __init__(self, root, tree):
+        self.root = root
+        self.tree = tree
+        self._names = {}
+
+    def names(self, parts):
+        """The names directly inside the directory `parts`, in the pinned
+        tree or in the working tree."""
+        key = tuple(parts)
+        if key not in self._names:
+            names = set(_tree_names(self.root, self.tree, parts))
+            full = os.path.join(self.root, *parts)
+            try:
+                names.update(os.listdir(full))
+            except (FileNotFoundError, NotADirectoryError):
+                pass
+            except OSError as exc:
+                raise InputError(f"cannot list a directory: {exc.strerror}") from None
+            self._names[key] = names
+        return self._names[key]
+
+    def case_collision(self, parts):
+        """True when a segment of the path equals, under case folding but not
+        as given, a name in the directory that holds it."""
+        for index, segment in enumerate(parts):
+            folded = segment.casefold()
+            for name in self.names(parts[:index]):
+                if name != segment and name.casefold() == folded:
+                    return True
+        return False
+
+
 def _normalized_digest(value):
     text = json.dumps(
         value,
@@ -912,20 +961,35 @@ def _entry_fault(root, raw, is_target):
     return None, parts
 
 
-def containment_refusals(root, policy):
+def _folded(parts):
+    return tuple(part.casefold() for part in parts)
+
+
+def containment_refusals(root, policy, tree):
+    """The (entry as given, reason) refusals of every target and root; `tree`
+    is the pinned tree whose names a segment is compared with."""
     entries = [(t.path, True) for t in policy.targets]
     entries += [(r, False) for r in policy.roots]
     faults = []
-    groups = collections.defaultdict(set)
+    # Every prefix of every entry with a usable form, under its case folding:
+    # two spellings under one folding are a case collision between entries.
+    prefixes = collections.defaultdict(set)
     for raw, is_target in entries:
         reason, parts = _entry_fault(root, raw, is_target)
         faults.append((raw, reason, parts))
         if parts is not None:
-            groups[tuple(p.casefold() for p in parts)].add(tuple(parts))
+            for size in range(1, len(parts) + 1):
+                prefix = tuple(parts[:size])
+                prefixes[_folded(prefix)].add(prefix)
+    siblings = _Siblings(root, tree)
     refusals = set()
     for raw, reason, parts in faults:
         if reason is None and parts is not None:
-            if len(groups[tuple(p.casefold() for p in parts)]) > 1:
+            collides = any(
+                len(prefixes[_folded(parts[:size])]) > 1
+                for size in range(1, len(parts) + 1)
+            )
+            if collides or siblings.case_collision(parts):
                 reason = "case-collision"
         if reason is not None:
             refusals.add((raw, reason))
@@ -1015,12 +1079,12 @@ def snapshot(worktree, policy_path):
         if code == "??":
             untracked.append(path)
         refusals.add((path, _dirty_reason(code)))
-    refusals |= containment_refusals(root, policy)
+    head = _rev_parse_head(root)
+    refusals |= containment_refusals(root, policy, head)
     if refusals:
         listing = [{"path": p, "reason": r} for p, r in sorted(refusals)]
         return 1, {"refusals": listing}
 
-    head = _rev_parse_head(root)
     baselines = {}
     for target in policy.targets:
         if target.action == "extend_only":
@@ -1227,7 +1291,7 @@ class _Judge:
             "/".join(_parts(t.path)): t for t in policy.targets
         }
         self.roots = [tuple(_parts(r)) for r in policy.roots]
-        self._names = {}
+        self.siblings = _Siblings(root, pinned)
 
     def inside_a_root(self, path):
         parts = path.split("/")
@@ -1238,34 +1302,12 @@ class _Judge:
                 return True
         return False
 
-    def _siblings(self, parts):
-        key = tuple(parts)
-        if key not in self._names:
-            names = set(_tree_names(self.root, self.pinned, parts))
-            full = os.path.join(self.root, *parts)
-            try:
-                names.update(os.listdir(full))
-            except (FileNotFoundError, NotADirectoryError):
-                pass
-            except OSError as exc:
-                raise InputError(f"cannot list a directory: {exc.strerror}") from None
-            self._names[key] = names
-        return self._names[key]
-
-    def case_collision(self, parts):
-        for index, segment in enumerate(parts):
-            folded = segment.casefold()
-            for name in self._siblings(parts[:index]):
-                if name != segment and name.casefold() == folded:
-                    return True
-        return False
-
     def path_fault(self, path):
         """symlink-in-path or case-collision for one path, else None."""
         parts = path.split("/")
         if _symlink_in_path(self.root, parts):
             return "symlink-in-path"
-        if self.case_collision(parts):
+        if self.siblings.case_collision(parts):
             return "case-collision"
         return None
 
