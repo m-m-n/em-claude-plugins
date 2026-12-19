@@ -120,7 +120,53 @@ workflow:
   status: completed
   completed_at_commit: 13b6a7b24de4d0694a5a77c18bf4de3768ddc9c4
 - id: verify
-  status: in_progress
+  status: failed
+  result: fail
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - TS-17
+  - TS-18
+  - TS-19
+  - TS-20
+  - TS-21
+  - TS-22
+  - TS-23
+  - TS-24
+  - TS-25
+  - TS-26
+  - TS-27
+  - TS-28
+  - TS-29
+  - TS-30
+  - TS-31
+  - TS-32
+  - TS-33
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  failed_items:
+  - id: SC-7
+    category: spec
+    note: 'Manual check 2 fails: SKILL.md design step 5 now sets validator_args (review round 2 auto-fix), so design results go through validate-worker-output.py layers 1/2/3/6 and a completed designer result without payload.design_summary becomes validator_failure where the replaced procedure accepted it; this changes the judgment against NFR1/SC-7 and IMPLEMENTATION.md D4. Restore validator_args null for the design step and its doc test.'
 - id: retrospect
   status: pending
 tasks:
@@ -1073,8 +1119,9 @@ batch:
       e6e877314bc31f6b: 1
       f2c8f4bc1172da89: 1
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      SC-7: 1
   infra_resume:
     rounds: 0
     cap: 2
