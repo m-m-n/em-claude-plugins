@@ -181,13 +181,13 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  rounds_completed: 1
+  rounds_completed: 2
   perspectives:
   - comprehensive
   - security
   - architecture
   - spec
-  residual_critical_high: 8
+  residual_critical_high: 5
   needs_rework: true
 requirements:
   FR1:
