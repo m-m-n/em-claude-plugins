@@ -1039,7 +1039,7 @@ class _LexFrame:
         "kind", "start", "region", "reg", "cmd", "cs", "in_word", "depth",
         "prev_plain", "time_p", "kw", "fn_p", "rw", "cond", "asg", "decl",
         "arr_end", "redir", "rd_cmd", "nosub", "sub_at", "sub_bound", "named", "bound", "snap",
-        "braces", "dbl", "rx", "rxd", "cl",
+        "braces", "dbl", "rx", "rxd", "cl", "cop",
     )
 
     def __init__(self, kind, start, region, reg, cmd=False, depth=0):
@@ -1061,6 +1061,10 @@ class _LexFrame:
         self.rx = 0
         self.rxd = 0
         self.cl = -1
+        # Where a word stands in the test a conditional command reads: 0 at
+        # the start of a primary, 1 after its first operand, 3 where an
+        # operand is owed (after a unary or a binary operator).
+        self.cop = 0
         self.asg = False
         self.decl = False
         self.arr_end = -1
@@ -1316,7 +1320,7 @@ _LEX_BODY_SPECIAL = re.compile(r"[\\$`]")
 # one that ends a backtick substitution is the next of these after the
 # backtick that opens it.
 _LEX_UNESCAPED_BACKTICK = re.compile(r"(?<!\\)(?:\\\\)*`")
-_LEX_FUNCTION_HEAD = re.compile(r"\([ \t]*\)")
+_LEX_FUNCTION_HEAD = re.compile(r"\((?:[ \t]|\\\n)*\)")
 _LEX_CANDIDATE_OPEN = re.compile(r"\$\(|`")
 _LEX_WORD_END = frozenset(" \t\n;|&()<>")
 _LEX_SHELL_KINDS = frozenset(
@@ -2251,9 +2255,29 @@ def _lex_pass(
                 f.prev_plain = True
         else:
             f.cmd = False
-        if (f.cond or f.dbl) and not in_pattern and w == "=~":
-            # The word after `=~` is its right-hand side.
-            f.rx = 1
+        if (f.cond or f.dbl) and not in_pattern:
+            if w == "[[" or w == "]]":
+                f.cop = 0
+            elif f.cop == 3:
+                # The operand a unary or binary operator was owed.
+                f.cop = 0
+            elif w == "!" and f.cop == 0:
+                pass
+            elif f.cop == 1 and w == "=~":
+                # Only a binary `=~` takes a right-hand side; the word after
+                # it is that right-hand side.
+                f.rx = 1
+                f.cop = 0
+            elif f.cop == 1 and w is not None and (
+                w in ("==", "!=", "=", "<", ">")
+                or (len(w) == 3 and w[0] == "-" and w[1:] in
+                    ("eq", "ne", "lt", "le", "gt", "ge", "nt", "ot", "ef"))
+            ):
+                f.cop = 3
+            elif f.cop == 0 and w is not None and len(w) == 2 and w[0] == "-" and w[1].isalpha():
+                f.cop = 3
+            else:
+                f.cop = 1
         # The word the assignment-word judgment and the command-name
         # classification read: the logical word when a line continuation
         # follows the first run, else the first run itself. An index in it
@@ -2696,7 +2720,7 @@ def _lex_pass(
                         i += 1
                         continue
                     f.rx = 0
-                f.cmd = kind != "array"
+                f.cmd = kind != "array" and not (f.cond or f.dbl)
                 f.in_word = False
                 f.redir = False
                 f.rd_cmd = False
@@ -2726,7 +2750,19 @@ def _lex_pass(
                 regions[idx][2] = end
                 i = end
                 continue
-            if f.rx and c in "()|;&<>":
+            if f.rx and c in "<>" and text.startswith("(", skip_pairs(i + 1)) and (
+                i == 0 or text[i - 1] not in "<>"
+            ):
+                # A process substitution in the right-hand side is expanded
+                # (run) by Bash: keep the word going and let the process
+                # substitution code below open its frame.
+                if f.rx == 1:
+                    if not f.in_word:
+                        word_transition(f, None, i)
+                    f.in_word = True
+                    f.rx = 2
+                    f.rxd = 0
+            elif f.rx and c in "()|;&<>":
                 # The right-hand side of a `=~` (dbracket-unseparated-then-
                 # body) is one word to Bash: it begins at its first character,
                 # whatever that is, a `|` is part of it at any depth, a `(`
@@ -2797,7 +2833,7 @@ def _lex_pass(
                     i += 2
                 else:
                     i += 1
-                f.cmd = kind != "array"
+                f.cmd = kind != "array" and not (f.cond or f.dbl)
                 f.prev_plain = f.time_p = False
                 f.kw = ""
                 continue
@@ -2806,6 +2842,9 @@ def _lex_pass(
                 in_word = f.in_word
                 f.in_word = False
                 if top_cs == "pattern_first" or top_cs == "pattern_next":
+                    # A leading `(` of a case item: bash does not treat a
+                    # following `esac` as a reserved word.
+                    f.cs[-1] = "pattern_rest"
                     i += 1
                     continue
                 if kind == "array":
@@ -2839,6 +2878,20 @@ def _lex_pass(
                     # discarded line, and no operator on it gets a body (P13).
                     if state.discard_end is None and tail_gate("discarded-line", i):
                         begin_discard(i)
+                    i += 1
+                    continue
+                if (
+                    (f.cond or f.dbl)
+                    and in_word
+                    and i > 0
+                    and text[i - 1] in _LEX_EXTGLOB_PREFIXES
+                ):
+                    # An extended-glob pattern inside `[[ ]]`: bash reads
+                    # `?(...)` `*(...)` `+(...)` `@(...)` `!(...)` as one
+                    # word whatever `extglob` is set to. The word goes on
+                    # after the closing `)`.
+                    f.in_word = True
+                    open_bare(f, "extglob", i)
                     i += 1
                     continue
                 if f.prev_plain:
@@ -2876,6 +2929,7 @@ def _lex_pass(
                 if (
                     (f.cmd or f.kw == "for")
                     and text.startswith("((", i)
+                    and not (f.cond or f.dbl)
                     and top_cs not in _LEX_CASE_PATTERN_STATES
                 ):
                     if i in settled or not tail_gate("arithmetic-command", i):
@@ -2901,7 +2955,7 @@ def _lex_pass(
                 f.redir = False
                 f.rd_cmd = False
                 f.prev_plain = f.time_p = False
-                group = _LexFrame("group", i, None, f.reg, True)
+                group = _LexFrame("group", i, None, f.reg, not (f.cond or f.dbl))
                 # A group inside a conditional command groups its expressions:
                 # a `=~` in it has a right-hand side as well.
                 group.dbl = f.cond or f.dbl
@@ -2923,7 +2977,8 @@ def _lex_pass(
                     parent = stack[-1]
                     parent.cmd = False
                     parent.in_word = False
-                    parent.rw = True
+                    if not f.dbl:
+                        parent.rw = True
                 elif kind == "array":
                     # The array compound assignment ends; its word is whole,
                     # and the assignment position it was read in stays.
@@ -3260,7 +3315,12 @@ def _lex_pass(
                     parent = stack[-1]
                     if is_command:
                         # `((`: two nested groups.
-                        stack.append(_LexFrame("group", f.start, None, parent.reg, True))
+                        group = _LexFrame(
+                            "group", f.start, None, parent.reg,
+                            not (parent.cond or parent.dbl),
+                        )
+                        group.dbl = parent.cond or parent.dbl
+                        stack.append(group)
                         i = f.start + 1
                     else:
                         # `$((`: a command substitution whose body starts
