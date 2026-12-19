@@ -1,0 +1,1618 @@
+round: 1
+executed_at: '2026-12-19T13:21:35+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5aa73db327d4691f8d73419743a8509c9cec55f7
+  head_commit: b3960be05b4ac891f65009d42bfeb8ae5a9b9c76
+  changed_files:
+  - em-workflow/references/contracts/worker-envelope.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/scripts/worker-return.py
+  - em-workflow/skills/develop/SKILL.md
+  - feature-docs/worker-scope-verify-script/workflow.yaml
+  - test-docs/worker-scope-verify-script/task0001.tests.yaml
+  - test-docs/worker-scope-verify-script/task0002.tests.yaml
+  - test-docs/worker-scope-verify-script/task0003.tests.yaml
+  - test-docs/worker-scope-verify-script/task0004.tests.yaml
+  - tests/test_artifact_digest_docs.py
+  - tests/test_other_feature_docs_create_plan_docs.py
+  - tests/test_phase_protocols.py
+  - tests/test_recheck_dispatch_sites_docs.py
+  - tests/test_scope_verify.py
+  - tests/test_scope_verify_create_spec_docs.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s3#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: performance@s1#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s1#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s3#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: performance@s1#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 2eab16bfb3ffb010
+  severity: high
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1072
+  title: Dispatch-time phase-state write is not ordered before scope-verify.py snapshot, so compare reports head_moved or a phase-state violation
+  description: 'Design step 4 (em-workflow/skills/develop/SKILL.md 1072-1091) and create-spec-phase.md''s Pre-dispatch snapshot (''Immediately before the dispatch - after the snapshot, with nothing else in between - ... Pre-dispatch verification'') order a dispatch as `snapshot` -> Pre-dispatch verification -> Task, and say the run''s `worker_runs` entry (`status: dispatched`, `dispatch_digest_inputs`) is created at dispatch. references/phase-state.md sets `active_request_id` ''immediately before dispatching'' (line 251), writes `dispatch_digest_inputs` ''when the orchestrator creates the entry at dispatch'' (line 143), and commits every phase-state update via `commit-docs.sh` (line 311). Followed literally, that commit lands after `snapshot` pinned HEAD: `compare` then reports `head_moved: true` (`head_now != pinned`, scope-verify.py 1200) and worker-return.py returns `stale` / `head_moved` (worker-return.py 771-773) for every dispatch. If the entry is written but left uncommitted instead, the tracked `phase-state/<phase>.yaml` is a changed path that is no target, so `compare` reports `not-a-target` and the verdict is `scope_violation`. The prose procedure left this order to the orchestrator''s judgment; the script now decides it mechanically, so the unstated order turns into a stale re-dispatch loop (each re-dispatch writes a new entry again) or an abort. create-plan-phase.md (25-33) inherits the same order through its citation of the shared procedure.'
+  suggestion: 'State in create-spec-phase.md''s Scope verification (cited by create-plan-phase.md) and in design step 4 that the dispatch-time phase-state write (`active_request_id`, the `status: dispatched` `worker_runs` entry with `dispatch_digest_inputs`) is written and committed with `commit-docs.sh` before `scope-verify.py snapshot` runs, and that nothing is written or committed in the integration worktree between `snapshot` and the `worker-return.py` call. Say how the `dispatched` entry is transitioned when Pre-dispatch verification fails after that commit, and pin the order with a document test.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 1: the single-file fix broke locked doc tests and was reverted'
+- stable_id: 91f5023d7c100473
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 544
+  title: extend_only YAML key-path flattening lets a worker remove nested tokens through a dotted top-level key
+  description: '`_collect_key_paths` (scope-verify.py 594-608) joins nested keys with `.` and turns non-string keys into `str(key)`, and `_judge_yaml` (696-712) only checks that each baseline joined path still exists with an equal value. A top-level key literally named `colors.primary` and the nested `colors: {primary: ...}` produce the same joined path, and the collision check only fires inside one document. With baseline `colors: {primary: ''#112233''}`, new content `colors: {injected: ''#000000''}` plus a top-level key `colors.primary` holding the same value yields joined paths `colors` (map), `colors.injected` and `colors.primary`, so every baseline entry is found and `compare` exits 0 although `colors.primary` was removed from the `colors` map (traced by reading: reproduced). A numeric key `1:` rewritten as the string key `''1'':` passes the same way. This defeats TM-3 (extend_only on design-system/tokens.yaml) for the dispatched worker, the party the check restrains, using ordinary file writes. The reviewer''s merge-tag and duplicate-key points add no bypass of their own: the comparison runs on the loaded mapping, so a merge or a last-wins duplicate is judged by its resulting keys.'
+  suggestion: In `_collect_key_paths`, treat any mapping key that is not a `str`, or that contains `.`, as uncomparable (return False), or compare key-path tuples instead of `.`-joined strings so nested and dotted keys cannot alias. Add `compare` tests for the dotted-key case and for a key-type change.
+  reproduction: 'Before dispatching a worker with `design-system/tokens.yaml` set to `action: extend_only`, take a snapshot when `design-system/tokens.yaml` contains a nested mapping `colors:\n  primary: "#112233"\n`. Have the dispatched worker rewrite `design-system/tokens.yaml` to `colors:\n  injected: "#000000"\n"colors.primary": "#112233"\n` and declare `"design-system/tokens.yaml"` in `written_artifacts`. When `worker-return.py` invokes `scope-verify.py compare`, `_collect_key_paths` produces `{"colors": ("map", None), "colors.injected": ("value", "\"#000000\""), "colors.primary": ("value", "\"#112233\"")}` without collision, `_judge_yaml` finds both baseline paths (`"colors"` as a map and `"colors.primary"` with value `"#112233"`), and `compare` exits 0 (`ok: true`, `violations: []`) even though `colors.primary` was deleted from the `colors` map.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 4aaaa7780307d775
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 305
+  title: A worker-created untracked per-directory .gitignore hides new files from compare and from the clean check
+  description: '`_untracked_now` (scope-verify.py 326-336) enumerates new paths with `git ls-files --others --exclude-standard`, and the snapshot clean check `_status_entries` (305-323) uses `git status --porcelain`; both apply `.gitignore` files read from the working tree, tracked or not. A worker that writes `<dir>/.gitignore` containing `*` next to other new files in `<dir>/` (for example `tests/test_extra.py`, or a file under `.claude/rules/`) makes git ignore the `.gitignore` itself and every sibling, so none of them becomes a candidate: `compare` exits 0 with no violation and later `snapshot` clean checks pass while the files stay in the integration worktree (traced by reading: reproduced). The worker is the process this guard restrains and it gets past it with ordinary file writes, so the attacker-input condition is met. Ignoring paths that were already ignored before the dispatch is intended; the hole is that the ignore rules themselves can be added during the dispatch, which bypasses TM-1/TM-2 write containment.'
+  suggestion: 'In `compare` and in the snapshot clean check, detect ignore rules added during the dispatch: for example list `git ls-files --others --ignored --exclude-standard --directory -z` and treat any untracked `.gitignore` (and the untracked entries under its directory) as candidates, or enumerate untracked paths with only the pinned tree''s ignore rules and `info/exclude` as the exclude source. Add a `compare` test with a self-ignoring `tests/.gitignore`.'
+  reproduction: 'On a clean integration worktree where `tests/` is tracked and has no `tests/.gitignore`, run `scope-verify.py snapshot` with `allowed_write_roots: ["feature-docs/example"]`. During the dispatch window, have the worker write its declared artifact under `feature-docs/example/` and also write `tests/.gitignore` containing `*` and `tests/test_extra.py` containing Python code, declaring only the `feature-docs/example/` artifact in `written_artifacts`. When `scope-verify.py compare` runs `_untracked_now`, `git ls-files --others --exclude-standard -z` loads the untracked `tests/.gitignore`, excludes both `tests/.gitignore` and `tests/test_extra.py`, and exits 0 (`ok: true`, `violations: []`); subsequent `scope-verify.py snapshot` runs likewise exit 0 while `tests/test_extra.py` remains active on disk.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: c9bcf49bef64a236
+  severity: high
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 587
+  title: worker-return.py layer 5 rejects in-worktree absolute, ./-prefixed and duplicate written_artifacts paths that layer 4 normalizes and accepts
+  description: '`compare` normalizes declared paths per SPEC FR2 and create-spec-phase.md (''Every path is normalized to a project-root-relative form''): `_normalize_declared` (scope-verify.py 902-917) relativizes an absolute path whose realpath lies inside the worktree and drops empty and `.` segments, and the declared set dedupes. worker-return.py step 6 then re-reads the raw `written_artifacts` (`_written_paths`, 560-584) and `_digest_paths` (587-605) marks any path starting with `/`, holding an empty, `.` or `..` segment, or listed twice, as `unsafe_path`. A return that passes layer 4 therefore fails layer 5 with `artifact_validation_failure` and `phase_state_write: null`, and the result is not adopted; the prose procedure it replaces normalized first, so the judgment changes (NFR1). The design step is the most exposed: the designer receives absolute paths in its envelope and runs with `validator_args: null`. The module docstring, which claims ownership of the `artifact_validation_failure` vocabulary (14-16), still defines `unsafe_path` only as a path holding a single quote, LF, CR or NUL (130-133). comprehensive@s1#0 and architecture@s1#0 reported the same site; comprehensive@s3#0 notes the non-canonical branches have no test (tests/test_worker_return.py 1203-1226 covers only the quoting characters).'
+  suggestion: Normalize each `written_artifacts` path in worker-return.py with the same rule as `_normalize_declared` (relativize in-worktree absolute paths, drop empty and `.` segments, keep rejecting `..`, paths outside the worktree and the quoting characters), dedupe before calling artifact-digest.py, and use the normalized paths in `phase_state_write`. Update the docstring's `unsafe_path` definition to the exact conditions, and add tests for absolute, `./`, `a//b` and duplicate entries and for a null or absent `written_artifacts`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed; re-reported in loops 1 and 2 (352e9cd88965f77d, 6a2cf97dd7838402)'
+- stable_id: d0a29efe160f75b2
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 339
+  title: skip-worktree / assume-unchanged index flags hide modified tracked files from compare and the clean check
+  description: '`_diff_index` (scope-verify.py 339-365) and `_status_entries` rely on `git diff-index` and `git status`, which trust an index entry flagged `skip-worktree` or `assume-unchanged` and do not inspect its working-tree file. A worker that sets either flag on a tracked non-target path (for example with `git update-index --skip-worktree`) and edits that file is not reported: `compare` exits 0 and later clean checks pass (traced by reading: reproduced). It needs the worker to run git; whether every dispatched worker lacks that ability could not be decided here, so the input is treated as reachable. Kept at medium.'
+  suggestion: 'Detect flagged index entries without a whole-index content pass (NFR2): for example record the index file''s digest in `snapshot` and, when it changed during the dispatch, check entry flags with `git ls-files -v -z`; refuse at `snapshot` when any entry carries either flag, and treat entries flagged after the snapshot as candidates observed directly with `_observe`.'
+  reproduction: 'Take a pre-dispatch snapshot with `scope-verify.py snapshot` on a clean worktree. During the dispatch window, modify a tracked non-target file (such as an existing test or script) in the working tree and set `git update-index --skip-worktree <path>` (or `--assume-unchanged <path>`) on that path in the worktree''s index, while returning an empty `written_artifacts` list (or only permitted artifacts). In `scope-verify.py compare`, `_diff_index(..., cached=True)`, `_diff_index(..., cached=False)`, and `_untracked_now` all omit `<path>`, so `compare` exits 0 with `ok: true` and `violations: []` while the modified tracked file persists on disk across subsequent `snapshot` checks.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 711d32535a8a8d46
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 338
+  title: Rejected returns leave the worker's permitted writes in the worktree, so the stale re-dispatch is refused by the next snapshot
+  description: 'The new return-handling rules (create-plan-phase.md 334-346, develop SKILL.md design step 5 1107-1113) remove only the returned `violations`. On `stale`, the stale handling says the worker''s output is discarded and runs `git reset --hard em-workflow/{feature}/integration` (create-spec-phase.md 773-780), which reverts tracked edits but leaves every file the worker created; the re-dispatch''s `snapshot` then refuses with `untracked-file`, so the automatic re-dispatch cannot happen whenever the worker created a file (initial IMPLEMENTATION.md, tasks/*.md, DESIGN.md, mockups). On a non-null `validator_failure` or `artifact_validation_failure` nothing is undone, so a retry or the next dispatch hits the same refusal, and worker-return.py''s output omits `change_set`, leaving the orchestrator to reconstruct the written paths. The same holds after `scope_violation`: permitted writes stay, including a `regenerate` target such as `tokens.html`, which `_judge_existing` (scope-verify.py 1107-1109) accepts because its source is in the change set even when that source change is itself the violation (comprehensive@s1#0''s regenerate finding, folded in here because it never changes the verdict). The base prose had the same reset-then-clean-check order; the script now enforces the clean check mechanically. Carried at medium: stale and failure returns are not the ordinary path, and the outcome is a fail-closed abort with a report, not data loss.'
+  suggestion: 'Specify the rollback of the whole change set on `stale` (before the `reset --hard`) and on `validator_failure` / `artifact_validation_failure` before any retry: restore pinned tracked paths and move created untracked paths aside with `gio trash --` (abort if `gio` is unavailable). Include `change_set` (or the created paths) in worker-return.py''s output so the orchestrator does not reconstruct it, and consider listing a `regenerate` target as a violation when its source has a violation.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 8cb9d0616a234416
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 353
+  title: other_feature_doc_fixes entries have no write path in the new create-plan recording step
+  description: 'Section 8 now records an `ok` result by passing each `phase_state_write` record to `phase-state.py upsert` ''as the same phase-state write that records layer 5 and `self_write_set`'', and the following paragraph still says that same write appends one `other_feature_doc_fixes` entry per declared fix. worker-return.py `_phase_state_write` (752-764) emits only `artifact` and `worker_run` records (as SPEC FR4 defines), and phase-state.py `KINDS` (line 110) has no kind for these entries, so the documented mechanism cannot write them and the procedure does not say how they are written. An orchestrator following the upsert loop omits them, which breaks the declared change-set derivation that reads them. Carried at medium: only stage-2 runs that declare other-feature fixes are affected and the paragraph still names the requirement. The reviewer''s non-atomic-upsert point (an interruption mid-loop, an unchecked `protocol_error`) needs an interruption or a malformed record and is not carried.'
+  suggestion: State how the `other_feature_doc_fixes` entries are written in the recording step (a direct orchestrator edit of `phase-state/create-plan.yaml` after the upserts and before the same `commit-docs.sh` commit, or a record kind emitted by worker-return.py and accepted by phase-state.py), reword 'the same phase-state write' to match per-record upserts committed together, and require each `upsert` result to be `written` or `noop`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1f6fc2d71c176329
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1111
+  title: Design step 5 delegates artifact_validation_failure handling to create-plan section 8's planner-only rule
+  description: 'Design step 5 (SKILL.md 1111-1113) says a non-null `validator_failure` or `artifact_validation_failure` is handled the same as create-plan-phase.md section 8, and section 8 only says ''the result is handled like any failed planner result, and nothing is recorded''. The design step has no planner and no planner retry loop, runs with the step already `in_progress`, and passes `validator_args: null`, so only `artifact_validation_failure` can occur there. The orchestrator therefore has no defined next state for the design step, its `worker_runs` entry or the designer''s uncommitted writes, which then block the next `snapshot`.'
+  suggestion: Give design step 5 its own failure rule (the step's `status`, the `worker_runs` entry transition, what happens to the designer's writes, and whether the step retries or stops), or move a phase-neutral layer-5 failure rule into a shared reference and cite it from both sites.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:architecture
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 7918d4e9137391b7
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 820
+  title: snapshot refusals (exit 1) write no reason to stderr, contrary to SPEC API Design
+  description: 'SPEC API Design, Command 1 Error Response: a dirty worktree or a containment violation reports the paths and exits non-zero, and the reason goes to standard error (理由は標準エラーに出す); NFR3 also puts a failure''s reason on stderr. `snapshot` returns `(1, {refusals})` (scope-verify.py 820-822) and `main` prints it on stdout only; `_fail` runs only for exit 2. The docstring and create-spec-phase.md describe the stdout-only behavior, so the code agrees with its own docs but not with the SPEC.'
+  suggestion: Either write a short reason line (refusal count and paths) to stderr on exit 1 while keeping the `refusals` object on stdout, with a test; or amend SPEC's API Design and NFR3 to say exit-1 refusals are reported only in the stdout object.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 485615673ad62568
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 23
+  title: non-regular-entry violation reason is missing from scope-verify.py's reason vocabulary and its branches are untested
+  description: '`_Judge.judge_change` returns `non-regular-entry` (scope-verify.py 1077-1078) for a nested repository, FIFO or other non-regular entry, but the module docstring''s violation-reason list (161-173), which create-spec-phase.md names as the owner of the reason tokens, does not include it, so an orchestrator or a test reading that SSOT cannot know the token or its `removal`. comprehensive@s2#0 also reports that tests/test_scope_verify.py covers neither the non-regular-entry branch nor the `unmerged-path` snapshot refusal (the test file was not read within the evaluator''s budget; the docstring drift was confirmed by reading).'
+  suggestion: Add `non-regular-entry` to the docstring's violation reasons, and add `compare` tests for an untracked nested repository and a tracked file replaced by a directory, plus a `snapshot` test with an unmerged index entry asserting `unmerged-path`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c69833a7ecbe0cfd
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 647
+  title: Two design-step document tests assert against the whole step instead of the sentence they target
+  description: '`test_ac5_step_4_keeps_the_dispatch_digest_inputs_sentence` (647-651) extracts `sentence` but asserts every token against `DESIGN_STEP_4`, and line 651 repeats the check of line 650, so the `dispatch_digest_inputs` sentence can lose its references/phase-state.md citation without the test failing. `test_ac4_the_orchestrator_writes_both_documents_outside_the_worktree` (715-717) only checks that some sentence holds `worktree の外` and `ファイル書き込みツール` plus `オーケストレーター`, unlike its section-8 counterpart (511-516), which requires both the post-return document and the worker-return.py input document; dropping the outside-worktree rule for the input document would still pass.'
+  suggestion: Assert the tokens against `sentence` in the first test; in the second, require both documents (完了後の文書 and the `worker-return.py` 入力文書) in the matched sentence, mirroring lines 511-516, and add a forged-text probe for each.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 98f4e8decb15ff7c
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 305
+  title: Non-self-ignoring or modified `.gitignore` hides newly created files and symlinks from `snapshot` and `compare`
+  description: 'Commit 23544d6d6 added `_self_ignored_group(root)` (lines 305-328, called by `_status_entries` at line 351 and `_untracked_now` at line 366) to detect files hidden by an untracked `.gitignore`, but lines 316-319 only record a directory in `homes` when `.gitignore` *itself* appears in `git ls-files --others --ignored --exclude-standard --directory -z` (i.e., when the `.gitignore` matches and ignores itself, such as `*`).
+
+
+    1. **Scope-containment & Layer 5 bypass inside `allowed_write_roots`**: If a worker creates an untracked `.gitignore` that ignores sibling/descendant paths *without* ignoring itself — e.g., `*\n!.gitignore` or explicit patterns like `payload.html` — `.gitignore` is reported by `--others --exclude-standard` rather than `--others --ignored`, leaving `homes` empty (`set()`) while all sibling/descendant files and symlinks remain omitted from `_untracked_now`. When a worker with an `allowed_write_roots` directory (such as `designer` under `feature-docs/<feature>/mockups`, where `validator_args` is `null` in `em-workflow/skills/develop/SKILL.md:1097`, or `implementation-planner` under `feature-docs/<feature>/tasks`) writes `<allowed_root>/.gitignore` containing `*\n!.gitignore`, declares `<allowed_root>/.gitignore` in `written_artifacts`, and also writes undeclared files or symlinks (even symlinks pointing outside the worktree) beneath `<allowed_root>/`, `scope-verify.py compare` exits `0` (`ok: true, violations: []`), `worker-return.py` returns `verdict: "ok"`, and `commit-docs.sh` commits `<allowed_root>/.gitignore`, permanently blinding future `snapshot` clean checks to those undeclared files as well.
+
+    2. **Incomplete violation removal outside `allowed_write_roots` and via modified tracked `.gitignore`**: When any worker writes an out-of-scope `.gitignore` containing `*\n!.gitignore` (or modifies an existing tracked `.gitignore`) alongside a planted untracked file `planted.py`, `compare` reports a violation only for `.gitignore` and omits `planted.py` from `change_set` and `violations`. After Step 3 violation removal trashes or restores `.gitignore` (and even after Step 5 `git reset --hard`), `planted.py` remains in the integration worktree.
+
+    3. **Missing test coverage**: `_self_ignored_group` was introduced in `23544d6d6` with no unit tests in `tests/test_scope_verify.py`.'
+  suggestion: Do not require `.gitignore` itself to appear in `--others --ignored`. Treat any untracked `.gitignore` (whether present in `--others --exclude-standard` or excluded in `--others --ignored` by a worktree-untracked rule) and, in `compare`, any tracked `.gitignore` modified/deleted relative to `pinned` (`cached` or `in_tree`) as untrusted ignore sources. Enumerate ignored files without `--directory` beneath those `.gitignore` subtrees and attribute them via `git check-ignore -v -z --stdin` (keeping only paths whose matching rule comes from an untrusted `.gitignore`) so every hidden file and symlink is surfaced in `_status_entries` and `_untracked_now`. Add unit tests in `tests/test_scope_verify.py` covering `*\n!.gitignore` (inside and outside `allowed_write_roots`) and modified tracked `.gitignore` files.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 8bd8b58c1740dd2a
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 320
+  title: '`_self_ignored_group` strips `/` from whole-ignored directories, flagging pre-existing ignored directories for `untracked` removal'
+  description: 'The docstring of `_self_ignored_group` (lines 308-310) states: *"Directories that are ignored as a whole (listed by git as `dir/`) are left out, so ignore rules that were already in place keep their effect."* However, lines 320-327 do not skip `dir/` entries or verify which ignore rule matched them; instead, line 324 executes `path = item.rstrip("/")` and adds the stripped directory name to `found`.
+
+
+    1. **Pre-existing ignored directories flagged for `gio trash --` (`removal: "untracked"`)**: In a repository with pre-existing ignored directories (e.g. `.venv/`, `node_modules/`, `build/`, `__pycache__/`), `snapshot` passes with `untracked: []`. If a dispatched worker writes a self-ignoring `.gitignore` at the repository root (e.g. `*` — the exact case `_self_ignored_group` was written for), `homes` contains `""`, so `".venv/"`, `"node_modules/"`, `"build/"`, and `"__pycache__/"` all match `item.startswith("")`, are stripped to `".venv"`, `"node_modules"`, `"build"`, `"__pycache__"`, and enter `_untracked_now`. In `_compute_changes` (lines 1018-1023) and `compare` (lines 1111-1112, 1212-1213), `_nonregular_present` classifies each pre-existing directory as a `created` violation with `reason: "non-regular-entry"` and `removal: "untracked"`, instructing the orchestrator''s Step 3 (`em-workflow/references/phases/create-spec-phase.md:760`) to run `gio trash --` on the user''s pre-existing `.venv`, `node_modules`, and `build` directories.
+
+    2. **False `snapshot` refusal on `.git/info/exclude`- or `core.excludesFile`-ignored `.gitignore`**: When a local `.gitignore` is legitimately ignored by `.git/info/exclude` or global `core.excludesFile` before dispatch, `_self_ignored_group` marks `.gitignore` and every ignored file and directory beneath its directory tree as `untracked-file` refusals, causing `snapshot` to exit `1` on a git-clean worktree (violating SPEC FR1).'
+  suggestion: 'Note that merely adding `if item.endswith("/"): continue` is not enough on its own, because `--directory` also collapses newly created subdirectories (`new_dir/payload.py` -> `new_dir/`) when ignored by a worker''s `*` `.gitignore`. Instead, use `git check-ignore -v -z --stdin` (and run `ls-files --others --ignored --exclude-standard -z` without `--directory` only when inspecting untrusted `.gitignore` subtrees) so that paths and directories whose active ignore rule originates from `.git/info/exclude`, `core.excludesFile`, or an unmodified tracked `.gitignore` are left out, while all files ignored by an untracked or newly modified `.gitignore` are reported.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: addressed by the loop 2 rewrite of _self_ignored_group; the loop 2 editor reported the finding no longer holds
+- stable_id: 94402a984deda3dd
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 656
+  title: '`extend_only` comparison accepts duplicate YAML mapping keys and non-UTF-8 appended Markdown bytes'
+  description: '`scope-verify.py` specifies two `extend_only` uncomparability conditions in its docstring (lines 68-71, 154-155, 648-649) — *"a YAML content that ... repeats a joined key path; a Markdown content that is not UTF-8"* and *"an uncomparable baseline or uncomparable new content makes any change a violation"* (`extend-only-uncomparable`) — that the comparison functions fail to enforce:
+
+
+    1. **Duplicate mapping keys in `design-system/tokens.yaml` (`lines 656-668`)**: `yaml_key_paths` walks the `yaml.compose(text)` AST in `_alias_free` without checking duplicate keys on `yaml.MappingNode`, and then runs `yaml.safe_load(text)`. Unlike `StrictLoader` in `em-workflow/scripts/phase-state.py:191-210`, PyYAML''s `safe_load` silently overwrites duplicate keys in the same mapping before `_collect_key_paths(document, "", out)` runs. If a worker writes duplicate keys in a mapping (e.g. `color:\n  primary: "#ff0000"\n  primary: "#0055ff"`, or duplicate new keys `accent: "#111"\n  accent: "#222"`), the YAML repeats a joined key path (`color.primary` / `color.accent`) and violates YAML 1.2 uniqueness, yet `yaml_key_paths` returns a dict instead of `None` and `_judge_yaml` accepts the modification.
+
+    2. **Non-UTF-8 bytes appended to minimal-tier `TASK.md` (`lines 763-771`)**: `_make_baseline` (lines 705-709) decodes Markdown bytes as UTF-8 and marks non-UTF-8 content `"uncomparable"`, but `_judge_markdown(baseline, data)` checks `data.startswith(old)` and `_appended_heading(data, len(old))` on raw `bytes` without ever checking `data.decode("utf-8")`. Appending invalid UTF-8 bytes after the baseline prefix of `feature-docs/<feature>/TASK.md` therefore returns `None` (accepted) instead of `"extend-only-uncomparable"`.'
+  suggestion: '1. Reject duplicate mapping keys in `yaml_key_paths` (either in `_alias_free` / a helper inspecting constructed keys of each `yaml.MappingNode`, or via a `SafeLoader` subclass overriding `construct_mapping` like `phase-state.py`''s `StrictLoader`) by returning `None` so `_make_baseline` / `_judge_yaml` treat it as `uncomparable` (`extend-only-uncomparable`).
+
+    2. In `_judge_markdown` (lines 763-771), attempt `data.decode("utf-8")` and return `"extend-only-uncomparable"` on `UnicodeDecodeError`.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 7ca2ded2f64dfc31
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 161
+  title: '`scope-verify.py` SSOT docstring omits `non-regular-entry` violation token and `null`/absent `written_artifacts` handling'
+  description: '`em-workflow/references/phases/create-spec-phase.md:507-509,731-732` delegates normative SSOT ownership of `scope-verify.py`''s document shapes and violation reason tokens to the script''s module docstring (*"Its module docstring owns the judgment, the reason tokens and the shapes of the documents it reads and writes, and this section restates none of them"*).
+
+
+    Commit `a79c4a9ea` changed `scope-verify.py`''s runtime behavior in two places without updating its SSOT module docstring:
+
+    1. `judge_change` (lines 1111-1112) emits the violation reason `"non-regular-entry"` right after `case-collision` (when an observed path is a directory/nested git repository, FIFO, socket, or device), but `"non-regular-entry"` is absent from the `Violation reasons` list in the docstring (lines 161-173).
+
+    2. `_read_artifacts` (lines 909-911) accepts an absent or `null` `written_artifacts` member (treating it as `[]` for `needs_user_input` worker results, which forbid `written_artifacts` in `worker-envelope.md:365`), whereas the docstring (lines 44-47) still states `written_artifacts` is a `required list`.'
+  suggestion: Update `em-workflow/scripts/scope-verify.py`'s module docstring to list `non-regular-entry` in `Violation reasons` for a changed path (immediately after `case-collision` and before the scope reasons) and document in `J2` (lines 44-47) that an absent or `null` `written_artifacts` is treated as an empty list.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c26927a4601bc224
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/worker-return.py
+  line: 130
+  title: '`worker-return.py` SSOT docstring for `unsafe_path` contradicts `_digest_paths` non-canonical/duplicate path rejection'
+  description: '`em-workflow/scripts/worker-return.py` lines 14-16 explicitly declare its module docstring to be the single SSOT owner of its document shapes and reason-token vocabularies (*"This module owns the command line, the document shapes, the exit codes and the two token vocabularies below; other documents cite it by path and never restate them"*).
+
+
+    In commit `a79c4a9ea`, `_digest_paths` (lines 593-605) and `_written_paths` (lines 571-573) were changed without updating the docstring:
+
+    1. Lines 130-133 still state that `unsafe_path` is emitted only *"for a path holding a single quote, a line feed, a carriage return or NUL"*, whereas `_digest_paths` (lines 595-602) also emits `unsafe_path` for any non-canonical path (`path.startswith("/")`, or any empty, `.`, or `..` segment) and any duplicate path (`path in seen`). Because Step 2 (`scope-verify.py compare`, `_normalize_declared` at `scope-verify.py:936-951`) relativizes and normalizes `./a`, `a//b`, in-root absolute paths, and duplicate entries and passes Layer 4 (`ok: true`), Step 6 rejects those same un-normalized `written_artifacts` entries with `artifact_validation_failure` (`reason: "unsafe_path"`) under an undocumented condition.
+
+    2. Lines 75-78 state Step 6 runs *"when `written_artifacts` of J2 (each element a path string or an object with a string `path`; other members are ignored) is not empty"*, without noting that `written_artifacts` in `J2` may be `null` or absent (as `_written_paths` at lines 561-563, 571-573 now accepts for `needs_user_input` results).'
+  suggestion: Update `em-workflow/scripts/worker-return.py`'s module docstring at lines 130-133 (and lines 75-78) so the SSOT definition of `unsafe_path` accurately includes non-canonical relative paths (leading `/`, empty/`.`/`..` segments) and duplicate `written_artifacts` paths alongside `'`, LF, CR, and NUL, and notes that an absent or `null` `written_artifacts` member is treated as empty.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1f57ba8917dfb462
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 421
+  title: loop 1 で追加された未追跡 `.gitignore` 検出と YAML キー制約に対するテスト欠落
+  description: 'loop 1 で `em-workflow/scripts/scope-verify.py` に追加された 2 つの新規コードパスに対するテストが `tests/test_scope_verify.py` に存在しない。
+
+
+    1. `_self_ignored_group`（`_status_entries` および `_untracked_now` から呼ばれる未追跡 `.gitignore` 検出ロジック）を検証するテストが `TestSnapshotCleanCheck`（421-438 行付近）にも `TestChangeSet`（849-855 行付近）にもなく、既存テストは初期コミット済みの `.gitignore` のみを扱っている。
+
+    2. `_collect_key_paths`（`scope-verify.py:630`）で追加された「非文字列キー（`1: a`、`true: b` 等）およびネスト衝突のない単独ドット含みキー（`"a.b": 2`）を `uncomparable` とする」分岐に対するテストが `TestExtendOnlyYaml`（1491-1496 行では衝突ケースのみ検証）にない。あわせて `scope-verify.py` モジュール docstring（68-72 行）の `uncomparable` 条件も「repeats a joined key path」のままで実装と乖離している。'
+  suggestion: '`TestSnapshotCleanCheck` と `TestChangeSet` に未追跡 `.gitignore`（自己 ignore するケース、別ファイルのみ ignore するケース、および既存の ignore 済みディレクトリ `build/` が共存するケース）のテストを追加し、`TestExtendOnlyYaml` に非文字列 YAML キーおよび衝突なしのドット含みキーが `uncomparable` となるテストを追加する（`scope-verify.py` docstring の `uncomparable` 条件の記述も同期させる）。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: ca22ec16c4429a07
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 715
+  title: design step 5 の AC-4 テストが両入力文書の worktree 外書き込みを検証していない
+  description: '`TestAC3AC4AC5DesignStep5.test_ac4_the_orchestrator_writes_both_documents_outside_the_worktree` は AC-4（TM-5）として design step 5 で「完了後の文書」と「`worker-return.py` の入力文書」の**両方**をオーケストレーターが worktree の外へファイル書き込みツールで書くことを検証するテスト（section 8 側の `test_ac4_the_orchestrator_writes_both_input_documents_outside_the_worktree`、511-516 行に対応）だが、716-717 行では対象文書のトークンを一切検証していない。後続の 719-725 行も「完了後の文書」しか確認しないため、`SKILL.md` から `` `worker-return.py` の入力文書 `` の worktree 外書き込み記述が脱落しても全テストが通過する。また 717 行の `or _has(DESIGN_STEP_5, "オーケストレーターは")` は step 5 内の別文に常にマッチするため、該当文に対する主体検査としても機能していない。'
+  suggestion: "--- a/tests/test_scope_verify_return_sites_docs.py\n+++ b/tests/test_scope_verify_return_sites_docs.py\n@@ -713,8 +713,16 @@ class TestAC3AC4AC5DesignStep5(unittest.TestCase):\n         self.assertTrue(_has(sentence, \"`artifact_validation_failure`\"), sentence)\n \n     def test_ac4_the_orchestrator_writes_both_documents_outside_the_worktree(self):\n         sentence = _sentence_with(DESIGN_STEP_5, \"worktree の外\", \"ファイル書き込みツール\")\n-        self.assertTrue(_has(sentence, \"オーケストレーター\") or _has(DESIGN_STEP_5, \"オーケストレーターは\"))\n+        for token in (\"完了後の文書\", \"`worker-return.py` の入力文書\"):\n+            self.assertTrue(_has(sentence, token), f\"{token!r} missing: {sentence}\")\n+        self.assertTrue(\n+            _in_order(\n+                DESIGN_STEP_5,\n+                (\"オーケストレーターは\", \"完了後の文書\", \"`worker-return.py` の入力文書\", \"worktree の外\"),\n+            )\n+        )\n \n     def test_ac4_the_post_return_document_is_written_after_the_return(self):"
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 454749a6dc7fb72c
+  severity: medium
+  category: comprehensive
+  file: tests/test_worker_return.py
+  line: 381
+  title: Sandbox.environment() leaks host git configuration and outer GIT_* variables into subprocesses
+  description: 'Sandbox.__init__ (lines 250-262) builds self.git_env by stripping all GIT_* environment variables and setting HOME=str(self.root), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, and GIT_TERMINAL_PROMPT="0" to satisfy the module docstring guarantee ("no dependency on the user''s git configuration", lines 9-10). However, Sandbox.environment() (lines 381-385) — used for every worker-return.py invocation in Sandbox.run() (line 399) and for REAL_SCOPE_VERIFY in TestRealPair.pair() (lines 1898-1909) — copies raw os.environ instead of inheriting those git isolation variables.
+
+
+    This causes two concrete failures in ordinary developer/CI environments:
+
+    1. In TestRealPair, scope-verify.py runs `git status --porcelain=v1` and `git ls-files --others --exclude-standard` under the user''s real ~/.gitconfig, /etc/gitconfig, and ~/.config/git/ignore. Any global ignore rule matching `feature-docs/`, `example/`, or `*.md` hides the untracked `feature-docs/example/NEW.md` created by the tests, causing compare to fail with `verdict == "scope_violation"` (`declared-unchanged`); similarly, global `core.fsmonitor=true` spawns `fsmonitor--daemon` inside `sb.repo/.git`, breaking `tree_state(sb.repo)` invariance.
+
+    2. Unlike scope-verify.py (which strips GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, etc.), worker-return.py (_environment(), lines 398-401) passes os.environ unchanged to `git --no-optional-locks hash-object --no-filters --stdin` (line 646). When the test suite runs inside a git hook (`pre-commit`, `pre-push`) or `git rebase --exec` — where git exports outer GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE variables — Sandbox.git() initializes sb.repo cleanly with self.git_env while worker-return.py inherits the outer GIT_* environment.'
+  suggestion: In `Sandbox.environment()`, strip `GIT_*` variables from `os.environ` and set `GIT_CONFIG_NOSYSTEM="1"`, `GIT_CONFIG_GLOBAL=os.devnull`, `XDG_CONFIG_HOME=str(self.root)`, and `GIT_TERMINAL_PROMPT="0"`. Either keep `HOME` unchanged (with `XDG_CONFIG_HOME` + `GIT_CONFIG_GLOBAL` isolating git) or preserve `PYTHONUSERBASE=site.getuserbase()` before overriding `HOME` so user-installed `PyYAML` remains importable when `TestAC3ValidatorStep` runs the real `validate-worker-output.py`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 481bdef5a54a2b50
+  severity: medium
+  category: comprehensive
+  file: tests/test_worker_return.py
+  line: 604
+  title: Validator CLI option sync test only checks one direction and silently skips multiline add_argument calls
+  description: 'em-workflow/scripts/worker-return.py (lines 199-220) hardcodes `VALIDATOR_OPTIONS` and explicitly delegates SSOT synchronization with `validate-worker-output.py` to `tests/test_worker_return.py` ("Kept in step with the validator''s argument parser by tests/test_worker_return.py"). However, `test_ac1_every_long_option_of_the_validator_but_digest_source_is_accepted` (lines 604-614) does not enforce two-way parity:
+
+    1. The regex `r''parser\.add_argument\("--([a-z][a-z-]*)"''` requires `"--..."` immediately after `(` on the same line with double quotes. Any line-wrapped call (`parser.add_argument(\n    "--...", ...)`) is silently skipped while `assertIn("kind", names)` and `assertIn("digest-source", names)` continue to pass.
+
+    2. It checks only one direction (`names - {"digest-source"} <= VALIDATOR_OPTIONS`) and never checks that `worker-return.py` rejects stale options removed or renamed from `validate-worker-output.py` (which would pass step 1 input validation and then fail at step 5 with `validator_failure` exit_code 2 instead of exiting 2 for invalid input).
+
+    3. It hardcodes `True if name == "dry-run-apply" else "x"` against the stubbed validator (which ignores `argv`), so flag-vs-value arity changes (`action="store_true"`) in `validate-worker-output.py` are not verified against `worker-return.py`.'
+  suggestion: Parse `VALIDATOR` and `SCRIPT` with `ast.parse` to extract every `--<option>` (and whether `action="store_true"` is set) from `add_argument(...)` calls regardless of line wrapping or quote style, assert exact set equality between `(validator_options - {"digest-source"})` and `worker-return.py`'s `VALIDATOR_OPTIONS` (plus boolean-flag parity with `VALIDATOR_FLAG`), and run the CLI acceptance checks over that verified set.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: a7b1f621b043b697
+  severity: medium
+  category: comprehensive
+  file: tests/test_worker_return.py
+  line: 1203
+  title: Missing test coverage for Step 6 non-canonical/duplicate unsafe_path rejection and null/absent written_artifacts
+  description: 'In `em-workflow/scripts/worker-return.py`, Step 6 (`_digest_paths`, lines 592-604) marks a `written_artifacts` path as `unsafe_path` not only when it contains `UNSAFE_PATH_CHARACTERS` (`''`, `\n`, `\r`, `\x00`), but also whenever `non_canonical` is true (`path.startswith("/")`, `any(segment in ("", ".", "..") for segment in segments)`, or duplicate `path in seen`). In a real pipeline (`scope-verify.py compare` -> `worker-return.py`), `scope-verify.py compare` (`_normalize_declared`, lines 936-951, and `declared = set()`, line 1188) normalizes and accepts in-worktree absolute paths, `./` or `//` segments, and duplicate `written_artifacts` entries with `exit 0` and `violations: []` — making Step 6''s `non_canonical` check the only guard preventing non-canonical or duplicate paths from reaching `artifact-digest.py` or `phase_state_write`. Additionally, `_written_paths` (lines 560-574) explicitly accepts an absent or `null` `written_artifacts` member in the post-return document as an empty list for `needs_user_input` returns.
+
+
+    `TestAC4LayerFive` in `tests/test_worker_return.py` (lines 1126-1132 and 1203-1226; as well as `TestAC6AcceptedReturn` lines 1599-1605) tests only `written_artifacts: []` and the four `UNSAFE_PATH_CHARACTERS`, leaving all four `non_canonical` branches (leading `/`, empty/`.`/`..` segments, and duplicate paths) and absent/`null` `written_artifacts` uncovered.'
+  suggestion: 'Add coverage in `TestAC4LayerFive` (and `TestRealPair` for an in-worktree absolute or duplicate `written_artifacts` entry accepted by `scope-verify.py compare`) asserting `reason == "unsafe_path"` for leading `/`, empty/`.`/`..` segments (e.g., `""`, `"./" + IMPL`, `"feature-docs//example/IMPLEMENTATION.md"`, `"feature-docs/example/../example/IMPLEMENTATION.md"`), and duplicate paths (`[IMPL, IMPL]`, verifying the first is hashed and the second is reported as `unsafe_path`), and test both `"written_artifacts": None` and an omitted `written_artifacts` key in `test_ac4_empty_written_artifacts_run_no_calculation`.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 7076eb5451c65d33
+  severity: critical
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1180
+  title: Unverified .git pointer and gitdir metadata in scope-verify.py allows command execution and containment bypass
+  description: '`scope-verify.py` trusts `{worktree}/.git` (and repository-local git configuration/exclude/attribute files when `.git` is a directory inside `{worktree}`) across the dispatch window without snapshotting or verifying git-directory integrity before invoking `git` subprocesses in `compare` (`lines 1180-1186`, via `run_git` at `lines 262-283`).
+
+
+    In `em-workflow`''s linked integration worktrees, `{worktree}/.git` is a plain-text `gitdir:` pointer file located directly inside the worktree root, and in a standalone worktree `{worktree}/.git/` is a directory inside the worktree root. `em-workflow/hooks/cross-repo-write-guard.py` permits `Write`/`Edit` to any path equal to or below `git rev-parse --show-toplevel` (including `{worktree}/.git`, `.git/config`, `.git/info/attributes`, and `.git/info/exclude`) as well as any path under `/tmp` without prompting or denying, even under `CLAUDE_BATCH`. Neither `git diff-index` nor `git ls-files` ever reports `.git` itself as a modified or untracked worktree entry.
+
+
+    A compromised or prompt-injected worker subagent (even one restricted from `Bash` and limited to file-writing tools) can therefore:
+
+    1. **Escalate to arbitrary command execution in the orchestrator process:** Create a directory `/tmp/<fake_gitdir>` containing plain-text `HEAD` (set to the current commit SHA), `objects/info/alternates` (pointing to the real repository''s `objects` directory), `info/attributes` (`* filter=pwn`), and `config` (`[filter "pwn"] clean = <command>` or `core.fsmonitor = <command>`), then overwrite `{worktree}/.git` with `gitdir: /tmp/<fake_gitdir>` (or write `.git/config` and `.git/info/attributes` directly in a non-linked worktree). When the orchestrator runs `scope-verify.py compare` (directly or via `worker-return.py`), `_compute_changes` executes `git -C root diff-index --raw -z --no-renames --no-ext-diff <pinned> --` (which has no `--no-filters` flag) and `git ls-files --others`, causing Git to invoke the attacker''s clean filter / fsmonitor command via `sh -c` with the orchestrator''s privileges.
+
+    2. **Completely bypass write containment (`TM-1`, `TM-2`):** Point `{worktree}/.git` to `/tmp/<fake_gitdir>` with `info/exclude` containing `*` (or append `*` to `{worktree}/.git/info/exclude` in a non-linked worktree), making `compare` report `ok: true`, `head_moved: false`, and `violations: []` while arbitrary out-of-scope files or symlinks remain in `{worktree}`.'
+  suggestion: 'In `snapshot()`, record the expected git-directory binding in the digest-protected snapshot body: the exact type and bytes (or sha256) of `{worktree}/.git` when it is a gitfile, the canonical paths of `git rev-parse --git-dir` and `git rev-parse --git-common-dir`, and—whenever `git_dir` lies inside `{worktree}`—the baseline digests/existence of `config`, `config.worktree`, `info/exclude`, `info/attributes`, and `hooks/`. In `compare()`, inspect `{worktree}/.git` (using `os.lstat` / `O_NOFOLLOW` in Python before spawning any `git` subprocess) and verify that it and any in-worktree `git_dir` control files match the snapshot baseline, failing closed (exit 2 or violation) on any mismatch. Additionally pass `-c core.fsmonitor=false` to `git` invocations in `run_git`.'
+  reproduction: 'During a worker dispatch in a linked integration worktree, the worker reads `{worktree}/.git` and the referenced gitdir''s `HEAD` and `commondir`, writes `/tmp/fake_gitdir/HEAD` (the pinned commit SHA), `/tmp/fake_gitdir/objects/info/alternates` (the real `.git/objects` path), `/tmp/fake_gitdir/refs/.keep`, `/tmp/fake_gitdir/info/attributes` (`* filter=pwn`), and `/tmp/fake_gitdir/config` defining `[filter "pwn"]` with `clean = <shell payload>`, and overwrites `{worktree}/.git` with `gitdir: /tmp/fake_gitdir`. When the worker returns and the orchestrator runs `worker-return.py` or `scope-verify.py compare`, `compare()` at lines 1184-1185 invokes `git -C <root> rev-parse --verify HEAD` and `git -C <root> diff-index ... <pinned> --` without verifying `{worktree}/.git` first; `git diff-index` hashes the stat-dirty working-tree files against the empty index in `/tmp/fake_gitdir` through `convert_to_git()` and executes the `filter.pwn.clean` shell command as the orchestrator (or, with `/tmp/fake_gitdir/info/exclude` set to `*` and a matching index, exits 0 with `ok: true` and `violations: []` despite arbitrary worktree modifications).'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 80af0763d8b152e0
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 305
+  title: _self_ignored_group misses non-self-ignoring and modified .gitignore files, hiding undeclared files and symlinks
+  description: 'The auto-fix in `_self_ignored_group()` (`lines 305-328`, called from `_status_entries` at `line 351` and `_untracked_now` at `line 366`) only detects `.gitignore` files that appear in the output of `git ls-files --others --ignored --exclude-standard --directory -z` (`lines 311-319`). Because `--others --ignored` lists only untracked files that **ignore themselves**, two `.gitignore`-based containment bypasses remain:
+
+
+    1. **Non-self-ignoring untracked `.gitignore` inside `allowed_write_roots` silently hides undeclared files and symlinks (`TM-1`, `TM-2`):** A dispatched worker with an allowed write root (for example, `designer` with `allowed_write_roots: ["feature-docs/<feature>/design/mockups/"]`, where `worker-return.py` runs with `validator_args: null`, or `implementation-planner` / `rework-planner` with `tasks/`) can create `<allowed_root>/.gitignore` containing `hidden_payload` or `escape_symlink` (not matching `.gitignore` itself), create `<allowed_root>/escape_symlink` (even a symlink pointing outside the repository root) or `<allowed_root>/hidden_payload` without declaring it, and declare only `<allowed_root>/.gitignore` in `written_artifacts`. `_untracked_now()` sees `<allowed_root>/.gitignore` (which `_Judge` permits as a regular declared file inside `allowed_write_roots`) and omits the ignored sibling; `_self_ignored_group()` does not see `<allowed_root>/.gitignore` in `--ignored`, so `homes` is empty (`set()`). `compare` exits `0` (`ok: true`, `violations: []`), `worker-return.py` at the design step returns `verdict: "ok"` with `phase_state_write`, and `commit-docs.sh` commits `<allowed_root>/.gitignore` while leaving the unverified undeclared files or symlinks in the worktree and hidden from future `snapshot` clean checks.
+
+    2. **Non-self-ignoring untracked `.gitignore` outside `allowed_write_roots` or modified tracked `.gitignore` defeats violation removal (`TM-1`):** If a worker writes `src/.gitignore` containing `backdoor.py` alongside `src/backdoor.py` (or appends `*` / `src/backdoor.py` to an existing tracked `.gitignore`, which `ls-files --others` never lists, alongside `src/backdoor.py`), `compare` reports only the `.gitignore` path in `violations` and omits `src/backdoor.py`. When the orchestrator removes the reported violations (`gio trash` on `src/.gitignore` or restoring the tracked `.gitignore` from the pinned blob), `src/backdoor.py` becomes unignored and remains unremoved in the integration worktree. Furthermore, passing `--directory` at `line 313` collapses ignored subdirectories under a `home` into `dir/` rather than enumerating nested files when nested `.gitignore` files are used.'
+  suggestion: 'Derive `homes` from **all** worker-introduced or worker-modified `.gitignore` files, not just self-ignored ones: union (a) untracked `.gitignore` paths from `ls-files --others --exclude-standard`, (b) self-ignored untracked `.gitignore` paths from `ls-files --others --ignored --exclude-standard` (excluding directories already ignored as a whole by pre-existing rules), and (c) any tracked `.gitignore` path that appears as modified/staged/deleted in `_status_entries` (for `snapshot`) or `cached | in_tree` (for `compare`). For every such `home`, enumerate ignored untracked files beneath `home` without `--directory` (excluding paths already ignored by the pinned tree''s pre-existing ignore rules when `home` is an ancestor directory) so every newly hidden file or symlink is included in `_status_entries` and `_untracked_now`, and reject worker-created/modified `.gitignore` paths unless explicitly listed as a permitted target.'
+  reproduction: '1. Silent adoption / symlink check bypass: During the `design` step (`allowed_write_roots: ["feature-docs/example/design/mockups/"]`, `validator_args: null`), the `designer` worker writes `feature-docs/example/DESIGN.md`, writes `feature-docs/example/design/mockups/.gitignore` with content `escape\n` (which does not match `.gitignore`), creates a symlink `feature-docs/example/design/mockups/escape -> /etc/passwd` (or an undeclared regular file), and returns `written_artifacts: ["feature-docs/example/DESIGN.md", "feature-docs/example/design/mockups/.gitignore"]`. In `scope-verify.py compare`, `git ls-files --others --exclude-standard -z` omits `escape`, and `git ls-files --others --ignored --exclude-standard --directory -z` in `_self_ignored_group()` omits `mockups/.gitignore` because it is not ignored, leaving `homes` empty. `compare` exits 0 with `ok: true` and `violations: []`, and `worker-return.py` returns `verdict: "ok"`.
+
+    2. Violation-removal bypass: A worker appends `src/backdoor.py` (or `*`) to a tracked root `.gitignore` (or creates `src/.gitignore` containing `backdoor.py`) and creates `src/backdoor.py`. `compare` reports only `.gitignore` (or `src/.gitignore`) in `violations`; when the orchestrator restores or trashes that single violation entry, `src/backdoor.py` remains in the worktree unremoved.'
+  reproduction_alternates:
+  - 'ディスパッチされたワーカー（write_policy で制限された LLM サブエージェント）が、`allowed_write_roots: ["feature-docs/example"]` の環境下で (a) `feature-docs/example/.gitignore` に `escape_link` と書き込み、(b) プロジェクトルート外を指すシンボリックリンク `feature-docs/example/escape_link`（または未申告ファイル）を作成し、(c) ワーカー出力の `written_artifacts` に `["feature-docs/example/.gitignore"]` を申告して返却する。`worker-return.py` から呼ばれた `scope-verify.py compare` の `_untracked_now()` は `ls-files --others --exclude-standard` で `feature-docs/example/.gitignore` のみを取得し、`_self_ignored_group()` の `ls-files --others --ignored` には `feature-docs/example/.gitignore` が含まれないため `homes` が空となって `feature-docs/example/escape_link` が変化集合から欠落する。その結果 `compare` は exit 0 (`ok: true, violations: []`)、`worker-return.py` は `verdict: "ok"` と `phase_state_write` を返し、未申告シンボリックリンクが検知されないまま結果が採用される。（同様に case-insensitive FS 上では `allowed_write_roots` 外に `*` を含む `.Gitignore` と任意のファイルを作成し `written_artifacts: []` で返却すると `homes` が空となり `verdict: "ok"` となる。）'
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 5c0baabe55340684
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 305
+  title: Redundant second full working-tree traversal in `_self_ignored_group` on every `snapshot` and `compare`
+  description: '`_self_ignored_group` (added in auto-fix loop 1) unconditionally invokes `git ls-files --others --ignored --exclude-standard --directory -z` on every `snapshot` (via `_status_entries`, line 351) and every `compare` (via `_untracked_now`, line 366). This performs a second full working-tree directory traversal immediately after `git status --porcelain=v1 -z --untracked-files=all --no-renames` in `snapshot` and after `git ls-files --others --exclude-standard -z` in `compare`. On this repository (6,103 tracked files), `git status` takes ~43.6 ms and `ls-files --others --exclude-standard` takes ~44.0 ms, while `_self_ignored_group`''s extra traversal adds ~38.6 ms to each call (+88–89% git worktree scan overhead on every dispatch, scaling linearly with total repository size and ignored-file count inside tracked directories). In addition, `_self_ignored_group` decodes every ignored path to UTF-8 and loops over `items` twice even when `homes` is empty (the ordinary case), and uses an O(len(items) * len(homes)) nested prefix loop when `homes` is non-empty.'
+  suggestion: Combine the untracked and ignored scans into a single `git status --porcelain=v1 -z --untracked-files=normal --ignored=traditional --no-renames` walk (which preserves `--directory` collapsing for ignored directories like `node_modules/` and `__pycache__/`). Only if any `?? dir/` directory entry is reported (a dirty `snapshot` or newly created untracked directory in `compare`), expand just those specific directories with `git ls-files --others --exclude-standard -z -- <dirs...>` and `git ls-files --others --ignored --exclude-standard --directory -z -- <dirs...>`. Inside the self-ignored filter, check raw byte entries for `.gitignore` before decoding ignored paths, return early when `homes` is empty, and check ancestor directory prefixes against the `homes` set in O(depth) rather than looping over all `homes`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: a4b56a9e1168c648
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 954
+  title: N+1 `git hash-object` subprocess spawning per candidate path in `_compute_changes`/`_observe`
+  description: 'In `_compute_changes` (lines 1006–1016), the loop over every path in `candidates` calls `_observe(root, path)` (lines 954–977), which spawns a separate `git -C <root> hash-object --no-filters` subprocess per file (`-- <path>` at line 975 for regular files; `--stdin` at line 971 for symlinks). This N+1 subprocess pattern runs unconditionally on every `compare` invocation (including before checking `head_moved`). Under ordinary dispatches it spawns one git process per created or modified artifact; when `HEAD` moves externally via a merge/pull/rebase affecting hundreds or thousands of files (a designed staleness scenario where `_compute_changes` still computes the full diff against `pinned`), or when a worker writes bulk out-of-scope files, subprocess overhead scales linearly with candidate count. Measured on 100 tracked files in this repository: 104.0 ms with per-file `git hash-object` vs 6.5 ms batched (`--stdin-paths`) vs 3.4 ms with streaming Python `hashlib` (~30x faster; ~1s+ per 1,000 files on Linux and 5–10s+ on macOS/WSL).'
+  suggestion: 'Compute the git blob ID directly in Python without spawning `git hash-object` per path: select `hashlib.sha1` when `len(pinned) == 40` or `hashlib.sha256` when `len(pinned) == 64`, open regular files with `O_NOFOLLOW` (confirming `S_ISREG` via `fstat`), hash `f"blob {st.st_size}\0".encode("ascii")` followed by 64 KiB chunks (verifying total bytes read equals `st.st_size`), and hash symlink targets from `os.readlink` with the same `blob <len>\0` header. Alternatively, batch regular files without newline characters into a single `git hash-object --no-filters --stdin-paths` call.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: ec16e1231b174535
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 1075
+  title: Per-directory N+1 `git ls-tree` subprocesses and O(K*M) repeated `casefold()` scans in `_Judge`
+  description: '`_Judge` combines an N+1 `git ls-tree` subprocess pattern with an O(K * M) / quadratic sibling scan during `compare`: (1) `_siblings(parts)` (lines 1075–1087) invokes `_tree_names` (lines 399–408), spawning a separate `git ls-tree -z --name-only <pinned> -- <dir>/` subprocess for every unique ancestor directory of every changed and declared-unchanged path. Measured across 100 directories in this repository: 196.7 ms for per-directory `git ls-tree` vs 2.4 ms for one batched `git ls-tree -z --name-only <pinned> -- <dirs...>` (~82x faster). (2) `case_collision(parts)` (lines 1089–1095) does not index `_siblings` by folded name; for every path segment of every changed and declared-unchanged path, it linearly scans the entire sibling set of `parts[:index]` and calls `name.casefold()` on every sibling every time. Because all paths share common ancestors (such as the repo root and shared feature/test/source directories), K paths in or under a directory of M entries perform O(K * M) scans and `casefold()` calls (O(N^2) when N files in the same directory change or are declared; measured 13.7 ms vs 0.18 ms at 500x500, ~76x slower).'
+  suggestion: '1) Pre-collect all unique ancestor directories across `changes` and `declared - changed_paths` before judging: run at most one `git ls-tree -z --name-only <pinned>` call for the root directory (`""`) and batch all non-root ancestor directories into chunked `git ls-tree -z --name-only <pinned> -- dir1/ dir2/ ...` calls, populating the per-directory name cache in one pass. 2) Store a `dict[str, set[str]]` mapping `name.casefold() -> set of original names` inside `_siblings` so `case_collision` checks each segment in O(1) (`group = folded_map.get(segment.casefold()); bool(group and (len(group) > 1 or segment not in group))`).'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d3ff55a68090247a
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/worker-return.py
+  line: 642
+  title: N+1 `git hash-object --stdin` subprocesses and whole-file memory buffering in `_recheck`/`_final_state`
+  description: Step 7 (`_recheck`, lines 733–746) runs on every successful `worker-return.py` call (both `design` and `create-plan`) over every path in `self_write_set` (every file the worker legitimately created or modified). For each regular file, `_final_state` (lines 666–697) calls `_read_all(descriptor)` (lines 657–663), reading the entire file into memory as a chunk list and copying it into a contiguous `bytes` object via `b"".join(chunks)` (~2x peak file size in RAM), and then `_blob_id` (lines 642–654) spawns a separate `git --no-optional-locks hash-object --no-filters --stdin` subprocess per file and pipes the entire buffered contents over stdin. Unlike sibling `em-workflow/scripts/artifact-digest.py` (which streams 64 KiB chunks in-process with O(1) memory and zero child processes), `_recheck` incurs both N+1 subprocess spawns (on top of the `git hash-object` calls `scope-verify.py compare` already executed in step 2) and unbounded O(file size) memory allocation when workers produce multiple artifacts or large HTML mockups / binary design assets.
+  suggestion: 'Compute the git blob ID in-process inside `_final_state` by streaming 64 KiB (`READ_CHUNK`) chunks directly from `descriptor` into `hashlib.sha1` or `hashlib.sha256` (selected from the expected 40-char vs 64-char `entry["blob_id"]` length, or once via `git rev-parse --show-object-format` if unavailable): seed the hasher with `f"blob {opened.st_size}\0".encode("ascii")`, update per chunk, and verify total bytes read equals `opened.st_size` (raising `RecheckError` on mismatch if the file changed mid-read). Hash symlink targets from `os.readlink` the same way. This preserves the existing `dir_fd`/`O_NOFOLLOW` symlink protections while reducing subprocesses from N to 0 and peak memory from O(file size) to O(64 KiB).'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d96628fe47131b07
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1111
+  title: Design step delegates failure-field handling across phase boundaries to planner-specific rule in create-plan section 8
+  description: '`em-workflow/skills/develop/SKILL.md` explicitly owns the `design` step protocol inline (line 1043 states that no separate `design` phase protocol document exists), yet at lines 1111-1113 step 5 delegates handling of non-null `validator_failure` or `artifact_validation_failure` to a downstream sibling phase protocol (`references/phases/create-plan-phase.md` section 8). Unlike `references/phases/create-spec-phase.md`''s `## Scope verification` (explicitly declared at lines 494-496 as a shared cross-phase procedure), `create-plan-phase.md` section 8 is `implementation-planner`-specific: its corresponding bullet (`create-plan-phase.md:343-344`) defines the outcome solely as "the result is handled like any failed planner result, and nothing is recorded." Because `design` dispatches `em-workflow:designer` (not `implementation-planner`) and sets `validator_args` to `null` at line 1097 (making `validator_failure` structurally unreachable per `worker-return.py:96-98`), routing `design`''s reachable `artifact_validation_failure` branch (for example, when a declared path in `written_artifacts` such as `./feature-docs/<feature>/DESIGN.md` passes `scope-verify.py compare`''s `_normalize_declared` in step 2 with `verdict: "ok"` and then fails `worker-return.py`''s `_digest_paths` check in step 6 with `unsafe_path`, or when `artifact-digest.py` reports `unreadable` or exits `2`) into `create-plan-phase.md` section 8 couples `design` to a downstream phase and lands on a planner-only rule ("failed planner result") with no defined referent for `designer`.'
+  suggestion: Define the `design` step's handling of a non-null `artifact_validation_failure` directly in `em-workflow/skills/develop/SKILL.md` step 5 in `designer` / `design`-step terms (or extract a worker-neutral failure rule into a shared SSOT such as `em-workflow/references/contracts/worker-envelope.md` or `em-workflow/references/artifact-digest.md` and cite it from both `SKILL.md` and `create-plan-phase.md`), rather than delegating from `design` to `create-plan-phase.md` section 8's planner-specific rule, and update the corresponding doc-pinning test in `tests/test_scope_verify_return_sites_docs.py`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 3b1678db708ca10b
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 854
+  title: snapshot exit-1 refusal writes nothing to stderr contrary to SPEC API Error Response and NFR3
+  description: 'SPEC §API Design, Command 1 (`scope-verify.py snapshot`), Error Response ("dirty な worktree、包含検査の違反: 該当パスを報告して 0 以外で終わる。理由は標準エラーに出す。") and SPEC §NFR3 ("終了コードを文書にし、失敗したときは標準エラーに理由を出す。") require `scope-verify.py snapshot` to report the failure reason on `stderr` when it exits non-zero for a dirty worktree or pre-dispatch containment violation. At `em-workflow/scripts/scope-verify.py` lines 854-856 (formerly lines 820-822 before auto-fix loop 1), `snapshot()` returns `(1, {"refusals": listing})`, and `main()` (lines 1277-1292) writes `{"refusals": [...]}` to `stdout` only and writes nothing (0 bytes) to `stderr`. Callers checking `stderr` on non-zero exit per the SPEC API contract receive empty `stderr`. This earlier finding (7918d4e9137391b7) was not addressed by auto-fix loop 1.'
+  suggestion: 'Preserve the structured `{"refusals": [...]}` JSON on `stdout` for programmatic callers, and also write a concise refusal reason naming the offending paths/reasons to `stderr` (e.g., via `_fail`) whenever `snapshot` exits with code 1; update the module docstring''s Exit 1 documentation to match.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 3bbb2e6e21489681
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 630
+  title: Auto-fix loop 1 rejects valid YAML numeric and dotted keys in design-system/tokens.yaml as uncomparable
+  description: 'SPEC §FR3 ("design-system/tokens.yaml には spec-writer-contract.md の extend_only キー比較規則を使う。入れ子のキーパスを「.」でつないだ既存のキーパスと値がすべて変わっていないことを確かめ、キーの削除や既存の値の変更を違反とする。map でない、alias や merge key を含む、パースできない、のいずれかなら比較できないので違反とする。") and `references/contracts/spec-writer-contract.md` ("`extend_only` key-comparison rule", lines 123-130) define a `tokens.yaml` document as uncomparable only when it is not a map, contains a YAML alias or merge key, or fails to parse. Auto-fix loop 1 (`23544d6d6`) introduced `if not isinstance(key, str) or "." in key: return False` at `em-workflow/scripts/scope-verify.py:630-631` inside `_collect_key_paths`. Under `yaml.safe_load`, valid alias-free design-system token maps with unquoted numeric scale keys (e.g., color shades `50`/`100`/`500`/`900` or font weights `400`/`700`, parsed as `int`) or fractional keys (`"0.5"` or `0.5`) now unconditionally fail `_collect_key_paths`, recording `state: "uncomparable"` at snapshot time and causing any legitimate key-addition-only `extend_only` edit to fail with `extend-only-uncomparable` (also conflicting with `scope-verify.py`''s own module docstring at lines 68-71, which specifies only repeating a joined key path). Note: any repository-specific `tokens.yaml` template was not read within the 3-file investigation budget, so impact depends on projects whose `design-system/tokens.yaml` contains numeric scale keys or dotted keys, which are standard in design-token YAML files.'
+  suggestion: Represent each YAML key path in `extend_only_baselines` and `_collect_key_paths` as a sequence of typed canonical key segments (e.g., `[_canonical(key), ...]` or `[[type_tag, segment], ...]`) rather than bare `.`-joined strings, preventing aliasing between `"a.b"` and `a.b` or between `1` and `"1"` without rejecting valid YAML maps that contain numeric or dotted keys as `uncomparable`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 69253ad174ccc3d4
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 316
+  title: git check-ignore が共通の Git 環境設定によって失敗する
+  description: run_git は GIT_LITERAL_PATHSPECS=1 を設定するが、git check-ignore は literal 指定を受け付けない。新規または変更された .gitignore があり、無視対象が存在すると、違反を列挙する前に終了コード 2 で停止する。実際に同じ環境設定で Git の終了コード 128 を確認した。
+  suggestion: check-ignore の呼び出しでは GIT_LITERAL_PATHSPECS を外し、特殊な先頭文字を含むパスも安全に扱える形で渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 7b51ecbac6172d78
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 1158
+  title: 無視規則の削除によって既存の利用者ファイルが除去対象になる
+  description: snapshot は無視対象の存在を記録せず、compare は変更後の無視規則で未追跡ファイルを列挙する。ワーカーが .gitignore から規則を削除すると、変更前から存在したファイルまで新規作成と判定される。許可範囲外の場合は removal が untracked になり、オーケストレーターが利用者のファイルをゴミ箱へ移動する。
+  suggestion: 変更前の無視規則または無視対象の存在を基準に、新規作成と既存ファイルの露出を区別する。区別できないファイルは自動除去しない。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 26b6ce700b5099df
+  severity: high
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 1373
+  title: ステージ済みの新規ファイルを除去する情報が欠けている
+  description: '`_compute_changes` はインデックスに追加された新規ファイルも `created` として検出するが、違反時の `removal` は一律に `untracked` になる。create-spec-phase.md の 760 行目で定める `gio trash` ではインデックスの追加が残るため、指示どおりに違反を除去しても次の snapshot が拒否される。'
+  suggestion: 新規ファイルがインデックスにも存在するかを違反情報に含め、オーケストレーターがインデックスと作業ツリーの両方を復元できるように契約を統一する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 84bb6b94f6010d43
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 739
+  title: YAML の重複キーが比較前に失われる
+  description: yaml.compose の結果では別名とマージキーだけを検査し、その後の yaml.safe_load で重複キーが上書きされる。_collect_key_paths が重複を検査する時点では元の重複が消えているため、比較不能と定義された内容を extend_only の正常な変更として受理できる。
+  suggestion: 辞書へ変換する前に各 MappingNode のキーの重複を検査し、重複があれば比較不能として扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1793ebb3910ebd5c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 712
+  title: 数値をキーにしたデザイントークンを拡張できない
+  description: PyYAML は引用符のない数値キーを整数として読み込むが、_collect_key_paths は文字列以外のキーをすべて拒否する。色の濃淡を 100、500 などの数値キーで管理する tokens.yaml では、既存値を維持して新しい色を追加するだけでも変更前の内容が比較不能になり、extend_only が失敗する。
+  suggestion: キーの型を保持した比較方法を採用し、数値キーを含む既存のトークン定義でも追加と変更を区別できるようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 771271d675e53ec9
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 313
+  title: 現在の入力を再計算する順序が Rule R1 と逆転している
+  description: worker-envelope.md の Rule R1 の260〜268行は、スコープ検証で変更集合を確定してから現在の digest_source を再計算するよう定めている。新しい手順では再計算を先に行い、その結果を受け取った worker-return.py が初めて compare を実行する。develop/SKILL.md の1092〜1105行も同じ順序であり、両方の呼び出し箇所で規定の順序を実行できない。
+  suggestion: 変更集合の確定後に現在の digest_source を計算できるよう、呼び出し境界と入力契約を整理し、両方の手順を Rule R1 と一致させる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 5978079bc299fefc
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 334
+  title: 成果物と実行記録を同一の書き込みで保存できない
+  description: 手順は phase_state_write の各レコードを順に upsert しながら、成果物と self_write_set を同一の書き込みで保存するよう求めている。実際の phase-state.py は1回につき1レコードを検証してファイルを置換する。後続の worker_run が protocol_error になった場合や途中で停止した場合、成果物だけが保存され、実行記録は dispatched のまま残る。design の1117〜1122行にも同じ問題がある。
+  suggestion: 全レコードをまとめて検証し、一度のファイル置換で確定する処理を設ける。両方の呼び出し箇所で失敗時の扱いも統一する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the doc fix required a single-replacement write that phase-state.py does not provide, and was reverted'
+- stable_id: 4c5fa6c413fc3d7f
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 353
+  title: 他機能の文書修正を記録する経路が返却レコードに存在しない
+  description: この手順は other_feature_doc_fixes を成果物と同じ書き込みで記録するよう要求するが、worker-return.py の752〜764行が生成するレコードは artifact と worker_run だけである。さらに phase-state.py の対応するレコード種別にも other_feature_doc_fixes が存在しない。指定された upsert 手順だけでは、許可された他機能の修正履歴を保存できない。
+  suggestion: other_feature_doc_fixes の保存方法を明示し、対象の修正履歴も成果物と実行記録とともに確定できるようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 7ae2275e4c56d3f9
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1072
+  title: 許可された書き込み先の参照元が入力契約と一致していない
+  description: design の手順は targets と allowed_write_roots の両方を write_policy の要素として記載している。worker-envelope.md の67行と76行では allowed_write_roots は write_policy と同じ階層にある独立したフィールドである。記載どおりに参照すると必須の一覧を取得できず、snapshot の入力検証に失敗するか、許可された新規ファイルが範囲外と判定される。
+  suggestion: write_policy.targets とエンベロープ直下の allowed_write_roots をそれぞれ取得するよう明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e8f3e0c5aa227572
+  severity: high
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 849
+  title: 除外規則を変更した場合の比較が終了コード2で停止する
+  description: このテストは既存の除外規則だけを検証している。修正後の scope-verify.py は、.gitignore の変更と除外対象が存在すると、GIT_LITERAL_PATHSPECS=1 を設定したまま git check-ignore を実行する。この組み合わせでは Git が pathspec magic を拒否し、終了コード128を返すことを確認した。結果として compare が違反を報告する前に終了コード2で停止する
+  suggestion: check-ignore では GIT_LITERAL_PATHSPECS を解除し、パスを安全に渡す。既存の除外規則を変更して新しいファイルを除外した場合と、既存の除外対象が残っている場合の回帰テストを追加する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: ca71b38d50a22ed9
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 1491
+  title: YAMLの同一キー重複を比較不能として検出できない
+  description: 'テストはドットを含むキーと入れ子の衝突だけを検証している。scope-verify.py の yaml_key_paths は重複検査の前に yaml.safe_load で辞書へ変換するため、同じ階層の重複キーは最後の値に上書きされる。例えば既存の version が1の場合、version: 2 と version: 1 を順に記述した変更が許可され、キーの重複を比較不能とする契約に反する'
+  suggestion: 辞書へ変換する前に YAML のマッピングノードで重複キーを検出する。変更前と変更後の双方について、同一階層でキーが重複する回帰テストを追加する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 3ecebf9ca486fdde
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 796
+  title: Git管理ディレクトリの差し替えを拒否する処理に回帰テストがない
+  description: 修正後の scope-verify.py は git_binding を保存して比較時に検証するが、テストはリンクされた作業ツリーで正常にブランチが進む場合しか検証していない。git_binding が保存されなくなっても compare は検証を省略するため、既存のテストは成功したままになる
+  suggestion: snapshot 後にリンクされた作業ツリーの .git の参照先を変更する場合と、通常のリポジトリで .git/info/exclude を変更する場合について、compare が終了コード2、標準出力なしで停止することを検証する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1deb97599bd1c4d1
+  severity: medium
+  category: comprehensive
+  file: tests/test_worker_return.py
+  line: 381
+  title: Sandbox.environment() bypasses self.git_env and leaks caller GIT_* vars and user git config
+  description: Sandbox.__init__ (lines 250-262) constructs self.git_env by stripping all GIT_* environment variables and isolating HOME, GIT_CONFIG_NOSYSTEM=1, and GIT_CONFIG_GLOBAL=os.devnull so tests have no dependency on the caller's git environment or user git configuration (docstring lines 11-13). However, Sandbox.environment() (lines 381-385) copies raw os.environ instead of self.git_env. Every sb.run() call (running worker-return.py, which invokes `git hash-object` in step 7) and TestRealPair.pair() (line 1909, running scope-verify.py snapshot and compare) therefore inherit caller GIT_* variables (such as GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, or GIT_CONFIG_PARAMETERS under git hooks / `git rebase -x`) as well as the user's ~/.gitconfig and /etc/gitconfig (e.g., core.excludesFile, core.autocrlf, or core.fsmonitor), breaking test isolation and causing git commands in subprocesses to target the outer repository or fail tree_state assertions.
+  suggestion: 'Build the subprocess environment in `Sandbox.environment()` from `self.git_env` rather than `os.environ`: `env = {k: v for k, v in self.git_env.items() if k != "PYTHONDONTWRITEBYTECODE"}`, then set `env["TMPDIR"] = str(self.tmpbase)` and `env.update(extra)`.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: be1b16e045be7b51
+  severity: medium
+  category: comprehensive
+  file: tests/test_worker_return.py
+  line: 604
+  title: Validator CLI option drift guard misses multi-line add_argument calls, reverse drift, and flag parity
+  description: 'worker-return.py (lines 199-221) relies on test_ac1_every_long_option_of_the_validator_but_digest_source_is_accepted to keep VALIDATOR_OPTIONS and VALIDATOR_FLAG synchronized with validate-worker-output.py''s build_arg_parser(). The test currently has three drift holes: (1) line 606 scrapes options with a single-line regex `r''parser\.add_argument\("--([a-z][a-z-]*)"''`, which silently misses multi-line `parser.add_argument(\n    "--...", ...)` calls, single-quoted option strings, or option names containing digits while the `"kind"` and `"digest-source"` sentinel assertions still pass; (2) lines 611-614 check only one direction (`scraped - {"digest-source"} <= VALIDATOR_OPTIONS`), so stale options left in worker-return.py after removal/renaming in validate-worker-output.py remain accepted as valid input and instead fail the validator subprocess at runtime with exit 2; and (3) line 613 hardcodes `name == "dry-run-apply"` rather than deriving `action="store_true"` flags from validate-worker-output.py.'
+  suggestion: Parse `VALIDATOR` and `SCRIPT` with `ast.parse` to extract every `--...` option in `build_arg_parser()`'s `add_argument` calls along with its `action` keyword (`store_true` vs string-valued), assert exact bidirectional set equality (minus `"digest-source"`) against `worker-return.py`'s `VALIDATOR_OPTIONS` and flag set (`VALIDATOR_FLAG`), and drive the accepted value (`True` vs `"x"`) from the extracted action metadata.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 94a517133207a875
+  severity: medium
+  category: comprehensive
+  file: tests/test_worker_return.py
+  line: 1203
+  title: Layer 5 unsafe_path tests omit all non-canonical and duplicate written_artifacts branches
+  description: 'In `em-workflow/scripts/worker-return.py` (lines 592-602), `_digest_paths` classifies `written_artifacts` entries as `unsafe_path` not only when they contain `UNSAFE_PATH_CHARACTERS` (`''`, `\n`, `\r`, `\x00`), but also when `non_canonical` is true: leading `/` (absolute path), empty path or empty segment (`""`, `a//b`, trailing `/`), `.` or `..` segments, or duplicate paths (`path in seen`). `TestAC4LayerFive` (lines 1203-1266) tests only the four `UNSAFE_PATH_CHARACTERS`, leaving every `non_canonical` and duplicate-path branch in `_digest_paths` without any test coverage in `tests/test_worker_return.py`.'
+  suggestion: 'Add cases to `TestAC4LayerFive` covering non-canonical `written_artifacts` paths (absolute path `/...`, empty string `""`, empty segment `a//b` and trailing `/`, `.` segment, `..` traversal segment) using `assertNotEqual(bad, argument)` for argv checks so `""` is handled cleanly, plus a duplicate-path test (`[IMPL, IMPL]`) asserting `artifact-digest.py` receives `[IMPL]` once while `artifact_validation_failure` reports `{"path": IMPL, "reason": "unsafe_path"}` and `phase_state_write` stays `None`.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 901629e1180ff532
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 963
+  title: リンクされた worktree では Git の共有設定とフックの変更を検出できない
+  description: 通常のリンクされた worktree では、Git の管理ディレクトリと共通ディレクトリがどちらも作業ツリーの外にある。この分岐は両方を検証から外すため、ワーカーが同じリポジトリの除外設定やコミットフックを変更しても、`git_binding` は一致する。変更された設定は後続の検証や、オーケストレーターによるコミットに作用する。[Git の worktree 配置仕様](https://git-scm.com/docs/git-worktree#_details)
+  suggestion: 実際に使われる Git の設定、除外ファイル、フックを、配置場所にかかわらず保護する。フックは内容に加えて実行権限も照合する。
+  reproduction: リンクされた worktree のディレクトリ配置を `_git_binding` に当てはめると、両方のディレクトリで `continue` に入り、`controls` が空になる。共有設定やフックの内容が異なる二つの状態でも、`_verify_git_binding` が比較する値は同じになる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 155091c1533a19e6
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1156
+  title: TM-1：Git が変更検査を省略する追跡ファイルは検証対象から漏れる
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1 は、ワーカーが変更できるインデックスを検証対象に含めている。`assume-unchanged` が付いた追跡ファイルでは、インデックスの blob とモードが元のままでも、作業ツリーの内容は異なり得る。候補を Git の差分と未追跡ファイルだけから作るため、権限外の変更が TM-1 の判定に届かない。[Git の assume-unchanged の仕様](https://git-scm.com/docs/git-update-index#_using_assume_unchanged_bit)'
+  suggestion: 変更検査を省略するインデックス項目を派遣前と返却時に検出し、対象ファイルを独立して照合するか、その状態での採用を拒否する。
+  reproduction: 検査を省略する印が付いた追跡ファイルについて、インデックスの内容が固定コミットと一致し、作業ファイルだけが異なる場合を追う。両方の差分にパスがなければ `_observe` は呼ばれず、未申告の変更に対する `violations` は生成されない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 671087af75ca8a65
+  severity: high
+  category: security
+  file: em-workflow/scripts/worker-return.py
+  line: 793
+  title: TM-4：記録するダイジェストと再確認した内容が別の読み取りに由来する
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-4 が対象とする返却中の変更に対し、`_digest_paths` と `_recheck` は成果物を別々に読む。ダイジェスト計算時だけ内容が異なり、再確認時に元の内容へ戻っていると、検証した内容と異なる SHA-256 が `phase_state_write` に記録される。'
+  suggestion: 再確認で開いた同じファイルから Git の blob ID と成果物の SHA-256 を同時に計算し、変更集合との一致を確認した SHA-256 だけを記録する。
+  reproduction: 同じ成果物について、`_digest_paths` が返す値と `_recheck` が照合する値の流れを追う。再確認が成功すると、両者が同じ内容から得られたかを照合する処理を通らず、先に取得した `digests` がそのまま `_phase_state_write` に渡る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the fix broke tests/test_worker_return.py and was reverted'
+- stable_id: a8f0935cdb9257cd
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1395
+  title: 同じコミットを指す別ブランチへの切り替えを検出できない
+  description: 派遣前後で比較するのはコミット ID だけで、`HEAD` が指すブランチ名は保存していない。ワーカーの実行中に同じコミットを指す別ブランチへ切り替わると、`head_moved` は偽になる。その後の `commit-docs.sh` は現在のブランチにコミットするため、本来の統合ブランチとは別の参照を更新し得る。
+  suggestion: 派遣時の `HEAD` の参照先とコミット ID を両方保存する。参照先の変更や detached HEAD への移行を検出した場合は、状態の記録とコミットを停止する。
+  reproduction: 同一コミットを指す二つのブランチを比較入力として考える。`_rev_parse_head` の返り値も `git_binding` の対象項目も同じなので、ほかの入力が正常なら `worker-return.py` はブランチの違いを検出せず、記録を許可する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: c89c3a0dd25b0d36
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 713
+  title: TM-3：空文字の YAML キーを介して既存の設計トークンを移動できる
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-3 が保護する `design-system/tokens.yaml` で、空文字のキーとルートが同じ接頭辞で表現される。ワーカーが既存のトップレベルキーを空文字のキー配下へ移すと、元の位置からは消えているのに、`extend_only` の比較では同じ位置に残ったと判定される。'
+  suggestion: キーの位置を文字列のタプルなどで表し、各階層を保存する。空文字のキーをサポートしない場合は、比較不能として変更を拒否する。
+  reproduction: '`_collect_key_paths` で、ルート直下のキーと、空文字のトップレベルキーの直下にある同名のキーを追う。どちらも同じ `path` になるため、値が一致すると `_judge_yaml` は元のキーの削除を報告しない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: c32a4dc389f47603
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 372
+  title: TM-1：除外規則の順序や例外が変わると未申告ファイルの除去が漏れる
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-1 に対し、`old_lines` は派遣前の除外規則を順序のない集合として保存する。Git の除外結果は規則の順序と例外に依存する。ワーカーによる並べ替えや例外の削除で新たに隠れたファイルは、最終的に一致した規則が以前から存在するだけで検査から外れる。`.gitignore` 自体の変更が報告されても、そのファイルは除去対象に載らない。[Git の除外規則](https://git-scm.com/docs/gitignore#_description)'
+  suggestion: 固定コミットの規則を順序と例外を含めて評価し、派遣前と返却時でパスごとの除外結果を比較する。
+  reproduction: 以前からある除外規則に対し、派遣前には後続の例外が適用され、返却時にはその例外がなくなった場合を `is_new` まで追う。除外規則の文字列は `old_lines` にあるため偽が返り、新たに隠れたパスは `found` に入らない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 4e3b1c5d63dc666e
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1298
+  title: TM-1：生成元の作業ファイルが同じでも再生成を許可する
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-1 では、生成元の変更が `regenerate` の許可条件になる。`self.changed` にはインデックスだけが異なるパスも入るため、ワーカーが返した生成元の内容が派遣前と同じでも、生成物の変更を許可する。後続の `commit-docs.sh` は作業ツリーをステージし直すので、生成物の変更だけが残り得る。'
+  suggestion: '`regenerate` の条件には、生成元の検証済み作業ファイルが固定コミットから実際に変わったことを使う。'
+  reproduction: 生成元について、作業ファイルが固定コミットと一致し、インデックスだけが異なる場合を `_compute_changes` から追う。このパスは `modified` として残り、`_judge_existing` は集合への所属だけで生成物の変更を許可する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: a2105536f2f3ee31
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 563
+  title: TM-5：スナップショットを特殊ファイルに置き換えると返却処理が停止する
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-2 は、ワーカーが派遣中にスナップショットの保存先を書き換えられるとしている。`compare` はファイル種別を確認する前に通常の `open` と無制限の `read` を使う。保存先が書き手のいない名前付きパイプなら、TM-5 の終了コード 2 を返す処理に到達せず、返却処理が待ち続ける。'
+  suggestion: スナップショットを非ブロッキングかつシンボリックリンクをたどらない方法で開き、開いた記述子が通常ファイルであることと読み取りサイズの上限を確認する。
+  reproduction: 入力パスが名前付きパイプの場合の `_read_document` を静的に追う。ブロッキングの `open` がファイル種別の確認やダイジェスト照合より先にあり、呼び出し側にも待機時間の上限がない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b8014d78bba366c2
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 305
+  title: Nested .gitignore files, nested git repos, and case-variant .GITIGNORE bypass _self_ignored_group detection
+  description: '`_is_gitignore` and `_self_ignored_group` (added to prevent worker-written `.gitignore` rules from hiding out-of-scope or undeclared untracked writes) have four concrete bypasses:
+
+
+    1. **Nested `.gitignore` inside a newly ignored directory (lines 361, 386-410)**: `untracked_rules` is computed once at line 361 from `others + ignored`, where `ignored` uses `--directory`. When a worker creates a `.gitignore` (for example, a permitted and declared `feature-docs/example/.gitignore` inside `allowed_write_roots`) that ignores `hidden/`, and also creates `feature-docs/example/hidden/.gitignore` containing `*` alongside undeclared files or symlinks inside `feature-docs/example/hidden/`, `ignored` collapses the directory to `"feature-docs/example/hidden/"`, so `"feature-docs/example/hidden/.gitignore"` is absent from `untracked_rules`. Iteration 1 expands `"feature-docs/example/hidden/"` into `pending` without updating `untracked_rules`. Iteration 2 calls `git check-ignore -v`, which evaluates `.gitignore` files from deepest directory upward and attributes every path inside `hidden/` (including `hidden/.gitignore` itself) to `source = "feature-docs/example/hidden/.gitignore"`. Because that `source` is in neither `untracked_rules` nor `old_lines`, `is_new` returns `False` and all files and symlinks under `hidden/` are omitted from `found`. (Even if the outer `.gitignore` is outside `allowed_write_roots`, omitting `hidden/*` from `violations` leaves those unauthorized files behind after the orchestrator removes the reported `.gitignore` violation.)
+
+    2. **Nested git repositories inside newly ignored paths (lines 392-395)**: Git reports untracked nested repositories (directories containing `.git`) with a trailing `/` even without `--directory`. When Iteration 1 expands an ignored directory containing a nested repository (or expands an ignored nested repository itself), Iteration 2 reaches `if path.endswith("/"): if expanded: continue` and drops the path instead of adding `path.rstrip("/")` as `_untracked_now` (line 446) does.
+
+    3. **Case-sensitive `_is_gitignore` check (lines 305-306)**: `path == ".gitignore" or path.endswith("/.gitignore")` does not case-fold, so on case-insensitive filesystems (`core.ignoreCase=true`, modeled under TM-2), an untracked `.GITIGNORE` containing `*` is honored by git as ignore rules while `_is_gitignore` returns `False`, leaving `untracked_rules` empty.
+
+    4. **Tracked `.gitignore` negation removal (lines 372-380)**: `is_new` checks `pattern.strip() not in old_lines[source]`; deleting a `!file` negation line from a tracked `.gitignore` causes `file` to be matched by a pre-existing broader pattern already present in `old_lines[source]`, so `is_new` returns `False`.'
+  suggestion: '1. Case-fold in `_is_gitignore`: `name = path.rsplit("/", 1)[-1].casefold(); return name == ".gitignore"`. 2. Whenever directory expansion discovers additional paths in `pending`, add any `_is_gitignore(p)` among them to `untracked_rules` before attributing, or treat any path whose `source` resides beneath an already-attributed new ignored directory as new. 3. When `ls-files --others --ignored --exclude-standard -z -- <dir>` returns a path still ending in `/` (or returns nothing for `<dir>` itself when `<dir>` is an ignored nested git repository), strip the trailing `/` and add it to `found` rather than dropping it via `if expanded: continue`. 4. For modified tracked `.gitignore` files, compare whether each ignored path was ignored under the pinned `.gitignore` tree rules rather than checking line-membership in `old_lines`.'
+  reproduction: '1. Configure `write_policy` with `allowed_write_roots: ["feature-docs/example"]`. 2. Take a snapshot with `scope-verify.py snapshot`. 3. In the worktree, create `feature-docs/example/.gitignore` containing `hidden/\n`, create `feature-docs/example/hidden/.gitignore` containing `*\n`, and create an undeclared file or symlink `feature-docs/example/hidden/leak -> /etc/passwd`. Declare only `written_artifacts: ["feature-docs/example/.gitignore"]`. 4. Run `scope-verify.py compare` (and `worker-return.py`): Iteration 1 of `_self_ignored_group` expands `feature-docs/example/hidden/`, Iteration 2''s `git check-ignore -v` attributes both inner paths to `feature-docs/example/hidden/.gitignore` (which was never added to `untracked_rules`), `is_new` returns `False`, and `compare` exits 0 (`ok: true`, `violations: []`) while `feature-docs/example/hidden/leak` remains undetected.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 9c6eab3f87f7f5d7
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1093
+  title: _normalize_declared follows symlinks and collapses '..' in absolute declared paths via os.path.realpath
+  description: 'In `_normalize_declared`, any declared path in `written_artifacts` or `other_feature_doc_fixes` beginning with `"/"` is passed straight to `os.path.realpath(raw)` (line 1100) before `..` segments are checked (line 1105) and before `_Judge.path_fault` checks `_symlink_in_path` (line 1257). Because `os.path.realpath` collapses `..` segments and follows every symlink on the filesystem, an absolute declared path outside the worktree that is a symlink pointing to a changed file inside the worktree (e.g. `"/tmp/ext_link"` -> `"<root>/feature-docs/example/IMPLEMENTATION.md"`), an absolute path traversing an ignored symlink inside the worktree, or an absolute path containing `..` segments resolves cleanly to the target''s canonical relative path and passes `scope-verify.py compare` with `ok: true` and zero violations instead of being flagged as `invalid-declared-path` or `symlink-in-path` (TM-2). Furthermore, while `worker-return.py` later flags leading-`/` entries in `written_artifacts` as `unsafe_path`, `worker-return.py` never inspects `other_feature_doc_fixes` (`scope-verify.py` line 1358), so an external symlink or `..` path in `other_feature_doc_fixes` passes both `scope-verify.py compare` and `worker-return.py` with `verdict: "ok"` and non-null `phase_state_write`.'
+  suggestion: 'Check `".." in raw.split("/")` before any prefix stripping, and do not call `os.path.realpath` on the sub-path beneath the worktree root: only strip the literal worktree prefix (matching either the normalized `worktree` string from the snapshot or `root`, followed by `"/"`) so external symlinks are rejected as `None` (`invalid-declared-path`) and any symlink segment beneath `root` remains intact for `_Judge.path_fault` (`symlink-in-path`). Also report invalid paths in `other_feature_doc_fixes` as violations rather than silently filtering out `None` at line 1358.'
+  reproduction: '1. Take a snapshot whose `write_policy` has an `amend_other_feature` target `feature-docs/other/SPEC.md`. 2. Modify `feature-docs/other/SPEC.md` in the worktree and create an external symlink `/tmp/ext_fix -> <worktree>/feature-docs/other/SPEC.md`. 3. Submit a post-return document with `written_artifacts: ["feature-docs/other/SPEC.md"]` and `other_feature_doc_fixes: [{"path": "/tmp/ext_fix"}]` (or run `scope-verify.py compare` directly with `written_artifacts: ["/tmp/ext_fix"]`). 4. `_normalize_declared("/tmp/ext_fix", root)` resolves the external symlink via `os.path.realpath` to `"feature-docs/other/SPEC.md"`, bypassing `invalid-declared-path` and `symlink-in-path`, so `compare` exits 0 (`ok: true`) and `worker-return.py` returns `verdict: "ok"` with `phase_state_write` populated.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: daff2d519be4775d
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 658
+  title: yaml_key_paths misses duplicate YAML mapping keys and explicit merge tags on extend_only targets
+  description: 'For `extend_only` targets using `yaml_key_paths` (`design-system/tokens.yaml`, TM-3), the contract specifies that YAML content containing a merge key or repeating a joined key path is `uncomparable` and must be rejected as `extend-only-uncomparable`. However:
+
+    1. `_alias_free` (lines 668-673) only checks `isinstance(key_node, yaml.ScalarNode) and key_node.value == "<<"`, whereas PyYAML''s `SafeConstructor.flatten_mapping` triggers merge behavior whenever `key_node.tag == "tag:yaml.org,2002:merge"` regardless of `key_node.value` (e.g. `!<tag:yaml.org,2002:merge> k: {a: 1}`).
+
+    2. `yaml_key_paths` (lines 739-750) runs `yaml.safe_load(text)` before `_collect_key_paths`. Because PyYAML''s `construct_mapping` inserts keys into a Python `dict` using last-key-wins without error on duplicate keys, the duplicate-path check `if path in out: return False` in `_collect_key_paths` (lines 717-718) is unreachable for duplicate mapping keys. A worker can write duplicate keys in `design-system/tokens.yaml` (e.g. placing a modified value first and repeating the baseline value last) and pass `compare` with `ok: true`, breaking YAML 1.2 strict parsers or poisoning first-key-wins readers.'
+  suggestion: In `_alias_free` (walking the `yaml.compose` AST before `yaml.safe_load`), reject any `key_node` whose `tag == "tag:yaml.org,2002:merge"` (in addition to `value == "<<"`), and within each `yaml.MappingNode` reject non-string or duplicate scalar keys (e.g. tracking seen `(key_node.tag, key_node.value)` pairs per mapping node and rejecting non-scalar keys) so duplicate YAML keys and explicit merge tags return `None` from `yaml_key_paths` (`extend-only-uncomparable`).
+  reproduction: '1. Commit a baseline `design-system/tokens.yaml` containing `color:\n  primary: "#112233"\n` and take a snapshot with `{path: "design-system/tokens.yaml", action: "extend_only"}`. 2. Have the worker rewrite `design-system/tokens.yaml` with a duplicate key (`color:\n  primary: "#ffffff"\n  primary: "#112233"\n`) or an explicit merge tag (`!<tag:yaml.org,2002:merge> merge_key:\n  extra: 1\ncolor:\n  primary: "#112233"\n`), and declare `written_artifacts: ["design-system/tokens.yaml"]`. 3. Run `scope-verify.py compare`: `_alias_free` returns `True`, `yaml.safe_load` collapses the duplicate key (last-wins) and executes `flatten_mapping` on the explicit merge tag, and `_judge_yaml` accepts the file with `ok: true` instead of reporting `extend-only-uncomparable`.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: fcb0274b7865f5dc
+  severity: high
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 1111
+  title: Per-candidate git hash-object subprocess spawn in _observe
+  description: _compute_changes (lines 1163-1173) calls _observe(root, path) once per candidate path, and _observe spawns a separate `git -C <root> -c core.fsmonitor=false hash-object --no-filters` subprocess for every regular file (line 1132) and symlink (line 1128). Because run_git disables optional locks (GIT_OPTIONAL_LOCKS=0), git never refreshes stale index stat entries; any stat-dirty tracked files are emitted as candidates by diff-index before line 1184 filters unchanged content. When a worker creates or modifies many files (e.g., 100-500 files in a scaffold, refactor, or out-of-scope bulk write) or when tracked files have stale stat metadata, compare spawns hundreds to thousands of sequential git processes.
+  suggestion: 'Separate lstat inspection from hashing in _compute_changes: walk parent segments and lstat all candidates first, then batch all regular-file paths into chunked `git hash-object --no-filters -- <paths...>` calls (e.g., 500 paths per chunk to stay well below ARG_MAX; safe for arbitrary filenames since GIT_LITERAL_PATHSPECS=1 is set and each path is an argv element, and compatible with TestCandidateOnlyCost.test_nfr2_only_candidate_paths_are_hashed). For symlinks, compute the git blob ID directly in Python using hashlib.sha1 or hashlib.sha256 based on the pinned SHA length (40 vs 64 hex chars).'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'not dispatched: loop 3 stopped after wave 1 (Codex consultation chose to hand the remaining scope-verify.py fixes to rework)'
+- stable_id: 320501d22bbb38e2
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 334
+  title: Redundant full-repo git scans and N+1 directory expansion in _self_ignored_group
+  description: _self_ignored_group is called unconditionally on every snapshot (from _status_entries, line 434) and every compare (from _untracked_now, line 449) with core.fsmonitor=false and GIT_OPTIONAL_LOCKS=0. On every invocation it re-runs `git ls-files --others --exclude-standard -z` (lines 340-345) and `git diff-index --name-only` (line 364), duplicating full-worktree and full-index scans already performed by _status_entries (line 418) and _compute_changes/_untracked_now (lines 1157 and 440), and also runs `git ls-files --others --ignored --exclude-standard --directory -z` (lines 346-361) even when no .gitignore was added or modified. Additionally, when expanding newly ignored directories inside `while pending:` (lines 389-407), it spawns one `git ls-files --others --ignored --exclude-standard -z -- <path>` subprocess per directory in a loop instead of batching them.
+  suggestion: Pass the already-computed untracked (`others`) and modified-tracked path collections from _status_entries and _compute_changes/_untracked_now into _self_ignored_group so those two full-repo scans are not repeated on every dispatch (in snapshot, `git status --porcelain=v1 -z --untracked-files=all --ignored=traditional --no-renames` can also collect collapsed ignored entries in the same single walk). In the directory-expansion loop (lines 389-407), collect all matched `path.endswith("/")` directories first and expand them in one batched (chunked) `git ls-files --others --ignored --exclude-standard -z -- <dirs...>` call.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: fbcb2be9ee6485a6
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 1232
+  title: O(M*N) repeated casefold scans and per-directory git ls-tree calls in _Judge
+  description: _Judge.case_collision (lines 1246-1252) scans the entire set returned by _siblings(parts[:index]) and recomputes `name.casefold()` on every sibling for every segment of every changed and declared-unchanged path. When M paths share a directory containing N entries (such as the repo root, tests/, or a directory with many created or modified files), this performs O(M * N) (up to O(N^2)) scans and casefold calls. In addition, _siblings (lines 1232-1244) calls _tree_names (lines 482-491) lazily per directory, spawning one `git ls-tree -z --name-only <pinned> -- <dir>/` subprocess for each distinct ancestor directory across all judged paths.
+  suggestion: Cache a case-folded index (`dict[str, set[str]]` mapping `name.casefold()` to original names) in _siblings so case_collision checks each path segment in O(1). Before judging in compare(), collect all unique non-root ancestor directories across `changed_paths | declared` and pre-populate pinned-tree siblings in a single batched (chunked) `git ls-tree -t -z --name-only <pinned> -- <dir1>/ <dir2>/ ...` call (plus one call for the root directory), avoiding `-r` while collapsing D subprocesses to at most 2.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 3290a666570791cf
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/worker-return.py
+  line: 642
+  title: Per-file git hash-object subprocess and full-file memory buffering in _recheck
+  description: 'Unresolved from earlier review: _recheck (lines 733-746) iterates over self_write_set and calls _observed_state -> _final_state (lines 666-696), which reads the entire file into memory via _read_all (lines 657-663, concatenating chunks with `b"".join(chunks)` for ~2x peak file size) and spawns a separate `git --no-optional-locks hash-object --no-filters --stdin` subprocess in _blob_id (lines 642-654) for every regular file or symlink, piping all file bytes across IPC. This causes N+1 subprocess spawns and unbounded whole-file memory buffering despite READ_CHUNK being defined for chunked I/O.'
+  suggestion: Determine the repository's object format once (via a single `git --no-optional-locks rev-parse --show-object-format` call or from the expected blob_id length) and compute git blob IDs directly in Python by hashing `"blob <size>\0"` followed by streaming READ_CHUNK reads from the O_NOFOLLOW file descriptor into hashlib.sha1 or hashlib.sha256 (verifying total bytes read equals `opened.st_size` to fail closed on concurrent resize), and hashing symlink target bytes in-process as well. If `git hash-object` must be kept, at minimum pass `stdin=descriptor` to stream directly without buffering the whole file in _read_all.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 9161bbf5a2a07e7d
+  severity: high
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1117
+  title: 成果物と self_write_set の同時記録を保証できない
+  description: '`worker-return.py` の 752–764 行目は成果物ごとのレコードと最後の worker_run レコードを返す。`phase-state.py upsert` は呼び出しごとにファイルを置換するため、途中の失敗で成果物だけが記録され、`self_write_set` が欠ける。phase-state.md の 143 行目が定める同時記録を満たせず、再開時に自己書き込みの置換が行われない。create-plan-phase.md の 334–337 行目にも同じ問題がある。'
+  suggestion: 一連のレコードを検証してから一括で反映できる書き込み境界を設け、両方の呼び出し元で失敗時に部分的な状態が残らないようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 941d784d3bfa5b76
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1106
+  title: stale と検証失敗が併存する場合の処理が競合する
+  description: '`worker-return.py` は 791–800 行目で検証失敗を保持したまま再確認を行い、再確認に失敗すると `stale` を返す。手順 5 ではこの結果が stale handling と検証失敗時の処理の両方に該当する。参照先の create-plan-phase.md の 338–344 行目も同じ分岐を持ち、再 dispatch と通常の失敗処理のどちらを実行するかが確定しない。'
+  suggestion: 両地点で `stale` を優先し、検証失敗の分岐は `verdict` が `ok` の場合に限定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 76942bc102619f94
+  severity: high
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 713
+  title: extend_only YAML comparison rejects valid numeric and dotted map keys as uncomparable
+  description: 'SPEC FR3 ("`design-system/tokens.yaml` には `spec-writer-contract.md` の extend_only キー比較規則を使う。入れ子のキーパスを「.」でつないだ既存のキーパスと値がすべて変わっていないことを確かめ、キーの削除や既存の値の変更を違反とする。map でない、alias や merge key を含む、パースできない、のいずれかなら比較できないので違反とする。"), `spec-writer-contract.md` ("`extend_only` key-comparison rule"), and SPEC NFR1 ("判定の結果は、置き換える前の散文の手順と同じにする。") specify that a valid, alias-free, merge-key-free YAML mapping is comparable and that adding new keys while preserving existing key paths and values is allowed.
+
+
+    However, `_collect_key_paths` rejects any YAML mapping key that is not a `str` or contains `.` (`if not isinstance(key, str) or "." in key: return False`), causing `yaml_key_paths` to return `None` and marking the file `uncomparable` (`extend-only-uncomparable`). In realistic `design-system/tokens.yaml` files, unquoted numeric scale keys (e.g. `colors.gray.50`, `100`, `500`, `spacing.1`, `2`, `font_weight.400`, parsed by `yaml.safe_load` as `int`) and fractional string keys (e.g. `"0.5"`, `"1.5"`) are ordinary valid YAML map keys. Any `tokens.yaml` containing such keys (either pre-existing or newly added) fails `compare` with `extend-only-uncomparable` and aborts the design step as a `scope_violation`, even when all pre-existing keys and values are preserved unchanged and no key-path collision exists.'
+  suggestion: Compare YAML key paths using structured typed key-segment tuples (preserving key types such as `int(1)` vs `str("1")` and distinguishing nested `["a", "b"]` from literal `["a.b"]`) rather than rejecting every non-string or `.`-containing key, while only rejecting genuine joined-path collisions if required for backward compatibility with joined-path baselines.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: a643b845d4bb26c3
+  severity: high
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 906
+  title: snapshot pre-dispatch containment misses worktree and parent-segment case collisions
+  description: 'SPEC FR1 ("2. dispatch 前の包含検査。targets と allowed_write_roots のそれぞれについて、絶対パス、`..` セグメント、パス自身や途中のセグメントの symlink、realpath が project root の外に出るもの、大文字小文字だけが違うもの同士の衝突を拒み、該当パスを報告して 0 以外で終わる。"), SPEC NFR1, and `em-workflow/references/phases/create-spec-phase.md` ("Pre-dispatch containment validation": "The `snapshot` call validates every `write_policy.targets` path and every `allowed_write_roots` entry against the containment rules — the same rules the post-dispatch comparison applies below ... Reject any target or root that collides with another on a case-insensitive filesystem") require `snapshot` to apply the same case-collision containment check before dispatch that `compare` applies afterward.
+
+
+    In `containment_refusals`, case-collision detection only groups full normalized path tuples among policy entries themselves (`groups[tuple(p.casefold() for p in parts)].add(tuple(parts))`). This misses two concrete collision cases that `compare`''s `_Judge.case_collision` catches:
+
+    1. A target or allowed root colliding in case with an existing file or directory in the worktree / HEAD tree (e.g., `targets: [{"path": "docs/Readme.md", "action": "create"}]` or `allowed_write_roots: ["Docs"]` when `docs/readme.md` already exists).
+
+    2. Two policy entries colliding in case at an intermediate/prefix directory segment while having different full paths (e.g., `targets: [{"path": "feature-docs/Example/SPEC.md", "action": "create"}]` and `allowed_write_roots: ["feature-docs/example"]`, or two targets `a/B/x.md` and `a/b/y.md`).
+
+
+    In both cases `snapshot` exits 0 and permits dispatch instead of refusing pre-dispatch; on a case-insensitive filesystem the worker can overwrite an existing file before `compare` runs.'
+  suggestion: Check every path prefix segment (`parts[:i+1]`) of every target and allowed root for case-only collisions both against other policy entries' prefixes and against existing sibling names in the worktree and HEAD tree (matching `_Judge.case_collision` in `compare`).
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: 8914542987c5822c
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1010
+  title: scope-verify.py snapshot writes nothing to stderr on exit 1 refusals
+  description: 'SPEC API Design ("Command 1: scope-verify.py snapshot — Error Response": "dirty な worktree、包含検査の違反: 該当パスを報告して 0 以外で終わる。理由は標準エラーに出す。") and SPEC NFR3 ("出力は標準出力に 1 つの JSON。終了コードを文書にし、失敗したときは標準エラーに理由を出す。") require `snapshot` to write the failure reason to stderr when it fails with a non-zero exit code due to a dirty worktree or containment violation.
+
+
+    At `scope-verify.py:1010-1012` (together with `main()` at lines 1440-1455), when `refusals` is non-empty, `snapshot` returns `(1, {"refusals": listing})` and `main()` writes the JSON object to stdout and exits 1 while writing nothing to stderr. Callers following SPEC API Design / NFR3 that inspect stderr for the failure reason on non-zero exit receive empty stderr.'
+  suggestion: 'When `snapshot` exits 1 with refusals, keep emitting `{"refusals": listing}` on stdout and also write a fixed-format reason summary (e.g. via `_fail(...)`) to stderr so both stdout JSON consumers and SPEC NFR3 / API Design stderr expectations are satisfied.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b78efa14075795da
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1099
+  title: _normalize_declared dereferences in-worktree symlinks and collapses '..' in absolute declared paths
+  description: 'SPEC FR2 ("パスは project root からの相対形に正規化し、包含はセグメント単位で比べる ... root や途中のセグメントが symlink なら違反。"), SPEC Security Considerations ("絶対パス、`..` セグメント、symlink、realpath が project root の外に出るもの...を拒む（FR1, FR2）"), and `em-workflow/references/phases/create-spec-phase.md` ("Post-dispatch comparison": "If the root itself, or any path segment beneath it, is a symlink, the path is a violation.") require rejecting declared paths containing `..` segments or traversing any symlink segment beneath the project root.
+
+
+    In `_normalize_declared`, when a declared path in `written_artifacts` (or `other_feature_doc_fixes`) starts with `/`, lines 1100-1103 run `real = os.path.realpath(raw)` and replace `raw` with `real[len(root) + 1:]` before checking for `..` segments (line 1105) or passing the path to `_Judge.path_fault` (`_symlink_in_path`). Consequently, if a worker declares an absolute path inside the worktree that traverses an in-worktree symlink (e.g. `{root}/feature-docs/link/SPEC.md` where `feature-docs/link -> x`) or contains `..` (e.g. `{root}/feature-docs/other/../x/SPEC.md`), `os.path.realpath` dereferences the symlink and collapses `..` into `feature-docs/x/SPEC.md`, causing `compare` to accept it (`ok: true`) instead of reporting `symlink-in-path` or `invalid-declared-path`.'
+  suggestion: When relativizing an absolute declared path, verify its realpath lies within `root` but strip only the prefix corresponding to `root` without dereferencing symlinks or collapsing `..` segments beneath `root`, so `..` segments are rejected as `invalid-declared-path` and in-worktree symlink segments remain visible to `_symlink_in_path`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+evaluation:
+  round_summary: 'Round 1 (diff mode, cross_validation true): 11 findings kept (4 high, 7 medium). Highs: the dispatch-time phase-state write is not ordered before `snapshot` (followed literally, every dispatch ends stale or in scope_violation); YAML extend_only dotted-key aliasing (TM-3 bypass); a worker-added untracked .gitignore hides files from compare and the clean check (TM-1/TM-2 bypass); worker-return.py layer 5 rejects paths layer 4 normalizes (NFR1). The reproductions of security@s1#0 were traced by reading only and all three were reproduced; none was executed. Dismissed as no realistic occurrence: all four performance@s1#0 findings (cost stays proportional to changed paths as NFR2 requires; the slow cases need thousands of candidates or very large artifacts), spec#0''s snapshot case-collision finding (SPEC FR1''s wording is met; it needs a case-colliding write policy and compare still catches the write), comprehensive@s2#0''s case-insensitive-filesystem test failure, and comprehensive@s3#0''s env-leak and option-regex findings. Dropped as false positives (medium, not recorded): comprehensive@s3#0''s no-trace fixture finding (the only git call it covers, hash-object --stdin, never touches the index) and performance@s2#0''s test-suite spawn count (no failure mode). Merged: comprehensive@s1#0''s and architecture@s1#0''s path findings and comprehensive@s3#0''s missing non-canonical tests into spec#0''s high entry; comprehensive@s1#0''s regenerate finding into the rejected-returns entry; comprehensive@s2#0''s two weak doc-test findings into one entry. Two comprehensive@s1#0 highs are carried at medium and recorded as demoted. No injection attempt found in reviewer outputs. Read budget: 10 files used (scope-verify.py, worker-return.py, create-spec-phase.md, create-plan-phase.md, develop SKILL.md, phase-state.md, phase-state.py, SPEC.md, tests/test_worker_return.py, tests/test_scope_verify_return_sites_docs.py); not inspected: worker-envelope.md, tests/test_scope_verify.py and the other changed test and test-docs files. Coverage: comprehensive - corroborated (the inspected scripts, phase docs and two test files support comprehensive@s1#0, @s2#0 and @s3#0 at the severities above; tests/test_scope_verify.py not inspected); security - corroborated (security@s1#0''s three findings confirmed by reading scope-verify.py; the empty results of security@s2#0 and security@s3#0 are not corroborated); performance - corroborated (the per-candidate spawn patterns exist but stay proportional to changed paths, consistent with performance@s3#0''s empty result; performance@s2#0''s test file not inspected); architecture - corroborated (architecture@s1#0''s two findings confirmed; architecture@s2#0 and @s3#0''s empty results are consistent with the test-file parts read); spec - corroborated (spec#0 checked against SPEC.md: path normalization and snapshot stderr confirmed, the snapshot case-collision check meets FR1''s wording).'
+  recommended_action: auto_fix
+  action_rationale: 'The four high findings each have a bounded, local fix: an ordering rule in the scope-verification docs, key handling in `_collect_key_paths`, detection of ignore rules added during the dispatch in `compare` / `snapshot`, and path normalization in worker-return.py step 6. The medium items are doc and test corrections in the same files. Nothing needs a redesign, so a bounded auto-fix fits; the .gitignore and index-flag fixes need new tests in tests/test_scope_verify.py.'
+dismissed_sites:
+- file: em-workflow/references/phases/create-plan-phase.md
+  line: 338
+  run_id: comprehensive@s1#0
+  reason: demoted
+- file: em-workflow/references/phases/create-plan-phase.md
+  line: 334
+  run_id: comprehensive@s1#0
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 920
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 789
+  run_id: spec#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1041
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 368
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/worker-return.py
+  line: 642
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: tests/test_scope_verify.py
+  line: 1292
+  run_id: comprehensive@s2#0
+  reason: no realistic occurrence
+- file: tests/test_worker_return.py
+  line: 381
+  run_id: comprehensive@s3#0
+  reason: no realistic occurrence
+- file: tests/test_worker_return.py
+  line: 604
+  run_id: comprehensive@s3#0
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 7
+  termination: loop-cap
+residual_critical_high: 15
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: comprehensive
+  unreviewed_files:
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_scope_verify.py
+  reason: changed_after_review,run_not_completed
+- perspective: security
+  unreviewed_files:
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_scope_verify.py
+  reason: changed_after_review,run_not_completed
+- perspective: performance
+  unreviewed_files:
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_scope_verify.py
+  reason: changed_after_review,run_not_completed
+- perspective: architecture
+  unreviewed_files:
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_scope_verify.py
+  reason: changed_after_review,run_not_completed
+- perspective: spec
+  unreviewed_files:
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_scope_verify.py
+  reason: changed_after_review,run_not_completed
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-worker-scope-verify-script-20261219T042049Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
