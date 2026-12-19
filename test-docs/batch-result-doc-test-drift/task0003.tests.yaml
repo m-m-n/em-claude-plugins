@@ -1,0 +1,39 @@
+task_id: task0003
+# The one test this task fixes, observed failing alone before any edit (the
+# update child run timed out after 20 seconds). The full-suite baseline run
+# (python3 -m unittest discover -s tests) was started before any edit, but it
+# had not finished when this record was written: about 4300 of the roughly
+# 21800 tests had run, all passing, and it had not yet reached
+# tests.test_verify_record.
+baseline_failures:
+  - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed
+# Re-executed after the change, not the whole suite: tests.test_verify_record
+# (136 tests, OK) and the modules that read the two files this task changed,
+# tests/test_verify_record.py and this record (test_bounded_yaml,
+# test_tests_yaml_id_resolution, test_check_plugin_invariants,
+# test_codex_wrapper_fallback_removal_integrated_checks,
+# test_declared_change_set_invariants, test_final_path_correction,
+# test_hooks_registration, test_reference_sweep, test_report_name_entry,
+# test_validate_worker_output, test_doc_redaction_guard; 1919 tests, OK).
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests: [tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed]
+    red_confirmed: true
+    red_reason: "subprocess.TimeoutExpired: the update child run (verify-record.py ... --mode interactive) timed out after 20 seconds in CommonModuleCase.update; the test ran alone, before the change, and ended FAILED (errors=1) after 36 seconds"
+  AC-2:
+    tests: [tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed]
+    red_confirmed: true
+    red_reason: "same test, same observed failure: before the change the update run timed out after 20 seconds, so the exit-1 / edit-failed / unchanged-bytes assertions were never reached"
+  AC-3:
+    tests: []
+    red_confirmed: false
+    red_reason: "no executable check can fail for unchanged constants and unchanged other tests; checked by reading git diff against the base commit (two lines changed, both inside the one test method). A search of tests/ by path and by file name found only tests.test_bounded_yaml, which reads tests/test_verify_record.py for its standard-library imports and does not read the time bounds or the other test methods"
+  AC-4:
+    tests: [tests.test_verify_record]
+    red_confirmed: false
+    red_reason: "the module and the whole suite were not run before the change; only the one member test was, and its failure is recorded under AC-1. The no-new-failure comparison with the baseline is a regression floor with no red state of its own"
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: "the diff scope (only tests/test_verify_record.py, no script, plugin.json or marketplace.json, no Notion URL, no home-directory path) has no executable check in the suite; checked by reading git diff --stat and git diff against the base commit. A search of tests/ by path and by file name found only tests.test_bounded_yaml, which checks imports only"
