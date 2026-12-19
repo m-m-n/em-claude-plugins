@@ -471,7 +471,7 @@ tasks:
       - 26b6ce700b5099df
       - 7b51ecbac6172d78
       review_round: 1
-    status: in_progress
+    status: merged
     notes: "retry-consumed: round 0"
     branch: em-workflow/worker-scope-verify-script/task0012
 review:
