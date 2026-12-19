@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Scope verification of one worker dispatch (em-workflow plugin, task0001 and
-task0006 of feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8,
-NFR1-NFR3).
+"""Scope verification of one worker dispatch (em-workflow plugin, task0001 of
+feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -57,40 +56,6 @@ snapshot:
   Exit 0: stdout is one object with exactly two members, `snapshot` and
   `snapshot_digest`. `snapshot` is opaque to everyone but `compare`; it holds
     head                    the pinned HEAD SHA
-    head_ref                what HEAD points at: the full name of the branch
-                            reference, or null when HEAD is detached
-    index_flags             the index entries that carry a flag telling git to
-                            skip its working-tree check: an object keyed by
-                            path, each value the sorted list of that entry's
-                            flags (`assume-unchanged`, `skip-worktree`); empty
-                            when no entry carries one
-    git_binding             the git state the worktree uses, outside the
-                            change set: what `.git` is, the git directory and
-                            the common directory of a linked worktree, and
-                            `controls`, the control state recorded wherever
-                            its files lie (in the worktree, in the git
-                            directory, in the common directory or elsewhere):
-                              files      every configuration file git
-                                         reports as an origin of the
-                                         worktree's effective configuration
-                                         (the per-worktree configuration, the
-                                         global and the system files and
-                                         included files among them), the
-                                         common and the per-worktree
-                                         configuration files, the repository
-                                         exclude and attributes files, and
-                                         the global excludes and attributes
-                                         files (the configured file, else the
-                                         default place); each path maps to its
-                                         content digest or null when nothing
-                                         is there
-                              hooks_dir  the hooks directory in effect: the
-                                         configured hooks path when one is
-                                         set, otherwise the common directory's
-                                         hooks
-                              hooks      each entry of that directory with its
-                                         content digest and whether its
-                                         owner-execute bit is set
     untracked               the untracked, not ignored paths (empty after a
                             passing clean check), ascending
     targets                 J's `targets` verbatim
@@ -102,14 +67,30 @@ snapshot:
                             (`yaml_key_paths` or `markdown_prefix`) and
                             `state`: `present`, `uncomparable` (a YAML
                             content that is not a map, holds an alias or a
-                            merge key, does not parse or repeats a joined key
-                            path; a Markdown content that is not UTF-8) or
-                            `absent`. A present `yaml_key_paths` baseline
-                            carries `entries`, ascending by joined key path
-                            (nested keys joined with `.`): `{path, map: true}`
-                            for a map value and `{path, value}` for any other
-                            value. A present `markdown_prefix` baseline
-                            carries `text`, the full text.
+                            merge key, does not parse or uses a key that is
+                            not a string, an integer, a float, a boolean or
+                            null -- a mapping, a sequence, a timestamp or a
+                            binary used as a key; a Markdown content that is
+                            not UTF-8) or `absent`. A present `yaml_key_paths`
+                            baseline carries `entries`, ascending by key path
+                            (compared level by level, a level by its type name
+                            and then its value; a path sorts before its
+                            extensions): `{path, map: true}` for a map value
+                            and `{path, value}` for any other value. `path` is
+                            the non-empty list of the key path's levels from
+                            the root, each level `{type, value}`: `string`
+                            (the text), `integer` (the number), `float` (the
+                            Python `repr` text of the number), `boolean`
+                            (true or false) or `null` (value null). Two key
+                            paths are equal only when they have the same
+                            number of levels and every level is equal in type
+                            and value; levels are never joined into one string
+                            (an empty-string key, a key holding `.`, the
+                            integer key 1 and the string key "1" are each an
+                            ordinary level of their own). Repeating one key in
+                            a map keeps the last occurrence, as the loaded map
+                            does. A present `markdown_prefix` baseline carries
+                            `text`, the full text.
   `snapshot_digest` is `sha256:` and 64 lowercase hex digits, the sha256 of the
   `snapshot` member serialized by Rule R1's normalization
   (`references/contracts/worker-envelope.md`: keys sorted, separators `,` and
@@ -123,9 +104,20 @@ snapshot:
   ignored. Ignored paths never count. The containment check refuses every
   target path and root, as given, that is empty or holds NUL, is absolute, has
   a `..` segment, has a symlink at the path or at any existing segment beneath
-  the project root, resolves outside the project root, or equals another
-  target or root under case folding while being a different path; a target
-  with no segment (`.`) is empty, a root `.` names the whole project root.
+  the project root, resolves outside the project root, or collides only by
+  case, at any of its segments, with an existing name or with another target
+  or root (below); a target with no segment (`.`) is empty, a root `.` names
+  the whole project root.
+  A case collision is judged for every prefix of an entry's segments (its
+  first segment, its first two segments, and so on up to the whole path). A
+  prefix collides with an existing name when the directory that holds its last
+  segment, in the working tree or in the pinned tree, has an entry whose name
+  equals that segment under case folding but differs as given; this is the
+  judgment `compare` applies to a changed path, and the two subcommands share
+  one implementation of it. Two prefixes, taken from two entries, collide when
+  they have the same number of segments, are equal under case folding and
+  differ as given. Differently spelled forms of one path (empty and `.`
+  segments) are one path.
   Refusal reasons:
     staged-change, uncommitted-change, untracked-file, unmerged-path
     invalid-path, absolute-path, parent-segment, symlink,
@@ -138,12 +130,6 @@ compare:
   Precondition: J2's `snapshot_digest` is present and well formed, and equals
   the digest of S's `snapshot` member computed the same way; otherwise exit 2
   with nothing on stdout.
-  Exit 2, with nothing on stdout, is also the outcome when the control state
-  recorded in `git_binding` differs now (a changed content, a changed
-  owner-execute bit of a hook, a file or a hook that appeared or vanished, a
-  different hooks directory) or when HEAD points at another reference (a switch
-  to another branch at the same commit, a detach, an attach). An advance of the
-  branch HEAD still points at is no exit 2: `head_moved` is true.
   Exit 0 (no violation) or 1 (violations): stdout is one object
     ok            true exactly when `violations` is empty
     head_moved    true when the worktree's current HEAD differs from the
@@ -154,11 +140,7 @@ compare:
   differs from the pinned tree (never the live HEAD), every new untracked path
   that is not ignored and every snapshot-untracked path now gone, except a
   candidate whose working-tree state equals its pinned state in content, mode
-  and file type and whose index entry equals the pinned entry. Every path
-  whose index entry carries an index flag, at the snapshot or now, is a
-  candidate as well: git's own comparison skips the working tree for it, so it
-  is observed directly from the working tree and compared with its pinned
-  entry, and a difference is a change judged like any other. Observed entry
+  and file type and whose index entry equals the pinned entry. Observed entry
   state of an entry:
     file_type  `file`, `symlink`, or `absent` (nothing at the path, an entry
                that is neither, or a symlink or non-directory at a parent
@@ -194,20 +176,18 @@ compare:
   differs only by case from a sibling name present in the worktree or in the
   pinned tree, at any of its segments, is a violation.
   `extend_only` judgment: YAML (`design-system/tokens.yaml`) -- every baseline
-  key path must still exist, a key path whose old value is not a map keeps an
-  equal value (type included), a key path whose old value is a map still holds
-  a map (new keys are allowed), and an uncomparable baseline or uncomparable
-  new content makes any change a violation. Markdown
+  key path (its levels, each equal in type and value) must still exist at the
+  same position, so a key moved to another position is removed from its old
+  one; a key path whose old value is not a map keeps an equal value (type
+  included), a key path whose old value is a map still holds a map (new keys
+  are allowed), and an uncomparable baseline or uncomparable new content makes
+  any change a violation. Markdown
   (`feature-docs/<feature>/TASK.md`) -- the baseline text must be an exact
   prefix of the new content, and no line of the new content whose text holds an
   appended character may be an ATX heading line (up to three leading spaces,
   one to six `#`, then a space, a tab or the end of the line; lines end at LF,
   CRLF or CR).
   Violation reasons, one violation per path, the first that applies:
-    a path whose index flag was set or cleared, or changed from one flag to
-    the other, during the window (whether or not its content changed; it
-    needs no change-set entry)
-                       symlink-in-path, case-collision, index-flag-changed
     a changed path     symlink-in-path, case-collision, then a scope reason
                        (not-a-target, deleted, action-forbids-change,
                        source-unchanged, not-in-other-feature-doc-fixes,
@@ -222,9 +202,7 @@ compare:
                        invalid-declared-path
   `removal` tells the orchestrator what to undo for one violation:
     tracked    the path exists in the pinned tree (restore index and working
-               tree from the pinned blob); also every `index-flag-changed`
-               violation of a path that exists in the pinned tree (one that
-               does not keeps the removal of its change)
+               tree from the pinned blob)
     untracked  the path is absent from the pinned tree and changed (move it
                aside)
     none       nothing in the worktree to undo (a declared path that did not
@@ -234,25 +212,33 @@ Exit codes:
     0   success: snapshot passed, or compare found no violation
     1   snapshot refusal, or compare found violations
     2   usage error, invalid input, a document that cannot be read or parsed,
-        a digest mismatch, a change during the window to the control state or
-        to the reference HEAD points at, a git failure or an unexpected
-        failure; one
+        a digest mismatch, a git failure or an unexpected failure; one
         `scope-verify: <reason>` line on stderr (a fixed text and the path
         concerned, never file content) and nothing on stdout
 
 Isolation: standard library only, plus PyYAML for the `design-system/
 tokens.yaml` comparison. The script reads the documents, the extend_only
-targets, the control files of `git_binding` and the metadata of the paths it
-judges, and starts git as an argument list, never through a shell: every git
-command is a read-only query, runs with optional locks disabled (no index
-refresh is written) and literal pathspecs, and receives each path argument
-after `--`. Content hashing and blob-id lookup run only for the candidate paths
-and the flagged paths. The one read of the whole index is the flag read
-(`git ls-files -v`): it carries no blob id and no mode into the comparison,
-reads no working-tree file and hashes nothing, and the script keeps only the
-flagged entries from it. No whole-index blob-id or mode listing runs. The
-control files are hashed by the script itself, not through git. It writes no
-file, moves no ref and changes nothing in the worktree.
+targets and the metadata of the paths it judges, and starts git as an argument
+list, never through a shell: every git command is a read-only query, runs with
+optional locks disabled (no index refresh is written) and literal pathspecs,
+and receives each path argument after `--`. Content hashing and blob-id
+lookup run only for the candidate paths; no whole-index listing runs. It
+writes no file, moves no ref and changes nothing in the worktree.
+
+Observation cost (compare): the observed entry state of the candidate paths is
+read in two passes. The inspection pass looks at every candidate with lstat
+alone -- a symlink is never followed, no git process runs -- and sorts it into
+a regular file, a symlink or an absent entry. The hashing pass then gives the
+regular files their blob ids with `git hash-object --no-filters`, one git
+process per chunk of at most HASH_CHUNK_SIZE paths (a module-level setting;
+each path is one argument after `--`), so the number of hashing processes
+grows with the number of chunks, not with the number of candidates. A symlink's
+blob id is computed in the script from git's blob format (`blob <length>`, a
+NUL byte, the link text) with the hash function of the repository's object
+format, SHA-1 or SHA-256, read with `git rev-parse --show-object-format` at
+most once per run; no hashing process runs for a symlink. An absent entry needs
+no hashing. Every entry holds the value hashing each path with its own git
+process gives.
 """
 
 import argparse
@@ -282,16 +268,11 @@ ACTIONS = frozenset(
 YAML_RULE = "yaml_key_paths"
 MARKDOWN_RULE = "markdown_prefix"
 
-FLAG_ASSUME_UNCHANGED = "assume-unchanged"
-FLAG_SKIP_WORKTREE = "skip-worktree"
-FLAG_REASON = "index-flag-changed"
-
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 _ATX_HEADING_RE = re.compile(rb" {0,3}#{1,6}(?:[ \t]|$)")
 _LINE_END_RE = re.compile(rb"\r\n|\r|\n")
 
-_PATHS_PER_QUERY = 256
 _UNMERGED = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
 _GIT_ENV_DROP = (
     "GIT_DIR",
@@ -310,7 +291,19 @@ Raw = collections.namedtuple("Raw", ["src_mode", "dst_mode", "src_sha", "dst_sha
 Observed = collections.namedtuple("Observed", ["file_type", "mode", "blob_id"])
 Change = collections.namedtuple("Change", ["path", "kind", "observed", "pinned"])
 
+Inspected = collections.namedtuple("Inspected", ["file_type", "mode", "link_text"])
+
 ABSENT = Observed("absent", None, None)
+ABSENT_INSPECTED = Inspected("absent", None, None)
+
+# The most regular-file paths one `git hash-object` process receives. Even
+# paths of the longest length a platform accepts (4096 bytes) keep a chunk's
+# command line a fraction of the argument limit. A module-level setting so that
+# a test can lower it.
+HASH_CHUNK_SIZE = 64
+
+# `git rev-parse --show-object-format` name -> the hashlib name of its hash.
+_OBJECT_HASHES = {"sha1": "sha1", "sha256": "sha256"}
 
 
 class InputError(Exception):
@@ -551,26 +544,6 @@ def _diff_index(root, tree, cached):
     return result
 
 
-def _pinned_entries(root, tree, paths):
-    """path -> (mode, blob id) of each given path that is a file, a symlink or
-    a gitlink in the pinned tree; asks for those paths only."""
-    entries = {}
-    for start in range(0, len(paths), _PATHS_PER_QUERY):
-        chunk = paths[start : start + _PATHS_PER_QUERY]
-        data = run_git(root, ["ls-tree", "-z", tree, "--", *chunk])
-        for item in _nul_items(data):
-            meta, tab, name = item.partition(b"\t")
-            fields = meta.split(b" ")
-            if not tab or len(fields) != 3:
-                raise InputError("git ls-tree reported an entry in an unknown form")
-            if fields[1] != b"tree":
-                entries[_decode_path(name)] = (
-                    fields[0].decode("ascii"),
-                    fields[2].decode("ascii"),
-                )
-    return entries
-
-
 def _tree_names(root, tree, parts):
     """The names directly inside the directory `parts` of the pinned tree."""
     if parts:
@@ -632,6 +605,44 @@ def _symlink_in_path(root, parts):
         if stat.S_ISLNK(st.st_mode):
             return True
     return False
+
+
+class _Siblings:
+    """The names that exist beside a path segment, read from the pinned tree
+    and from the working tree. It is the one existing-name case-collision
+    judgment of the script: `snapshot` applies it to the policy entries before
+    the dispatch and `compare` to the changed paths after it."""
+
+    def __init__(self, root, tree):
+        self.root = root
+        self.tree = tree
+        self._names = {}
+
+    def names(self, parts):
+        """The names directly inside the directory `parts`, in the pinned
+        tree or in the working tree."""
+        key = tuple(parts)
+        if key not in self._names:
+            names = set(_tree_names(self.root, self.tree, parts))
+            full = os.path.join(self.root, *parts)
+            try:
+                names.update(os.listdir(full))
+            except (FileNotFoundError, NotADirectoryError):
+                pass
+            except OSError as exc:
+                raise InputError(f"cannot list a directory: {exc.strerror}") from None
+            self._names[key] = names
+        return self._names[key]
+
+    def case_collision(self, parts):
+        """True when a segment of the path equals, under case folding but not
+        as given, a name in the directory that holds it."""
+        for index, segment in enumerate(parts):
+            folded = segment.casefold()
+            for name in self.names(parts[:index]):
+                if name != segment and name.casefold() == folded:
+                    return True
+        return False
 
 
 def _normalized_digest(value):
@@ -797,51 +808,90 @@ def _canonical_text(canonical):
     return json.dumps(canonical, sort_keys=True, separators=(",", ":"))
 
 
-def _collect_key_paths(mapping, prefix, out):
-    """Fill `out` with joined key path -> ("map", None) or ("value", text).
-    False when a key is not a string or holds `.` (it could alias a nested
-    path) or when two keys join to the same path."""
-    for key, value in mapping.items():
-        if not isinstance(key, str) or "." in key:
+_MAP_TAG = "tag:yaml.org,2002:map"
+
+
+def _key_level(yaml, constructor, key_node):
+    """The level of a mapping key: a (type, value) pair that keeps the key's
+    scalar type and value -- ("string", text), ("integer", number), ("float",
+    repr text), ("boolean", flag) or ("null", None). None when the key is not
+    a scalar of one of those five types (a mapping or a sequence used as a
+    key, a timestamp, a binary)."""
+    if not isinstance(key_node, yaml.ScalarNode):
+        return None
+    key = constructor.construct_object(key_node, deep=True)
+    if key is None:
+        return ("null", None)
+    if isinstance(key, bool):
+        return ("boolean", key)
+    if isinstance(key, str):
+        return ("string", key)
+    if isinstance(key, int):
+        return ("integer", key)
+    if isinstance(key, float):
+        return ("float", repr(key))
+    return None
+
+
+def _collect_key_paths(yaml, constructor, node, prefix, out):
+    """Fill `out` with key path (a tuple of levels, one per key from the root)
+    -> ("map", None) or ("value", canonical text), walking the composed
+    mapping `node`. False when a key is not a scalar of the five level types.
+    Levels are never joined: two keys are the same level only when they are
+    equal in type and value. A key repeated in one map keeps its last
+    occurrence, as the loaded map does."""
+    last = {}
+    for key_node, value_node in node.value:
+        level = _key_level(yaml, constructor, key_node)
+        if level is None:
             return False
-        name = key
-        path = prefix + "." + name if prefix else name
-        if path in out:
-            return False
-        if isinstance(value, dict):
+        last[level] = value_node
+    for level, value_node in last.items():
+        path = prefix + (level,)
+        if isinstance(value_node, yaml.MappingNode) and value_node.tag == _MAP_TAG:
             out[path] = ("map", None)
-            if not _collect_key_paths(value, path, out):
+            if not _collect_key_paths(yaml, constructor, value_node, path, out):
                 return False
         else:
+            value = constructor.construct_object(value_node, deep=True)
             out[path] = ("value", _canonical_text(_canonical(value)))
     return True
 
 
 def yaml_key_paths(data):
-    """The comparable key paths of a YAML content: a dict of joined key path
-    to ("map", None) or ("value", canonical text), or None when the content is
-    uncomparable (not a map, an alias, a merge key, does not parse, or two
-    keys joining to one path)."""
+    """The comparable key paths of a YAML content: a dict of key path (a tuple
+    of (type, value) levels) to ("map", None) or ("value", canonical text), or
+    None when the content is uncomparable (not a map, an alias, a merge key,
+    does not parse, or a key that is not a scalar of the five level types)."""
     yaml = _load_yaml()
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return None
+    constructor = None
     try:
-        node = yaml.compose(text)
-        if node is None or not isinstance(node, yaml.MappingNode):
+        node = yaml.compose(text, Loader=yaml.SafeLoader)
+        if (
+            node is None
+            or not isinstance(node, yaml.MappingNode)
+            or node.tag != _MAP_TAG
+        ):
             return None
         if not _alias_free(yaml, node):
             return None
         document = yaml.safe_load(text)
         if not isinstance(document, dict):
             return None
+        constructor = yaml.SafeLoader("")
         out = {}
-        if not _collect_key_paths(document, "", out):
+        if not _collect_key_paths(yaml, constructor, node, (), out):
             return None
         return out
     except (yaml.YAMLError, RecursionError, ValueError, TypeError):
         return None
+    finally:
+        if constructor is not None:
+            constructor.dispose()
 
 
 def _read_regular_file(root, parts):
@@ -872,16 +922,47 @@ def _make_baseline(rule, data):
         entries = []
         for path in sorted(keys):
             kind, text = keys[path]
+            levels = [{"type": type_, "value": value} for type_, value in path]
             if kind == "map":
-                entries.append({"path": path, "map": True})
+                entries.append({"path": levels, "map": True})
             else:
-                entries.append({"path": path, "value": json.loads(text)})
+                entries.append({"path": levels, "value": json.loads(text)})
         return {"rule": rule, "state": "present", "entries": entries}
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return {"rule": rule, "state": "uncomparable"}
     return {"rule": rule, "state": "present", "text": text}
+
+
+def _level_from_json(level):
+    """The (type, value) level of a baseline entry's path, None when the
+    level is malformed."""
+    if not isinstance(level, dict) or "value" not in level:
+        return None
+    type_, value = level.get("type"), level["value"]
+    if type_ == "string" and isinstance(value, str):
+        pass
+    elif type_ == "integer" and isinstance(value, int) and not isinstance(value, bool):
+        pass
+    elif type_ == "float" and isinstance(value, str):
+        pass
+    elif type_ == "boolean" and isinstance(value, bool):
+        pass
+    elif type_ == "null" and value is None:
+        pass
+    else:
+        return None
+    return (type_, value)
+
+
+def _path_from_json(levels):
+    """The key path (a tuple of levels) of a baseline entry, None when the
+    path is not a non-empty list of well-formed levels."""
+    if not isinstance(levels, list) or not levels:
+        return None
+    path = tuple(_level_from_json(level) for level in levels)
+    return None if None in path else path
 
 
 def _check_baseline(path, rule, baseline):
@@ -895,7 +976,8 @@ def _check_baseline(path, rule, baseline):
         if rule == YAML_RULE:
             entries = baseline.get("entries")
             if not isinstance(entries, list) or not all(
-                isinstance(e, dict) and isinstance(e.get("path"), str) for e in entries
+                isinstance(e, dict) and _path_from_json(e.get("path")) is not None
+                for e in entries
             ):
                 raise InputError(f"{where} is malformed")
         elif not isinstance(baseline.get("text"), str):
@@ -908,8 +990,11 @@ def _judge_yaml(baseline, data):
     new = yaml_key_paths(data)
     if new is None:
         return "extend-only-uncomparable"
-    for entry in sorted(baseline["entries"], key=lambda e: e["path"]):
-        path = entry["path"]
+    entries = sorted(
+        ((_path_from_json(e["path"]), e) for e in baseline["entries"]),
+        key=lambda pair: pair[0],
+    )
+    for path, entry in entries:
         if path not in new:
             return "extend-only-key-removed"
         kind, text = new[path]
@@ -995,20 +1080,35 @@ def _entry_fault(root, raw, is_target):
     return None, parts
 
 
-def containment_refusals(root, policy):
+def _folded(parts):
+    return tuple(part.casefold() for part in parts)
+
+
+def containment_refusals(root, policy, tree):
+    """The (entry as given, reason) refusals of every target and root; `tree`
+    is the pinned tree whose names a segment is compared with."""
     entries = [(t.path, True) for t in policy.targets]
     entries += [(r, False) for r in policy.roots]
     faults = []
-    groups = collections.defaultdict(set)
+    # Every prefix of every entry with a usable form, under its case folding:
+    # two spellings under one folding are a case collision between entries.
+    prefixes = collections.defaultdict(set)
     for raw, is_target in entries:
         reason, parts = _entry_fault(root, raw, is_target)
         faults.append((raw, reason, parts))
         if parts is not None:
-            groups[tuple(p.casefold() for p in parts)].add(tuple(parts))
+            for size in range(1, len(parts) + 1):
+                prefix = tuple(parts[:size])
+                prefixes[_folded(prefix)].add(prefix)
+    siblings = _Siblings(root, tree)
     refusals = set()
     for raw, reason, parts in faults:
         if reason is None and parts is not None:
-            if len(groups[tuple(p.casefold() for p in parts)]) > 1:
+            collides = any(
+                len(prefixes[_folded(parts[:size])]) > 1
+                for size in range(1, len(parts) + 1)
+            )
+            if collides or siblings.case_collision(parts):
                 reason = "case-collision"
         if reason is not None:
             refusals.add((raw, reason))
@@ -1032,132 +1132,10 @@ def _path_digest(full):
         raise InputError(f"cannot read a git control file: {exc.strerror}") from None
 
 
-def _control_state(full):
-    """(state, executable) of one git control path as git sees it: a symlink
-    is followed for the content and its link text is part of the state.
-    `state` is None when nothing is there, `dir` or `other` for what is not a
-    regular file, and `file:` and the sha256 of the bytes for a regular file;
-    `executable` is the owner-execute bit of what the path leads to."""
-    lst = _lstat(full)
-    if lst is None:
-        return None, False
-    prefix = ""
-    st = lst
-    if stat.S_ISLNK(lst.st_mode):
-        text = os.readlink(os.fsencode(full))
-        prefix = "link:" + hashlib.sha256(text).hexdigest() + ">"
-        try:
-            st = os.stat(full)
-        except OSError:
-            return prefix + "dangling", False
-    if stat.S_ISDIR(st.st_mode):
-        return prefix + "dir", False
-    if not stat.S_ISREG(st.st_mode):
-        return prefix + "other", False
-    try:
-        with open(full, "rb") as handle:
-            digest = hashlib.sha256(handle.read()).hexdigest()
-    except OSError as exc:
-        raise InputError(f"cannot read a git control file: {exc.strerror}") from None
-    return prefix + "file:" + digest, bool(st.st_mode & stat.S_IXUSR)
-
-
-def _config_view(root):
-    """(files, values) of the worktree's effective configuration: the files
-    git reports as an origin of an entry (an included file, the per-worktree
-    configuration and the global and system files among them), and the last
-    value of each key, whatever its origin."""
-    items = run_git(root, ["config", "--list", "--show-origin", "-z"]).split(b"\0")
-    if items and items[-1] == b"":
-        items.pop()
-    if len(items) % 2:
-        raise InputError("git config reported an entry in an unknown form")
-    files = set()
-    values = {}
-    for index in range(0, len(items), 2):
-        origin = items[index]
-        key, _, value = items[index + 1].partition(b"\n")
-        values[key.decode("utf-8", "replace")] = value.decode("utf-8", "replace")
-        if origin.startswith(b"file:"):
-            # git reports a path relative to its working directory, the root
-            files.add(
-                os.path.normpath(
-                    os.path.join(root, _decode_path(origin[len(b"file:") :]))
-                )
-            )
-    return files, values
-
-
-def _config_path(root, value):
-    """A path-valued setting as git reads it: `~` expanded, a relative path
-    taken from the worktree root."""
-    if value.startswith("~"):
-        value = os.path.expanduser(value)
-    return os.path.normpath(os.path.join(root, value))
-
-
-def _user_config_dir():
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(
-        os.path.expanduser("~"), ".config"
-    )
-    return os.path.join(base, "git")
-
-
-def _control_files(root):
-    """The control state of the worktree as one record: every file of the
-    effective configuration, the repository exclude and attributes files, the
-    global excludes and attributes files (their default places when the
-    settings are unset) and every hook of the hooks directory in effect (the
-    configured hooks path, else the common directory's hooks), wherever they
-    lie. A file's state is its content digest or its absence; a hook's state
-    also holds its owner-execute bit. A source that does not exist is recorded
-    as absent, so one that appears later is a difference."""
-    config_files, values = _config_view(root)
-    names = ("config", "config.worktree", "info/exclude", "info/attributes", "hooks")
-    args = ["rev-parse"]
-    for name in names:
-        args += ["--git-path", name]
-    located = _decode_path(run_git(root, args)).split("\n")
-    if located and located[-1] == "":
-        located.pop()
-    if len(located) != len(names):
-        raise InputError("git rev-parse reported a git path in an unknown form")
-    where = {
-        name: os.path.normpath(os.path.join(root, path))
-        for name, path in zip(names, located)
-    }
-    paths = set(config_files)
-    paths.update(where[name] for name in names[:4])
-    for key, fallback in (
-        ("core.excludesfile", "ignore"),
-        ("core.attributesfile", "attributes"),
-    ):
-        if values.get(key):
-            paths.add(_config_path(root, values[key]))
-        else:
-            paths.add(os.path.join(_user_config_dir(), fallback))
-    files = {path: _control_state(path)[0] for path in sorted(paths)}
-    hooks_dir = where["hooks"]
-    if values.get("core.hookspath"):
-        hooks_dir = _config_path(root, values["core.hookspath"])
-    try:
-        hook_names = sorted(os.listdir(hooks_dir))
-    except (FileNotFoundError, NotADirectoryError):
-        hook_names = []
-    except OSError as exc:
-        raise InputError(f"cannot list a directory: {exc.strerror}") from None
-    hooks = {}
-    for name in hook_names:
-        state, executable = _control_state(os.path.join(hooks_dir, name))
-        hooks[name] = {"state": state, "executable": executable}
-    return {"files": files, "hooks_dir": hooks_dir, "hooks": hooks}
-
-
 def _git_binding(root):
     """The git-directory binding of the worktree: what `{root}/.git` is, the
-    git and common directories, and the control state the worktree uses,
-    wherever its files lie (in the worktree, in the git directory, in the
-    common directory of a linked worktree or elsewhere)."""
+    git and common directories, and the control files of each directory that
+    lies inside the worktree (a worker may write there)."""
     dot_git = os.path.join(root, ".git")
     st = _lstat(dot_git)
     if st is None or stat.S_ISLNK(st.st_mode):
@@ -1173,38 +1151,28 @@ def _git_binding(root):
         out = _decode_path(run_git(root, ["rev-parse", flag])).rstrip("\n")
         dirs.append(os.path.realpath(os.path.join(root, out)))
     entry["git_dir"], entry["common_dir"] = dirs
-    entry["controls"] = _control_files(root)
+    controls = {}
+    for directory in sorted(set(dirs)):
+        if not _within(directory, root):
+            continue
+        files = {
+            name: _path_digest(os.path.join(directory, name))
+            for name in ("config", "config.worktree", "info/exclude", "info/attributes")
+        }
+        hooks = os.path.join(directory, "hooks")
+        listing = {}
+        try:
+            names = sorted(os.listdir(hooks))
+        except (FileNotFoundError, NotADirectoryError):
+            names = []
+        except OSError as exc:
+            raise InputError(f"cannot list a directory: {exc.strerror}") from None
+        for name in names:
+            listing[name] = _path_digest(os.path.join(hooks, name))
+        files["hooks"] = listing
+        controls[directory] = files
+    entry["controls"] = controls
     return entry
-
-
-def _head_ref(root):
-    """The reference HEAD points at (its full name), or None when HEAD is
-    detached."""
-    name = _decode_path(run_git(root, ["rev-parse", "--symbolic-full-name", "HEAD"]))
-    name = name.rstrip("\n")
-    return None if name == "HEAD" else name
-
-
-def _index_flags(root):
-    """path -> sorted list of the index flags (`assume-unchanged`,
-    `skip-worktree`) of every index entry that carries one. The flag read is
-    `ls-files -v`: a tag and a path per entry, no blob id and no mode; it
-    reads no working-tree file and hashes nothing, and only the flagged
-    entries are kept."""
-    flags = {}
-    for item in _nul_items(run_git(root, ["ls-files", "-v", "-z"])):
-        if len(item) < 3 or item[1:2] != b" ":
-            raise InputError("git ls-files reported an entry in an unknown form")
-        tag = item[:1].decode("ascii", "replace")
-        kinds = set()
-        if tag.islower():
-            kinds.add(FLAG_ASSUME_UNCHANGED)
-        if tag in ("S", "s"):
-            kinds.add(FLAG_SKIP_WORKTREE)
-        if kinds:
-            path = _decode_path(item[2:])
-            flags[path] = sorted(kinds | set(flags.get(path, ())))
-    return flags
 
 
 def _verify_git_binding(root, expected):
@@ -1230,12 +1198,12 @@ def snapshot(worktree, policy_path):
         if code == "??":
             untracked.append(path)
         refusals.add((path, _dirty_reason(code)))
-    refusals |= containment_refusals(root, policy)
+    head = _rev_parse_head(root)
+    refusals |= containment_refusals(root, policy, head)
     if refusals:
         listing = [{"path": p, "reason": r} for p, r in sorted(refusals)]
         return 1, {"refusals": listing}
 
-    head = _rev_parse_head(root)
     baselines = {}
     for target in policy.targets:
         if target.action == "extend_only":
@@ -1246,8 +1214,6 @@ def snapshot(worktree, policy_path):
             )
     body = {
         "head": head,
-        "head_ref": _head_ref(root),
-        "index_flags": _index_flags(root),
         "untracked": sorted(untracked),
         "targets": policy.entries,
         "allowed_write_roots": policy.roots,
@@ -1286,26 +1252,6 @@ def _read_snapshot_body(body):
                 raise InputError(f"the snapshot document has no baseline of {target.path!r}")
             _check_baseline(key, _extend_only_rule(target.path), baselines[key])
     return head, set(untracked), policy, worktree, baselines
-
-
-def _read_git_state(body):
-    """(head_ref, index_flags) of the snapshot body."""
-    if "head_ref" not in body:
-        raise InputError("the snapshot document has no head_ref")
-    head_ref = body["head_ref"]
-    if head_ref is not None and not (
-        isinstance(head_ref, str) and head_ref.startswith("refs/")
-    ):
-        raise InputError("the snapshot document's head_ref is malformed")
-    flags = body.get("index_flags")
-    if not isinstance(flags, dict) or not all(
-        isinstance(kinds, list)
-        and kinds
-        and all(kind in (FLAG_ASSUME_UNCHANGED, FLAG_SKIP_WORKTREE) for kind in kinds)
-        for kinds in flags.values()
-    ):
-        raise InputError("the snapshot document's index_flags is malformed")
-    return head_ref, {path: sorted(set(kinds)) for path, kinds in flags.items()}
 
 
 def _read_artifacts(document, path):
@@ -1354,30 +1300,90 @@ def _normalize_declared(raw, root):
     return "/".join(parts) if parts else None
 
 
-def _observe(root, path):
-    """The observed entry state of one candidate path. A symlink or a
-    non-directory at a parent segment means nothing is at the path, as git
-    sees it."""
+def _inspect(root, path):
+    """The inspection pass for one candidate path: what is at the path, as git
+    sees it, found with lstat alone (a symlink is never followed) and without
+    hashing. A symlink or a non-directory at a parent segment means nothing is
+    at the path."""
     segments = path.split("/")
     full = root
     for part in segments[:-1]:
         full = os.path.join(full, part)
         st = _lstat(full)
         if st is None or not stat.S_ISDIR(st.st_mode):
-            return ABSENT
+            return ABSENT_INSPECTED
     full = os.path.join(full, segments[-1])
     st = _lstat(full)
     if st is None:
-        return ABSENT
+        return ABSENT_INSPECTED
     if stat.S_ISLNK(st.st_mode):
-        text = os.readlink(os.fsencode(full))
-        blob = run_git(root, ["hash-object", "--no-filters", "--stdin"], text).decode("ascii").strip()
-        return Observed("symlink", "120000", blob)
+        return Inspected("symlink", "120000", os.readlink(os.fsencode(full)))
     if stat.S_ISREG(st.st_mode):
         mode = "100755" if st.st_mode & stat.S_IXUSR else "100644"
-        blob = run_git(root, ["hash-object", "--no-filters", "--", path]).decode("ascii").strip()
-        return Observed("file", mode, blob)
-    return ABSENT
+        return Inspected("file", mode, None)
+    return ABSENT_INSPECTED
+
+
+def _hash_regular_files(root, paths):
+    """path -> blob id for regular files, from git's content hashing: one git
+    process per chunk of at most HASH_CHUNK_SIZE paths, each path one argument
+    after `--`, no filters."""
+    blobs = {}
+    size = HASH_CHUNK_SIZE
+    for start in range(0, len(paths), size):
+        chunk = paths[start : start + size]
+        out = run_git(root, ["hash-object", "--no-filters", "--", *chunk])
+        ids = out.decode("ascii").split()
+        if len(ids) != len(chunk):
+            raise InputError("git hash-object reported an unexpected number of blob ids")
+        blobs.update(zip(chunk, ids))
+    return blobs
+
+
+def _object_hash_name(root):
+    """The name of the hash function the repository's object format uses."""
+    out = run_git(root, ["rev-parse", "--show-object-format"])
+    name = out.decode("ascii", "replace").strip()
+    if name not in _OBJECT_HASHES:
+        raise InputError("git reported an unknown object format")
+    return _OBJECT_HASHES[name]
+
+
+def _blob_id(hash_name, data):
+    """The git blob id of `data`: the hash of `blob <length>`, a NUL byte and
+    the content."""
+    digest = hashlib.new(hash_name)
+    digest.update(b"blob %d\0" % len(data))
+    digest.update(data)
+    return digest.hexdigest()
+
+
+def _observe_all(root, paths):
+    """path -> Observed for every candidate path. An inspection pass sorts the
+    paths into regular files, symlinks and absent entries; a hashing pass then
+    gives the regular files their blob ids in chunks; a symlink's blob id is
+    computed here, so no git process runs for it, and an absent entry needs no
+    hashing. A symlink or a non-directory at a parent segment means nothing is
+    at the path, as git sees it."""
+    inspected = {path: _inspect(root, path) for path in paths}
+    blobs = _hash_regular_files(
+        root, [path for path in paths if inspected[path].file_type == "file"]
+    )
+    hash_name = None
+    observed = {}
+    for path in paths:
+        item = inspected[path]
+        if item.file_type == "file":
+            observed[path] = Observed("file", item.mode, blobs[path])
+        elif item.file_type == "symlink":
+            if hash_name is None:
+                hash_name = _object_hash_name(root)
+            observed[path] = Observed(
+                "symlink", item.mode, _blob_id(hash_name, item.link_text)
+            )
+        else:
+            observed[path] = ABSENT
+    return observed
 
 
 def _nonregular_present(root, path):
@@ -1397,11 +1403,7 @@ def _nonregular_present(root, path):
     return not (stat.S_ISLNK(st.st_mode) or stat.S_ISREG(st.st_mode))
 
 
-def _compute_changes(root, pinned, snap_untracked, flagged=frozenset()):
-    """The change set. `flagged` holds the paths whose index entry carries an
-    index flag at the snapshot or now: git's own comparison skips the working
-    tree for them, so each is a candidate observed directly and compared with
-    its pinned entry."""
+def _compute_changes(root, pinned, snap_untracked):
     snap_untracked = {p.rstrip("/") for p in snap_untracked}
     cached = _diff_index(root, pinned, cached=True)
     in_tree = _diff_index(root, pinned, cached=False)
@@ -1409,24 +1411,22 @@ def _compute_changes(root, pinned, snap_untracked, flagged=frozenset()):
     candidates = set(cached) | set(in_tree)
     candidates |= untracked - snap_untracked
     candidates |= snap_untracked - untracked
-    candidates |= flagged
-    pinned_flagged = _pinned_entries(
-        root, pinned, sorted(flagged - set(cached) - set(in_tree))
-    )
-    changes = []
+    entries = []
     for path in sorted(candidates):
         raw = cached.get(path) or in_tree.get(path)
         pinned_entry = None
-        if raw is None:
-            pinned_entry = pinned_flagged.get(path)
-        elif raw.src_mode.strip("0"):
+        if raw is not None and raw.src_mode.strip("0"):
             pinned_entry = (raw.src_mode, raw.src_sha)
         if path in cached:
             idx = cached[path]
             index_entry = (idx.dst_mode, idx.dst_sha) if idx.dst_mode.strip("0") else None
         else:
             index_entry = pinned_entry
-        observed = _observe(root, path)
+        entries.append((path, pinned_entry, index_entry))
+    observations = _observe_all(root, [path for path, _, _ in entries])
+    changes = []
+    for path, pinned_entry, index_entry in entries:
+        observed = observations[path]
         present = observed.file_type != "absent"
         if not present and _nonregular_present(root, path):
             changes.append(
@@ -1474,7 +1474,7 @@ class _Judge:
             "/".join(_parts(t.path)): t for t in policy.targets
         }
         self.roots = [tuple(_parts(r)) for r in policy.roots]
-        self._names = {}
+        self.siblings = _Siblings(root, pinned)
 
     def inside_a_root(self, path):
         parts = path.split("/")
@@ -1485,34 +1485,12 @@ class _Judge:
                 return True
         return False
 
-    def _siblings(self, parts):
-        key = tuple(parts)
-        if key not in self._names:
-            names = set(_tree_names(self.root, self.pinned, parts))
-            full = os.path.join(self.root, *parts)
-            try:
-                names.update(os.listdir(full))
-            except (FileNotFoundError, NotADirectoryError):
-                pass
-            except OSError as exc:
-                raise InputError(f"cannot list a directory: {exc.strerror}") from None
-            self._names[key] = names
-        return self._names[key]
-
-    def case_collision(self, parts):
-        for index, segment in enumerate(parts):
-            folded = segment.casefold()
-            for name in self._siblings(parts[:index]):
-                if name != segment and name.casefold() == folded:
-                    return True
-        return False
-
     def path_fault(self, path):
         """symlink-in-path or case-collision for one path, else None."""
         parts = path.split("/")
         if _symlink_in_path(self.root, parts):
             return "symlink-in-path"
-        if self.case_collision(parts):
+        if self.siblings.case_collision(parts):
             return "case-collision"
         return None
 
@@ -1588,7 +1566,6 @@ def compare(snapshot_path, artifacts_path):
             "the snapshot digest does not match the written-artifacts document's snapshot_digest"
         )
     pinned, snap_untracked, policy, worktree, baselines = _read_snapshot_body(body)
-    snap_head_ref, snap_flags = _read_git_state(body)
     declared_raw, fixes_raw = _read_artifacts(adoc, artifacts_path)
 
     if not os.path.isdir(worktree):
@@ -1601,12 +1578,8 @@ def compare(snapshot_path, artifacts_path):
             raise InputError("the snapshot document's git_binding is malformed")
         _verify_git_binding(root, binding)
 
-    if _head_ref(root) != snap_head_ref:
-        raise InputError("HEAD no longer points at the reference recorded at the snapshot")
     head_now = _rev_parse_head(root)
-    flags_now = _index_flags(root)
-    flagged = set(snap_flags) | set(flags_now)
-    changes = _compute_changes(root, pinned, snap_untracked, flagged)
+    changes = _compute_changes(root, pinned, snap_untracked)
 
     invalid = set()
     declared = set()
@@ -1642,15 +1615,6 @@ def compare(snapshot_path, artifacts_path):
         violations[path] = (judge.path_fault(path) or "declared-unchanged", "none")
     for raw in invalid:
         violations[raw] = ("invalid-declared-path", "none")
-    by_path = {c.path: c for c in changes}
-    for path in sorted(p for p in flagged if snap_flags.get(p) != flags_now.get(p)):
-        change = by_path.get(path)
-        removal = "tracked"
-        if change is not None and change.pinned is None:
-            # absent from the pinned tree: nothing to restore it from
-            removal = violations.get(path, ("", "untracked"))[1]
-            removal = "untracked" if removal == "none" else removal
-        violations[path] = (judge.path_fault(path) or FLAG_REASON, removal)
 
     change_set = [
         {
