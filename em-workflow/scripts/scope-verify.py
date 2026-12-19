@@ -468,6 +468,7 @@ def run_git(root, args, stdin=None, ok=(0,), literal=True, isolated=None):
     for name in _GIT_ENV_DROP:
         env.pop(name, None)
     env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
     if literal:
         env["GIT_LITERAL_PATHSPECS"] = "1"
     else:
@@ -1506,6 +1507,10 @@ def _git_binding(root):
         dirs.append(os.path.realpath(os.path.join(root, out)))
     entry["git_dir"], entry["common_dir"] = dirs
     entry["controls"] = _control_files(root)
+    replace_refs = _decode_path(
+        run_git(root, ["for-each-ref", "--format=%(refname) %(objectname)", "refs/replace"])
+    )
+    entry["replace_refs"] = sorted(line for line in replace_refs.split("\n") if line)
     return entry
 
 

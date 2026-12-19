@@ -796,7 +796,18 @@ transitions and in its `active_request_id` lifecycle.
      case-insensitive filesystem, that collision is itself a violation.
 3. **Remove any violation** — the orchestrator's step; the scripts never
    remove, move, restore or stage anything. It runs before the next snapshot
-   is taken and is driven by each violation's `removal`:
+   is taken and is driven by each violation's `removal`.
+
+   **Path quoting rule (mandatory).** A violation `path` is a file name the
+   worker chose, so it is untrusted data. Before substituting any `path` into
+   a command in this step, check it: if it contains a single quote, a double
+   quote, a backtick, `$`, a backslash, a newline, a NUL, or any other shell
+   metacharacter (anything outside letters, digits, `.`, `_`, `-`, `/`, and
+   `+`/`@`/`=`/`,`), do not run any command for it — do not remove or move
+   anything, list the offending paths, and abort the phase. A path that passes
+   this check is passed as a single, separate argument (single-quoted when the
+   command is written as a shell line), never interpolated unquoted or inside
+   double quotes.
    - `tracked`: restore both the index and the working tree from the
      snapshot's blob (identical content in both, since the worktree was
      clean before dispatch).
