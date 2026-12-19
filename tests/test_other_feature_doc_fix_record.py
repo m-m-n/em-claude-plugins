@@ -697,7 +697,7 @@ KIND_NEEDLES = (
     "An `other_feature_doc_fix` record carries no `key` and no `index`",
     "its `entry` holds exactly `path`, `change`, `reason` and `produced_by`, each a non-empty string",
     "is allowed only in a file whose `phase` is `create-plan`",
-    "in a file of any other phase it is a `protocol_error`",
+    "in a file of any other phase the record answers `protocol_error`",
     "appends the entry to `other_feature_doc_fixes`",
     "equal in all four members to a stored entry is a `noop`",
 )

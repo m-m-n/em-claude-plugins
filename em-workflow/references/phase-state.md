@@ -201,7 +201,7 @@ including the kinds `spec_change` and `resolved_input_cache`, is a
 An `other_feature_doc_fix` record carries no `key` and no `index`; its `entry`
 holds exactly `path`, `change`, `reason` and `produced_by`, each a non-empty
 string. It is allowed only in a file whose `phase` is `create-plan`; in a file
-of any other phase it is a `protocol_error`. It appends the entry to
+of any other phase the record answers `protocol_error`. It appends the entry to
 `other_feature_doc_fixes` (created when absent). An entry equal in all four
 members to a stored entry is a `noop`, and a stored entry is never rewritten or
 removed.
