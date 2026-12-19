@@ -533,7 +533,7 @@ tasks:
       - 6a2126544cd95fa8
       - 8afc3fb743979c47
       review_round: 2
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0014
   task0015:
