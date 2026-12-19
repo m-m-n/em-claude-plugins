@@ -98,7 +98,8 @@ workflow:
   base_commit: 209d33fdc46b2a19e7cb67dfeabe53b91f629d66
   completed_at_commit: 9cf549e90dad3fdfa72383f58bbf1231044cb0d5
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: bd7ef3f7ef1ed950ee620a5fcc6fd9ef71cc74ba
 - id: verify
   status: pending
 - id: retrospect
@@ -205,7 +206,7 @@ tasks:
       review_round: 2
     branch: em-workflow/dbracket-unseparated-then-body/task0003
 review:
-  status: pending
+  status: completed
   plan:
     floor:
     - comprehensive
@@ -214,14 +215,14 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  rounds_completed: 2
+  rounds_completed: 3
   perspectives:
   - comprehensive
   - security
   - architecture
   - spec
-  residual_critical_high: 5
-  needs_rework: true
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: Body after an unseparated reserved word is a new simple command
