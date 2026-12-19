@@ -428,7 +428,7 @@ tasks:
       source_ids:
       - 5978079bc299fefc
       review_round: 1
-    status: in_progress
+    status: merged
     notes: "retry-consumed: round 0"
     branch: em-workflow/worker-scope-verify-script/task0011
   task0012:
