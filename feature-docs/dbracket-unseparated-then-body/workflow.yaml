@@ -193,7 +193,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: in_progress
+    status: merged
     provenance:
       source: review
       source_ids:
