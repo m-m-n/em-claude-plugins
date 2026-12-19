@@ -137,9 +137,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/batch-result-doc-test-drift/task0001
   task0002:
     title: Shrink Result format to vocabulary and selection; tests take outcomes from
       the script
@@ -169,9 +169,9 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/batch-result-doc-test-drift/task0002
 review:
   status: pending
   rounds_completed: 0
