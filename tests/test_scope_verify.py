@@ -1261,8 +1261,9 @@ class TestPathHardening(ScopeCase):
             f"100644,{blob},feature-docs/x/alias/zz.md",
         )
         result = repo.compare(snap, ["feature-docs/x/alias/zz.md"])
+        # The path has an index entry and is absent from the pinned tree.
         self.assertViolation(
-            result, "feature-docs/x/alias/zz.md", "symlink-in-path", "untracked"
+            result, "feature-docs/x/alias/zz.md", "symlink-in-path", "staged"
         )
 
     def test_ac5_declared_path_holding_nul(self):

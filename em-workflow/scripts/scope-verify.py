@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Scope verification of one worker dispatch (em-workflow plugin, task0001 and
-task0006 of feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8,
-NFR1-NFR3).
+"""Scope verification of one worker dispatch (em-workflow plugin, task0001,
+task0005 and task0006 of feature-docs/worker-scope-verify-script; FR1, FR2,
+FR3, FR5, FR8, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -97,6 +97,10 @@ snapshot:
                                          owner-execute bit is set
     untracked               the untracked, not ignored paths (empty after a
                             passing clean check), ascending
+    untracked_ignore_files  the untracked ignore files effective at the
+                            snapshot (see "Ignore rules" under `compare`): an
+                            object keyed by path, each value the base64 text of
+                            the file's content; empty when there is none
     targets                 J's `targets` verbatim
     allowed_write_roots     J's roots verbatim
     worktree                the worktree root as a real path
@@ -140,7 +144,9 @@ snapshot:
   both kinds come together.
   The clean check refuses every path of a dirty worktree: staged changes,
   uncommitted changes of tracked paths and untracked paths that are not
-  ignored. Ignored paths never count. The containment check refuses every
+  ignored. Ignored paths never count, except a path that an untracked ignore
+  file hides: that file is no part of the pinned tree, so the path is refused
+  as an `untracked-file`. The containment check refuses every
   target path and root, as given, that is empty or holds NUL, is absolute, has
   a `..` segment, has a symlink at the path or at any existing segment beneath
   the project root, resolves outside the project root, or collides only by
@@ -205,6 +211,43 @@ compare:
                tree, absent from the working tree now; also a snapshot-
                untracked path now gone), `modified` (present in both, with a
                different working-tree state or index entry)
+  Ignore rules. A path that an ignore rule hides is not in git's untracked
+  listing, so a worker could hide a path it created by changing the rules. The
+  untracked paths are therefore enumerated against two rule sets. Git's own
+  matching decides whether a rule set ignores a path, so rule order, negation
+  and the deepest ignore file winning follow git; the script matches no
+  pattern itself.
+    pinned rule set   the rules in effect when the snapshot was taken: the
+                      per-directory ignore files of the pinned tree, the
+                      untracked ignore files effective at the snapshot (as
+                      `untracked_ignore_files` recorded them), the
+                      repository's exclude file and the configured global
+                      excludes file
+    current rule set  the same kinds of source as they are on disk now
+  A change to the repository's exclude file or to the global excludes file
+  during the window is an exit 2 (the control state of `git_binding`), so
+  neither can differ between the two sets: the pinned set reads both as they
+  are. An ignore file is a path whose final segment is `.gitignore`; while
+  git's `core.ignorecase` is on the segment is compared case-insensitively. A
+  rule source differs between the two sets when an ignore file is among the
+  index or working-tree changes (one whose state equals its pinned state in
+  content, mode, file type and index entry is none), or an untracked ignore
+  file is added, removed or rewritten. When no source differs the untracked
+  paths are those git lists now, and nothing runs under the pinned rule set.
+  When one differs:
+    1. an untracked entry that is ignored now (a directory entry as git
+       reports it, collapsed) and that the pinned set did not ignore is new:
+       a directory entry is expanded and each path beneath it judged the same
+       way, a nested repository is one path, without a trailing separator,
+       and every new path is a candidate of kind `created`
+    2. an untracked path that is not ignored now and that the pinned set
+       ignored was exposed by the rule change and may predate the dispatch: it
+       is a candidate of kind `created` whose removal is `retain` when it is a
+       violation, as is a new index entry that the pinned set ignored
+    3. a path ignored under both sets stays outside the change set
+  The pinned set is judged by `git check-ignore` in a private temporary
+  repository, outside the worktree, that holds copies of its sources; the
+  directory is removed on every exit path.
   Every path of the change set and every declared path is judged. A declared
   path is a `written_artifacts` element, an absolute path being made relative
   only when its real path lies inside the project root; a declared path that
@@ -259,10 +302,19 @@ compare:
                tree from the pinned blob); also every `index-flag-changed`
                violation of a path that exists in the pinned tree (one that
                does not keeps the removal of its change)
-    untracked  the path is absent from the pinned tree and changed (move it
-               aside)
+    untracked  the path is absent from the pinned tree and from the index, and
+               was not ignored under the pinned rule set (move it aside)
+    staged     the path is absent from the pinned tree but has an index entry
+               (remove the index entry, so that the index matches the pinned
+               tree for the path, and move the working-tree file aside)
+    retain     the path is absent from the pinned tree and was ignored under
+               the pinned rule set, so it may predate the dispatch: nothing is
+               moved, removed or restored for it, and the orchestrator lists
+               it in its abort report
     none       nothing in the worktree to undo (a declared path that did not
                change, an invalid declared path, a deleted untracked path)
+  When several apply the precedence is `retain`, then `staged`, then `tracked`
+  or `untracked`.
 
 Exit codes:
     0   success: snapshot passed, or compare found no violation
@@ -285,8 +337,14 @@ and the flagged paths. The one read of the whole index is the flag read
 (`git ls-files -v`): it carries no blob id and no mode into the comparison,
 reads no working-tree file and hashes nothing, and the script keeps only the
 flagged entries from it. No whole-index blob-id or mode listing runs. The
-control files are hashed by the script itself, not through git. It writes no
-file, moves no ref and changes nothing in the worktree.
+control files are hashed by the script itself, not through git. While a rule
+source differs, the ignore files of the pinned tree in the directories above a
+judged path are read by name (`git ls-tree` with the ignore file names, or with
+the directory while `core.ignorecase` is on, never a recursive listing) and no
+other tracked path is listed or hashed. It moves no ref and changes nothing in
+the worktree or the index; the only files it writes are the copies of the
+pinned rule sources in the private temporary directory described under "Ignore
+rules", which lies outside the worktree.
 
 Observation cost (compare): the observed entry state of the candidate paths is
 read in two passes. The inspection pass looks at every candidate with lstat
@@ -301,10 +359,15 @@ NUL byte, the link text) with the hash function of the repository's object
 format, SHA-1 or SHA-256, read with `git rev-parse --show-object-format` at
 most once per run; no hashing process runs for a symlink. An absent entry needs
 no hashing. Every entry holds the value hashing each path with its own git
-process gives.
+process gives. The ignore files among the tracked candidates are read in an
+inspection and a hashing pass of their own before the other candidates, because
+whether one of them changed decides whether a rule source differs (see "Ignore
+rules" under `compare`); a run without such a candidate reads all its
+candidates in one pair of passes.
 """
 
 import argparse
+import base64
 import collections
 import hashlib
 import json
@@ -313,8 +376,10 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 
 PROGRAM = "scope-verify"
+IGNORE_FILE = ".gitignore"
 
 ACTIONS = frozenset(
     {
@@ -357,7 +422,13 @@ Target = collections.namedtuple("Target", ["path", "action", "source"])
 Policy = collections.namedtuple("Policy", ["entries", "targets", "roots"])
 Raw = collections.namedtuple("Raw", ["src_mode", "dst_mode", "src_sha", "dst_sha"])
 Observed = collections.namedtuple("Observed", ["file_type", "mode", "blob_id"])
-Change = collections.namedtuple("Change", ["path", "kind", "observed", "pinned"])
+# indexed: absent from the pinned tree and holding an index entry; exposed: a
+# created path that the pinned rule set ignored (it may predate the dispatch).
+Change = collections.namedtuple(
+    "Change",
+    ["path", "kind", "observed", "pinned", "indexed", "exposed"],
+    defaults=(False, False),
+)
 
 Inspected = collections.namedtuple("Inspected", ["file_type", "mode", "link_text"])
 
@@ -383,11 +454,16 @@ class InputError(Exception):
 # ------------------------------------------------------------------ git ----
 
 
-def run_git(root, args, stdin=None, ok=(0,), literal=True):
-    """Run one read-only git query in the worktree `root` and return its
-    stdout bytes. The command is an argument list, never a shell string.
-    `literal=False` leaves literal pathspecs off, for `check-ignore`, which
-    rejects pathspec magic (it reads plain paths from stdin)."""
+def run_git(root, args, stdin=None, ok=(0,), literal=True, isolated=None):
+    """Run one git command in `root` and return its stdout bytes. The command
+    is an argument list, never a shell string. `literal=False` leaves literal
+    pathspecs off, for `check-ignore`, which rejects pathspec magic (it reads
+    plain paths from stdin).
+
+    `isolated` is None for a read-only query of the worktree. For the private
+    temporary repository that holds the copies of the pinned rule sources it
+    is a mapping of configuration names to values: the run then reads neither
+    the user's nor the system's git configuration and takes those values."""
     env = dict(os.environ)
     for name in _GIT_ENV_DROP:
         env.pop(name, None)
@@ -396,9 +472,15 @@ def run_git(root, args, stdin=None, ok=(0,), literal=True):
         env["GIT_LITERAL_PATHSPECS"] = "1"
     else:
         env.pop("GIT_LITERAL_PATHSPECS", None)
+    config = ["-c", "core.fsmonitor=false"]
+    if isolated is not None:
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        for name, value in isolated.items():
+            config += ["-c", f"{name}={value}"]
     try:
         proc = subprocess.run(
-            ["git", "-C", root, "-c", "core.fsmonitor=false", *args],
+            ["git", "-C", root, *config, *args],
             input=stdin,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -431,45 +513,90 @@ def _rev_parse_head(root):
     return sha
 
 
-def _is_gitignore(path):
-    return path == ".gitignore" or path.endswith("/.gitignore")
+def _is_ignore_name(path, fold):
+    """True when the final segment of `path` names a per-directory ignore
+    file: `.gitignore`, compared case-insensitively while git's
+    case-insensitive mode is on."""
+    last = path.rsplit("/", 1)[-1]
+    return last.casefold() == IGNORE_FILE if fold else last == IGNORE_FILE
 
 
-def _check_ignore(root, paths):
-    """path -> (source, pattern) for every given path that git ignores, as
-    `git check-ignore -v` attributes it. A path matched by a negating pattern
-    is not ignored and is left out."""
-    if not paths:
-        return {}
-    stdin = b"".join(p.encode("utf-8") + b"\0" for p in paths)
-    data = run_git(
-        root,
-        ["check-ignore", "-v", "-z", "--stdin"],
-        stdin=stdin,
-        ok=(0, 1),
-        literal=False,
+def _config_flag(value):
+    """git's reading of a boolean setting; a key without a value is true."""
+    if value is None:
+        return True
+    text = value.strip().lower()
+    if text in ("true", "yes", "on"):
+        return True
+    if text in ("false", "no", "off", ""):
+        return False
+    try:
+        return int(text, 0) != 0
+    except ValueError:
+        return False
+
+
+def _ignore_fold(root):
+    """True when git's case-insensitive mode (`core.ignorecase`) is on for the
+    worktree: the last value of the setting in the effective configuration."""
+    fold = False
+    for item in _nul_items(run_git(root, ["config", "-z", "--list"])):
+        key, separator, value = item.partition(b"\n")
+        if key.decode("utf-8", "replace").lower() == "core.ignorecase":
+            fold = _config_flag(value.decode("utf-8", "replace") if separator else None)
+    return fold
+
+
+def _read_source(path):
+    """The bytes of a rule source file; None when git would read nothing from
+    it (absent, a directory, not permitted)."""
+    try:
+        with open(path, "rb") as handle:
+            return handle.read()
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError, PermissionError):
+        return None
+    except OSError as exc:
+        raise InputError(f"cannot read a rule source: {exc.strerror}") from None
+
+
+def _read_ignore_file(root, path):
+    """The bytes of the untracked ignore file at the project-relative path;
+    None when it is not a regular file (git reads no symlink as an ignore
+    file)."""
+    full = os.path.join(root, *_parts(path))
+    st = _lstat(full)
+    if st is None or not stat.S_ISREG(st.st_mode):
+        return None
+    try:
+        with open(full, "rb") as handle:
+            return handle.read()
+    except OSError as exc:
+        raise InputError(f"cannot read an ignore file: {exc.strerror}") from None
+
+
+def _repository_sources(root):
+    """(the repository's exclude file, the global excludes file) as bytes, or
+    None for a file that is absent. The global excludes file is the configured
+    one, else git's default place."""
+    named = _decode_path(run_git(root, ["rev-parse", "--git-path", "info/exclude"]))
+    _, values = _config_view(root)
+    configured = values.get("core.excludesfile")
+    excludes = (
+        _config_path(root, configured)
+        if configured
+        else os.path.join(_user_config_dir(), "ignore")
     )
-    fields = data.split(b"\0")
-    if fields and fields[-1] == b"":
-        fields.pop()
-    if len(fields) % 4:
-        raise InputError("git check-ignore reported an entry in an unknown form")
-    result = {}
-    for index in range(0, len(fields), 4):
-        source = _decode_path(fields[index])
-        pattern = _decode_path(fields[index + 2])
-        path = _decode_path(fields[index + 3])
-        if not pattern.startswith("!"):
-            result[path] = (source, pattern)
-    return result
+    return (
+        _read_source(os.path.normpath(os.path.join(root, named.rstrip("\n")))),
+        _read_source(excludes),
+    )
 
 
-def _self_ignored_group(root, tree="HEAD"):
-    """Paths hidden by ignore rules the worker added or changed: those of an
-    untracked `.gitignore` (whether or not it ignores itself) and the
-    patterns a tracked `.gitignore` gained against `tree`. Each ignored path
-    is attributed to the rule that ignores it, so paths that were already
-    ignored (by a rule in place before) keep their effect and are left out."""
+def _untracked_listings(root):
+    """(others, ignored): the entries git lists as untracked and not ignored,
+    and as untracked and ignored with ignored directories collapsed. A
+    directory entry (a collapsed ignored directory, a nested repository) ends
+    with `/`."""
     others = [
         _decode_path(item)
         for item in _nul_items(
@@ -492,35 +619,66 @@ def _self_ignored_group(root, tree="HEAD"):
             )
         )
     ]
-    untracked_rules = {p for p in others + ignored if _is_gitignore(p)}
-    old_lines = {}
-    diffed = run_git(root, ["diff-index", "--name-only", "-z", "--no-renames", tree, "--"])
-    for item in _nul_items(diffed):
-        path = _decode_path(item)
-        if _is_gitignore(path) and path not in untracked_rules:
-            try:
-                blob = run_git(root, ["cat-file", "blob", f"{tree}:{path}"])
-            except InputError:
-                blob = b""
-            old_lines[path] = {
-                line.strip() for line in blob.decode("utf-8", "replace").splitlines()
-            }
+    return others, ignored
 
-    def is_new(source, pattern):
-        if source in untracked_rules:
-            return True
-        return source in old_lines and pattern.strip() not in old_lines[source]
 
+def _check_ignore(root, paths):
+    """path -> source for every given path that git ignores, `source` being
+    the ignore file that holds the winning rule, as `git check-ignore -v`
+    attributes it. A path matched by a negating pattern is not ignored and is
+    left out. Each path is given as `./path`, so that a name such as
+    `:(glob)x` is never read as pathspec magic."""
+    if not paths:
+        return {}
+    stdin = b"".join(b"./" + p.encode("utf-8") + b"\0" for p in paths)
+    data = run_git(
+        root,
+        ["check-ignore", "-v", "-z", "--stdin"],
+        stdin=stdin,
+        ok=(0, 1),
+        literal=False,
+    )
+    fields = data.split(b"\0")
+    if fields and fields[-1] == b"":
+        fields.pop()
+    if len(fields) % 4:
+        raise InputError("git check-ignore reported an entry in an unknown form")
+    result = {}
+    for index in range(0, len(fields), 4):
+        source = _decode_path(fields[index])
+        pattern = _decode_path(fields[index + 2])
+        path = _decode_path(fields[index + 3])
+        if path.startswith("./"):
+            path = path[2:]
+        if not pattern.startswith("!"):
+            result[path] = source
+    return result
+
+
+def _hidden_by_untracked_rules(root, fold):
+    """Paths that an untracked ignore file hides from git's untracked listing.
+    The clean check refuses them: such a file is not part of the pinned tree.
+    Each ignored path is attributed to the ignore file that holds the winning
+    rule, so a path that a tracked ignore file ignores is not named."""
+    others, ignored = _untracked_listings(root)
+    rule_files = {
+        p for p in others + ignored if not p.endswith("/") and _is_ignore_name(p, fold)
+    }
     found = set()
-    if not untracked_rules and not old_lines:
+    if not rule_files:
         return found
+    names = {p.casefold() for p in rule_files} if fold else rule_files
+
+    def untracked_source(source):
+        return (source.casefold() if fold else source) in names
+
     pending = list(ignored)
     expanded = False
     while pending:
         attributed = _check_ignore(root, pending)
         pending = []
-        for path, (source, pattern) in attributed.items():
-            if not is_new(source, pattern):
+        for path, source in attributed.items():
+            if not untracked_source(source):
                 continue
             if path.endswith("/"):
                 if expanded:
@@ -547,7 +705,7 @@ def _self_ignored_group(root, tree="HEAD"):
 def _status_entries(root):
     """(XY, path) for every path `git status` reports: staged changes,
     uncommitted tracked changes, untracked paths that are not ignored, and
-    paths hidden by an untracked self-ignoring `.gitignore`."""
+    paths hidden by an untracked ignore file."""
     data = run_git(
         root,
         [
@@ -564,23 +722,9 @@ def _status_entries(root):
             raise InputError("git status reported an entry in an unknown form")
         entries.append((item[:2].decode("ascii", "replace"), _decode_path(item[3:])))
     known = {path for _, path in entries}
-    for path in sorted(_self_ignored_group(root) - known):
+    for path in sorted(_hidden_by_untracked_rules(root, _ignore_fold(root)) - known):
         entries.append(("??", path))
     return entries
-
-
-def _untracked_now(root, tree="HEAD"):
-    data = run_git(root, ["ls-files", "--others", "--exclude-standard", "-z"])
-    paths = set()
-    for item in _nul_items(data):
-        path = _decode_path(item)
-        # An untracked nested repository is reported as `dir/`; keep it as
-        # a candidate of its own so scope checks apply to it.
-        path = path.rstrip("/")
-        if path:
-            paths.add(path)
-    paths |= _self_ignored_group(root, tree)
-    return paths
 
 
 def _diff_index(root, tree, cached):
@@ -1408,6 +1552,40 @@ def _verify_git_binding(root, expected):
         raise InputError("the worktree's git directory binding changed")
 
 
+def _record_untracked_ignore_files(root):
+    """The untracked ignore files effective at the snapshot, as path -> base64
+    text of the content: every ignore file git lists as untracked, outside
+    every ignored directory (the clean check leaves one only when it ignores
+    itself). They are rules of the pinned set that no tracked file holds."""
+    fold = _ignore_fold(root)
+    others, ignored = _untracked_listings(root)
+    files = {}
+    for entry in others + ignored:
+        if entry.endswith("/") or not _is_ignore_name(entry, fold):
+            continue
+        data = _read_ignore_file(root, entry)
+        if data is not None:
+            files[entry] = base64.b64encode(data).decode("ascii")
+    return files
+
+
+def _read_untracked_ignore_files(body):
+    files = body.get("untracked_ignore_files")
+    if not isinstance(files, dict):
+        raise InputError("the snapshot document's untracked_ignore_files is not an object")
+    decoded = {}
+    for path, text in files.items():
+        try:
+            if not isinstance(text, str):
+                raise ValueError
+            decoded[path] = base64.b64decode(text.encode("ascii"), validate=True)
+        except ValueError:
+            raise InputError(
+                "the snapshot document's untracked_ignore_files is malformed"
+            ) from None
+    return decoded
+
+
 def snapshot(worktree, policy_path):
     policy = read_policy(policy_path)
     root = _resolve_worktree(worktree)
@@ -1439,6 +1617,7 @@ def snapshot(worktree, policy_path):
         "index_flags": index_flags,
         "flagged_absent": sorted(p for p in index_flags if _nothing_at(root, p)),
         "untracked": sorted(untracked),
+        "untracked_ignore_files": _record_untracked_ignore_files(root),
         "targets": policy.entries,
         "allowed_write_roots": policy.roots,
         "worktree": root,
@@ -1475,7 +1654,7 @@ def _read_snapshot_body(body):
             if key not in baselines:
                 raise InputError(f"the snapshot document has no baseline of {target.path!r}")
             _check_baseline(key, _extend_only_rule(target.path), baselines[key])
-    return head, set(untracked), policy, worktree, baselines
+    return head, set(untracked), policy, worktree, baselines, _read_untracked_ignore_files(body)
 
 
 def _read_git_state(body):
@@ -1666,24 +1845,266 @@ def _nothing_at(root, path):
     )
 
 
-def _compute_changes(root, pinned, snap_untracked, flagged=frozenset()):
+def _read_blobs(root, shas):
+    """sha -> content for each blob id, read with one `git cat-file --batch`."""
+    unique = sorted(set(shas))
+    if not unique:
+        return {}
+    for sha in unique:
+        if not _SHA_RE.fullmatch(sha):
+            raise InputError("git reported an object id in an unknown form")
+    out = run_git(
+        root,
+        ["cat-file", "--batch"],
+        stdin=b"".join(sha.encode("ascii") + b"\n" for sha in unique),
+    )
+    blobs = {}
+    pos = 0
+    for sha in unique:
+        end = out.find(b"\n", pos)
+        header = out[pos:end].split(b" ") if end >= 0 else []
+        if len(header) != 3 or header[0] != sha.encode("ascii") or header[1] != b"blob":
+            raise InputError("git cat-file reported an object in an unknown form")
+        size = int(header[2])
+        start = end + 1
+        blobs[sha] = out[start : start + size]
+        pos = start + size + 1
+    return blobs
+
+
+def _write_file(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as handle:
+        handle.write(data)
+
+
+class _PinnedRules:
+    """Judges paths against the pinned rule set: the ignore rules in effect
+    when the snapshot was taken. Git does the matching, so rule order,
+    negation and the deepest ignore file winning follow git; the script
+    matches no pattern itself. The sources -- the per-directory ignore files
+    of the pinned tree, the untracked ignore files recorded at the snapshot,
+    the repository's exclude file and the global excludes file -- are copied
+    into a private temporary repository outside the worktree, and `git
+    check-ignore` runs there. The exclude file and the global excludes file
+    are read as they are: a change to either during the window is an exit 2
+    before this class is used. The directory is created at the first judgment
+    and removed when the object is left, on every exit path."""
+
+    def __init__(self, root, pinned, ignore_files, fold):
+        self.root = root
+        self.pinned = pinned
+        self.fold = fold
+        self._recorded = {}
+        for path, data in sorted(ignore_files.items()):
+            if _is_ignore_name(path, fold):
+                self._recorded.setdefault(path.rpartition("/")[0], data)
+        self._tmp = None
+        self._work = None
+        self._config = None
+        self._ready = set()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        if self._tmp is not None:
+            self._tmp.cleanup()
+            self._tmp = None
+        return False
+
+    def _start(self):
+        if self._work is not None:
+            return
+        parent = os.path.realpath(tempfile.gettempdir())
+        if _within(parent, self.root):
+            raise InputError("the temporary directory lies inside the worktree")
+        self._tmp = tempfile.TemporaryDirectory(prefix="scope-verify-", dir=parent)
+        base = os.path.realpath(self._tmp.name)
+        work = os.path.join(base, "worktree")
+        global_file = os.path.join(base, "global-excludes")
+        os.mkdir(work)
+        self._config = {
+            "core.ignoreCase": "true" if self.fold else "false",
+            "core.excludesFile": global_file,
+        }
+        run_git(work, ["init", "-q", "--template="], isolated=self._config)
+        exclude, global_excludes = _repository_sources(self.root)
+        _write_file(os.path.join(work, ".git", "info", "exclude"), exclude or b"")
+        if global_excludes is not None:
+            _write_file(global_file, global_excludes)
+        self._work = work
+
+    def _pinned_blobs(self, directories):
+        """directory -> blob id of the ignore file the pinned tree holds in it.
+        Only the ignore files of the given directories are looked at: by name
+        when git's case-insensitive mode is off, else among the names of each
+        directory (one level, never a recursive listing)."""
+        names = []
+        for directory in directories:
+            prefix = directory + "/" if directory else ""
+            if not self.fold:
+                names.append(prefix + IGNORE_FILE)
+                continue
+            parts = directory.split("/") if directory else []
+            names += [
+                prefix + name
+                for name in sorted(_tree_names(self.root, self.pinned, parts))
+                if _is_ignore_name(name, True)
+            ]
+        chosen = {}
+        entries = _pinned_entries(self.root, self.pinned, names)
+        for path, (mode, sha) in sorted(entries.items()):
+            if mode in ("100644", "100755"):  # git reads no symlink as an ignore file
+                chosen.setdefault(path.rpartition("/")[0], sha)
+        return chosen
+
+    def _prepare(self, directories):
+        todo = sorted(d for d in directories if d not in self._ready)
+        if not todo:
+            return
+        chosen = self._pinned_blobs(todo)
+        blobs = _read_blobs(self.root, chosen.values())
+        for directory in todo:
+            data = blobs[chosen[directory]] if directory in chosen else None
+            if data is None:
+                data = self._recorded.get(directory)
+            if data is not None:
+                parts = directory.split("/") if directory else []
+                _write_file(os.path.join(self._work, *parts, IGNORE_FILE), data)
+            self._ready.add(directory)
+
+    def ignored(self, entries):
+        """The entries the pinned rule set ignores. An entry ending with `/`
+        is a directory, any other a file; a path beneath an ignored directory
+        is ignored."""
+        wanted = list(dict.fromkeys(entries))
+        if not wanted:
+            return set()
+        self._start()
+        paths = {entry: entry.rstrip("/") for entry in wanted}
+        directories = set()
+        for path in paths.values():
+            parts = path.split("/")[:-1]
+            directories.update("/".join(parts[:n]) for n in range(len(parts) + 1))
+        self._prepare(directories)
+        for entry in wanted:
+            if entry.endswith("/"):
+                os.makedirs(os.path.join(self._work, *paths[entry].split("/")), exist_ok=True)
+        # `./` keeps a name such as `:(glob)x` from being read as pathspec magic.
+        data = run_git(
+            self._work,
+            ["check-ignore", "-z", "--stdin", "--no-index"],
+            stdin=b"".join(b"./" + path.encode("utf-8") + b"\0" for path in paths.values()),
+            ok=(0, 1),
+            literal=False,
+            isolated=self._config,
+        )
+        hits = set()
+        for item in _nul_items(data):
+            text = _decode_path(item)
+            hits.add(text[2:] if text.startswith("./") else text)
+        return {entry for entry in wanted if paths[entry] in hits}
+
+
+def _untracked_ignore_files_differ(root, recorded, fold, entries):
+    """True when the untracked ignore files now (every regular file named as
+    an ignore file among the untracked entries, ignored ones included) are not
+    those recorded at the snapshot, by path or by content."""
+    current = {}
+    for entry in entries:
+        if entry.endswith("/") or not _is_ignore_name(entry, fold):
+            continue
+        data = _read_ignore_file(root, entry)
+        if data is not None:
+            current[entry] = data
+    return current != recorded
+
+
+def _enumerate_under_rule_change(root, pinned, ignore_files, fold, others, ignored, indexed_new):
+    """(created, exposed) when a rule source differs between the pinned and
+    the current rule set.
+
+    `created`: the untracked paths that the pinned rule set did not ignore --
+    every untracked path that is not ignored now and every path that is
+    ignored now (a directory git reports collapsed is expanded, and so is each
+    directory beneath it) but was not ignored before. A nested repository is
+    one path, without a trailing separator. `exposed`: the paths that the
+    pinned rule set ignored and that the current one does not (so that git
+    lists them now), and the new index entries that the pinned set ignored;
+    they may predate the dispatch. A path ignored under both sets is in
+    neither."""
+    created = set()
+    exposed = set()
+    with _PinnedRules(root, pinned, ignore_files, fold) as pinned_rules:
+        staged = []
+        for path in sorted(indexed_new):
+            st = _lstat(os.path.join(root, *path.split("/")))
+            staged.append(path + "/" if st is not None and stat.S_ISDIR(st.st_mode) else path)
+        hit = pinned_rules.ignored(list(others) + staged)
+        for entry in others:
+            (exposed if entry in hit else created).add(entry.rstrip("/"))
+        exposed.update(entry.rstrip("/") for entry in staged if entry in hit)
+        work = list(ignored)
+        seen = set()
+        while work:
+            hit = pinned_rules.ignored(work)
+            following = []
+            for entry in work:
+                if entry in hit or entry in seen:
+                    continue
+                seen.add(entry)
+                if not entry.endswith("/"):
+                    created.add(entry)
+                    continue
+                listing = [
+                    _decode_path(item)
+                    for item in _nul_items(
+                        run_git(
+                            root,
+                            [
+                                "ls-files",
+                                "--others",
+                                "--ignored",
+                                "--exclude-standard",
+                                "-z",
+                                "--",
+                                entry,
+                            ],
+                        )
+                    )
+                ]
+                if entry in listing:
+                    created.add(entry.rstrip("/"))  # a nested repository
+                else:
+                    following.extend(listing)
+            work = following
+    return created, exposed
+
+
+def _compute_changes(root, pinned, snap_untracked, snap_ignore_files, flagged=frozenset()):
     """The change set. `flagged` holds the paths whose index entry carries an
     index flag at the snapshot or now: git's own comparison skips the working
     tree for them, so each is a candidate observed directly and compared with
-    its pinned entry."""
+    its pinned entry. The untracked paths are enumerated against the ignore
+    rules in effect at the snapshot as well as the current ones."""
     snap_untracked = {p.rstrip("/") for p in snap_untracked}
+    fold = _ignore_fold(root)
     cached = _diff_index(root, pinned, cached=True)
     in_tree = _diff_index(root, pinned, cached=False)
-    untracked = _untracked_now(root, pinned)
-    candidates = set(cached) | set(in_tree)
-    candidates |= untracked - snap_untracked
-    candidates |= snap_untracked - untracked
-    candidates |= flagged
     pinned_flagged = _pinned_entries(
         root, pinned, sorted(flagged - set(cached) - set(in_tree))
     )
-    entries = []
-    for path in sorted(candidates):
+    tracked = sorted(set(cached) | set(in_tree) | set(flagged))
+    observed = {}
+
+    def observe(paths):
+        fresh = sorted({path for path in paths if path not in observed})
+        observed.update(_observe_all(root, fresh))
+
+    def classify(path):
+        """The Change of a candidate path, None when the path is not a
+        change. Its observed entry state must have been read with `observe`."""
         raw = cached.get(path) or in_tree.get(path)
         pinned_entry = None
         if raw is None:
@@ -1695,25 +2116,17 @@ def _compute_changes(root, pinned, snap_untracked, flagged=frozenset()):
             index_entry = (idx.dst_mode, idx.dst_sha) if idx.dst_mode.strip("0") else None
         else:
             index_entry = pinned_entry
-        entries.append((path, pinned_entry, index_entry))
-    observations = _observe_all(root, [path for path, _, _ in entries])
-    changes = []
-    for path, pinned_entry, index_entry in entries:
-        observed = observations[path]
-        present = observed.file_type != "absent"
+        indexed = pinned_entry is None and index_entry is not None
+        entry = observed[path]
+        present = entry.file_type != "absent"
         if not present and _nonregular_present(root, path):
-            changes.append(
-                Change(path, "modified" if pinned_entry is not None else "created",
-                       observed, pinned_entry)
-            )
-            continue
+            kind = "modified" if pinned_entry is not None else "created"
+            return Change(path, kind, entry, pinned_entry, indexed)
         if pinned_entry is not None:
             if not present:
                 kind = "deleted"
-            elif (observed.mode, observed.blob_id) == pinned_entry and (
-                index_entry == pinned_entry
-            ):
-                continue  # touched only: same content, mode, type and index entry
+            elif (entry.mode, entry.blob_id) == pinned_entry and index_entry == pinned_entry:
+                return None  # touched only: same content, mode, type and index entry
             else:
                 kind = "modified"
         elif present or index_entry is not None:
@@ -1721,8 +2134,42 @@ def _compute_changes(root, pinned, snap_untracked, flagged=frozenset()):
         elif path in snap_untracked:
             kind = "deleted"
         else:
+            return None
+        return Change(path, kind, entry, pinned_entry, indexed)
+
+    # A tracked ignore file that changed is a rule source that differs; reading
+    # it needs the observed state of the ignore files among the candidates.
+    ignore_files = [path for path in tracked if _is_ignore_name(path, fold)]
+    observe(ignore_files)
+    others, ignored = _untracked_listings(root)
+    plain = {entry.rstrip("/") for entry in others}
+    exposed = set()
+    if any(classify(path) is not None for path in ignore_files) or (
+        _untracked_ignore_files_differ(root, snap_ignore_files, fold, others + ignored)
+    ):
+        indexed_new = {
+            path
+            for path, raw in cached.items()
+            if not raw.src_mode.strip("0") and raw.dst_mode.strip("0")
+        }
+        created, exposed = _enumerate_under_rule_change(
+            root, pinned, snap_ignore_files, fold, others, ignored, indexed_new
+        )
+        untracked = created | (exposed & plain)
+    else:
+        untracked = plain
+    candidates = set(tracked)
+    candidates |= untracked - snap_untracked
+    candidates |= snap_untracked - untracked
+    observe(candidates)
+    changes = []
+    for path in sorted(candidates):
+        change = classify(path)
+        if change is None:
             continue
-        changes.append(Change(path, kind, observed, pinned_entry))
+        if path in exposed and change.pinned is None and change.kind == "created":
+            change = change._replace(exposed=True)
+        changes.append(change)
     return changes
 
 
@@ -1823,6 +2270,18 @@ class _Judge:
         return _judge_markdown(baseline, data)
 
 
+def _removal(change):
+    """What the orchestrator must undo for a violation of this change; the
+    precedence is `retain`, `staged`, then `tracked` or `untracked`."""
+    if change.exposed:
+        return "retain"
+    if change.pinned is not None:
+        return "tracked"
+    if change.kind == "created":
+        return "staged" if change.indexed else "untracked"
+    return "none"
+
+
 def compare(snapshot_path, artifacts_path):
     sdoc = _read_document(snapshot_path, "snapshot document")
     adoc = _read_document(artifacts_path, "written-artifacts document")
@@ -1838,7 +2297,9 @@ def compare(snapshot_path, artifacts_path):
         raise InputError(
             "the snapshot digest does not match the written-artifacts document's snapshot_digest"
         )
-    pinned, snap_untracked, policy, worktree, baselines = _read_snapshot_body(body)
+    pinned, snap_untracked, policy, worktree, baselines, snap_ignore_files = (
+        _read_snapshot_body(body)
+    )
     snap_head_ref, snap_flags, snap_absent = _read_git_state(body)
     declared_raw, fixes_raw = _read_artifacts(adoc, artifacts_path)
 
@@ -1860,7 +2321,9 @@ def compare(snapshot_path, artifacts_path):
     # A flagged path with nothing at it at the snapshot and nothing at it now
     # (a sparse checkout leaves paths so) was not changed by the worker.
     still_absent = {p for p in snap_absent if _nothing_at(root, p)}
-    changes = _compute_changes(root, pinned, snap_untracked, flagged - still_absent)
+    changes = _compute_changes(
+        root, pinned, snap_untracked, snap_ignore_files, flagged - still_absent
+    )
 
     invalid = set()
     declared = set()
@@ -1885,13 +2348,7 @@ def compare(snapshot_path, artifacts_path):
         reason = judge.judge_change(change)
         if reason is None:
             continue
-        if change.pinned is not None:
-            removal = "tracked"
-        elif change.kind == "created":
-            removal = "untracked"
-        else:
-            removal = "none"
-        violations[change.path] = (reason, removal)
+        violations[change.path] = (reason, _removal(change))
     for path in sorted(declared - changed_paths):
         violations[path] = (judge.path_fault(path) or "declared-unchanged", "none")
     for raw in invalid:
@@ -1902,7 +2359,7 @@ def compare(snapshot_path, artifacts_path):
         removal = "tracked"
         if change is not None and change.pinned is None:
             # absent from the pinned tree: nothing to restore it from
-            removal = violations.get(path, ("", "untracked"))[1]
+            removal = violations.get(path, ("", _removal(change)))[1]
             removal = "untracked" if removal == "none" else removal
         violations[path] = (judge.path_fault(path) or FLAG_REASON, removal)
 

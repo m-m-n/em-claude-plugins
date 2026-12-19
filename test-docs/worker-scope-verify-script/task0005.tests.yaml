@@ -1,0 +1,153 @@
+task_id: task0005
+# The parent branch was merged in twice with the parent side adopted (task0007
+# to task0010, then task0006). The suite was run in full after the last
+# adoption (23565 tests): its only failures (48 failures and 5 errors, subtests
+# counted one by one) were in this task's own tests (tests.test_scope_verify_ignore_rules
+# and the one edited expectation in tests.test_scope_verify.TestPathHardening),
+# red because the adoption discarded the implementation. No failure was
+# inherited from the parent branch, so none is listed as a baseline failure.
+baseline_failures: []
+final_failures: []             # full suite re-run after the re-implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_reordered_rules_leave_the_created_file_in_the_change_set
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_a_deleted_negation_leaves_the_created_file_in_the_change_set
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_reordered_rules_of_a_nested_ignore_file
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_a_deleted_nested_ignore_file_does_not_hide_a_created_file
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_an_undeclared_file_inside_a_root_is_a_violation
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_a_declared_file_inside_a_root_is_accepted_and_listed
+      - tests.test_scope_verify_ignore_rules.TestChangedRulesOfATrackedIgnoreFile.test_ac1_a_changed_ignore_file_that_carries_an_index_flag_is_a_rule_source
+      - tests.test_scope_verify_ignore_rules.TestPinnedRuleSetFollowsGit.test_ac1_special_file_names_are_judged_as_plain_paths
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unchanged scope-verify.py (the parent branch's copy,
+      after the last adoption) with the final tests: the reordered-rules, the
+      deleted-negation and the flagged-ignore-file tests failed with
+      "AssertionError: 1 != 0" (compare reported ok: true with a change set that
+      held only .gitignore), the nested-rule tests failed with "'sub/keep.log'
+      not found ... missing from ['sub/.gitignore']" and "'sub/sub.log' not
+      found in {'sub/.gitignore': ...}", the undeclared-file test failed with
+      "'feature-docs/x/keep.log' not found in {'.gitignore': ...}", the
+      declared-file test failed with "0 != 1" (reason declared-unchanged), and
+      the special file names test failed with "1 != 2" because git check-ignore
+      died with exit status 128 on a name read as pathspec magic.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_ignore_rules.TestPathsBeneathANewlyIgnoredDirectory.test_ac2_an_ignore_file_and_files_beneath_a_newly_ignored_directory
+      - tests.test_scope_verify_ignore_rules.TestPathsBeneathANewlyIgnoredDirectory.test_ac2_a_nested_repository_is_one_path_without_a_trailing_separator
+      - tests.test_scope_verify_ignore_rules.TestPathsBeneathANewlyIgnoredDirectory.test_ac2_a_newly_ignored_nested_repository_is_not_dropped
+      - tests.test_scope_verify_ignore_rules.TestPathsBeneathANewlyIgnoredDirectory.test_ac2_paths_the_pinned_rules_ignored_stay_outside
+      - tests.test_scope_verify_ignore_rules.TestCaseInsensitiveIgnoreFileName.test_ac2_a_changed_case_variant_is_a_rule_source_when_the_mode_is_on
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unchanged scope-verify.py (the parent branch's copy,
+      after the last adoption) with the final tests: the newly-ignored-directory
+      test failed with "1 != 0" (ok: true, change set held only .gitignore), the
+      nested repository tests failed with "'hide/nested' not found in
+      {'.gitignore': ...}" and "'nested' not found in {'.gitignore': ...}", the
+      pinned-ignored test failed with "'hide/b.txt' not found in
+      {'.gitignore': ...}", and the case-variant test (core.ignorecase on,
+      recorded git invocations) failed with "[] is not true" because no
+      judgment under the pinned rules ran after the case-variant ignore file
+      changed.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_an_exposed_ignored_file_is_a_violation_with_retain
+      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_a_file_the_worker_created_and_the_pinned_rules_ignored_is_retained
+      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_every_file_of_an_exposed_directory_is_retained
+      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_a_nested_ignore_file_deleted_exposes_its_files
+      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_retain_wins_over_staged
+      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_a_created_file_the_pinned_rules_did_not_ignore_keeps_untracked
+      - tests.test_scope_verify_ignore_rules.TestPinnedRuleSetFollowsGit.test_ac3_an_untracked_ignore_file_effective_at_the_snapshot_stays_effective
+      - tests.test_scope_verify_ignore_rules.TestPinnedRuleSetFollowsGit.test_ac3_a_changed_untracked_ignore_file_is_judged_against_its_snapshot_content
+      - tests.test_scope_verify_ignore_rules.TestPinnedRuleSetFollowsGit.test_ac3_special_file_names_are_retained_when_exposed
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unchanged scope-verify.py (the parent branch's copy,
+      after the last adoption) with the final tests: every exposed-file test
+      failed with "AssertionError: 'retain' != 'untracked'" (the removal was
+      untracked, a violation record equal except for removal), and the recorded
+      untracked ignore file test failed with "'sub/new.dat' unexpectedly found"
+      in the change set. The repository-level sources (the exclude file and the
+      global excludes file, which stay part of both rule sets because a change
+      to either is an exit 2 of the control state check) are guarded by
+      TestRepositoryLevelSources, which passed before the change because the
+      old heuristic never judged those paths; with the copies of those two
+      sources left out of the private repository the three tests that keep a
+      path outside the change set failed ("'a.cache' unexpectedly found in
+      {...}"), so they detect the omission.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_ignore_rules.TestStaged.test_ac4_a_new_file_added_to_the_index_is_staged
+      - tests.test_scope_verify_ignore_rules.TestStaged.test_ac4_a_staged_file_inside_a_root_that_is_undeclared_is_staged
+      - tests.test_scope_verify_ignore_rules.TestStaged.test_ac4_an_index_entry_without_a_working_tree_file_is_staged
+      - tests.test_scope_verify_ignore_rules.TestStaged.test_ac4_a_staged_nested_repository_is_staged
+      - tests.test_scope_verify_ignore_rules.TestStaged.test_ac4_a_staged_file_stays_staged_when_an_ignore_file_changed
+      - tests.test_scope_verify_ignore_rules.TestStaged.test_ac4_an_index_flag_set_on_a_staged_new_file_keeps_staged
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_flag_on_a_path_staged_new_in_the_window_keeps_its_removal
+      - tests.test_scope_verify.TestPathHardening.test_ac5_changed_path_beneath_a_symlinked_parent
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unchanged scope-verify.py (the parent branch's copy,
+      after the last adoption) with the final tests: each test failed because
+      the removal was untracked where staged is expected ("'staged' !=
+      'untracked'", or the violation record with 'removal': 'untracked' against
+      the expected 'removal': 'staged'). The criterion's other halves (the same
+      file not added to the index stays untracked, a changed path of the pinned
+      tree stays tracked, a declared path that did not change stays none) behaved
+      as required before the change and are guarded by
+      TestStaged.test_ac4_the_same_file_not_added_to_the_index_is_untracked,
+      TestStaged.test_ac4_a_changed_path_of_the_pinned_tree_keeps_tracked,
+      TestStaged.test_ac4_a_staged_modification_of_a_pinned_path_keeps_tracked
+      and TestStaged.test_ac4_a_declared_but_unchanged_path_keeps_none, which
+      passed before the change. Two expectations of other modules changed from
+      untracked to staged because the path has an index entry
+      (tests.test_scope_verify.TestPathHardening and
+      tests.test_scope_verify_git_state.TestFlagChanges).
+  AC-5:
+    tests:
+      - tests.test_scope_verify_ignore_rules.TestCostWhenARuleSourceChanged.test_ac5_each_rule_source_change_runs_the_pinned_judgment
+      - tests.test_scope_verify_ignore_rules.TestCostWhenARuleSourceChanged.test_ac5_only_candidate_paths_are_hashed_and_no_tracked_path_is_listed
+      - tests.test_scope_verify_ignore_rules.TestCostWhenARuleSourceChanged.test_ac5_an_expanded_newly_ignored_directory_hashes_only_its_files
+      - tests.test_scope_verify_ignore_rules.TestCostWhenNoRuleSourceChanged.test_ac5_a_touched_ignore_file_is_no_rule_source_change
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unchanged scope-verify.py (the parent branch's copy,
+      after the last adoption) with the final tests, by recording the git
+      invocations of an in-process run: the rule-change test failed once per
+      source kind with "[] is not true : no judgment under the pinned rules"
+      (tracked-ignore-file-modified, tracked-ignore-file-deleted,
+      new-ignore-file, new-self-ignoring-ignore-file); the cost test failed
+      with "Lists differ: ['cat-file', '--batch'] != ['cat-file', 'blob',
+      '<sha>:.gitignore']" (the old code read the pinned ignore file by one
+      blob lookup per file); the touched-ignore-file test failed with "Lists
+      differ: [] != [Call(...)]" (the old code ran extra git calls for a
+      touched ignore file); the expanded-directory test failed with "1 != 0".
+      The criterion's no-judgment half for an unchanged rule source passed
+      before the change
+      (TestCostWhenNoRuleSourceChanged.test_ac5_no_judgment_runs_under_the_pinned_rule_set)
+      and the existing tests.test_scope_verify.TestCandidateOnlyCost guards the
+      candidate-only hashing.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_ignore_rules.TestDocstring.test_ac6_the_removal_values_staged_and_retain_are_defined
+      - tests.test_scope_verify_ignore_rules.TestDocstring.test_ac6_retain_and_staged_say_what_the_orchestrator_does
+      - tests.test_scope_verify_ignore_rules.TestNoMutation.test_ac6_a_failure_while_judging_leaves_no_temporary_directory
+      - tests.test_scope_verify_ignore_rules.TestNoMutation.test_ac6_a_temporary_directory_inside_the_worktree_is_refused_untouched
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unchanged scope-verify.py (the parent branch's copy,
+      after the last adoption) with the final tests: the docstring tests failed
+      with "Regex didn't match: '(?m)^\s+staged\s{2,}\S' not found" and "Regex
+      didn't match: 'retain\s+the path is absent from the pinned tree' not
+      found" (the module docstring defined neither value), and the two
+      temporary directory tests failed with "AssertionError: 2 != 0" because no
+      judgment ran under the pinned rules, so no private directory was created
+      or refused. The unchanged-worktree half (worktree files, index bytes and
+      refs unchanged after snapshot and compare, no directory left behind, no
+      bytecode written) behaved as required before the change and is guarded by
+      TestNoMutation.test_ac6_snapshot_changes_nothing_and_leaves_no_temporary_directory,
+      TestNoMutation.test_ac6_compare_changes_nothing_and_leaves_no_temporary_directory
+      and TestNoMutation.test_ac6_the_run_does_not_write_bytecode, which passed
+      before the change.

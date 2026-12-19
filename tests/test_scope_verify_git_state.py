@@ -970,7 +970,8 @@ class TestFlagChanges(GitStateCase):
 
     def test_ac4_flag_on_a_path_staged_new_in_the_window_keeps_its_removal(self):
         # The path is absent from the pinned tree, so there is no pinned blob
-        # to restore it from: the removal stays the one of its change.
+        # to restore it from: the removal stays the one of its change, which
+        # is `staged` because the path has an index entry.
         for bit in BITS:
             with self.subTest(bit=bit):
                 sb = self.make_sandbox()
@@ -982,7 +983,7 @@ class TestFlagChanges(GitStateCase):
                 result = sb.compare(snap, ["feature-docs/x/new.md"])
                 self.assertEqual(1, result.code, (result.out, result.err))
                 self.assertViolation(
-                    result, "feature-docs/x/new.md", FLAG_REASON, "untracked"
+                    result, "feature-docs/x/new.md", FLAG_REASON, "staged"
                 )
                 self.assertEqual(
                     [("feature-docs/x/new.md", "created")],
