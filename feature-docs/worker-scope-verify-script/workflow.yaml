@@ -477,8 +477,8 @@ tasks:
     branch: em-workflow/worker-scope-verify-script/task0012
 review:
   status: pending
-  rounds_completed: 1
-  residual_critical_high: 15
+  rounds_completed: 2
+  residual_critical_high: 32
   needs_rework: true
   plan:
     floor:
