@@ -1116,13 +1116,16 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    が行う。
    `verdict` が `ok` でない結果と、`validator_failure` か
    `artifact_validation_failure` が null でない結果は採用しない。`stale` なら、
-   返された violations を、それぞれの `removal` に従って除去してから、
-   scope verification が定める stale handling
+   返された violations と `rollback` の entry を、それぞれの `removal` に従って
+   除去してから、scope verification が定める stale handling
    （`references/phases/create-spec-phase.md`）に従う。ただし、共通の除去手順が
-   中止を指示した場合（retain が 1 件でもある場合など）は、stale handling に
-   進まず中止する。`scope_violation` なら、
-   返された violations を除去してから中止する。`validator_failure` または
-   `artifact_validation_failure` が null でないときは、
+   中止を指示した場合（`retain` か `unstage` が 1 件でもある場合など）は、
+   stale handling に進まず中止する。`scope_violation` なら、
+   返された violations と `rollback` の entry を除去してから中止する。
+   `validator_failure` または `artifact_validation_failure` が null でない
+   ときは、返された violations と `rollback` の entry を除去し、この run の
+   `worker_runs` のエントリを `failed` にして `active_request_id` を `null` に
+   戻し、`commit-docs.sh` でコミットしてから、
    `references/phases/create-plan-phase.md` の section 8 と同じに扱う。
    スクリプトの終了コードが `2` のときは中止して報告する。
    `verdict` が `ok` で両方の失敗フィールドが null のときは、

@@ -754,12 +754,14 @@ class TestAC3AC4AC5DesignStep5(unittest.TestCase):
             "`payload.design_summary`: decisions_count / open_items / tokens / mockups をレポートに反映",
         ):
             self.assertTrue(_has(DESIGN_STEP_5, token), token)
+        # worker-scope-verify-script/task0020: the failure-field sentence names
+        # `commit-docs.sh` before this recording, so the commit of the status
+        # is read after `completed_at_commit`.
         self.assertTrue(
-            _in_order(
-                DESIGN_STEP_5,
-                ("`phase_state_write`", "成果物", "`completed_at_commit`", "commit-docs.sh"),
-            )
+            _in_order(DESIGN_STEP_5, ("`phase_state_write`", "成果物", "`completed_at_commit`"))
         )
+        after_status = DESIGN_STEP_5[DESIGN_STEP_5.index("`completed_at_commit`"):]
+        self.assertTrue(_has(after_status, "commit-docs.sh"))
 
     def test_ac5_step_5_keeps_the_batch_clause(self):
         for token in (

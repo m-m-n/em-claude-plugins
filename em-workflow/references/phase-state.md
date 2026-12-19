@@ -95,7 +95,7 @@ patches:
     base_input_digest: sha256:...
     base_workflow_blob: 8f17c04...
 progress_fingerprint: sha256:...
-stale_redispatch_count: 0     # consecutive re-dispatches caused by an artifact-commit exit 4 (cap: 1)
+stale_redispatch_count: 0     # consecutive re-dispatches caused by an artifact-commit exit 4 or a return-time stale verdict (cap: 1)
 resolved_input_cache:          # derived cache of dynamic-input resolution (see below); initial value: empty map
   design_system_candidates:
     generation_digest: sha256:...   # digest over the sorted candidate path set + each path's blob hash
@@ -280,7 +280,8 @@ that a resume follows the Resume decision table.
 |---|---|---|
 | `dispatched` | `needs_user_input` / `completed` / `blocked` / `invalid_input` / `stale_input` / `failed` | Worker returns |
 | `dispatched` | `failed` | Dispatch abandoned after the dispatch-time commit: `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a mismatch, so no worker runs (`references/phases/create-spec-phase.md`, "Scope verification", "Abandoned dispatch") |
-| `dispatched` / `completed` | `discarded_stale` | Artifact-commit exit 4 (see below) |
+| `dispatched` | `failed` | A worker result that is not adopted because `validator_failure` or `artifact_validation_failure` of `scripts/worker-return.py` is not null, once its violations and `rollback` entries are removed (`references/phases/create-spec-phase.md`, "Scope verification", "Post-dispatch comparison", steps 3 and 4) |
+| `dispatched` / `completed` | `discarded_stale` | Artifact-commit exit 4 (see below), or the return-time `stale` verdict of a worker result, whose stale handling runs the same recovery (`references/phases/create-spec-phase.md`, "Scope verification", "Post-dispatch comparison", step 5) |
 
 `discarded_stale` is a **terminal state** — no transition leaves it.
 
@@ -293,12 +294,18 @@ verification", "Dispatch order"), and reset to `null` once that worker run
 reaches a terminal state (`completed` with its artifacts committed, or
 `failed`). A run abandoned after that commit, because `snapshot` exits `1` or
 `2` or `Pre-dispatch verification` finds a mismatch, moves to `failed` and
-resets `active_request_id` to `null` in one `commit-docs.sh` commit.
+resets `active_request_id` to `null` in one `commit-docs.sh` commit. A run
+whose result is not adopted because `validator_failure` or
+`artifact_validation_failure` is not null moves to `failed` and resets
+`active_request_id` to `null` in one `commit-docs.sh` commit as well, after the
+removal of its violations and `rollback` entries.
 
 **Exception**: a run that reaches `discarded_stale` **keeps**
 `active_request_id` pointing at it, from step 2 through the next dispatch
 (step 4) of the Artifact-commit exit-4 recovery below — it is the only way
-to tell, on resume, which run was discarded.
+to tell, on resume, which run was discarded. This holds whether the trigger is
+the exit 4 of the artifact commit or the return-time `stale` verdict of the
+worker result.
 
 ### resolved_input_cache
 

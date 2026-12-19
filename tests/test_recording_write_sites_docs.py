@@ -504,12 +504,15 @@ class TestAC5DesignStep5(unittest.TestCase):
                 self.assertFalse(_has(DESIGN_STEP_5, token), token)
 
     def test_step_5_keeps_the_status_commit_after_the_recording(self):
+        # worker-scope-verify-script/task0020: the failure-field sentence names
+        # `commit-docs.sh` (the commit of the run's move to `failed`) before the
+        # recording, so the commit of the status is read after
+        # `completed_at_commit`.
         self.assertTrue(
-            _in_order(
-                DESIGN_STEP_5,
-                (UPSERT_MANY, "成果物", "`completed_at_commit`", "commit-docs.sh"),
-            )
+            _in_order(DESIGN_STEP_5, (UPSERT_MANY, "成果物", "`completed_at_commit`"))
         )
+        after_status = DESIGN_STEP_5[DESIGN_STEP_5.index("`completed_at_commit`"):]
+        self.assertTrue(_has(after_status, "commit-docs.sh"))
 
     # -- forged-text controls ---------------------------------------------
 

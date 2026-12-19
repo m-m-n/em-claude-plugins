@@ -345,13 +345,21 @@ result unless the verdict is `ok` and both failure fields are null.
   that records layer 5 (`Layer 5 recording`, `references/artifact-digest.md`)
   and `self_write_set`. A `protocol_error` result, or an exit other than 0, is
   handled by the "Failed recording write" rule of `references/phase-state.md`.
-- `stale`: the orchestrator removes any returned violations, each by its
-  `removal` value, then runs the stale handling of
-  `references/phases/create-spec-phase.md` ("Scope verification").
-- `scope_violation`: the orchestrator removes the returned violations, each by
-  its `removal` value, then aborts the phase.
+- `stale`: the orchestrator removes any returned violations and the
+  `rollback` entries, each by its `removal` value, then runs the stale
+  handling of `references/phases/create-spec-phase.md` ("Scope verification").
+- `scope_violation`: the orchestrator removes the returned violations and the
+  `rollback` entries, each by its `removal` value, then aborts the phase.
 - `validator_failure` or `artifact_validation_failure`, when not null: the
-  result is handled like any failed planner result, and nothing is recorded.
+  orchestrator removes the returned violations and the `rollback` entries,
+  each by its `removal` value, moves the run's `worker_runs` entry to
+  `failed`, resets `active_request_id` to `null` and commits the change with
+  `commit-docs.sh`; the result is then handled like any failed planner
+  result, and nothing is recorded.
+- The removal of the three outcomes above is the one removal step of
+  `references/phases/create-spec-phase.md` ("Scope verification"). A `retain`
+  or `unstage` among its items ends the phase after that step, with no stale
+  handling.
 - Script exit 2: the orchestrator stops the phase and reports; it adopts
   nothing.
 

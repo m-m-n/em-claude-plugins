@@ -110,6 +110,15 @@ index entry (`git -C {integration worktree} update-index --force-remove --
 yield at least one `update-index` command, which runs through the guard like
 every other command (`CLAUDE_BATCH` removed and set) and carries no forced flag.
 
+Later change (worker-scope-verify-script/task0020): the Stale handling step of
+create-spec's "Post-dispatch comparison" syncs through the locked refresh
+script's invocation (`python3 {refresh_script} --feature {feature}
+--project-root {project_root}`), so its site ("create-spec stale handling") now
+yields an invocation of kind `refresh_script` instead of a `reset`; the
+invocation runs through the guard like every other command. The removal step
+site stays: its new `unstage` kind reuses the `staged` command and names no
+git command of its own.
+
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
@@ -709,12 +718,15 @@ def _develop_skill_sites():
 
 def _create_spec_phase_sites():
     return [
+        # worker-scope-verify-script/task0020 (D6): the Stale handling step
+        # syncs through the locked refresh script's invocation, not a
+        # hand-written `git reset`.
         SiteSpec(
             "create-spec stale handling",
             CREATE_SPEC_PHASE_PATH,
             "5. **Stale handling**:",
             "Running step 1 before evaluating",
-            "reset",
+            "refresh_script",
         ),
         # worker-scope-verify-script/task0012: the removal step of the
         # post-dispatch comparison names the git command that removes the

@@ -25,6 +25,13 @@ Covers task0012's Acceptance Criteria
 - AC-5: the anchors and citations that D5 keeps are still present and
   `dispatch_digest_wiring` passes on the real repository.
 
+Later change (worker-scope-verify-script/task0020): the removal step also
+defines `unstage` (six kinds), the transition table holds a second
+`dispatched` -> `failed` row for a non-null failure field, and the Stale
+handling step syncs through `scripts/integration-refresh.py` instead of its
+reset literal; the tests that pinned those three facts follow, and
+`tests/test_scope_verify_rollback_docs.py` pins the new wording.
+
 Method: slice the documents by heading, list item or bullet; pin order by the
 relative position of anchor tokens in the slice (whitespace removed and
 lowercased, so a line wrap never matters), never by a whole sentence or a
@@ -581,9 +588,15 @@ class TestAC3AbandonedDispatchPhaseState(unittest.TestCase):
         self.assertTrue(_has(returned[0], "`failed`"))
 
     def test_the_transition_table_names_the_abandoned_dispatch_trigger(self):
+        # worker-scope-verify-script/task0020: the table holds a second
+        # `dispatched` -> `failed` row for a result that is not adopted
+        # (a non-null failure field); this test reads the abandoned-dispatch
+        # row, the one that is neither the worker-return row nor that row.
         rows = [
             r for r in TRANSITIONS.splitlines()
-            if r.startswith("| `dispatched` |") and "Worker returns" not in r
+            if r.startswith("| `dispatched` |")
+            and "Worker returns" not in r
+            and "`validator_failure`" not in r
         ]
         self.assertEqual(len(rows), 1, rows)
         row = rows[0]
@@ -662,9 +675,12 @@ class TestAC4RemovalStep(unittest.TestCase):
     """AC-4 (FR5, FR6; TS-25): the removal kinds `staged` and `retain`."""
 
     def test_the_removal_step_is_found_with_its_five_kinds(self):
+        # worker-scope-verify-script/task0020: the step also defines `unstage`
+        # (six kinds); the five kinds this class pins stay as they were.
         self.assertNotEqual(REMOVAL_STEP, "")
         self.assertEqual(
-            sorted(REMOVAL_BULLETS), ["none", "retain", "staged", "tracked", "untracked"]
+            sorted(REMOVAL_BULLETS),
+            ["none", "retain", "staged", "tracked", "unstage", "untracked"],
         )
 
     def test_staged_removes_the_index_entry_so_the_index_matches_the_pinned_tree(self):
@@ -819,6 +835,9 @@ class TestAC5KeptAnchors(unittest.TestCase):
             self.assertTrue(any(t.startswith(expected) for t in titles), expected)
 
     def test_the_five_post_dispatch_steps_and_the_reset_literal_stay(self):
+        # worker-scope-verify-script/task0020 (D6): the Stale handling step
+        # keeps its place as step 5 but syncs through
+        # `scripts/integration-refresh.py` instead of its reset literal.
         labels = [
             label.rstrip(".:")
             for label in re.findall(r"^\d+\. \*\*(.+?)\*\*", POST_DISPATCH, re.MULTILINE)
@@ -833,7 +852,8 @@ class TestAC5KeptAnchors(unittest.TestCase):
                 "Stale handling",
             ],
         )
-        self.assertTrue(_has(POST_DISPATCH, "reset --hard em-workflow/{feature}/integration"))
+        self.assertTrue(_has(POST_DISPATCH, "scripts/integration-refresh.py"))
+        self.assertFalse(_has(POST_DISPATCH, "reset --hard em-workflow/{feature}/integration"))
 
     def test_the_digest_owner_citations_stay_at_every_dispatch_site(self):
         self.assertEqual(

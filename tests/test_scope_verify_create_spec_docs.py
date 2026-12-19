@@ -24,6 +24,13 @@ Covers task0003's Acceptance Criteria
 - AC-6: the Validation layers table of worker-envelope.md and Rule R1's
   byte-identity.
 
+Later change (worker-scope-verify-script/task0020): the Stale handling step
+syncs through `scripts/integration-refresh.py` (the Artifact-commit exit-4
+recovery of `references/phase-state.md`) instead of its reset literal, so
+`test_step_5_keeps_the_integration_branch_reset_literal` now pins the refresh
+script and the absence of the literal; the re-dispatch bullets are unchanged.
+`tests/test_scope_verify_rollback_docs.py` pins the rest of that handling.
+
 Method: slice the documents by heading and by the bold label of a numbered
 step, whitespace-normalize, and assert presence or absence of tokens and
 phrases. The module reads only the two documents and never reads the
@@ -419,8 +426,13 @@ class TestAc2PostDispatchSteps(_ScopeCase):
         self.assertIn("`head_moved`", step)
 
     def test_step_5_keeps_the_integration_branch_reset_literal(self):
+        # worker-scope-verify-script/task0020 (D6): the step syncs through
+        # `scripts/integration-refresh.py` (the Artifact-commit exit-4
+        # recovery of references/phase-state.md) instead of its reset literal;
+        # the re-dispatch bullets stay.
         step = _norm(self.steps["Stale handling"])
-        self.assertIn("reset --hard em-workflow/{feature}/integration", step)
+        self.assertIn("scripts/integration-refresh.py", step)
+        self.assertNotIn("reset --hard em-workflow/{feature}/integration", step)
         self.assertIn("Re-dispatch under a new `request_id`", step)
         self.assertIn("Recompute `input_digest` and `write_policy`", step)
 

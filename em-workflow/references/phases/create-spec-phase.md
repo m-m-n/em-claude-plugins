@@ -509,9 +509,10 @@ tokens and the shapes of the documents it reads and writes, and this section
 restates none of them. Every JSON document the orchestrator hands to the
 script is written by the orchestrator with its file-writing tool to a
 location outside the integration worktree, never through shell
-interpolation. What changes state stays with the orchestrator: removing a
-violation (step 3 of the post-dispatch comparison below), stale handling
-(step 5 of the post-dispatch comparison below) and the phase-state write.
+interpolation. What changes state stays with the orchestrator: removing the
+violations and the `rollback` entries of a result that is not adopted (step 3
+of the post-dispatch comparison below), stale handling (step 5 of the
+post-dispatch comparison below) and the phase-state write.
 
 ### Dispatch order
 
@@ -749,7 +750,9 @@ transitions and in its `active_request_id` lifecycle.
    ```
 
    - Exit `0` (no violation) or `1` (violations): stdout is one JSON object
-     `{ok, head_moved, violations, change_set}`.
+     `{ok, head_moved, violations, change_set, rollback}`; `rollback` lists
+     every changed path that is not a violation, each with the `removal`
+     that undoing it needs.
    - Exit `2`, the snapshot digest check included (the digest of the
      snapshot document differs from the `snapshot_digest` of the post-return
      document, or that digest is missing): the orchestrator stops the phase
@@ -796,9 +799,15 @@ transitions and in its `active_request_id` lifecycle.
      case-insensitive filesystem, that collision is itself a violation.
 3. **Remove any violation** — the orchestrator's step; the scripts never
    remove, move, restore or stage anything. It runs before the next snapshot
-   is taken and is driven by each violation's `removal`.
+   is taken and is driven by each item's `removal`. The step takes a list of
+   `{path, removal}` items: the `violations` of `compare`'s output and, for a
+   result that is not adopted, also its `rollback` entries, each handled
+   exactly like a violation. A result is adopted only when `compare` reports
+   no violation, `head_moved` is false and no failure field of the site is
+   non-null (step 4); the `rollback` entries of an adopted result are the
+   worker's permitted changes, and nothing is removed for them.
 
-   **Path quoting rule (mandatory).** A violation `path` is a file name the
+   **Path quoting rule (mandatory).** A `path` of the list is a file name the
    worker chose, so it is untrusted data. Before substituting any `path` into
    a command in this step, check it: if it contains a single quote, a double
    quote, a backtick, `$`, a backslash, a newline, a NUL, or any other shell
@@ -811,6 +820,15 @@ transitions and in its `active_request_id` lifecycle.
    single-quoted when the command is written as a shell line), never
    interpolated unquoted or inside double quotes, and never assembled into a
    shell string by concatenation.
+
+   **Parent check (mandatory).** Before any removal that touches the working
+   tree (`tracked`, `untracked`, `staged`), the orchestrator checks, for the
+   path of each such item, every directory segment between the verified
+   integration worktree root and the path, without following links, to be a
+   real directory. If any path fails the check, nothing is removed or
+   restored for any path, the index is not changed, the failing paths are
+   listed, and the phase stops.
+
    - `tracked`: restore both the index and the working tree from the
      snapshot's blob (identical content in both, since the worktree was
      clean before dispatch).
@@ -832,26 +850,54 @@ transitions and in its `active_request_id` lifecycle.
    - `retain`: the path is absent from the pinned tree and was ignored when
      the snapshot was taken, so it may predate the dispatch: nothing is
      moved, removed or restored for it, and the path is listed in the abort
-     report as possibly predating the dispatch. If any violation is `retain`,
-     the phase aborts here and does not proceed to the stale handling of
-     step 5, even when HEAD moved: its `reset --hard` would delete the
-     retained path from the working tree. The retained paths are reported.
+     report as possibly predating the dispatch.
+   - `unstage`: the path is absent from the pinned tree, has an index entry,
+     and either was ignored when the snapshot was taken or lies beneath a
+     symlink segment of the worktree. Remove only the path's index entry,
+     with the command of `staged`, so that the index matches the pinned tree
+     for that path; nothing in the working tree is moved, removed or
+     restored, so the trash tool is not needed. The path is listed in the
+     abort report.
    - `none`: nothing in the worktree to undo (for example a path the worker
      declared in `written_artifacts` that did not change).
 
-   When HEAD moved and the output carries violations, they are removed here,
-   before stale handling (step 5) runs.
+   A `retain` or `unstage` among the items ends the phase after this step,
+   with no stale handling (step 5), even when HEAD moved: the hard reset that
+   the sync of step 5 performs would delete such a path from the working
+   tree. No later step of the outcome runs, and the paths of every `retain`
+   and `unstage` item are reported.
+
+   When HEAD moved, the violations and the `rollback` entries are removed
+   here, before stale handling (step 5) runs.
 4. **Evaluate whether HEAD moved** (staleness), from the `head_moved` member
-   of `compare`'s output.
-   - If it did not move: no violations → success; violations present → the
-     phase aborts after step 3's removal.
-   - If it did move: continue to step 5.
+   of `compare`'s output, and settle the outcome of the result.
+   - If it did not move: no violations → success, and the result is adopted
+     unless a failure field of the site is non-null (the last bullet);
+     violations present (`scope_violation`) → the phase aborts after step 3's
+     removal of the violations and the `rollback` entries.
+   - If it did move (`stale`): step 3 removes the violations and the
+     `rollback` entries, then continue to step 5.
+   - A failure field of `scripts/worker-return.py` that is non-null while the
+     result is neither `scope_violation` nor `stale` (`validator_failure` or
+     `artifact_validation_failure`, at the sites that run it;
+     `references/phases/create-plan-phase.md`, section 8): step 3
+     removes the violations and the `rollback` entries, then the orchestrator
+     moves the run's `worker_runs` entry from `dispatched` to `failed`, resets
+     `active_request_id` to `null` and commits the change with
+     `commit-docs.sh`, and the existing failed-result handling of the site
+     applies.
 5. **Stale handling**:
    - Discard the worker's output even if it was not in violation — it was
      produced against a tip that is no longer current.
-   - `git -C {integration worktree} reset --hard
-     em-workflow/{feature}/integration` to resync to the latest tip (a
-     linked worktree does not auto-follow an external ref update).
+   - The fixed order of the Artifact-commit exit-4 recovery
+     (`references/phase-state.md`) applies, with this return-time `stale`
+     verdict as its trigger instead of the exit 4 of the artifact commit.
+     Sync the integration worktree to the latest tip with
+     `python3 {refresh_script} --feature {feature} --project-root {project_root}`
+     (`scripts/integration-refresh.py`; the placeholders and the escaping of
+     each substituted value are those of the Phase-state exit-4 recovery in
+     `references/phase-state.md`), and record `discarded_stale` and the
+     counter in one `commit-docs.sh` commit before any re-dispatch.
    - Recompute `input_digest` and `write_policy`.
    - Re-dispatch under a new `request_id`.
 

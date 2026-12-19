@@ -331,11 +331,16 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
         self.assertNotIn("reset --hard", exit4_section)
 
     def test_create_spec_stale_handling_contains_the_literal(self):
+        # worker-scope-verify-script/task0020 (D6): the Stale handling step
+        # syncs through the invocation of the integration-refresh script, like
+        # the other sites of this class, and holds no reset of its own.
         text = _read(CREATE_SPEC_PHASE_PATH)
-        stale_section = _slice(
-            text, "5. **Stale handling**:", "Running step 1 before evaluating"
+        stale_section = _normalize_ws(
+            _slice(text, "5. **Stale handling**:", "Running step 1 before evaluating")
         )
-        self.assertIn(self.REFRESH_LITERAL, stale_section)
+        self.assertIn(self.REFRESH_INVOCATION, stale_section)
+        self.assertNotIn("reset --hard", stale_section)
+        self.assertNotIn(self.REFRESH_LITERAL, stale_section)
 
 
 class TestCreateSpecRemovalStepWording(unittest.TestCase):
@@ -374,6 +379,31 @@ class TestCreateSpecRemovalStepWording(unittest.TestCase):
     def test_matcher_fires_on_a_step_with_a_second_git_command(self):
         forged = "`" + self.STAGED_COMMAND + "` then `git -C x clean -fd`"
         self.assertNotEqual(self._git_spans(forged), [self.STAGED_COMMAND])
+
+    def test_the_unstage_kind_reuses_the_staged_command_and_names_none_of_its_own(self):
+        # worker-scope-verify-script/task0020 (AC-1, AC-6): `unstage` removes
+        # only the index entry, with the command of `staged`.
+        flat = _normalize_ws(self.step)
+        unstage = flat[flat.index("- `unstage`:"):flat.index("- `none`:")]
+        self.assertIn("with the command of `staged`", unstage)
+        self.assertEqual(self._git_spans(unstage), [])
+
+    def test_the_parent_check_and_the_closing_paragraphs_name_no_git_command(self):
+        flat = _normalize_ws(self.step)
+        before_bullets = flat[: flat.index("- `tracked`:")]
+        after_bullets = flat[flat.index("- `none`:"):]
+        self.assertIn("**Parent check (mandatory).**", before_bullets)
+        self.assertEqual(self._git_spans(before_bullets), [])
+        self.assertEqual(self._git_spans(after_bullets), [])
+
+    def test_the_stale_handling_step_names_no_git_command_and_one_refresh_invocation(self):
+        stale = _slice(
+            _read(CREATE_SPEC_PHASE_PATH),
+            "5. **Stale handling**:",
+            "Running step 1 before evaluating",
+        )
+        self.assertEqual(self._git_spans(stale), [])
+        self.assertEqual(_normalize_ws(stale).count("python3 {refresh_script} "), 1)
 
 
 # --- AC-4: artifact-write rule ----------------------------------------------
