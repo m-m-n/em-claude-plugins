@@ -1114,16 +1114,15 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    スクリプトの終了コードが `2` のときは中止して報告する。
    `verdict` が `ok` で両方の失敗フィールドが null のときは、
    `references/artifact-digest.md` の `Layer 5 recording` に従って、
-   `phase_state_write` の各 record を順に `phase-state.py upsert` で
-   `phase-state/design.yaml`（`phase: design`、スキーマは
+   `phase_state_write` の record を順に 1 つの文書の `records` メンバーとして
+   worktree の外へファイル書き込みツールで書き、`phase-state.py upsert-many` を
+   1 回実行して `phase-state/design.yaml`（`phase: design`、スキーマは
    `references/phase-state.md`）に書き込む。`tokens.yaml` と `tokens.html` は、
    両方とも書かれたら両方を記録する。`artifacts` の記録と `self_write_set` の
    記録は、同一の phase-state 書き込みで行う（`written_artifacts` が空の run
    では、返却された status を記録する書き込みで行う）。
-   `phase_state_write` の全 record を先に検証し、検証が通ってから 1 つの
-   書き込み境界で続けて反映する。途中の `upsert` が失敗して `artifacts` だけが
-   記録され `self_write_set` が欠けた状態が残ったときは、その状態を完了として
-   扱わず、`phase_state_write` の全 record を書き直してから先へ進む。
+   結果が `protocol_error` のとき、または終了コードが 0 以外のときは、
+   `references/phase-state.md` の「Failed recording write」に従う。
    そのうえで成果物（DESIGN.md /
    更新された `design-system/` 配下 / mockup）を検証し、design step の
    `status` と `completed_at_commit`（規則 R2）を設定して commit-docs.sh で

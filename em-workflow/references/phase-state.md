@@ -209,6 +209,43 @@ path and runs its `validate_phase_state` on the in-memory candidate. The
 validator owns the structural schema check; the identity and idempotency
 judgments of the rules below stay in `phase-state.py`.
 
+The upsert-many command stores a whole list of records in one validated file
+replacement, for the recording write of a worker return (the `phase_state_write`
+that `scripts/worker-return.py` returns):
+
+```bash
+python3 {phase_state_script} upsert-many --file {phase_state_file} --records {records_file}
+```
+
+`{phase_state_script}` and `{phase_state_file}` are substituted as for the
+upsert command. `{records_file}` is a JSON document that the orchestrator writes
+with the Write tool outside the integration worktree. The command line carries
+only its path, never entry text. The document is an object whose only member
+`records` is a non-empty list, and each element is a record document of the
+upsert command. Any other shape answers `protocol_error`.
+
+The script applies the records in list order to one in-memory candidate, each
+under the identity, idempotency and `worker_runs[].status` rules below, so a
+record may rest on an earlier record of the same list. It validates the final
+candidate once, with the validator the upsert command uses, and replaces the file
+once, atomically, only when the result is `written`. The script exits 0 and
+prints `{"result": "<result>"}`, where `<result>` is `written` (at least one
+record changed the candidate, so the file now holds every record of the list),
+`noop` (every record re-states stored content) or `protocol_error`. A record is
+a protocol error under the rules below exactly when the upsert command would
+answer it with `protocol_error` for the candidate that the earlier records left.
+A `protocol_error` leaves the file untouched, and no record of the list is
+stored. A non-zero exit leaves the file untouched too; exit 1 and exit 2 mean
+what they mean for the upsert command.
+
+**Failed recording write.** The recording write of a worker return is the one
+`upsert-many` call that stores its `phase_state_write` records. When the
+`upsert-many` call returns `protocol_error` or exits with a status other than 0,
+the file is untouched and nothing of the run is recorded separately: no other
+command writes a record of the list or a status change. The run stays
+`dispatched`, and the orchestrator stops the phase with a report to the user, so
+that a resume follows the Resume decision table.
+
 - `answers` is a map keyed by `question_id`. **Re-answering the same
   question is a protocol error, not an overwrite** — a changed answer
   requires a new question ID with `supersedes` pointing at the original.
