@@ -1010,7 +1010,7 @@ class TestAC3ValidatorStep(SandboxCase):
         sb.stub("validate-worker-output.py", exit=1, stdout=self.errors("syntax"))
         sb.document["validator_args"] = {"kind": "worker-result"}
         sb.post_return([IMPL])
-        sb.stub("artifact-digest.py", stdout=json.dumps([{"path": IMPL, "sha256": DIGEST_IMPL_AFTER}]) + "\n")
+        sb.stub("artifact-digest.py", stdout=json.dumps([{"path": IMPL, "sha256": file_digest(sb.repo / IMPL)}]) + "\n")
         value = sb.run_ok()
         self.assertEqual(value["verdict"], "ok")
         self.assertEqual(
@@ -1121,7 +1121,13 @@ class TestAC3ValidatorStep(SandboxCase):
 
 class TestAC4LayerFive(SandboxCase):
     def digests(self, *paths):
+        """Digest values that no file holds: for results the script rejects."""
         return json.dumps([{"path": p, "sha256": DIGEST_IMPL_AFTER} for p in paths]) + "\n"
+
+    def held_digests(self, sb, *paths):
+        """The real digest of each file: a recorded sha256 must equal the
+        digest of the bytes that the return-time recheck reads."""
+        return json.dumps([{"path": p, "sha256": file_digest(sb.repo / p)} for p in paths]) + "\n"
 
     def test_ac4_empty_written_artifacts_run_no_calculation(self):
         sb = self.sandbox()
@@ -1135,7 +1141,7 @@ class TestAC4LayerFive(SandboxCase):
         sb = self.sandbox()
         sb.write(NEW, "new\n")
         sb.post_return([NEW, IMPL, {"path": SPEC, "sha256": "ignored", "note": "x"}])
-        sb.stub("artifact-digest.py", stdout=self.digests(NEW, IMPL, SPEC))
+        sb.stub("artifact-digest.py", stdout=self.held_digests(sb, NEW, IMPL, SPEC))
         value = sb.run_ok()
         self.assertEqual(value["verdict"], "ok")
         (call,) = sb.calls_of("artifact-digest.py")
@@ -1210,7 +1216,7 @@ class TestAC4LayerFive(SandboxCase):
             with self.subTest(label):
                 sb = self.sandbox()
                 sb.post_return([IMPL, bad])
-                sb.stub("artifact-digest.py", stdout=self.digests(IMPL))
+                sb.stub("artifact-digest.py", stdout=self.held_digests(sb, IMPL))
                 value = sb.run_ok()
                 self.assertEqual(value["verdict"], "ok")
                 self.assertEqual(
@@ -1228,7 +1234,7 @@ class TestAC4LayerFive(SandboxCase):
         sb = self.sandbox()
         bad = "feature-docs/example/it's.md"
         sb.post_return([{"path": bad, "sha256": "x"}, IMPL])
-        sb.stub("artifact-digest.py", stdout=self.digests(IMPL))
+        sb.stub("artifact-digest.py", stdout=self.held_digests(sb, IMPL))
         value = sb.run_ok()
         self.assertEqual(
             value["artifact_validation_failure"],
@@ -1309,7 +1315,7 @@ class TestAC4LayerFive(SandboxCase):
             exit=1,
             stdout=json.dumps(
                 [
-                    {"path": IMPL, "sha256": DIGEST_IMPL_AFTER},
+                    {"path": IMPL, "sha256": file_digest(sb.repo / IMPL)},
                     {"path": GONE, "sha256": None, "error": "missing"},
                 ]
             )
