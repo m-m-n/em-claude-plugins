@@ -72,13 +72,37 @@ run; the later steps do not run):
      `--digest-source=FILE`, FILE holding the substituted digest_source; a
      `stale-input-digest` error gives `stale`; any other error, and an exit 2,
      fills `validator_failure` and the run goes on
-  6  when `written_artifacts` of J2 (each element a path string or an object
-     with a string `path`; other members are ignored) is not empty,
-     `artifact-digest.py` runs once from the worktree over every path in
-     order; a failure fills `artifact_validation_failure` and the run goes on
+  6  `written_artifacts` of J2 (each element a path string or an object with
+     a string `path`; other members are ignored; null or absent is the empty
+     list) is normalized and deduplicated (below); when it holds a usable
+     path, `artifact-digest.py` runs once from the worktree over the distinct
+     usable normalized paths in order; a failure fills
+     `artifact_validation_failure` and the run goes on
   7  return-time recheck: the current observed entry state of each self-write
-     path is compared with its change-set entry
+     path is compared with its change-set entry, and the sha256 of each
+     artifact path is compared with step 6's value (same-read check, below)
   8  verdict `ok`
+
+Artifact paths: every `written_artifacts` path is normalized by the rule that
+`scope-verify.py compare` applies to the same list. An absolute path is made
+relative to the worktree root only when its real path lies inside that root;
+empty and `.` segments are dropped. Equal normalized paths are one path, kept
+at its first occurrence; equal declared strings that the rule cannot normalize
+are one item, kept at their first occurrence. Step 6, the items of
+`artifact_validation_failure` and the records of `phase_state_write` carry the
+normalized paths in first-occurrence order. A path that the rule cannot
+normalize is `unsafe_path` (defined below) and keeps its declared string.
+
+Same-read digest (step 7): each self-write path, and each `written_artifacts`
+path that has a step 6 digest, is read once, without following a symlink at
+any segment. The git blob id (in the object format of the repository) and the
+sha256 of the digest definition of `references/artifact-digest.md` are
+computed from those same bytes; the blob id only for a self-write path, which
+is the only path it serves. The return-time recheck of Rule R1 is otherwise
+unchanged. An artifact record is built only when that sha256 equals step 6's
+value for the path; a difference makes the verdict `stale` with
+`recheck_mismatch` and `phase_state_write` null, so a recorded sha256 is
+always the digest of the content that the recheck verified.
 
 Output: stdout carries one JSON object, UTF-8, non-ASCII unescaped, followed
 by a newline, with exactly these members in this order:
@@ -99,21 +123,25 @@ by a newline, with exactly these members in this order:
   artifact_validation_failure  null, or `{exit_code, items}`: exit_code is the
                                exit code of artifact-digest.py (0, 1 or 2),
                                null when it was not run; items is a list of
-                               `{path, reason}` in `written_artifacts` order,
-                               one per failing path, empty for exit 2 alone
+                               `{path, reason}` in first-occurrence order of
+                               the distinct paths, one per failing path,
+                               empty for exit 2 alone
   phase_state_write            null unless the verdict is `ok` and both
                                failure members are null; otherwise the
                                ordered list of records, each passable
                                unchanged as the record document of
                                `phase-state.py upsert`: one
                                `{kind: artifact, entry: {path, sha256,
-                               produced_by}}` per `written_artifacts` path in
-                               that order, then one `{kind: worker_run,
-                               entry}`, entry being `worker_run` with
-                               `self_write_set` set to the self-write set. With
-                               empty `written_artifacts` only the worker_run
+                               produced_by}}` per distinct normalized
+                               `written_artifacts` path in first-occurrence
+                               order, then one `{kind: worker_run, entry}`,
+                               entry being `worker_run` with `self_write_set`
+                               set to the self-write set. With empty (null or
+                               absent) `written_artifacts` only the worker_run
                                record is present. The `sha256` values come
-                               from step 6, never from the worker.
+                               from step 6 and equal the digest of the bytes
+                               that step 7 read, never a value from the
+                               worker.
 Failure members hold what the steps before the stop found.
 
 stale_reasons vocabulary (the reason of the stop):
@@ -122,22 +150,31 @@ stale_reasons vocabulary (the reason of the stop):
   input_digest_mismatch         step 4's digest differs from `input_digest`
   validator_stale_input_digest  the validator reported `stale-input-digest`
   recheck_mismatch              a self-write path's blob id, mode or file type
-                                differs from its change-set entry
+                                differs from its change-set entry, or the
+                                sha256 of the bytes that step 7 read from a
+                                `written_artifacts` path differs from step
+                                6's value for it (or the path is no longer a
+                                regular file)
   recheck_cannot_run            a self-write path is missing from the change
-                                set, cannot be read, or has a symlink at a
+                                set; a self-write path, or a
+                                `written_artifacts` path that has a step 6
+                                digest, cannot be read or has a symlink at a
                                 parent segment
 
 artifact_validation_failure reasons: the tokens of artifact-digest.py
-(`missing`, `not_a_regular_file`, `unreadable`) and `unsafe_path`, for a path
-holding a single quote, a line feed, a carriage return or NUL. Such a path is
-never passed to any command: the other paths are still calculated.
+(`missing`, `not_a_regular_file`, `unreadable`) and `unsafe_path`. A path is
+`unsafe_path` exactly when it is empty after normalization, holds NUL, has a
+`..` segment, is absolute outside the worktree root, or, once normalized,
+holds a single quote, a line feed or a carriage return. Such a path is never
+passed to any command: the other paths are still calculated.
 
 Observed entry state (step 7): `file_type` is `file`, `symlink` or `absent`
 (nothing at the path, or an entry that is neither a regular file nor a
 symlink); `mode` is `100755` (a regular file whose owner-execute bit is set),
 `100644`, `120000` or null; `blob_id` is the git blob id of the file bytes, or
 of the link text for a symlink, or null. No segment of the path is followed as
-a symlink. No raw-byte digest and no `digest_inputs` value is compared here.
+a symlink. No `digest_inputs` value is compared here, and the sha256 of the
+same-read digest is compared only for `written_artifacts` paths.
 
 Exit codes:
     0   stdout holds the result object; the verdict may be any of the three
@@ -156,6 +193,7 @@ command is the read-only `git hash-object --no-filters --stdin` of step 7,
 run with optional locks disabled and no path on its command line.
 """
 
+import collections
 import hashlib
 import json
 import os
@@ -221,7 +259,9 @@ VALIDATOR_OPTIONS = frozenset(
 VALIDATOR_FLAG = "dry-run-apply"
 VALIDATOR_STALE_CODE = "stale-input-digest"
 
-UNSAFE_PATH_CHARACTERS = ("'", "\n", "\r", "\x00")
+# The characters the quoting rule of `references/artifact-digest.md` keeps out
+# of a command line (NUL is already unusable at normalization).
+QUOTING_CHARACTERS = ("'", "\n", "\r")
 
 OK = "ok"
 STALE = "stale"
@@ -236,7 +276,10 @@ RECHECK_CANNOT_RUN = "recheck_cannot_run"
 
 UNSAFE_PATH = "unsafe_path"
 
-ABSENT_STATE = ("absent", None, None)
+# What one read of a path observed: the observed entry state, and the sha256 of
+# the same bytes (null unless the entry is a regular file).
+Observation = collections.namedtuple("Observation", "file_type mode blob_id sha256")
+ABSENT_STATE = Observation("absent", None, None, None)
 READ_CHUNK = 64 * 1024
 
 
@@ -584,24 +627,60 @@ def _written_paths(post_return):
     return paths
 
 
-def _digest_paths(inp, paths):
-    """Step 6: returns (digests by position, failure or None). A path holding
-    a single quote, a line break or NUL is never passed to the command."""
+def _within(path, root):
+    return path == root or path.startswith(root + os.sep)
+
+
+def _normalize_declared(raw, root):
+    """The worktree-relative form of a declared path, by the rule that
+    `scope-verify.py compare` applies to the same list; None when the path is
+    empty, holds NUL, has a `..` segment or is absolute outside the root. An
+    absolute path is made relative only when its real path lies inside the
+    root; empty and `.` segments are dropped."""
+    if not raw or "\x00" in raw:
+        return None
+    if raw.startswith("/"):
+        real = os.path.realpath(raw)
+        if real == root or not _within(real, root):
+            return None
+        raw = real[len(root) + 1 :]
+    segments = raw.split("/")
+    if ".." in segments:
+        return None
+    parts = [part for part in segments if part not in ("", ".")]
+    return "/".join(parts) if parts else None
+
+
+def _distinct_paths(declared, root):
+    """The distinct paths of the declared list in first-occurrence order, as
+    `(path, usable)`. `path` is the normalized path, or the declared string
+    when the rule cannot normalize it; `usable` is false for the latter and
+    for a normalized path the quoting rule keeps out of a command."""
+    distinct = []
+    seen = set()
+    for raw in declared:
+        normalized = _normalize_declared(raw, root)
+        path = raw if normalized is None else normalized
+        if path in seen:
+            continue
+        seen.add(path)
+        usable = normalized is not None and not any(
+            character in normalized for character in QUOTING_CHARACTERS
+        )
+        distinct.append((path, usable))
+    return distinct
+
+
+def _digest_paths(inp, distinct):
+    """Step 6: returns (digests by path, failure or None). An unusable path is
+    never passed to the command."""
     reasons = {}
     passable = []
-    seen = set()
-    for position, path in enumerate(paths):
-        segments = path.split("/")
-        non_canonical = (
-            path.startswith("/")
-            or any(segment in ("", ".", "..") for segment in segments)
-            or path in seen
-        )
-        seen.add(path)
-        if non_canonical or any(character in path for character in UNSAFE_PATH_CHARACTERS):
-            reasons[position] = UNSAFE_PATH
-        else:
+    for position, (path, usable) in enumerate(distinct):
+        if usable:
             passable.append((position, path))
+        else:
+            reasons[position] = UNSAFE_PATH
 
     exit_code = None
     digests = {}
@@ -622,7 +701,7 @@ def _digest_paths(inp, paths):
                     reasons[position] = element["error"]
                     failed = True
                 elif isinstance(element.get("sha256"), str) and element["sha256"].startswith("sha256:"):
-                    digests[position] = element["sha256"]
+                    digests[path] = element["sha256"]
                 else:
                     raise StepError(f"{ARTIFACT_DIGEST} printed an element with neither a digest nor an error")
             if failed != (exit_code == 1):
@@ -632,7 +711,7 @@ def _digest_paths(inp, paths):
 
     if not reasons and exit_code != 2:
         return digests, None
-    items = [{"path": paths[position], "reason": reasons[position]} for position in sorted(reasons)]
+    items = [{"path": distinct[position][0], "reason": reasons[position]} for position in sorted(reasons)]
     return digests, {"exit_code": exit_code, "items": items}
 
 
@@ -663,7 +742,9 @@ def _read_all(descriptor):
         chunks.append(chunk)
 
 
-def _final_state(directory, name, worktree):
+def _final_state(directory, name, worktree, with_blob_id):
+    """One read of the final segment: the entry state and, for a regular file,
+    the sha256 of the same bytes. The blob id is computed only when asked for."""
     try:
         info = os.lstat(name, dir_fd=directory)
     except FileNotFoundError:
@@ -675,7 +756,8 @@ def _final_state(directory, name, worktree):
             text = os.readlink(name, dir_fd=directory)
         except OSError:
             raise RecheckError("cannot read the link") from None
-        return ("symlink", "120000", _blob_id(worktree, os.fsencode(text)))
+        blob_id = _blob_id(worktree, os.fsencode(text)) if with_blob_id else None
+        return Observation("symlink", "120000", blob_id, None)
     if not stat.S_ISREG(info.st_mode):
         return ABSENT_STATE
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0)
@@ -693,12 +775,14 @@ def _final_state(directory, name, worktree):
     finally:
         os.close(descriptor)
     mode = "100755" if opened.st_mode & stat.S_IXUSR else "100644"
-    return ("file", mode, _blob_id(worktree, data))
+    blob_id = _blob_id(worktree, data) if with_blob_id else None
+    return Observation("file", mode, blob_id, "sha256:" + hashlib.sha256(data).hexdigest())
 
 
-def _observed_state(worktree, path):
-    """(file_type, mode, blob_id) of a path below the worktree, no segment of
-    it followed as a symlink."""
+def _observed_state(worktree, path, with_blob_id):
+    """The Observation of a path below the worktree, no segment of it
+    followed as a symlink. The file is read once; its blob id (when asked
+    for) and its sha256 come from those same bytes."""
     for flag in ("O_NOFOLLOW", "O_DIRECTORY"):
         if not hasattr(os, flag):
             raise RecheckError("this platform cannot open a path without following symlinks")
@@ -725,23 +809,43 @@ def _observed_state(worktree, path):
                 raise RecheckError("cannot open a parent segment") from None
             os.close(directory)
             directory = child
-        return _final_state(directory, parts[-1], worktree)
+        return _final_state(directory, parts[-1], worktree, with_blob_id)
     finally:
         os.close(directory)
 
 
-def _recheck(worktree, self_write_set, change_set):
-    """Step 7: returns None, or the stale reason of the first path that fails."""
+def _recheck(worktree, self_write_set, change_set, artifact_digests):
+    """Step 7: returns None, or the stale reason of the first path that fails.
+    Each path is read once, whether it is a self-write path, an artifact path
+    or both. A self-write path is compared with its change-set entry; an
+    artifact path with a step 6 digest must hash, in that same read, to that
+    digest."""
     entries = {entry["path"]: entry for entry in change_set}
+    needs_blob_id = set(self_write_set)
+    observations = {}
+
+    def observe(path):
+        if path not in observations:
+            observations[path] = _observed_state(worktree, path, path in needs_blob_id)
+        return observations[path]
+
     for path in self_write_set:
         entry = entries.get(path)
         if entry is None:
             return RECHECK_CANNOT_RUN
         try:
-            state = _observed_state(worktree, path)
+            observed = observe(path)
         except RecheckError:
             return RECHECK_CANNOT_RUN
-        if state != (entry.get("file_type"), entry.get("mode"), entry.get("blob_id")):
+        recorded = (entry.get("file_type"), entry.get("mode"), entry.get("blob_id"))
+        if (observed.file_type, observed.mode, observed.blob_id) != recorded:
+            return RECHECK_MISMATCH
+    for path, calculated in artifact_digests.items():
+        try:
+            observed = observe(path)
+        except RecheckError:
+            return RECHECK_CANNOT_RUN
+        if observed.sha256 != calculated:
             return RECHECK_MISMATCH
     return None
 
@@ -754,9 +858,9 @@ def _phase_state_write(inp, paths, digests, self_write_set):
     records = [
         {
             "kind": "artifact",
-            "entry": {"path": path, "sha256": digests[position], "produced_by": request_id},
+            "entry": {"path": path, "sha256": digests[path], "produced_by": request_id},
         }
-        for position, path in enumerate(paths)
+        for path in paths
     ]
     entry = dict(inp["worker_run"])
     entry["self_write_set"] = list(self_write_set)
@@ -790,16 +894,18 @@ def _evaluate(inp, workdir):
             return outcome.stop(STALE, VALIDATOR_STALE_INPUT_DIGEST)
         outcome.validator_failure = failure
 
-    paths = _written_paths(inp["post_return"])
+    declared = _written_paths(inp["post_return"])
+    distinct = _distinct_paths(declared, os.path.realpath(inp["worktree"]))
     digests = {}
-    if paths:
-        digests, outcome.artifact_validation_failure = _digest_paths(inp, paths)
+    if distinct:
+        digests, outcome.artifact_validation_failure = _digest_paths(inp, distinct)
 
-    reason = _recheck(inp["worktree"], self_write_set, change_set)
+    reason = _recheck(inp["worktree"], self_write_set, change_set, digests)
     if reason is not None:
         return outcome.stop(STALE, reason)
 
     if outcome.validator_failure is None and outcome.artifact_validation_failure is None:
+        paths = [path for path, _ in distinct]
         outcome.phase_state_write = _phase_state_write(inp, paths, digests, self_write_set)
     return outcome
 
