@@ -140,6 +140,7 @@ tasks:
     - em-workflow/hooks/tests/destructive-guard-cases.json
     - tests/test_destructive_guard_unseparated_then_body.py
     - tests/test_destructive_guard_args_json.py
+    - "test-docs/dbracket-unseparated-then-body/task0001.tests.yaml"
     skills:
     - backend-impl
     domains:
@@ -155,7 +156,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/dbracket-unseparated-then-body/task0002
     notes: "retry-consumed: round 1"
     provenance:
