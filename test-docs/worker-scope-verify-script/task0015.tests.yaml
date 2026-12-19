@@ -1,6 +1,6 @@
 task_id: task0015
-baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23727 tests, OK
-final_failures: []             # python3 -m unittest discover -s tests re-executed after the implementation and this record -> OK
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23727 tests, OK. Refreshed after the parent-side adoption of scope-verify.py (task0018 had merged into the parent): no separate run was made at the adoption state, which lacks the discarded implementation and so cannot pass this task's own tests; the parent's own inheritance is read off the final full run below, which has no failure, so it is []
+final_failures: []             # python3 -m unittest discover -s tests re-executed after the re-implementation on the updated parent and this record -> Ran 23800 tests, OK
 acceptance_tests:
   AC-1:
     tests:
