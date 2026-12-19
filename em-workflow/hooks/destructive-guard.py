@@ -2274,7 +2274,7 @@ def _lex_pass(
                     ("eq", "ne", "lt", "le", "gt", "ge", "nt", "ot", "ef"))
             ):
                 f.cop = 3
-            elif f.cop == 0 and w is not None and len(w) == 2 and w[0] == "-" and w[1].isalpha():
+            elif f.cop == 0 and w is not None and len(w) == 2 and w[0] == "-" and w[1] in "abcdefghkprstuwxGLNOSznovR":
                 f.cop = 3
             else:
                 f.cop = 1
@@ -2830,6 +2830,9 @@ def _lex_pass(
                     i += 1
                     continue
                 if text.startswith("&&", i) or text.startswith("||", i) or text.startswith("|&", i):
+                    if (f.cond or f.dbl) and not text.startswith("|&", i):
+                        # A new expression starts after `&&` / `||`.
+                        f.cop = 0
                     i += 2
                 else:
                     i += 1
@@ -2880,11 +2883,18 @@ def _lex_pass(
                         begin_discard(i)
                     i += 1
                     continue
+                # Skip backslash-newline line continuations right before the
+                # `(`: bash joins them, so the prefix char is the one before.
+                eg_k = i - 1
+                while eg_k > 0 and text[eg_k] == "\n" and text[eg_k - 1] == "\\":
+                    eg_k -= 2
                 if (
                     (f.cond or f.dbl)
                     and in_word
                     and i > 0
-                    and text[i - 1] in _LEX_EXTGLOB_PREFIXES
+                    and eg_k >= 0
+                    and text[eg_k] in _LEX_EXTGLOB_PREFIXES
+                    and (eg_k == i - 1 or eg_k == 0 or text[eg_k - 1] != "\\")
                 ):
                     # An extended-glob pattern inside `[[ ]]`: bash reads
                     # `?(...)` `*(...)` `+(...)` `@(...)` `!(...)` as one
