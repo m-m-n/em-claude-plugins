@@ -1,6 +1,12 @@
 task_id: task0005
-baseline_failures: []          # full suite (23315 tests) was green before this task started
-final_failures: []             # full suite (23372 tests) re-run after the implementation and this record: no failure
+# Full suite (23315 tests) was green before this task started. After the parent
+# branch was merged in with the parent side adopted (task0007 to task0010), the
+# suite was run again (23484 tests): its only failures (46, subtests counted one by one)
+# were in this task's tests (tests.test_scope_verify_ignore_rules and the one edited expectation in
+# tests.test_scope_verify.TestPathHardening), red because the adoption discarded
+# the implementation. No failure was inherited from the parent branch.
+baseline_failures: []
+final_failures: []             # full suite re-run after the re-implementation and this record: no failure
 acceptance_tests:
   AC-1:
     tests:
