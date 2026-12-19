@@ -944,20 +944,31 @@ class LexMap:
       the flag run() decides the second reading on (_lex_extglob_met).
     - UNREADABLE (P16): whether a real here-document operator's delimiter
       word could not be read (the tail source above). lex_shell() raises the
-      flag run() turns into an `ask` from it (_lex_unreadable_met)."""
+      flag run() turns into an `ask` from it (_lex_unreadable_met).
+    - BODIES: the offsets, in ascending order, of the reserved words `then`,
+      `do`, `else` and `elif` that the lexer read directly after the `]]` that
+      closed a conditional command opened at a command position, with nothing
+      but blanks (and line continuations) between them: the words Bash reads
+      as reserved although no `;` or newline stands before them. The lexer's
+      own state decides each one -- the command position of the `[[`, the
+      `case` and pattern state around it, the right-hand side of a `=~`, and
+      the position directly after the closer -- and _lex_layout() ends the
+      statement at each (dbracket-unseparated-then-body). An offset inside a
+      substitution is the offset of a word of that substitution's own chunk."""
 
     __slots__ = (
         "regions", "heredocs", "candidates", "unopened", "tail_start", "work",
-        "rounds", "ext_lines", "ext_met", "unreadable",
+        "rounds", "ext_lines", "ext_met", "unreadable", "bodies",
     )
 
     def __init__(
         self, regions, heredocs, candidates, unopened, tail_start, work, rounds,
-        ext_lines=(), ext_met=False, unreadable=False,
+        ext_lines=(), ext_met=False, unreadable=False, bodies=(),
     ):
         self.ext_lines = tuple(ext_lines)
         self.ext_met = bool(ext_met)
         self.unreadable = bool(unreadable)
+        self.bodies = tuple(bodies)
         self.regions = regions
         self.heredocs = heredocs
         self.candidates = candidates
@@ -984,7 +995,15 @@ class _LexFrame:
     comes directly after a closer or a `for` / `select` name, so a reserved
     word is recognized there although it is not a command position), CS (the
     case-construct stack), COND (a `[[` opened at a command position awaits
-    its `]]`) and the little markers TIME_P (0; 1 directly after `time`, where
+    its `]]`), DBL (the frame is a group opened inside such a conditional, so
+    a `=~` in it starts a right-hand side too), RX / RXD (the right-hand side
+    of a `=~` in a conditional: RX 1 waits for its first character, RX 2 is
+    inside it with RXD the depth of the parentheses it has opened; Bash reads
+    the whole right-hand side as one word, up to a blank, a newline, a `;`,
+    `&`, `<`, `>` or a `)` that closes no parenthesis of its own, so a `|`, a
+    `]]` or a parenthesis group in it is part of the pattern), CL (the offset
+    after the `]]` that just closed the conditional, -1 when the next word does
+    not directly follow one) and the little markers TIME_P (0; 1 directly after `time`, where
     `-p` and `--` are options; 2 directly after `time -p`, where only `--`
     is), KW (the keyword the previous
     word was: `for`, `select` or `coproc`), function-name and function-head
@@ -1020,7 +1039,7 @@ class _LexFrame:
         "kind", "start", "region", "reg", "cmd", "cs", "in_word", "depth",
         "prev_plain", "time_p", "kw", "fn_p", "rw", "cond", "asg", "decl",
         "arr_end", "redir", "rd_cmd", "nosub", "sub_at", "sub_bound", "named", "bound", "snap",
-        "braces",
+        "braces", "dbl", "rx", "rxd", "cl",
     )
 
     def __init__(self, kind, start, region, reg, cmd=False, depth=0):
@@ -1038,6 +1057,10 @@ class _LexFrame:
         self.fn_p = False
         self.rw = False
         self.cond = False
+        self.dbl = False
+        self.rx = 0
+        self.rxd = 0
+        self.cl = -1
         self.asg = False
         self.decl = False
         self.arr_end = -1
@@ -1365,6 +1388,15 @@ _LEX_COMMAND_KEEPERS = frozenset(
 _LEX_AFTER_CLOSER_WORDS = frozenset(
     {"then", "do", "else", "elif", "fi", "done", "esac", "}", "{"}
 )
+# The reserved words that start the body of a compound command and that Bash
+# recognizes directly after the `]]` that closes a conditional command, with no
+# `;` or newline between them (`if [[ x ]] then cmd; fi`). The lexer names the
+# offset of each such word it reads there (LexMap.bodies), and the layout ends
+# the statement at it (dbracket-unseparated-then-body).
+_UNSEPARATED_BODY_WORDS = frozenset({"then", "do", "else", "elif"})
+# What may stand between the `]]` of a conditional and the reserved word that
+# follows it directly: blanks, and the line continuations Bash removes.
+_LEX_CLOSER_GAP = re.compile(r"(?:[ \t]|\\\n)*")
 # After `coproc`, a word that begins a compound command is not the coprocess
 # NAME; any other word is, and the position after it is a command position.
 _LEX_COPROC_COMPOUND = frozenset(
@@ -1575,6 +1607,11 @@ class _LexPassState:
     and EXT_LINES (the line start of every such parenthesis met, in order) are
     collections that grow too.
 
+    BODIES (a collection that grows too) lists, in order, the offsets of the
+    reserved words (`then`, `do`, `else`, `elif`) the pass read directly after
+    the `]]` that closed a conditional command, with nothing but blanks between
+    them: the unseparated reserved words (dbracket-unseparated-then-body).
+
     ITERATIONS counts the loop iterations of the pass, and REPAREN_FOUND the
     `((` / `$((` openers the pass found to close without an adjacent `))`.
 
@@ -1586,6 +1623,7 @@ class _LexPassState:
         "hd_pending", "hd_seqs", "hd_trigger", "limit", "cont_at", "seq",
         "tail_start", "tail_source", "iterations", "reparen_found",
         "discard_end", "discard_unclosed", "extglob_met", "ext_lines", "bt_end",
+        "bodies",
     )
 
     def __init__(self, root, n):
@@ -1610,6 +1648,7 @@ class _LexPassState:
         self.extglob_met = False
         self.ext_lines = []
         self.bt_end = None
+        self.bodies = []
 
 
 class _LexResumeSnapshot:
@@ -1633,7 +1672,7 @@ class _LexResumeSnapshot:
 
     COLLECTIONS = (
         "regions", "candidates", "encountered", "ops", "stack", "rseq",
-        "hd_pending", "hd_seqs", "discard_unclosed", "ext_lines",
+        "hd_pending", "hd_seqs", "discard_unclosed", "ext_lines", "bodies",
     )
     SCALARS = (
         "hd_trigger", "limit", "cont_at", "seq", "tail_start", "tail_source",
@@ -1668,7 +1707,9 @@ class _LexResumeSnapshot:
 # word could not be read, None without one; AMBIGUOUS (a "done" pass) says an
 # extended-glob parenthesis was met directly inside an array, so the other
 # reading could differ (P14), and EXT_LINES is the ascending tuple of the
-# offsets of the lines it was met on (empty exactly when AMBIGUOUS is false).
+# offsets of the lines it was met on (empty exactly when AMBIGUOUS is false);
+# BODIES is the tuple of the offsets of the unseparated reserved words the pass
+# read (see _LexPassState).
 # The pass never changes the opener sets it was given; the caller adds SETTLE
 # and REPAREN to them for the next pass.
 _LexPassResult = collections.namedtuple(
@@ -1676,6 +1717,7 @@ _LexPassResult = collections.namedtuple(
     [
         "status", "regions", "ops", "candidates", "encountered", "settle",
         "reparen", "iterations", "tail_source", "ambiguous", "ext_lines",
+        "bodies",
     ],
 )
 
@@ -1781,7 +1823,7 @@ def _lex_pass(
     def ending(settle):
         return _LexPassResult(
             "restart", None, None, None, None, tuple(settle), frozenset(new_reparen),
-            state.iterations, None, False, (),
+            state.iterations, None, False, (), (),
         )
 
     def tail_gate(opener, offset):
@@ -2064,6 +2106,18 @@ def _lex_pass(
         ends the command position like every other command word. In every
         case a `--` keeps the command position and clears the marker.
 
+        The conditional command (dbracket-unseparated-then-body). `]]` closes a
+        conditional opened at a command position (COND) unless it is the first
+        word of a `=~` right-hand side (RX 1): that word, and everything up to
+        a blank at depth 0, is the pattern (see the main loop for how the rest
+        of the right-hand side is read). The offset of the word that follows
+        the closer directly -- CL is the offset after the `]]` -- is recorded
+        in BODIES when it is `then`, `do`, `else` or `elif` and only blanks
+        and line continuations lie between: Bash reads it as the reserved word
+        although no `;` or newline stands before it. A redirection, a
+        parenthesis or any other word between them leaves it a plain word
+        (`[[ x ]] >f then` is a syntax error in Bash).
+
         P13. A word at a command position or after assignment words only
         (ASG) is in assignment position; one after a declaration builtin, or
         `eval`, `let` or `alias` (DECL) is in declaration-argument position.
@@ -2090,6 +2144,14 @@ def _lex_pass(
         rw = f.rw
         rd_cmd = f.rd_cmd
         nosub = f.nosub and not f.cmd
+        closed_at = f.cl
+        f.cl = -1
+        in_pattern = f.rx == 1
+        if in_pattern:
+            # The first word of a `=~` right-hand side: a pattern, never a
+            # closer or a reserved word.
+            f.rx = 2
+            f.rxd = 0
         f.time_p = False
         f.kw = ""
         f.rw = False
@@ -2098,16 +2160,21 @@ def _lex_pass(
         top = cs[-1] if cs else None
         if rw and not f.cmd and w in _LEX_AFTER_CLOSER_WORDS:
             f.cmd = True
+            if w in _UNSEPARATED_BODY_WORDS and closed_at >= 0:
+                word_start = end - len(first)
+                if _LEX_CLOSER_GAP.fullmatch(text, closed_at, word_start):
+                    state.bodies.append(word_start)
         assign_pos = f.cmd or f.asg
         decl_pos = f.decl and not f.cmd
         if f.cmd:
             f.asg = False
             f.decl = False
             f.nosub = False
-        if f.cond and w == "]]":
+        if f.cond and not in_pattern and w == "]]":
             f.cond = False
             f.cmd = False
             f.rw = True
+            f.cl = end if logical is None else logical[3]
         elif top == "await_subject":
             cs[-1] = "await_in"
             f.cmd = False
@@ -2184,6 +2251,9 @@ def _lex_pass(
                 f.prev_plain = True
         else:
             f.cmd = False
+        if (f.cond or f.dbl) and not in_pattern and w == "=~":
+            # The word after `=~` is its right-hand side.
+            f.rx = 1
         # The word the assignment-word judgment and the command-name
         # classification read: the logical word when a line continuation
         # follows the first run, else the first run itself. An index in it
@@ -2520,6 +2590,10 @@ def _lex_pass(
         base.fn_p = False
         base.rw = False
         base.cond = False
+        base.dbl = False
+        base.rx = 0
+        base.rxd = 0
+        base.cl = -1
         base.asg = base.decl = False
         base.arr_end = -1
         base.redir = False
@@ -2606,9 +2680,22 @@ def _lex_pass(
             c = text[i]
             if c in " \t":
                 i = _LEX_WS.match(text, i, state.limit).end()
+                if f.rx == 2:
+                    if f.rxd:
+                        # A blank inside the parentheses of a `=~` right-hand
+                        # side is part of that word.
+                        continue
+                    f.rx = 0
                 f.in_word = False
                 continue
             if c == "\n":
+                if f.rx:
+                    if f.rx == 2 and f.rxd:
+                        # So is a newline: Bash reads the parentheses of the
+                        # right-hand side as one matched pair.
+                        i += 1
+                        continue
+                    f.rx = 0
                 f.cmd = kind != "array"
                 f.in_word = False
                 f.redir = False
@@ -2639,6 +2726,36 @@ def _lex_pass(
                 regions[idx][2] = end
                 i = end
                 continue
+            if f.rx and c in "()|;&<>":
+                # The right-hand side of a `=~` (dbracket-unseparated-then-
+                # body) is one word to Bash: it begins at its first character,
+                # whatever that is, a `|` is part of it at any depth, a `(`
+                # opens a matched pair that holds blanks, newlines and every
+                # operator character up to its `)`, and only a `;`, `&`, `<`,
+                # `>` or a `)` that closes no parenthesis of its own ends it.
+                if f.rx == 1:
+                    if c in "(|":
+                        if not f.in_word:
+                            word_transition(f, None, i)
+                        f.in_word = True
+                        f.rx = 2
+                        f.rxd = 0
+                    else:
+                        f.rx = 0
+                if f.rx == 2:
+                    if c == "(":
+                        f.rxd += 1
+                        i += 1
+                        continue
+                    if c == "|":
+                        i += 1
+                        continue
+                    if f.rxd:
+                        if c == ")":
+                            f.rxd -= 1
+                        i += 1
+                        continue
+                    f.rx = 0
             if c == ";":
                 if text.startswith(";;&", i):
                     step = 3
@@ -2784,7 +2901,11 @@ def _lex_pass(
                 f.redir = False
                 f.rd_cmd = False
                 f.prev_plain = f.time_p = False
-                stack.append(_LexFrame("group", i, None, f.reg, True))
+                group = _LexFrame("group", i, None, f.reg, True)
+                # A group inside a conditional command groups its expressions:
+                # a `=~` in it has a right-hand side as well.
+                group.dbl = f.cond or f.dbl
+                stack.append(group)
                 i += 1
                 continue
             if c == ")":
@@ -2991,13 +3112,15 @@ def _lex_pass(
             logical = None
             if (
                 not complete
-                and (f.cmd or f.asg or f.decl)
+                and (f.cmd or f.asg or f.decl or f.rw or f.cond or f.dbl)
                 and not f.redir
                 and text.startswith("\\\n", end)
             ):
                 # A line continuation follows the run at a position where the
-                # word is judged as an assignment word or a command name: the
-                # judgment reads the logical word.
+                # word is judged as an assignment word, a command name, a
+                # reserved word after a closer or a word of a conditional
+                # command (its `]]` and `=~`): the judgment reads the logical
+                # word.
                 logical = logical_word(i, end)
             f.sub_at = -1
             word_transition(
@@ -3338,7 +3461,7 @@ def _lex_pass(
     return _LexPassResult(
         "done", regions, ops, candidates, encountered, (), frozenset(new_reparen),
         state.iterations, state.tail_source, state.extglob_met,
-        tuple(sorted(set(state.ext_lines))),
+        tuple(sorted(set(state.ext_lines))), tuple(state.bodies),
     )
 
 
@@ -3516,6 +3639,7 @@ def lex_shell(text, mode="shell", bodies=True, extglob=None):
             result.ext_lines,
             result.ambiguous,
             result.tail_source is not None,
+            result.bodies,
         )
         if len(_LEX_CACHE) >= _LEX_CACHE_LIMIT:
             del _LEX_CACHE[next(iter(_LEX_CACHE))]
@@ -3717,6 +3841,13 @@ class _MarkedText:
       (no enclosing region), in order of start, and TOP_STARTS their starts.
       _read_word_as_written() reads a word's regions from them, in SOURCE
       offsets (destructive-guard-heredoc-literal).
+    - BODY_STARTS: the offsets of TEXT at which the lexer read an unseparated
+      reserved word (LexMap.bodies) -- a `then`, `do`, `else` or `elif` right
+      after the `]]` that closed a conditional command -- as a set. _lex_layout()
+      ends a statement at the token that starts at one of them
+      (dbracket-unseparated-then-body). An offset the lexer named inside a
+      substitution has no counterpart in TEXT (a marker stands there) and is
+      left out: that substitution is a chunk of its own.
 
     Built from the lexer's map of SOURCE alone: no stage that reads VIEW
     classifies a character itself."""
@@ -3726,7 +3857,7 @@ class _MarkedText:
         "subscript_ranges", "tail_start", "pairs", "_mask_starts",
         "_quote_starts", "_quote_ends", "top_regions", "top_starts",
         "_outer_marked", "_is_derived", "_nameref_declared_cache",
-        "_notion_lifted_cache", "_statement_words",
+        "_notion_lifted_cache", "_statement_words", "body_starts",
     )
 
     def __init__(self, source, text, posmap):
@@ -3796,6 +3927,12 @@ class _MarkedText:
         )
         self.top_regions = top_regions
         self.top_starts = [region.start for region in top_regions]
+        body_starts = set()
+        for pos in lexmap.bodies:
+            mapped = posmap.to_new(pos)
+            if mapped[0] == "copy":
+                body_starts.add(mapped[1])
+        self.body_starts = frozenset(body_starts)
         self.mask_char = mask_char
         self.mask_ranges = mask_ranges
         self.subscript_ranges = subscript_ranges
@@ -4119,17 +4256,6 @@ def _as_bash_receives(word):
     return str(word) + getattr(word, "trailing_cr", "")
 
 
-# The reserved words that start the body of a compound command and that Bash
-# recognizes directly after the `]]` that closes a conditional command, with no
-# `;` or newline between them (`if [[ x ]] then cmd; fi`).
-_UNSEPARATED_BODY_WORDS = frozenset({"then", "do", "else", "elif"})
-
-# The words after which a `[[` is still at a command position: the reserved
-# words that introduce a command, `!` and `time`, and the `{` of a group.
-_DBRACKET_HEAD_WORDS = frozenset(
-    {"if", "elif", "then", "else", "while", "until", "do", "!", "time", "{"}
-)
-
 # The answers of _ClosingScan.feed().
 _CLOSER_FOUND = "found"
 _CLOSER_UNSETTLED = "unsettled"
@@ -4138,8 +4264,9 @@ _CLOSER_UNSETTLED = "unsettled"
 class _ClosingScan:
     """The depth reading of the closer of a `[[ ]]` conditional, one word at
     a time (dbracket-regex-settled). _args_json_conditional_step() reads a
-    statement through it, and _DbracketBoundary reads the words of the lexing
-    pass through it, so the closer is the same word for both.
+    statement through it. The statement boundary after a closer does not: that
+    one is read from the lexer's own state (LexMap.bodies), so a closer this
+    scan cannot settle never decides it.
 
     The closer is placed by the depth of the parentheses of a pattern. A word
     written exactly `=~`, or a word ending in one of `?*+@!` that is directly
@@ -4151,17 +4278,23 @@ class _ClosingScan:
     closer cannot be placed (feed() answers _CLOSER_UNSETTLED) when the depth
     falls below 0, an operator token holds a parenthesis together with another
     character, a `=~` or an extended-pattern prefix is written across a line
-    continuation or `=~` carries a stripped carriage return, a `]]` is written
-    across a line continuation, or a `]]` touches a `|` or, after a pattern
-    start, a parenthesis. The counting restarts with every statement
-    (restart()); DEPTH, STARTED and COUNTED (the parenthesis tokens counted)
-    are what the reading holds."""
+    continuation or `=~` carries a stripped carriage return, or a `]]` touches
+    a `|` or, after a pattern start, a parenthesis. The counting restarts with
+    every statement (restart()); DEPTH, STARTED and COUNTED (the parenthesis
+    tokens counted) are what the reading holds.
 
-    __slots__ = ("marked", "depth", "started", "counted", "group_close", "bar_close")
+    The scan reports two facts apart. feed() answers where the closer is (or
+    that it cannot be placed); CONTINUED says whether the spelling of the
+    closer that feed() just answered _CLOSER_FOUND for held a line
+    continuation (`]`, a backslash, a newline, `]`). Bash removes the
+    continuation before it reads, so the word is the closer; the consumer
+    decides what that means for itself. _args_json_conditional_step() keeps the
+    reading it always had and takes such a closer as one it cannot place."""
+
+    __slots__ = ("marked", "depth", "started", "counted", "continued")
 
     def __init__(self, marked):
         self.marked = marked
-        self.bar_close = False
         self.restart()
 
     def restart(self):
@@ -4169,15 +4302,15 @@ class _ClosingScan:
         self.depth = 0
         self.started = False
         self.counted = []
-        # Set only by _DbracketBoundary: the token just before the one fed
-        # next was the `)` of a group around the comparison, so a `]]` that
-        # touches it on the left is the closer.
-        self.group_close = False
+        self.continued = False
 
     def feed(self, tok):
         """Read TOK, the next token. _CLOSER_FOUND when TOK is the closer,
-        _CLOSER_UNSETTLED when the closer cannot be placed, None to read on."""
+        _CLOSER_UNSETTLED when the closer cannot be placed, None to read on.
+        CONTINUED is set (to whether TOK's own spelling held a line
+        continuation) when TOK is the closer."""
         marked = self.marked
+        self.continued = False
         if getattr(tok, "is_operator", False):
             if not self.started:
                 return None
@@ -4202,11 +4335,13 @@ class _ClosingScan:
                 return _CLOSER_UNSETTLED
             self.started = True
             return None
+        continued = False
         if plain == "]]" and src != "]]":
             # `]]` written across a line continuation: Bash removes the
             # continuation before it reads, so this is the closer; the
             # neighbours are read past the continuation below.
             src = "]]"
+            continued = True
         span = getattr(tok, "span", None)
         if span is not None and plain and plain[-1] in "?*+@!":
             text = marked.text
@@ -4251,400 +4386,13 @@ class _ClosingScan:
                 # line continuation.
                 if span is None:
                     return _CLOSER_UNSETTLED
-                if (
-                    before is not None
-                    and before in "()"
-                    and not (before == ")" and self.group_close)
-                ) or (
-                    after_ch is not None
-                    and after_ch in "()|"
-                    # Set only by _DbracketBoundary: a `]]` set off by
-                    # blank space on the left is a word of its own, so a
-                    # `|` / `||` on its right is a shell operator.
-                    and not (
-                        after_ch == "|"
-                        and self.bar_close
-                        and (before is None or before.isspace())
-                    )
+                if (before is not None and before in "()") or (
+                    after_ch is not None and after_ch in "()|"
                 ):
                     return _CLOSER_UNSETTLED
+            self.continued = continued
             return _CLOSER_FOUND
         return None
-
-
-class _DbracketBoundary:
-    """The one boundary _lex_layout() makes that no separator character
-    stands for (dbracket-unseparated-then-body): the statement ends at a
-    `then`, `do`, `else` or `elif` that follows the `]]` closing a `[[ ]]`
-    conditional with nothing but blanks between them. Bash reads that word as
-    a reserved word, so what follows it is a new simple command; the
-    statement it ends is read the way the same text with a `;` before the
-    reserved word is read.
-
-    The lexing pass feeds it every token of a statement in order
-    (feed()), asks it before taking a word into the statement whether the word
-    is such a reserved word (splits()), and tells it when a statement ends
-    (statement_ends()). It decides from state it holds alone, with a constant
-    amount of work per token and no look-back:
-
-    - OPEN: a `[[` written exactly so at a command position awaits its
-      closer. The command position is read from the statement so far (HEAD):
-      the start of the statement, a word of _DBRACKET_HEAD_WORDS written
-      exactly so, the name after `function`, the `(` of a group, the `()` of a
-      function definition (`f()`, `f ( )`) and the `)` that ends a case
-      pattern (a statement that holds a `case` at a command position, or a
-      single word). Any other word or operator leaves HEAD, so `echo [[ x ]]
-      then cmd`, `echo (x) [[ x ]] then cmd` and `diff <(a) <(b) [[ x ]] then
-      cmd` open nothing. It stays open across the statements that `&&`, `||`
-      and the pipes split a conditional into, and a `;` or a lone `&` that
-      ends a statement closes it (Bash accepts neither inside a
-      conditional).
-    - The closer is the word _ClosingScan places, the one
-      _args_json_conditional_step() reads: a quoted or escaped `]]`, a `]]`
-      inside a pattern's parentheses, a `]]` whose trailing carriage return
-      was taken off and a `]]` the scan cannot place are none. When the scan
-      cannot place a closer in a statement (LOST), no closer is looked for in
-      the rest of that statement.
-    - CLOSED: the token just fed was the closer. Only then can the next word
-      be the boundary; any other next token (a separator, a redirection, an
-      operator, another word) clears it, so a redirection between `]]` and
-      the reserved word makes no boundary.
-
-    A word counts as written exactly so when _args_json_word_source() reads
-    its characters from the source: a quote, a backslash or a line
-    continuation in it makes it another word."""
-
-    __slots__ = (
-        "marked", "scan", "open", "head", "named", "cases", "lone", "fn",
-        "count", "lost", "closed", "group", "time_p", "coproc", "pending",
-        "forp", "cdepth", "cl",
-    )
-
-    def __init__(self, marked):
-        self.marked = marked
-        self.scan = _ClosingScan(marked)
-        self.scan.bar_close = True
-        self.open = False
-        self.lost = False
-        self.closed = False
-        self.group = 0
-        self.pending = False
-        # Phases of the open `case` statements, innermost last: 1 the word,
-        # 2 awaiting `in`, 3 reading an item's pattern, 4 in the item's body.
-        # Kept across statements; `esac` leaves the case.
-        self.cases = []
-        # Parenthesis depth inside the case pattern being read.
-        self.cdepth = 0
-        self._begin()
-
-    def _begin(self):
-        """The state at the start of a statement."""
-        self.head = True
-        self.named = False
-        self.lone = False
-        self.fn = False
-        self.count = 0
-        self.time_p = 0
-        self.coproc = False
-        self.forp = 0
-        self.cl = False
-
-    def _written(self, tok, text):
-        # A line continuation (backslash-newline) is removed by the lexer, so
-        # `[\<newline>[` and `i\<newline>f` are written `[[` and `if` too.
-        source = _args_json_word_source(self.marked, tok)
-        if source is None:
-            return False
-        return source.replace("\\\n", "") == text
-
-    def splits(self, tok, start, end):
-        """Whether TOK, the next word of the statement, spanning START to END
-        of the lexed text, is an unquoted, unescaped `then`, `do`, `else` or
-        `elif` that follows the closer directly."""
-        return (
-            self.closed
-            and tok in _UNSEPARATED_BODY_WORDS
-            and not getattr(tok, "is_operator", False)
-            and self.marked.text[start:end].replace("\\\n", "") == tok
-            and (_args_json_word_source(self.marked, tok) or "").replace(
-                "\\\n", ""
-            ) == str(tok)
-        )
-
-    def statement_ends(self, sep=None):
-        """A statement ended: at the separator SEP, or (None) at the boundary
-        splits() answered for."""
-        # Only a separator inside the pattern's parentheses (depth 1 or more)
-        # leaves the pattern unfinished; at depth 0 the pattern is complete
-        # and the closer is still looked for after a `&&` / `||`.
-        unsettled = (
-            sep is not None
-            and self.open
-            and not self.lost
-            and self.scan.started
-            and self.scan.depth > 0
-        )
-        if (
-            sep is not None
-            and self.open
-            and not unsettled
-            and _args_json_separator_breaks_conditional(sep)
-        ):
-            self.open = False
-        carry = None
-        if unsettled and str(sep) in ("|", "||"):
-            # A `|` inside the pattern's parentheses: the lexer cut the
-            # statement but the pattern goes on, so the depth and the pattern
-            # start are carried into the next statement.
-            carry = (self.scan.depth, self.scan.started, list(self.scan.counted))
-            unsettled = False
-        self.scan.restart()
-        if carry is not None:
-            self.scan.depth, self.scan.started, self.scan.counted = carry
-        self._begin()
-        if (
-            sep is not None
-            and self.cases
-            and self.cases[-1] == 4
-            and (";;" in str(sep) or ";&" in str(sep))
-        ):
-            self.cdepth = 0
-            # The next item's pattern begins.
-            self.cases[-1] = 3
-        # A separator inside a started pattern does not end the pattern word
-        # in Bash: the closer cannot be placed in the rest of the conditional.
-        self.lost = unsettled or (sep is not None and self.open and self.lost)
-        self.closed = False
-
-    def _head_after(self, tok):
-        """Whether a command position follows the operator TOK. Only
-        parentheses start one: the `(` of a group at a command position, the
-        `()` of a function definition (a single word, then `()` or `(` `)`),
-        and the `)` that ends a case pattern (a statement that holds a `case`
-        at a command position, or a single word). A redirection, a process
-        substitution or any other operator leaves the head, and so does a
-        parenthesis anywhere else (`echo (x)`, `a=(1 2)`)."""
-        if not tok or not all(c in "()" for c in tok):
-            self.fn = False
-            return False
-        # A run of parentheses the lexer fused (`)(`, `()(`) is read one
-        # character at a time. While a case pattern is being read (phase 3),
-        # its closing `)` leaves the pattern for the body (phase 4); a `)` in
-        # a body is no command position of its own.
-        head = self.head
-        lone = self.lone
-        fn = self.fn
-        for c in tok:
-            if c == "(":
-                if self.cases and self.cases[-1] == 3 and (
-                    self.cdepth or self.count
-                ):
-                    # An extended pattern's `(`: its `)` does not end the item.
-                    self.cdepth += 1
-                fn = lone
-                lone = False
-            else:
-                if self.cases and self.cases[-1] == 3 and self.cdepth:
-                    self.cdepth -= 1
-                    head = False
-                elif self.cases and self.cases[-1] == 3:
-                    self.cases[-1] = 4
-                    head = True
-                else:
-                    head = bool(fn or lone)
-                fn = False
-                lone = False
-        self.fn = fn
-        return head
-
-    def feed(self, tok):
-        """Take TOK, the next token of the statement, into the state."""
-        self.closed = False
-        operator = getattr(tok, "is_operator", False)
-        if self.open:
-            if self.lost:
-                return
-            if not operator and tok.endswith("\r"):
-                # The words the readers see have the trailing carriage return
-                # disregarded (_disregard_trailing_cr()); the scan reads them
-                # that way.
-                kept = _disregard_trailing_cr([tok])
-                if not kept:
-                    return
-                tok = kept[0]
-            self.scan.group_close = self.pending
-            self.pending = False
-            if not operator and not getattr(tok, "trailing_cr", ""):
-                wsrc = _args_json_word_source(self.marked, tok)
-                if (
-                    wsrc is not None
-                    and wsrc != "=~"
-                    and wsrc.replace("\\\n", "") == "=~"
-                ):
-                    # `=~` written across a line continuation: for the
-                    # boundary it is the pattern start.
-                    self.scan.started = True
-                    return
-            if operator and tok and all(c in "()" for c in tok):
-                # Parentheses that group the comparison itself
-                # (`[[ ( x =~ x ) ]]`) are counted here, apart from the
-                # scan's pattern depth, so a group's `)` after the pattern
-                # does not make the closer unplaceable.
-                if not self.scan.started:
-                    self.group = max(0, self.group + tok.count("(") - tok.count(")"))
-                elif ")" in tok and "(" not in tok and self.group:
-                    take = min(len(tok), self.scan.depth)
-                    rest = len(tok) - take
-                    if rest and self.group >= rest:
-                        self.group -= rest
-                        self.pending = True
-                        if not take:
-                            return
-                        tok = Tok(")" * take, True)
-            result = self.scan.feed(tok)
-            if result == _CLOSER_FOUND:
-                self.open = False
-                self.closed = True
-            elif result == _CLOSER_UNSETTLED:
-                self.lost = True
-            return
-        if operator:
-            forp = self.forp
-            self.head = self._head_after(tok)
-            self.named = False
-            self.lone = False
-            self.time_p = 0
-            self.coproc = False
-            self.cl = False
-            self.forp = 0
-            parens = bool(tok) and all(c in "()" for c in tok)
-            if forp == 1 and parens and tok.startswith("(("):
-                self.forp = 3
-                self.head = False
-            elif forp == 3:
-                if parens and ")" in tok and "(" not in tok:
-                    self.forp = 4
-                else:
-                    self.forp = 3
-                self.head = False
-            return
-        self.count += 1
-        self.fn = False
-        self.lone = False
-        at_command = self.head
-        phase = self.cases[-1] if self.cases else 0
-        if phase == 1:
-            # The word of a `case` statement.
-            self.cases[-1] = 2
-            self.head = False
-            return
-        if phase == 2:
-            if tok == "in" and self._written(tok, "in"):
-                self.cases[-1] = 3
-                self.cdepth = 0
-                # The first item's pattern is counted from here.
-                self.count = 0
-            self.head = False
-            return
-        if phase == 3:
-            # A pattern word. `esac` first in an item, not followed by the
-            # `)` of a pattern, ends the case.
-            if self.count == 1 and tok == "esac" and self._written(tok, "esac"):
-                span = getattr(tok, "span", None)
-                follows = False
-                if span is not None:
-                    text = self.marked.text
-                    i = span[1]
-                    n = len(text)
-                    while i < n and text[i] in " \t":
-                        i += 1
-                    follows = i < n and text[i] == ")"
-                if not follows:
-                    self.cases.pop()
-            self.head = False
-            return
-        if self.head and phase == 4 and tok == "esac" and self._written(tok, "esac"):
-            self.cases.pop()
-        after_close = self.cl
-        self.cl = False
-        if self.forp:
-            # `for NAME do ...` (no `in`, no separator): the `do` straight
-            # after the loop variable begins the body at a command position.
-            state = self.forp
-            self.forp = 0
-            if state == 3:
-                # Inside the `((...))` of an arithmetic for.
-                self.forp = 3
-                self.head = False
-                return
-            if state == 1:
-                self.forp = 2
-                self.head = False
-                return
-            if (
-                tok == "do" or (tok == "{" and state in (2, 4))
-            ) and self._written(tok, str(tok)):
-                self.head = True
-                return
-        if after_close and tok in _UNSEPARATED_BODY_WORDS and self._written(
-            tok, str(tok)
-        ):
-            self.head = True
-            return
-        if self.head:
-            if self.named:
-                # The name after `function`: a `{` or a `()` follows it.
-                self.named = False
-                self.lone = "=" not in tok
-                return
-            time_p = self.time_p
-            self.time_p = 0
-            if time_p == 1 and tok == "-p" and self._written(tok, "-p"):
-                # The one `-p` `time` takes: the command position stays.
-                self.time_p = 2
-                return
-            if time_p and tok == "--" and self._written(tok, "--"):
-                return
-            if self.coproc:
-                # The word after `coproc` is its NAME unless it begins a
-                # compound command; the position after the NAME is a command
-                # position.
-                self.coproc = False
-                if (
-                    tok != "[[" and tok not in _LEX_COPROC_COMPOUND
-                ) or not self._written(tok, str(tok)):
-                    return
-            if tok == "[[" and self._written(tok, "[["):
-                self.open = True
-                self.lost = False
-                self.head = False
-                self.group = 0
-                self.scan.restart()
-                return
-            if tok in _DBRACKET_HEAD_WORDS and self._written(tok, str(tok)):
-                if tok == "time":
-                    self.time_p = 1
-                return
-            if tok == "coproc" and self._written(tok, "coproc"):
-                self.coproc = True
-                return
-            if tok == "function" and self._written(tok, "function"):
-                self.named = True
-                return
-            if tok == "case" and self._written(tok, "case"):
-                self.cases.append(1)
-            if tok in ("for", "select") and self._written(tok, str(tok)):
-                self.forp = 1
-                self.head = False
-                return
-            if tok in ("fi", "done", "esac", "}") and self._written(tok, str(tok)):
-                # A compound command closed at a command position: a
-                # reserved word may follow it directly.
-                self.cl = True
-                self.head = False
-                return
-        self.lone = (self.count == 1 or at_command) and "=" not in tok
-        self.head = False
 
 
 def _lex_layout(chunk, track):
@@ -4678,7 +4426,16 @@ def _lex_layout(chunk, track):
     on its own, so a redirection (`2>&1`, `&>`, `>|`) or an escape (an
     escaped `;` or `&`, a backslash before a newline) that this pass does
     not count as a separator can never be counted as one by a second
-    rule."""
+    rule.
+
+    One statement ends with no separator text at all: where Bash reads a
+    `then`, `do`, `else` or `elif` directly after the `]]` that closed a
+    conditional command (`if [[ x ]] then cmd; fi`), the statement ends before
+    the word, its separator is the empty string and the next statement starts
+    at the word (dbracket-unseparated-then-body). The layout does not decide
+    that: it ends the statement at each token that starts at an offset the
+    lexer named (MARKED.BODY_STARTS, from LexMap.bodies), and keeps no
+    reading of command positions, `case` constructs or patterns of its own."""
     marked = chunk if isinstance(chunk, _MarkedText) else _MarkedText.plain(chunk)
     text = marked.text
     try:
@@ -4694,7 +4451,7 @@ def _lex_layout(chunk, track):
     starts = [0]
     operators = {}
     confirmed = track
-    boundary = _DbracketBoundary(marked)
+    body_starts = marked.body_starts
     for t, tok_start, tok_end in toks:
         # punctuation_chars makes shlex fuse adjacent punctuation into one
         # token, so a separator with no space before the next operator
@@ -4748,22 +4505,26 @@ def _lex_layout(chunk, track):
             ):
                 out.append((current, True, seg))
                 current = []
-                boundary.statement_ends(seg)
                 if seg_start is not None:
                     starts.append(seg_start + len(seg))
             else:
-                if boundary.splits(seg, tok_start, tok_end):
-                    # An unseparated reserved word after a closing `]]` ends
-                    # the statement as a `;` before it would, with no
-                    # separator text of its own: the statement's separator is
-                    # empty and the next one starts at the word.
+                if (
+                    tok_start in body_starts
+                    and len(segs) == 1
+                    and seg in _UNSEPARATED_BODY_WORDS
+                    and not getattr(seg, "is_operator", False)
+                ):
+                    # The lexer read this word as the reserved word that
+                    # follows the `]]` closing a conditional command directly
+                    # (LexMap.bodies): it ends the statement as a `;` before
+                    # it would, with no separator text of its own. The
+                    # statement's separator is empty and the next one starts
+                    # at the word.
                     out.append((current, True, ""))
                     current = []
-                    boundary.statement_ends()
                     if confirmed:
                         starts.append(tok_start)
                 current.append(seg)
-                boundary.feed(seg)
                 # The statement under construction is the next one to be
                 # appended to OUT. Every `<<` of the piece is recorded,
                 # overlapping ones included: each is `<<` in bare operator
@@ -9262,14 +9023,32 @@ def _args_json_separator_breaks_conditional(sep):
     )
 
 
-def _args_json_conditional_step(marked, words, commands, sep, was_open):
+def _args_json_continues_after_closer(sep, after_closer, was_open, is_open):
+    """Whether the statement that follows one read by
+    _args_json_conditional_step() is the body of a conditional that a closer
+    in a later statement than its opener closed: the statement ended with no
+    separator text (the layout ended it at an unseparated reserved word,
+    _lex_layout()), and it either closed a conditional that was open when it
+    began (WAS_OPEN, not IS_OPEN after it) or itself followed such a closer
+    (AFTER_CLOSER). The reading before that boundary existed took the words of
+    the whole body for words after the closer. A conditional that opened and
+    closed in the one statement (`if [[ x ]] then ...`) never had them read."""
+    return sep == "" and (after_closer or (was_open and not is_open))
+
+
+def _args_json_conditional_step(
+    marked, words, commands, sep, was_open, after_closer=False
+):
     r"""One statement's share of the `[[ ]]` reading of
     _args_json_nameref_scan(): (UNCERTAIN, OPEN, COUNTED). WORDS are the
     tokens of the statement, operators included, COMMANDS its simple commands
     (split at the boundaries of _args_json_command_boundary()), SEP the
     separator that ended it and WAS_OPEN whether a conditional opened in an
     earlier statement of the chunk is still open: `&&`, `||` and the
-    parentheses of a conditional split it into several statements. OPEN is
+    parentheses of a conditional split it into several statements.
+    AFTER_CLOSER is whether the statement follows, with no separator between,
+    one that closed a conditional opened in a statement before it
+    (_args_json_continues_after_closer()). OPEN is
     whether one is open after the statement. COUNTED are the parenthesis
     tokens of WORDS that the depth reading below counted, kept by position
     (never read from their text, which is the same for every `(`); the caller
@@ -9323,9 +9102,14 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
     words up to just before the closer are read; after the closer, the
     redirection targets are not read here, and the other words are still read.
     A `then`, `do`, `else` or `elif` written as is that follows the closer
-    directly is not among them: the lexing pass ends the statement there
-    (_DbracketBoundary), so the body after it is a statement of its own, read
-    from its start. A `then`, `do`, `else` or `elif` that stands after the
+    directly is not among them: the lexer names the word (LexMap.bodies) and
+    the lexing pass ends the statement there (_lex_layout()), so the body
+    after it is a statement of its own, read from its start. A body that
+    starts so after a closer which closed, in a later statement, a conditional
+    opened in an earlier one (AFTER_CLOSER) is read from its start with one
+    rule more: a new `[[` in it whose pattern starts (a `=~` or an extended
+    pattern, as the words after such a closer were read before the layout
+    ended the statement there) is uncertain. A `then`, `do`, `else` or `elif` that stands after the
     closer in the same statement, past a redirection or a parenthesis (`]]
     >/dev/null then`), has no boundary before it, and what follows it is a
     command this reading does not classify, so the statement is uncertain.
@@ -9350,16 +9134,25 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
     is_open = was_open
 
     def _depth_reading(tokens):
-        # (UNCERTAIN, CLOSER, COUNTED) of TOKENS, the range of one statement:
-        # CLOSER is the index in TOKENS of the word that closes the
-        # conditional, None when the range has none.
+        # (UNCERTAIN, CLOSER, COUNTED, STARTED) of TOKENS, the range of one
+        # statement: CLOSER is the index in TOKENS of the word that closes the
+        # conditional, None when the range has none; STARTED whether a pattern
+        # started before it.
         reader = _ClosingScan(marked)
         for index, tok in enumerate(tokens):
             result = reader.feed(tok)
             if result == _CLOSER_UNSETTLED:
-                return True, None, []
+                return True, None, [], reader.started
             if result == _CLOSER_FOUND:
-                return False, index, reader.counted
+                if reader.continued:
+                    # `]]` written across a line continuation: Bash closes
+                    # the conditional here, the reading does not, so the
+                    # statement is uncertain and no parentheses counted so
+                    # far are handed on. The scan reports the closer and the
+                    # continuation apart; this reading takes the closer it
+                    # always took.
+                    return True, None, [], reader.started
+                return False, index, reader.counted, reader.started
         if reader.started and sep and any(
             s in ("|", "||") for s in re.findall(r"&&|\|&|\|\||[;&|]", sep)
         ):
@@ -9367,8 +9160,8 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
             # `||` without spaces as part of the pattern): the parenthesis
             # depth of the pattern would restart at 0 in the next
             # statement, so the reading cannot place the closer.
-            return True, None, []
-        return reader.depth > 0, None, reader.counted
+            return True, None, [], reader.started
+        return reader.depth > 0, None, reader.counted, reader.started
 
     def _pattern_start_after_closer(tok, src):
         # After the closer the depth reading places no closer, so a `=~`
@@ -9390,7 +9183,7 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
         return text.startswith("(", i)
 
     if was_open:
-        uncertain, closer, counted = _depth_reading(words)
+        uncertain, closer, counted, _started = _depth_reading(words)
         if uncertain:
             return True, True, []
         head = words if closer is None else words[:closer]
@@ -9402,7 +9195,7 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
         if closer is not None:
             # The statement can go on after the closer only past a redirection
             # or a parenthesis: a `then`, `do`, `else` or `elif` that follows
-            # the closer directly ends the statement (_DbracketBoundary).
+            # the closer directly ends the statement (_lex_layout()).
             # Keep reading the words after the closer, and skip only the word
             # that directly follows a redirection operator there (its
             # target), since that word is no word of a conditional. An
@@ -9453,9 +9246,16 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
                     rest.append(tok)
                 elif tok is opener:
                     seen = True
-            uncertain, closer, counted = _depth_reading(rest)
+            uncertain, closer, counted, started = _depth_reading(rest)
             if uncertain:
                 return True, True, []
+            if after_closer and started:
+                # A nested conditional with a pattern in the body that an
+                # unseparated reserved word starts, after a closer that
+                # closed a conditional opened earlier: uncertain, as the
+                # words after such a closer were before the layout made the
+                # body a statement of its own.
+                return True, closer is None, []
             inside = rest if closer is None else rest[:closer]
             is_open = closer is None
             for tok in inside:
@@ -9529,6 +9329,7 @@ def _args_json_nameref_scan(marked):
     if _args_json_has_deferred_evaluation(marked):
         return True
     in_dbracket = False
+    after_closer = False
     for words, lexed, sep in lex_segments(marked):
         if not lexed:
             return True
@@ -9538,11 +9339,15 @@ def _args_json_nameref_scan(marked):
         # A `[[ ]]` that `&&` or `||` split into several statements: the words
         # of every statement up to the one holding the closer are the
         # conditional's.
+        was_open = in_dbracket
         uncertain, in_dbracket, counted = _args_json_conditional_step(
-            marked, words, commands, sep, in_dbracket
+            marked, words, commands, sep, in_dbracket, after_closer
         )
         if uncertain:
             return True
+        after_closer = _args_json_continues_after_closer(
+            sep, after_closer, was_open, in_dbracket
+        )
         if counted:
             # The parentheses of a pattern whose end the conditional reading
             # placed by depth stay inside their simple command, so the words
@@ -10179,15 +9984,20 @@ def _args_json_shadow_scan(marked):
     counted_by_statement = {}
     pending = []
     in_dbracket = False
+    after_closer = False
     for index, (seg_toks, lexed, sep) in enumerate(segments):
         if not lexed:
             break
+        was_open = in_dbracket
         uncertain, in_dbracket, counted = _args_json_conditional_step(
             marked, seg_toks, _args_json_simple_commands(seg_toks, ()), sep,
-            in_dbracket,
+            in_dbracket, after_closer,
         )
         if uncertain:
             break
+        after_closer = _args_json_continues_after_closer(
+            sep, after_closer, was_open, in_dbracket
+        )
         if counted:
             pending.append((index, counted))
         if not in_dbracket:

@@ -5356,24 +5356,25 @@ class TestDbracketWasOpenCloseScan(unittest.TestCase):
                 self.assertTrue(answer)
                 self.assertEqual((True, False), reports[2])
 
-    def test_a_regex_in_a_new_conditional_after_the_closer_reads_as_the_separated_form(self):
+    def test_a_regex_in_a_new_conditional_after_the_closer_keeps_the_reading_of_before_the_layout_split(self):
         """task0002 AC-3 (a) (FR1, FR3; TS-8; TM-2), changed by
-        dbracket-unseparated-then-body: `[[ a =~ b ]]` after `then` / `do` is
-        no operator word of arithmetic, and the depth reading places its
-        closer. Before the layout ended the statement at the unseparated
-        `then` / `do`, the words after the first closer were read past it and
-        a `=~` there left the statement uncertain; the new conditional is a
-        statement of its own now and reads as the same text with `;` before
-        the reserved word: the same answer and the same reports (the answer is
-        false, as it is for the separated form)."""
+        dbracket-unseparated-then-body task0002 (AC-6 (d)): `[[ a =~ b ]]`
+        after `then` / `do`, in a body that follows a closer closing a
+        conditional opened in an earlier statement, is read uncertain, as it
+        was before the layout ended the statement at the unseparated `then` /
+        `do` (the words after the first closer were read past it and a `=~`
+        there left the statement uncertain). The new conditional is the third
+        statement now and reports (true, false); the scan reads true, and not
+        false as it does for the separated form."""
         separated = TestDbracketUnseparatedThenBody.separated
         for operator, form in self.then_do_forms([("=~", "[[ a =~ b ]]")]):
             with self.subTest(form):
                 answer, reports = self.reports(form)
-                separated_answer, separated_reports = self.reports(separated(form))
-                self.assertEqual(separated_answer, answer)
-                self.assertEqual(separated_reports, reports)
-                self.assertFalse(answer)
+                self.assertTrue(answer)
+                self.assertEqual((False, False), reports[1])
+                self.assertEqual((True, False), reports[2])
+                separated_answer, _ = self.reports(separated(form))
+                self.assertFalse(separated_answer)
 
     def test_the_word_after_a_quoted_or_escaped_greater_than_is_read(self):
         """task0002 AC-3 (b) (FR1, FR3; TS-8; TM-2): a quoted or escaped `>` is
@@ -5601,6 +5602,119 @@ class TestDbracketUnseparatedThenBody(unittest.TestCase):
                     ([KIND_INSPECTED], ("deny", "git-branch-force-delete")),
                     self.reading(form),
                 )
+
+    # task0002 AC-6 (a): a nested conditional with a pattern in a body that an
+    # unseparated reserved word starts, after a closer that closed a
+    # conditional opened in an earlier statement. (form, the kinds of the
+    # notion statements, the whole judgment), each as the base commit gave
+    # them.
+    NESTED_PATTERN_FORMS = (
+        (
+            "if [[ true && true ]] then [[ a =~ b ]]; fi",
+            [KIND_INSPECTED],
+            ("deny", "git-branch-force-delete"),
+        ),
+        (
+            "while [[ true && true ]] do [[ a =~ b ]]; done",
+            [KIND_INSPECTED],
+            ("deny", "git-branch-force-delete"),
+        ),
+        (
+            "if [[ true && true ]] then [[ a == ?(b) ]]; fi",
+            [KIND_INSPECTED],
+            ("deny", "git-branch-force-delete"),
+        ),
+        (
+            "if [[ true && true ]] then [[ y ]] else [[ a =~ b ]]; fi",
+            [KIND_INSPECTED],
+            ("deny", "git-branch-force-delete"),
+        ),
+        # The conditional opens and closes in the one statement: the words
+        # after its closer were never read, and the nested pattern is no
+        # uncertainty.
+        ("if [[ x ]] then [[ a =~ b ]]; fi", [KIND_NOTHING], ("allow", None)),
+        ("if [[ x ]] then [[ y ]] else [[ a =~ b ]]; fi", [KIND_NOTHING], ("allow", None)),
+    )
+    # task0002 AC-6 (b): the closer written across a line continuation, inside
+    # the `]]` (the base verdict is deny: the closer is one the reading does
+    # not place) and between the `]]` and the next word (allow).
+    CONTINUED_INSIDE_FORMS = (
+        "[[ x ]\\\n]",
+        "if [[ x ]\\\n]; then :; fi",
+        "[[ x =~ y ]\\\n]",
+        "[[ true && true ]\\\n]",
+        "[[ true && true ]\\\n] >=~",
+        "[[ a && true == b ]\\\n] >=~",
+    )
+    CONTINUED_BETWEEN_FORMS = (
+        "[[ x ]]\\\n>/dev/null",
+        "[[ true && true ]]\\\n;",
+        "[[ true && true ]] \\\n>=~",
+    )
+
+    def test_a_nested_pattern_in_an_unseparated_body_keeps_its_base_verdict(self):
+        """AC-6 (a): the kind and the judgment of each form are those the base
+        commit gave."""
+        for form, kinds, judgment in self.NESTED_PATTERN_FORMS:
+            with self.subTest(form):
+                self.assertEqual((kinds, judgment), self.reading(form))
+
+    def test_a_closer_spelled_across_a_line_continuation_keeps_its_base_verdict(self):
+        """AC-6 (b): a closer split by a line continuation inside the `]]` is
+        a closer the reading cannot place (deny); a continuation between the
+        `]]` and the next word makes no difference (allow)."""
+        for form in self.CONTINUED_INSIDE_FORMS:
+            with self.subTest(form):
+                self.assertEqual(
+                    ([KIND_INSPECTED], ("deny", "git-branch-force-delete")),
+                    self.reading(form),
+                )
+        for form in self.CONTINUED_BETWEEN_FORMS:
+            with self.subTest(form):
+                self.assertEqual(
+                    ([KIND_NOTHING], ("allow", None)), self.reading(form)
+                )
+
+    def closing_scan(self, text):
+        """(the index of the word the closing scan answers _CLOSER_FOUND for in
+        the first statement of TEXT or None, the scan)."""
+        marked = GUARD._MarkedText.plain(text)
+        words = next(iter(GUARD.lex_segments(marked)))[0]
+        scan = GUARD._ClosingScan(marked)
+        for index, tok in enumerate(words):
+            if scan.feed(tok) == GUARD._CLOSER_FOUND:
+                return index, scan
+        return None, scan
+
+    def test_the_closing_scan_reports_the_closer_and_the_continuation_apart(self):
+        """AC-6 (c): for a closer spelled across a line continuation the scan
+        answers where the closer is (_CLOSER_FOUND) and reports the
+        continuation as a fact of its own; for a plain closer the continuation
+        is not reported."""
+        index, scan = self.closing_scan("[[ x ]\\\n]")
+        self.assertEqual(2, index)
+        self.assertTrue(scan.continued)
+        index, scan = self.closing_scan("[[ x ]]")
+        self.assertEqual(2, index)
+        self.assertFalse(scan.continued)
+
+    def test_a_word_after_the_closer_resets_the_continuation_fact(self):
+        text = "[[ x ]\\\n] y"
+        marked = GUARD._MarkedText.plain(text)
+        words = next(iter(GUARD.lex_segments(marked)))[0]
+        scan = GUARD._ClosingScan(marked)
+        seen = []
+        for tok in words:
+            scan.feed(tok)
+            seen.append(scan.continued)
+        self.assertEqual([False, False, True, False], seen)
+
+    def test_the_closing_scan_keeps_no_boundary_state(self):
+        """The closing scan no longer reads the boundary of an unseparated
+        reserved word (the lexer does): it holds no such attribute."""
+        for name in ("bar_close", "group_close"):
+            self.assertFalse(hasattr(GUARD._ClosingScan(GUARD._MarkedText.plain("x")), name))
+            self.assertNotIn(name, GUARD._ClosingScan.__slots__)
 
     def test_the_safe_side_handling_of_a_body_after_the_closer_is_gone(self):
         """AC-4 (d): _args_json_conditional_step() no longer reopens the

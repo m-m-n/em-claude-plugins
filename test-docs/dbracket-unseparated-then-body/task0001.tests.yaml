@@ -84,7 +84,7 @@ acceptance_tests:
       - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_the_docstring_states_the_reading_of_a_statement_that_holds_the_closer
       - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_a_new_conditional_after_then_or_do_reads_the_chunk_as_uncertain
       - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_each_operator_word_of_a_new_conditional_after_the_closer_is_read
-      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_a_regex_in_a_new_conditional_after_the_closer_reads_as_the_separated_form
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_a_regex_in_a_new_conditional_after_the_closer_keeps_the_reading_of_before_the_layout_split
     red_confirmed: true
     red_reason: >-
       Run against a copy of the unchanged hook: (a) the nameref test failed for `if [[ true ]]

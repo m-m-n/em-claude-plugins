@@ -1,6 +1,7 @@
 """Unit tests of the statement boundary that `em-workflow/hooks/destructive-guard.py`
 puts at an unseparated reserved word after a closing `]]` (feature
-dbracket-unseparated-then-body, task0001; FR1 to FR4, FR6, NFR1, NFR2).
+dbracket-unseparated-then-body, task0001 and task0002; FR1 to FR5, FR6, NFR1,
+NFR2).
 
 `if [[ x ]] then <cmd>; fi` is a command Bash accepts: the `then` that follows
 the closing `]]` with no `;` or newline between them is a reserved word. The
@@ -590,6 +591,367 @@ class TestNoBoundaryWithoutACloser(unittest.TestCase):
                 self.assertEqual(0, boundaries(layout(form)[0]))
 
 
+# --- task0002: the boundary is read from the lexer's own state ---------------
+#
+# Each entry is (name, the unseparated form, the separated form): the separated
+# form holds a `;` between the `]]` that really closes the conditional and the
+# reserved word that follows it, and nowhere else. (A `]] then` inside a regex
+# right-hand side is part of the pattern, so the separated form is written out
+# and not derived by `separated()`.)
+
+# AC-1 (findings 197f93ad8d7d5944, a5851a3c209d514c): the right-hand side of
+# `=~` is one word up to the closer.
+REGEX_RHS_FORMS = (
+    (
+        "a bar at depth 0",
+        "if [[ x =~ a|b ]] then git branch -D foo; fi",
+        "if [[ x =~ a|b ]]; then git branch -D foo; fi",
+    ),
+    (
+        "a semicolon inside parentheses",
+        "if [[ x =~ (a;b) ]] then git branch -D foo; fi",
+        "if [[ x =~ (a;b) ]]; then git branch -D foo; fi",
+    ),
+    (
+        "an and-list inside parentheses",
+        "if [[ x =~ (a&&b) ]] then git branch -D foo; fi",
+        "if [[ x =~ (a&&b) ]]; then git branch -D foo; fi",
+    ),
+    (
+        "a closer and a reserved word inside parentheses",
+        "if [[ x =~ (]] then) ]] then git branch -D foo; fi",
+        "if [[ x =~ (]] then) ]]; then git branch -D foo; fi",
+    ),
+    (
+        "a closer as the first characters of the right-hand side",
+        "if [[ x =~ ]]|x ]] then git branch -D foo; fi",
+        "if [[ x =~ ]]|x ]]; then git branch -D foo; fi",
+    ),
+    (
+        "a bar next to a newline inside parentheses",
+        "if [[ x =~ (a|\nb) ]] then git branch -D foo; fi",
+        "if [[ x =~ (a|\nb) ]]; then git branch -D foo; fi",
+    ),
+    (
+        "the reproduction of finding 197f93ad8d7d5944",
+        "if [[ x =~ x|(a ]] then printf inner) ]] then git branch -D foo; fi",
+        "if [[ x =~ x|(a ]] then printf inner) ]]; then git branch -D foo; fi",
+    ),
+)
+
+# AC-3 (findings 8a54ddf3395c8dfc, e59835cf52f39f84, 710688627bd75c4f): every
+# way a compound command ends returns to a command position for the reserved
+# word that follows it; the inner `[[ y ]] then` is a boundary.
+COMPOUND_CONDITION_FORMS = (
+    (
+        "a case construct whose branch is empty",
+        "if case x in a) ;; esac then if [[ y ]] then git branch -D foo; fi; fi",
+        "if case x in a) ;; esac then if [[ y ]]; then git branch -D foo; fi; fi",
+    ),
+    (
+        "a case construct whose branch holds a command",
+        "if case x in a) : ;; esac then if [[ y ]] then git branch -D foo; fi; fi",
+        "if case x in a) : ;; esac then if [[ y ]]; then git branch -D foo; fi; fi",
+    ),
+    (
+        "the reproduction of finding 8a54ddf3395c8dfc",
+        "if case x in x) :;; esac then if [[ x ]] then git branch -D foo; fi; fi",
+        "if case x in x) :;; esac then if [[ x ]]; then git branch -D foo; fi; fi",
+    ),
+    (
+        "a subshell",
+        "if (true arg) then if [[ y ]] then git branch -D foo; fi; fi",
+        "if (true arg) then if [[ y ]]; then git branch -D foo; fi; fi",
+    ),
+    (
+        "an arithmetic command",
+        "if (( 1 )) then if [[ y ]] then git branch -D foo; fi; fi",
+        "if (( 1 )) then if [[ y ]]; then git branch -D foo; fi; fi",
+    ),
+    (
+        "a function whose name holds an equals sign",
+        "function a=b() { if [[ x ]] then git branch -D foo; fi; }",
+        "function a=b() { if [[ x ]]; then git branch -D foo; fi; }",
+    ),
+)
+
+# AC-4 (finding bda102669acba0d2): a closer followed directly by the `)` of an
+# enclosing subshell is a closer, and a `]]` candidate the scan cannot settle
+# does not stop the rest of the statement from being read.
+GROUP_CLOSER_FORMS = (
+    (
+        "a closer directly before the `)` of a subshell",
+        "( [[ x =~ x ]]) && if [[ y ]] then git branch -D foo; fi",
+        "( [[ x =~ x ]]) && if [[ y ]]; then git branch -D foo; fi",
+    ),
+)
+UNSETTLED_FORMS = (
+    (
+        "a `]]` touching the `)` of a pattern, then an independent conditional",
+        "if [[ x =~ (x)]] ]] && [[ y ]] then git branch -D foo; fi",
+        "if [[ x =~ (x)]] ]] && [[ y ]]; then git branch -D foo; fi",
+    ),
+    (
+        "a `]]` touching a `|`, then an independent conditional",
+        "if [[ x =~ a|]] ]] && [[ y ]] then git branch -D foo; fi",
+        "if [[ x =~ a|]] ]] && [[ y ]]; then git branch -D foo; fi",
+    ),
+    (
+        "the reproduction of finding bda102669acba0d2",
+        "if [[ x]] =~ (x)]] ]] then git branch -D foo; fi",
+        "if [[ x]] =~ (x)]] ]]; then git branch -D foo; fi",
+    ),
+)
+
+
+def stricter(first, second):
+    """The stricter of two (decision, reason ID) verdicts: deny, then ask,
+    then allow; the first when they tie."""
+    rank = {"deny": 2, "ask": 1, "allow": 0}
+    return first if rank[first[0]] >= rank[second[0]] else second
+
+
+def verdict_without_boundary(command):
+    """The verdict of COMMAND read as if the lexer had named no unseparated
+    reserved word: the layout makes no boundary."""
+    original = GUARD._MarkedText.__init__
+
+    def without(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        self.body_starts = frozenset()
+
+    with mock.patch.object(GUARD._MarkedText, "__init__", without):
+        return verdict(command)
+
+
+class TestBoundaryIsReadFromTheLexer(unittest.TestCase):
+    """AC-1, AC-3, AC-4, AC-5 (FR1 to FR4; TS-5, TS-7; TM-1, TM-3): the statement
+    boundary after a closing `]]` is decided from the state the lexer holds --
+    command position, case and pattern state, the conditional expression and
+    the right-hand side of `=~` -- and the layout only places it."""
+
+    TABLES = (
+        ("AC-1", REGEX_RHS_FORMS),
+        ("AC-3", COMPOUND_CONDITION_FORMS),
+        ("AC-4", GROUP_CLOSER_FORMS),
+    )
+
+    def forms(self, *tables):
+        for _ac, table in self.TABLES:
+            if not tables or _ac in tables:
+                for name, form, sep in table:
+                    yield name, form, sep
+
+    def test_each_form_has_the_verdict_and_reason_of_its_separated_form(self):
+        for name, form, sep in self.forms():
+            with self.subTest(name):
+                self.assertEqual(verdict(sep), verdict(form), msg=form)
+
+    def test_the_separated_form_of_each_is_denied_with_the_force_delete_rule(self):
+        """The oracle is no pair of allows."""
+        for name, form, sep in self.forms():
+            with self.subTest(name):
+                self.assertEqual(("deny", FORCE_DELETE), verdict(sep), msg=sep)
+
+    def test_the_body_after_the_boundary_is_a_statement_of_its_own(self):
+        """The statement that starts at the reserved word holds the body
+        command and nothing of the conditional."""
+        for name, form, _sep in self.forms():
+            with self.subTest(name):
+                statements = words_of(layout(form)[0])
+                self.assertIn(["then", "git", "branch", "-D", "foo"], statements)
+
+    def test_the_boundary_is_one_the_lexer_names(self):
+        """The layout splits where the lexer's map names an unseparated
+        reserved word, nowhere else (AC-5)."""
+        for name, form, _sep in self.forms():
+            with self.subTest(name):
+                marked = GUARD._MarkedText.plain(form)
+                self.assertEqual(
+                    [form.rindex("then git branch")], sorted(marked.body_starts)
+                )
+
+    def test_each_form_has_a_case_table_row_with_the_reason_of_its_separated_form(self):
+        rows = rows_by_command()
+        for name, form, sep in self.forms():
+            with self.subTest(name):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertEqual({"rule": verdict(sep)[1]}, row[3])
+
+
+class TestRegexRightHandSide(unittest.TestCase):
+    """AC-1, AC-2 (FR4; TS-7; TM-3, TM-4): after `=~` the right-hand side is one
+    word up to the closer; a `]]` inside it is no closer."""
+
+    FORM = "if [[ x =~ (]] then git branch -D foo) ]]; then :; fi"
+
+    def test_a_closer_and_a_reserved_word_inside_the_pattern_make_no_boundary(self):
+        """AC-2: nothing is split, and the case table pins the verdict the base
+        commit gave (allow)."""
+        self.assertEqual(0, boundaries(layout(self.FORM)[0]))
+        self.assertEqual(set(), GUARD._MarkedText.plain(self.FORM).body_starts)
+        self.assertEqual(("allow", None), verdict(self.FORM))
+        row = rows_by_command().get(self.FORM)
+        self.assertIsNotNone(row, "no case-table row for " + self.FORM)
+        self.assertEqual("allow", row[0])
+        self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+
+    def test_the_state_waiting_for_the_right_hand_side_is_not_the_state_waiting_for_the_closer(self):
+        """A `]]` that is the first character of the right-hand side belongs to
+        the pattern: the closer is the second `]]`."""
+        form = "if [[ x =~ ]]|x ]] then git branch -D foo; fi"
+        marked = GUARD._MarkedText.plain(form)
+        self.assertEqual([form.index("then")], sorted(marked.body_starts))
+        self.assertEqual(1, boundaries(layout(form)[0]))
+
+    def test_a_closer_touching_a_parenthesis_of_the_pattern_is_part_of_the_pattern(self):
+        form = "if [[ x =~ (a)]] ]] then git branch -D foo; fi"
+        marked = GUARD._MarkedText.plain(form)
+        self.assertEqual([form.index("then")], sorted(marked.body_starts))
+
+    def test_a_pattern_ending_at_a_closing_parenthesis_leaves_the_closer_a_closer(self):
+        form = "if [[ ( x =~ a) ]] then git branch -D foo; fi"
+        marked = GUARD._MarkedText.plain(form)
+        self.assertEqual([form.index("then")], sorted(marked.body_starts))
+
+
+class TestCommandPositionRecovery(unittest.TestCase):
+    """AC-3 (FR1, FR2; TS-7; TM-1): a reserved word that follows a compound
+    command that just ended is read at a command position, whichever way the
+    compound command ended and whichever stage of a `case` construct was read
+    last."""
+
+    def test_esac_read_at_any_stage_of_a_case_construct_returns_to_command_position(self):
+        for form in (
+            "if case x in a) ;; esac then if [[ y ]] then git branch -D foo; fi; fi",
+            "if case x in a) : ;; esac then if [[ y ]] then git branch -D foo; fi; fi",
+            "if case x in a) :;; b) :;; esac then if [[ y ]] then git branch -D foo; fi; fi",
+            "if case x in a) : ;& b) : ;; esac then if [[ y ]] then git branch -D foo; fi; fi",
+        ):
+            with self.subTest(form):
+                marked = GUARD._MarkedText.plain(form)
+                self.assertEqual([form.rindex("then git")], sorted(marked.body_starts))
+                self.assertEqual(
+                    ("deny", FORCE_DELETE),
+                    verdict(form),
+                )
+
+    def test_a_function_name_with_an_equals_sign_starts_a_function_body_at_command_position(self):
+        form = "function a=b() { if [[ x ]] then git branch -D foo; fi; }"
+        self.assertEqual(
+            [form.index("then")], sorted(GUARD._MarkedText.plain(form).body_starts)
+        )
+
+
+class TestUnsettledCloser(unittest.TestCase):
+    """AC-4 (FR3; TS-7; TM-1): a `]]` candidate whose closer status the scan
+    cannot settle never makes the verdict more permissive, and the rest of its
+    statement is still read."""
+
+    def candidates(self, command):
+        """Whether the shared closing scan reports an unsettled closer for any
+        statement of COMMAND."""
+        for words, _lexed, _sep in GUARD.lex_segments(GUARD._MarkedText.plain(command)):
+            scan = GUARD._ClosingScan(GUARD._MarkedText.plain(command))
+            for tok in words:
+                if scan.feed(tok) == GUARD._CLOSER_UNSETTLED:
+                    return True
+        return False
+
+    def test_the_scan_reports_the_candidate_as_unsettled(self):
+        for name, form, _sep in UNSETTLED_FORMS[:2]:
+            with self.subTest(name):
+                self.assertTrue(self.candidates(form))
+
+    def test_the_verdict_is_the_stricter_of_the_reading_with_and_without_a_boundary(self):
+        for name, form, sep in UNSETTLED_FORMS:
+            with self.subTest(name):
+                want = stricter(verdict(sep), verdict_without_boundary(form))
+                self.assertEqual(want, verdict(form), msg=form)
+
+    def test_the_independent_conditional_after_the_candidate_is_still_read(self):
+        for name, form, sep in UNSETTLED_FORMS:
+            with self.subTest(name):
+                self.assertEqual(("deny", FORCE_DELETE), verdict(form), msg=form)
+                self.assertEqual(("deny", FORCE_DELETE), verdict(sep), msg=sep)
+                self.assertGreaterEqual(boundaries(layout(form)[0]), 1)
+
+    def test_each_form_has_a_case_table_row_with_the_reason_of_its_separated_form(self):
+        rows = rows_by_command()
+        for name, form, sep in UNSETTLED_FORMS:
+            with self.subTest(name):
+                row = rows.get(form)
+                self.assertIsNotNone(row, "no case-table row for " + form)
+                self.assertEqual("deny", row[0])
+                self.assertTrue(row[1].startswith(LABEL), row[1][:60])
+                self.assertEqual({"rule": verdict(sep)[1]}, row[3])
+
+
+class TestBoundaryKeepsNoStateOfItsOwn(unittest.TestCase):
+    """AC-5 (FR3; TS-5, TS-7): the hook holds no tracker of command position,
+    `case` / pattern state or the conditional expression for the boundary; the
+    layout reads the offsets the lexer's map names."""
+
+    def test_the_boundary_reader_class_is_gone(self):
+        self.assertFalse(hasattr(GUARD, "_DbracketBoundary"))
+
+    def test_the_head_word_table_of_the_boundary_reader_is_gone(self):
+        self.assertFalse(hasattr(GUARD, "_DBRACKET_HEAD_WORDS"))
+
+    def test_the_layout_does_not_read_tokens_through_the_closing_scan(self):
+        import inspect
+
+        source = inspect.getsource(GUARD._lex_layout)
+        self.assertNotIn("_ClosingScan", source)
+        self.assertNotIn("_args_json_word_source", source)
+
+    def test_the_lexer_map_carries_the_reserved_word_offsets(self):
+        form = "if [[ x ]] then git branch -D foo; fi"
+        lex_map = GUARD.lex_shell(form, "shell", False)
+        self.assertEqual((form.index("then"),), tuple(lex_map.bodies))
+
+    def test_a_reserved_word_after_a_redirection_is_named_by_no_map(self):
+        for form in (
+            "if [[ x ]] >/dev/null then git branch -D foo; fi",
+            "echo ]] then git branch -D foo",
+            "echo [[ x ]] then git branch -D foo",
+            "if [[ x ]]; then git branch -D foo; fi",
+        ):
+            with self.subTest(form):
+                self.assertEqual((), tuple(GUARD.lex_shell(form, "shell", False).bodies))
+
+    def test_a_closer_and_a_reserved_word_spelled_with_line_continuations_are_named(self):
+        for form in (
+            "if [[ x ]\\\n] then git branch -D foo; fi",
+            "if [[ x ]] t\\\nhen git branch -D foo; fi",
+            "if [[ x ]] \\\nthen git branch -D foo; fi",
+        ):
+            with self.subTest(form):
+                marked = GUARD._MarkedText.plain(form)
+                self.assertEqual(1, len(marked.body_starts))
+                self.assertEqual(1, boundaries(layout(form)[0]))
+                self.assertEqual(("deny", FORCE_DELETE), verdict(form))
+
+    def test_a_boundary_inside_a_substitution_is_read_in_the_chunk_of_the_substitution(self):
+        """The body of a substitution is a chunk of its own: the lexer names
+        its reserved word in that chunk's map, and the whole command has the
+        verdict of the separated form."""
+        form = "echo $(if [[ x ]] then git branch -D foo; fi)"
+        inner = "if [[ x ]] then git branch -D foo; fi"
+        self.assertEqual([inner.index("then")], sorted(GUARD._MarkedText.plain(inner).body_starts))
+        self.assertEqual(verdict(separated(form)), verdict(form))
+        self.assertEqual(("deny", FORCE_DELETE), verdict(form))
+
+    def test_a_boundary_inside_a_group_is_named(self):
+        form = "( ( [[ x ]] ) ) && if [[ y ]] then git branch -D foo; fi"
+        self.assertEqual(
+            [form.index("then")], sorted(GUARD._MarkedText.plain(form).body_starts)
+        )
+
+
 class TestCaseTableLabels(unittest.TestCase):
     """FR6, A6: the rows this feature adds carry its label and nothing else
     does. The rows of the feature before it keep their own label, which
@@ -668,6 +1030,31 @@ class TestBoundaryWork(unittest.TestCase):
             with self.subTest(form=name):
                 small, _ = self.counted(build(200))
                 large, _ = self.counted(build(400))
+                self.assertLessEqual(large, 2.2 * small + 32)
+
+    def test_the_layout_reads_no_token_through_the_closing_scan(self):
+        """task0002 AC-5: the boundary is read from the lexer's map, so the
+        layout makes no call of the closer scan or the word-source reader."""
+        for name, build in self.FORMS.items():
+            with self.subTest(form=name):
+                calls, _tokens = self.counted(build(100))
+                self.assertEqual(0, calls)
+
+    def test_the_lexer_work_grows_with_the_length_of_the_command(self):
+        """task0002 AC-5 (NFR1): the lexer's own work counter, the one the scan
+        caps read, at most doubles when the command doubles, also for the
+        right-hand sides of `=~`."""
+        forms = dict(self.FORMS)
+        forms["parenthesised right-hand sides"] = (
+            lambda n: "[[ x =~ " + "(a;b) " * n + "]] then :"
+        )
+        forms["right-hand sides with a bar"] = (
+            lambda n: "if [[ x =~ a|b ]] then :; fi; " * n
+        )
+        for name, build in forms.items():
+            with self.subTest(form=name):
+                small = GUARD.lex_shell(build(200), "shell", False).work
+                large = GUARD.lex_shell(build(400), "shell", False).work
                 self.assertLessEqual(large, 2.2 * small + 32)
 
 
