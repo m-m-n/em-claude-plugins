@@ -1,0 +1,307 @@
+feature: dbracket-unseparated-then-body
+collected_at: '2026-12-19T23:56:29+09:00'
+session_ids:
+- 01a28ecd-6863-7341-b929-e8e9a6897557
+signals:
+  review_critical_high:
+  - stable_id: 42bbed6390bdced2
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-1・TM-3 正規表現内の `|` で括弧の深さを失い、パターンをコマンドと誤認する
+    resolution: fixed
+  - stable_id: 4f444d701dd1eeeb
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-1 括弧で囲んだ正規表現比較の後で本体を検査しない
+    resolution: fixed
+  - stable_id: 76a8db23a426ea92
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-1 行継続を含む予約語の後で本体を検査しない
+    resolution: fixed
+  - stable_id: b26690d6a1845702
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-1 `time -p` と `coproc` の後で条件式の開始位置を失う
+    resolution: fixed
+  - stable_id: 16dc8c8d546d065f
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-1 `case` の後続分岐と関数定義で本体の検査が抜ける
+    resolution: fixed
+  - stable_id: 622045c332ef7449
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 隣接する括弧の後ろにある本物の条件式を見落としている
+    resolution: fixed
+  - stable_id: 4a39db364b1eb30c
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 正規表現演算子の行継続を理由に本物の閉じを見落としている
+    resolution: fixed
+  - stable_id: 6f717834eec99311
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 関数名の認識がコマンド位置の一部に限られる
+    resolution: fixed
+  - stable_id: 1b8f68e78c5efa5c
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 行継続をまたぐ `]]` を閉じとして認識しない
+    resolution: fixed
+  - stable_id: 666d0d1af580d4e3
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: パターン開始後の区切りで条件式の状態を失う
+    resolution: fixed
+  - stable_id: 37dad05bf39b90dc
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: '`time -p` / `--` と `coproc NAME` の扱いが不完全'
+    resolution: fixed
+  - stable_id: accf0df432370e48
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: グループの `)` の直後の `]]` を閉じとして扱わない
+    resolution: fixed
+  - stable_id: cde1316c5a583a3e
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 引用された coproc 名を NAME として読まない
+    resolution: fixed
+  - stable_id: a8e80c6bc2712304
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 深さ 0 の `&&` / `||` で追跡をやめる
+    resolution: fixed
+  - stable_id: 9a90e57a49fe590e
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: case の状態が文をまたいで保たれない
+    resolution: fixed
+  - stable_id: c7bb3bb825149ed1
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 正規表現の括弧内の `|` や行継続を含む `=~` で本体が検査から外れる
+    resolution: fixed
+  - stable_id: cdef7ce8df28ea08
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 改行付きの `;;` を項目終端と認識しない
+    resolution: fixed
+  - stable_id: 198cd9d2b3da8ec6
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 空の case が終了した後も case の状態が残る
+    resolution: fixed
+  - stable_id: 6895f8b7c53d5388
+    category: comprehensive
+    file: em-workflow/hooks/destructive-guard.py
+    title: 拡張パターンの `)` を case 項目の終端として消費する
+    resolution: fixed
+  - stable_id: bb67a8053fb059e0
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: select と算術 for の本体で条件の開始位置を見落とす
+    resolution: fixed
+  - stable_id: 283dc679906e5e66
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 条件として使った複合コマンドの直後の then で本体を検査しない
+    resolution: fixed
+  - stable_id: 02698a4b50bf4f03
+    category: comprehensive
+    file: em-workflow/hooks/destructive-guard.py
+    title: 正規表現の後で `]]` に `||` が密着すると次の閉じまで失われる
+    resolution: fixed
+  - stable_id: 197f93ad8d7d5944
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 正規表現内の区切りでパターンの状態を失う
+    resolution: unresolved
+  - stable_id: bda102669acba0d2
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: パターン内で閉じを確定できないと後続の本物の閉じも読み飛ばす
+    resolution: unresolved
+  - stable_id: a5851a3c209d514c
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 正規表現の先頭にある `]]` を条件式の終端と誤認する
+    resolution: unresolved
+  - stable_id: 8a54ddf3395c8dfc
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: '`;;` の後の esac で複合コマンドの完了を記録しない'
+    resolution: unresolved
+  - stable_id: e59835cf52f39f84
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: サブシェルや算術コマンドの直後の then で本体を追跡できない
+    resolution: unresolved
+  - stable_id: 710688627bd75c4f
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: '`=` を含む明示的な関数名に `()` が続くと関数本体の検査が抜ける'
+    resolution: unresolved
+  - stable_id: 7995809bbe388d4b
+    category: spec
+    file: tests/test_destructive_guard_args_json.py
+    title: 入れ子の正規表現に対する既存の deny を allow に変えている
+    resolution: unresolved
+  - stable_id: 2646f0e4292afd03
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 行継続を含む `]]` の正規化が --args-json の既存の不確か判定を解除する
+    resolution: unresolved
+  - stable_id: 9a531a57d5968c21
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1/TM-3: `[[ ]]` の中の `(`・`&&`/`||`・改行でコマンド位置の文法が有効になり、閉じの `]]` を見失う'
+    resolution: fixed
+  - stable_id: 68dd45869d171f18
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: `[[ ]]` の中で被演算子として置いた `=~` が閉じの `]]` を右辺として飲み込み、本体を検査しない'
+    resolution: fixed
+  - stable_id: 16b2b7d252bcbee1
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1/TM-3: `[[ ]]` の中の拡張パターン `@(...)` などをグループとして読み、閉じと境界を誤る'
+    resolution: fixed
+  - stable_id: f7120ff01e5e85ea
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: 先頭に `(` を付けた case 項目の `esac` を構文の終わりとして読み、続く条件式の本体を検査しない'
+    resolution: fixed
+  - stable_id: 8300072a2b346c42
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: 関数定義の `(` と `)` の間に行継続があるとコマンド位置を失い、関数本体の条件式を検査しない'
+    resolution: fixed
+  - stable_id: aa07e4bb80d0d43a
+    category: comprehensive
+    file: em-workflow/hooks/destructive-guard.py
+    title: '`=~` の右辺の中のプロセス置換を読まず、区切りありの形でも基点の deny が allow になる'
+    resolution: fixed
+  - stable_id: 01a311193bcb2b18
+    category: architecture
+    file: em-workflow/hooks/destructive-guard.py
+    title: '`((` を 2 つの括弧として読み直す経路でグループの `dbl` が落ち、再走査の結果と食い違う'
+    resolution: fixed
+  - stable_id: 913884ad0440dc26
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: `-J` のような文字列を単項演算子と誤認し、正規表現の終端を取り違える'
+    resolution: fixed
+  - stable_id: 874cf1a1505b84f4
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 'TM-1: 行継続で分けた拡張パターンを認識できず、本文までコメントとして消す'
+    resolution: fixed
+  - stable_id: 05a5fbd564eeeb0a
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 行継続を含む論理演算子で次の条件に前の状態が残る
+    resolution: fixed
+  - stable_id: 27c6beb77d073d0a
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-2：複数行の正規表現の途中からヒアドキュメントを切り取る
+    resolution: unresolved
+  - stable_id: c47cd1c0983039bd
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 拡張パターンの開始記号のエスケープ判定が表記によって逆転する
+    resolution: fixed
+  - stable_id: ded91b6ca911b58c
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 拡張パターン内では行継続を含むプロセス置換が検査対象から外れる
+    resolution: fixed
+  - stable_id: 40a5de9cf3507a25
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: 正規表現内では山括弧に続くプロセス置換の検査が抜ける
+    resolution: unresolved
+  - stable_id: c4b811a55fef6d10
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    title: TM-1：比較の左辺が文字列 `[[` のときに本文の開始を見失う
+    resolution: unresolved
+  - stable_id: 11d5e7f496cd65a2
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 条件式の左辺にある `[[` を開始記号と誤認する
+    resolution: unresolved
+  - stable_id: 8f75f5a85969bc6b
+    category: spec
+    file: em-workflow/hooks/destructive-guard.py
+    title: 行継続を含む `case` 項目終端の後で文境界を見落とす
+    resolution: unresolved
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'コードを読んだ最終判定は 1 寄り（0.67）だったが、共通の字句分割に全検査が依存し 2 の確率も 0.33 あったため full を採った'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.24
+        confidence: 0.74
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.75
+          '2': 0.23
+          '3': 0.01
+      observed_at: '2026-11-28T10:05:18+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.34
+        confidence: 0.67
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.67
+          '2': 0.33
+          '3': 0.0
+      observed_at: '2026-11-28T10:05:18+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/hooks/tests/destructive-guard-cases.json
+      - tests/test_destructive_guard_args_json.py
+      changed_lines_approx: 60
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules:
+      - em-workflow/hooks/merge_pr_allow.py
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 2
+      body_change_kind: new_logic
+      change_containment: single_module
+      caller_and_dependency_count: 8
+      changes_external_contract: false
+      changes_behavior: true
+      evidence: 指定のペイロードは区切りなしで allow、`; then` で deny（git-branch-force-delete）を返した。_lex_layout() は `]]` の直後で分割せず、`&&` を含む printf 例で statements() が返すコマンド名は `[[`、`true`、None だった。共通分割に6か所、条件式走査に2か所の本番呼び出しがあり、マージ例外も文の数を参照する。既存の関連3件は通過した。区切りなしの then / do の本体を直接拒否するケースはなく、args_json の既存テストは分割前の中間状態を検証している。全件実行には一時リポジトリの作成が必要なため、関連ケースだけを実行した。
+follow_up_drafts: []
+lessons_candidates:
+- 'シェルの字句分割を変える修正は、レビューのたびに新しい構文の抜け（case・coproc・正規表現・行継続など）が見つかり、review rework を 2 回使った。字句分割の変更は、計画の段階で構文の経路を列挙しておくと手戻りが減りそう'
+
