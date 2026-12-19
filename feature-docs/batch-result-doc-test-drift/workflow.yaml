@@ -1,0 +1,175 @@
+schema_version: 1
+feature: batch-result-doc-test-drift
+created: '2026-12-20'
+base_branch: main
+goal: |
+  # em-workflow: batch 構造化結果まわりの文書とテストの食い違いを直す（emit-batch-result の残件）
+
+  ## やりたいこと
+
+  batch の構造化結果まわりで、文書とテストに残った食い違い 3 件を直す。
+
+  ## 背景
+
+  PR #262（feature `emit-batch-result-script`）の review round 1 で medium として残り、自動修正の対象外（critical/high のみ）だったため未解決のまま。
+
+  1. `em-workflow/skills/develop/SKILL.md` の停止条件 5 の batch 注記が、(a)(b) どちらの形でも stop point を `wait` に固定している。`batch-terminal-line.md` の `## Result on a non-terminal turn` の first-match 規則（起動直後は `launch`、補充して I.2.a に戻る wake ターンは `wake`）や `implement-phase.md` の I.2.a / I.2.b と食い違う。launch / wake ターンでこの注記に従うと detail のリードが誤る（stable_id `1636bf4621df9899`）
+  2. `tests/test_develop_once_option.py` の `ITEM_5_BATCH_NOTE` と `tests/test_nonterminal_result_develop_skill.py` が、その `wait` 固定の文面を正しい状態としてテストで固定している（stable_id `7549513ee83dca8b`）
+  3. `em-workflow/references/batch-terminal-line.md` の `## Result format` の stop_point 語彙一覧に、各値が生む state / reason の導出の説明が残っており、SPEC FR7（導出はスクリプトに移す）の縮小が済んでいない（stable_id `485bc0e289ed33ee`）
+
+  ## 受け入れ条件
+
+  - SKILL.md の停止条件 5 の batch 注記が、stop point を `batch-terminal-line.md` の first-match 規則に委ねる文面になっている
+  - 注記の文面を固定しているテストを先に直し、失敗を確かめてから SKILL.md を直す
+  - `batch-terminal-line.md` から各 stop_point 値の state / reason の導出の説明を削り、語彙とそれぞれをいつ選ぶかの説明だけが残っている
+  - `python3 -m unittest discover -s tests` が通る
+
+  ## スコープ外
+
+  `emit-batch-result.py` 本体の変更。
+
+  ## 制約・前提
+
+  - PR #262 のマージ後に着手する
+  - 受け手（claude-batch）との互換を壊さない
+parent_branch: em-workflow/batch-result-doc-test-drift/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.02
+      '1': 0.97
+      '2': 0.01
+      '3': 0.0
+    description_plus_code:
+      '0': 0.03
+      '1': 0.76
+      '2': 0.2
+      '3': 0.01
+  at: '2026-12-20T00:30:26+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 31270fcd403056f3bb8e63922c2d6789c86bb162
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI も画面も無い。文書とテストの文面の変更だけ
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: The stop condition 5 batch note leaves the stop point to the first-match rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Re-pin the tests that pin the batch note before editing SKILL.md
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Shrink the `## Result format` stop_point list to the vocabulary and when to choose each value
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Retarget the tests that read state/reason derivation from `## Result format`
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 'TDD order: test change first, failure observed, then document edit'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 'Consumer compatibility: emit-batch-result.py unchanged'
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Keep existing test names and negative proofs
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Standard-library text tests with negative proofs over forged documents
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: No plugin version change; no Notion URL or home path
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR6:
+    title: Full unittest suite passes
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

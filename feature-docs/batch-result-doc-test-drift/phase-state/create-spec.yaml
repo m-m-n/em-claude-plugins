@@ -1,11 +1,11 @@
 schema_version: 1
 feature: batch-result-doc-test-drift
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: c71617b89d86e853ace936aefc18417b58060878
 last_input_digest: sha256:9e423d9a5e0a29dbd73dad110ab43f0a0dca67e35738961501637930db2ffa3f
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
