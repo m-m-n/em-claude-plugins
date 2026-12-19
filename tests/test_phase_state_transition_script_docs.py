@@ -118,6 +118,7 @@ SAMPLE_PLACEHOLDERS = {
         "/phase-state/create-spec.yaml"
     ),
     "{record_file}": f"{SAMPLE_ROOT}/.cache/em-workflow/record-0001.json",
+    "{records_file}": f"{SAMPLE_ROOT}/.cache/em-workflow/records-0001.json",
     "{refresh_script}": f"{SAMPLE_PLUGIN_ROOT}/scripts/integration-refresh.py",
     "{feature}": SAMPLE_FEATURE,
     "{project_root}": f"{SAMPLE_ROOT}/project",

@@ -331,10 +331,13 @@ The orchestrator acts on the verdict of that call and on its two failure
 fields, `validator_failure` and `artifact_validation_failure`, and adopts no
 result unless the verdict is `ok` and both failure fields are null.
 
-- `ok` with both failure fields null: the orchestrator passes each
-  `phase_state_write` record to `phase-state.py upsert` in order, as the same
-  phase-state write that records layer 5 (`Layer 5 recording`,
-  `references/artifact-digest.md`) and `self_write_set`.
+- `ok` with both failure fields null: the orchestrator writes the
+  `phase_state_write` records, in order, as the `records` member of one
+  document outside the worktree with its file-writing tool, and stores them
+  with one `phase-state.py upsert-many` call, as the same phase-state write
+  that records layer 5 (`Layer 5 recording`, `references/artifact-digest.md`)
+  and `self_write_set`. A `protocol_error` result, or an exit other than 0, is
+  handled by the "Failed recording write" rule of `references/phase-state.md`.
 - `stale`: the orchestrator removes any returned violations, each by its
   `removal` value, then runs the stale handling of
   `references/phases/create-spec-phase.md` ("Scope verification").
