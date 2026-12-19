@@ -1,0 +1,79 @@
+schema_version: 2
+feature: batch-result-doc-test-drift
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 0.99
+    confidence: 0.97
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.02
+      '1': 0.97
+      '2': 0.01
+      '3': 0.0
+  observed_at: '2026-12-20T00:28:50+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.18
+    confidence: 0.75
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.03
+      '1': 0.76
+      '2': 0.2
+      '3': 0.01
+  observed_at: '2026-12-20T00:30:26+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/references/batch-terminal-line.md
+  - tests/test_develop_once_option.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_no_work_required_stop.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_redaction_url_credential.py
+  - tests/test_review_cap_rework_terminal_line.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_structured_result_conformance.py
+  - tests/test_structured_result_consumer_constraints.py
+  changed_lines_approx: 200
+  new_functions_needed: false
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_no_work_required_stop.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_redaction_url_credential.py
+  - tests/test_review_cap_rework_terminal_line.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_structured_result_conformance.py
+  - tests/test_structured_result_consumer_constraints.py
+  work_still_required: true
+  test_change_kind: extend_existing_one_to_one
+  added_test_cases_approx: 0
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 16
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-20T00:30:26+09:00'
