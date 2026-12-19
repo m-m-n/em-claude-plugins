@@ -259,7 +259,7 @@ class InputError(Exception):
 # ------------------------------------------------------------------ git ----
 
 
-def run_git(root, args, stdin=None):
+def run_git(root, args, stdin=None, ok=(0,)):
     """Run one read-only git query in the worktree `root` and return its
     stdout bytes. The command is an argument list, never a shell string."""
     env = dict(os.environ)
@@ -269,7 +269,7 @@ def run_git(root, args, stdin=None):
     env["GIT_LITERAL_PATHSPECS"] = "1"
     try:
         proc = subprocess.run(
-            ["git", "-C", root, *args],
+            ["git", "-C", root, "-c", "core.fsmonitor=false", *args],
             input=stdin,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -278,7 +278,7 @@ def run_git(root, args, stdin=None):
         )
     except OSError:
         raise InputError("cannot run git") from None
-    if proc.returncode != 0:
+    if proc.returncode not in ok:
         raise InputError(f"git {args[0]} failed with exit status {proc.returncode}")
     return proc.stdout
 
@@ -302,29 +302,112 @@ def _rev_parse_head(root):
     return sha
 
 
-def _self_ignored_group(root):
-    """Paths hidden by an untracked `.gitignore` that ignores itself (for
-    example one holding `*`): that file and every ignored path in its
-    directory tree. Directories that are ignored as a whole (listed by git as
-    `dir/`) are left out, so ignore rules that were already in place keep
-    their effect."""
+def _is_gitignore(path):
+    return path == ".gitignore" or path.endswith("/.gitignore")
+
+
+def _check_ignore(root, paths):
+    """path -> (source, pattern) for every given path that git ignores, as
+    `git check-ignore -v` attributes it. A path matched by a negating pattern
+    is not ignored and is left out."""
+    if not paths:
+        return {}
+    stdin = b"".join(p.encode("utf-8") + b"\0" for p in paths)
     data = run_git(
-        root,
-        ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"],
+        root, ["check-ignore", "-v", "-z", "--stdin"], stdin=stdin, ok=(0, 1)
     )
-    items = [_decode_path(item) for item in _nul_items(data)]
-    homes = set()
-    for item in items:
-        if item == ".gitignore" or item.endswith("/.gitignore"):
-            homes.add(item[: -len(".gitignore")])
+    fields = data.split(b"\0")
+    if fields and fields[-1] == b"":
+        fields.pop()
+    if len(fields) % 4:
+        raise InputError("git check-ignore reported an entry in an unknown form")
+    result = {}
+    for index in range(0, len(fields), 4):
+        source = _decode_path(fields[index])
+        pattern = _decode_path(fields[index + 2])
+        path = _decode_path(fields[index + 3])
+        if not pattern.startswith("!"):
+            result[path] = (source, pattern)
+    return result
+
+
+def _self_ignored_group(root, tree="HEAD"):
+    """Paths hidden by ignore rules the worker added or changed: those of an
+    untracked `.gitignore` (whether or not it ignores itself) and the
+    patterns a tracked `.gitignore` gained against `tree`. Each ignored path
+    is attributed to the rule that ignores it, so paths that were already
+    ignored (by a rule in place before) keep their effect and are left out."""
+    others = [
+        _decode_path(item)
+        for item in _nul_items(
+            run_git(root, ["ls-files", "--others", "--exclude-standard", "-z"])
+        )
+    ]
+    ignored = [
+        _decode_path(item)
+        for item in _nul_items(
+            run_git(
+                root,
+                [
+                    "ls-files",
+                    "--others",
+                    "--ignored",
+                    "--exclude-standard",
+                    "--directory",
+                    "-z",
+                ],
+            )
+        )
+    ]
+    untracked_rules = {p for p in others + ignored if _is_gitignore(p)}
+    old_lines = {}
+    diffed = run_git(root, ["diff-index", "--name-only", "-z", "--no-renames", tree, "--"])
+    for item in _nul_items(diffed):
+        path = _decode_path(item)
+        if _is_gitignore(path) and path not in untracked_rules:
+            try:
+                blob = run_git(root, ["cat-file", "blob", f"{tree}:{path}"])
+            except InputError:
+                blob = b""
+            old_lines[path] = {
+                line.strip() for line in blob.decode("utf-8", "replace").splitlines()
+            }
+
+    def is_new(source, pattern):
+        if source in untracked_rules:
+            return True
+        return source in old_lines and pattern.strip() not in old_lines[source]
+
     found = set()
-    for item in items:
-        for home in homes:
-            if item.startswith(home):
-                path = item.rstrip("/")
-                if path:
-                    found.add(path)
-                break
+    if not untracked_rules and not old_lines:
+        return found
+    pending = list(ignored)
+    expanded = False
+    while pending:
+        attributed = _check_ignore(root, pending)
+        pending = []
+        for path, (source, pattern) in attributed.items():
+            if not is_new(source, pattern):
+                continue
+            if path.endswith("/"):
+                if expanded:
+                    continue
+                listing = run_git(
+                    root,
+                    [
+                        "ls-files",
+                        "--others",
+                        "--ignored",
+                        "--exclude-standard",
+                        "-z",
+                        "--",
+                        path,
+                    ],
+                )
+                pending.extend(_decode_path(i) for i in _nul_items(listing))
+            else:
+                found.add(path)
+        expanded = True
     return found
 
 
@@ -353,7 +436,7 @@ def _status_entries(root):
     return entries
 
 
-def _untracked_now(root):
+def _untracked_now(root, tree="HEAD"):
     data = run_git(root, ["ls-files", "--others", "--exclude-standard", "-z"])
     paths = set()
     for item in _nul_items(data):
@@ -363,7 +446,7 @@ def _untracked_now(root):
         path = path.rstrip("/")
         if path:
             paths.add(path)
-    paths |= _self_ignored_group(root)
+    paths |= _self_ignored_group(root, tree)
     return paths
 
 
@@ -840,6 +923,79 @@ def containment_refusals(root, policy):
     return refusals
 
 
+def _path_digest(full):
+    """None when nothing is there, `symlink`, `dir`, or the sha256 of a
+    regular file's bytes."""
+    st = _lstat(full)
+    if st is None:
+        return None
+    if stat.S_ISLNK(st.st_mode):
+        return "symlink"
+    if not stat.S_ISREG(st.st_mode):
+        return "dir" if stat.S_ISDIR(st.st_mode) else "other"
+    try:
+        with open(full, "rb") as handle:
+            return hashlib.sha256(handle.read()).hexdigest()
+    except OSError as exc:
+        raise InputError(f"cannot read a git control file: {exc.strerror}") from None
+
+
+def _git_binding(root):
+    """The git-directory binding of the worktree: what `{root}/.git` is, the
+    git and common directories, and the control files of each directory that
+    lies inside the worktree (a worker may write there)."""
+    dot_git = os.path.join(root, ".git")
+    st = _lstat(dot_git)
+    if st is None or stat.S_ISLNK(st.st_mode):
+        raise InputError("the worktree's .git is missing or a symlink")
+    if stat.S_ISREG(st.st_mode):
+        entry = {"kind": "gitfile", "sha256": _path_digest(dot_git)}
+    elif stat.S_ISDIR(st.st_mode):
+        entry = {"kind": "dir"}
+    else:
+        raise InputError("the worktree's .git is neither a file nor a directory")
+    dirs = []
+    for flag in ("--absolute-git-dir", "--git-common-dir"):
+        out = _decode_path(run_git(root, ["rev-parse", flag])).rstrip("\n")
+        dirs.append(os.path.realpath(os.path.join(root, out)))
+    entry["git_dir"], entry["common_dir"] = dirs
+    controls = {}
+    for directory in sorted(set(dirs)):
+        if not _within(directory, root):
+            continue
+        files = {
+            name: _path_digest(os.path.join(directory, name))
+            for name in ("config", "config.worktree", "info/exclude", "info/attributes")
+        }
+        hooks = os.path.join(directory, "hooks")
+        listing = {}
+        try:
+            names = sorted(os.listdir(hooks))
+        except (FileNotFoundError, NotADirectoryError):
+            names = []
+        except OSError as exc:
+            raise InputError(f"cannot list a directory: {exc.strerror}") from None
+        for name in names:
+            listing[name] = _path_digest(os.path.join(hooks, name))
+        files["hooks"] = listing
+        controls[directory] = files
+    entry["controls"] = controls
+    return entry
+
+
+def _verify_git_binding(root, expected):
+    """Fail closed when the git-directory binding no longer matches."""
+    dot_git = os.path.join(root, ".git")
+    st = _lstat(dot_git)
+    if st is None or stat.S_ISLNK(st.st_mode):
+        raise InputError("the worktree's git directory binding changed")
+    if stat.S_ISREG(st.st_mode):
+        if expected.get("kind") != "gitfile" or _path_digest(dot_git) != expected.get("sha256"):
+            raise InputError("the worktree's git directory binding changed")
+    if _git_binding(root) != expected:
+        raise InputError("the worktree's git directory binding changed")
+
+
 def snapshot(worktree, policy_path):
     policy = read_policy(policy_path)
     root = _resolve_worktree(worktree)
@@ -871,6 +1027,7 @@ def snapshot(worktree, policy_path):
         "allowed_write_roots": policy.roots,
         "worktree": root,
         "extend_only_baselines": baselines,
+        "git_binding": _git_binding(root),
     }
     return 0, {"snapshot": body, "snapshot_digest": _normalized_digest(body)}
 
@@ -998,7 +1155,7 @@ def _compute_changes(root, pinned, snap_untracked):
     snap_untracked = {p.rstrip("/") for p in snap_untracked}
     cached = _diff_index(root, pinned, cached=True)
     in_tree = _diff_index(root, pinned, cached=False)
-    untracked = _untracked_now(root)
+    untracked = _untracked_now(root, pinned)
     candidates = set(cached) | set(in_tree)
     candidates |= untracked - snap_untracked
     candidates |= snap_untracked - untracked
@@ -1180,6 +1337,12 @@ def compare(snapshot_path, artifacts_path):
     if not os.path.isdir(worktree):
         raise InputError(f"the snapshot's worktree is not a directory: {worktree}")
     root = os.path.realpath(worktree)
+
+    binding = body.get("git_binding")
+    if binding is not None:
+        if not isinstance(binding, dict):
+            raise InputError("the snapshot document's git_binding is malformed")
+        _verify_git_binding(root, binding)
 
     head_now = _rev_parse_head(root)
     changes = _compute_changes(root, pinned, snap_untracked)
