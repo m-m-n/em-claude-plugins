@@ -195,6 +195,21 @@ optional locks disabled (no index refresh is written) and literal pathspecs,
 and receives each path argument after `--`. Content hashing and blob-id
 lookup run only for the candidate paths; no whole-index listing runs. It
 writes no file, moves no ref and changes nothing in the worktree.
+
+Observation cost (compare): the observed entry state of the candidate paths is
+read in two passes. The inspection pass looks at every candidate with lstat
+alone -- a symlink is never followed, no git process runs -- and sorts it into
+a regular file, a symlink or an absent entry. The hashing pass then gives the
+regular files their blob ids with `git hash-object --no-filters`, one git
+process per chunk of at most HASH_CHUNK_SIZE paths (a module-level setting;
+each path is one argument after `--`), so the number of hashing processes
+grows with the number of chunks, not with the number of candidates. A symlink's
+blob id is computed in the script from git's blob format (`blob <length>`, a
+NUL byte, the link text) with the hash function of the repository's object
+format, SHA-1 or SHA-256, read with `git rev-parse --show-object-format` at
+most once per run; no hashing process runs for a symlink. An absent entry needs
+no hashing. Every entry holds the value hashing each path with its own git
+process gives.
 """
 
 import argparse
@@ -247,7 +262,19 @@ Raw = collections.namedtuple("Raw", ["src_mode", "dst_mode", "src_sha", "dst_sha
 Observed = collections.namedtuple("Observed", ["file_type", "mode", "blob_id"])
 Change = collections.namedtuple("Change", ["path", "kind", "observed", "pinned"])
 
+Inspected = collections.namedtuple("Inspected", ["file_type", "mode", "link_text"])
+
 ABSENT = Observed("absent", None, None)
+ABSENT_INSPECTED = Inspected("absent", None, None)
+
+# The most regular-file paths one `git hash-object` process receives. Even
+# paths of the longest length a platform accepts (4096 bytes) keep a chunk's
+# command line a fraction of the argument limit. A module-level setting so that
+# a test can lower it.
+HASH_CHUNK_SIZE = 64
+
+# `git rev-parse --show-object-format` name -> the hashlib name of its hash.
+_OBJECT_HASHES = {"sha1": "sha1", "sha256": "sha256"}
 
 
 class InputError(Exception):
@@ -1117,30 +1144,90 @@ def _normalize_declared(raw, root):
     return "/".join(parts) if parts else None
 
 
-def _observe(root, path):
-    """The observed entry state of one candidate path. A symlink or a
-    non-directory at a parent segment means nothing is at the path, as git
-    sees it."""
+def _inspect(root, path):
+    """The inspection pass for one candidate path: what is at the path, as git
+    sees it, found with lstat alone (a symlink is never followed) and without
+    hashing. A symlink or a non-directory at a parent segment means nothing is
+    at the path."""
     segments = path.split("/")
     full = root
     for part in segments[:-1]:
         full = os.path.join(full, part)
         st = _lstat(full)
         if st is None or not stat.S_ISDIR(st.st_mode):
-            return ABSENT
+            return ABSENT_INSPECTED
     full = os.path.join(full, segments[-1])
     st = _lstat(full)
     if st is None:
-        return ABSENT
+        return ABSENT_INSPECTED
     if stat.S_ISLNK(st.st_mode):
-        text = os.readlink(os.fsencode(full))
-        blob = run_git(root, ["hash-object", "--no-filters", "--stdin"], text).decode("ascii").strip()
-        return Observed("symlink", "120000", blob)
+        return Inspected("symlink", "120000", os.readlink(os.fsencode(full)))
     if stat.S_ISREG(st.st_mode):
         mode = "100755" if st.st_mode & stat.S_IXUSR else "100644"
-        blob = run_git(root, ["hash-object", "--no-filters", "--", path]).decode("ascii").strip()
-        return Observed("file", mode, blob)
-    return ABSENT
+        return Inspected("file", mode, None)
+    return ABSENT_INSPECTED
+
+
+def _hash_regular_files(root, paths):
+    """path -> blob id for regular files, from git's content hashing: one git
+    process per chunk of at most HASH_CHUNK_SIZE paths, each path one argument
+    after `--`, no filters."""
+    blobs = {}
+    size = HASH_CHUNK_SIZE
+    for start in range(0, len(paths), size):
+        chunk = paths[start : start + size]
+        out = run_git(root, ["hash-object", "--no-filters", "--", *chunk])
+        ids = out.decode("ascii").split()
+        if len(ids) != len(chunk):
+            raise InputError("git hash-object reported an unexpected number of blob ids")
+        blobs.update(zip(chunk, ids))
+    return blobs
+
+
+def _object_hash_name(root):
+    """The name of the hash function the repository's object format uses."""
+    out = run_git(root, ["rev-parse", "--show-object-format"])
+    name = out.decode("ascii", "replace").strip()
+    if name not in _OBJECT_HASHES:
+        raise InputError("git reported an unknown object format")
+    return _OBJECT_HASHES[name]
+
+
+def _blob_id(hash_name, data):
+    """The git blob id of `data`: the hash of `blob <length>`, a NUL byte and
+    the content."""
+    digest = hashlib.new(hash_name)
+    digest.update(b"blob %d\0" % len(data))
+    digest.update(data)
+    return digest.hexdigest()
+
+
+def _observe_all(root, paths):
+    """path -> Observed for every candidate path. An inspection pass sorts the
+    paths into regular files, symlinks and absent entries; a hashing pass then
+    gives the regular files their blob ids in chunks; a symlink's blob id is
+    computed here, so no git process runs for it, and an absent entry needs no
+    hashing. A symlink or a non-directory at a parent segment means nothing is
+    at the path, as git sees it."""
+    inspected = {path: _inspect(root, path) for path in paths}
+    blobs = _hash_regular_files(
+        root, [path for path in paths if inspected[path].file_type == "file"]
+    )
+    hash_name = None
+    observed = {}
+    for path in paths:
+        item = inspected[path]
+        if item.file_type == "file":
+            observed[path] = Observed("file", item.mode, blobs[path])
+        elif item.file_type == "symlink":
+            if hash_name is None:
+                hash_name = _object_hash_name(root)
+            observed[path] = Observed(
+                "symlink", item.mode, _blob_id(hash_name, item.link_text)
+            )
+        else:
+            observed[path] = ABSENT
+    return observed
 
 
 def _nonregular_present(root, path):
@@ -1168,7 +1255,7 @@ def _compute_changes(root, pinned, snap_untracked):
     candidates = set(cached) | set(in_tree)
     candidates |= untracked - snap_untracked
     candidates |= snap_untracked - untracked
-    changes = []
+    entries = []
     for path in sorted(candidates):
         raw = cached.get(path) or in_tree.get(path)
         pinned_entry = None
@@ -1179,7 +1266,11 @@ def _compute_changes(root, pinned, snap_untracked):
             index_entry = (idx.dst_mode, idx.dst_sha) if idx.dst_mode.strip("0") else None
         else:
             index_entry = pinned_entry
-        observed = _observe(root, path)
+        entries.append((path, pinned_entry, index_entry))
+    observations = _observe_all(root, [path for path, _, _ in entries])
+    changes = []
+    for path, pinned_entry, index_entry in entries:
+        observed = observations[path]
         present = observed.file_type != "absent"
         if not present and _nonregular_present(root, path):
             changes.append(
