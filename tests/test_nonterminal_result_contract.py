@@ -52,9 +52,9 @@ rule, the input values, the re-launch note), the fixed values and leads the
 local assembler needs are the literal copy `GOLDEN_VALUES_AND_LEADS` of the
 base commit's tables (bound to the document only through the three points
 and the absence of the tables), the domains are read from the coverage table
-and the states `## Result format` gives the `stop_point` values, and the
-escaping copy is bound to the script's invocation being the document's
-escaping rule. The pins drop the three removed sections and the `reason`
+and the states the script gives the `stop_point` values `## Result format`
+lists, and the escaping copy is bound to the script's invocation being the
+document's escaping rule. The pins drop the three removed sections and the `reason`
 bullet, are recomputed for the rewritten `## Result format`, and gain the
 `feature`, `branch` and `pr_url` bullets and the two plain `## Field values`
 bullets (the in-full carriage bullet and the redaction exception), which the
@@ -93,8 +93,12 @@ Matcher -> negative-proof / non-vacuity inventory:
 
 import ast
 import hashlib
+import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -256,7 +260,11 @@ PINNED_SECTION_DIGESTS = {
     # emit-batch-result-script/task0002 rewrote `## Result format` to the
     # emission rule. `## Escaping`, `## Stop reason codes` and
     # `## Consumer constraints` left the document, and their pins with them.
-    "Result format": "sha256:577abf050152cf4df9a54c8c70b224f1f9cef8628e05cc48eac3a5b85e866a69",
+    # Update note (batch-result-doc-test-drift/task0002): recomputed again
+    # because the four derivation sentences of the `stop_point` list left
+    # `## Result format`; the script gives the `state` and the `reason` of each
+    # value.
+    "Result format": "sha256:74baff9f7f9ace9826860d394dbb5d7f017c4a3572d8c1a4949201fc1d0ec99e",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
 }
 # The `## Stop reason codes` pin before develop-next-action-script/task0003. It
@@ -474,10 +482,122 @@ def nonterminal_values(section_text, point, detail=None):
     return values
 
 
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
+
+
 # --- SSOT-bound domains, through the same anchors as the conformance
 # module (`tests/test_structured_result_conformance.py`). ------------------
 
-_STATE_VALUE_RE = re.compile(r"`state` `([a-z_]+)`")
 _STEP_IDS_RE = re.compile(r"the seven `workflow\.yaml` step ids \(([^)]*)\)")
 _STEP_SENTINEL_RE = re.compile(r"single sentinel `([a-z-]+)`")
 _COMPLETED_STEP_RE = re.compile(
@@ -501,8 +621,8 @@ def _table_rows(section_text):
 def ssot_domains(ssot_text):
     """The closed domains, read from the document: the reason codes are the
     distinct codes of the coverage table's Reason code column, the `state`
-    domain is the set of states `## Result format` gives the `stop_point`
-    values, and the step domain and the completed step come from the `step`
+    domain is the set of states the script prints for the `stop_point` values
+    `## Result format` lists, and the step domain and the completed step come from the `step`
     bullet of `## Field values`."""
     sections = _sections(ssot_text)
     field_values = _normalize(sections["Field values"])
@@ -514,9 +634,8 @@ def ssot_domains(ssot_text):
             malformed.append(row[1])
         elif code not in reason_codes:
             reason_codes.append(code)
-    state_values = sorted(set(_STATE_VALUE_RE.findall(
-        _normalize(sections["Result format"])
-    )))
+    _, stop_points = _documented_stop_points(ssot_text)
+    state_values = sorted({script_outcome(stop_point)[0] for stop_point in stop_points})
     step_ids_match = _STEP_IDS_RE.search(field_values)
     sentinel_match = _STEP_SENTINEL_RE.search(field_values)
     completed_match = _COMPLETED_STEP_RE.search(field_values)
@@ -980,6 +1099,17 @@ class TestCheckerNegativeProofs(unittest.TestCase):
         self.assertTrue(
             any(v.startswith("yaml:") for v in check_result(text))
         )
+
+    def test_the_state_domain_is_the_states_the_script_gives(self):
+        # Non-vacuity for the `domain:state` proof below: the domain holds the
+        # three states the script prints for the nineteen documented values,
+        # and the forged state is none of them.
+        domains = _live_domains()
+        self.assertEqual(
+            domains["state_domain"], ["completed", "phase_done", "stopped"]
+        )
+        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 19)
+        self.assertNotIn("paused", domains["state_domain"])
 
     def test_values_outside_a_domain_are_rejected(self):
         self._assert_rejected({**self.values, "state": "paused"}, "domain:state")
