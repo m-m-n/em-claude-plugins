@@ -14,28 +14,20 @@ goal: '# em-workflow: batch 構造化結果まわりの文書とテストの食�
   ## 背景
 
 
-  PR #262（feature `emit-batch-result-script`）の review round 1 で medium として残り、自動修正の対象外（critical/high
-  のみ）だったため未解決のまま。
+  PR #262（feature `emit-batch-result-script`）の review round 1 で medium として残り、自動修正の対象外（critical/high のみ）だったため未解決のまま。
 
 
-  1. `em-workflow/skills/develop/SKILL.md` の停止条件 5 の batch 注記が、(a)(b) どちらの形でも stop
-  point を `wait` に固定している。`batch-terminal-line.md` の `## Result on a non-terminal turn`
-  の first-match 規則（起動直後は `launch`、補充して I.2.a に戻る wake ターンは `wake`）や `implement-phase.md`
-  の I.2.a / I.2.b と食い違う。launch / wake ターンでこの注記に従うと detail のリードが誤る（stable_id `1636bf4621df9899`）
+  1. `em-workflow/skills/develop/SKILL.md` の停止条件 5 の batch 注記が、(a)(b) どちらの形でも stop point を `wait` に固定している。`batch-terminal-line.md` の `## Result on a non-terminal turn` の first-match 規則（起動直後は `launch`、補充して I.2.a に戻る wake ターンは `wake`）や `implement-phase.md` の I.2.a / I.2.b と食い違う。launch / wake ターンでこの注記に従うと detail のリードが誤る（stable_id `1636bf4621df9899`）
 
-  2. `tests/test_develop_once_option.py` の `ITEM_5_BATCH_NOTE` と `tests/test_nonterminal_result_develop_skill.py`
-  が、その `wait` 固定の文面を正しい状態としてテストで固定している（stable_id `7549513ee83dca8b`）
+  2. `tests/test_develop_once_option.py` の `ITEM_5_BATCH_NOTE` と `tests/test_nonterminal_result_develop_skill.py` が、その `wait` 固定の文面を正しい状態としてテストで固定している（stable_id `7549513ee83dca8b`）
 
-  3. `em-workflow/references/batch-terminal-line.md` の `## Result format` の stop_point
-  語彙一覧に、各値が生む state / reason の導出の説明が残っており、SPEC FR7（導出はスクリプトに移す）の縮小が済んでいない（stable_id
-  `485bc0e289ed33ee`）
+  3. `em-workflow/references/batch-terminal-line.md` の `## Result format` の stop_point 語彙一覧に、各値が生む state / reason の導出の説明が残っており、SPEC FR7（導出はスクリプトに移す）の縮小が済んでいない（stable_id `485bc0e289ed33ee`）
 
 
   ## 受け入れ条件
 
 
-  - SKILL.md の停止条件 5 の batch 注記が、stop point を `batch-terminal-line.md` の first-match
-  規則に委ねる文面になっている
+  - SKILL.md の停止条件 5 の batch 注記が、stop point を `batch-terminal-line.md` の first-match 規則に委ねる文面になっている
 
   - 注記の文面を固定しているテストを先に直し、失敗を確かめてから SKILL.md を直す
 
@@ -108,14 +100,14 @@ workflow:
   status: completed
   completed_at_commit: 26bf4e0c1d6c710919e4cd8b4bd121420d50bad4
 - id: implement
-  status: completed
+  status: pending
   base_commit: c618b4b977016a855d364cb4e1ac25401153fb89
   completed_at_commit: e4ddfa02db157c4f3fe609d1d20dc32687a13696
 - id: review
   status: completed
   completed_at_commit: 92621cac607d65f3d371605bfd2b200fb5d00bc5
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 1
   passed_ids:
@@ -166,8 +158,7 @@ tasks:
     notes: null
     branch: em-workflow/batch-result-doc-test-drift/task0001
   task0002:
-    title: Shrink Result format to vocabulary and selection; tests take outcomes from
-      the script
+    title: Shrink Result format to vocabulary and selection; tests take outcomes from the script
     plan: tasks/task0002.md
     files:
     - em-workflow/references/batch-terminal-line.md
@@ -197,6 +188,28 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/batch-result-doc-test-drift/task0002
+  task0003:
+    title: The at-limit read-back test gives its at-limit runs the module's at-limit time bound
+    plan: tasks/task0003.md
+    files:
+    - tests/test_verify_record.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: low
+    requirements:
+    - NFR3
+    - NFR6
+    provenance:
+      source: verify
+      source_ids:
+      - TS-5
+      - CR-2
+      - CR-7
+      review_round: null
+    status: pending
+    notes: null
+    branch: null
 review:
   status: completed
   rounds_completed: 1
@@ -217,8 +230,7 @@ review:
   needs_rework: false
 requirements:
   FR1:
-    title: The stop condition 5 batch note leaves the stop point to the first-match
-      rule
+    title: The stop condition 5 batch note leaves the stop point to the first-match rule
     status: ok
     tbd_reason: null
     excluded_reason: null
@@ -237,8 +249,7 @@ requirements:
     - TS-1
     - TS-2
   FR3:
-    title: Shrink the `## Result format` stop_point list to the vocabulary and when
-      to choose each value
+    title: Shrink the `## Result format` stop_point list to the vocabulary and when to choose each value
     status: ok
     tbd_reason: null
     excluded_reason: null
@@ -286,6 +297,7 @@ requirements:
     tasks:
     - task0001
     - task0002
+    - task0003
     tests:
     - TS-5
   NFR4:
@@ -318,6 +330,7 @@ requirements:
     tasks:
     - task0001
     - task0002
+    - task0003
     tests:
     - TS-5
 batch:

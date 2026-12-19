@@ -1,7 +1,7 @@
 schema_version: 1
 feature: batch-result-doc-test-drift
 phase: rework
-status: applying_patch
+status: completed
 generation: 2
 base_revision: 5f01aaaf212b824d30f11a7c81fe899c8f307982
 last_input_digest: sha256:a823b4d1fd0b128f969dcb36ff531aa1ae8080de8d889d900d599a5c9be9b0be
@@ -50,7 +50,7 @@ artifacts:
   produced_by: rework-run-0002
 patches:
 - patch_id: batch-result-doc-test-drift-p0003
-  status: validated
+  status: applied
   base_input_digest: sha256:a823b4d1fd0b128f969dcb36ff531aa1ae8080de8d889d900d599a5c9be9b0be
   base_workflow_blob: cdc1b0e99b58b1f316a33525bd49cfa56305ecc5
 last_error: 'rework-run-0001: dispatch envelope placed existing_tasks/next_task_id/verification_index/document
