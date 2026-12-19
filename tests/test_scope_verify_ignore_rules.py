@@ -430,25 +430,33 @@ def staged_and_unstaged(case):
     return Scenario(repo, snap, ["staged.txt", "plain.txt", "src/app.py"])
 
 
-def exposed_by_the_global_excludes(case):
-    repo = case.make_repo()
+def kept_by_the_global_excludes(case, configured=True):
+    """`*.cache` is ignored by the global excludes file before and after the
+    dispatch (a change to that file is an exit 2). The worker changes the
+    tracked ignore file, so the pinned rule set is judged, and creates a file
+    that the global excludes file ignores and one that nothing ignores."""
+    repo = case.make_repo(ignore="*.log\n", configured_excludes=configured)
     repo.write_global_ignore("*.cache\n")
     repo.write("a.cache", "a\n")
-    snap = repo.dispatch([], [ROOT])
-    repo.write_global_ignore("*.other\n")
-    repo.write("b.other", "b\n")
-    return Scenario(repo, snap, [])
+    snap = repo.dispatch([T(".gitignore")], [ROOT])
+    repo.write(".gitignore", "*.log\n*.bak\n")
+    repo.write("b.cache", "b\n")
+    repo.write("c.txt", "c\n")
+    return Scenario(repo, snap, [".gitignore", "c.txt"])
 
 
-def exposed_by_the_exclude_file(case):
-    main = case.make_repo()
+def kept_by_the_exclude_file(case):
+    """The same with the repository's exclude file, which lies in the common
+    directory of a linked worktree."""
+    main = case.make_repo(ignore="*.log\n")
     main.write_exclude("*.cache\n")
     repo = main.linked()
     repo.write("a.cache", "a\n")
-    snap = repo.dispatch([], [ROOT])
-    repo.write_exclude("*.other\n")
-    repo.write("b.other", "b\n")
-    return Scenario(repo, snap, [])
+    snap = repo.dispatch([T(".gitignore")], [ROOT])
+    repo.write(".gitignore", "*.log\n*.bak\n")
+    repo.write("b.cache", "b\n")
+    repo.write("c.txt", "c\n")
+    return Scenario(repo, snap, [".gitignore", "c.txt"])
 
 
 # ---------------------------------------------------------------- AC-1 ----
@@ -513,6 +521,23 @@ class TestChangedRulesOfATrackedIgnoreFile(Case):
         result = repo.compare(snap, ["sub/.gitignore"])
         self.assertCreated(result, "sub/sub.log")
         self.assertViolation(result, "sub/sub.log", "outside-allowed-roots", "untracked")
+
+    def test_ac1_a_changed_ignore_file_that_carries_an_index_flag_is_a_rule_source(self):
+        # Git's own comparison skips the working tree of a flagged entry, but
+        # git still reads the working-tree ignore file.
+        for bit in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(bit=bit):
+                repo = self.make_repo(ignore="*.log\n!keep.log\n")
+                repo.git("update-index", bit, ".gitignore")
+                snap = repo.dispatch([T(".gitignore")], [ROOT])
+                repo.write(".gitignore", "!keep.log\n*.log\n")
+                repo.write("keep.log", "k\n")
+                result = repo.compare(snap, [".gitignore"])
+                self.assertEqual(1, result.code, (result.out, result.err))
+                self.assertCreated(result, "keep.log")
+                self.assertViolation(
+                    result, "keep.log", "outside-allowed-roots", "untracked"
+                )
 
 
 # ---------------------------------------------------------------- AC-2 ----
@@ -751,6 +776,22 @@ class TestStaged(Case):
         self.assertCreated(result, "nested")
         self.assertRemoval(result, "nested", "staged")
 
+    def test_ac4_an_index_flag_set_on_a_staged_new_file_keeps_staged(self):
+        # The flag violation of a path absent from the pinned tree keeps the
+        # removal of its change: the path has an index entry.
+        for bit in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(bit=bit):
+                repo = self.make_repo()
+                snap = repo.dispatch([], [ROOT])
+                repo.write("feature-docs/x/new.md", "n\n")
+                repo.git("add", "feature-docs/x/new.md")
+                repo.git("update-index", bit, "feature-docs/x/new.md")
+                result = repo.compare(snap, ["feature-docs/x/new.md"])
+                self.assertEqual(1, result.code, (result.out, result.err))
+                self.assertViolation(
+                    result, "feature-docs/x/new.md", "index-flag-changed", "staged"
+                )
+
 
 # ---------------------------------------------------------------- AC-5 ----
 
@@ -776,7 +817,12 @@ class CostCase(Case):
         for call in calls:
             name = call.args[0]
             if name == "ls-files":
-                self.assertIn("--others", call.args, call.args)
+                # the untracked listings, and the index-flag read that carries
+                # no blob id and no mode (`ls-files -v`)
+                self.assertTrue(
+                    "--others" in call.args or call.args == ["ls-files", "-v", "-z"],
+                    call.args,
+                )
             if name == "ls-tree":
                 for flag in ("-r", "-t", "--full-tree"):
                     self.assertNotIn(flag, call.args, call.args)
@@ -839,11 +885,7 @@ class TestCostWhenARuleSourceChanged(CostCase):
     def scenario(self, kind):
         """(repo, snap) after a worker that changed one kind of rule source
         and created one untracked file."""
-        if kind == "linked-exclude-file":
-            main = self.make_repo(files=many_files(), ignore="*.log\n")
-            repo = main.linked()
-        else:
-            repo = self.make_repo(files=many_files(), ignore="*.log\n")
+        repo = self.make_repo(files=many_files(), ignore="*.log\n")
         snap = repo.dispatch([T(".gitignore")], [ROOT])
         if kind == "tracked-ignore-file-modified":
             repo.write(".gitignore", "*.log\n*.bak\n")
@@ -853,10 +895,6 @@ class TestCostWhenARuleSourceChanged(CostCase):
             repo.write("sub/.gitignore", "*.bak\n")
         elif kind == "new-self-ignoring-ignore-file":
             repo.write("sub/.gitignore", "*\n")
-        elif kind == "linked-exclude-file":
-            repo.write_exclude("*.bak\n")
-        elif kind == "global-excludes-file":
-            repo.write_global_ignore("*.bak\n")
         else:
             raise AssertionError(kind)
         self.worker_acts(repo)
@@ -867,8 +905,6 @@ class TestCostWhenARuleSourceChanged(CostCase):
         "tracked-ignore-file-deleted",
         "new-ignore-file",
         "new-self-ignoring-ignore-file",
-        "linked-exclude-file",
-        "global-excludes-file",
     )
 
     def test_ac5_each_rule_source_change_runs_the_pinned_judgment(self):
@@ -916,8 +952,8 @@ class TestNoMutation(Case):
         "newly-ignored-directory": newly_ignored_directory,
         "exposed-file": exposed_file,
         "staged": staged_and_unstaged,
-        "global-excludes": exposed_by_the_global_excludes,
-        "exclude-file": exposed_by_the_exclude_file,
+        "global-excludes": kept_by_the_global_excludes,
+        "exclude-file": kept_by_the_exclude_file,
     }
 
     def test_ac6_compare_changes_nothing_and_leaves_no_temporary_directory(self):
@@ -1098,47 +1134,46 @@ class TestPinnedRuleSetFollowsGit(Case):
 
 
 class TestRepositoryLevelSources(Case):
-    def test_ac3_the_global_excludes_file_is_part_of_the_rule_sets(self):
-        sc = exposed_by_the_global_excludes(self)
+    """The repository's exclude file and the global excludes file are part of
+    both rule sets. A change to either during the window is an exit 2 (the
+    control state of the git binding), so they are read as they are."""
+
+    def assertKeptOutside(self, sc):
         result = sc.repo.compare(sc.snap, sc.written)
-        self.assertRemoval(result, "a.cache", "retain")
-        self.assertRemoval(result, "b.other", "untracked")
-        self.assertCreated(result, "a.cache", "b.other")
+        self.assertEqual(1, result.code, (result.out, result.err))
+        self.assertCreated(result, "c.txt")
+        self.assertNotInChangeSet(result, "a.cache", "b.cache")
+        self.assertRemoval(result, "c.txt", "untracked")
 
-    def test_ac3_a_pattern_added_to_the_global_excludes_hides_a_created_file_from_git_only(self):
-        repo = self.make_repo()
-        snap = repo.dispatch([], [ROOT])
-        repo.write_global_ignore("secret.dat\n")
-        repo.write("secret.dat", "s\n")
-        result = repo.compare(snap, [])
-        self.assertCreated(result, "secret.dat")
-        self.assertRemoval(result, "secret.dat", "untracked")
+    def test_ac3_a_path_the_global_excludes_file_ignores_stays_outside(self):
+        self.assertKeptOutside(kept_by_the_global_excludes(self))
 
-    def test_ac3_the_default_global_excludes_location_is_read(self):
-        repo = self.make_repo(configured_excludes=False)
+    def test_ac3_a_path_the_default_global_excludes_location_ignores_stays_outside(self):
+        self.assertKeptOutside(kept_by_the_global_excludes(self, configured=False))
+
+    def test_ac3_a_path_the_exclude_file_ignores_stays_outside(self):
+        self.assertKeptOutside(kept_by_the_exclude_file(self))
+
+    def test_ac3_a_removed_rule_does_not_expose_a_path_the_global_excludes_file_ignores(self):
+        repo = self.make_repo(ignore="*.cache\n")
         repo.write_global_ignore("*.cache\n")
         repo.write("a.cache", "a\n")
-        snap = repo.dispatch([], [ROOT])
-        repo.write_global_ignore("")
-        result = repo.compare(snap, [])
-        self.assertCreated(result, "a.cache")
-        self.assertRemoval(result, "a.cache", "retain")
+        snap = repo.dispatch([T(".gitignore")], [ROOT])
+        repo.write(".gitignore", "# nothing\n")
+        result = repo.compare(snap, [".gitignore"])
+        self.assertEqual(0, result.code, (result.out, result.err))
+        self.assertNotInChangeSet(result, "a.cache")
 
-    def test_ac3_the_exclude_file_is_part_of_the_rule_sets(self):
-        sc = exposed_by_the_exclude_file(self)
-        result = sc.repo.compare(sc.snap, sc.written)
-        self.assertRemoval(result, "a.cache", "retain")
-        self.assertRemoval(result, "b.other", "untracked")
-
-    def test_ac3_a_pattern_added_to_the_exclude_file_hides_a_created_file_from_git_only(self):
-        main = self.make_repo()
-        repo = main.linked()
-        snap = repo.dispatch([], [ROOT])
-        repo.write_exclude("secret.dat\n")
+    def test_ac3_a_changed_global_excludes_file_is_an_exit_2_before_any_judgment(self):
+        repo = self.make_repo(ignore="*.log\n")
+        snap = repo.dispatch([T(".gitignore")], [ROOT])
+        repo.write(".gitignore", "*.log\n*.bak\n")
+        repo.write_global_ignore("secret.dat\n")
         repo.write("secret.dat", "s\n")
-        result = repo.compare(snap, [])
-        self.assertCreated(result, "secret.dat")
-        self.assertRemoval(result, "secret.dat", "untracked")
+        result = repo.compare(snap, [".gitignore"])
+        self.assertEqual(2, result.code)
+        self.assertEqual(b"", result.raw)
+        self.assertEqual([], os.listdir(repo.scratch))
 
 
 if __name__ == "__main__":
