@@ -229,6 +229,13 @@ applied).
   from the worktree's current state the same way, so a change in exemption
   state or plugin layout during the dispatch window makes the result stale.
 
+The order of the dispatch-time phase-state write, the `snapshot`,
+`Pre-dispatch verification` and the `Task` call, the interval in which
+nothing is written or committed in the integration worktree, and the
+handling of a dispatch abandoned after the dispatch-time commit are those of
+`references/phases/create-spec-phase.md` ("Scope verification", "Dispatch
+order" and "Abandoned dispatch"), cited here and not restated.
+
 Before the `Task` dispatch, the orchestrator verifies the planner's
 `write_policy.targets` per `references/artifact-digest.md`
 (`Pre-dispatch verification`).
