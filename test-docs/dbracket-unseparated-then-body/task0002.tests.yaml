@@ -3,9 +3,12 @@ task_id: task0002
 # python3 -m unittest discover -s tests -> Ran 17765 tests, OK (skipped=1). Nothing was edited while it
 # ran, so the baseline is empty.
 baseline_failures: []
-# Re-executed after the implementation and after this record: the case runner passes every case
-# (1824/1824, the 18 new rows included) and python3 -m unittest discover -s tests runs green with the
-# new tests included (the run that followed the last edit of the hook, the tests and the records).
+# Re-executed after the implementation: the case runner passed every case (1824/1824, the 18 new
+# rows included) and python3 -m unittest discover -s tests ran 17795 tests. That full run started before
+# this record file existed, so its only two failures were the record-enumeration tests of
+# tests/test_tests_yaml_id_resolution.py (695 != 696 records: the record was created while the run
+# went on); they pass in a re-run of that module with the record in place (870 tests, OK), and
+# every other test of the full run passed.
 final_failures: []
 acceptance_tests:
   AC-1:
