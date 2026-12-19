@@ -265,7 +265,7 @@ tasks:
       - b8014d78bba366c2
       - 26b6ce700b5099df
       review_round: 1
-    status: in_progress
+    status: failed
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0005
   task0006:
@@ -428,7 +428,7 @@ tasks:
       source_ids:
       - 5978079bc299fefc
       review_round: 1
-    status: in_progress
+    status: failed
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0011
   task0012:
@@ -471,7 +471,7 @@ tasks:
       - 26b6ce700b5099df
       - 7b51ecbac6172d78
       review_round: 1
-    status: in_progress
+    status: failed
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0012
 review:
