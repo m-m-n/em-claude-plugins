@@ -46,15 +46,12 @@ pass `state` or `reason`: the script derives both from `stop_point`.
   `stop-condition-6`, `fail-closed-abort`, `policy-option-unavailable`,
   `command-refusal`, `implement-second-failure`, `verify-rework-cap`,
   `step-c-abort`, `step-a-abort`, `docs-commit-conflict`,
-  `no-work-required` and `unmapped-terminating-stop`. Each gives `state`
-  `stopped` and the reason code of its row in that table;
-- `completed` — Step C's normal completion. It gives `state` `completed` and
-  `reason` `none`;
+  `no-work-required` and `unmapped-terminating-stop`;
+- `completed` — Step C's normal completion;
 - `once-boundary` — a `--once`-flagged launch that ended its turn at a
-  single phase boundary. It gives `state` `phase_done` and `reason` `none`;
+  single phase boundary;
 - `wait`, `launch` and `wake` — the end of a non-terminal turn, chosen by the
-  first-match rule of `## Result on a non-terminal turn`. Each gives `state`
-  `phase_done` and `reason` `none`.
+  first-match rule of `## Result on a non-terminal turn`.
 
 When the script exits 1, the input document broke one of its rules. stdout
 is empty, and stderr is exactly one line of this form:
