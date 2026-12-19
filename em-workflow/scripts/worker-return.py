@@ -60,7 +60,11 @@ run; the later steps do not run):
   1  validate the input document
   2  `scope-verify.py compare --snapshot S --written-artifacts J2`; HEAD
      moved gives `stale`; violations without HEAD movement give
-     `scope_violation`
+     `scope_violation`. The step reads `rollback` next to `violations` and
+     `change_set`; a missing member, a member that is not a list, or an item
+     that is not an object with a string `path` and a string `removal` is a
+     step failure (exit 2). Every result below, the stops of this step
+     included, returns the list unchanged
   3  `self-write-digest.py` (identify_and_substitute) over the change set;
      an exit other than 0 gives `stale`
   4  the normalized digest of the substituted digest_source (sort every
@@ -112,6 +116,15 @@ by a newline, with exactly these members in this order:
   violations                   the list `compare` returned, items
                                `{path, reason, removal}`; empty when step 2
                                was not reached or found none
+  rollback                     the `rollback` list `compare` returned,
+                               unchanged (same items in the same order), items
+                               `{path, removal}`: one for every changed path
+                               that is not a violation, with the `removal`
+                               value that undoing that path needs. Present on
+                               every exit 0, whatever the verdict (`ok`,
+                               `stale`, `scope_violation`) and whatever the
+                               failure members hold; empty when `compare`
+                               reported no such path
   self_write_set               the ascending list step 3 returned; null when
                                step 3 was not reached or failed
   validator_failure            null, or `{exit_code, errors}`: exit_code is
@@ -180,6 +193,7 @@ Exit codes:
     0   stdout holds the result object; the verdict may be any of the three
     2   usage error, invalid input, an input or sibling output that cannot be
         read or does not meet the contract of the sibling (a `compare` exit 2
+        and a `compare` output without a well-formed `rollback` list
         included), or an unexpected failure; a fixed reason on stderr and
         nothing on stdout
 
@@ -208,7 +222,7 @@ PROGRAM = "worker-return"
 USAGE = (
     "usage: python3 worker-return.py INPUT\n"
     "  INPUT is the path of one UTF-8 JSON document (see the module docstring).\n"
-    "  Prints one JSON object with verdict, stale_reasons, violations,\n"
+    "  Prints one JSON object with verdict, stale_reasons, violations, rollback,\n"
     "  self_write_set, validator_failure, artifact_validation_failure and\n"
     "  phase_state_write.\n"
     "  Exit codes: 0 result printed, 2 usage error, invalid input or failure.\n"
@@ -495,6 +509,7 @@ class Outcome:
         self.verdict = OK
         self.stale_reasons = []
         self.violations = []
+        self.rollback = []
         self.self_write_set = None
         self.validator_failure = None
         self.artifact_validation_failure = None
@@ -510,6 +525,7 @@ class Outcome:
             "verdict": self.verdict,
             "stale_reasons": self.stale_reasons,
             "violations": self.violations,
+            "rollback": self.rollback,
             "self_write_set": self.self_write_set,
             "validator_failure": self.validator_failure,
             "artifact_validation_failure": self.artifact_validation_failure,
@@ -521,7 +537,7 @@ class Outcome:
 
 
 def _compare(inp):
-    """Step 2: returns (head_moved, violations, change_set)."""
+    """Step 2: returns (head_moved, violations, change_set, rollback)."""
     completed = _run_sibling(
         SCOPE_VERIFY,
         ["compare", "--snapshot", inp["snapshot"], "--written-artifacts", inp["post_return"]],
@@ -533,6 +549,7 @@ def _compare(inp):
     head_moved = value.get("head_moved")
     violations = value.get("violations")
     change_set = value.get("change_set")
+    rollback = value.get("rollback")
     if not isinstance(head_moved, bool):
         raise StepError(f"{SCOPE_VERIFY} compare reported no boolean head_moved")
     if not isinstance(violations, list) or not all(isinstance(v, dict) for v in violations):
@@ -541,9 +558,16 @@ def _compare(inp):
         isinstance(entry, dict) and isinstance(entry.get("path"), str) for entry in change_set
     ):
         raise StepError(f"{SCOPE_VERIFY} compare reported a change set that is not a list of entries")
+    if not isinstance(rollback, list) or not all(
+        isinstance(item, dict)
+        and isinstance(item.get("path"), str)
+        and isinstance(item.get("removal"), str)
+        for item in rollback
+    ):
+        raise StepError(f"{SCOPE_VERIFY} compare reported a rollback that is not a list of path and removal items")
     if (completed.returncode == 0) != (not violations):
         raise StepError(f"{SCOPE_VERIFY} compare reported an exit code that disagrees with its violations")
-    return head_moved, violations, change_set
+    return head_moved, violations, change_set, rollback
 
 
 def _identify_and_substitute(inp, change_set, workdir):
@@ -871,7 +895,8 @@ def _phase_state_write(inp, paths, digests, self_write_set):
 def _evaluate(inp, workdir):
     outcome = Outcome()
 
-    head_moved, violations, change_set = _compare(inp)
+    head_moved, violations, change_set, rollback = _compare(inp)
+    outcome.rollback = rollback
     if head_moved:
         outcome.violations = violations
         return outcome.stop(STALE, HEAD_MOVED)
