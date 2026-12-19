@@ -143,4 +143,8 @@ patches:
   status: applied
   base_input_digest: sha256:b9f4decbd8fd5d6f7e130489d13f376a5a5f33f77e5b785ac4201dca8fbb67ed
   base_workflow_blob: 2a4032006e8b66b530f8566e15fff04a5a587a0e
+- patch_id: worker-scope-verify-script-rework-r2-p0001
+  status: applied
+  base_input_digest: sha256:b1d92a539399a902d41cc6264114ce4c438f49a228ec324c5984825336d6ff3a
+  base_workflow_blob: 442829c83c13589e7f29938e0546802b0ba04c62
 last_error: null

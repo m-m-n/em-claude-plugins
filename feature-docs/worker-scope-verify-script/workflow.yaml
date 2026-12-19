@@ -113,11 +113,11 @@ workflow:
   status: completed
   completed_at_commit: bb1f720e8ef41382ff49e5157595bb682418e04f
 - id: implement
-  status: completed
+  status: pending
   base_commit: 5aa73db327d4691f8d73419743a8509c9cec55f7
   completed_at_commit: 2505bd74e107409c9f27c4b0334b8f790ff76ab4
 - id: review
-  status: in_progress
+  status: pending
 - id: verify
   status: pending
 - id: retrospect
@@ -245,7 +245,7 @@ tasks:
     - em-workflow/scripts/scope-verify.py
     - tests/test_scope_verify.py
     - tests/test_scope_verify_ignore_rules.py
-    - "tests/test_scope_verify_git_state.py"
+    - tests/test_scope_verify_git_state.py
     skills:
     - infra-impl
     domains:
@@ -267,7 +267,7 @@ tasks:
       - 26b6ce700b5099df
       review_round: 1
     status: merged
-    notes: "retry-consumed: round 0"
+    notes: 'retry-consumed: round 0'
     branch: em-workflow/worker-scope-verify-script/task0005
   task0006:
     title: git control state, HEAD reference and index flags in scope-verify
@@ -430,7 +430,7 @@ tasks:
       - 5978079bc299fefc
       review_round: 1
     status: merged
-    notes: "retry-consumed: round 0"
+    notes: 'retry-consumed: round 0'
     branch: em-workflow/worker-scope-verify-script/task0011
   task0012:
     title: dispatch-time write before the snapshot and the new removal kinds (documents)
@@ -473,8 +473,290 @@ tasks:
       - 7b51ecbac6172d78
       review_round: 1
     status: merged
-    notes: "retry-consumed: round 0"
+    notes: 'retry-consumed: round 0'
     branch: em-workflow/worker-scope-verify-script/task0012
+  task0013:
+    title: snapshot refuses pre-existing edits hidden by index flags
+    plan: tasks/task0013.md
+    files:
+    - em-workflow/scripts/scope-verify.py
+    - tests/test_scope_verify_flagged_baseline.py
+    - tests/test_scope_verify.py
+    - tests/test_scope_verify_git_state.py
+    skills:
+    - infra-impl
+    domains:
+    - input-handling
+    - external-io
+    complexity: high
+    requirements:
+    - FR1
+    - FR5
+    - NFR2
+    provenance:
+      source: review
+      source_ids:
+      - 221ff33732dfeb94
+      - 5146ad014737afee
+      - 54592d8108b14511
+      - 93040396ca645390
+      - e6e877314bc31f6b
+      - 438713b8b6a9f00d
+      - 9a5cd3bcdde7f434
+      - 7a1cec3977a2a73b
+      - 9ccc216c590b7d6e
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0014:
+    title: compare judges the index entry of every changed path
+    plan: tasks/task0014.md
+    files:
+    - em-workflow/scripts/scope-verify.py
+    - tests/test_scope_verify_index_kind.py
+    - tests/test_scope_verify.py
+    skills:
+    - infra-impl
+    domains:
+    - input-handling
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - NFR1
+    provenance:
+      source: review
+      source_ids:
+      - d69c7f0ec4f9b176
+      - 6a2126544cd95fa8
+      - 8afc3fb743979c47
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0015:
+    title: the unstage removal and the rollback list in compare
+    plan: tasks/task0015.md
+    files:
+    - em-workflow/scripts/scope-verify.py
+    - tests/test_scope_verify_rollback.py
+    - tests/test_scope_verify.py
+    - tests/test_scope_verify_ignore_rules.py
+    skills:
+    - infra-impl
+    domains:
+    - input-handling
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - FR5
+    - NFR2
+    provenance:
+      source: review
+      source_ids:
+      - 62eb830dc9264ae8
+      - 059f563af3526bad
+      - 4b24579942f723c7
+      - 4abc7b4550f86154
+      - 34c02d66177c8ee3
+      - ae3aa2378998706c
+      - f2c8f4bc1172da89
+      - c051670fc9907744
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0016:
+    title: worker-return returns the rollback list on every result
+    plan: tasks/task0016.md
+    files:
+    - em-workflow/scripts/worker-return.py
+    - tests/test_worker_return_rollback.py
+    - tests/test_worker_return.py
+    skills:
+    - infra-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR4
+    - FR6
+    - NFR4
+    provenance:
+      source: review
+      source_ids:
+      - 4f91ae6ea1a4e42b
+      - d9ad9c9e727ed474
+      - b4c0f2769cd4f022
+      - ae3aa2378998706c
+      - f2c8f4bc1172da89
+      - c051670fc9907744
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0017:
+    title: record other-feature document fixes in the one recording write
+    plan: tasks/task0017.md
+    files:
+    - em-workflow/scripts/phase-state.py
+    - em-workflow/scripts/worker-return.py
+    - em-workflow/references/phase-state.md
+    - em-workflow/references/phases/create-plan-phase.md
+    - tests/test_other_feature_doc_fix_record.py
+    - tests/test_phase_state_upsert.py
+    - tests/test_phase_state_upsert_many.py
+    - tests/test_worker_return.py
+    - tests/test_phase_state_doc.py
+    - tests/test_other_feature_docs_create_plan_docs.py
+    - tests/test_recording_write_sites_docs.py
+    - tests/test_phase_state_schema_compatibility.py
+    skills:
+    - infra-impl
+    domains:
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR4
+    - FR7
+    - NFR4
+    provenance:
+      source: review
+      source_ids:
+      - 9a308937d5f60c60
+      - 456d7c1764b9c5bf
+      - a54333927c35d20d
+      - 7f6241025c64c0fd
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0018:
+    title: a snapshot whose size follows its sources
+    plan: tasks/task0018.md
+    files:
+    - em-workflow/scripts/scope-verify.py
+    - tests/test_scope_verify_snapshot_size.py
+    - tests/test_scope_verify.py
+    - tests/test_scope_verify_yaml_keys.py
+    - tests/test_scope_verify_git_state.py
+    skills:
+    - infra-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - NFR2
+    provenance:
+      source: review
+      source_ids:
+      - 13e3dd04421d109d
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0019:
+    title: the clean check runs before the dispatch-time commit (documents)
+    plan: tasks/task0019.md
+    files:
+    - em-workflow/references/phases/create-spec-phase.md
+    - em-workflow/references/phases/create-plan-phase.md
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/phase-state.md
+    - tests/test_scope_verify_precheck_order_docs.py
+    - tests/test_scope_verify_dispatch_order_docs.py
+    - tests/test_scope_verify_create_spec_docs.py
+    - tests/test_scope_verify_return_sites_docs.py
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_phase_state_doc.py
+    - tests/test_phase_state_transition_script_docs.py
+    - tests/test_phase_protocols.py
+    - tests/test_artifact_digest_docs.py
+    - tests/test_exclusivity_interval_docs.py
+    - tests/test_recheck_dispatch_sites_docs.py
+    - tests/test_create_spec_reentry_preservation.py
+    - tests/test_check_plugin_invariants.py
+    skills:
+    - infra-impl
+    domains:
+    - api-contract
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR6
+    - FR7
+    - NFR5
+    provenance:
+      source: review
+      source_ids:
+      - 3d0d5768f4bcd3db
+      - 92a7b4c78b91466e
+      - 7ae2275e4c56d3f9
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
+  task0020:
+    title: undo every write of a result that is not adopted (documents)
+    plan: tasks/task0020.md
+    files:
+    - em-workflow/references/phases/create-spec-phase.md
+    - em-workflow/references/phases/create-plan-phase.md
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/phase-state.md
+    - tests/test_scope_verify_rollback_docs.py
+    - tests/test_scope_verify_dispatch_order_docs.py
+    - tests/test_scope_verify_create_spec_docs.py
+    - tests/test_scope_verify_return_sites_docs.py
+    - tests/test_phase_protocols.py
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_phase_state_doc.py
+    - tests/test_phase_state_transition_script_docs.py
+    - tests/test_protocol_git_ops_pass_destructive_guard.py
+    - tests/test_implement_phase_guard_compatible_wording.py
+    - tests/test_tip_capture_idiom_uniformity.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_exclusivity_interval_docs.py
+    - tests/test_check_plugin_invariants.py
+    skills:
+    - infra-impl
+    domains:
+    - api-contract
+    - data-persistence
+    - external-io
+    complexity: high
+    requirements:
+    - FR5
+    - FR6
+    - FR7
+    - NFR5
+    provenance:
+      source: review
+      source_ids:
+      - 4f91ae6ea1a4e42b
+      - d9ad9c9e727ed474
+      - b4c0f2769cd4f022
+      - bbf7bccc789ae2de
+      - ae3aa2378998706c
+      - f2c8f4bc1172da89
+      - c051670fc9907744
+      - 34c02d66177c8ee3
+      - 4abc7b4550f86154
+      - 4b24579942f723c7
+      - 059f563af3526bad
+      review_round: 2
+    status: pending
+    notes: null
+    branch: null
 review:
   status: pending
   rounds_completed: 2
@@ -499,11 +781,17 @@ requirements:
     - task0001
     - task0006
     - task0008
+    - task0013
+    - task0018
+    - task0019
     tests:
     - TS-1
     - TS-2
     - TS-3
     - TS-19
+    - TS-26
+    - TS-31
+    - TS-32
   FR2:
     title: scope-verify.py compare
     status: ok
@@ -514,6 +802,8 @@ requirements:
     - task0005
     - task0006
     - task0009
+    - task0014
+    - task0015
     tests:
     - TS-4
     - TS-5
@@ -524,6 +814,9 @@ requirements:
     - TS-17
     - TS-18
     - TS-19
+    - TS-27
+    - TS-28
+    - TS-29
   FR3:
     title: extend_only の比較を compare で行う
     status: assumed
@@ -546,6 +839,8 @@ requirements:
     - task0004
     - task0010
     - task0011
+    - task0016
+    - task0017
     tests:
     - TS-12
     - TS-13
@@ -553,6 +848,8 @@ requirements:
     - TS-22
     - TS-23
     - TS-24
+    - TS-29
+    - TS-30
   FR5:
     title: スクリプトは worktree を変えない
     status: assumed
@@ -564,11 +861,17 @@ requirements:
     - task0005
     - task0006
     - task0012
+    - task0013
+    - task0015
+    - task0020
     tests:
     - TS-2
     - TS-15
     - TS-17
     - TS-18
+    - TS-26
+    - TS-28
+    - TS-33
   FR6:
     title: verdict の扱いは今の結果のまま
     status: assumed
@@ -579,11 +882,17 @@ requirements:
     - task0003
     - task0004
     - task0012
+    - task0016
+    - task0019
+    - task0020
     tests:
     - TS-8
     - TS-12
     - TS-16
     - TS-25
+    - TS-29
+    - TS-32
+    - TS-33
   FR7:
     title: 3 地点の散文の置き換え
     status: assumed
@@ -594,10 +903,16 @@ requirements:
     - task0004
     - task0011
     - task0012
+    - task0017
+    - task0019
+    - task0020
     tests:
     - TS-16
     - TS-24
     - TS-25
+    - TS-30
+    - TS-32
+    - TS-33
   FR8:
     title: 境界のテストを先に書く
     status: ok
@@ -622,6 +937,7 @@ requirements:
     - task0005
     - task0007
     - task0010
+    - task0014
     tests:
     - TS-4
     - TS-5
@@ -636,6 +952,7 @@ requirements:
     - TS-17
     - TS-20
     - TS-22
+    - TS-27
   NFR2:
     title: コスト
     status: ok
@@ -646,10 +963,16 @@ requirements:
     - task0005
     - task0006
     - task0009
+    - task0013
+    - task0015
+    - task0018
     tests:
     - TS-1
     - TS-7
     - TS-21
+    - TS-26
+    - TS-28
+    - TS-31
   NFR3:
     title: 呼び出し規約
     status: ok
@@ -672,9 +995,13 @@ requirements:
     tasks:
     - task0002
     - task0010
+    - task0016
+    - task0017
     tests:
     - TS-13
     - TS-14
+    - TS-29
+    - TS-30
   NFR5:
     title: 文書テストの追従
     status: ok
@@ -685,11 +1012,15 @@ requirements:
     - task0004
     - task0011
     - task0012
+    - task0019
+    - task0020
     tests:
     - TS-16
     - TS-25
+    - TS-32
+    - TS-33
 batch:
-  review_rework_count: 1
+  review_rework_count: 2
   review_rework:
     finding_counts:
       155091c1533a19e6: 1
@@ -707,6 +1038,38 @@ batch:
       c89c3a0dd25b0d36: 1
       c9bcf49bef64a236: 1
       fcb0274b7865f5dc: 1
+      059f563af3526bad: 1
+      13e3dd04421d109d: 1
+      221ff33732dfeb94: 1
+      34c02d66177c8ee3: 1
+      3d0d5768f4bcd3db: 1
+      438713b8b6a9f00d: 1
+      456d7c1764b9c5bf: 1
+      4abc7b4550f86154: 1
+      4b24579942f723c7: 1
+      4f91ae6ea1a4e42b: 1
+      5146ad014737afee: 1
+      54592d8108b14511: 1
+      62eb830dc9264ae8: 1
+      6a2126544cd95fa8: 1
+      7a1cec3977a2a73b: 1
+      7ae2275e4c56d3f9: 1
+      7f6241025c64c0fd: 1
+      8afc3fb743979c47: 1
+      92a7b4c78b91466e: 1
+      93040396ca645390: 1
+      9a308937d5f60c60: 1
+      9a5cd3bcdde7f434: 1
+      9ccc216c590b7d6e: 1
+      a54333927c35d20d: 1
+      ae3aa2378998706c: 1
+      b4c0f2769cd4f022: 1
+      bbf7bccc789ae2de: 1
+      c051670fc9907744: 1
+      d69c7f0ec4f9b176: 1
+      d9ad9c9e727ed474: 1
+      e6e877314bc31f6b: 1
+      f2c8f4bc1172da89: 1
   verify_rework:
     rounds: 0
     failed_id_counts: {}
