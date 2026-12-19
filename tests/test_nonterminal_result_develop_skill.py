@@ -9,7 +9,8 @@ Covers task0004 Acceptance Criteria
   wait turn, in both forms (a) and (b), ends with only the result the SSOT
   defines under `## Result on a non-terminal turn`; it does not name the
   marker line; items 1-8 are unchanged (held as a SHA-256 digest of the
-  block from the stop-list heading up to the batch note).
+  block from the stop-list heading up to the batch note). (Retargeted twice
+  since: see the notes below.)
 - AC-2: the non-boundary note keeps its four pinned phrases and its batch
   parenthetical cites the same SSOT section instead of the marker line.
 - AC-3: the batch structured result section no longer calls the structured
@@ -72,15 +73,26 @@ structured result is now produced by `emit-batch-result.py`, so the three
 notes and the section no longer cite the SSOT's non-terminal result as the
 text of the final message. The batch note, the non-boundary note and the
 section's two paragraphs state that the final assistant message is the
-script's output (the batch note names stop point `wait`; the non-boundary
-note keeps the SSOT citation only for the first-match rule that picks the
-stop point). The text each matcher accepted at the base commit is kept as a
+script's output (the non-boundary note keeps the SSOT citation only for the
+first-match rule that picks the stop point). The text each matcher accepted at the base commit is kept as a
 `BASE_COMMIT_*` constant: it is the forged material of the new negative
 proofs (the matchers must reject it), next to the older `PRE_CHANGE_*` text.
 Every test class and method keeps its name (recorded test IDs); only bodies
 change. The section's second paragraph (the former no-result paragraph) is
 now the occasion list that carries the non-terminal occasions; it is found
 by either anchor.
+
+Retargeted again by batch-result-doc-test-drift/task0001 (FR1, FR2): the batch
+note no longer fixes stop point `wait`. It says the final message is the
+script's output only and that the stop point is chosen by the first-match rule
+of the SSOT's `## Result on a non-terminal turn`, so the batch-note matcher
+requires that citation and the word first-match, and rejects a note that
+fixes stop point `wait`. The note that fixed stop point `wait` is kept as
+`FIXED_WAIT_BATCH_NOTE`, next to the older `PRE_CHANGE_*` and `BASE_COMMIT_*`
+text, as forged material of the negative proofs. Test classes and methods
+keep their names; the single-defect forgery that dropped the wait stop point
+is split in two (the stop point clause dropped, and the fixed `wait` put
+back).
 """
 
 import ast
@@ -108,8 +120,15 @@ SCRIPT_NAME = "emit-batch-result.py"
 SCRIPT_COMMAND = (
     "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
 )
-# The stop point the stop condition 5 note names.
-WAIT_STOP_POINT = "`wait`"
+# batch-result-doc-test-drift/task0001: the stop condition 5 note names no stop
+# point. The fixed-stop-point phrase it used to carry must not occur, and the
+# stop point clause (the citation of the first-match rule) starts at the
+# phrase below.
+FIXED_WAIT_PHRASE = "stop point `wait`"
+STOP_POINT_CLAUSE_START = "stop point は"
+FIRST_MATCH_WORD = "first-match"
+# The note must not say the SSOT defines the text of the final message.
+SSOT_DEFINES_RESULT_PHRASE = "が定める結果のみを出す"
 
 # Anchors of the four sites, slicing SKILL.md by this module's own anchors.
 STOP_LIST_START = "### ターンを終わらせていい唯一の条件"
@@ -311,6 +330,19 @@ BASE_COMMIT_NO_RESULT_PARAGRAPH = (
     "（補充後にターンを終える）も同様である。"
 )
 
+# batch-result-doc-test-drift/task0001: the batch note as it stood after
+# emit-batch-result-script/task0003. It names the script and exclusivity and
+# keeps both wait forms and the pointer, but fixes stop point `wait` instead
+# of leaving the choice to the SSOT's first-match rule, so the matcher must
+# reject it.
+FIXED_WAIT_BATCH_NOTE = (
+    "batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\n"
+    "メッセージを `emit-batch-result.py` の出力のみとする（stop point `wait`。\n"
+    "下記「バッチ構造化結果」参照。implement の launch / wake ターンについては\n"
+    "下記「`--once` のフェーズ境界」の非境界の note も参照）。\n"
+    "\n"
+)
+
 # A pre-change-shaped line list for the forged stop list: items 1-8 stand in
 # as a placeholder; the batch-note slicer reads from the note's own anchor.
 FORGED_ITEMS_PLACEHOLDER = "1. 条件 1\n2. 条件 2\n8. 条件 8\n\n"
@@ -421,20 +453,33 @@ def _states_exclusivity(text):
 
 
 def _batch_note_states_nonterminal_result_only(note):
-    """AC-1 (retargeted by emit-batch-result-script/task0003, AC-4): the batch
-    note says the wait turn (both forms) ends with only the script's output,
-    names stop point `wait`, keeps its pointer to the non-boundary note, and
-    does not name the marker line. It no longer cites the SSOT for the text of
-    the final message."""
+    """AC-1 (retargeted by emit-batch-result-script/task0003, AC-4, and again
+    by batch-result-doc-test-drift/task0001, AC-2): the batch note says the
+    wait turn (both forms) ends with only the script's output, leaves the
+    choice of stop point to the first-match rule of the SSOT's
+    `## Result on a non-terminal turn` (path and heading cited, the word
+    first-match present), never fixes stop point `wait`, keeps its pointer to
+    the non-boundary note, and does not name the marker line."""
     return (
         _strip_ws(SCRIPT_NAME) in _strip_ws(note)
-        and WAIT_STOP_POINT in note
+        and _cites_nonterminal_result_section(note)
+        and FIRST_MATCH_WORD in note
+        and _strip_ws(FIXED_WAIT_PHRASE) not in _strip_ws(note)
         and "停止条件 5" in note
         and "(a)(b)" in note
         and _states_exclusivity(note)
         and "非境界" in note
         and "マーカー行" not in note
     )
+
+
+def _stop_point_clause(note):
+    """The stop point clause of the batch note, whitespace stripped: from
+    「stop point は」 up to the sentence's 「。」."""
+    stripped = _strip_ws(note)
+    start = stripped.index(_strip_ws(STOP_POINT_CLAUSE_START))
+    end = stripped.index("。", start)
+    return stripped[start:end]
 
 
 def _items_1_to_8_digest(text):
@@ -547,24 +592,35 @@ class TestBatchNoteAfterStopList(unittest.TestCase):
     def test_note_states_wait_turn_ends_with_only_the_nonterminal_result(self):
         # Name kept so recorded test IDs stay valid; since
         # emit-batch-result-script/task0003 the wait turn's final assistant
-        # message is the script's output (stop point `wait`), only.
+        # message is the script's output, only; since
+        # batch-result-doc-test-drift/task0001 the stop point is chosen by the
+        # first-match rule of the SSOT, not fixed by the note.
         self.assertTrue(
             _batch_note_states_nonterminal_result_only(self.note),
             "expected the batch note to say that stop condition 5's wait turn "
             "(both forms) ends with only the output of emit-batch-result.py, "
-            "naming stop point `wait`",
+            "with the stop point chosen by the first-match rule of the SSOT's "
+            "`## Result on a non-terminal turn`",
         )
 
     def test_note_does_not_name_the_marker_line(self):
         self.assertNotIn("マーカー行", self.note)
 
     def test_note_opens_with_the_pinned_phrase_and_no_longer_cites_the_ssot(self):
-        # AC-4: the note still opens with the pinned phrase; the text of the
-        # final message is the script's output, so the note does not cite
-        # the SSOT for it any more.
+        # Name kept so recorded test IDs stay valid. AC-4
+        # (emit-batch-result-script/task0003): the note still opens with the
+        # pinned phrase; the text of the final message is the script's output,
+        # so the note does not cite the SSOT for it. AC-2
+        # (batch-result-doc-test-drift/task0001): the SSOT is cited for the
+        # stop point only -- the citation sits in the stop point clause, after
+        # 「stop point は」, and the note does not say the SSOT defines the
+        # result.
         self.assertTrue(self.note.startswith(BATCH_NOTE_START))
-        self.assertNotIn("batch-terminal-line.md", self.note)
-        self.assertNotIn(SSOT_SECTION_CITATION, self.note)
+        clause = _stop_point_clause(self.note)
+        self.assertTrue(_cites_nonterminal_result_section(clause))
+        self.assertIn(FIRST_MATCH_WORD, clause)
+        self.assertNotIn(_strip_ws(SSOT_DEFINES_RESULT_PHRASE), _strip_ws(self.note))
+        self.assertNotIn(_strip_ws(FIXED_WAIT_PHRASE), _strip_ws(self.note))
 
     def test_note_keeps_the_pointer_to_the_non_boundary_note(self):
         self.assertIn(
@@ -585,9 +641,20 @@ class TestBatchNoteMatcherCanFail(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         live = _batch_note(_read(SKILL_PATH))
+        cls.live = live
+        # The stop point clause of the live note, byte for byte, as the
+        # forgeries replace it.
+        cls.live_clause = (
+            "stop point は\n"
+            "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+            "`## Result on a non-terminal turn` の first-match 規則で選ぶ。"
+        )
         # Single-defect forgeries built from the live (accepted) note.
         cls.without_script = live.replace(SCRIPT_NAME, "結果")
-        cls.without_wait_point = live.replace(WAIT_STOP_POINT, "")
+        cls.without_first_match_citation = live.replace(cls.live_clause, "")
+        cls.with_fixed_wait = live.replace(cls.live_clause, "stop point `wait`。")
+        cls.without_first_match_word = live.replace("first-match 規則", "規則")
+        cls.without_heading_citation = live.replace(SSOT_SECTION_CITATION, "")
         cls.with_marker_line = live.replace("の出力のみとする", "の出力とマーカー行のみとする")
         cls.without_exclusivity = live.replace("のみ", "")
 
@@ -598,8 +665,15 @@ class TestBatchNoteMatcherCanFail(unittest.TestCase):
     def test_matcher_rejects_base_commit_note(self):
         # The note as it stood before the script took over: it cites the
         # SSOT's non-terminal result section and states exclusivity, but never
-        # names the script or stop point `wait`.
+        # names the script or the first-match rule.
         forged = _batch_note(_forged_stop_list(BASE_COMMIT_BATCH_NOTE))
+        self.assertFalse(_batch_note_states_nonterminal_result_only(forged))
+
+    def test_matcher_rejects_the_fixed_wait_note(self):
+        # The note as it stood after emit-batch-result-script/task0003: it
+        # names the script and fixes stop point `wait`, with no citation of
+        # the first-match rule.
+        forged = _batch_note(_forged_stop_list(FIXED_WAIT_BATCH_NOTE))
         self.assertFalse(_batch_note_states_nonterminal_result_only(forged))
 
     def test_forged_notes_are_well_formed_and_found(self):
@@ -612,8 +686,9 @@ class TestBatchNoteMatcherCanFail(unittest.TestCase):
         self.assertIn("(a)(b)", forged)
         self.assertIn("停止条件 5", forged)
         # The base-commit forgery is well formed too: it carries the pinned
-        # opening, both forms, the exclusivity wording and the pointer to the
-        # non-boundary note, and lacks only the script and the stop point.
+        # opening, both forms, the exclusivity wording, the pointer to the
+        # non-boundary note and the SSOT citation, and lacks only the script
+        # and the first-match rule.
         base_forged = _batch_note(_forged_stop_list(BASE_COMMIT_BATCH_NOTE))
         self.assertTrue(base_forged.startswith(BATCH_NOTE_START))
         self.assertIn("(a)(b)", base_forged)
@@ -623,13 +698,46 @@ class TestBatchNoteMatcherCanFail(unittest.TestCase):
         self.assertNotIn("マーカー行", base_forged)
         self.assertTrue(_cites_nonterminal_result_section(base_forged))
         self.assertNotIn(SCRIPT_NAME, base_forged)
-        self.assertNotIn(WAIT_STOP_POINT, base_forged)
+        self.assertNotIn(FIRST_MATCH_WORD, base_forged)
+        # The fixed-`wait` forgery is well formed too: it carries the pinned
+        # opening, both forms, the script name, the exclusivity wording and the
+        # pointer to the non-boundary note, and lacks only the citation of the
+        # first-match rule while fixing stop point `wait`.
+        fixed = _batch_note(_forged_stop_list(FIXED_WAIT_BATCH_NOTE))
+        self.assertTrue(fixed.startswith(BATCH_NOTE_START))
+        self.assertIn("(a)(b)", fixed)
+        self.assertIn("停止条件 5", fixed)
+        self.assertIn(SCRIPT_NAME, fixed)
+        self.assertTrue(_states_exclusivity(fixed))
+        self.assertIn("非境界", fixed)
+        self.assertNotIn("マーカー行", fixed)
+        self.assertIn(FIXED_WAIT_PHRASE, fixed)
+        self.assertFalse(_cites_nonterminal_result_section(fixed))
+        self.assertNotIn(FIRST_MATCH_WORD, fixed)
         # The single-defect forgeries differ from the live note in exactly
         # the intended way.
-        live = _batch_note(_read(SKILL_PATH))
+        live = self.live
         self.assertTrue(_batch_note_states_nonterminal_result_only(live))
+        self.assertIn(self.live_clause, live)
         self.assertNotIn(SCRIPT_NAME, self.without_script)
-        self.assertNotIn(WAIT_STOP_POINT, self.without_wait_point)
+        self.assertNotIn(SSOT_SECTION_CITATION, self.without_first_match_citation)
+        self.assertNotIn(FIRST_MATCH_WORD, self.without_first_match_citation)
+        self.assertNotIn(FIXED_WAIT_PHRASE, self.without_first_match_citation)
+        self.assertIn(SCRIPT_NAME, self.without_first_match_citation)
+        self.assertIn("(a)(b)", self.without_first_match_citation)
+        self.assertTrue(_states_exclusivity(self.without_first_match_citation))
+        self.assertIn("非境界", self.without_first_match_citation)
+        self.assertIn(FIXED_WAIT_PHRASE, self.with_fixed_wait)
+        self.assertNotIn(SSOT_SECTION_CITATION, self.with_fixed_wait)
+        self.assertNotIn(FIRST_MATCH_WORD, self.with_fixed_wait)
+        self.assertIn(SCRIPT_NAME, self.with_fixed_wait)
+        self.assertIn("(a)(b)", self.with_fixed_wait)
+        self.assertTrue(_states_exclusivity(self.with_fixed_wait))
+        self.assertIn("非境界", self.with_fixed_wait)
+        self.assertNotIn(FIRST_MATCH_WORD, self.without_first_match_word)
+        self.assertTrue(_cites_nonterminal_result_section(self.without_first_match_word))
+        self.assertNotIn(SSOT_SECTION_CITATION, self.without_heading_citation)
+        self.assertIn(FIRST_MATCH_WORD, self.without_heading_citation)
         self.assertIn("マーカー行", self.with_marker_line)
         self.assertFalse(_states_exclusivity(self.without_exclusivity))
 
@@ -637,7 +745,26 @@ class TestBatchNoteMatcherCanFail(unittest.TestCase):
         self.assertFalse(_batch_note_states_nonterminal_result_only(self.without_script))
 
     def test_matcher_rejects_note_without_the_wait_stop_point(self):
-        self.assertFalse(_batch_note_states_nonterminal_result_only(self.without_wait_point))
+        # Name kept so recorded test IDs stay valid. Since
+        # batch-result-doc-test-drift/task0001 the note names no stop point
+        # itself; the forgery drops the stop point clause, with its citation
+        # of the SSOT and of the first-match rule.
+        self.assertFalse(
+            _batch_note_states_nonterminal_result_only(self.without_first_match_citation)
+        )
+
+    def test_matcher_rejects_note_with_the_fixed_wait_stop_point_put_back(self):
+        self.assertFalse(_batch_note_states_nonterminal_result_only(self.with_fixed_wait))
+
+    def test_matcher_rejects_note_missing_one_half_of_the_citation(self):
+        # The citation is the heading together with the word first-match:
+        # dropping either half alone is rejected.
+        self.assertFalse(
+            _batch_note_states_nonterminal_result_only(self.without_first_match_word)
+        )
+        self.assertFalse(
+            _batch_note_states_nonterminal_result_only(self.without_heading_citation)
+        )
 
     def test_matcher_rejects_note_naming_the_marker_line(self):
         self.assertFalse(_batch_note_states_nonterminal_result_only(self.with_marker_line))

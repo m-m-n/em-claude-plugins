@@ -145,8 +145,15 @@ ITEM6_ADDED_FORBIDDEN = (
 # of the SSOT's non-terminal result. The value was recomputed from the merged
 # block text (item 9 and the new batch note); the digest-sensitivity check is
 # unchanged.
+#
+# batch-result-doc-test-drift/task0001 refreshed this value once more: the
+# batch note that follows the stop list no longer fixes stop point `wait`; it
+# says the stop point is chosen by the first-match rule of the SSOT's
+# `## Result on a non-terminal turn`. Only that note changed. The value was
+# recomputed from the new block text; the digest-sensitivity check is
+# unchanged.
 BASE_STOP_LIST_SHA256 = (
-    "285e1a9d01e47a359e93260ee1f656e10c360573b29e75fc7cb31d4f48bf5fdd"
+    "b45f38b0aabfedd5d33d4e390ed21fb5313ef6be0163ab1dacad173ec2c58c1e"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------
