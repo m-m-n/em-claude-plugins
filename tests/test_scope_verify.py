@@ -1225,7 +1225,8 @@ class TestScopeJudgment(ScopeCase):
         snap = repo.dispatch([], self.ROOTS)
         result = repo.compare(snap, [])
         self.assertEqual(
-            {"ok", "head_moved", "violations", "change_set"}, set(result.out)
+            {"ok", "head_moved", "violations", "change_set", "rollback"},
+            set(result.out),
         )
 
 
@@ -1261,9 +1262,11 @@ class TestPathHardening(ScopeCase):
             f"100644,{blob},feature-docs/x/alias/zz.md",
         )
         result = repo.compare(snap, ["feature-docs/x/alias/zz.md"])
-        # The path has an index entry and is absent from the pinned tree.
+        # The path has an index entry, is absent from the pinned tree and lies
+        # beneath a symlink segment: only the index entry is undone (`unstage`),
+        # the working-tree file it names is never moved.
         self.assertViolation(
-            result, "feature-docs/x/alias/zz.md", "symlink-in-path", "staged"
+            result, "feature-docs/x/alias/zz.md", "symlink-in-path", "unstage"
         )
 
     def test_ac5_declared_path_holding_nul(self):

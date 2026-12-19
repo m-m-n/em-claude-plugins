@@ -9,9 +9,11 @@ Covers task0012's Acceptance Criteria
 (feature-docs/worker-scope-verify-script/tasks/task0012.md):
 
 - AC-1: the create-spec "Scope verification" section states the dispatch order
-  (the committed dispatch-time phase-state write, the `snapshot` call,
-  `Pre-dispatch verification`, the dispatch) and the interval in which nothing
-  is written or committed in the integration worktree.
+  (the read-only `snapshot` precheck, the committed dispatch-time phase-state
+  write, the pinned `snapshot`, `Pre-dispatch verification`, the dispatch) and
+  the interval in which nothing is written or committed in the integration
+  worktree. Task0019 moved the precheck ahead of the write; its own tests are
+  in tests/test_scope_verify_precheck_order_docs.py.
 - AC-2: the design step (step 4 of the design branch of the develop skill) and
   create-plan's dispatch section (section 4) cite that order from the
   create-spec section and restate none of its own.
@@ -344,15 +346,16 @@ class TestAC1DispatchOrder(unittest.TestCase):
             SCOPE_SECTION.index("### " + PRECONDITION_H3_PREFIX),
         )
 
-    def test_the_order_runs_write_then_snapshot_then_verification_then_dispatch(self):
+    def test_the_order_runs_precheck_then_write_then_pinned_snapshot_then_verification_then_dispatch(self):
         self.assertTrue(
             _in_order(
                 ORDER_H3,
                 (
-                    "dispatch-time phase-state write",
-                    "`commit-docs.sh`",
                     "write-policy document",
                     "`snapshot`",
+                    "dispatch-time phase-state write",
+                    "`commit-docs.sh`",
+                    "snapshot document",
                     "`Pre-dispatch verification`",
                     "The worker is dispatched",
                 ),
@@ -385,12 +388,12 @@ class TestAC1DispatchOrder(unittest.TestCase):
         self.assertTrue(
             _in_order(
                 sentence,
-                ("From step 2", "post-dispatch comparison has run", NO_WRITE_PHRASE),
+                ("From step 3", "post-dispatch comparison has run", NO_WRITE_PHRASE),
             ),
             sentence,
         )
-        # The step the interval starts at is the one that runs `snapshot`.
-        self.assertTrue(_has(_numbered_item(ORDER_H3, 2), "`snapshot`"))
+        # The step the interval starts at is the one that runs the pinned `snapshot`.
+        self.assertTrue(_has(_numbered_item(ORDER_H3, 3), "`snapshot`"))
 
     def test_the_no_write_interval_names_both_ways_the_comparison_runs(self):
         sentence = _sentence_with(ORDER_H3, NO_WRITE_PHRASE)
@@ -417,21 +420,23 @@ class TestAC1DispatchOrder(unittest.TestCase):
         self.assertIn("step 3 of the post-dispatch comparison", lead)
         self.assertIn("step 5 of the post-dispatch comparison", lead)
 
-    def test_the_precondition_points_an_exit_after_the_commit_at_the_abandoned_dispatch(self):
+    def test_the_precondition_says_a_precheck_exit_is_not_an_abandoned_dispatch(self):
         flat = _norm(PRECONDITION)
         self.assertIn("Abandoned dispatch", flat)
         self.assertLess(flat.index("Exit `2`"), flat.index("Abandoned dispatch"))
+        sentence = _sentence_with(PRECONDITION, "Abandoned dispatch")
+        self.assertTrue(_has(sentence, "does not apply"), sentence)
 
-    def test_probe_fires_on_the_commit_after_the_snapshot_order(self):
+    def test_probe_fires_on_the_commit_before_the_snapshot_order(self):
         forged = (
-            "The orchestrator writes the write-policy document and runs `snapshot`. "
             "The dispatch-time phase-state write is committed with `commit-docs.sh`. "
+            "The orchestrator writes the write-policy document and runs `snapshot`. "
             "`Pre-dispatch verification` runs. The worker is dispatched."
         )
         self.assertFalse(
             _in_order(
                 forged,
-                ("dispatch-time phase-state write", "`commit-docs.sh`", "`snapshot`", "`Pre-dispatch verification`"),
+                ("write-policy document", "`snapshot`", "dispatch-time phase-state write", "`commit-docs.sh`"),
             )
         )
 
@@ -452,15 +457,16 @@ class TestAC2OtherSitesCiteTheOrder(unittest.TestCase):
             sentence,
         )
 
-    def test_the_design_step_commits_the_dispatch_time_write_before_the_snapshot(self):
+    def test_the_design_step_commits_the_dispatch_time_write_after_the_precheck_and_before_the_pinned_snapshot(self):
         self.assertTrue(
             _in_order(
                 DESIGN_STEP_4,
                 (
-                    "`active_request_id`",
-                    "commit-docs.sh",
                     "scripts/scope-verify.py",
                     "`snapshot`",
+                    "`active_request_id`",
+                    "commit-docs.sh",
+                    "pinned snapshot",
                     "Pre-dispatch verification",
                     'Task(subagent_type="em-workflow:designer")',
                 ),
@@ -468,11 +474,11 @@ class TestAC2OtherSitesCiteTheOrder(unittest.TestCase):
             DESIGN_STEP_4,
         )
 
-    def test_the_design_step_writes_the_dispatched_entry_before_the_snapshot(self):
+    def test_the_design_step_writes_the_dispatched_entry_before_the_pinned_snapshot(self):
         self.assertTrue(
             _in_order(
                 DESIGN_STEP_4,
-                ("`status: dispatched`", "dispatch_digest_inputs", "`snapshot`"),
+                ("`status: dispatched`", "dispatch_digest_inputs", "pinned snapshot"),
             ),
             DESIGN_STEP_4,
         )
@@ -494,8 +500,9 @@ class TestAC2OtherSitesCiteTheOrder(unittest.TestCase):
     def test_create_plan_section_4_names_the_order_only_in_the_create_spec_order(self):
         sentence = _sentence_with(CP_SECTION_4, "Dispatch order")
         anchors = (
+            "precheck",
             "dispatch-time phase-state write",
-            "`snapshot`",
+            "pinned `snapshot`",
             "`Pre-dispatch verification`",
             "`Task`",
         )
@@ -513,13 +520,13 @@ class TestAC2OtherSitesCiteTheOrder(unittest.TestCase):
                 self.assertNotIn("**Dispatch-time phase-state write.**", text)
                 self.assertNotIn("**Snapshot.**", text)
 
-    def test_probe_fires_on_a_site_that_orders_the_snapshot_before_the_commit(self):
+    def test_probe_fires_on_a_site_that_commits_before_the_snapshot(self):
         forged = (
-            "`scripts/scope-verify.py` の `snapshot` を実行してから `active_request_id` を "
-            "commit-docs.sh でコミットする。"
+            "`active_request_id` を commit-docs.sh でコミットしてから "
+            "`scripts/scope-verify.py` の `snapshot` を実行する。"
         )
         self.assertFalse(
-            _in_order(forged, ("`active_request_id`", "commit-docs.sh", "scripts/scope-verify.py", "`snapshot`"))
+            _in_order(forged, ("scripts/scope-verify.py", "`snapshot`", "`active_request_id`", "commit-docs.sh"))
         )
 
 
@@ -569,9 +576,9 @@ class TestAC3AbandonedDispatchCreateSpec(unittest.TestCase):
         self.assertTrue(_has(ABANDONED, "`references/phase-state.md`"))
 
     def test_the_snapshot_subsection_sends_a_mismatch_to_the_abandoned_dispatch(self):
+        sentence = _sentence_with(SNAPSHOT, "mismatch", "Abandoned dispatch")
         flat = _norm(SNAPSHOT)
-        self.assertIn("Abandoned dispatch", flat)
-        self.assertGreater(flat.index("Abandoned dispatch"), flat.index("`Pre-dispatch verification`"))
+        self.assertGreater(flat.index(sentence), flat.index("`Pre-dispatch verification`"))
 
     def test_probe_fires_on_a_subsection_that_leaves_the_run_dispatched(self):
         forged = "When `snapshot` exits `1`, the phase aborts without dispatching."
@@ -613,7 +620,12 @@ class TestAC3AbandonedDispatchPhaseState(unittest.TestCase):
         self.assertTrue(
             _in_order(
                 LIFECYCLE,
-                ("dispatch-time phase-state write", "before the scope `snapshot`", "reset to `null`"),
+                (
+                    "dispatch-time phase-state write",
+                    "after the precheck",
+                    "before the pinned `snapshot`",
+                    "reset to `null`",
+                ),
             ),
             LIFECYCLE,
         )

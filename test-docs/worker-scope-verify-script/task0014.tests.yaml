@@ -1,0 +1,133 @@
+task_id: task0014
+baseline_failures: []          # full suite (23727 tests) ran green before this task started
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_a_create_target_staged_as_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_a_replace_own_target_staged_as_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_a_replace_authorized_target_staged_as_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_a_regenerate_target_staged_as_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_a_path_under_an_allowed_root_staged_as_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_an_amend_other_feature_target_staged_as_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_the_working_tree_unchanged_from_the_pinned_file_is_still_judged
+      - tests.test_scope_verify_index_kind.TestSymlinkEntryBehindARegularFile.test_ac1_a_gitlink_entry_at_a_permitted_target_is_a_violation
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified script. All eight tests failed on the
+      first assertion with "AssertionError: 1 != 0 : ({'ok': True,
+      'head_moved': False, 'violations': [], 'change_set': [...]})": compare
+      accepted a create target and a replace_own target (and the other
+      actions) whose working tree held a regular file while the index entry,
+      built with `git update-index --cacheinfo 120000,...` (a gitlink for the
+      last test), was a symlink.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_index_kind.TestRemovedIndexEntry.test_ac2_an_amend_other_feature_target_removed_from_the_index_is_a_violation
+      - tests.test_scope_verify_index_kind.TestRemovedIndexEntry.test_ac2_the_working_tree_file_unchanged_from_the_pinned_one_is_still_judged
+      - tests.test_scope_verify_index_kind.TestRemovedIndexEntry.test_ac2_a_replace_own_target_removed_from_the_index_is_a_violation
+      - tests.test_scope_verify_index_kind.TestRemovedIndexEntry.test_ac2_a_regenerate_target_removed_from_the_index_is_a_violation
+      - tests.test_scope_verify_index_kind.TestRemovedIndexEntry.test_ac2_a_staged_deletion_together_with_the_file_is_still_deleted
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified script. The four tests that keep the
+      working-tree file after `git rm --cached` failed with "AssertionError:
+      1 != 0 : ({'ok': True, ... 'violations': [] ...})" (the amend_other_feature
+      target was accepted as a permitted modified path). The fifth test,
+      test_ac2_a_staged_deletion_together_with_the_file_is_still_deleted,
+      passed before the implementation (`git rm` removes the working-tree
+      file too, so the existing `deleted` judgment already applies) and is
+      only a companion guard.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_index_kind.TestAmendOtherFeatureIndexFileType.test_ac3_an_index_entry_changed_to_a_symlink_is_a_violation
+      - tests.test_scope_verify_index_kind.TestAmendOtherFeatureIndexFileType.test_ac3_an_index_entry_changed_to_a_gitlink_is_a_file_type_change
+      - tests.test_scope_verify_index_kind.TestAmendOtherFeatureIndexFileType.test_ac3_a_regular_file_entry_keeping_the_pinned_type_is_accepted
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified script. The symlink test and the
+      gitlink test failed with "AssertionError: 1 != 0 : ({'ok': True, ...
+      'violations': [] ...})": the amend_other_feature target declared in
+      other_feature_doc_fixes was accepted although its stage-0 entry had
+      become a symlink (a gitlink) while the working tree stayed a regular
+      file. test_ac3_a_regular_file_entry_keeping_the_pinned_type_is_accepted
+      passed before and after (the permitted counterpart).
+  AC-4:
+    tests:
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_a_conflict_stage_is_a_violation_for_every_permitted_action
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_a_conflict_stage_is_a_violation_for_preserve
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_a_conflict_stage_is_a_violation_for_extend_only
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_every_conflict_shape_is_a_violation
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_a_conflict_stage_beats_an_undeclared_path
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_a_conflict_stage_without_a_working_tree_file_is_a_change
+      - tests.test_scope_verify_index_kind.TestConflictStage.test_ac4_one_conflicted_path_does_not_hide_a_permitted_one
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified script. Every sub-case of
+      test_ac4_a_conflict_stage_is_a_violation_for_every_permitted_action
+      (create, replace_own, replace_authorized, regenerate,
+      amend_other_feature, a path under an allowed root) and of
+      test_ac4_every_conflict_shape_is_a_violation failed with
+      "AssertionError: 1 != 0 : ({'ok': True, ... 'violations': [] ...})", as
+      did the undeclared-path test and the permitted-sibling test.
+      test_ac4_a_conflict_stage_without_a_working_tree_file_is_a_change
+      errored with "KeyError: 'feature-docs/x/new.md'" (the conflicted path
+      was no change-set entry). The preserve and extend_only tests passed
+      before the implementation (those actions already refuse the path;
+      extend_only keeps its own index judgment, which treats a missing
+      stage-0 entry as uncomparable) and are companion guards.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_a_staged_regular_file_at_a_create_target_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_an_unstaged_new_file_without_an_index_entry_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_a_staged_modification_at_a_replace_own_target_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_an_unstaged_modification_keeps_the_pinned_index_entry
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_a_staged_mode_change_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_a_staged_regenerate_target_with_its_changed_source_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_a_staged_edit_of_an_amend_other_feature_target_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_a_staged_regular_file_under_an_allowed_root_is_accepted
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_the_extend_only_index_judgment_keeps_its_reason
+      - tests.test_scope_verify_index_kind.TestPermittedIndexKeepsTheVerdict.test_ac5_an_extend_only_target_with_a_valid_staged_append_is_accepted
+      - tests.test_scope_verify.TestChangeSet.test_ac3_staged_modification_is_in_the_change_set
+      - tests.test_scope_verify.TestChangeSet.test_ac3_index_only_change_is_a_change
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_amend_other_feature_listed_in_the_fixes_is_accepted
+    red_confirmed: false
+    red_reason: >-
+      A dedicated red is out of scope: the criterion states that the verdict
+      stays what it was, so nothing can fail first. The existing
+      tests.test_scope_verify.TestChangeSet and TestScopeJudgment tests (and
+      the whole `compare` suite, which passed unchanged after the
+      implementation) detect a changed verdict for permitted changed paths;
+      the ten guard tests of TestPermittedIndexKeepsTheVerdict all passed
+      against the unmodified script and still pass; no red state occurred for
+      this change. A matrix run of the base and the new script over 184
+      combinations of action, working-tree state and index state found a
+      different outcome only where the index entry was a symlink, a gitlink,
+      removed or conflicted.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_index_kind.TestIndexReadAndNoMutation.test_ac6_the_index_read_names_only_changed_paths
+      - tests.test_scope_verify_index_kind.TestIndexReadAndNoMutation.test_ac6_no_git_command_lists_the_whole_tree_or_the_live_head
+      - tests.test_scope_verify_index_kind.TestIndexReadAndNoMutation.test_ac6_compare_changes_nothing_in_the_repository
+      - tests.test_scope_verify_index_kind.TestIndexReadAndNoMutation.test_ac6_compare_changes_nothing_when_every_index_entry_is_permitted
+      - tests.test_scope_verify_index_kind.TestDocstring.test_ac6_the_docstring_defines_the_index_side_judgment
+      - tests.test_scope_verify_index_kind.TestDocstring.test_ac6_the_judgment_names_the_changed_paths_and_the_extend_only_exception
+      - tests.test_scope_verify_index_kind.TestDocstring.test_ac6_the_violation_reasons_list_the_index_side_reasons
+      - tests.test_scope_verify_index_kind.TestDocstring.test_ac6_every_reason_token_the_script_emits_is_defined
+      - tests.test_scope_verify.TestCandidateOnlyCost.test_nfr2_only_candidate_paths_are_hashed
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_with_violations_changes_nothing
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified script (the new module run with its
+      script path pointed at a copy of the base script). The three tests that
+      first assert the four index-side violations failed with "AssertionError:
+      1 != 0 : {'ok': True, ... 'violations': [] ...}" (no violation was
+      reported, so the recorded-invocation and no-mutation checks behind that
+      assertion were never reached). The docstring tests failed with
+      "AssertionError: False is not true : the docstring has no index-side
+      judgment", "... unmerged-path is not in the reasons" and "... token
+      non-regular-entry is not in the docstring". The permitted-entry
+      no-mutation test passed before and after (a companion guard), as do the
+      two existing tests.test_scope_verify tests, which keep pinning that no
+      whole-index listing runs and that the index file bytes, worktree files
+      and refs stay unchanged.

@@ -57,7 +57,6 @@ acceptance_tests:
       - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_a_file_the_worker_created_and_the_pinned_rules_ignored_is_retained
       - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_every_file_of_an_exposed_directory_is_retained
       - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_a_nested_ignore_file_deleted_exposes_its_files
-      - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_retain_wins_over_staged
       - tests.test_scope_verify_ignore_rules.TestRetain.test_ac3_a_created_file_the_pinned_rules_did_not_ignore_keeps_untracked
       - tests.test_scope_verify_ignore_rules.TestPinnedRuleSetFollowsGit.test_ac3_an_untracked_ignore_file_effective_at_the_snapshot_stays_effective
       - tests.test_scope_verify_ignore_rules.TestPinnedRuleSetFollowsGit.test_ac3_a_changed_untracked_ignore_file_is_judged_against_its_snapshot_content

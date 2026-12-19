@@ -29,8 +29,9 @@ This document does not restate the shapes it builds on — it cites them:
   not repeated in this document. The orchestrator writes the write-policy
   document (the dispatch's `write_policy.targets` and `allowed_write_roots`)
   outside the worktree with its file-writing tool, runs `snapshot` on it
-  before the dispatch, writes the result as the snapshot document outside the
-  worktree the same way, and keeps its `snapshot_digest`.
+  before the dispatch, writes the result of the pinned `snapshot` as the
+  snapshot document outside the worktree the same way, and keeps its
+  `snapshot_digest`.
 - **Minimal-tier scope-check delta** on top of that shared procedure: at the
   `minimal` tier the write-policy document carries `TASK.md` as its
   `extend_only` target, and the snapshot and `compare` apply
@@ -229,12 +230,13 @@ applied).
   from the worktree's current state the same way, so a change in exemption
   state or plugin layout during the dispatch window makes the result stale.
 
-The order of the dispatch-time phase-state write, the `snapshot`,
-`Pre-dispatch verification` and the `Task` call, the interval in which
-nothing is written or committed in the integration worktree, and the
-handling of a dispatch abandoned after the dispatch-time commit are those of
-`references/phases/create-spec-phase.md` ("Scope verification", "Dispatch
-order" and "Abandoned dispatch"), cited here and not restated.
+The order of the precheck `snapshot`, the dispatch-time phase-state write,
+the pinned `snapshot`, `Pre-dispatch verification` and the `Task` call, the
+interval in which nothing is written or committed in the integration
+worktree, and the handling of a dispatch abandoned after the dispatch-time
+commit are those of `references/phases/create-spec-phase.md` ("Scope
+verification", "Dispatch order" and "Abandoned dispatch"), cited here and not
+restated.
 
 Before the `Task` dispatch, the orchestrator verifies the planner's
 `write_policy.targets` per `references/artifact-digest.md`
@@ -370,9 +372,10 @@ dispatch must be listed in `written_artifacts` and declared in
 `compare` checks this from the post-return document, which carries the
 declared fixes. The recording phase-state write appends one
 `other_feature_doc_fixes` entry per declared fix (`path`, `change`, `reason`,
-and `produced_by` set to the run's `request_id`). That is the same write that
-records layer 5 and `self_write_set`; `references/phase-state.md` defines the
-record.
+and `produced_by` set to the run's `request_id`): the fixes are
+`other_feature_doc_fix` records of `phase_state_write`, stored by the one
+`upsert-many` call. That is the same write that records layer 5 and
+`self_write_set`; `references/phase-state.md` defines the record.
 
 ## 9. Planning invariants — the validator-implemented subset, and human review for the rest
 

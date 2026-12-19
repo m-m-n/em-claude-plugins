@@ -1069,21 +1069,29 @@ design 専用の phase protocol は作らないため、ここが design 側の�
      （`references/phase-state.md` の Legacy feature compatibility と同じ
      扱い）。`tokens.yaml` / `tokens.html` の action は
      `designer-contract.md` の対応表の決定のままにする
-4. dispatch の直前に、オーケストレーターはまず dispatch 時の phase-state
-   書き込みとして、`active_request_id` を設定し、`phase-state/design.yaml` の
+4. dispatch の直前に、オーケストレーターは
+   `references/phases/create-spec-phase.md` の「Scope verification」の
+   「Dispatch order」の順序で進める。最初に、オーケストレーターは
+   write-policy 文書（`write_policy` の `targets` と `allowed_write_roots`）を
+   worktree の外へファイル書き込みツールで書き、`scripts/scope-verify.py` の
+   `snapshot` を precheck として実行する。この呼び出しは worktree を読むだけで、
+   何も書かず何もコミットしない。
+   `snapshot` が拒否（終了コード 1）または失敗（終了コード 2）したら、
+   何も書かず何もコミットせず、dispatch せずに中止し、拒否なら返された path と
+   理由を報告する。この中止の時点では run のエントリが無い。
+   通ったら、間に何も書かずに、dispatch 時の phase-state 書き込みとして、
+   `active_request_id` を設定し、`phase-state/design.yaml` の
    `worker_runs` へこの run のエントリ（`status: dispatched`）を作り、
    commit-docs.sh でコミットする。エントリは `dispatch_digest_inputs`
    （dispatch 時点の digest_source の `digest_inputs`）を持つ（フィールドの
-   定義と書き込み時期は `references/phase-state.md`）。次に、オーケストレーターは
-   write-policy 文書（`write_policy` の `targets` と `allowed_write_roots`）を
-   worktree の外へファイル書き込みツールで書き、`scripts/scope-verify.py` の
-   `snapshot` を実行して、返された結果を snapshot 文書として同じく worktree の
-   外へ書き、その `snapshot_digest` を保持する（手順は
+   定義と書き込み時期は `references/phase-state.md`）。
+   コミットの後に、pinned snapshot として `snapshot` をもう一度実行して、
+   返された結果を snapshot 文書として同じく worktree の外へ書き、その
+   `snapshot_digest` を保持する（手順は
    `references/phases/create-spec-phase.md` の「Scope verification」）。
-   この順序と、`snapshot` から比較が済むまで integration worktree へ何も書かず
-   何もコミットしない区間は、`references/phases/create-spec-phase.md` の
-   「Scope verification」の「Dispatch order」が定める。
-   `snapshot` が拒否（終了コード 1）または失敗（終了コード 2）したら、
+   pinned snapshot から比較が済むまで integration worktree へ何も書かず
+   何もコミットしない区間は、「Dispatch order」の最後の項目が定める。
+   pinned snapshot が拒否（終了コード 1）または失敗（終了コード 2）したら、
    dispatch せずに中止し、拒否なら返された path と理由を報告する。中止の前に、
    この run を「Scope verification」の「Abandoned dispatch」のとおり `failed`
    にして `active_request_id` を `null` に戻し、コミットする。通ったら、

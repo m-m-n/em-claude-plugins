@@ -519,19 +519,28 @@ post-dispatch comparison below) and the phase-state write.
 Every dispatch of a worker runs in this order. Every other site that
 dispatches a worker cites this order and does not restate it.
 
-1. **Dispatch-time phase-state write.** The orchestrator makes the
+1. **Precheck.** The orchestrator writes the write-policy document outside
+   the integration worktree and runs `snapshot` (the precondition below). The
+   call only reads the worktree. On exit `1` or `2`, abort without
+   dispatching and report, exactly as the precondition's exit bullets state:
+   nothing has been written or committed, no run entry exists, and
+   "Abandoned dispatch" does not apply.
+2. **Dispatch-time phase-state write.** Only after an exit `0`, with nothing
+   written in the integration worktree in between, the orchestrator makes the
    dispatch-time phase-state write — it sets `active_request_id` and adds the
    run's `worker_runs` entry with `status: dispatched` and
    `dispatch_digest_inputs` (`references/phase-state.md`) — and commits it
-   with `commit-docs.sh`.
-2. **Snapshot.** The orchestrator writes the write-policy document outside
-   the integration worktree and runs `snapshot` (the precondition and the
-   snapshot below).
-3. **Pre-dispatch verification.** `references/artifact-digest.md`'s
+   with `commit-docs.sh`. Because the precheck has just confirmed a clean
+   worktree, the commit carries the phase-state file alone.
+3. **Pinned snapshot.** The orchestrator runs `snapshot` again, with the same
+   write-policy document; this output is the scope snapshot, that is the
+   snapshot document and its `snapshot_digest` (the pre-dispatch snapshot
+   below). Its HEAD includes the commit of step 2.
+4. **Pre-dispatch verification.** `references/artifact-digest.md`'s
    `Pre-dispatch verification` runs over the targets whose action requires
    `expect_digest`.
-4. **Dispatch.** The worker is dispatched.
-5. **No writes in the worktree.** From step 2 until the post-dispatch
+5. **Dispatch.** The worker is dispatched.
+6. **No writes in the worktree.** From step 3 until the post-dispatch
    comparison has run (`compare`, or `worker-return.py` at the sites that run
    it), the orchestrator writes and commits nothing in the integration
    worktree; every JSON document it writes goes to a location outside the
@@ -539,10 +548,11 @@ dispatches a worker cites this order and does not restate it.
 
 ### Precondition: the worktree must be clean before dispatch
 
-Before every dispatch of a worker, the orchestrator writes the write-policy
-document — a JSON object holding the dispatch's `write_policy.targets` and
-`allowed_write_roots` — to a location outside the integration worktree with
-its file-writing tool, and runs `snapshot`:
+Before every dispatch of a worker — as the precheck, before the orchestrator
+writes or commits anything in the integration worktree — the orchestrator
+writes the write-policy document — a JSON object holding the dispatch's
+`write_policy.targets` and `allowed_write_roots` — to a location outside the
+integration worktree with its file-writing tool, and runs `snapshot`:
 
 ```text
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope-verify.py" snapshot --worktree "{integration worktree}" --write-policy "{write-policy document}"
@@ -553,22 +563,27 @@ uncommitted tracked changes, no unexpected untracked files (`.gitignore`d
 build artifacts are excluded) — and applies the pre-dispatch containment
 validation below. **This is not a claim that the existing flow guarantees
 cleanliness — it is a fail-closed check performed at every single
-dispatch.**
+dispatch.** The call only reads the worktree, so it runs before anything is
+written.
 
-- Exit `0`: stdout is one JSON object; continue with the pre-dispatch
-  snapshot below.
+- Exit `0`: stdout is one JSON object, which this precheck does not keep.
+  Continue with the dispatch-time phase-state write of the dispatch order,
+  with nothing written in between; the snapshot document comes from the
+  pinned `snapshot` after that commit (the pre-dispatch snapshot below).
 - Exit `1`: the worktree is not clean, or a target or root fails the
   containment validation. **Abort without dispatching, and report the
-  offending paths** (the `refusals` of stdout). The phase never force-cleans
-  automatically — no automatic delete, no `reset --hard` to force
-  cleanliness — because that could destroy work the user has not committed
-  yet.
+  offending paths** (the `refusals` of stdout). Nothing has been written or
+  committed. The phase never force-cleans automatically — no automatic
+  delete, no `reset --hard` to force cleanliness — because that could destroy
+  work the user has not committed yet.
 - Exit `2`: a usage, input or execution error. Abort without dispatching and
-  report the reason the script wrote to stderr.
+  report the reason the script wrote to stderr. Nothing has been written or
+  committed.
 
-The dispatch-time phase-state write of the dispatch order above is already
-committed when `snapshot` runs, so an exit `1` or `2` abandons that dispatch:
-apply "Abandoned dispatch" below, then abort as described.
+The precheck runs before the dispatch-time phase-state write, so an exit `1`
+or `2` leaves the worktree and the phase-state exactly as they were: no run
+entry exists, `active_request_id` is untouched, and "Abandoned dispatch"
+below does not apply.
 
 `commit-docs.sh` only stages `feature-docs/`, `test/README.md`, and
 `design-system/` (`scripts/commit-docs.sh:147`), so the worktree can be left
@@ -581,6 +596,12 @@ dirty by:
 
 A dirty state is never snapshotted and restored later; that would conflict
 with the `reset --hard` used for staleness handling below.
+
+Because the precheck refuses a dirty worktree before the orchestrator writes
+anything, the dispatch-time commit never sweeps such leftovers into the
+pinned baseline: with `commit-docs.sh` staging `feature-docs/`,
+`test/README.md` and `design-system/`, the commit carries the phase-state file
+alone.
 
 ### Separating the worker's change set from external changes
 
@@ -689,6 +710,11 @@ cannot be recovered by anything the post-dispatch comparison does.
 
 ### Pre-dispatch snapshot
 
+The pinned `snapshot` of the dispatch order is the same call as the
+precheck, run again after the dispatch-time phase-state write was committed.
+When the pinned `snapshot` exits `1` or `2`, the run is abandoned as
+"Abandoned dispatch" below describes, and the abort of the exit `1` and
+exit `2` bullets above follows.
 On exit `0`, `snapshot` prints one JSON object with exactly two members,
 `snapshot` and `snapshot_digest`. The orchestrator writes the whole stdout
 object as the snapshot document to a location outside the integration
@@ -723,17 +749,17 @@ below describes.
 
 ### Abandoned dispatch
 
-When `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a
-mismatch, after the dispatch-time phase-state write was committed, no worker
-runs. The orchestrator moves the run's `worker_runs` entry from `dispatched`
-to `failed`, resets `active_request_id` to `null`, and commits the change
-with `commit-docs.sh`. The no-write interval of the dispatch order ends with
-the abandonment, so this commit is permitted. Then the existing handling of
-the outcome applies unchanged: the abort of the exit `1` and exit `2` bullets
-above for a `snapshot` refusal, the return to the action decision for a
-mismatch, and a new `request_id` for any later dispatch.
-`references/phase-state.md` lists this trigger in its `worker_runs[].status`
-transitions and in its `active_request_id` lifecycle.
+When the pinned `snapshot` exits `1` or `2`, or `Pre-dispatch verification`
+finds a mismatch, after the dispatch-time phase-state write was committed, no
+worker runs. The orchestrator moves the run's `worker_runs` entry from
+`dispatched` to `failed`, resets `active_request_id` to `null`, and commits
+the change with `commit-docs.sh`. The no-write interval of the dispatch order
+ends with the abandonment, so this commit is permitted. Then the existing
+handling of the outcome applies unchanged: the abort of the exit `1` and
+exit `2` bullets above for a pinned `snapshot` refusal, the return to the
+action decision for a mismatch, and a new `request_id` for any later
+dispatch. `references/phase-state.md` lists these triggers in its
+`worker_runs[].status` transitions and in its `active_request_id` lifecycle.
 
 ### Post-dispatch comparison (in this order)
 
