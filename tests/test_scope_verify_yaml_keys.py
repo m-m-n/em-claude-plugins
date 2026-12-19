@@ -231,24 +231,22 @@ class TestNumericAndDottedKeys(KeyCase):
         outcome = self.run_case(SCALE_TEXT, SCALE_TEXT)
         baseline = self.baseline(outcome)
         self.assertEqual("present", baseline["state"])
-        entries = {
-            json.dumps(entry["path"], sort_keys=True): entry
-            for entry in baseline["entries"]
-        }
-        self.assertEqual(len(baseline["entries"]), len(entries))
-        scale_key = json.dumps(
-            [level("string", "colors"), level("integer", 50)], sort_keys=True
+        # task0018: the baseline is a tree; a member is named by its level (a
+        # type tag and the key's text), a map is an object and any other value
+        # a one-element list.
+        self.assertEqual(
+            {
+                "s:colors": {
+                    "i:50": ["#f5f5f5"],
+                    "i:100": ["#eeeeee"],
+                    "i:500": ["#999999"],
+                },
+                "s:spacing": {"s:0.5": [2], "s:1.5": [6]},
+                "s:": [3],
+                "s:version": [1],
+            },
+            baseline["tree"],
         )
-        self.assertEqual("#f5f5f5", entries[scale_key]["value"])
-        dotted_key = json.dumps(
-            [level("string", "spacing"), level("string", "0.5")], sort_keys=True
-        )
-        self.assertEqual(2, entries[dotted_key]["value"])
-        empty_key = json.dumps([level("string", "")], sort_keys=True)
-        self.assertEqual(3, entries[empty_key]["value"])
-        map_key = json.dumps([level("string", "colors")], sort_keys=True)
-        self.assertIs(True, entries[map_key]["map"])
-        self.assertEqual(9, len(baseline["entries"]))
 
     def test_ac1_adding_new_keys_is_accepted(self):
         additions = {
