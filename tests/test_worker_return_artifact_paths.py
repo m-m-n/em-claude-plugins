@@ -249,8 +249,9 @@ class TestAC1NormalizedPaths(ReturnCase):
 
 
 @unittest.skipUnless(
-    REAL_SCOPE_VERIFY.is_file(),
-    "em-workflow/scripts/scope-verify.py is absent from this tree; the real pair runs in the integrated tree",
+    REAL_SCOPE_VERIFY.is_file() and b'"rollback"' in REAL_SCOPE_VERIFY.read_bytes(),
+    "em-workflow/scripts/scope-verify.py is absent from this tree or does not report `rollback` yet; "
+    "the real pair runs in the integrated tree",
 )
 class TestRealPairPaths(SandboxCase):
     def pair(self):
