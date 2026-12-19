@@ -302,9 +302,36 @@ def _rev_parse_head(root):
     return sha
 
 
+def _self_ignored_group(root):
+    """Paths hidden by an untracked `.gitignore` that ignores itself (for
+    example one holding `*`): that file and every ignored path in its
+    directory tree. Directories that are ignored as a whole (listed by git as
+    `dir/`) are left out, so ignore rules that were already in place keep
+    their effect."""
+    data = run_git(
+        root,
+        ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"],
+    )
+    items = [_decode_path(item) for item in _nul_items(data)]
+    homes = set()
+    for item in items:
+        if item == ".gitignore" or item.endswith("/.gitignore"):
+            homes.add(item[: -len(".gitignore")])
+    found = set()
+    for item in items:
+        for home in homes:
+            if item.startswith(home):
+                path = item.rstrip("/")
+                if path:
+                    found.add(path)
+                break
+    return found
+
+
 def _status_entries(root):
     """(XY, path) for every path `git status` reports: staged changes,
-    uncommitted tracked changes, untracked paths that are not ignored."""
+    uncommitted tracked changes, untracked paths that are not ignored, and
+    paths hidden by an untracked self-ignoring `.gitignore`."""
     data = run_git(
         root,
         [
@@ -320,6 +347,9 @@ def _status_entries(root):
         if len(item) < 4 or item[2:3] != b" ":
             raise InputError("git status reported an entry in an unknown form")
         entries.append((item[:2].decode("ascii", "replace"), _decode_path(item[3:])))
+    known = {path for _, path in entries}
+    for path in sorted(_self_ignored_group(root) - known):
+        entries.append(("??", path))
     return entries
 
 
@@ -333,6 +363,7 @@ def _untracked_now(root):
         path = path.rstrip("/")
         if path:
             paths.add(path)
+    paths |= _self_ignored_group(root)
     return paths
 
 
@@ -593,9 +624,12 @@ def _canonical_text(canonical):
 
 def _collect_key_paths(mapping, prefix, out):
     """Fill `out` with joined key path -> ("map", None) or ("value", text).
-    False when two keys join to the same path."""
+    False when a key is not a string or holds `.` (it could alias a nested
+    path) or when two keys join to the same path."""
     for key, value in mapping.items():
-        name = key if isinstance(key, str) else str(key)
+        if not isinstance(key, str) or "." in key:
+            return False
+        name = key
         path = prefix + "." + name if prefix else name
         if path in out:
             return False
