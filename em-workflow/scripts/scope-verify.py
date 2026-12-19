@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Scope verification of one worker dispatch (em-workflow plugin, task0001 of
-feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
+"""Scope verification of one worker dispatch (em-workflow plugin, task0001 and
+task0006 of feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8,
+NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -56,6 +57,40 @@ snapshot:
   Exit 0: stdout is one object with exactly two members, `snapshot` and
   `snapshot_digest`. `snapshot` is opaque to everyone but `compare`; it holds
     head                    the pinned HEAD SHA
+    head_ref                what HEAD points at: the full name of the branch
+                            reference, or null when HEAD is detached
+    index_flags             the index entries that carry a flag telling git to
+                            skip its working-tree check: an object keyed by
+                            path, each value the sorted list of that entry's
+                            flags (`assume-unchanged`, `skip-worktree`); empty
+                            when no entry carries one
+    git_binding             the git state the worktree uses, outside the
+                            change set: what `.git` is, the git directory and
+                            the common directory of a linked worktree, and
+                            `controls`, the control state recorded wherever
+                            its files lie (in the worktree, in the git
+                            directory, in the common directory or elsewhere):
+                              files      every configuration file git
+                                         reports as an origin of the
+                                         worktree's effective configuration
+                                         (the per-worktree configuration, the
+                                         global and the system files and
+                                         included files among them), the
+                                         common and the per-worktree
+                                         configuration files, the repository
+                                         exclude and attributes files, and
+                                         the global excludes and attributes
+                                         files (the configured file, else the
+                                         default place); each path maps to its
+                                         content digest or null when nothing
+                                         is there
+                              hooks_dir  the hooks directory in effect: the
+                                         configured hooks path when one is
+                                         set, otherwise the common directory's
+                                         hooks
+                              hooks      each entry of that directory with its
+                                         content digest and whether its
+                                         owner-execute bit is set
     untracked               the untracked, not ignored paths (empty after a
                             passing clean check), ascending
     targets                 J's `targets` verbatim
@@ -103,6 +138,12 @@ compare:
   Precondition: J2's `snapshot_digest` is present and well formed, and equals
   the digest of S's `snapshot` member computed the same way; otherwise exit 2
   with nothing on stdout.
+  Exit 2, with nothing on stdout, is also the outcome when the control state
+  recorded in `git_binding` differs now (a changed content, a changed
+  owner-execute bit of a hook, a file or a hook that appeared or vanished, a
+  different hooks directory) or when HEAD points at another reference (a switch
+  to another branch at the same commit, a detach, an attach). An advance of the
+  branch HEAD still points at is no exit 2: `head_moved` is true.
   Exit 0 (no violation) or 1 (violations): stdout is one object
     ok            true exactly when `violations` is empty
     head_moved    true when the worktree's current HEAD differs from the
@@ -113,7 +154,11 @@ compare:
   differs from the pinned tree (never the live HEAD), every new untracked path
   that is not ignored and every snapshot-untracked path now gone, except a
   candidate whose working-tree state equals its pinned state in content, mode
-  and file type and whose index entry equals the pinned entry. Observed entry
+  and file type and whose index entry equals the pinned entry. Every path
+  whose index entry carries an index flag, at the snapshot or now, is a
+  candidate as well: git's own comparison skips the working tree for it, so it
+  is observed directly from the working tree and compared with its pinned
+  entry, and a difference is a change judged like any other. Observed entry
   state of an entry:
     file_type  `file`, `symlink`, or `absent` (nothing at the path, an entry
                that is neither, or a symlink or non-directory at a parent
@@ -159,6 +204,10 @@ compare:
   one to six `#`, then a space, a tab or the end of the line; lines end at LF,
   CRLF or CR).
   Violation reasons, one violation per path, the first that applies:
+    a path whose index flag was set or cleared, or changed from one flag to
+    the other, during the window (whether or not its content changed; it
+    needs no change-set entry)
+                       symlink-in-path, case-collision, index-flag-changed
     a changed path     symlink-in-path, case-collision, then a scope reason
                        (not-a-target, deleted, action-forbids-change,
                        source-unchanged, not-in-other-feature-doc-fixes,
@@ -173,7 +222,9 @@ compare:
                        invalid-declared-path
   `removal` tells the orchestrator what to undo for one violation:
     tracked    the path exists in the pinned tree (restore index and working
-               tree from the pinned blob)
+               tree from the pinned blob); also every `index-flag-changed`
+               violation of a path that exists in the pinned tree (one that
+               does not keeps the removal of its change)
     untracked  the path is absent from the pinned tree and changed (move it
                aside)
     none       nothing in the worktree to undo (a declared path that did not
@@ -183,18 +234,25 @@ Exit codes:
     0   success: snapshot passed, or compare found no violation
     1   snapshot refusal, or compare found violations
     2   usage error, invalid input, a document that cannot be read or parsed,
-        a digest mismatch, a git failure or an unexpected failure; one
+        a digest mismatch, a change during the window to the control state or
+        to the reference HEAD points at, a git failure or an unexpected
+        failure; one
         `scope-verify: <reason>` line on stderr (a fixed text and the path
         concerned, never file content) and nothing on stdout
 
 Isolation: standard library only, plus PyYAML for the `design-system/
 tokens.yaml` comparison. The script reads the documents, the extend_only
-targets and the metadata of the paths it judges, and starts git as an argument
-list, never through a shell: every git command is a read-only query, runs with
-optional locks disabled (no index refresh is written) and literal pathspecs,
-and receives each path argument after `--`. Content hashing and blob-id
-lookup run only for the candidate paths; no whole-index listing runs. It
-writes no file, moves no ref and changes nothing in the worktree.
+targets, the control files of `git_binding` and the metadata of the paths it
+judges, and starts git as an argument list, never through a shell: every git
+command is a read-only query, runs with optional locks disabled (no index
+refresh is written) and literal pathspecs, and receives each path argument
+after `--`. Content hashing and blob-id lookup run only for the candidate paths
+and the flagged paths. The one read of the whole index is the flag read
+(`git ls-files -v`): it carries no blob id and no mode into the comparison,
+reads no working-tree file and hashes nothing, and the script keeps only the
+flagged entries from it. No whole-index blob-id or mode listing runs. The
+control files are hashed by the script itself, not through git. It writes no
+file, moves no ref and changes nothing in the worktree.
 """
 
 import argparse
@@ -224,11 +282,16 @@ ACTIONS = frozenset(
 YAML_RULE = "yaml_key_paths"
 MARKDOWN_RULE = "markdown_prefix"
 
+FLAG_ASSUME_UNCHANGED = "assume-unchanged"
+FLAG_SKIP_WORKTREE = "skip-worktree"
+FLAG_REASON = "index-flag-changed"
+
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 _ATX_HEADING_RE = re.compile(rb" {0,3}#{1,6}(?:[ \t]|$)")
 _LINE_END_RE = re.compile(rb"\r\n|\r|\n")
 
+_PATHS_PER_QUERY = 256
 _UNMERGED = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
 _GIT_ENV_DROP = (
     "GIT_DIR",
@@ -486,6 +549,26 @@ def _diff_index(root, tree, cached):
         )
         index += 2
     return result
+
+
+def _pinned_entries(root, tree, paths):
+    """path -> (mode, blob id) of each given path that is a file, a symlink or
+    a gitlink in the pinned tree; asks for those paths only."""
+    entries = {}
+    for start in range(0, len(paths), _PATHS_PER_QUERY):
+        chunk = paths[start : start + _PATHS_PER_QUERY]
+        data = run_git(root, ["ls-tree", "-z", tree, "--", *chunk])
+        for item in _nul_items(data):
+            meta, tab, name = item.partition(b"\t")
+            fields = meta.split(b" ")
+            if not tab or len(fields) != 3:
+                raise InputError("git ls-tree reported an entry in an unknown form")
+            if fields[1] != b"tree":
+                entries[_decode_path(name)] = (
+                    fields[0].decode("ascii"),
+                    fields[2].decode("ascii"),
+                )
+    return entries
 
 
 def _tree_names(root, tree, parts):
@@ -949,10 +1032,132 @@ def _path_digest(full):
         raise InputError(f"cannot read a git control file: {exc.strerror}") from None
 
 
+def _control_state(full):
+    """(state, executable) of one git control path as git sees it: a symlink
+    is followed for the content and its link text is part of the state.
+    `state` is None when nothing is there, `dir` or `other` for what is not a
+    regular file, and `file:` and the sha256 of the bytes for a regular file;
+    `executable` is the owner-execute bit of what the path leads to."""
+    lst = _lstat(full)
+    if lst is None:
+        return None, False
+    prefix = ""
+    st = lst
+    if stat.S_ISLNK(lst.st_mode):
+        text = os.readlink(os.fsencode(full))
+        prefix = "link:" + hashlib.sha256(text).hexdigest() + ">"
+        try:
+            st = os.stat(full)
+        except OSError:
+            return prefix + "dangling", False
+    if stat.S_ISDIR(st.st_mode):
+        return prefix + "dir", False
+    if not stat.S_ISREG(st.st_mode):
+        return prefix + "other", False
+    try:
+        with open(full, "rb") as handle:
+            digest = hashlib.sha256(handle.read()).hexdigest()
+    except OSError as exc:
+        raise InputError(f"cannot read a git control file: {exc.strerror}") from None
+    return prefix + "file:" + digest, bool(st.st_mode & stat.S_IXUSR)
+
+
+def _config_view(root):
+    """(files, values) of the worktree's effective configuration: the files
+    git reports as an origin of an entry (an included file, the per-worktree
+    configuration and the global and system files among them), and the last
+    value of each key, whatever its origin."""
+    items = run_git(root, ["config", "--list", "--show-origin", "-z"]).split(b"\0")
+    if items and items[-1] == b"":
+        items.pop()
+    if len(items) % 2:
+        raise InputError("git config reported an entry in an unknown form")
+    files = set()
+    values = {}
+    for index in range(0, len(items), 2):
+        origin = items[index]
+        key, _, value = items[index + 1].partition(b"\n")
+        values[key.decode("utf-8", "replace")] = value.decode("utf-8", "replace")
+        if origin.startswith(b"file:"):
+            # git reports a path relative to its working directory, the root
+            files.add(
+                os.path.normpath(
+                    os.path.join(root, _decode_path(origin[len(b"file:") :]))
+                )
+            )
+    return files, values
+
+
+def _config_path(root, value):
+    """A path-valued setting as git reads it: `~` expanded, a relative path
+    taken from the worktree root."""
+    if value.startswith("~"):
+        value = os.path.expanduser(value)
+    return os.path.normpath(os.path.join(root, value))
+
+
+def _user_config_dir():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(
+        os.path.expanduser("~"), ".config"
+    )
+    return os.path.join(base, "git")
+
+
+def _control_files(root):
+    """The control state of the worktree as one record: every file of the
+    effective configuration, the repository exclude and attributes files, the
+    global excludes and attributes files (their default places when the
+    settings are unset) and every hook of the hooks directory in effect (the
+    configured hooks path, else the common directory's hooks), wherever they
+    lie. A file's state is its content digest or its absence; a hook's state
+    also holds its owner-execute bit. A source that does not exist is recorded
+    as absent, so one that appears later is a difference."""
+    config_files, values = _config_view(root)
+    names = ("config", "config.worktree", "info/exclude", "info/attributes", "hooks")
+    args = ["rev-parse"]
+    for name in names:
+        args += ["--git-path", name]
+    located = _decode_path(run_git(root, args)).split("\n")
+    if located and located[-1] == "":
+        located.pop()
+    if len(located) != len(names):
+        raise InputError("git rev-parse reported a git path in an unknown form")
+    where = {
+        name: os.path.normpath(os.path.join(root, path))
+        for name, path in zip(names, located)
+    }
+    paths = set(config_files)
+    paths.update(where[name] for name in names[:4])
+    for key, fallback in (
+        ("core.excludesfile", "ignore"),
+        ("core.attributesfile", "attributes"),
+    ):
+        if values.get(key):
+            paths.add(_config_path(root, values[key]))
+        else:
+            paths.add(os.path.join(_user_config_dir(), fallback))
+    files = {path: _control_state(path)[0] for path in sorted(paths)}
+    hooks_dir = where["hooks"]
+    if values.get("core.hookspath"):
+        hooks_dir = _config_path(root, values["core.hookspath"])
+    try:
+        hook_names = sorted(os.listdir(hooks_dir))
+    except (FileNotFoundError, NotADirectoryError):
+        hook_names = []
+    except OSError as exc:
+        raise InputError(f"cannot list a directory: {exc.strerror}") from None
+    hooks = {}
+    for name in hook_names:
+        state, executable = _control_state(os.path.join(hooks_dir, name))
+        hooks[name] = {"state": state, "executable": executable}
+    return {"files": files, "hooks_dir": hooks_dir, "hooks": hooks}
+
+
 def _git_binding(root):
     """The git-directory binding of the worktree: what `{root}/.git` is, the
-    git and common directories, and the control files of each directory that
-    lies inside the worktree (a worker may write there)."""
+    git and common directories, and the control state the worktree uses,
+    wherever its files lie (in the worktree, in the git directory, in the
+    common directory of a linked worktree or elsewhere)."""
     dot_git = os.path.join(root, ".git")
     st = _lstat(dot_git)
     if st is None or stat.S_ISLNK(st.st_mode):
@@ -968,28 +1173,38 @@ def _git_binding(root):
         out = _decode_path(run_git(root, ["rev-parse", flag])).rstrip("\n")
         dirs.append(os.path.realpath(os.path.join(root, out)))
     entry["git_dir"], entry["common_dir"] = dirs
-    controls = {}
-    for directory in sorted(set(dirs)):
-        if not _within(directory, root):
-            continue
-        files = {
-            name: _path_digest(os.path.join(directory, name))
-            for name in ("config", "config.worktree", "info/exclude", "info/attributes")
-        }
-        hooks = os.path.join(directory, "hooks")
-        listing = {}
-        try:
-            names = sorted(os.listdir(hooks))
-        except (FileNotFoundError, NotADirectoryError):
-            names = []
-        except OSError as exc:
-            raise InputError(f"cannot list a directory: {exc.strerror}") from None
-        for name in names:
-            listing[name] = _path_digest(os.path.join(hooks, name))
-        files["hooks"] = listing
-        controls[directory] = files
-    entry["controls"] = controls
+    entry["controls"] = _control_files(root)
     return entry
+
+
+def _head_ref(root):
+    """The reference HEAD points at (its full name), or None when HEAD is
+    detached."""
+    name = _decode_path(run_git(root, ["rev-parse", "--symbolic-full-name", "HEAD"]))
+    name = name.rstrip("\n")
+    return None if name == "HEAD" else name
+
+
+def _index_flags(root):
+    """path -> sorted list of the index flags (`assume-unchanged`,
+    `skip-worktree`) of every index entry that carries one. The flag read is
+    `ls-files -v`: a tag and a path per entry, no blob id and no mode; it
+    reads no working-tree file and hashes nothing, and only the flagged
+    entries are kept."""
+    flags = {}
+    for item in _nul_items(run_git(root, ["ls-files", "-v", "-z"])):
+        if len(item) < 3 or item[1:2] != b" ":
+            raise InputError("git ls-files reported an entry in an unknown form")
+        tag = item[:1].decode("ascii", "replace")
+        kinds = set()
+        if tag.islower():
+            kinds.add(FLAG_ASSUME_UNCHANGED)
+        if tag in ("S", "s"):
+            kinds.add(FLAG_SKIP_WORKTREE)
+        if kinds:
+            path = _decode_path(item[2:])
+            flags[path] = sorted(kinds | set(flags.get(path, ())))
+    return flags
 
 
 def _verify_git_binding(root, expected):
@@ -1031,6 +1246,8 @@ def snapshot(worktree, policy_path):
             )
     body = {
         "head": head,
+        "head_ref": _head_ref(root),
+        "index_flags": _index_flags(root),
         "untracked": sorted(untracked),
         "targets": policy.entries,
         "allowed_write_roots": policy.roots,
@@ -1069,6 +1286,26 @@ def _read_snapshot_body(body):
                 raise InputError(f"the snapshot document has no baseline of {target.path!r}")
             _check_baseline(key, _extend_only_rule(target.path), baselines[key])
     return head, set(untracked), policy, worktree, baselines
+
+
+def _read_git_state(body):
+    """(head_ref, index_flags) of the snapshot body."""
+    if "head_ref" not in body:
+        raise InputError("the snapshot document has no head_ref")
+    head_ref = body["head_ref"]
+    if head_ref is not None and not (
+        isinstance(head_ref, str) and head_ref.startswith("refs/")
+    ):
+        raise InputError("the snapshot document's head_ref is malformed")
+    flags = body.get("index_flags")
+    if not isinstance(flags, dict) or not all(
+        isinstance(kinds, list)
+        and kinds
+        and all(kind in (FLAG_ASSUME_UNCHANGED, FLAG_SKIP_WORKTREE) for kind in kinds)
+        for kinds in flags.values()
+    ):
+        raise InputError("the snapshot document's index_flags is malformed")
+    return head_ref, {path: sorted(set(kinds)) for path, kinds in flags.items()}
 
 
 def _read_artifacts(document, path):
@@ -1160,7 +1397,11 @@ def _nonregular_present(root, path):
     return not (stat.S_ISLNK(st.st_mode) or stat.S_ISREG(st.st_mode))
 
 
-def _compute_changes(root, pinned, snap_untracked):
+def _compute_changes(root, pinned, snap_untracked, flagged=frozenset()):
+    """The change set. `flagged` holds the paths whose index entry carries an
+    index flag at the snapshot or now: git's own comparison skips the working
+    tree for them, so each is a candidate observed directly and compared with
+    its pinned entry."""
     snap_untracked = {p.rstrip("/") for p in snap_untracked}
     cached = _diff_index(root, pinned, cached=True)
     in_tree = _diff_index(root, pinned, cached=False)
@@ -1168,11 +1409,17 @@ def _compute_changes(root, pinned, snap_untracked):
     candidates = set(cached) | set(in_tree)
     candidates |= untracked - snap_untracked
     candidates |= snap_untracked - untracked
+    candidates |= flagged
+    pinned_flagged = _pinned_entries(
+        root, pinned, sorted(flagged - set(cached) - set(in_tree))
+    )
     changes = []
     for path in sorted(candidates):
         raw = cached.get(path) or in_tree.get(path)
         pinned_entry = None
-        if raw is not None and raw.src_mode.strip("0"):
+        if raw is None:
+            pinned_entry = pinned_flagged.get(path)
+        elif raw.src_mode.strip("0"):
             pinned_entry = (raw.src_mode, raw.src_sha)
         if path in cached:
             idx = cached[path]
@@ -1341,6 +1588,7 @@ def compare(snapshot_path, artifacts_path):
             "the snapshot digest does not match the written-artifacts document's snapshot_digest"
         )
     pinned, snap_untracked, policy, worktree, baselines = _read_snapshot_body(body)
+    snap_head_ref, snap_flags = _read_git_state(body)
     declared_raw, fixes_raw = _read_artifacts(adoc, artifacts_path)
 
     if not os.path.isdir(worktree):
@@ -1353,8 +1601,12 @@ def compare(snapshot_path, artifacts_path):
             raise InputError("the snapshot document's git_binding is malformed")
         _verify_git_binding(root, binding)
 
+    if _head_ref(root) != snap_head_ref:
+        raise InputError("HEAD no longer points at the reference recorded at the snapshot")
     head_now = _rev_parse_head(root)
-    changes = _compute_changes(root, pinned, snap_untracked)
+    flags_now = _index_flags(root)
+    flagged = set(snap_flags) | set(flags_now)
+    changes = _compute_changes(root, pinned, snap_untracked, flagged)
 
     invalid = set()
     declared = set()
@@ -1390,6 +1642,15 @@ def compare(snapshot_path, artifacts_path):
         violations[path] = (judge.path_fault(path) or "declared-unchanged", "none")
     for raw in invalid:
         violations[raw] = ("invalid-declared-path", "none")
+    by_path = {c.path: c for c in changes}
+    for path in sorted(p for p in flagged if snap_flags.get(p) != flags_now.get(p)):
+        change = by_path.get(path)
+        removal = "tracked"
+        if change is not None and change.pinned is None:
+            # absent from the pinned tree: nothing to restore it from
+            removal = violations.get(path, ("", "untracked"))[1]
+            removal = "untracked" if removal == "none" else removal
+        violations[path] = (judge.path_fault(path) or FLAG_REASON, removal)
 
     change_set = [
         {

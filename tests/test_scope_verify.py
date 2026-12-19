@@ -2083,7 +2083,9 @@ class TestCandidateOnlyCost(ScopeCase):
             ["feature-docs/x/new.md", "src/file07.txt"], sorted(self.hashed_paths(calls))
         )
         for args, _ in calls:
-            if args[0] == "ls-files":
+            # The flag read (`ls-files -v`, task0006) carries no blob id and
+            # no mode; every other `ls-files` is limited to the untracked set.
+            if args[0] == "ls-files" and "-v" not in args:
                 self.assertIn("--others", args, args)
             if args[0] == "ls-tree":
                 self.assertNotIn("-r", args, args)
@@ -2146,7 +2148,9 @@ class TestCandidateOnlyCost(ScopeCase):
         self.assertEqual(0, code)
         for args, _ in calls:
             self.assertNotEqual("hash-object", args[0])
-            if args[0] == "ls-files":
+            # The flag read (`ls-files -v`, task0006) carries no blob id and
+            # no mode; every other `ls-files` is limited to the untracked set.
+            if args[0] == "ls-files" and "-v" not in args:
                 self.assertIn("--others", args, args)
             self.assertNotIn("--stage", args)
             self.assertNotIn("-s", args)
