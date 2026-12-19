@@ -279,7 +279,7 @@ that a resume follows the Resume decision table.
 | From | To | Trigger |
 |---|---|---|
 | `dispatched` | `needs_user_input` / `completed` / `blocked` / `invalid_input` / `stale_input` / `failed` | Worker returns |
-| `dispatched` | `failed` | Dispatch abandoned after the dispatch-time commit: `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a mismatch, so no worker runs (`references/phases/create-spec-phase.md`, "Scope verification", "Abandoned dispatch") |
+| `dispatched` | `failed` | Dispatch abandoned after the dispatch-time commit: the pinned `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a mismatch, so no worker runs (`references/phases/create-spec-phase.md`, "Scope verification", "Abandoned dispatch") |
 | `dispatched` / `completed` | `discarded_stale` | Artifact-commit exit 4 (see below) |
 
 `discarded_stale` is a **terminal state** — no transition leaves it.
@@ -287,13 +287,14 @@ that a resume follows the Resume decision table.
 ### active_request_id lifecycle
 
 `active_request_id` is set in the dispatch-time phase-state write of a new
-`request_id`, which is committed before the scope `snapshot` and before the
-worker is dispatched (`references/phases/create-spec-phase.md`, "Scope
-verification", "Dispatch order"), and reset to `null` once that worker run
-reaches a terminal state (`completed` with its artifacts committed, or
-`failed`). A run abandoned after that commit, because `snapshot` exits `1` or
-`2` or `Pre-dispatch verification` finds a mismatch, moves to `failed` and
-resets `active_request_id` to `null` in one `commit-docs.sh` commit.
+`request_id`, which is committed after the precheck `snapshot` and before the
+pinned `snapshot` and before the worker is dispatched
+(`references/phases/create-spec-phase.md`, "Scope verification", "Dispatch
+order"), and reset to `null` once that worker run reaches a terminal state
+(`completed` with its artifacts committed, or `failed`). A run abandoned
+after that commit, because the pinned `snapshot` exits `1` or `2` or
+`Pre-dispatch verification` finds a mismatch, moves to `failed` and resets
+`active_request_id` to `null` in one `commit-docs.sh` commit.
 
 **Exception**: a run that reaches `discarded_stale` **keeps**
 `active_request_id` pointing at it, from step 2 through the next dispatch
