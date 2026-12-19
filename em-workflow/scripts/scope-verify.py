@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scope verification of one worker dispatch (em-workflow plugin, task0001,
-task0005 and task0006 of feature-docs/worker-scope-verify-script; FR1, FR2,
-FR3, FR5, FR8, NFR1-NFR3).
+task0005, task0006 and task0013 of feature-docs/worker-scope-verify-script;
+FR1, FR2, FR3, FR5, FR8, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -146,7 +146,19 @@ snapshot:
   uncommitted changes of tracked paths and untracked paths that are not
   ignored. Ignored paths never count, except a path that an untracked ignore
   file hides: that file is no part of the pinned tree, so the path is refused
-  as an `untracked-file`. The containment check refuses every
+  as an `untracked-file`.
+  A tracked path whose index entry carries an index flag (see `index_flags`) is
+  skipped by git's own status comparison, so the clean check observes each such
+  path that is present in the working tree directly (blob id, mode and file
+  type by the observed entry state under `compare`, a symlink never followed)
+  and compares it with its entry in the pinned tree. Any difference in blob id,
+  mode or file type -- an edit made before the dispatch, a changed owner-
+  execute bit, a regular file replaced by a symlink or the other way round --
+  refuses the path with the reason `flagged-uncommitted-change`; a path that
+  the pinned tree does not hold differs from anything present at it. A flagged
+  path with nothing at it (`flagged_absent`) is not compared and not refused,
+  and `compare` keeps treating it as unchanged while it stays absent. No flag
+  is changed and nothing is cleaned. The containment check refuses every
   target path and root, as given, that is empty or holds NUL, is absolute, has
   a `..` segment, has a symlink at the path or at any existing segment beneath
   the project root, resolves outside the project root, or collides only by
@@ -164,7 +176,8 @@ snapshot:
   differ as given. Differently spelled forms of one path (empty and `.`
   segments) are one path.
   Refusal reasons:
-    staged-change, uncommitted-change, untracked-file, unmerged-path
+    staged-change, uncommitted-change, untracked-file, unmerged-path,
+    flagged-uncommitted-change
     invalid-path, absolute-path, parent-segment, symlink,
     outside-project-root, case-collision
   An entry with several faults is named once, with the first reason of the
@@ -336,7 +349,11 @@ after `--`. Content hashing and blob-id lookup run only for the candidate paths
 and the flagged paths. The one read of the whole index is the flag read
 (`git ls-files -v`): it carries no blob id and no mode into the comparison,
 reads no working-tree file and hashes nothing, and the script keeps only the
-flagged entries from it. No whole-index blob-id or mode listing runs. The
+flagged entries from it. `snapshot` then observes and hashes only the flagged
+paths that are present in the working tree, in the batches described under
+"Observation cost", and reads their entries of the pinned tree with one
+`git ls-tree` per chunk of paths that names those paths; no other tracked path
+is hashed. No whole-index blob-id or mode listing runs. The
 control files are hashed by the script itself, not through git. While a rule
 source differs, the ignore files of the pinned tree in the directories above a
 judged path are read by name (`git ls-tree` with the ignore file names, or with
@@ -399,6 +416,8 @@ MARKDOWN_RULE = "markdown_prefix"
 FLAG_ASSUME_UNCHANGED = "assume-unchanged"
 FLAG_SKIP_WORKTREE = "skip-worktree"
 FLAG_REASON = "index-flag-changed"
+# The `snapshot` refusal of a flagged path that differs from its pinned entry.
+FLAGGED_CHANGE_REASON = "flagged-uncommitted-change"
 
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -1591,6 +1610,28 @@ def _read_untracked_ignore_files(body):
     return decoded
 
 
+def _flagged_refusals(root, tree, present):
+    """The (path, reason) refusals of the flagged paths that are present in the
+    working tree and differ from their entry in the pinned tree. Git's own
+    status comparison skips a path that carries an index flag, so each is
+    observed directly (blob id, mode and file type, a symlink never followed)
+    and compared with its pinned entry; a path the pinned tree does not hold
+    differs from anything present at it. Only these paths are observed and
+    hashed, in the batches `compare` uses."""
+    paths = sorted(present)
+    if not paths:
+        return set()
+    pinned = _pinned_entries(root, tree, paths)
+    observed = _observe_all(root, paths)
+    refusals = set()
+    for path in paths:
+        entry = pinned.get(path)
+        now = observed[path]
+        if entry is None or (now.mode, now.blob_id) != entry:
+            refusals.add((path, FLAGGED_CHANGE_REASON))
+    return refusals
+
+
 def snapshot(worktree, policy_path):
     policy = read_policy(policy_path)
     root = _resolve_worktree(worktree)
@@ -1603,6 +1644,11 @@ def snapshot(worktree, policy_path):
         refusals.add((path, _dirty_reason(code)))
     head = _rev_parse_head(root)
     refusals |= containment_refusals(root, policy, head)
+    index_flags = _index_flags(root)
+    flagged_absent = sorted(p for p in index_flags if _nothing_at(root, p))
+    refusals |= _flagged_refusals(
+        root, head, set(index_flags) - set(flagged_absent)
+    )
     if refusals:
         listing = [{"path": p, "reason": r} for p, r in sorted(refusals)]
         return 1, {"refusals": listing}
@@ -1615,12 +1661,11 @@ def snapshot(worktree, policy_path):
             baselines["/".join(parts)] = _make_baseline(
                 rule, _read_regular_file(root, parts)
             )
-    index_flags = _index_flags(root)
     body = {
         "head": head,
         "head_ref": _head_ref(root),
         "index_flags": index_flags,
-        "flagged_absent": sorted(p for p in index_flags if _nothing_at(root, p)),
+        "flagged_absent": flagged_absent,
         "untracked": sorted(untracked),
         "untracked_ignore_files": _record_untracked_ignore_files(root),
         "targets": policy.entries,

@@ -1,0 +1,110 @@
+task_id: task0013
+baseline_failures: []          # full suite (23727 tests) was green before this task started
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_flagged_baseline.TestChangedContentIsRefused.test_ac1_changed_content_is_refused_for_each_bit
+      - tests.test_scope_verify_flagged_baseline.TestChangedContentIsRefused.test_ac1_a_path_carrying_both_bits_is_refused
+      - tests.test_scope_verify_flagged_baseline.TestChangedContentIsRefused.test_ac1_every_changed_flagged_path_is_listed_ascending
+      - tests.test_scope_verify_flagged_baseline.TestChangedContentIsRefused.test_ac1_refusals_of_every_kind_come_together
+      - tests.test_scope_verify_flagged_baseline.TestChangedContentIsRefused.test_ac1_a_flagged_path_absent_from_the_pinned_tree_is_compared_as_such
+      - tests.test_scope_verify_flagged_baseline.TestAbsentFlaggedPathIsNotRefused.test_ac3_an_absent_path_does_not_hide_a_changed_one
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: each test failed because
+      `snapshot` pinned the dirty worktree instead of refusing it, for example
+      "AssertionError: 1 != 0 : ({'snapshot': {'head': ..., 'index_flags':
+      {'src/app.py': ['assume-unchanged']}, 'flagged_absent': [], ...". The
+      guard test test_ac1_an_unflagged_change_is_not_a_flagged_refusal passed
+      before and after by design (an unflagged edit keeps its
+      uncommitted-change refusal).
+  AC-2:
+    tests:
+      - tests.test_scope_verify_flagged_baseline.TestModeAndFileTypeAreRefused.test_ac2_owner_execute_bit_set_is_refused
+      - tests.test_scope_verify_flagged_baseline.TestModeAndFileTypeAreRefused.test_ac2_owner_execute_bit_cleared_is_refused
+      - tests.test_scope_verify_flagged_baseline.TestModeAndFileTypeAreRefused.test_ac2_regular_file_replaced_by_a_symlink_is_refused
+      - tests.test_scope_verify_flagged_baseline.TestModeAndFileTypeAreRefused.test_ac2_symlink_replaced_by_a_regular_file_of_the_same_bytes_is_refused
+      - tests.test_scope_verify_flagged_baseline.TestModeAndFileTypeAreRefused.test_ac2_symlink_that_points_elsewhere_is_refused
+      - tests.test_scope_verify_flagged_baseline.TestModeAndFileTypeAreRefused.test_ac2_a_symlink_is_never_followed
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: every test failed with
+      "AssertionError: 1 != 0 : ({'snapshot': {'head': ..., 'index_flags':
+      {'src/app.py': ['assume-unchanged']}, ..." (snapshot exited 0 and pinned
+      a worktree whose flagged file differed only in its owner-execute bit or
+      its file type), for both bits.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_flagged_baseline.TestAbsentFlaggedPathIsNotRefused.test_ac3_skip_worktree_path_with_nothing_at_it_is_not_refused
+      - tests.test_scope_verify_flagged_baseline.TestAbsentFlaggedPathIsNotRefused.test_ac3_compare_over_an_untouched_dispatch_reports_no_change
+      - tests.test_scope_verify_flagged_baseline.TestAbsentFlaggedPathIsNotRefused.test_ac3_a_whole_directory_removed_from_the_working_tree_is_not_refused
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_absent_at_the_snapshot_and_still_absent_is_no_change
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-existed: a flagged path with nothing at it was never
+      refused and compare reported no change for it, so the new tests passed
+      against the pre-change script by design; they guard the extended clean
+      check against refusing it. The existing
+      tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_absent_at_the_snapshot_and_still_absent_is_no_change
+      detects the same behavior; no red state occurred for this change.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_flagged_baseline.TestEqualFlaggedPathIsNotRefused.test_ac4_flagged_files_left_alone_are_not_refused
+      - tests.test_scope_verify_flagged_baseline.TestEqualFlaggedPathIsNotRefused.test_ac4_a_file_rewritten_with_the_same_bytes_is_not_refused
+      - tests.test_scope_verify_flagged_baseline.TestEqualFlaggedPathIsNotRefused.test_ac4_a_change_made_and_undone_is_not_refused
+      - tests.test_scope_verify_flagged_baseline.TestEqualFlaggedPathIsNotRefused.test_ac4_compare_after_a_passing_snapshot_reports_no_change
+      - tests.test_scope_verify_flagged_baseline.TestEqualFlaggedPathIsNotRefused.test_ac4_snapshot_without_a_flag_is_pinned_as_before
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_left_alone_is_not_a_change
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-existed: a flagged path equal to its pinned entry was
+      pinned and compared unchanged before this change, so the new tests
+      passed against the pre-change script by design; they guard the extended
+      clean check against a false refusal. The existing
+      tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_left_alone_is_not_a_change
+      detects the same behavior, and the full suite (every existing snapshot
+      and compare test) passes as it did at base_commit; no red state occurred
+      for this change.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_flagged_baseline.TestRefusalCost.test_ac5_the_hashed_paths_are_exactly_the_present_flagged_paths
+      - tests.test_scope_verify_flagged_baseline.TestRefusalCost.test_ac5_a_refusing_snapshot_hashes_the_same_paths
+      - tests.test_scope_verify_flagged_baseline.TestRefusalCost.test_ac5_the_pinned_entries_are_read_for_the_present_flagged_paths_only
+      - tests.test_scope_verify_flagged_baseline.TestRefusalCost.test_ac5_the_flag_is_read_once
+      - tests.test_scope_verify_flagged_baseline.TestRefusalCost.test_ac5_nothing_is_hashed_when_no_path_is_flagged
+      - tests.test_scope_verify_flagged_baseline.TestRefusalCost.test_ac5_nothing_is_hashed_when_every_flagged_path_is_absent
+      - tests.test_scope_verify_git_state.TestCandidateAndFlaggedCost.test_ac5_snapshot_hashes_nothing_and_lists_no_blob_id_or_mode
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py:
+      test_ac5_the_hashed_paths_are_exactly_the_present_flagged_paths failed
+      with "AssertionError: Lists differ: ['src/file03.txt', 'src/file11.txt',
+      'src/file19.txt'] != []" (snapshot hashed nothing), and
+      test_ac5_a_refusing_snapshot_hashes_the_same_paths,
+      test_ac5_the_pinned_entries_are_read_for_the_present_flagged_paths_only
+      and test_ac5_the_flag_is_read_once failed the same way (no refusal, no
+      hashing, no pinned-entry read). Guard tests that passed before and
+      after by design: the two nothing-is-hashed cases. The existing
+      test_ac5_snapshot_hashes_nothing_and_lists_no_blob_id_or_mode asserted
+      that snapshot hashes nothing with a present flagged path; that
+      assertion contradicts this criterion, was observed failing after the
+      implementation ("[] != [['hash-object', '--no-filters', '--',
+      'src/file03.txt']]") and was changed to expect exactly the flagged
+      path; the red of the changed assertion itself was not observed
+      separately.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_flagged_baseline.TestNothingChangesOnRefusal.test_ac6_content_refusal_changes_nothing
+      - tests.test_scope_verify_flagged_baseline.TestNothingChangesOnRefusal.test_ac6_mode_refusal_changes_nothing
+      - tests.test_scope_verify_flagged_baseline.TestNothingChangesOnRefusal.test_ac6_file_type_refusal_changes_nothing
+      - tests.test_scope_verify_flagged_baseline.TestNothingChangesOnRefusal.test_ac6_a_refusal_next_to_a_passing_flagged_path_changes_nothing
+      - tests.test_scope_verify_flagged_baseline.TestNothingChangesOnRefusal.test_ac6_the_module_docstring_defines_the_reason_token
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: the four refusal tests
+      failed with "AssertionError: 1 != 0 : ({'snapshot': {'head': ...,
+      'index_flags': ...", because no refusal occurred, and
+      test_ac6_the_module_docstring_defines_the_reason_token failed with
+      "AssertionError: '`flagged-uncommitted-change`' not found in 'Scope
+      verification of one worker dispatch ...".
