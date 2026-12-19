@@ -1,6 +1,6 @@
 task_id: task0016
 baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 23727 tests, OK
-final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> no failure
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 23756 tests, OK (skipped=8: the real-pair tests wait for a scope-verify.py compare that reports rollback)
 acceptance_tests:
   AC-1:
     tests:
