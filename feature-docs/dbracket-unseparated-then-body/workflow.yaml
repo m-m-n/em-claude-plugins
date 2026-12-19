@@ -93,8 +93,8 @@ workflow:
   status: completed
   completed_at_commit: 5f9b6e61ed3d440c6a50efac1bbcd308708e5201
 - id: implement
-  status: in_progress
-  failed_kind: null
+  status: failed
+  failed_kind: infra
   base_commit: 209d33fdc46b2a19e7cb67dfeabe53b91f629d66
   completed_at_commit: 73939080d4cc0a80395107edde7374973b58ee7c
 - id: review
