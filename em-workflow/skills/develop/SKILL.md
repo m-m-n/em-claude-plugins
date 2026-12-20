@@ -1110,11 +1110,9 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    `worker-return.py` の入力文書を worktree の外へファイル書き込みツールで
    書く。完了後の文書は、step 4 で保持した `snapshot_digest` と、designer の
    結果の `written_artifacts` をそのまま写したものを持つ。入力文書の
-   `validator_args` には、`references/phases/create-plan-phase.md` の
-   section 8 と同じ形で、worker-result（designer の結果）、designer
-   （worker 名）、入力結果、dispatch 時の入力文書を設定する（`null` にしない）。
-   これで design の結果も `validate-worker-output.py` の共通の検証
-   （layer 1・2・3・6）を通る。
+   `validator_args` は `null` にする。design step は designer の結果を
+   `validate-worker-output.py` で検証しないので、`worker-return.py` は
+   validator の step を行わず、`validator_failure` は null のままになる。
    オーケストレーターは `scripts/worker-return.py` を 1 回実行し、
    `references/contracts/worker-envelope.md` の Rule R1
    「Recomputation and comparison timing」に従う return-time recheck（再確認）

@@ -669,6 +669,74 @@ class TestAC4AC5DesignStep4(unittest.TestCase):
 class TestAC3AC4AC5DesignStep5(unittest.TestCase):
     """AC-3 (TM-1), AC-4 (TM-5) and AC-5 (TS-16): design step 5."""
 
+    # worker-scope-verify-script/task0021 (decision D4): the design step passes
+    # `validator_args: null`, so `worker-return.py` runs no
+    # `validate-worker-output.py` step for a designer result and no validator
+    # layer judges it. The matchers below return the list of problems they
+    # find, so that each absence assertion has a forged-text control on which
+    # its matcher fires.
+    NULL_NEGATIONS = (
+        "にしない", "にせず", "としない", "とせず", "ではない", "ではなく",
+        "でない", "でなく", "以外",
+    )
+    SECTION_8_VALIDATOR_ARGUMENTS = (
+        "worker-result", "worker 名", "入力結果", "dispatch 時の入力文書",
+    )
+    VALIDATOR_LAYER_CLAIMS = ("共通の検証", "layer 1・2・3・6")
+    NOT_RUN_WORDINGS = ("検証しない", "実行しない", "行わない")
+    VALIDATOR_SCRIPT = "validate-worker-output.py"
+
+    @classmethod
+    def validator_args_problems(cls, step):
+        """What is wrong with the sentences of `step` that name
+        `validator_args`; an empty list when every one of them states `null`
+        as the value, holds no negation of `null` and names no validator
+        argument of create-plan section 8."""
+        sentences = [s for s in _sentences(step) if _has(s, "`validator_args`")]
+        if not sentences:
+            return ["no sentence names `validator_args`"]
+        problems = []
+        for sentence in sentences:
+            if not _has(sentence, "`null`"):
+                problems.append(f"`null` is not stated: {sentence}")
+            squashed = _squash(sentence)
+            for negation in cls.NULL_NEGATIONS:
+                if _squash("`null`" + negation) in squashed:
+                    problems.append(f"`null` is negated ({negation}): {sentence}")
+            for argument in cls.SECTION_8_VALIDATOR_ARGUMENTS:
+                if _has(sentence, argument):
+                    problems.append(f"names the validator argument {argument}: {sentence}")
+        return problems
+
+    @classmethod
+    def validator_layer_claims(cls, step):
+        """The wordings of `step` that state the design result passes the
+        validator's layers."""
+        return [claim for claim in cls.VALIDATOR_LAYER_CLAIMS if _has(step, claim)]
+
+    @classmethod
+    def validator_sentences_not_stating_not_run(cls, step):
+        """The sentences of `step` that name `validate-worker-output.py`
+        without stating that it is not run for the design step."""
+        return [
+            s
+            for s in _sentences(step)
+            if _has(s, cls.VALIDATOR_SCRIPT)
+            and not (
+                _has(s, "design step")
+                and any(_has(s, wording) for wording in cls.NOT_RUN_WORDINGS)
+            )
+        ]
+
+    # Wording of design step 5 before task0021.
+    PRE_CHANGE_VALIDATOR_ARGS_SENTENCES = (
+        "入力文書の `validator_args` には、`references/phases/create-plan-phase.md` の "
+        "section 8 と同じ形で、worker-result（designer の結果）、designer（worker 名）、"
+        "入力結果、dispatch 時の入力文書を設定する（`null` にしない）。"
+        "これで design の結果も `validate-worker-output.py` の共通の検証"
+        "（layer 1・2・3・6）を通る。"
+    )
+
     def test_ac3_step_5_runs_one_worker_return_call(self):
         self.assertEqual(_squash(DESIGN_STEP_5).count(_squash(WORKER_RETURN)), 1)
 
@@ -678,8 +746,15 @@ class TestAC3AC4AC5DesignStep5(unittest.TestCase):
         self.assertTrue(_has(sentence, WORKER_RETURN), sentence)
 
     def test_ac3_validator_args_is_null(self):
-        sentence = _sentence_with(DESIGN_STEP_5, "`validator_args`", "`null`")
-        self.assertTrue(sentence)
+        self.assertEqual(self.validator_args_problems(DESIGN_STEP_5), [])
+
+    def test_ac3_step_5_does_not_state_the_design_result_passes_the_validator_layers(self):
+        self.assertEqual(self.validator_layer_claims(DESIGN_STEP_5), [])
+
+    def test_ac3_step_5_runs_no_validator_for_the_design_result(self):
+        self.assertEqual(
+            self.validator_sentences_not_stating_not_run(DESIGN_STEP_5), []
+        )
 
     def test_ac3_ok_with_null_failure_fields_upserts_every_record_in_order(self):
         sentence = _sentence_with(
@@ -792,6 +867,74 @@ class TestAC3AC4AC5DesignStep5(unittest.TestCase):
         forged = "`scope_violation` なら、violations を除去する。"
         with self.assertRaises(AssertionError):
             _sentence_with(forged, "`scope_violation`", "除去", "中止")
+
+    def test_ac3_probe_fires_on_the_pre_change_validator_args_sentence(self):
+        problems = self.validator_args_problems(self.PRE_CHANGE_VALIDATOR_ARGS_SENTENCES)
+        joined = "\n".join(problems)
+        self.assertIn("`null` is negated (にしない)", joined)
+        for argument in self.SECTION_8_VALIDATOR_ARGUMENTS:
+            self.assertIn(f"names the validator argument {argument}", joined)
+
+    def test_ac3_probe_fires_on_a_validator_args_sentence_without_null(self):
+        forged = "入力文書の `validator_args` には、dispatch 時の入力文書を設定する。"
+        self.assertTrue(
+            any("`null` is not stated" in p for p in self.validator_args_problems(forged))
+        )
+
+    def test_ac3_probe_fires_on_a_step_that_does_not_name_validator_args(self):
+        forged = "入力文書を worktree の外へ書く。"
+        self.assertEqual(
+            self.validator_args_problems(forged), ["no sentence names `validator_args`"]
+        )
+
+    def test_ac3_probe_fires_on_every_negation_of_null(self):
+        for negation in self.NULL_NEGATIONS:
+            with self.subTest(negation=negation):
+                forged = f"入力文書の `validator_args` は `null` {negation}。"
+                self.assertTrue(
+                    any(f"`null` is negated ({negation})" in p
+                        for p in self.validator_args_problems(forged))
+                )
+
+    def test_ac3_probe_passes_a_validator_args_sentence_that_states_null(self):
+        wrapped = (
+            "入力文書の\n`validator_args` は\n`null` にする。"
+            "design step は designer の結果を `validate-worker-output.py` で検証しない。"
+        )
+        self.assertEqual(self.validator_args_problems(wrapped), [])
+
+    def test_ac3_probe_fires_on_the_pre_change_layer_claim(self):
+        self.assertEqual(
+            self.validator_layer_claims(self.PRE_CHANGE_VALIDATOR_ARGS_SENTENCES),
+            list(self.VALIDATOR_LAYER_CLAIMS),
+        )
+        self.assertEqual(self.validator_layer_claims("layer 1・2・3・6 を通る。"), ["layer 1・2・3・6"])
+        self.assertEqual(self.validator_layer_claims("共通の検証 を通る。"), ["共通の検証"])
+
+    def test_ac3_probe_fires_on_a_validator_sentence_that_claims_a_run(self):
+        flagged = self.validator_sentences_not_stating_not_run(
+            self.PRE_CHANGE_VALIDATOR_ARGS_SENTENCES
+        )
+        self.assertEqual(len(flagged), 1, flagged)
+        self.assertIn("共通の検証", flagged[0])
+        # A sentence that names the script without a statement for the design
+        # step is flagged as well.
+        self.assertEqual(
+            len(self.validator_sentences_not_stating_not_run(
+                "`validate-worker-output.py` を実行しない。")),
+            1,
+        )
+        self.assertEqual(
+            len(self.validator_sentences_not_stating_not_run(
+                "design step は `validate-worker-output.py` を実行する。")),
+            1,
+        )
+
+    def test_ac3_probe_passes_a_validator_sentence_that_states_it_is_not_run(self):
+        for wording in self.NOT_RUN_WORDINGS:
+            with self.subTest(wording=wording):
+                forged = f"design step は designer の結果を `validate-worker-output.py` で{wording}。"
+                self.assertEqual(self.validator_sentences_not_stating_not_run(forged), [])
 
 
 class TestAC5DesignBranchUnchangedParts(unittest.TestCase):
