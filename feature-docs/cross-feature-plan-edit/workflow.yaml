@@ -124,7 +124,7 @@ workflow:
   - TM-7
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Files path-set check for amended other-feature task plans
