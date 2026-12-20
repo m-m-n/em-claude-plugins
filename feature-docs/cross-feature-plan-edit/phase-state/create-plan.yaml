@@ -71,7 +71,7 @@ artifacts:
   produced_by: create-plan-run-0002
 patches:
 - patch_id: cross-feature-plan-edit-p0002
-  status: validated
+  status: applied
   base_input_digest: sha256:0da1fe288ccd88709f3d5ed487c060822a648b33f1bcdef976af6777633ef0b3
   base_workflow_blob: 4cb262b50988cbe9263760539915135a220dae7a
 stale_redispatch_count: 0

@@ -2,30 +2,46 @@ schema_version: 1
 feature: cross-feature-plan-edit
 created: '2026-12-20'
 base_branch: main
-goal: |
-  # em-workflow: 別機能の feature-docs/{x}/tasks/ 配下の計画書を直す正式な経路が無い
+goal: '# em-workflow: 別機能の feature-docs/{x}/tasks/ 配下の計画書を直す正式な経路が無い
+
 
   ## やりたいこと
+
   別機能の計画書（feature-docs/{x}/tasks/taskNNNN.md）を、対象パス単位で宣言して計画・レビュー・検証で扱える正式な経路を em-workflow に追加する。
 
+
   ## 背景・なぜ
+
   実装タスクの files には feature-docs 配下を入れられず（plan-writing の Feature-docs Files 規則）、計画担当が別機能の文書を直す経路（planner-contract の Other-feature documents）も機能ディレクトリの tasks/・phase-state/・design/mockups/ 配下を対象外にしている。このため別機能の計画書を直すだけのタスクは、em-workflow のどの経路でも扱えない。
+
 
   web-sip-phone で 2 回続けて当たった。stop-building-ac6-test-record では FR5 として除外し、後続の stop-building-plan-ac-align（stop-building-pipeline-inactive の tasks/task0001.md の AC-6/AC-7 を直すタスク）は Codex と相談のうえ run を停止して人の手修正に回した。
 
+
   ## 受け入れ条件 / 完了の定義
+
   - [ ] 別機能の tasks/ 配下の計画書を、対象パスを明示した上で変更できる経路がある
+
   - [ ] その経路の変更が、変更範囲の検査・レビュー・検証の対象になる
+
   - [ ] 経路外の直接編集（オーケストレーターの手編集）に頼らずに済む
 
+
   ## スコープ外
+
   web-sip-phone の task0001.md 自体の修正（人の手で行う）。
 
+
   ## 制約・前提
+
   phase-state/ と design/mockups/ を対象に含めるかは別途判断する。
 
+
   ## 追加指示（起動時）
+
   不明点は Codex に相談し、比較してより良いと判断した選択肢を採用する。その議論の内容は Notion に記録する。
+
+  '
 parent_branch: em-workflow/cross-feature-plan-edit/integration
 tier: full
 tier_decision:
@@ -82,7 +98,110 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Files path-set check for amended other-feature task plans
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/validate-worker-output.py
+    - tests/test_gate_option_vocabulary.py
+    - tests/test_other_feature_plan_files_check.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - FR3
+    - NFR2
+    - NFR5
+    status: pending
+    notes: null
+  task0002:
+    title: 'Planner-facing documents: tasks/ scope, Files invariant, zero-task exception'
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/contracts/planner-contract.md
+    - em-workflow/agents/implementation-planner.md
+    - em-workflow/references/phases/create-plan-phase.md
+    - tests/test_cross_feature_plan_edit_docs.py
+    - tests/test_other_feature_docs_planner_contract.py
+    - tests/test_feature_docs_planner_rules_docs.py
+    - tests/test_scenario_id_planner_docs.py
+    - tests/test_other_feature_docs_create_plan_docs.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_tier_phase_preconditions.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR3
+    - NFR4
+    - NFR5
+    status: pending
+    notes: null
+  task0003:
+    title: 'Docs-only chain: tasks/ scope, zero-task admission, implement entry and completion, end-to-end test'
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/scripts/validate-worker-output.py
+    - em-workflow/scripts/implement-entry.py
+    - em-workflow/scripts/workflow-transition.py
+    - tests/test_cross_feature_plan_edit_validator.py
+    - tests/test_cross_feature_plan_edit_chain.py
+    - tests/test_other_feature_docs_validator.py
+    - tests/test_implement_entry.py
+    - tests/test_workflow_transition_ops.py
+    - tests/test_gate_option_vocabulary.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR5
+    status: pending
+    notes: null
+  task0004:
+    title: implement-phase.md Step I.0 lists the no_tasks route and its handling
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_implement_entry_docs.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_spec_change_implement_reentry.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_recycled_task_id_consistency.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR6
+    - NFR5
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -95,7 +214,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
+    - task0003
     tests:
     - TS-1
     - TS-2
@@ -104,7 +225,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0003
     tests:
     - TS-3
     - TS-7
@@ -113,7 +236,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
     tests:
     - TS-4
   FR4:
@@ -121,7 +246,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
     tests:
     - TS-2
   FR5:
@@ -129,7 +255,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
+    - task0003
     tests:
     - TS-5
   FR6:
@@ -137,7 +265,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0003
+    - task0004
     tests:
     - TS-6
   FR7:
@@ -145,7 +275,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0003
     tests:
     - TS-7
   NFR1:
@@ -153,7 +284,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0002
+    - task0003
     tests:
     - TS-1
     - TS-8
@@ -162,7 +295,9 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0003
     tests:
     - TS-8
   NFR3:
@@ -170,21 +305,31 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-2
+    - TS-7
   NFR4:
     title: Untrusted input and doc redaction
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    tests:
+    - TS-2
   NFR5:
     title: Test conventions
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
     tests:
     - TS-8
 batch:
