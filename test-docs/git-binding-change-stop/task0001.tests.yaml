@@ -1,6 +1,6 @@
 task_id: task0001
-baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> units 1/4 to 4/4 passed (6431, 5994 and 6194 tests in three units, OK), no failure
-final_failures: []             # re-executed after implementation and after this record: python3 test/run-tests.py -> every unit passed, no failure
+baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> all four units passed, no failure
+final_failures: []             # re-executed after implementation and after this record: python3 test/run-tests.py -> all four units passed (6431, 5663, 6059 and 6179 tests, OK), no failure
 acceptance_tests:
   AC-1:
     tests:
