@@ -267,7 +267,7 @@ tasks:
     - FR6
     - NFR2
     - NFR4
-    status: in_progress
+    status: failed
     notes: null
     branch: em-workflow/git-binding-change-stop/task0005
 review:
