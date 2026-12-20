@@ -20,14 +20,16 @@ Covers task0005 Acceptance Criteria
   that has exactly the seven input keys `## Result format` names, with the
   `stop_point` and `step` the `state` bullet fixes for the stop. That result
   carries the input keys plus the two keys the script derives (`state`,
-  `reason`), uses only values that `## Field values`, the `stop_point` list
-  of `## Result format` and the closed reason-code set of `## Stop point
-  coverage` allow, and satisfies the `phase_done` rule the document states
-  (every `stop_point` that gives `state` `phase_done` gives `reason` `none`,
-  and `resume_conditions` is empty for every `state` other than `stopped`);
-  the same result with a non-`none` reason or a non-empty
-  `resume_conditions` is rejected (`result_violations`,
-  `TestReworkPendingResult`). The domains are read from the document itself.
+  `reason`), uses only values that `## Field values`, the script's output
+  for the `stop_point` values `## Result format` lists and the closed
+  reason-code set of `## Stop point coverage` allow, and satisfies the
+  `phase_done` rule (every `stop_point` whose script outcome has `state`
+  `phase_done` has `reason` `none`, and `resume_conditions` is empty for every
+  `state` other than `stopped`, which `## Field values` states); the same
+  result with a non-`none` reason or a non-empty `resume_conditions` is
+  rejected (`result_violations`, `TestReworkPendingResult`). The vocabulary
+  and the step domain are read from the document; the `state` and `reason` of
+  each `stop_point` are the script's (`script_outcome`).
 - AC-5 (NFR3): no reason code and no stop point is added: the coverage
   table keeps fourteen rows binding thirteen distinct codes, the closed set
   adds only the reserved `context_budget_reached`, and the `stop_point` list
@@ -56,8 +58,13 @@ Matcher -> negative-proof / non-vacuity inventory:
   removed, the stop moved out of the `phase_done` list).
 - `result_violations`: `TestReworkPendingResult` (accepted baseline first,
   then one forged result per rule).
-- `reason_code_rows` / `coverage_rows` / `stop_point_outcomes`:
-  `TestNoNewCodeNoNewStopPoint`.
+- `reason_code_rows` / `coverage_rows` / `stop_point_vocabulary` /
+  `stop_point_outcomes`: `TestNoNewCodeNoNewStopPoint` (the vocabulary reader
+  takes names only, and a twentieth name is detected through it).
+- `script_outcome` (the probe of the script's `state` and `reason`):
+  `TestReworkPendingResult.test_the_phase_done_rule_is_the_documents_own` (a
+  forged outcome table that maps `once-boundary` to `step_stuck`) and
+  `TestNoNewCodeNoNewStopPoint.test_the_probe_rejects_a_stop_point_outside_the_vocabulary`.
 - `_disallowed_imports`: `TestOwnImports`.
 """
 
@@ -558,45 +565,93 @@ _STOP_POINT_LIST_RE = re.compile(
     r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
     re.DOTALL,
 )
-_GIVES_RE = re.compile(
-    r"^`state` `([a-z_]+)` and (?:`reason` `([a-z_]+)`|the reason code of its "
-    r"row in that table)"
-)
 
 
-def stop_point_outcomes(text):
-    """(declared count, {stop_point: (state, reason)}) of the `stop_point`
-    list of `## Result format`; a stop point whose bullet defers to the
-    coverage table takes the reason code of its row there."""
+def stop_point_vocabulary(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
     match = _STOP_POINT_LIST_RE.search(_sections(text)["Result format"])
     if match is None:
         raise AssertionError("no `stop_point` list in `## Result format`")
-    coverage = dict(coverage_rows(text))
-    outcomes = {}
+    names = []
     for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
         item = _normalize(item)
         if not item:
             continue
-        head, _, rest = item.partition(" gives ")
-        if " — " in head:
-            names_part = head.split(" — ", 1)[0]
+        if " — " in item:
+            names_part = item.split(" — ", 1)[0]
         else:
-            names_part = head.split(":", 1)[1]
-        gives = _GIVES_RE.match(rest)
-        if gives is None:
-            raise AssertionError(f"unparsed `stop_point` bullet: {item}")
-        for name in re.findall(r"`([a-z0-9-]+)`", names_part):
-            if name in outcomes:
+            names_part = item.split(":", 1)[1]
+        for name in re.findall(r"`([a-z0-9-]+)`", names_part.split(". ", 1)[0]):
+            if name in names:
                 raise AssertionError(f"`stop_point` {name} listed twice")
-            reason = gives.group(2) if gives.group(2) else coverage.get(name)
-            outcomes[name] = (gives.group(1), reason)
-    return int(match.group(1)), outcomes
+            names.append(name)
+    return int(match.group(1)), names
+
+
+# Input side only (`## Field values`, `step`): the stop points whose `step` the
+# input rules fix. Every other stop point takes `implement`.
+PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_RESUME_RULE_RE = re.compile(
+    r"^emit-batch-result: rule \(j\) resume_conditions: "
+)
+
+
+def probe_input(stop_point, resume_conditions):
+    """A valid seven-key input document for `stop_point`."""
+    return {
+        "stop_point": stop_point,
+        "step": PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": REPRESENTATIVE_FEATURE,
+        "branch": "",
+        "pr_url": "",
+    }
+
+
+@functools.lru_cache(maxsize=None)
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, read only
+    from its standard output. A stop point that is not stopped is rejected
+    with rule (j) while `resume_conditions` is non-empty, so the probe runs
+    once more with it empty; any other rejection, or a second one, fails with
+    the script's standard error."""
+    code, stdout, stderr = run_script(probe_input(stop_point, "Resolve it."))
+    if code == 1 and _PROBE_RESUME_RULE_RE.match(stderr):
+        code, stdout, stderr = run_script(probe_input(stop_point, ""))
+    if code != 0:
+        raise AssertionError(
+            f"emit-batch-result.py rejected the probe of {stop_point!r} "
+            f"(exit {code}): {stderr}"
+        )
+    pairs = parse(stdout)
+    if pairs is None:
+        raise AssertionError("the script's result is not one quoted pair per line")
+    values = dict(pairs)
+    return values["state"], values["reason"]
+
+
+def stop_point_outcomes(text):
+    """(declared count, {stop_point: (state, reason)}): the vocabulary of the
+    `stop_point` list of `## Result format`, each name with the pair the
+    script gives it."""
+    declared, names = stop_point_vocabulary(text)
+    return declared, {name: script_outcome(name) for name in names}
 
 
 def allowed_values(text):
-    """The value domains `## Field values`, the `stop_point` list of
-    `## Result format` and the emitted reason codes of the closed set allow
-    (the reserved code is never emitted, so it is outside the domain)."""
+    """The value domains `## Field values`, the script's output for the
+    `stop_point` list of `## Result format` and the emitted reason codes of the
+    closed set allow (the reserved code is never emitted, so it is outside the
+    domain)."""
     field_values = _normalize(_sections(text)["Field values"])
     step_match = re.search(r"the seven `workflow\.yaml` step ids \(([^)]*)\)", field_values)
     sentinel_match = re.search(r"single sentinel `([a-z-]+)`", field_values)
@@ -618,12 +673,15 @@ def allowed_values(text):
 RESUME_EMPTY_PHRASE = "empty for every other `state`"
 
 
-def phase_done_rule_is_stated(text):
-    """The `phase_done` rule the checker below enforces is the document's
-    own: every `stop_point` that gives `state` `phase_done` gives `reason`
-    `none`, and the `resume_conditions` bullet makes the value empty for every
-    `state` other than `stopped`."""
-    _, outcomes = stop_point_outcomes(text)
+def phase_done_rule_is_stated(text, outcomes=None):
+    """The `phase_done` rule the checker below enforces holds: every
+    `stop_point` whose script outcome has `state` `phase_done` has `reason`
+    `none` (`outcomes` maps a stop point to that outcome; the script's output
+    for the document's vocabulary when omitted), and the `resume_conditions`
+    bullet of the document makes the value empty for every `state` other than
+    `stopped`."""
+    if outcomes is None:
+        _, outcomes = stop_point_outcomes(text)
     phase_done_reasons = {r for s, r in outcomes.values() if s == "phase_done"}
     resume = _normalize(_bullet(text, "resume_conditions"))
     return phase_done_reasons == {"none"} and RESUME_EMPTY_PHRASE in resume
@@ -889,12 +947,19 @@ class TestReworkPendingResult(unittest.TestCase):
 
     def test_the_phase_done_rule_is_the_documents_own(self):
         self.assertTrue(phase_done_rule_is_stated(self.text))
-        forged_reason = _replace_once(
-            self.text,
-            "single phase boundary. It gives `state` `phase_done` and `reason` `none`;",
-            "single phase boundary. It gives `state` `phase_done` and `reason` `step_stuck`;",
+        # Re-pointed proof (batch-result-doc-test-drift/task0002): the document
+        # no longer states what `once-boundary` gives, so the forgery is an
+        # outcome table that maps `once-boundary` to `step_stuck`.
+        _, outcomes = stop_point_outcomes(self.text)
+        forged_outcomes = dict(outcomes)
+        forged_outcomes["once-boundary"] = ("phase_done", "step_stuck")
+        # Non-vacuity: the forged table differs from the script's in
+        # `once-boundary` only.
+        self.assertEqual(
+            [k for k in forged_outcomes if forged_outcomes[k] != outcomes[k]],
+            ["once-boundary"],
         )
-        self.assertFalse(phase_done_rule_is_stated(forged_reason))
+        self.assertFalse(phase_done_rule_is_stated(self.text, forged_outcomes))
         forged_resume = _replace_once(
             self.text,
             "  empty for every other `state`.",
@@ -1059,15 +1124,36 @@ class TestNoNewCodeNoNewStopPoint(unittest.TestCase):
         self.assertEqual(len(coverage_rows(forged)), 15)
         self.assertNotEqual(len(coverage_rows(forged)), 14)
 
+    def test_the_vocabulary_reader_takes_names_only(self):
+        # A restored derivation sentence changes no name the reader returns:
+        # no state or reason is read through the list.
+        declared, names = stop_point_vocabulary(self.text)
+        self.assertEqual((declared, len(names)), (19, 19))
+        restored = _replace_once(
+            self.text,
+            "`unmapped-terminating-stop`;",
+            "`unmapped-terminating-stop`. Each gives `state` `stopped` and the "
+            "reason code of its row in that table;",
+        )
+        self.assertNotEqual(restored, self.text)
+        self.assertEqual(stop_point_vocabulary(restored), (declared, names))
+
+    def test_the_probe_rejects_a_stop_point_outside_the_vocabulary(self):
+        with self.assertRaises(AssertionError) as caught:
+            script_outcome("review-rework-pending")
+        self.assertIn("rule (c) stop_point", str(caught.exception))
+
     def test_a_forged_added_stop_point_value_is_detected(self):
         forged = _replace_once(
             self.text,
             "- `wait`, `launch` and `wake` — ",
             "- `wait`, `launch`, `wake` and `review-rework-pending` — ",
         )
-        _, outcomes = stop_point_outcomes(forged)
-        self.assertEqual(len(outcomes), 20)
-        self.assertIn("review-rework-pending", outcomes)
+        declared, names = stop_point_vocabulary(forged)
+        self.assertEqual(len(names), 20)
+        self.assertIn("review-rework-pending", names)
+        # The list still declares 19 values, so the count line disagrees.
+        self.assertNotEqual(declared, len(names))
 
 
 # --- Import self-check --------------------------------------------------------

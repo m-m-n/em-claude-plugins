@@ -46,8 +46,8 @@ emit-batch-result-script/task0002 addendum: `## Stop reason codes` and
 `## Consumer constraints` are removed from `batch-terminal-line.md`. The
 reason-code set is the Reason code column of the coverage table, so AC-5's
 code check reads that column (`_reason_code_state_pairs` pairs each distinct
-code with the `stopped` state that `## Result format` gives every stop point
-of the table). The `step_needs_intervention` Meaning cell is gone with the
+code with the state the script gives the stop point of its row; the document
+no longer states that state). The `step_needs_intervention` Meaning cell is gone with the
 table; AC-3's `failed_kind` restriction (the `implement` step's `failed`
 counts only when `failed_kind` reads `decision`, with the missing-value case
 cited to `references/workflow-schema.md`) now lives in the Precedence rule
@@ -65,9 +65,12 @@ old heading is not sliced silently.
 """
 
 import ast
+import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -102,6 +105,119 @@ MISSING_VALUE_RESTATEMENT_RE = re.compile(
     r"(absent|missing|unset)[^.]{0,80}reads as `decision`"
     r"|reads as `decision`[^.]{0,80}(absent|missing|unset)",
 )
+
+
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
 
 
 def _read(path):
@@ -141,29 +257,45 @@ def _parse_pipe_rows(section_text):
     return rows
 
 
-STOPPED_STATE_SENTENCE = (
-    "Each gives `state` `stopped` and the reason code of its row in that table"
-)
-
-
 def _coverage_table_section(text):
     return _section(text, "## Stop point coverage", "Precedence rule:")
 
 
-def _reason_code_state_pairs(text):
-    """Retargeted by emit-batch-result-script/task0002: the distinct codes of
-    the coverage table's Reason code column, in table order, each paired with
-    the `stopped` state that `## Result format` gives every stop point of the
-    table (the pair is empty-stated when that sentence is absent)."""
+def _coverage_rows(text):
+    """(stop point, reason code) of each row of the coverage table, in table
+    order."""
     rows = _parse_pipe_rows(_coverage_table_section(text))
-    data_rows = [r for r in rows if re.match(r"^`[a-z0-9_-]+`$", r[0])]
-    state = "stopped" if STOPPED_STATE_SENTENCE in _norm(text) else ""
-    codes = []
-    for row in data_rows:
-        code = row[1].strip("`")
-        if code not in codes:
-            codes.append(code)
-    return [(code, state) for code in codes]
+    return [
+        (row[0].strip("`"), row[1].strip("`"))
+        for row in rows
+        if re.match(r"^`[a-z0-9_-]+`$", row[0])
+    ]
+
+
+def _probed_outcomes():
+    """The script's (state, reason) for each stop point of the live coverage
+    table."""
+    live = _read(TERMINAL_LINE_PATH)
+    return {stop_point: script_outcome(stop_point) for stop_point, _ in _coverage_rows(live)}
+
+
+def _reason_code_state_pairs(text, outcomes=None):
+    """The distinct codes of the coverage table's Reason code column, in table
+    order, each paired with the state the script gives the stop point of its
+    row (`outcomes` maps a stop point to the script's (state, reason); the
+    live table's probed outcomes when omitted). The state is empty when a row's
+    stop point has no outcome, when the script gives it a reason other than the
+    row's code, or when the rows of one code disagree."""
+    if outcomes is None:
+        outcomes = _probed_outcomes()
+    states = {}
+    for stop_point, code in _coverage_rows(text):
+        state, reason = outcomes.get(stop_point, ("", None))
+        states.setdefault(code, []).append(state if reason == code else "")
+    return [
+        (code, found[0] if len(set(found)) == 1 else "")
+        for code, found in states.items()
+    ]
 
 
 def backtick_quoted_vocab_terms_present(text):
@@ -487,6 +619,46 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), EXPECTED_REASON_CODE_STATE_PAIRS
         )
+
+    def test_each_row_takes_its_state_and_code_from_the_script(self):
+        outcomes = _probed_outcomes()
+        rows = _coverage_rows(self.text)
+        self.assertEqual(len(rows), 14)
+        for stop_point, code in rows:
+            with self.subTest(stop_point=stop_point):
+                self.assertEqual(outcomes[stop_point], ("stopped", code))
+
+    def test_negative_proof_a_forged_outcome_is_detected(self):
+        probed = _probed_outcomes()
+        forged_outcomes = {
+            # a state other than `stopped`
+            "stop-condition-2": ("phase_done", "step_stuck"),
+            # a reason other than the row's code
+            "stop-condition-3": ("stopped", "step_stuck"),
+            # one of the two rows of a shared code
+            "command-refusal": ("completed", "gate_fail_closed"),
+        }
+        for stop_point, forged_outcome in forged_outcomes.items():
+            with self.subTest(stop_point=stop_point):
+                forged = dict(probed)
+                forged[stop_point] = forged_outcome
+                # Non-vacuity: the forged table differs from the probed one in
+                # that stop point only, and still yields thirteen pairs.
+                self.assertEqual(
+                    [k for k in forged if forged[k] != probed[k]], [stop_point]
+                )
+                pairs = _reason_code_state_pairs(self.text, forged)
+                self.assertEqual(len(pairs), 13)
+                self.assertNotEqual(pairs, EXPECTED_REASON_CODE_STATE_PAIRS)
+
+    def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
+        probed = _probed_outcomes()
+        without = {k: v for k, v in probed.items() if k != "docs-commit-conflict"}
+        self.assertEqual(len(without), len(probed) - 1)
+        pairs = _reason_code_state_pairs(self.text, without)
+        self.assertEqual(len(pairs), 13)
+        self.assertIn(("docs_commit_conflict_aborted", ""), pairs)
+        self.assertNotEqual(pairs, EXPECTED_REASON_CODE_STATE_PAIRS)
 
 
 class TestCoverageTableMappingUnchanged(TerminalLineDocTestCase):

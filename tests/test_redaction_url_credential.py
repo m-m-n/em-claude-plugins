@@ -141,7 +141,11 @@ UNCHANGED_SECTION_DIGESTS = {
     # Refresh note: recomputed from the current document because
     # emit-batch-result-script/task0002 rewrote `## Result format` to the
     # emission rule and trimmed `## Result on a non-terminal turn`.
-    "Result format": "sha256:577abf050152cf4df9a54c8c70b224f1f9cef8628e05cc48eac3a5b85e866a69",
+    # Update note (batch-result-doc-test-drift/task0002): `## Result format`
+    # recomputed again because the four derivation sentences of its
+    # `stop_point` list were removed; the script gives the `state` and the
+    # `reason` of each value.
+    "Result format": "sha256:74baff9f7f9ace9826860d394dbb5d7f017c4a3572d8c1a4949201fc1d0ec99e",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
     "Result on a non-terminal turn": "sha256:2d078b0227c9227bfce1c5e075b5b03ccb6ea95758a1a933bb2a4accd3daa245",
 }
