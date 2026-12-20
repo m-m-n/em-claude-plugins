@@ -3130,6 +3130,11 @@ def validate_workflow_patch(
         return errors  # nothing further can be checked safely
 
     tasks_patch = data.get("tasks_patch") or {}
+    if not isinstance(tasks_patch, dict):
+        # cross-feature-plan-edit/task0005: a `tasks_patch` that is not a
+        # mapping is rejected here rather than raising on the reads below.
+        errors.append(err("tasks_patch", "tasks_patch must be a mapping"))
+        return errors  # nothing further can be checked safely
     mode = tasks_patch.get("mode")
     expected_mode = OPERATION_TASKS_PATCH_MODE[operation]
     if mode != expected_mode:
@@ -4173,36 +4178,57 @@ def _other_feature_plan_files_errors(payload, own_feature, target_repo, base_com
 ZERO_TASK_ENTRIES_CODE = "tasks_patch.entries"
 
 
-def _zero_task_admission_errors(workflow_patch, payload):
+def _carried_ids_carry_a_task(carried, workflow):
+    """cross-feature-plan-edit C3 (b): whether the non-empty `carried_task_ids`
+    list `carried` carries a task. The in-memory apply copies the record of
+    every carried ID that the workflow.yaml the patch is applied to registers,
+    so with `--workflow` supplied (`workflow` is not None) the list carries a
+    task only when one of its items is a key of that workflow's `tasks`
+    mapping; a `tasks` that is absent or not a mapping has no key, and an item
+    that is not a string is no key. Without `--workflow` a non-empty list
+    counts as carrying a task (the narrowing create-plan-phase.md section 9
+    states for an omitted `--workflow`). Never raises."""
+    if workflow is None:
+        return True
+    tasks = workflow.get("tasks") if isinstance(workflow, dict) else None
+    if not isinstance(tasks, dict):
+        return False
+    return any(isinstance(task_id, str) and task_id in tasks for task_id in carried)
+
+
+def _zero_task_admission_errors(workflow_patch, payload, workflow=None):
     """cross-feature-plan-edit C3: a plan with no task is admitted only
     together with a declared fix of another feature's document.
 
     The result is judged when its `workflow_patch` is a mapping with the
-    operation `replace_planning`, its `tasks_patch.entries` is absent, null or
-    an empty mapping, and its `tasks_patch.carried_task_ids` is absent, null or
-    an empty list. It passes when `payload.other_feature_doc_fixes` is a
-    non-empty list; otherwise it gets exactly one `tasks_patch.entries` error,
-    whose message quotes nothing read from the result. Any other value on this
-    path (a patch that is not a mapping, another operation, a `tasks_patch`
-    that is not a mapping, entries or carried tasks that are not an empty
-    collection, hence not "no task") is left to the structural checks. The
-    fixes themselves are judged by the fix check and the Files path-set check,
-    not here. Never raises."""
+    operation `replace_planning` and the patch leaves the task set empty, as
+    the patch validation and the in-memory apply (`apply_patch`) read it:
+    `tasks_patch` and `tasks_patch.entries` are absent or any false value
+    (null, false, zero, an empty string, an empty list, an empty mapping), and
+    `tasks_patch.carried_task_ids` is absent, any false value, or a list that
+    carries no task (`_carried_ids_carry_a_task`; `workflow` is the
+    workflow.yaml given through `--workflow`, or None). Such a result passes
+    when `payload.other_feature_doc_fixes` is a non-empty list; otherwise it
+    gets exactly one `tasks_patch.entries` error, whose message quotes nothing
+    read from the result. A `tasks_patch` that is not a mapping, and an
+    `entries` or `carried_task_ids` value of the wrong shape that is not one of
+    those false values, are rejected by the structural checks of
+    `validate_workflow_patch`, so this check adds nothing for them. The fixes
+    themselves are judged by the fix check and the Files path-set check, not
+    here. Never raises."""
     if not isinstance(workflow_patch, dict):
         return []
     if workflow_patch.get("operation") != "replace_planning":
         return []
-    tasks_patch = workflow_patch.get("tasks_patch")
-    if tasks_patch is None:
-        tasks_patch = {}
+    tasks_patch = workflow_patch.get("tasks_patch") or {}
     if not isinstance(tasks_patch, dict):
         return []
-    entries = tasks_patch.get("entries")
-    if entries is not None and not (isinstance(entries, dict) and not entries):
+    if tasks_patch.get("entries"):
         return []
     carried = tasks_patch.get("carried_task_ids")
-    if carried is not None and not (isinstance(carried, list) and not carried):
-        return []
+    if carried:
+        if not isinstance(carried, list) or _carried_ids_carry_a_task(carried, workflow):
+            return []
     fixes = payload.get(OTHER_FEATURE_DOC_FIXES_KEY) if isinstance(payload, dict) else None
     if isinstance(fixes, list) and fixes:
         return []
@@ -4590,7 +4616,7 @@ def validate_worker_result(
             errors.extend(_other_feature_plan_files_errors(payload, own_feature, target_repo, base_commit))
             # cross-feature-plan-edit/task0003 (C3): a plan with no task needs
             # a declared fix.
-            errors.extend(_zero_task_admission_errors(workflow_patch, payload))
+            errors.extend(_zero_task_admission_errors(workflow_patch, payload, workflow))
 
     # --- tokens.yaml / tokens.html co-occurrence (5.4.5), unconditional ---
     artifact_paths = set(written_artifacts)
@@ -4807,7 +4833,10 @@ def _validate_corrected_task_plans(workflow_patch, feature_dir, workflow):
 
 def _validate_task_plans_against_patch(workflow_patch, feature_dir, workflow=None):
     errors = []
-    entries = (workflow_patch.get("tasks_patch") or {}).get("entries") or {}
+    tasks_patch = workflow_patch.get("tasks_patch")
+    entries = tasks_patch.get("entries") if isinstance(tasks_patch, dict) else None
+    if not isinstance(entries, dict):
+        entries = {}  # a malformed shape is reported by the structural layer
     files_by_task = {}
     for task_id, entry in entries.items():
         files_declared = set(entry.get("files") or [])
