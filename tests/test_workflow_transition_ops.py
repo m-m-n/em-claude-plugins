@@ -28,6 +28,10 @@ Coverage (task0006 acceptance criteria, rework round 1):
 - AC-6 (TS-33, TM-5): TestCompleteAdmission.
 - AC-7 (TM-3): TestRetryAndAdmissionOutputDiscipline.
 
+Coverage (cross-feature-plan-edit task0003):
+
+- AC-5 (TM-7): TestZeroTaskStartAndComplete, TestEmptyFormStaysOnTheOldPath.
+
 Standard library only.
 """
 
@@ -1356,6 +1360,173 @@ class TestRetryAndAdmissionOutputDiscipline(OpsBase):
         self.assertTrue(json.loads(p.stdout)["committed"])
         self.assertNotIn(self.SECRET, p.stdout)
         self.assertNotIn(self.SECRET, p.stderr)
+
+
+# --- the empty-tasks form: start and complete without queue-state (cross-feature-plan-edit) ---
+
+
+def zero_workflow(implement=None, create_plan="completed"):
+    """The workflow.yaml of a feature with no task: create-plan completed and
+    the empty `tasks` mapping."""
+    text = tw.render_workflow([], implement=implement, create_plan=create_plan)
+    assert text.count("\ntasks:\n") == 1
+    return text.replace("\ntasks:\n", "\ntasks: {}\n")
+
+
+QUEUE_STATE_MARKER_STUB = "import sys\nopen(%r, 'w').close()\nsys.exit(1)\n"
+
+
+class ZeroFormBase(OpsBase):
+    """A throwaway project whose queue-state.py stub leaves a marker file and
+    exits 1: a run that reaches queue-state.py stops with queue_state_failed
+    and the marker exists."""
+
+    def zero_env(self, workflow):
+        env = self.make_env(workflow)
+        env.install_commit_docs_stub()
+        self.marker = env.tmp / "queue-state-ran"
+        env.replace_queue_state(QUEUE_STATE_MARKER_STUB % str(self.marker))
+        return env
+
+    def assert_queue_state_ran_and_stopped(self, env, doc, tip0):
+        self.assert_stop(doc, "queue_state_failed")
+        self.assertTrue(self.marker.exists())
+        self.assert_nothing_written(env, tip0)
+
+
+class TestZeroTaskStartAndComplete(ZeroFormBase):
+    """AC-5 (FR6, TM-7): `start` and `complete` on the empty-tasks form."""
+
+    def run_start(self, before, after_for_tip):
+        env = self.zero_env(zero_workflow(implement=before))
+        tip0 = env.tip()
+        doc = self.run_doc(env, "start")
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement phase start", [tw.WORKFLOW_REL]
+        )
+        self.assertEqual(env.calls()[0][2], tip0)
+        self.assertEqual(env.show(tw.WORKFLOW_REL), zero_workflow(implement=after_for_tip(tip0)))
+        self.assertFalse(self.marker.exists(), "queue-state.py ran on the empty-tasks form")
+
+    def test_start_writes_in_progress_and_the_tip_when_base_commit_is_absent(self):
+        self.run_start(
+            {"status": "pending"},
+            lambda tip: {"status": "in_progress", "base_commit": tip},
+        )
+
+    def test_start_sets_the_tip_when_base_commit_is_null(self):
+        self.run_start(
+            {"status": "pending", "base_commit": "null"},
+            lambda tip: {"status": "in_progress", "base_commit": tip},
+        )
+
+    def test_start_keeps_an_existing_base_commit(self):
+        self.run_start(
+            {"status": "pending", "base_commit": SHA_E},
+            lambda tip: {"status": "in_progress", "base_commit": SHA_E},
+        )
+
+    def test_start_clears_failed_kind_after_failed(self):
+        self.run_start(
+            {"status": "failed", "base_commit": SHA_E, "failed_kind": "decision"},
+            lambda tip: {"status": "in_progress", "base_commit": SHA_E, "failed_kind": "null"},
+        )
+
+    def test_start_leaves_failed_kind_alone_when_the_prior_status_was_not_failed(self):
+        self.run_start(
+            {"status": "pending", "base_commit": SHA_E, "failed_kind": "infra"},
+            lambda tip: {"status": "in_progress", "base_commit": SHA_E, "failed_kind": "infra"},
+        )
+
+    def test_complete_writes_completed_with_the_captured_tip(self):
+        env = self.zero_env(zero_workflow(implement=IMPLEMENT_IP))
+        tip0 = env.tip()
+        doc = self.run_doc(env, "complete")
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement phase completed", [tw.WORKFLOW_REL]
+        )
+        self.assertEqual(env.calls()[0][2], tip0)
+        self.assertEqual(
+            env.show(tw.WORKFLOW_REL),
+            zero_workflow(implement=dict(IMPLEMENT_IP, status="completed", completed_at_commit=tip0)),
+        )
+        self.assertFalse(self.marker.exists(), "queue-state.py ran on the empty-tasks form")
+
+    def test_a_second_start_changes_nothing(self):
+        env = self.zero_env(zero_workflow(implement={"status": "pending", "base_commit": SHA_E}))
+        first = self.run_doc(env, "start")
+        self.assertTrue(first["committed"], first)
+        tip1 = env.tip()
+        again = self.run_doc(env, "start")
+        self.assertEqual(
+            again, {"committed": False, "commit": None, "retried": False, "stop_reason": None}
+        )
+        self.assertEqual(env.tip(), tip1)
+
+    def test_the_result_document_is_the_usual_one(self):
+        env = self.zero_env(zero_workflow(implement={"status": "pending"}))
+        doc = self.run_doc(env, "start")
+        self.assertEqual(sorted(doc), ["commit", "committed", "retried", "stop_reason"])
+        self.assertIsNone(doc["stop_reason"])
+
+
+class TestEmptyFormStaysOnTheOldPath(ZeroFormBase):
+    """The forms that are not the empty-tasks form, and the other ops, behave
+    as before: queue-state.py runs first and its failure stops the op."""
+
+    def stops_at_queue_state(self, workflow, op, *extra):
+        env = self.zero_env(workflow)
+        tip0 = env.tip()
+        before = env.show(tw.WORKFLOW_REL)
+        doc = self.run_doc(env, op, *extra)
+        self.assert_queue_state_ran_and_stopped(env, doc, tip0)
+        self.assertEqual(env.show(tw.WORKFLOW_REL), before)
+
+    def test_two_top_level_tasks_lines_are_not_the_empty_form(self):
+        text = zero_workflow(implement=IMPLEMENT_IP).replace("\ntasks: {}\n", "\ntasks: {}\ntasks: {}\n")
+        for op in ("start", "complete"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
+
+    def test_a_tasks_block_beside_the_empty_mapping_is_not_the_empty_form(self):
+        text = zero_workflow(implement=IMPLEMENT_IP).replace(
+            "\ntasks: {}\n", "\ntasks: {}\ntasks:\n" + tw.render_task("task0001", status="merged")
+        )
+        for op in ("start", "complete"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
+
+    def test_a_comment_after_the_empty_mapping_is_not_the_empty_form(self):
+        text = zero_workflow(implement=IMPLEMENT_IP).replace("\ntasks: {}\n", "\ntasks: {} # none\n")
+        for op in ("start", "complete"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
+
+    def test_a_flow_mapping_that_holds_a_task_is_not_the_empty_form(self):
+        text = zero_workflow(implement=IMPLEMENT_IP).replace(
+            "\ntasks: {}\n", "\ntasks: {task0001: {status: merged}}\n"
+        )
+        for op in ("start", "complete"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
+
+    def test_a_block_tasks_section_is_not_the_empty_form(self):
+        text = tw.render_workflow([tw.render_task("task0001", status="merged")], implement=IMPLEMENT_IP)
+        for op in ("start", "complete"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
+
+    def test_an_empty_tasks_section_without_braces_is_not_the_empty_form(self):
+        text = tw.render_workflow([], implement=IMPLEMENT_IP)
+        for op in ("start", "complete"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
+
+    def test_the_other_ops_still_run_queue_state_first_on_the_empty_form(self):
+        text = zero_workflow(implement=IMPLEMENT_IP)
+        for op in ("abort", "gate-rejected"):
+            with self.subTest(op):
+                self.stops_at_queue_state(text, op)
 
 
 # --- byte preservation (TS-13) -----------------------------------------------------------
