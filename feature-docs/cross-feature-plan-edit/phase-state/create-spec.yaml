@@ -8,18 +8,81 @@ last_input_digest: sha256:5c486cbcc177dea53ed458fac56fa165a492f85d72693b763f420c
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-20T20:23:00+09:00'
     questions:
     - question_id: requirement.route-choice
-      status: issued
+      status: answered
     - question_id: requirement.phase-state-mockups-scope
-      status: issued
+      status: answered
     - question_id: requirement.docs-only-feature
-      status: issued
+      status: answered
     - question_id: design-step.decision
-      status: issued
-answers: {}
+      status: answered
+answers:
+  requirement.route-choice:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - extend_planner_route
+    freeform: null
+    normalized_answer: Extend the planner's Other-feature documents route to admit
+      other features' tasks/*.md.
+    resolution_note: 'gate: create-spec.requirement-clarification; chosen: extend_planner_route;
+      not chosen: allow_task_files, new_dedicated_route; Codex was not consulted (agy
+      and codex both exited non-zero on usage limits); the Opus escalation ran; reasoning:
+      the existing route already has per-path request/grant, expect_digest, layer-4
+      verification, the other_feature_doc_fixes record and review coverage; only scope
+      condition 4 and its validator copy exclude tasks/. allow_task_files contradicts
+      plan-writing''s ''never through a task'' rule and loosens guards; a new route
+      duplicates machinery. Caveat: amendments to a plan''s Files section can drift
+      from that feature''s workflow.yaml tasks.*.files, which stays out of scope;
+      the spec must state how that is handled.'
+  requirement.phase-state-mockups-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_excluded
+    freeform: null
+    normalized_answer: Only tasks/ is added; phase-state/ and design/mockups/ stay
+      excluded.
+    resolution_note: 'gate: create-spec.requirement-clarification; chosen: keep_excluded;
+      not chosen: include_mockups, include_both; Codex was not consulted (agy and
+      codex both exited non-zero on usage limits); the Opus escalation ran; reasoning:
+      the ticket defers this decision; both incidents concern tasks/ only; keeping
+      them excluded does not block a later decision. The validator tuple check must
+      be split, not deleted.'
+  requirement.docs-only-feature:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - must_support
+    freeform: null
+    normalized_answer: A feature whose only change is amending another feature's task
+      plan must complete with zero implementation tasks and no hand edits.
+    resolution_note: 'gate: create-spec.requirement-clarification; chosen: must_support;
+      not chosen: out_of_scope; Codex was not consulted (agy and codex both exited
+      non-zero on usage limits); the Opus escalation ran; reasoning: the motivating
+      incident is exactly such a feature; acceptance criterion 3 forbids the hand
+      edit and a made-up task contradicts the ''never through a task'' rule. Zero-task
+      handling in implement-entry.py and verify was not confirmed, so the spec states
+      it as a requirement with an end-to-end test.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 'Accept the recommendation: skip the design step.'
+    resolution_note: 'gate: create-spec.design-step; batch-policies.yaml decide_autonomously'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
