@@ -1,0 +1,823 @@
+round: 1
+executed_at: '2026-11-28T16:07:53+09:00'
+scope:
+  review_mode: diff
+  base_commit: 209d33fdc46b2a19e7cb67dfeabe53b91f629d66
+  head_commit: eabff28d189063b27ddfc3139660166cfd713273
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/dbracket-unseparated-then-body/task0001.tests.yaml
+  - tests/test_destructive_guard_args_json.py
+  - tests/test_destructive_guard_unseparated_then_body.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop2.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#loop3.0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop3.0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 42bbed6390bdced2
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4338
+  title: TM-1・TM-3 正規表現内の `|` で括弧の深さを失い、パターンをコマンドと誤認する
+  description: 正規表現の区切りで閉じの追跡がリセットされ、本体の文境界を誤る。
+  suggestion: 区切りをまたいで深さを保持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 90
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 4f444d701dd1eeeb
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4182
+  title: TM-1 括弧で囲んだ正規表現比較の後で本体を検査しない
+  description: '`[[ ( x =~ y ) ]] then` で本体が独立した文にならない。'
+  suggestion: 比較式を囲む括弧を数える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 76a8db23a426ea92
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4331
+  title: TM-1 行継続を含む予約語の後で本体を検査しない
+  description: 行継続で書かれた予約語の後をコマンド位置にしない。
+  suggestion: 行継続を除いた綴りで判定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: b26690d6a1845702
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4407
+  title: TM-1 `time -p` と `coproc` の後で条件式の開始位置を失う
+  description: '`time -p` / `coproc NAME` の後の `[[` を認識しない。'
+  suggestion: 前置語の引数を読み飛ばす。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 90
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 16dc8c8d546d065f
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4414
+  title: TM-1 `case` の後続分岐と関数定義で本体の検査が抜ける
+  description: 関数定義や case の後続項目でコマンド位置を失う。
+  suggestion: 関数名と case の項目を追跡する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 622045c332ef7449
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4356
+  title: 隣接する括弧の後ろにある本物の条件式を見落としている
+  description: '`)(` に隣接する本物の `]]` で分割しない。'
+  suggestion: グループの閉じの直後の `]]` を閉じとして扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: fixed
+  resolution_reason: auto-applied loop 2 (overlapping fix); not re-reported by later re-reviews
+- stable_id: 4a39db364b1eb30c
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4193
+  title: 正規表現演算子の行継続を理由に本物の閉じを見落としている
+  description: '`=~` の途中の行継続で走査が打ち切られる。'
+  suggestion: 行継続を除いた綴りでパターン開始を認める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 3 (overlapping fix)
+- stable_id: 50bcd765f48cf6f3
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4362
+  title: TM-3 `case` 分岐内のプロセス置換で引数をコマンドと誤認する
+  description: case 内のプロセス置換の後で引数を文頭として分割する。
+  suggestion: プロセス置換の括弧を項目終端と区別する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 2cb48c9baaf7d959
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 9188
+  title: リダイレクトが間に入る形の既存の走査結果を変えている
+  description: '`]]` と予約語の間にリダイレクトがある形の --args-json 判定が変わる。'
+  suggestion: 従来の読み取りを維持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: re-reported in loop 3 re-review (see line 9420 finding)
+- stable_id: 6f717834eec99311
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4344
+  title: 関数名の認識がコマンド位置の一部に限られる
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 1b8f68e78c5efa5c
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4324
+  title: 行継続をまたぐ `]]` を閉じとして認識しない
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 666d0d1af580d4e3
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4377
+  title: パターン開始後の区切りで条件式の状態を失う
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 37dad05bf39b90dc
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4411
+  title: '`time -p` / `--` と `coproc NAME` の扱いが不完全'
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: accf0df432370e48
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4457
+  title: グループの `)` の直後の `]]` を閉じとして扱わない
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: cde1316c5a583a3e
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4443
+  title: 引用された coproc 名を NAME として読まない
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: a8e80c6bc2712304
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4249
+  title: 深さ 0 の `&&` / `||` で追跡をやめる
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 9a90e57a49fe590e
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4373
+  title: case の状態が文をまたいで保たれない
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: c7bb3bb825149ed1
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4433
+  title: 正規表現の括弧内の `|` や行継続を含む `=~` で本体が検査から外れる
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: cdef7ce8df28ea08
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4383
+  title: 改行付きの `;;` を項目終端と認識しない
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 198cd9d2b3da8ec6
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4491
+  title: 空の case が終了した後も case の状態が残る
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 6895f8b7c53d5388
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4417
+  title: 拡張パターンの `)` を case 項目の終端として消費する
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: bb67a8053fb059e0
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4560
+  title: select と算術 for の本体で条件の開始位置を見落とす
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 283dc679906e5e66
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4564
+  title: 条件として使った複合コマンドの直後の then で本体を検査しない
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 02698a4b50bf4f03
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4243
+  title: 正規表現の後で `]]` に `||` が密着すると次の閉じまで失われる
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: d7ab516df1d6ac4c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4497
+  title: esac の先読みで入力末尾までスライスする
+  description: Phase R4 の再レビューで報告され、Bash が受理する入力で本体が独立した文にならないことをオーケストレーターが再現した。
+  suggestion: 該当する状態遷移を直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 197f93ad8d7d5944
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4395
+  title: 正規表現内の区切りでパターンの状態を失う
+  description: 深さ 0 の `|`、改行を含む `|`、括弧内の `;` や `&&` で走査が初期化または打ち切られる。パターン内の `]] then` を境界と誤認し、本物の `then` の本体を文頭として検査しない。
+  suggestion: 字句上の区切りと Bash がパターンとして読む文字を区別し、右辺を読み終えるまで状態を持ち越す。
+  reproduction: '`if [[ x =~ x|(a ]] then printf inner) ]] then printf outer; fi` の文頭が `[[`, `a`, `printf` になり、outer の printf が独立しない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: bda102669acba0d2
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4504
+  title: パターン内で閉じを確定できないと後続の本物の閉じも読み飛ばす
+  description: '`_CLOSER_UNSETTLED` で lost が立ち、同じ文の後ろにある独立した `]]` を読まない。逆に `( [[ x =~ x ]]) &&` では本物の閉じが右の `)` を理由に退けられる。'
+  suggestion: パターンの一部と判断した候補は読み進め、確定できない場合は不確かを判定に伝える。
+  reproduction: '`if [[ x]] =~ (x)]] ]] then printf ok; fi` の文頭が `[[` だけになる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: a5851a3c209d514c
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4264
+  title: 正規表現の先頭にある `]]` を条件式の終端と誤認する
+  description: '`=~` の直後の `]]|x` は右辺全体だが、bar_close が `]]` で閉じる。'
+  suggestion: 右辺を待つ状態と終端を待つ状態を区別する。
+  reproduction: '`if [[ x =~ ]]|x ]] then printf ok; fi` で printf が文頭にならない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: 8a54ddf3395c8dfc
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4562
+  title: '`;;` の後の esac で複合コマンドの完了を記録しない'
+  description: パターン待ちの状態で esac を読むと cases.pop() 後に戻り、直後の外側の then からコマンド位置に戻れない。
+  suggestion: どの段階で esac を読んでも同じ終了処理を通す。
+  reproduction: '`if case x in x) :;; esac then if [[ x ]] then printf ok; fi; fi` で内側の printf が文頭にならない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: e59835cf52f39f84
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4513
+  title: サブシェルや算術コマンドの直後の then で本体を追跡できない
+  description: '`(true arg)` や `(( 1 ))` を外側の if の条件にすると、then の後の `[[` を認識しない。'
+  suggestion: コマンド位置で開いた括弧と算術コマンドの閉じで完了状態に移る。
+  reproduction: '`if (true arg) then if [[ x ]] then printf ok; fi; fi` で printf が文頭にならない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: 710688627bd75c4f
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4595
+  title: '`=` を含む明示的な関数名に `()` が続くと関数本体の検査が抜ける'
+  description: '`function a=b()` を関数定義と認識せず、本体の `[[` がコマンド位置から外れる。'
+  suggestion: '`function` の直後では `=` 判定を適用しない。'
+  reproduction: '`function a=b() { if [[ x ]] then printf ok; fi; }` で printf が文頭にならない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: 7995809bbe388d4b
+  severity: high
+  category: spec
+  file: tests/test_destructive_guard_args_json.py
+  line: 5359
+  title: 入れ子の正規表現に対する既存の deny を allow に変えている
+  description: FR5 は入れ子の条件式に対する既存の deny を残すよう定める。`then [[ a =~ b ]]` の後の Notion 呼び出しが基点の deny から allow に変わる。
+  suggestion: 入れ子の正規表現条件に対する既存の deny を維持し、テストで固定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: residual after loop cap (spec)
+- stable_id: 2646f0e4292afd03
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4205
+  title: 行継続を含む `]]` の正規化が --args-json の既存の不確か判定を解除する
+  description: 共有の _ClosingScan が行継続を含む `]]` を確定するため、新しい境界が無い入力でも --args-json の判定が deny から allow に変わる。
+  suggestion: 閉じの位置と元の表記に行継続があったかを別々に返し、--args-json 側は従来の不確か判定を維持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: residual after loop cap (spec)
+- stable_id: 197f93ad8d7d5944
+  severity: medium
+  category: performance
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4399
+  title: パターン内の `|` ごとに括弧の履歴を複製し処理量が二次的に増える
+  description: '`list(self.scan.counted)` を区切りごとにコピーする。TM-6 / NFR1 の線形性を満たさない。'
+  suggestion: 深さと開始状態だけを持ち越す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:architecture
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: bfe5da22ace1fda7
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4475
+  title: 閉じの判定が呼び出し元による走査状態の書き換えに依存している
+  description: _DbracketBoundary が _ClosingScan の内部状態を直接変更し、--args-json 側と結果が食い違う。
+  suggestion: 括弧の区別を走査器に集約する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: 0ccbf616ac01cee0
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4210
+  title: 拡張パターン直前の行継続で本物の閉じを見失う
+  description: '`@` と `(` の間の行継続で走査を打ち切る。'
+  suggestion: 行継続をまたいで拡張パターンの開始として扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: 242cd0707e2a549f
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4549
+  title: 行継続を含む case 項目で条件式の境界を見逃す
+  description: 項目名 esac と `)` の間の行継続で esac を構文の終端と誤認する。
+  suggestion: 行継続を考慮して項目名と構文の esac を区別する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+- stable_id: bd1c4b4014be35e3
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 9420
+  title: リダイレクトを挟む形で従来の判定が変わる
+  description: FR5・A4 は `]]` と予約語の間にリダイレクトがある形の既存の読み取りを維持するよう求める。基点の allow が deny に変わる。
+  suggestion: 新しい境界が作られないリダイレクト付きの形では従来の読み取りを残す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual after loop cap
+evaluation:
+  round_summary: 構造上の問題が 2 つある。境界検出が既存の字句解析とは別の弱いコマンド位置の読み手を持つこと、UNSETTLED が境界側では安全でない方向に倒れること。
+  recommended_action: rework
+  action_rationale: 自動修正で個別の形は直るが、同じ種類の取りこぼしが再レビューのたびに見つかる。コマンド位置と閉じの判定を既存の字句解析と共有する再設計が要る。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4176
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4328
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4407
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4414
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4401
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4338
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4407
+  run_id: spec#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 17
+  termination: loop-cap
+residual_critical_high: 8
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-dbracket-unseparated-then-body-20261128T070639Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
