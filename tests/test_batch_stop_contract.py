@@ -424,6 +424,11 @@ FIELD_VALUES_KEYS = [key for key in SC1_KEYS if key != "reason"]
 # `command-refusal` (a second coverage row bound to the existing
 # `gate_fail_closed` code) join the sets -- REASON_CODES: thirteen
 # members; STOP_POINT_KEYS: fourteen members.
+#
+# Extended again by git-binding-change-stop/task0003: `git_binding_changed` /
+# `git-binding-changed` (the stop after a dispatch that changed the content of
+# a git configuration file) join the sets -- REASON_CODES: fourteen members;
+# STOP_POINT_KEYS: fifteen members.
 REASON_CODES = frozenset(
     {
         "step_stuck",
@@ -438,6 +443,7 @@ REASON_CODES = frozenset(
         "feature_resolution_aborted",
         "docs_commit_conflict_aborted",
         "no_work_required",
+        "git_binding_changed",
         "unmapped_stop",
     }
 )
@@ -462,6 +468,7 @@ STOP_POINT_KEYS = frozenset(
         "step-a-abort",
         "docs-commit-conflict",
         "no-work-required",
+        "git-binding-changed",
         "unmapped-terminating-stop",
     }
 )
@@ -519,6 +526,9 @@ _KEY_CODE_PAIRS_IN_ORDER = [
     ("step-a-abort", "feature_resolution_aborted"),
     ("docs-commit-conflict", "docs_commit_conflict_aborted"),
     ("no-work-required", "no_work_required"),
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    ("git-binding-changed", "git_binding_changed"),
     # Added by stop-reason-coverage/task0001: the catch-all row.
     ("unmapped-terminating-stop", "unmapped_stop"),
 ]
@@ -1555,23 +1565,25 @@ class TestContractDocumentStructure(unittest.TestCase):
     def test_result_format_gives_the_nineteen_stop_point_values(self):
         """emit-batch-result-script/task0002 AC-2: the vocabulary is the 14
         stop points of the coverage table, in table order, plus `completed`,
-        `once-boundary`, `wait`, `launch` and `wake`."""
+        `once-boundary`, `wait`, `launch` and `wake`. git-binding-change-stop/
+        task0003 raises it to 15 coverage stop points and 20 values (the
+        method name is kept because other records cite it by ID)."""
         section = self.sections["Result format"]
         normalized = _normalize(section)
-        self.assertIn("`stop_point` is one of these 19 values:", normalized)
+        self.assertIn("`stop_point` is one of these 20 values:", normalized)
         coverage_keys = [
             key
             for key, _code in _extract_coverage_table(
                 self.sections["Stop point coverage"]
             )
         ]
-        self.assertEqual(len(coverage_keys), 14)
-        listing_start = section.index("- the 14 stop points of")
+        self.assertEqual(len(coverage_keys), 15)
+        listing_start = section.index("- the 15 stop points of")
         listing_end = section.index("- `completed` — ", listing_start)
         listed = re.findall(r"`([a-z0-9-]+)`", section[listing_start:listing_end])
         self.assertEqual(listed, coverage_keys)
         declared, names = _documented_stop_points(section)
-        self.assertEqual(declared, 19)
+        self.assertEqual(declared, 20)
         self.assertEqual(
             names,
             coverage_keys + ["completed", "once-boundary", "wait", "launch", "wake"],
@@ -1717,14 +1729,15 @@ class TestContractDocumentStructure(unittest.TestCase):
 # reader. It differs from the live list only by the four derivation
 # sentences.
 PRE_CHANGE_STOP_POINT_LIST = (
-    "`stop_point` is one of these 19 values:\n"
+    "`stop_point` is one of these 20 values:\n"
     "\n"
-    "- the 14 stop points of the Stop point coverage table below:\n"
+    "- the 15 stop points of the Stop point coverage table below:\n"
     "  `stop-condition-2`, `stop-condition-3`, `stop-condition-4`,\n"
     "  `stop-condition-6`, `fail-closed-abort`, `policy-option-unavailable`,\n"
     "  `command-refusal`, `implement-second-failure`, `verify-rework-cap`,\n"
     "  `step-c-abort`, `step-a-abort`, `docs-commit-conflict`,\n"
-    "  `no-work-required` and `unmapped-terminating-stop`. Each gives `state`\n"
+    "  `no-work-required`, `git-binding-changed` and\n"
+    "  `unmapped-terminating-stop`. Each gives `state`\n"
     "  `stopped` and the reason code of its row in that table;\n"
     "- `completed` — Step C's normal completion. It gives `state` `completed` and\n"
     "  `reason` `none`;\n"
@@ -1744,7 +1757,7 @@ NON_STOP_POINT_NAMES = ["completed", "once-boundary", "wait", "launch", "wake"]
 
 class TestResultFormatDerivationSentencesAbsent(unittest.TestCase):
     """AC-1, AC-2: the `stop_point` list of `## Result format` keeps the count
-    line, the 14 coverage stop points in table order and the scene of each
+    line, the 15 coverage stop points in table order and the scene of each
     other value, and none of the four derivation sentences. Each forged
     section restores one sentence at its real place."""
 
@@ -1794,8 +1807,8 @@ class TestResultFormatDerivationSentencesAbsent(unittest.TestCase):
 
     def test_the_live_section_keeps_the_count_line_and_the_scenes(self):
         for kept in (
-            "`stop_point` is one of these 19 values:",
-            "- the 14 stop points of the Stop point coverage table below:",
+            "`stop_point` is one of these 20 values:",
+            "- the 15 stop points of the Stop point coverage table below:",
             "- `completed` — Step C's normal completion;",
             "- `once-boundary` — a `--once`-flagged launch that ended its turn "
             "at a single phase boundary;",
@@ -1832,7 +1845,7 @@ class TestResultFormatDerivationSentencesAbsent(unittest.TestCase):
             self.assertEqual(stripped.count(". " + sentence), 1)
             stripped = stripped.replace(". " + sentence, "")
         live_list = self.normalized[
-            self.normalized.index("`stop_point` is one of these 19 values:") :
+            self.normalized.index("`stop_point` is one of these 20 values:") :
             self.normalized.index("When the script exits 1")
         ]
         self.assertEqual(
@@ -1865,7 +1878,7 @@ class TestResultFormatDerivationSentencesAbsent(unittest.TestCase):
                 _sections(self.text)["Stop point coverage"]
             )
         ]
-        expected = (19, coverage_keys + NON_STOP_POINT_NAMES)
+        expected = (20, coverage_keys + NON_STOP_POINT_NAMES)
         self.assertEqual(_documented_stop_points(self.text), expected)
         self.assertEqual(_documented_stop_points(PRE_CHANGE_STOP_POINT_LIST), expected)
 
@@ -1885,11 +1898,11 @@ class TestScriptOutcomesOfTheVocabulary(unittest.TestCase):
         cls.outcomes = _probed_outcomes()
 
     def test_every_listed_value_has_an_outcome(self):
-        self.assertEqual(len(self.names), 19)
+        self.assertEqual(len(self.names), 20)
         self.assertEqual(sorted(self.outcomes), sorted(self.names))
 
     def test_the_coverage_stop_points_give_stopped_with_the_code_of_their_row(self):
-        self.assertEqual(len(self.coverage), 14)
+        self.assertEqual(len(self.coverage), 15)
         for stop_point, code in self.coverage:
             with self.subTest(stop_point=stop_point):
                 self.assertEqual(self.outcomes[stop_point], ("stopped", code))
@@ -2405,16 +2418,18 @@ class TestStopReasonCodes(unittest.TestCase):
 
     def test_extracted_set_equals_the_thirteen_fixed_codes(self):
         # stop-reason-coverage/task0001 adds `unmapped_stop`, making
-        # REASON_CODES thirteen members (was twelve).
+        # REASON_CODES thirteen members (was twelve). git-binding-change-stop/
+        # task0003 adds `git_binding_changed`, making it fourteen (the method
+        # name is kept because other records cite it by ID).
         self.assertEqual(set(self.codes), REASON_CODES)
 
     def test_section_stated_count_equals_table_row_count(self):
-        """The removed section stated the count; now the thirteen distinct
-        codes sit in the fourteen rows of the coverage table."""
+        """The removed section stated the count; now the fourteen distinct
+        codes sit in the fifteen rows of the coverage table."""
         self.assertNotIn("Stop reason codes", self.sections)
-        self.assertEqual(len(self.codes), 13)
+        self.assertEqual(len(self.codes), 14)
         self.assertEqual(len(self.codes), len(REASON_CODES))
-        self.assertEqual(len(_extract_coverage_table(self.section)), 14)
+        self.assertEqual(len(_extract_coverage_table(self.section)), 15)
 
     def test_context_budget_reached_documented_as_fourteenth_never_emitted(self):
         """AC-4: the reserved `context_budget_reached` is explained by the
@@ -2429,7 +2444,7 @@ class TestStopReasonCodes(unittest.TestCase):
 
     def test_context_budget_reached_absent_as_table_row(self):
         """The coverage table never binds `context_budget_reached` to a stop
-        point (the thirteen codes above are the only bound ones)."""
+        point (the fourteen codes above are the only bound ones)."""
         self.assertNotIn(CONTEXT_BUDGET_REACHED, self.codes)
 
     def test_none_documented_as_reserved_for_non_stop_states(self):
@@ -2935,7 +2950,7 @@ class TestStopPointCoverage(unittest.TestCase):
     def test_context_budget_reached_absent_from_coverage_table(self):
         """AC-4: a forged domain that adds the reserved code as a coverage
         row is rejected by the bidirectional-coverage matcher (its code-set
-        would then exceed REASON_CODES, the thirteen-member set the matcher
+        would then exceed REASON_CODES, the fourteen-member set the matcher
         checks against)."""
         codes_seen = {code for _key, code in self.pairs}
         self.assertNotIn(CONTEXT_BUDGET_REACHED, codes_seen)
@@ -2945,7 +2960,7 @@ class TestCoverageMatcherRejectsTwelfthCodeAsRow(unittest.TestCase):
     """AC-4 negative proof: a forged coverage table that adds
     `context_budget_reached` as an extra row is rejected -- the matcher's
     `expected_codes` set (REASON_CODES, thirteen members as of stop-reason-
-    coverage/task0001) does not contain it, so the "every bound code is a
+    coverage/task0001, fourteen as of git-binding-change-stop/task0003) does not contain it, so the "every bound code is a
     member of expected_codes" check fires."""
 
     def test_forged_table_with_reserved_code_row_is_otherwise_well_formed(self):

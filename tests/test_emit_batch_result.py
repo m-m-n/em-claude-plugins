@@ -1393,9 +1393,12 @@ class TestStopPointCoverageBinding(EmitCase):
         return read_coverage_rows(COVERAGE_DOC.read_text(encoding="utf-8"))
 
     def test_the_table_has_fourteen_distinct_rows(self):
+        # git-binding-change-stop/task0003 adds the `git-binding-changed`
+        # row: the table holds fifteen distinct rows (the method name is kept
+        # because other records cite it by ID).
         rows = self.rows()
-        self.assertEqual(len(rows), 14)
-        self.assertEqual(len({stop for stop, _ in rows}), 14)
+        self.assertEqual(len(rows), 15)
+        self.assertEqual(len({stop for stop, _ in rows}), 15)
         self.assertNotIn("none", {reason for _, reason in rows})
 
     def test_every_row_gives_stopped_and_the_rows_reason_code(self):
@@ -1412,6 +1415,61 @@ class TestStopPointCoverageBinding(EmitCase):
     def test_forged_table_with_a_stop_point_the_script_does_not_know(self):
         rows = self.rows() + [("stop-condition-99", "step_stuck")]
         self.assertEqual(self.mismatches(rows), ["stop-condition-99"])
+
+    def test_git_binding_changed_gives_stopped_git_binding_changed_and_the_input_step(self):
+        """AC-1 (git-binding-change-stop/task0003, TS-7): the stop point of a
+        git binding change gives `stopped` and `git_binding_changed`, and the
+        `step` is the one of the input document."""
+        for step in ("create-spec", "design", "create-plan"):
+            with self.subTest(step=step):
+                res = self.run_emit(doc_for_point("git-binding-changed", step=step))
+                values = self.parse_ok(res)[1]
+                self.assertEqual(
+                    (values["state"], values["reason"], values["step"]),
+                    ("stopped", "git_binding_changed", step),
+                )
+
+    def test_the_git_binding_changed_row_sits_directly_before_the_last_row(self):
+        """AC-2 (git-binding-change-stop/task0003, TS-7): the coverage table
+        names the new row, with its Source, directly before the
+        `unmapped-terminating-stop` row, which stays the last row."""
+        rows = self.rows()
+        self.assertEqual(
+            rows[-2:],
+            [
+                ("git-binding-changed", "git_binding_changed"),
+                ("unmapped-terminating-stop", "unmapped_stop"),
+            ],
+        )
+        text = COVERAGE_DOC.read_text(encoding="utf-8")
+        adjacent_rows = (
+            "| `git-binding-changed` | `git_binding_changed` | "
+            "`references/phases/create-spec-phase.md` |\n"
+            "| `unmapped-terminating-stop` | `unmapped_stop` | "
+            "`references/batch-terminal-line.md` |\n"
+        )
+        self.assertEqual(text.count(adjacent_rows), 1)
+
+    def test_the_script_mapping_lists_the_rows_of_the_table_in_the_table_order(self):
+        """AC-2 (git-binding-change-stop/task0003, TS-7): the script's
+        mapping holds the same pairs at the same positions as the table, so
+        the new pair sits directly before the catch-all's."""
+        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+        mappings = [
+            node.value
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "STOP_REASONS"
+                for target in node.targets
+            )
+        ]
+        self.assertEqual(len(mappings), 1)
+        pairs = [
+            (ast.literal_eval(key), ast.literal_eval(value))
+            for key, value in zip(mappings[0].keys, mappings[0].values)
+        ]
+        self.assertEqual(pairs, self.rows())
 
     def test_completed_gives_completed_and_none(self):
         values = self.parse_ok(self.run_emit(doc_for_point("completed")))[1]
@@ -1444,12 +1502,15 @@ class TestStopPointCoverageBinding(EmitCase):
                 )
 
     def test_the_vocabulary_is_fourteen_rows_and_five_non_stop_values(self):
+        # git-binding-change-stop/task0003: fifteen rows and five non-stop
+        # values, twenty accepted values (the method name is kept because
+        # other records cite it by ID).
         accepted = 0
         for point in [stop for stop, _ in self.rows()] + list(NON_STOP_POINTS):
             res = self.run_emit(doc_for_point(point))
             self.parse_ok(res)
             accepted += 1
-        self.assertEqual(accepted, 19)
+        self.assertEqual(accepted, 20)
 
     def test_reading_the_coverage_table_is_bound_to_that_section_only(self):
         text = "## Other\n| `x-point` | `x_reason` | a |\n\n## Stop point coverage\n\n" \

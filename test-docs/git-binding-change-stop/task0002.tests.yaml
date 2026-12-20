@@ -1,0 +1,98 @@
+task_id: task0002
+baseline_failures: []          # python3 test/run-tests.py before any change: all 4 units passed
+final_failures: []             # python3 test/run-tests.py re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_worker_return_binding_changed.TestAC1BindingChangedResult.test_ac1_binding_changed_alone_gives_the_verdict_and_exit_0
+      - tests.test_worker_return_binding_changed.TestAC1BindingChangedResult.test_ac1_an_empty_rollback_list_is_returned_as_an_empty_list
+      - tests.test_worker_return_binding_changed.TestAC1BindingChangedResult.test_ac1_the_rollback_list_is_returned_verbatim_with_every_member
+      - tests.test_worker_return_binding_changed.TestAC1BindingChangedResult.test_ac1_the_change_set_does_not_lead_to_a_self_write_set
+    red_confirmed: true
+    red_reason: >-
+      Observed before the script change: the stand-in compare reported
+      binding_changed true with head_moved false and no violations, and
+      test_ac1_binding_changed_alone_gives_the_verdict_and_exit_0 failed with
+      "AssertionError: 'ok' != 'binding_changed'" (the script ignored the
+      member and ran on to the later steps).
+  AC-2:
+    tests:
+      - tests.test_worker_return_binding_changed.TestAC2PrecedenceOverStopsOfStepTwo.test_ac2_head_movement_does_not_make_the_verdict_stale
+      - tests.test_worker_return_binding_changed.TestAC2PrecedenceOverStopsOfStepTwo.test_ac2_violations_do_not_make_the_verdict_scope_violation
+      - tests.test_worker_return_binding_changed.TestAC2PrecedenceOverStopsOfStepTwo.test_ac2_head_movement_and_violations_together_keep_the_verdict
+    red_confirmed: true
+    red_reason: >-
+      Observed before the script change: with binding_changed true the
+      three tests failed with "AssertionError: 'stale' != 'binding_changed'"
+      (head movement) and "AssertionError: 'scope_violation' != 'binding_changed'"
+      (violations, and both).
+  AC-3:
+    tests:
+      - tests.test_worker_return_binding_changed.TestAC3NoLaterStep.test_ac3_only_scope_verify_runs_for_each_combination
+      - tests.test_worker_return_binding_changed.TestAC3NoLaterStep.test_ac3_a_listed_artifact_and_a_validator_do_not_start_a_sibling
+      - tests.test_worker_return_binding_changed.TestAC3NoLaterStep.test_ac3_the_run_leaves_no_trace_in_the_worktree
+    red_confirmed: true
+    red_reason: >-
+      Observed before the script change: the combination test failed with
+      "AssertionError: 'ok' != 'binding_changed'" (and the stale and
+      scope_violation counterparts) because the later siblings ran, and the
+      listed-artifact test failed with "AssertionError: 2 != 0" because the
+      stand-in artifact-digest.py was started.
+  AC-4:
+    tests:
+      - tests.test_worker_return_binding_changed.TestAC4MalformedMember.test_ac4_each_value_that_is_not_a_boolean_makes_the_script_exit_2
+      - tests.test_worker_return_binding_changed.TestAC4MalformedMember.test_ac4_the_check_also_applies_when_compare_reports_head_movement
+      - tests.test_worker_return_binding_changed.TestAC4MalformedMember.test_ac4_the_check_also_applies_when_compare_reports_violations
+      - tests.test_worker_return_binding_changed.TestAC4MalformedMember.test_ac4_a_member_that_is_not_a_boolean_is_refused_before_any_later_step
+      - tests.test_worker_return_binding_changed.TestAC4MalformedMember.test_ac4_both_booleans_are_accepted
+    red_confirmed: true
+    red_reason: >-
+      Observed before the script change: for a binding_changed that was
+      missing, null, the string true, the number 1 or a list, the script
+      exited 0 and the tests failed with "AssertionError: 0 != 2" followed by
+      the result object it printed.
+  AC-5:
+    tests:
+      - tests.test_worker_return
+      - tests.test_worker_return_rollback
+      - tests.test_worker_return_artifact_paths
+      - tests.test_worker_return_binding_changed.TestAC1BindingChangedResult.test_ac1_a_false_member_keeps_the_existing_verdict
+      - tests.test_worker_return_binding_changed.TestAC2PrecedenceOverStopsOfStepTwo.test_ac2_without_the_member_being_true_head_movement_is_still_stale
+      - tests.test_worker_return_binding_changed.TestAC2PrecedenceOverStopsOfStepTwo.test_ac2_without_the_member_being_true_violations_are_still_a_scope_violation
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope for unchanged behavior, but the
+      existing tests of tests/test_worker_return.py,
+      tests/test_worker_return_rollback.py and
+      tests/test_worker_return_artifact_paths.py detect every existing outcome
+      (ok, stale for each stale reason, scope_violation, the failure members)
+      once their stand-in compare outputs carry binding_changed false; no red
+      state occurred for this change, because the script ignored an extra
+      member before the change.
+  AC-6:
+    tests:
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_the_docstring_owns_the_vocabularies
+      - tests.test_worker_return_binding_changed.TestAC6Docstring.test_ac6_the_verdict_vocabulary_names_the_verdict_and_its_meaning
+      - tests.test_worker_return_binding_changed.TestAC6Docstring.test_ac6_step_2_stops_on_the_member_before_head_moved_and_the_violations
+      - tests.test_worker_return_binding_changed.TestAC6Docstring.test_ac6_the_output_member_entries_cover_the_verdict
+      - tests.test_worker_return_binding_changed.TestAC6Docstring.test_ac6_the_exit_code_paragraph_counts_four_verdicts_and_names_the_member
+    red_confirmed: true
+    red_reason: >-
+      Observed before the docstring change: the vocabulary test failed with
+      "AssertionError: 'binding_changed' not found in" the module docstring,
+      and each test of TestAC6Docstring listed here failed the same way for its
+      part of the docstring (verdict entry, step 2, the rollback,
+      self_write_set and phase_state_write entries, the exit codes block).
+  AC-7:
+    tests:
+      - tests.test_worker_return_binding_changed.TestAC7RealPairGuards.test_ac7_the_classes_are_skipped_exactly_when_a_marker_is_missing
+      - tests.test_worker_return_binding_changed.TestAC7RealPairGuards.test_ac7_a_skipped_class_gives_a_reason_that_names_both_markers
+    red_confirmed: true
+    red_reason: >-
+      Observed with the guards of TestRealPair and TestRealPairPaths put back
+      to the rollback-only condition for one run: test_ac7_the_classes_are_skipped_exactly_when_a_marker_is_missing
+      failed for both classes with "AssertionError: False != True" (the class
+      ran although the real scope-verify.py source has no binding_changed
+      marker). The guards were then restored. That python3 test/run-tests.py
+      shows no new failure compared with the baseline is shown by the
+      final_failures run, not by a test of this record.

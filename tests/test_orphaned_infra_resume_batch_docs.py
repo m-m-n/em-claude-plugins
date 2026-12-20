@@ -225,6 +225,8 @@ EXPECTED_CODE_STATE_PAIRS = [
     ("feature_resolution_aborted", "stopped"),
     ("docs_commit_conflict_aborted", "stopped"),
     ("no_work_required", "stopped"),
+    # Added by git-binding-change-stop/task0003.
+    ("git_binding_changed", "stopped"),
     ("unmapped_stop", "stopped"),
 ]
 EXPECTED_COVERAGE_ROWS = [
@@ -241,6 +243,8 @@ EXPECTED_COVERAGE_ROWS = [
     ("step-a-abort", "feature_resolution_aborted", "skills/develop/SKILL.md"),
     ("docs-commit-conflict", "docs_commit_conflict_aborted", "references/phase-state.md"),
     ("no-work-required", "no_work_required", "skills/develop/SKILL.md"),
+    # Added by git-binding-change-stop/task0003.
+    ("git-binding-changed", "git_binding_changed", "references/phases/create-spec-phase.md"),
     ("unmapped-terminating-stop", "unmapped_stop", "references/batch-terminal-line.md"),
 ]
 STEP_NEEDS_INTERVENTION_ROW_START = "| `step_needs_intervention` |"
@@ -779,7 +783,7 @@ def _paragraph_discipline_problems(paragraph):
 
 
 def _code_table_problems(text, outcomes=None):
-    """AC-5, thirteen codes with their states, in order."""
+    """AC-5, fourteen codes with their states, in order."""
     pairs = _code_state_pairs(text, outcomes)
     if pairs != EXPECTED_CODE_STATE_PAIRS:
         return ["stop reason codes: %d, expected the pinned %d in order" % (
@@ -788,7 +792,7 @@ def _code_table_problems(text, outcomes=None):
 
 
 def _coverage_table_problems(text):
-    """AC-5, fourteen coverage rows with the same mapping, in order."""
+    """AC-5, fifteen coverage rows with the same mapping, in order."""
     rows = _coverage_rows(text)
     if rows != EXPECTED_COVERAGE_ROWS:
         return ["coverage rows: %d, expected the pinned %d in order" % (
@@ -1213,11 +1217,17 @@ class TestStopContractStaysClosed(_DocTestCase):
     form."""
 
     def test_the_code_table_keeps_its_thirteen_codes_in_order(self):
-        self.assertEqual(len(EXPECTED_CODE_STATE_PAIRS), 13)
+        # git-binding-change-stop/task0003 adds `git_binding_changed`: the
+        # table holds fourteen codes (the method name is kept because other
+        # records cite it by ID).
+        self.assertEqual(len(EXPECTED_CODE_STATE_PAIRS), 14)
         self.assertEqual(_code_table_problems(self.terminal_line), [])
 
     def test_the_coverage_table_keeps_its_fourteen_rows_in_order(self):
-        self.assertEqual(len(EXPECTED_COVERAGE_ROWS), 14)
+        # git-binding-change-stop/task0003 adds the `git-binding-changed`
+        # row: fifteen rows (the method name is kept because other records
+        # cite it by ID).
+        self.assertEqual(len(EXPECTED_COVERAGE_ROWS), 15)
         self.assertEqual(_coverage_table_problems(self.terminal_line), [])
 
     def test_neither_document_restates_the_vocabulary(self):
@@ -1235,13 +1245,13 @@ class TestStopContractStaysClosed(_DocTestCase):
             1,
         )
         self.assertNotEqual(forged, self.terminal_line)
-        self.assertEqual(len(_code_state_pairs(forged)), 14)
+        self.assertEqual(len(_code_state_pairs(forged)), 15)
         self.assertNotEqual(_code_table_problems(forged), [])
 
     def test_each_code_takes_its_state_from_the_script(self):
         outcomes = _probed_outcomes()
         rows = _coverage_rows(self.terminal_line)
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 15)
         for stop_point, code, _source in rows:
             with self.subTest(stop_point=stop_point):
                 self.assertEqual(outcomes[stop_point], ("stopped", code))
@@ -1262,11 +1272,11 @@ class TestStopContractStaysClosed(_DocTestCase):
                 forged = dict(probed)
                 forged[stop_point] = forged_outcome
                 # Non-vacuity: the forged table differs from the probed one in
-                # that stop point only, and still yields thirteen pairs.
+                # that stop point only, and still yields fourteen pairs.
                 self.assertEqual(
                     [k for k in forged if forged[k] != probed[k]], [stop_point]
                 )
-                self.assertEqual(len(_code_state_pairs(self.terminal_line, forged)), 13)
+                self.assertEqual(len(_code_state_pairs(self.terminal_line, forged)), 14)
                 self.assertNotEqual(_code_table_problems(self.terminal_line, forged), [])
 
     def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
@@ -1274,7 +1284,7 @@ class TestStopContractStaysClosed(_DocTestCase):
         without = {k: v for k, v in probed.items() if k != "docs-commit-conflict"}
         self.assertEqual(len(without), len(probed) - 1)
         pairs = _code_state_pairs(self.terminal_line, without)
-        self.assertEqual(len(pairs), 13)
+        self.assertEqual(len(pairs), 14)
         self.assertIn(("docs_commit_conflict_aborted", ""), pairs)
         self.assertNotEqual(_code_table_problems(self.terminal_line, without), [])
 
@@ -1295,7 +1305,7 @@ class TestStopContractStaysClosed(_DocTestCase):
             1,
         )
         self.assertNotEqual(forged, self.terminal_line)
-        self.assertEqual(len(_coverage_rows(forged)), 15)
+        self.assertEqual(len(_coverage_rows(forged)), 16)
         self.assertNotEqual(_coverage_table_problems(forged), [])
 
     def test_negative_a_changed_coverage_mapping_is_flagged(self):

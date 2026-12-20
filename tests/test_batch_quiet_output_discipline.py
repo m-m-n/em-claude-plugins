@@ -997,8 +997,10 @@ class TestExceptions(unittest.TestCase):
         surprise pin outside that task's own expected_files, minimally
         synced per IMPLEMENTATION.md's Risk Assessment), matching the real
         document -- proves the set-level rule below actually ranges over
-        all fourteen, per Test Notes."""
-        self.assertEqual(len(self.stop_point_keys), 14)
+        all fourteen, per Test Notes. git-binding-change-stop/task0003 adds
+        `git-binding-changed`, so the table extracts to fifteen keys (the
+        method name is kept because other records cite it by ID)."""
+        self.assertEqual(len(self.stop_point_keys), 15)
 
     def test_stop_abort_exception_is_set_level_rule(self):
         _assert_stop_abort_exception_is_set_level(
@@ -1134,8 +1136,10 @@ class TestContractDocumentUnchangedExceptOneSentence(unittest.TestCase):
         # `unmapped-terminating-stop`) -- a surprise pin outside that
         # task's own expected_files, minimally synced per
         # IMPLEMENTATION.md's Risk Assessment.
+        # git-binding-change-stop/task0003 adds one more row
+        # (`git-binding-changed`).
         rows = _table_rows(self.sections["Stop point coverage"])
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 15)
 
     def test_marker_prefix_literal_absent(self):
         self.assertNotIn(MARKER_PREFIX, self.text)

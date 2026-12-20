@@ -289,6 +289,7 @@ that a resume follows the Resume decision table.
 | `dispatched` | `needs_user_input` / `completed` / `blocked` / `invalid_input` / `stale_input` / `failed` | Worker returns |
 | `dispatched` | `failed` | Dispatch abandoned after the dispatch-time commit: the pinned `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a mismatch, so no worker runs (`references/phases/create-spec-phase.md`, "Scope verification", "Abandoned dispatch") |
 | `dispatched` | `failed` | A worker result that is not adopted because `validator_failure` or `artifact_validation_failure` of `scripts/worker-return.py` is not null, once its violations and `rollback` entries are removed (`references/phases/create-spec-phase.md`, "Scope verification", "Post-dispatch comparison", steps 3 and 4) |
+| `dispatched` | `failed` | A worker result that is not adopted because its `binding_changed` is true (a `compare` result, or the verdict `binding_changed` of `scripts/worker-return.py`), once its violations and `rollback` entries are removed (`references/phases/create-spec-phase.md`, "Scope verification", "Git binding change stop") |
 | `dispatched` / `completed` | `discarded_stale` | Artifact-commit exit 4 (see below), or the return-time `stale` verdict of a worker result, whose stale handling runs the same recovery (`references/phases/create-spec-phase.md`, "Scope verification", "Post-dispatch comparison", step 5) |
 
 `discarded_stale` is a **terminal state** — no transition leaves it.
@@ -307,7 +308,10 @@ after that commit, because the pinned `snapshot` exits `1` or `2` or
 result is not adopted because `validator_failure` or
 `artifact_validation_failure` is not null moves to `failed` and resets
 `active_request_id` to `null` in one `commit-docs.sh` commit as well, after the
-removal of its violations and `rollback` entries.
+removal of its violations and `rollback` entries. A run whose result has
+`binding_changed` true moves to `failed` and resets `active_request_id` to
+`null` in one `commit-docs.sh` commit as well, after the removal of its
+violations and `rollback` entries.
 
 **Exception**: a run that reaches `discarded_stale` **keeps**
 `active_request_id` pointing at it, from step 2 through the next dispatch

@@ -14,7 +14,9 @@ The helpers of tests/test_worker_return.py (the sandbox, the stand-in siblings
 and the restated contracts) are reused; no test of that module is repeated
 here. The script runs as a child process and is never imported. TestRealPair*
 runs the real scope-verify.py beside worker-return.py; it is skipped, with its
-reason, only when scope-verify.py is absent from the tree under test.
+reason, only when scope-verify.py is absent from the tree under test or its
+source does not carry the markers of the members that worker-return.py reads
+(`rollback`, `binding_changed`).
 """
 
 import ast
@@ -34,6 +36,7 @@ from test_worker_return import (  # noqa: E402
     GONE,
     IMPL,
     NEW,
+    REAL_PAIR_READY,
     REAL_SCOPE_VERIFY,
     REQUEST_ID,
     SCRIPT,
@@ -249,9 +252,9 @@ class TestAC1NormalizedPaths(ReturnCase):
 
 
 @unittest.skipUnless(
-    REAL_SCOPE_VERIFY.is_file() and b'"rollback"' in REAL_SCOPE_VERIFY.read_bytes(),
-    "em-workflow/scripts/scope-verify.py is absent from this tree or does not report `rollback` yet; "
-    "the real pair runs in the integrated tree",
+    REAL_PAIR_READY,
+    "em-workflow/scripts/scope-verify.py is absent from this tree or does not report `rollback` "
+    "or `binding_changed` yet; the real pair runs in the integrated tree",
 )
 class TestRealPairPaths(SandboxCase):
     def pair(self):

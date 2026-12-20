@@ -2772,7 +2772,7 @@ PP_COVERAGE_HEADING = "## Stop point coverage"
 PP_PRECEDENCE_LABEL = "Precedence rule:"
 PP_SAME_CAUSE_OPENING = "The batch abort that the Same-cause write rejection paragraph"
 PP_NEW_STOP_LOCATOR = "Plan-path check of Step I.2.a in `references/implement-phase.md`"
-PP_COVERAGE_ROWS = 14
+PP_COVERAGE_ROWS = 15
 PP_BATCH_NEEDLES = (
     "The batch stop raised by the Plan-path check of Step I.2.a in "
     "`references/implement-phase.md`",
@@ -3053,10 +3053,13 @@ class TestPlanPathBatchStopBinding(unittest.TestCase):
                 )
 
     def test_negative_a_fifteenth_row_or_a_named_row_is_flagged(self):
+        # git-binding-change-stop/task0003 raises the table to fifteen rows,
+        # so the extra row is the sixteenth (the method name is kept because
+        # other records cite it by ID).
         row = next(l for l in self.section.split("\n") if l.startswith("| `"))
         extra = self.text.replace(row, row + "\n" + row, 1)
         self.assertEqual(
-            _pp_binding_problems(extra), ["coverage rows: 15, expected 14"]
+            _pp_binding_problems(extra), ["coverage rows: 16, expected 15"]
         )
         named = self.text.replace(
             row, row.replace("`stop-condition-2`", "`plan-path-check`, Plan-path"), 1

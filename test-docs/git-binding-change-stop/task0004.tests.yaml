@@ -1,0 +1,97 @@
+task_id: task0004
+# Full suite (python3 test/run-tests.py) run before any edit: 24282 tests across
+# four units, OK, no failure.
+baseline_failures: []
+# Full suite re-executed after the documents, the two selector edits and the
+# new module were in place, and again after this record was written (the record
+# is itself checked by tests.test_tests_yaml_id_resolution): no failure.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_scope_verification_holds_the_h3_exactly_once
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_h3_stands_after_the_post_dispatch_comparison
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_existing_h3s_keep_their_order_and_the_new_one_is_added
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_subsection_adds_no_h2_and_scope_verification_stays_one_section
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_five_step_labels_keep_their_numbers_and_order
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_closing_paragraph_stays_in_the_post_dispatch_comparison
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_exclusivity_subsection_digest_is_unchanged
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_section_names_none_of_the_banned_command_strings
+      - tests.test_scope_verify_create_spec_docs
+    red_confirmed: true
+    red_reason: "Run against the unedited documents, the first four tests listed failed (FAIL): Scope verification had no 'Git binding change stop' H3, so the owner slice was empty and the H3 title list ended at 'Post-dispatch comparison (in this order)'. The five-step-label, closing-paragraph, Exclusivity-digest and banned-string tests, and the existing tests.test_scope_verify_create_spec_docs, were green before the edit; they are guards that pin what must stay unchanged."
+  AC-2:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_subsection_has_its_eight_items_in_order
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_trigger_is_a_direct_compare_result_or_the_worker_return_verdict
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_precedence_is_before_head_moved_and_the_violations
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_stale_handling_and_the_scope_violation_abort_do_not_apply
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_nothing_is_recorded_from_the_result
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_order_is_removal_then_the_failed_record_then_the_stop
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_failed_record_and_the_reset_are_one_commit
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_run_stops_at_the_stop_point
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_unchanged_item_names_workflow_status_counter_and_no_stale_handling
+    red_confirmed: true
+    red_reason: "Run against the unedited documents, all nine tests failed (FAIL): the document held no 'Git binding change stop' subsection, so every item slice was empty and the item labels, tokens and orders were missing."
+  AC-3:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC3TheRemovalAndItsExceptions.test_the_removal_is_step_3s_removal_with_its_quoting_rule_and_parent_check
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC3TheRemovalAndItsExceptions.test_each_abort_condition_of_step_3_is_named
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC3TheRemovalAndItsExceptions.test_those_conditions_keep_their_existing_abort_without_the_dedicated_stop
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC3TheRemovalAndItsExceptions.test_a_commit_docs_exit_4_follows_the_existing_recovery_and_the_conflict_handling
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC3TheRemovalAndItsExceptions.test_the_conditions_are_the_ones_step_3_itself_states
+    red_confirmed: true
+    red_reason: "Run against the unedited documents, the first four tests listed failed (FAIL): the Exceptions item did not exist, so no sentence named the retain or unstage condition, the quoting rule, the parent check, gio, or the exit-4 recovery with docs-commit-conflict. test_the_conditions_are_the_ones_step_3_itself_states was green before the edit; it pins the wording of step 3 that the Exceptions item cites."
+  AC-4:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_report_applies_to_interactive_and_batch_runs_alike
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_report_names_the_phase_and_the_request_id
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_report_names_the_cause
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_report_names_the_removal_and_the_failed_record
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_batch_report_goes_into_detail
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_resume_conditions_carries_one_ai_step_naming_the_rerun
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_rerun_returns_run_step_for_the_unchanged_step
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_rerun_picks_the_dispatching_row_by_whether_an_artifact_is_present
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_a_later_dispatch_uses_a_new_request_id_and_a_new_snapshot
+    red_confirmed: true
+    red_reason: "Run against the unedited documents, all nine tests failed (FAIL): the Report and Re-run items did not exist, so no sentence named the stop location, the cause, detail, resume_conditions with the AI step, run_step, the Reconcile on entry row choice, or a new request_id and snapshot."
+  AC-5:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_step_1_names_binding_changed_among_the_output_members
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_step_3_requires_binding_changed_false_for_adoption
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_step_4_routes_a_binding_changed_true_result_to_the_subsection_before_head_moved
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_step_1_keeps_the_other_output_members
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_step_3_keeps_its_existing_adoption_tokens
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_step_4_keeps_its_existing_outcome_sentences
+      - tests.test_scope_verify_create_spec_docs
+      - tests.test_scope_verify_rollback_docs
+      - tests.test_artifact_digest_docs
+    red_confirmed: true
+    red_reason: "Run against the unedited documents, the first three tests listed failed (FAIL): the step 1 bullet read '{ok, head_moved, violations, change_set, rollback}' without binding_changed, the step 3 adoption sentence had no 'binding_changed is false', and step 4 had no sentence routing a binding_changed result to the subsection. The three keeps tests and the three existing modules were green before the edit and stay green; they are guards that pin the wording the edits must keep."
+  AC-6:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_table_has_one_dispatched_to_failed_row_for_binding_changed
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_binding_row_cites_the_subsection
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_binding_row_is_not_the_worker_return_row
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_lifecycle_has_the_binding_changed_sentence
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_lifecycle_sentence_places_the_reset_after_the_removal
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_worker_return_row_is_still_found_exactly_once
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_abandoned_dispatch_row_is_still_found_exactly_once
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_existing_failure_field_row_stays_unchanged
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_discarded_stale_exception_lies_within_the_first_1500_characters
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchPhaseState
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState
+      - tests.test_phase_state_doc.TestWorkerRunStatusTransitions
+    red_confirmed: true
+    red_reason: "Run against the unedited documents, the first five tests listed failed (FAIL): the transitions table had no dispatched to failed row naming binding_changed (AssertionError: 0 != 1 for the row count), and no lifecycle sentence held binding_changed, failed, active_request_id, null and commit-docs.sh (AssertionError: no sentence contains all of the tokens). The worker-return row, abandoned-dispatch row, failure-field row and discarded_stale window tests, and the three existing classes, were green before the edit and stay green; they are guards, and the two existing row selectors were given the binding_changed exclusion in the same change as the new row."
+  AC-7:
+    tests:
+      - tests.test_git_binding_change_stop_create_spec_docs.TestMatchersFireOnForgedText
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC1TheSubsectionAndTheUnchangedParts.test_the_subsection_matchers_fire_on_a_section_without_it
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC2TheStopRule.test_the_stop_rule_matchers_fire_on_text_that_lacks_the_rule
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC3TheRemovalAndItsExceptions.test_the_exception_matchers_fire_on_text_that_names_no_exception
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC4TheReportAndTheRerun.test_the_report_and_rerun_matchers_fire_on_text_without_them
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC5ThePostDispatchSteps.test_the_step_matchers_fire_on_the_text_before_this_task
+      - tests.test_git_binding_change_stop_create_spec_docs.TestAC6PhaseStateRecords.test_the_phase_state_matchers_fire_on_forged_text
+    red_confirmed: false
+    red_reason: "The forged-text tests feed forged strings to the module's own matchers and pass on their first run, independent of the edited documents, so no red state was observed for them. With the matchers replaced in memory by always-true stand-ins, 9 of the 15 forged-text tests failed, which shows the forged cases can fail. The second half of the criterion, no new failure in python3 test/run-tests.py compared with base_commit, is a suite-level result and has no failing state before the change."
