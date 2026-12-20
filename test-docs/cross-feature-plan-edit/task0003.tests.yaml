@@ -1,6 +1,6 @@
 task_id: task0003
-baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> unit 1/4 to 4/4 passed (Ran 5994 + 6193 tests in the last two units, all OK)
-final_failures: []             # re-executed after the implementation and after this record: python3 test/run-tests.py -> every unit passed
+baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> all four units passed. Refreshed after the parent-side adoption (task0001 and task0002 merged into the parent): the test files of unit 1 run on the adopted state failed only in this task's own new tests that need C1 and C3, which the adoption had discarded; no inherited test failed there
+final_failures: []             # re-executed after the implementation, after the re-implementation on the updated parent and after this record: python3 test/run-tests.py -> every unit passed
 acceptance_tests:
   AC-1:
     tests:
