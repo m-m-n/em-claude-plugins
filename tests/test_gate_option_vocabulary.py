@@ -1537,8 +1537,22 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # task unless `payload.other_feature_doc_fixes` is a non-empty list.
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0005 (FR5, NFR2):
+    # `_zero_task_admission_errors` reads `tasks_patch.entries` and
+    # `tasks_patch.carried_task_ids` as the patch validation and the in-memory
+    # apply do. Any value read as no entry (null, false, zero, an empty
+    # string, an empty list, an empty mapping) with carried IDs that carry no
+    # task (none is a key of the `tasks` of the supplied workflow, decided by
+    # the new `_carried_ids_carry_a_task`; without a workflow a non-empty list
+    # carries a task) needs a declared other-feature fix. A `tasks_patch` that
+    # is not a mapping is a `tasks_patch` error of `validate_workflow_patch`,
+    # and `_validate_task_plans_against_patch` reads a malformed `entries` as
+    # empty, so neither raises.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "dc04a3c84b71cc5c8c21d4fa20d17283d05f95c8176de5a81884098dfdcf8f6a"
+        "466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-

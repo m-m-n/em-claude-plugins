@@ -16,6 +16,16 @@ What is pinned here:
 - AC-7 (NFR2, NFR5): the byte-pin refresh comment names this task and the
   module imports the standard library only.
 
+cross-feature-plan-edit task0005 (FR5, NFR2, NFR5; TM-2) adds to the same
+class: the zero-task admission reads `tasks_patch.entries` and
+`tasks_patch.carried_task_ids` as the patch validation and the in-memory apply
+do. A `replace_planning` result whose entries are any value read as no entry
+and whose carried IDs carry no task registered in the supplied workflow is
+admitted only with a declared fix (`test_task0005_ac1_*` to
+`test_task0005_ac4_*`); the validator exits 1 for each of those inputs and
+never raises (`TestZeroTaskAdmissionExitCodes`, AC-5); the byte-pin refresh
+comment names task0005 (`test_task0005_ac7_*`).
+
 Convention C7 of the feature's IMPLEMENTATION.md: a test that expects a stage-2
 fix of another feature's task plan to validate builds a git repository in which
 the plan's content at dispatch is committed, passes it as the target
@@ -27,8 +37,11 @@ that the test framework's cleanup removes.
 """
 
 import ast
+import contextlib
 import copy
 import importlib.util
+import io
+import json
 import os
 import re
 import subprocess
@@ -346,6 +359,132 @@ def _initial_planning_workflow():
     }
 
 
+ABSENT = object()  # a key the built patch does not carry
+
+
+def _registered_task():
+    return {
+        "branch": None,
+        "complexity": "low",
+        "domains": [],
+        "files": ["src/a.py"],
+        "notes": None,
+        "plan": "tasks/task0001.md",
+        "requirements": ["FR1"],
+        "skills": [],
+        "status": "pending",
+        "title": "A task",
+    }
+
+
+def _workflow_with_tasks(tasks):
+    """The Initial-planning workflow with its `tasks` replaced (ABSENT: no
+    `tasks` key at all)."""
+    workflow = _initial_planning_workflow()
+    if tasks is ABSENT:
+        del workflow["tasks"]
+    else:
+        workflow["tasks"] = tasks
+    return workflow
+
+
+def _patch_of(entries=ABSENT, carried=ABSENT, dry_run=False):
+    """A `replace_planning` patch whose `tasks_patch` carries the given
+    `entries` and `carried_task_ids` values as they are (ABSENT: no key)."""
+    patch = _patch()
+    if entries is not ABSENT:
+        patch["tasks_patch"]["entries"] = copy.deepcopy(entries)
+    if carried is not ABSENT:
+        patch["tasks_patch"]["carried_task_ids"] = copy.deepcopy(carried)
+    if dry_run:
+        patch["base_input_digest"] = VWO.normalize_json_sha256(DRY_RUN_DIGEST_SOURCE)
+    return patch
+
+
+def _patch_with_tasks_patch(value, dry_run=False):
+    """A `replace_planning` patch whose `tasks_patch` is `value` as it is
+    (ABSENT: the key is left out)."""
+    patch = _patch()
+    if value is ABSENT:
+        del patch["tasks_patch"]
+    else:
+        patch["tasks_patch"] = copy.deepcopy(value)
+    if dry_run:
+        patch["base_input_digest"] = VWO.normalize_json_sha256(DRY_RUN_DIGEST_SOURCE)
+    return patch
+
+
+# The values the patch validation and the in-memory apply read as no entry.
+ENTRIES_READ_AS_NO_ENTRY = (
+    ("empty list", []),
+    ("empty string", ""),
+    ("zero", 0),
+    ("false", False),
+    ("null", None),
+    ("empty mapping", {}),
+    ("absent", ABSENT),
+)
+# Non-empty entries values that are not mappings.
+ENTRIES_NOT_A_MAPPING = (
+    ("non-empty list", [1]),
+    ("non-empty string", "x"),
+    ("non-zero number", 5),
+    ("true", True),
+)
+# Carried values read as no carried task whose spelling is not a list.
+CARRIED_FALSE_VALUES = (
+    ("empty string", ""),
+    ("zero", 0),
+    ("false", False),
+    ("empty mapping", {}),
+)
+# Values of `tasks_patch` that are absent or not a mapping.
+TASKS_PATCH_NOT_A_MAPPING = (
+    ("absent", ABSENT),
+    ("null", None),
+    ("empty string", ""),
+    ("zero", 0),
+    ("false", False),
+    ("empty list", []),
+    ("empty mapping", {}),
+    ("non-empty string", "x"),
+    ("non-empty list", [1]),
+    ("non-zero number", 5),
+    ("true", True),
+)
+NO_FIX_PAYLOADS = (
+    ("fix list absent", {"task_index": {}}),
+    ("fix list empty", {"task_index": {}, "other_feature_doc_fixes": []}),
+    ("fix list not a list", {"task_index": {}, "other_feature_doc_fixes": "x"}),
+)
+
+
+def _no_entry_cases():
+    """(label, entries, carried, workflow): no entry and no carried ID, on a
+    workflow.yaml of the Initial-planning path with no registered task."""
+    return [
+        ("entries %s" % label, entries, ABSENT, _workflow_with_tasks({}))
+        for label, entries in ENTRIES_READ_AS_NO_ENTRY
+    ]
+
+
+def _no_carried_task_cases():
+    """(label, entries, carried, workflow): empty entries and carried IDs that
+    carry no task of the supplied workflow."""
+    cases = []
+    for tasks_label, tasks in (
+        ("tasks absent", ABSENT),
+        ("tasks empty", {}),
+        ("tasks of other ids", {"task0007": _registered_task()}),
+    ):
+        cases.append(
+            ("carried ids unregistered, %s" % tasks_label, {}, ["task0001", "task0002"], _workflow_with_tasks(tasks))
+        )
+    for label, carried in CARRIED_FALSE_VALUES:
+        cases.append(("carried %s" % label, {}, carried, _workflow_with_tasks({})))
+    return cases
+
+
 class TestZeroTaskAdmission(unittest.TestCase):
     """AC-3 (FR5, TM-2): C3 of the feature's IMPLEMENTATION.md."""
 
@@ -363,14 +502,18 @@ class TestZeroTaskAdmission(unittest.TestCase):
             patch["base_input_digest"] = VWO.normalize_json_sha256(DRY_RUN_DIGEST_SOURCE)
         return patch
 
-    def validate(self, payload, patch, fixes_granted=True, dry_run=False, worker=WORKER, written=None):
+    def validate(self, payload, patch, fixes_granted=True, dry_run=False, worker=WORKER, written=None, workflow=None):
+        """`workflow` is the workflow.yaml given through `--workflow`; a dry run
+        takes the Initial-planning workflow when none is given."""
         targets = [self.target] if fixes_granted else []
         if written is None:
             written = [PLAN] if fixes_granted else []
         kwargs = {}
+        if workflow is not None:
+            kwargs["workflow"] = copy.deepcopy(workflow)
         if dry_run:
+            kwargs.setdefault("workflow", _initial_planning_workflow())
             kwargs.update(
-                workflow=_initial_planning_workflow(),
                 digest_source=copy.deepcopy(DRY_RUN_DIGEST_SOURCE),
                 dry_run=True,
             )
@@ -517,6 +660,198 @@ class TestZeroTaskAdmission(unittest.TestCase):
                 self.assertTrue(_only(errors, "payload"), errors)
                 self.assertLessEqual(len(_only(errors, ENTRIES_CODE)), 1, errors)
 
+    # -- task0005 AC-1: every reading of "no entry" -------------------------------
+
+    def test_task0005_ac1_any_value_read_as_no_entry_with_no_carried_task_and_no_fix_is_one_error(self):
+        for label, entries, carried, workflow in _no_entry_cases():
+            for payload_label, payload in NO_FIX_PAYLOADS:
+                for dry_run in (False, True):
+                    with self.subTest(case=label, payload=payload_label, dry_run=dry_run):
+                        errors = self.validate(
+                            payload,
+                            _patch_of(entries, carried, dry_run=dry_run),
+                            fixes_granted=False,
+                            dry_run=dry_run,
+                            workflow=workflow,
+                        )
+                        found = _only(errors, ENTRIES_CODE)
+                        self.assertEqual(len(found), 1, errors)
+                        self.assertIn("other-feature fix", found[0]["message"])
+
+    # -- task0005 AC-2: carried IDs that carry no registered task -------------------
+
+    def test_task0005_ac2_carried_ids_that_carry_no_task_of_the_workflow_are_one_error(self):
+        for label, entries, carried, workflow in _no_carried_task_cases():
+            for payload_label, payload in NO_FIX_PAYLOADS:
+                for dry_run in (False, True):
+                    with self.subTest(case=label, payload=payload_label, dry_run=dry_run):
+                        errors = self.validate(
+                            payload,
+                            _patch_of(entries, carried, dry_run=dry_run),
+                            fixes_granted=False,
+                            dry_run=dry_run,
+                            workflow=workflow,
+                        )
+                        found = _only(errors, ENTRIES_CODE)
+                        self.assertEqual(len(found), 1, errors)
+                        self.assertIn("other-feature fix", found[0]["message"])
+
+    def test_task0005_ac2_a_carried_list_of_non_strings_carries_no_task_and_raises_nothing(self):
+        workflow = _workflow_with_tasks({"task0001": _registered_task()})
+        carried = [5, None, ["task0001"], {"task0001": 1}, True]
+        for dry_run in (False, True):
+            with self.subTest(dry_run=dry_run):
+                errors = self.validate(
+                    {"task_index": {}},
+                    _patch_of({}, carried, dry_run=dry_run),
+                    fixes_granted=False,
+                    dry_run=dry_run,
+                    workflow=workflow,
+                )
+                self.assertEqual(len(_only(errors, ENTRIES_CODE)), 1, errors)
+
+    # -- task0005 AC-3: a declared fix, a carried registered task, no workflow ------
+
+    def test_task0005_ac3_a_declared_fix_admits_every_case_that_leaves_the_task_set_empty(self):
+        payload = {"task_index": {}, "other_feature_doc_fixes": [_fix()]}
+        for label, entries, carried, workflow in _no_entry_cases() + _no_carried_task_cases():
+            for dry_run in (False, True):
+                with self.subTest(case=label, dry_run=dry_run):
+                    errors = self.validate(
+                        payload,
+                        _patch_of(entries, carried, dry_run=dry_run),
+                        dry_run=dry_run,
+                        workflow=workflow,
+                    )
+                    self.assertEqual(_only(errors, ENTRIES_CODE), [], errors)
+
+    def test_task0005_ac3_a_carried_id_registered_in_the_supplied_workflow_carries_a_task(self):
+        workflow = _workflow_with_tasks({"task0001": _registered_task()})
+        for label, carried in (
+            ("registered id", ["task0001"]),
+            ("registered id after an unregistered one", ["task0009", "task0001"]),
+        ):
+            for dry_run in (False, True):
+                with self.subTest(case=label, dry_run=dry_run):
+                    errors = self.validate(
+                        {"task_index": {}},
+                        _patch_of({}, carried, dry_run=dry_run),
+                        fixes_granted=False,
+                        dry_run=dry_run,
+                        workflow=workflow,
+                    )
+                    self.assertEqual(_only(errors, ENTRIES_CODE), [], errors)
+
+    def test_task0005_ac3_without_a_workflow_a_non_empty_carried_list_carries_a_task(self):
+        for label, carried in (("one id", ["task0001"]), ("ids no workflow could register", ["task0009", "task0010"])):
+            with self.subTest(case=label):
+                errors = self.validate({"task_index": {}}, _patch_of({}, carried), fixes_granted=False)
+                self.assertEqual(_only(errors, ENTRIES_CODE), [], errors)
+
+    # -- task0005 AC-4: values outside the readings never admit a result -------------
+
+    def test_task0005_ac4_a_non_empty_entries_value_that_is_not_a_mapping_is_rejected(self):
+        for label, entries in ENTRIES_NOT_A_MAPPING:
+            for dry_run in (False, True):
+                with self.subTest(entries=label, dry_run=dry_run):
+                    errors = self.validate(
+                        {"task_index": {}},
+                        _patch_of(entries, dry_run=dry_run),
+                        fixes_granted=False,
+                        dry_run=dry_run,
+                        workflow=_initial_planning_workflow(),
+                    )
+                    self.assertEqual(len(_only(errors, ENTRIES_CODE)), 1, errors)
+
+    def test_task0005_ac4_a_tasks_patch_that_is_absent_or_not_a_mapping_is_rejected(self):
+        for label, value in TASKS_PATCH_NOT_A_MAPPING:
+            for dry_run in (False, True):
+                with self.subTest(tasks_patch=label, dry_run=dry_run):
+                    errors = self.validate(
+                        {"task_index": {}},
+                        _patch_with_tasks_patch(value, dry_run=dry_run),
+                        fixes_granted=False,
+                        dry_run=dry_run,
+                        workflow=_initial_planning_workflow(),
+                    )
+                    self.assertTrue(errors)
+                    self.assertTrue(
+                        {e["code"] for e in errors} & {"tasks_patch", "tasks_patch.mode", ENTRIES_CODE},
+                        errors,
+                    )
+
+    def test_task0005_ac4_a_tasks_patch_that_is_not_a_mapping_raises_nothing_without_a_workflow(self):
+        for label, value in TASKS_PATCH_NOT_A_MAPPING:
+            with self.subTest(tasks_patch=label):
+                errors = self.validate({"task_index": {}}, _patch_with_tasks_patch(value), fixes_granted=False)
+                self.assertTrue(errors)
+
+
+# ---------------------------------------------------------------------------
+# task0005 AC-5: the exit code through the command line entry point
+# ---------------------------------------------------------------------------
+
+class TestZeroTaskAdmissionExitCodes(unittest.TestCase):
+    """AC-5 (NFR2): every input of AC-1, AC-2 and AC-4 ends in exit 1 with the
+    errors on stdout; nothing is a traceback and nothing is exit 2."""
+
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.work = Path(holder.name)
+        (self.work / "repo").mkdir()
+        self.fixture = Fixture(self.work / "repo")
+        self.feature_dir = Path(self.fixture.path, "feature-docs", OWN)
+        self.feature_dir.mkdir(parents=True)
+
+    def dump(self, name, value):
+        path = self.work / name
+        path.write_text(json.dumps(value), encoding="utf-8")
+        return str(path)
+
+    def run_main(self, patch, workflow, dry_run):
+        argv = [
+            "--kind", "worker-result",
+            "--worker", WORKER,
+            "--input", self.dump("result.json", _result({"task_index": {}}, patch)),
+            "--input-envelope", self.dump("envelope.json", _envelope()),
+            "--workflow", self.dump("workflow.json", workflow),
+            "--target-repo", self.fixture.path,
+            "--base-commit", self.fixture.base_commit,
+            "--feature-dir", str(self.feature_dir),
+        ]
+        if dry_run:
+            argv += ["--dry-run-apply", "--digest-source", self.dump("digest.json", DRY_RUN_DIGEST_SOURCE)]
+        out, err_stream = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err_stream):
+            code = VWO.main(argv)
+        return code, out.getvalue(), err_stream.getvalue()
+
+    def assert_exit_one(self, patch, workflow, dry_run):
+        code, out, err_text = self.run_main(patch, workflow, dry_run)
+        self.assertEqual(code, 1, err_text)
+        self.assertNotIn("Traceback", err_text)
+        self.assertNotIn("execution error", err_text)
+        self.assertTrue(json.loads(out)["errors"])
+
+    def test_task0005_ac5_the_inputs_of_ac1_and_ac2_exit_1(self):
+        for label, entries, carried, workflow in _no_entry_cases() + _no_carried_task_cases():
+            for dry_run in (False, True):
+                with self.subTest(case=label, dry_run=dry_run):
+                    self.assert_exit_one(_patch_of(entries, carried, dry_run=dry_run), workflow, dry_run)
+
+    def test_task0005_ac5_the_inputs_of_ac4_exit_1(self):
+        for label, entries in ENTRIES_NOT_A_MAPPING:
+            for dry_run in (False, True):
+                with self.subTest(entries=label, dry_run=dry_run):
+                    self.assert_exit_one(_patch_of(entries, dry_run=dry_run), _initial_planning_workflow(), dry_run)
+        for label, value in TASKS_PATCH_NOT_A_MAPPING:
+            for dry_run in (False, True):
+                with self.subTest(tasks_patch=label, dry_run=dry_run):
+                    self.assert_exit_one(
+                        _patch_with_tasks_patch(value, dry_run=dry_run), _initial_planning_workflow(), dry_run
+                    )
+
 
 # ---------------------------------------------------------------------------
 # AC-7: the byte-pin refresh comment and the imports
@@ -526,11 +861,13 @@ class TestBytePinAndHygiene(unittest.TestCase):
     """AC-7 (NFR2, NFR5)."""
 
     MARKER = "cross-feature-plan-edit/task0003"
+    TASK0005_MARKER = "cross-feature-plan-edit/task0005"
 
-    def pin_comment(self):
+    def pin_comment(self, marker=None):
+        marker = marker or self.MARKER
         text = GATE_VOCAB_TEST_PATH.read_text(encoding="utf-8")
-        self.assertIn(self.MARKER, text)
-        start = text.rindex(self.MARKER)
+        self.assertIn(marker, text)
+        start = text.rindex(marker)
         end = text.index("VALIDATE_WORKER_OUTPUT_SHA256 = (", start)
         return re.sub(r"\s+", " ", re.sub(r"^\s*#", " ", text[start:end], flags=re.MULTILINE))
 
@@ -538,6 +875,20 @@ class TestBytePinAndHygiene(unittest.TestCase):
         comment = self.pin_comment()
         self.assertIn("other_feature_doc_in_scope", comment)
         self.assertIn("tasks_patch.entries", comment)
+
+    def test_task0005_ac7_the_pin_is_preceded_by_a_refresh_comment_naming_task0005(self):
+        comment = self.pin_comment(self.TASK0005_MARKER)
+        self.assertIn("_zero_task_admission_errors", comment)
+        self.assertIn("carried_task_ids", comment)
+
+    def test_task0005_ac7_every_refresh_comment_of_this_feature_is_kept(self):
+        text = GATE_VOCAB_TEST_PATH.read_text(encoding="utf-8")
+        for earlier in (
+            "Refreshed again by cross-feature-plan-edit/task0001",
+            "Refreshed again by cross-feature-plan-edit/task0003",
+        ):
+            with self.subTest(earlier=earlier):
+                self.assertIn(earlier, text)
 
     def test_ac7_every_earlier_refresh_comment_is_kept(self):
         text = GATE_VOCAB_TEST_PATH.read_text(encoding="utf-8")
