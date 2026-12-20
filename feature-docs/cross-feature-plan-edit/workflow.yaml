@@ -119,8 +119,9 @@ tasks:
     - FR3
     - NFR2
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/cross-feature-plan-edit/task0001
   task0002:
     title: 'Planner-facing documents: tasks/ scope, Files invariant, zero-task exception'
     plan: tasks/task0002.md
@@ -148,8 +149,9 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/cross-feature-plan-edit/task0002
   task0003:
     title: 'Docs-only chain: tasks/ scope, zero-task admission, implement entry and completion, end-to-end test'
     plan: tasks/task0003.md
@@ -181,8 +183,9 @@ tasks:
     - NFR2
     - NFR3
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/cross-feature-plan-edit/task0003
   task0004:
     title: implement-phase.md Step I.0 lists the no_tasks route and its handling
     plan: tasks/task0004.md
@@ -201,8 +204,9 @@ tasks:
     requirements:
     - FR6
     - NFR5
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/cross-feature-plan-edit/task0004
 review:
   status: pending
   rounds_completed: 0
