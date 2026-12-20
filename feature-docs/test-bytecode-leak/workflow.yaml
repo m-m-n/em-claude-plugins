@@ -133,7 +133,8 @@ workflow:
   status: completed
   completed_at_commit: ecc11314281cbec595219f92fb00226e9ae65d91
 - id: verify
-  status: in_progress
+  status: completed
+  completed_at_commit: 7a0fc0e3004449a161c63bee02223450ac13f014
   result: pass
   round: 1
   passed_ids:
