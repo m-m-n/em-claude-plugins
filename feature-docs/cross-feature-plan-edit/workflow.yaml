@@ -262,7 +262,7 @@ tasks:
       - AC-5
       - TS-5
       review_round: null
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/cross-feature-plan-edit/task0005
 review:
