@@ -64,12 +64,20 @@ REPORT_NAME_ENTRY_FILE_NAME = "report-name-entry.py"
 
 
 def _load_sibling(file_name, module_name):
-    path = Path(__file__).resolve().with_name(file_name)
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load {file_name} next to this script")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # Bytecode writing is off for this load only, so the load leaves no
+    # `__pycache__` beside the sibling; the caller's value is put back on every
+    # exit, an exception included.
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        path = Path(__file__).resolve().with_name(file_name)
+        spec = importlib.util.spec_from_file_location(module_name, path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"cannot load {file_name} next to this script")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 
