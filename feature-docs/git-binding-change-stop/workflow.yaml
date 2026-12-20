@@ -239,7 +239,7 @@ tasks:
     - FR7
     - NFR2
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/git-binding-change-stop/task0004
   task0005:
