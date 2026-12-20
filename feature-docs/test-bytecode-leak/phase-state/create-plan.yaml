@@ -1,7 +1,7 @@
 schema_version: 1
 feature: test-bytecode-leak
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 890574a443166bb10463b246c7457488602e8298
 last_input_digest: sha256:3675abfff7fe9994e1f23fb5f0868e61562730d72d99f6dfc6dfaf0c953d20a2
