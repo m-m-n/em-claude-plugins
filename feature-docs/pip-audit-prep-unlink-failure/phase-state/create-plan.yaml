@@ -1,18 +1,18 @@
 schema_version: 1
 feature: pip-audit-prep-unlink-failure
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: a12ab50a308b2e84481f79679926b468cd4d9a83
 last_input_digest: sha256:1d30b781de261e2c7df22f9fbbf013e8f3fc9900a1b10e46313ed38b444c500e
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:1d30b781de261e2c7df22f9fbbf013e8f3fc9900a1b10e46313ed38b444c500e
-  output_digest: null
+  output_digest: sha256:0d065982b3522f96083d9d6ca2227b8313b6796f6d0ad0254dc1afd1e4abdaaa
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -24,8 +24,25 @@ worker_runs:
     em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
     feature-docs/pip-audit-prep-unlink-failure/SPEC.md: sha256:31c6918e227a0eece2ea9813498e5da8d3876b78303ff14857632d7b35fe6566
     feature-docs/pip-audit-prep-unlink-failure/workflow.yaml: sha256:00be2ef136bdbf1d414668bc735826806830c19645febee91d7aada9b5612016
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/pip-audit-prep-unlink-failure/THREAT-MODEL.md
+  - feature-docs/pip-audit-prep-unlink-failure/VERIFICATION.md
+  - feature-docs/pip-audit-prep-unlink-failure/tasks/task0001.md
+artifacts:
+- path: feature-docs/pip-audit-prep-unlink-failure/THREAT-MODEL.md
+  sha256: sha256:b8e48c8c5c6e0339d197ac79c83d336c38b665194cf0da30a90280504a32d0dc
+  produced_by: create-plan-run-0001
+- path: feature-docs/pip-audit-prep-unlink-failure/VERIFICATION.md
+  sha256: sha256:8548ccae4599e67b92492bd484ebdda82f9bf34a4d2311c37b1c256fc6eb9efe
+  produced_by: create-plan-run-0001
+- path: feature-docs/pip-audit-prep-unlink-failure/tasks/task0001.md
+  sha256: sha256:c787cd8326195dd84c4d5244c7ce04981fd8b5bf79283138d34957c633f7cde7
+  produced_by: create-plan-run-0001
+patches:
+- patch_id: create-plan-p0001
+  status: validated
+  base_input_digest: sha256:1d30b781de261e2c7df22f9fbbf013e8f3fc9900a1b10e46313ed38b444c500e
+  base_workflow_blob: 8606fe2fe92b65b17185ba4f64b1dabbf26dc235
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
