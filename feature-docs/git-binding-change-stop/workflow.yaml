@@ -1,0 +1,209 @@
+schema_version: 1
+feature: git-binding-change-stop
+created: '2026-12-20'
+base_branch: main
+goal: '# em-workflow: ディスパッチ中に共有の git 設定が変わって止まったとき、専用の停止理由で止めて再開可能と伝える
+
+
+  ## やりたいこと (必須)
+
+
+  サブエージェントのディスパッチ中に、並列で動く別の batch の操作で共有の git 設定（`.git/config` など）が変わり、`scope-verify.py` の git binding 検査で止まったとき、定義外の停止（`unmapped_stop`）ではなく専用の停止理由で止める。止まる前に再実行できる状態まで片付け、報告で「再実行で再開できる」と伝える。
+
+
+  ## 背景・なぜ (必須)
+
+
+  - `scope-verify.py` は、ディスパッチ前後で有効な git 設定ファイル・hooks などの中身のハッシュが一致することを求め、変わっていれば exit 2「the worktree''s git directory binding changed」で止める（`em-workflow/scripts/scope-verify.py:1623`、`:1731`）。
+
+  - `.git/config` は worktree 間で共有されるため、並列で動く別の batch の `git push -u`（upstream 設定の追加）や `git branch -D`（節の削除）でも書き換わる。
+
+  - 事例: 2026-12-20 21:04:00 JST、cross-feature-plan-edit の create-plan で計画担当のディスパッチ中に、test-bytecode-leak の batch が完了処理で `git push -u origin em-workflow/test-bytecode-leak/integration` を実行した。`.git/config` の更新時刻と push の reflog 時刻が一致している。cross-feature-plan-edit は `unmapped_stop` で止まった。
+
+  - 再実行すれば新しいスナップショットから比べ直すので動く見込みが高いが、今は停止理由が定義外のため再開できることが伝わらず、片付け（未追跡の計画出力の除去、run を failed にする処理）も人か triage 任せになっている。
+
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+
+  - [ ] ディスパッチ中に共有の git 設定が変わって検査が止まったとき、専用の停止理由で停止する
+
+  - [ ] 停止前に、その run の未採用の出力を取り除き、run の記録を再実行できる状態にしてコミットする
+
+  - [ ] 停止の報告（Notion への書き戻しを含む）に、原因と「再実行で再開できる」ことが書かれる
+
+  - [ ] 停止理由が loop-develop から機械的に識別できる
+
+
+  ## スコープ外 (任意)
+
+
+  - git binding 検査そのものを緩めること
+
+  - loop-develop 側の再投入（別タスク）
+
+
+  ## 制約・前提 (任意)
+
+
+  \<触ってほしくない箇所 / 使う技術 / 互換性など。あれば>
+
+
+  ## 実行時の追加指示
+
+
+  - 実装完了後、integration ブランチを remote に push し、base_branch への PR を gh pr create で作成する。integration ブランチはローカルにも remote にも残す（base_branch へ自動マージしない）。
+
+  - 不明点は Codex に相談し、相対的に良いと判断した案を採用する。
+
+  - その議論の内容は Notion（タスクページへのコメント）に記録する。
+
+  '
+parent_branch: em-workflow/git-binding-change-stop/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.14
+      '2': 0.86
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.96
+      '3': 0.04
+  at: '2026-12-20T21:35:06+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: b53e0b30a9c29997f8aa4c6f03445a15f8446d4d
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI や視覚的な成果物が無く、スクリプトと参照文書だけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: compare の binding_changed 判定
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: worker-return.py の専用 verdict
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: 停止前の片付けと run の記録
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: 既存の中断条件との関係
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: 専用の停止点と reason code
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: 停止の報告
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: 再実行時の再開
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: fail-closed の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 採用しないことの保証
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: スクリプトの読み取り専用性
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

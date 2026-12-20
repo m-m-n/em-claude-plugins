@@ -1,9 +1,9 @@
 schema_version: 1
 feature: git-binding-change-stop
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 27277a5ae23a0a38fecf1685a5769f9aa66494a8
+base_revision: b53e0b30a9c29997f8aa4c6f03445a15f8446d4d
 last_input_digest: sha256:6ba8a50f0cafaab05d573fa5c43a74932d3d94413ba57bf0b4a99975bbf15a2d
 active_request_id: null
 packets:
