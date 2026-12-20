@@ -51,9 +51,11 @@ ROLLBACK = [
 VIOLATIONS = [{"path": SPEC, "reason": "undeclared", "removal": "tracked"}]
 
 
-def compare_output(rollback="absent", violations=(), head_moved=False):
+def compare_output(rollback="absent", violations=(), head_moved=False, binding_changed=False):
     """The stdout of a stand-in compare. `rollback="absent"` leaves the member
-    out; any other value is written as given."""
+    out; any other value is written as given. `binding_changed` is false by
+    default; `binding_changed="absent"` leaves the member out and any other
+    value is written as given."""
     violations = list(violations)
     output = {
         "ok": not violations,
@@ -61,6 +63,8 @@ def compare_output(rollback="absent", violations=(), head_moved=False):
         "violations": violations,
         "change_set": [],
     }
+    if binding_changed != "absent":
+        output["binding_changed"] = binding_changed
     if rollback != "absent":
         output["rollback"] = rollback
     return json.dumps(output) + "\n"
