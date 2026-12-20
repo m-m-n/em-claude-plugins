@@ -201,6 +201,7 @@ tasks:
     - tests/test_next_action_stop_point_coverage.py
     - tests/test_orphaned_infra_resume_batch_docs.py
     - tests/test_review_cap_rework_terminal_line.py
+    - "tests/test_redaction_url_credential.py"
     skills:
     - backend-impl
     domains:
@@ -210,7 +211,7 @@ tasks:
     requirements:
     - FR5
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/git-binding-change-stop/task0003
   task0004:
