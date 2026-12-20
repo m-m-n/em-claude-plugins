@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: c235f9aa2c3583f9978dfb46f94f6fd02b3e53a6
 last_input_digest: sha256:cd98a2570c85590f9d6d83d776b83c4894726b7fda4279ecb26796d6ac475ead
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -117,14 +117,23 @@ worker_runs:
     tests/test_tests_yaml_id_resolution.py: sha256:0a3efad228d09365da06eb47b32f25247b98156e8aaa61fdf396475d3656713f
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:cd98a2570c85590f9d6d83d776b83c4894726b7fda4279ecb26796d6ac475ead
-  output_digest: null
+  output_digest: sha256:06a91be438e664a4bd1f77bdbda4fbae7c03f1f8e72fae28864ad11c4fbe7bd9
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/test-bytecode-leak/REQUIREMENTS.md
+  - feature-docs/test-bytecode-leak/SPEC.md
+artifacts:
+- path: feature-docs/test-bytecode-leak/REQUIREMENTS.md
+  sha256: sha256:6cb0038a427a9447180b14b489952227c238e9e06b192bfcac12e5fbdbcb9e52
+  produced_by: create-spec-run-0003
+- path: feature-docs/test-bytecode-leak/SPEC.md
+  sha256: sha256:495f604fbbff2373d533918dd39d275d5ba777e2a9e5ef303605efbb1fb8bf38
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
