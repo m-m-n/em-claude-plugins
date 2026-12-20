@@ -107,30 +107,25 @@ workflow:
   status: completed
   completed_at_commit: 92621cac607d65f3d371605bfd2b200fb5d00bc5
 - id: verify
-  status: in_progress
-  result: fail
-  round: 1
+  status: completed
+  completed_at_commit: dba21e36839ed4fed61bd78030bc3753bc89a417
+  result: pass
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
   - TS-3
   - TS-4
+  - TS-5
   - CR-1
+  - CR-2
   - CR-3
   - CR-4
   - CR-5
   - CR-6
+  - CR-7
   - CR-8
-  failed_items:
-  - id: TS-5
-    category: comprehensive
-    note: 'python3 -m unittest discover -s tests: Ran 22946 tests, FAILED (errors=1). Only error: tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed (verify-record.py timed out after 20 seconds). The same test fails alone on main too; this feature changes neither the test nor em-workflow/scripts/.'
-  - id: CR-2
-    category: comprehensive
-    note: Relies on TS-5, which failed.
-  - id: CR-7
-    category: comprehensive
-    note: emit-batch-result.py is unchanged (diff check passed), but the suite part relies on TS-5, which failed.
+  failed_items: []
 - id: retrospect
   status: pending
 tasks:
