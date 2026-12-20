@@ -137,6 +137,15 @@ empty — the entry still carries execution `status` and `branch`, and task
 completion is still defined by the merge into the integration branch, not
 by the absence of a task split.
 
+A planning result that registers no task entry is admitted only when the same
+result declares at least one fix through the Other-feature documents route of
+`references/contracts/planner-contract.md`; otherwise the validator reports
+it with the code `tasks_patch.entries`. The exception applies at every tier
+and, at the `minimal` tier, overrides the single-task rule above. When such a
+result is admitted, `workflow.yaml` records an empty `tasks` mapping and
+create-plan completes as usual. The implement entry of such a plan is the
+`no_tasks` route that `references/implement-phase.md`, Step I.0, lists for it.
+
 ## 3. Reconcile on entry
 
 Apply the Resume decision table in `references/phase-state.md`: integration
@@ -435,6 +444,16 @@ to every invariant that would be desirable:
   `references/contracts/planner-contract.md`'s `## Other-feature documents` is
   reported with `other-feature-doc-scope`, `other-feature-doc-request` or
   `other-feature-doc-fix`, the codes that section assigns.
+- The Files path set of another feature's task plan: each fix that names such
+  a plan is checked by reading the plan at `--base-commit` of `--target-repo`
+  and in `--target-repo`, and a difference between the two Files path sets is
+  reported with `other-feature-doc-fix`; a missing or unusable value is
+  reported under that code instead of exiting 2. The rule is owned by
+  `references/contracts/planner-contract.md`'s `## Other-feature documents`
+  and is not restated here.
+- A planning result with no task entry: admitted only together with a declared
+  fix, and reported with `tasks_patch.entries` otherwise, as section
+  `## 2a. The single-task shape at the most-reducing tier` states.
 - A patch carrying `tasks_patch.feature_docs_removals` meets the conditions of
   `references/workflow-patch.md`'s `## Feature-docs correction`, checked under
   `--dry-run-apply` with `--journal` (the feature's `journal.jsonl`) added to
@@ -481,9 +500,11 @@ digest_source recomputed from current state.
 `--base-commit`, the full commit ID of the tip of the integration branch
 (`em-workflow/{feature}/integration`), just before it validates, never from an
 earlier capture. The two values are read only when a patch holds a name that
-`## Report Artifact Names` of `skills/plan-writing/SKILL.md` matches; a patch
-with such a name and either value missing or unresolvable exits 2 and does not
-pass.
+`## Report Artifact Names` of `skills/plan-writing/SKILL.md` matches or a
+result declares a fix of another feature's task plan. A patch with such a name
+and either value missing or unresolvable exits 2 and does not pass; a declared
+fix of such a plan with either value missing or unresolvable is reported under
+`other-feature-doc-fix` and does not exit 2.
 
 `--input-envelope` is mandatory for `--kind worker-result` — the script
 exits 2 without it. `--workflow`, `--registries`, `--feature-dir` and
