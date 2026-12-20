@@ -3,9 +3,9 @@ feature: git-binding-change-stop
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 2ce28aa70f4e753d247c845e773b3317f1e29e93
+base_revision: 27277a5ae23a0a38fecf1685a5769f9aa66494a8
 last_input_digest: sha256:6ba8a50f0cafaab05d573fa5c43a74932d3d94413ba57bf0b4a99975bbf15a2d
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -117,14 +117,21 @@ worker_runs:
     tests/test_stop_reason_catch_all.py: sha256:b69a261d0b2941813d4a621199e9f7527e44a1f79709f57c377c3ecf70b8c917
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:6ba8a50f0cafaab05d573fa5c43a74932d3d94413ba57bf0b4a99975bbf15a2d
-  output_digest: null
+  output_digest: sha256:2353319c7fa5f657686600e89eb8b8450d02ef063a1bc6f1ce5b7aac94b23a72
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set: []
+artifacts:
+- path: feature-docs/git-binding-change-stop/REQUIREMENTS.md
+  sha256: sha256:96bf866caec6c21d53c9f2e604cdbb2a699e3dbc5a2c3ffd1542bd0601e23499
+  produced_by: create-spec-run-0003
+- path: feature-docs/git-binding-change-stop/SPEC.md
+  sha256: sha256:63c0746e42003a48b86b6b5f1ac2c7a38b2b96041f98dc98c619b26c826444b2
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
