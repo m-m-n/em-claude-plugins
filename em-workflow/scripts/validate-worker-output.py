@@ -4031,6 +4031,141 @@ def _other_feature_fix_errors(payload, amend_paths, written_paths, own_feature):
     return errors
 
 
+# ---------------------------------------------------------------------------
+# Files path set of an amended task plan of another feature
+# (cross-feature-plan-edit/task0001, IMPLEMENTATION.md C2; FR3, NFR2)
+#
+# A task plan of another feature (`feature-docs/{x}/tasks/{name}.md`) may be
+# amended only under an unchanged Files path set: the other feature's
+# workflow.yaml `files` must keep agreeing with it. The at-dispatch text is
+# the regular blob at that path in the base commit; the current text is the
+# regular file under the target repository. This check owns its path shape
+# (it does not call `other_feature_doc_in_scope`), reads both sides with the
+# helpers the task-plan checks and the final-path corrections already use,
+# and fails closed: every problem, an unusable base input or a git failure
+# included, is one `other-feature-doc-fix` error and nothing raises.
+# ---------------------------------------------------------------------------
+
+OTHER_FEATURE_PLAN_FILES_MARKER = "Files path set"
+
+
+def other_feature_task_plan_shape(path, own_feature):
+    """The shape of an other-feature task plan path: a string that passes
+    `is_safe_relative_path` whose normalized segments (`path_segments`) are
+    exactly `feature-docs`, a segment that is not `own_feature` (when that is a
+    non-empty string), `tasks` and a name ending with `.md` (case-sensitive).
+    Never raises; reads no file."""
+    if not isinstance(path, str) or not is_safe_relative_path(path):
+        return False
+    segments = path_segments(path)
+    if len(segments) != 4 or segments[0] != "feature-docs" or segments[2] != "tasks":
+        return False
+    if isinstance(own_feature, str) and own_feature and segments[1] == own_feature:
+        return False
+    return segments[3].endswith(".md")
+
+
+def _plan_files_reason_text(reason):
+    if reason == _SCAN_ABSENT:
+        return "it does not exist"
+    return _scenario_scan_reason_text(reason)
+
+
+def _plan_files_base_inputs_usable(target_repo, base_commit):
+    """Whether `--target-repo` is a directory and `--base-commit` a full
+    lowercase hexadecimal ID that resolves to a commit in it
+    (`require_report_name_base`). Any failure is False, never an exception."""
+    try:
+        require_report_name_base(target_repo, base_commit)
+    except Exception:  # noqa: BLE001 -- fail closed: this check never raises
+        return False
+    return True
+
+
+def _read_plan_at_dispatch(target_repo, base_commit, path):
+    """(text, None) for the regular file at the base commit, else (None, why)."""
+    try:
+        text, reason = _read_base_document(target_repo, base_commit, path)
+    except Exception:  # noqa: BLE001 -- a git failure is reported, never raised
+        return None, "a git read of it failed"
+    if reason is not None:
+        return None, _plan_files_reason_text(reason)
+    return text, None
+
+
+def _read_plan_now(target_repo, path):
+    """(text, None) for the regular file under the target repository, else
+    (None, why). A symlink at any segment is refused before anything is opened."""
+    try:
+        resolved, path_error = _resolve_contained_relative_path(Path(str(target_repo)), path)
+        if path_error is not None:
+            return None, "a segment of its path is a symlink or the path leaves --target-repo"
+        text, reason = _read_document_for_scenario_scan(resolved)
+    except Exception:  # noqa: BLE001 -- an unreadable file is reported, never raised
+        return None, "it could not be read"
+    if reason is not None:
+        return None, _plan_files_reason_text(reason)
+    return text, None
+
+
+def _plan_files_problem(path, target_repo, base_commit, base_usable):
+    """Why the Files path set of the plan at `path` cannot be accepted, as the
+    tail of an error message, or None when it is unchanged. Quotes no text of
+    either document."""
+    if not base_usable:
+        return (
+            "cannot be compared: --target-repo must be a directory and --base-commit the full "
+            "lowercase hexadecimal ID of a commit in it"
+        )
+    base_text, why = _read_plan_at_dispatch(target_repo, base_commit, path)
+    if why is not None:
+        return f"cannot be compared: the plan at dispatch cannot be read from --base-commit ({why})"
+    current_text, why = _read_plan_now(target_repo, path)
+    if why is not None:
+        return f"cannot be compared: the current plan cannot be read ({why})"
+    base_paths, base_bullet_errors = extract_task_plan_files(base_text)
+    current_paths, current_bullet_errors = extract_task_plan_files(current_text)
+    if current_paths != base_paths:
+        return "differs from the plan's content at dispatch"
+    if set(current_bullet_errors) - set(base_bullet_errors):
+        return "is not confirmed: a Files bullet error is new compared with the plan at dispatch"
+    return None
+
+
+def _other_feature_plan_files_errors(payload, own_feature, target_repo, base_commit):
+    """C2: one `other-feature-doc-fix` error per declared fix of an
+    other-feature task plan (see `other_feature_task_plan_shape`) whose Files
+    path set (the paths `extract_task_plan_files` returns) differs from the
+    plan at the base commit, whose current text has a Files bullet error the
+    at-dispatch text lacks, or which cannot be compared. Items of any other
+    shape, and a payload without a list of fixes, are left to
+    `_other_feature_fix_errors`. A path declared twice is reported once.
+    Never raises."""
+    fixes = payload.get(OTHER_FEATURE_DOC_FIXES_KEY) if isinstance(payload, dict) else None
+    if not isinstance(fixes, list):
+        return []
+    errors = []
+    seen = set()
+    base_usable = None
+    for i, item in enumerate(fixes):
+        path = item.get("path") if isinstance(item, dict) else None
+        if not other_feature_task_plan_shape(path, own_feature):
+            continue
+        identity = _path_identity(path)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        if base_usable is None:
+            base_usable = _plan_files_base_inputs_usable(target_repo, base_commit)
+        problem = _plan_files_problem(path, target_repo, base_commit, base_usable)
+        if problem is not None:
+            errors.append(err(
+                OTHER_FEATURE_DOC_FIX_CODE,
+                f"{OTHER_FEATURE_DOC_FIXES_KEY}[{i}].path '{path}': the {OTHER_FEATURE_PLAN_FILES_MARKER} {problem}",
+            ))
+    return errors
+
+
 def other_feature_doc_fix_record_errors(value):
     """D5: the shape of a create-plan phase-state's `other_feature_doc_fixes`
     list. A list of mappings, each with non-empty string `path`, `change`,
@@ -4401,6 +4536,11 @@ def validate_worker_result(
         )
     if status == "completed":
         errors.extend(_other_feature_fix_errors(payload, amend_paths, written_artifacts, own_feature))
+        # cross-feature-plan-edit/task0001 (C2): the stage-2 result of the
+        # planner keeps the Files path set of an amended other-feature task
+        # plan; the stage-1 request result declares no fix.
+        if worker == AMEND_OTHER_FEATURE_WORKER and not is_request_result:
+            errors.extend(_other_feature_plan_files_errors(payload, own_feature, target_repo, base_commit))
 
     # --- tokens.yaml / tokens.html co-occurrence (5.4.5), unconditional ---
     artifact_paths = set(written_artifacts)

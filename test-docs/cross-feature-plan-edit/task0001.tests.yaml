@@ -1,0 +1,92 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 test/run-tests.py -> every unit passed (4 of 4) before any change
+final_failures: []             # re-executed after implementation and after this record: python3 test/run-tests.py -> every unit passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_each_amendment_of_the_path_set_gets_exactly_one_error_naming_the_path
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_the_unamended_plan_is_not_reported
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_the_error_is_one_per_failing_path
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_a_path_declared_twice_is_reported_once
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_an_item_with_only_a_path_is_still_checked
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_the_check_runs_with_the_dry_run_flag_too
+      - tests.test_other_feature_plan_files_check.TestAmendedFilesPathSetDiffers.test_each_declared_spelling_of_the_path_is_read_by_its_normalized_segments
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_an_amended_path_set_exits_1_with_the_error_document
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_the_dry_run_flag_does_not_change_the_check
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the rejection tests failed with AssertionError: 0 != 1 (no error carries 'Files path set'; only the existing other-feature-doc-scope and workflow_patch errors were listed), including the command-line tests, whose exit status 1 assertion held and whose marker assertion failed. Passed before the change, as a guard against over-reporting: test_the_unamended_plan_is_not_reported."
+  AC-2:
+    tests:
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_amendments_that_keep_the_path_set_are_not_reported
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_reordering_the_bullets_is_not_reported
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_a_second_backtick_span_in_a_bullet_is_rejected
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_removing_the_only_backtick_span_of_a_bullet_is_rejected
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_a_new_bullet_error_with_the_same_path_set_is_rejected
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_a_bullet_error_that_the_plan_already_had_is_not_reported
+      - tests.test_other_feature_plan_files_check.TestFilesPathSetUnchanged.test_fixing_a_bullet_error_that_the_plan_had_changes_the_set
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_an_unchanged_path_set_adds_no_marker_error
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the rejection tests (second backtick span, removed only backtick span, new bullet error, fixed bullet error) failed with AssertionError: 0 != 1 (no error carries 'Files path set'). Passed before the change, as guards against over-reporting: test_amendments_that_keep_the_path_set_are_not_reported, test_reordering_the_bullets_is_not_reported, test_a_bullet_error_that_the_plan_already_had_is_not_reported and the command-line test."
+  AC-3:
+    tests:
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_current_file_that_is_a_symlink_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_symlink_at_a_directory_component_is_rejected_even_with_an_identical_target
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_current_path_that_is_a_directory_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_current_path_that_is_a_named_pipe_is_rejected_without_blocking
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_missing_current_file_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_missing_directory_of_the_current_file_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_path_absent_at_the_base_commit_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_path_whose_directory_is_absent_at_the_base_commit_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_symlink_at_the_base_commit_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_directory_at_the_base_commit_is_rejected
+      - tests.test_other_feature_plan_files_check.TestUnusableSides.test_a_symlink_at_a_directory_component_at_the_base_commit_is_rejected
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_a_current_symlink_exits_1_never_2
+    red_confirmed: true
+    red_reason: "Against the unchanged validator every test of the class failed with AssertionError: 0 != 1 (no error carries 'Files path set'), as did the command-line symlink test on its marker assertion."
+  AC-4:
+    tests:
+      - tests.test_other_feature_plan_files_check.TestBaseInputs.test_unusable_base_inputs_give_the_error_and_do_not_raise
+      - tests.test_other_feature_plan_files_check.TestBaseInputs.test_unusable_base_inputs_name_both_inputs_in_the_reason
+      - tests.test_other_feature_plan_files_check.TestBaseInputs.test_a_repository_that_is_not_a_git_repository_is_reported
+      - tests.test_other_feature_plan_files_check.TestBaseInputs.test_usable_base_inputs_are_not_reported
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_an_oversized_current_file_is_rejected
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_an_oversized_at_dispatch_file_is_rejected
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_files_of_exactly_the_limit_are_read
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_the_limit_is_the_existing_task_plan_read_limit
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_a_current_file_that_is_not_utf8_is_rejected
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_an_at_dispatch_file_that_is_not_utf8_is_rejected
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_a_git_that_cannot_be_run_is_reported
+      - tests.test_other_feature_plan_files_check.TestReadFailures.test_an_object_git_cannot_read_is_reported
+      - tests.test_other_feature_plan_files_check.TestGarbageFixItems.test_garbage_items_raise_nothing_and_add_no_marker_error
+      - tests.test_other_feature_plan_files_check.TestGarbageFixItems.test_a_non_list_value_raises_nothing_and_adds_no_marker_error
+      - tests.test_other_feature_plan_files_check.TestGarbageFixItems.test_a_garbage_item_does_not_hide_a_real_amendment
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_unusable_base_inputs_exit_1_never_2
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_an_oversized_side_exits_1_never_2
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_a_non_utf8_side_exits_1_never_2
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_a_git_that_cannot_be_run_exits_1_never_2
+      - tests.test_other_feature_plan_files_check.TestCommandLine.test_garbage_items_exit_without_the_marker_and_never_2
+    red_confirmed: true
+    red_reason: "Against the unchanged validator the unusable-base-input, oversize, non-UTF-8, git-failure and not-a-repository tests (in-process and command line) failed with AssertionError: 0 != 1 (no error carries 'Files path set'); test_a_garbage_item_does_not_hide_a_real_amendment failed the same way. Passed before the change, as guards that nothing raises and nothing is over-reported: the two garbage-item tests that expect no marker error, test_usable_base_inputs_are_not_reported, test_the_limit_is_the_existing_task_plan_read_limit and the command-line garbage test."
+  AC-5:
+    tests:
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_other_documents_of_another_feature_are_not_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_the_own_features_plan_is_not_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_the_own_feature_may_come_from_the_workflow
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_without_an_own_feature_every_other_plan_shape_is_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_results_of_other_workers_are_not_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_results_with_another_status_are_not_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_a_stage_one_request_result_is_not_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_a_result_without_fixes_is_not_checked
+      - tests.test_other_feature_plan_files_check.TestOutOfScope.test_base_inputs_are_not_needed_when_no_plan_is_declared
+      - tests.test_other_feature_docs_validator
+      - tests.test_validate_worker_output
+    red_confirmed: true
+    red_reason: "Against the unchanged validator test_without_an_own_feature_every_other_plan_shape_is_checked failed with AssertionError: 0 != 1 (no error carries 'Files path set'). The other tests of the class passed before the change: they are guards against a check that applies too widely, and no check existed to fail them. The two existing modules pass unchanged before and after."
+  AC-6:
+    tests:
+      - tests.test_other_feature_plan_files_check.TestValidatorBytePin.test_the_pin_equals_the_sha256_of_the_validator
+      - tests.test_other_feature_plan_files_check.TestValidatorBytePin.test_the_pin_is_preceded_by_a_refresh_comment_naming_this_task
+      - tests.test_other_feature_plan_files_check.TestValidatorBytePin.test_the_existing_refresh_comments_are_kept
+      - tests.test_gate_option_vocabulary.TestFrozenMachineReadSurface.test_validate_worker_output_py_byte_identical
+    red_confirmed: true
+    red_reason: "test_the_pin_is_preceded_by_a_refresh_comment_naming_this_task failed against the unrefreshed pin comment (AssertionError: 'Refreshed again by cross-feature-plan-edit/task0001' not found in the comment block above the pin). After the validator change and before the pin refresh test_the_pin_equals_the_sha256_of_the_validator failed (the pinned digest differed from the digest of the file). test_the_existing_refresh_comments_are_kept passed before the change, as a guard."
