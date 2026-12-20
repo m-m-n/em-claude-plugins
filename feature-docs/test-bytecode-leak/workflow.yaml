@@ -11,13 +11,16 @@ goal: '# 既存テストの一部が em-workflow/scripts/__pycache__ を残す
   ## 現象
 
 
-  `python3 -m unittest discover -s tests` を実行すると、`em-workflow/scripts/__pycache__/` に `validate-worker-output.cpython-314.pyc` と `report-name-entry.cpython-314.pyc` が残る（2026-12-20、worker-scope-verify-script の verify で確認）。
+  `python3 -m unittest discover -s tests` を実行すると、`em-workflow/scripts/__pycache__/`
+  に `validate-worker-output.cpython-314.pyc` と `report-name-entry.cpython-314.pyc`
+  が残る（2026-12-20、worker-scope-verify-script の verify で確認）。
 
 
   ## 再現手順
 
 
-  1. `em-workflow/scripts/__pycache__/` が無い状態で `python3 -m unittest discover -s tests` を実行する
+  1. `em-workflow/scripts/__pycache__/` が無い状態で `python3 -m unittest discover -s tests`
+  を実行する
 
   2. 実行後に `em-workflow/scripts/__pycache__/` ができている
 
@@ -39,7 +42,8 @@ goal: '# 既存テストの一部が em-workflow/scripts/__pycache__ を残す
   ## 該当箇所
 
 
-  `importlib.util.spec_from_file_location` でスクリプトを読み込みながら `sys.dont_write_bytecode` を立てていないテスト:
+  `importlib.util.spec_from_file_location` でスクリプトを読み込みながら `sys.dont_write_bytecode`
+  を立てていないテスト:
 
 
   - `tests/test_feature_docs_entry.py`
@@ -64,7 +68,8 @@ goal: '# 既存テストの一部が em-workflow/scripts/__pycache__ を残す
   ## 実行時の追加指示
 
 
-  - 実装完了後、integration ブランチを remote に push し、base_branch への PR を gh pr create で作成する。integration ブランチはローカルにも remote にも残す（base_branch へ自動マージしない）。
+  - 実装完了後、integration ブランチを remote に push し、base_branch への PR を gh pr create で作成する。integration
+  ブランチはローカルにも remote にも残す（base_branch へ自動マージしない）。
 
   - 不明点は Codex に相談し、相対的に良いと判断した案を採用する。
 
@@ -127,7 +132,41 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Bytecode-free plugin loads in tests and entry scripts, with a regression
+      test
+    plan: tasks/task0001.md
+    files:
+    - tests/test_plugin_bytecode_leak.py
+    - em-workflow/scripts/feature-docs-entry.py
+    - em-workflow/scripts/report-name-entry.py
+    - tests/test_agy_wrapper.py
+    - tests/test_amend_other_feature_action.py
+    - tests/test_feature_docs_entry.py
+    - tests/test_feature_docs_planner_rules_docs.py
+    - tests/test_feature_docs_removal_validator.py
+    - tests/test_other_feature_docs_validator.py
+    - tests/test_plan_task_feature_docs_validator.py
+    - tests/test_other_feature_docs_create_plan_docs.py
+    - tests/test_other_feature_docs_planner_contract.py
+    - tests/test_report_name_entry.py
+    skills:
+    - infra-impl
+    domains:
+    - config-infra
+    - external-io
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - NFR1
+    - NFR2
+    - NFR3
+    status: pending
+    notes: null
 review:
   status: pending
   rounds_completed: 0
@@ -137,50 +176,72 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+    - TS-6
   FR2:
     title: プラグイン側の兄弟スクリプト読み込みの bytecode 抑止
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-7
   FR3:
     title: テスト一式の実行後にプラグイン配下へ __pycache__ を作らない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+    - TS-6
   FR4:
     title: 子プロセスで書き込みを見る回帰テスト
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-8
   NFR1:
     title: スクリプトの振る舞いを変えない
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
   NFR2:
     title: テストは標準ライブラリの unittest だけを使う
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-9
   NFR3:
     title: 既存のテスト一式が通る
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-4
 batch:
   review_rework_count: 0
   review_rework:
