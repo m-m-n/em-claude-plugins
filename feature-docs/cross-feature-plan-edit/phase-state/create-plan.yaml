@@ -1,7 +1,7 @@
 schema_version: 1
 feature: cross-feature-plan-edit
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: dc0584bd2a4a8bc5ac24c1e063dec0072559bea7
 last_input_digest: sha256:0da1fe288ccd88709f3d5ed487c060822a648b33f1bcdef976af6777633ef0b3
