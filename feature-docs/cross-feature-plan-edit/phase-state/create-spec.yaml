@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 37de61ad8761e4bcd156970827ad5147580dfecc
 last_input_digest: sha256:9412e2271b40daa4360b5785c74ccb6943ac6a674a4b93bbfe02490e95be4fa7
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -117,7 +117,7 @@ worker_runs:
     tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: failed
   input_digest: sha256:9412e2271b40daa4360b5785c74ccb6943ac6a674a4b93bbfe02490e95be4fa7
   output_digest: null
   dispatch_digest_inputs:
