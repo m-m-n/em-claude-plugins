@@ -209,8 +209,9 @@ tasks:
     notes: null
     branch: em-workflow/cross-feature-plan-edit/task0004
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives: [comprehensive, security, performance, architecture, spec]
   plan:
     floor:
     - comprehensive
