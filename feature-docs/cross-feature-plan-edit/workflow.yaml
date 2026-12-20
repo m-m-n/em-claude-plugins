@@ -94,11 +94,40 @@ workflow:
   status: completed
   completed_at_commit: bc1cc9698bca54dbeb26976f514d8141fd392f37
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
-  failed_items: []
+  status: failed
+  result: fail
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-6
+  - TS-7
+  - TS-8
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-6
+  - AC-7
+  - AC-8
+  - TM-1
+  - TM-3
+  - TM-4
+  - TM-5
+  - TM-6
+  - TM-7
+  failed_items:
+  - id: TM-2
+    category: security
+    note: validate_worker_result admits a zero-task replace_planning result with no other_feature_doc_fixes when tasks_patch.entries is [], '', 0 or false, or when entries is {} with unregistered carried_task_ids on initial planning (reproduced, with and without dry-run apply)
+  - id: AC-5
+    category: spec
+    note: A zero-entry planning result is admitted without a fix through the same falsy-entries and unregistered-carried inputs as TM-2
+  - id: TS-5
+    category: spec
+    note: Rejection without a fix holds for entries {} or null but not for entries [] or unregistered carried_task_ids; no test covers those inputs
 - id: retrospect
   status: pending
 tasks:
@@ -354,8 +383,11 @@ batch:
   review_rework:
     finding_counts: {}
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      TM-2: 1
+      AC-5: 1
+      TS-5: 1
   infra_resume:
     rounds: 0
     cap: 2
