@@ -138,6 +138,7 @@ tasks:
     - tests/test_scope_verify_flagged_baseline.py
     - tests/test_scope_verify_ignore_rules.py
     - tests/test_scope_verify_index_kind.py
+    - "test-docs/worker-scope-verify-script/task0006.tests.yaml"
     skills:
     - backend-impl
     domains:
@@ -150,7 +151,7 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/git-binding-change-stop/task0001
   task0002:
