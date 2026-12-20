@@ -1,18 +1,69 @@
 schema_version: 1
 feature: test-bytecode-leak
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: c235f9aa2c3583f9978dfb46f94f6fd02b3e53a6
 last_input_digest: sha256:8c870812cd34537b15e1c995846dc8e3af60e3b0d4ce9591b619826c18ade1cc
-active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-20T18:19:51+09:00'
+    questions:
+    - question_id: requirement.fix-scope
+      status: answered
+    - question_id: requirement.regression-test-form
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  requirement.fix-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T18:19:51+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - all_plugin_loaders
+    freeform: null
+    normalized_answer: em-workflow/ と em-review/ 配下のファイルをパス指定で読み込むテストすべて（直接の 9 件と間接の経路）を直す。加えて、兄弟スクリプトを
+      bytecode 抑止なしで読み込んでいるプラグイン側の em-workflow/scripts/feature-docs-entry.py と em-workflow/scripts/report-name-entry.py
+      も、他のスクリプトと同じく読み込み中だけ sys.dont_write_bytecode を立てて finally で元に戻す形に直す。完了条件は「テスト一式の実行後、どのプラグイン配下にも
+      __pycache__ が作られない」。
+    resolution_note: 'Codex consultation (harness entry: codex gpt-6.3-astra high,
+      1 turn; agy exited 75) suggested all_plugin_loaders extended with the two plugin
+      scripts; orchestrator agreed. Reason: 漏れた 2 つの .pyc（validate-worker-output,
+      report-name-entry）は feature-docs-entry.py と report-name-entry.py が兄弟を抑止なしで読み込む経路と一致し、本番の実行でもプラグインのキャッシュに
+      __pycache__ を作る。他の兄弟読み込みスクリプト（tier.py ほか）は既に抑止している。'
+  requirement.regression-test-form:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T18:19:51+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - behavioral_child_run
+    freeform: null
+    normalized_answer: PYTHONPYCACHEPREFIX を一時ディレクトリに向け、PYTHONDONTWRITEBYTECODE を外した子プロセスで、対象のテストモジュールとプラグイン側の
+      2 スクリプトの実行を走らせ、プラグイン配下のパスに当たる .pyc ができていないことを確かめる。
+    resolution_note: 'Codex consultation (harness entry: codex gpt-6.3-astra high,
+      1 turn; agy exited 75) suggested behavioral_child_run; orchestrator agreed.
+      Reason: 漏れの一方はプラグインのスクリプト自身の兄弟読み込みで、tests/ の AST 検査では見えない。子プロセスで実際の書き込みを見れば、同じプロセスの
+      import 順（test_merge_ci_wait.py が先に抑止を立てる等）に左右されずに検出できる。Codex が挙げた残リスク: 検査対象を固定すると将来の新しい読み込み経路が漏れる。'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T18:19:51+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: design step を skipped にする（requirements-analyst の推奨。UI が無い）
+    resolution_note: batch-policies.yaml create-spec.design-step -> decide_autonomously
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:8c870812cd34537b15e1c995846dc8e3af60e3b0d4ce9591b619826c18ade1cc
-  output_digest: null
+  output_digest: sha256:596442a633fc3af38f60d89f8f8c1c974f49267f2d2399374460940234b022ce
   dispatch_digest_inputs:
     .gitignore: sha256:9ce2c0d99fe23b6c290581d178802555262777eff7cb3afe5c919e7c53a880f9
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -35,6 +86,7 @@ worker_runs:
     tests/test_sca_axis_skill_and_version.py: sha256:ac709260f278b12d79c5bd4546fd84e52fcc63c82314f62ed93dfefad61434d0
     tests/test_sca_go_replace_direct_deps.py: sha256:baf8b46e84309f674255c5d6d7d5e71a04901fdf6aea6d849d2a381d71097fe9
     tests/test_tests_yaml_id_resolution.py: sha256:0a3efad228d09365da06eb47b32f25247b98156e8aaa61fdf396475d3656713f
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
