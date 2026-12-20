@@ -1,6 +1,6 @@
 task_id: task0001
 baseline_failures: []          # 4a, before any file was touched: python3 test/run-tests.py -> every unit passed (units of 108, 107, 107 and 107 files)
-final_failures: []             # re-executed after the implementation and after this record: python3 test/run-tests.py
+final_failures: []             # re-executed after the implementation and after this record: python3 test/run-tests.py -> every unit passed (6431, 5663, 5994 and 6194 tests); no __pycache__ or .pyc under em-workflow/ or em-review/ afterwards
 acceptance_tests:
   AC-1:
     tests:
