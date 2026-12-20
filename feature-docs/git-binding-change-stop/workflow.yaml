@@ -269,8 +269,8 @@ tasks:
     - FR6
     - NFR2
     - NFR4
-    status: failed
-    notes: null
+    status: in_progress
+    notes: "retry-consumed: round 0"
     branch: em-workflow/git-binding-change-stop/task0005
 review:
   status: pending
