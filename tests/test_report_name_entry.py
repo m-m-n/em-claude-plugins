@@ -766,7 +766,12 @@ class TestJournalReplay(unittest.TestCase):
         guard_path = REPO_ROOT / "em-workflow" / "hooks" / "queue_stop_guard.py"
         spec = importlib.util.spec_from_file_location("queue_stop_guard", guard_path)
         guard = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(guard)
+        previous = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(guard)
+        finally:
+            sys.dont_write_bytecode = previous
         self.write(
             b'\n{"task":"task0001","event":"launched"}\r\n'
             b'garbage\n'
