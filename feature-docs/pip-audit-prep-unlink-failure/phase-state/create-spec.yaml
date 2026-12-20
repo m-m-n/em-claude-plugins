@@ -1,14 +1,25 @@
 schema_version: 1
 feature: pip-audit-prep-unlink-failure
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
 base_revision: 67371f5c384f3268b8e1a0de9a494672f5bb09c7
-last_input_digest: null
-active_request_id: null
+last_input_digest: sha256:a020b6ed9744949cb6aeb7d1b4a270a050059ca37463964cde8b256b1cc71b9d
+active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:a020b6ed9744949cb6aeb7d1b4a270a050059ca37463964cde8b256b1cc71b9d
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/scripts/scan-dependencies.py: sha256:bee443ca3a583b5f219da107abb1f98b3de421339719119398cbb66cc2428025
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_sca_pip_lockfile_audit.py: sha256:1d062e8d3a4fbd5c50e234630ceae663eb70aeffc36f36af0e3e3d9b2f44d21c
+    tests/test_sca_pip_manifest_prepared_audit.py: sha256:6e8800d0fd11e0ad191e711ab21be5007f03515f7f84a33aa0a18d29d5290feb
 artifacts: []
 patches: []
 progress_fingerprint: null
