@@ -1,7 +1,7 @@
 schema_version: 1
 feature: cross-feature-plan-edit
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 37de61ad8761e4bcd156970827ad5147580dfecc
 last_input_digest: sha256:9426fdb965523d131a0bdc2d24f59a5ed0628af7a6b6ff5d92f94e574533d206

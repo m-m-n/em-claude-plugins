@@ -1,0 +1,199 @@
+schema_version: 1
+feature: cross-feature-plan-edit
+created: '2026-12-20'
+base_branch: main
+goal: |
+  # em-workflow: 別機能の feature-docs/{x}/tasks/ 配下の計画書を直す正式な経路が無い
+
+  ## やりたいこと
+  別機能の計画書（feature-docs/{x}/tasks/taskNNNN.md）を、対象パス単位で宣言して計画・レビュー・検証で扱える正式な経路を em-workflow に追加する。
+
+  ## 背景・なぜ
+  実装タスクの files には feature-docs 配下を入れられず（plan-writing の Feature-docs Files 規則）、計画担当が別機能の文書を直す経路（planner-contract の Other-feature documents）も機能ディレクトリの tasks/・phase-state/・design/mockups/ 配下を対象外にしている。このため別機能の計画書を直すだけのタスクは、em-workflow のどの経路でも扱えない。
+
+  web-sip-phone で 2 回続けて当たった。stop-building-ac6-test-record では FR5 として除外し、後続の stop-building-plan-ac-align（stop-building-pipeline-inactive の tasks/task0001.md の AC-6/AC-7 を直すタスク）は Codex と相談のうえ run を停止して人の手修正に回した。
+
+  ## 受け入れ条件 / 完了の定義
+  - [ ] 別機能の tasks/ 配下の計画書を、対象パスを明示した上で変更できる経路がある
+  - [ ] その経路の変更が、変更範囲の検査・レビュー・検証の対象になる
+  - [ ] 経路外の直接編集（オーケストレーターの手編集）に頼らずに済む
+
+  ## スコープ外
+  web-sip-phone の task0001.md 自体の修正（人の手で行う）。
+
+  ## 制約・前提
+  phase-state/ と design/mockups/ を対象に含めるかは別途判断する。
+
+  ## 追加指示（起動時）
+  不明点は Codex に相談し、比較してより良いと判断した選択肢を採用する。その議論の内容は Notion に記録する。
+parent_branch: em-workflow/cross-feature-plan-edit/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.03
+      '1': 0.22
+      '2': 0.68
+      '3': 0.07
+  at: '2026-12-20T20:14:21+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: e9319a045afcd127707cd9846c0e7bd8a1694010
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無い。em-workflow の契約・エージェント文書・フェーズ文書・Python スクリプト・テストだけの変更
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: 658564a81b6a83aa34afeeb03ab658c0c5e8f1fd
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+  rework_pending_round: null
+requirements:
+  FR1:
+    title: Admit other features' tasks/*.md to the Other-feature documents route
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+  FR2:
+    title: Reuse the existing route machinery unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+    - TS-7
+  FR3:
+    title: Files sections of an amended other-feature task plan stay unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR4:
+    title: Planner-facing documents state the tasks/ case
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-2
+  FR5:
+    title: Zero-task plan at create-plan
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+  FR6:
+    title: Zero-task implement entry
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+  FR7:
+    title: Docs-only feature completes end to end without hand edits
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  NFR1:
+    title: Existing exclusions stay
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-8
+  NFR2:
+    title: Validator never raises
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+  NFR3:
+    title: Batch-safe
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: Untrusted input and doc redaction
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR5:
+    title: Test conventions
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
