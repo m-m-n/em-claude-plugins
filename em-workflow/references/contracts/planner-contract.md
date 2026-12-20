@@ -379,7 +379,10 @@ restated here.
   neither declared nor reported.
 - **Orchestrator-owned steps.** Validation, the `workflow.yaml` update and the
   commit stay with the orchestrator and happen before `create-plan`
-  completes; the planner performs none of them.
+  completes; the planner performs none of them. Before committing the
+  amended documents, the orchestrator fills `implement.base_commit` with the
+  tip from before that commit when it is unset or null, so the amended
+  documents stay in the review `changed_files`.
 
 The durable record of the declared fixes is the `other_feature_doc_fixes` list
 in `phase-state/create-plan.yaml`, defined in `references/phase-state.md`,
