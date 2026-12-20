@@ -130,7 +130,8 @@ workflow:
   base_commit: 58d30abfda2f2d0504b4efed46c7a14e38b379a7
   completed_at_commit: 1ed777dd7bc1a7eb9d7407d5adb1b1341a91d937
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: ecc11314281cbec595219f92fb00226e9ae65d91
 - id: verify
   status: pending
 - id: retrospect
@@ -172,8 +173,15 @@ tasks:
     notes: null
     branch: em-workflow/test-bytecode-leak/task0001
 review:
-  status: pending
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
   plan:
     floor:
     - comprehensive
