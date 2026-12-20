@@ -150,8 +150,9 @@ tasks:
     - NFR1
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/git-binding-change-stop/task0001
   task0002:
     title: worker-return.py returns the verdict binding_changed
     plan: tasks/task0002.md
@@ -172,8 +173,9 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/git-binding-change-stop/task0002
   task0003:
     title: stop point git-binding-changed and reason code git_binding_changed
     plan: tasks/task0003.md
@@ -207,8 +209,9 @@ tasks:
     requirements:
     - FR5
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/git-binding-change-stop/task0003
   task0004:
     title: owner rule for the git binding change stop, and its phase-state records
     plan: tasks/task0004.md
@@ -235,8 +238,9 @@ tasks:
     - FR7
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/git-binding-change-stop/task0004
   task0005:
     title: worker-return.py sites handle the binding_changed verdict
     plan: tasks/task0005.md
@@ -263,8 +267,9 @@ tasks:
     - FR6
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
     notes: null
+    branch: em-workflow/git-binding-change-stop/task0005
 review:
   status: pending
   rounds_completed: 0
