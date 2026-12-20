@@ -1071,44 +1071,83 @@ design 専用の phase protocol は作らないため、ここが design 側の�
      （`references/phase-state.md` の Legacy feature compatibility と同じ
      扱い）。`tokens.yaml` / `tokens.html` の action は
      `designer-contract.md` の対応表の決定のままにする
-4. dispatch の直前（scope verification の事前スナップショット
-   （`references/phases/create-spec-phase.md` の「Scope verification」）の
-   後）に、`references/artifact-digest.md` の `Pre-dispatch verification`
-   に従って、`expect_digest` が必要な各 `write_policy.targets` を照合する。
+4. dispatch の直前に、オーケストレーターは
+   `references/phases/create-spec-phase.md` の「Scope verification」の
+   「Dispatch order」の順序で進める。最初に、オーケストレーターは
+   write-policy 文書（`write_policy` の `targets` と `allowed_write_roots`）を
+   worktree の外へファイル書き込みツールで書き、`scripts/scope-verify.py` の
+   `snapshot` を precheck として実行する。この呼び出しは worktree を読むだけで、
+   何も書かず何もコミットしない。
+   `snapshot` が拒否（終了コード 1）または失敗（終了コード 2）したら、
+   何も書かず何もコミットせず、dispatch せずに中止し、拒否なら返された path と
+   理由を報告する。この中止の時点では run のエントリが無い。
+   通ったら、間に何も書かずに、dispatch 時の phase-state 書き込みとして、
+   `active_request_id` を設定し、`phase-state/design.yaml` の
+   `worker_runs` へこの run のエントリ（`status: dispatched`）を作り、
+   commit-docs.sh でコミットする。エントリは `dispatch_digest_inputs`
+   （dispatch 時点の digest_source の `digest_inputs`）を持つ（フィールドの
+   定義と書き込み時期は `references/phase-state.md`）。
+   コミットの後に、pinned snapshot として `snapshot` をもう一度実行して、
+   返された結果を snapshot 文書として同じく worktree の外へ書き、その
+   `snapshot_digest` を保持する（手順は
+   `references/phases/create-spec-phase.md` の「Scope verification」）。
+   pinned snapshot から比較が済むまで integration worktree へ何も書かず
+   何もコミットしない区間は、「Dispatch order」の最後の項目が定める。
+   pinned snapshot が拒否（終了コード 1）または失敗（終了コード 2）したら、
+   dispatch せずに中止し、拒否なら返された path と理由を報告する。中止の前に、
+   この run を「Scope verification」の「Abandoned dispatch」のとおり `failed`
+   にして `active_request_id` を `null` に戻し、コミットする。通ったら、
+   `references/artifact-digest.md` の `Pre-dispatch verification` に従って、
+   `expect_digest` が必要な各 `write_policy.targets` を照合する。
    不一致なら dispatch しない。入力を stale として扱い、3 に戻って
-   action を決め直す。一致したら
+   action を決め直す。この戻りの前にも、この run を「Abandoned dispatch」の
+   とおり `failed` にして `active_request_id` を `null` に戻し、コミットする。
+   一致したら
    `Task(subagent_type="em-workflow:designer")` を、確定した `design_inputs`
    （requirements_path / spec_path / workflow_path / design_token_template）
    と `write_policy` を渡して dispatch する。designer は完全自律で question
-   packet も workflow patch も返さない。dispatch 時に
-   `phase-state/design.yaml` の `worker_runs` へ作る、この run のエントリ
-   （`status: dispatched`）は `dispatch_digest_inputs`（dispatch 時点の
-   digest_source の `digest_inputs`）を持つ（フィールドの定義と書き込み時期は
-   `references/phase-state.md`）
-5. 完了後、scope verification（layer 4。
-   `references/phases/create-spec-phase.md` の「Scope verification」）を行う。
-   通ったら、オーケストレーターが現在の digest_source を dispatch 時と同じ
-   手順で再計算し、`scripts/self-write-digest.py`（operation
-   `identify_and_substitute`）を実行する。実行方法・比較の規則・順序は
+   packet も workflow patch も返さない
+5. 完了後、オーケストレーターは現在の digest_source を dispatch 時と同じ
+   手順で再計算する。designer が返ってから、完了後の文書と
+   `worker-return.py` の入力文書を worktree の外へファイル書き込みツールで
+   書く。完了後の文書は、step 4 で保持した `snapshot_digest` と、designer の
+   結果の `written_artifacts` をそのまま写したものを持つ。入力文書の
+   `validator_args` は `null` にする。design step は designer の結果を
+   `validate-worker-output.py` で検証しないので、`worker-return.py` は
+   validator の step を行わず、`validator_failure` は null のままになる。
+   オーケストレーターは `scripts/worker-return.py` を 1 回実行し、
    `references/contracts/worker-envelope.md` の Rule R1
-   「Recomputation and comparison timing」に従い、ここでは繰り返さない。
-   スクリプトが返した digest_source から計算した digest を dispatch 時の
-   `input_digest` と比較し、不一致、またはスクリプトの終了コードが `0` 以外なら
-   stale として扱う（stale の扱いは、scope verification が定める stale
-   handling（`references/phases/create-spec-phase.md`）に従う）。
-   オーケストレーターは、phase-state への記録の書き込みの前に、
-   `references/contracts/worker-envelope.md` の Rule R1
-   「Recomputation and comparison timing」が定める return-time recheck
-   （再確認）を行い、再確認が不一致、または再確認を実行できない場合は
-   stale として扱う。一致したら
+   「Recomputation and comparison timing」に従う return-time recheck（再確認）
+   などの実行内容・比較の規則・順序はここでは繰り返さず、再確認が不一致、
+   または再確認を実行できない場合の verdict は `stale` になる。layer 4 の
+   scope verification は、step 4 の `snapshot` と、この実行の中の `compare`
+   が行う。
+   `verdict` が `ok` でない結果と、`validator_failure` か
+   `artifact_validation_failure` が null でない結果は採用しない。`stale` なら、
+   返された violations と `rollback` の entry を、それぞれの `removal` に従って
+   除去してから、scope verification が定める stale handling
+   （`references/phases/create-spec-phase.md`）に従う。ただし、共通の除去手順が
+   中止を指示した場合（`retain` か `unstage` が 1 件でもある場合など）は、
+   stale handling に進まず中止する。`scope_violation` なら、
+   返された violations と `rollback` の entry を除去してから中止する。
+   `validator_failure` または `artifact_validation_failure` が null でない
+   ときは、返された violations と `rollback` の entry を除去し、この run の
+   `worker_runs` のエントリを `failed` にして `active_request_id` を `null` に
+   戻し、`commit-docs.sh` でコミットしてから、
+   `references/phases/create-plan-phase.md` の section 8 と同じに扱う。
+   スクリプトの終了コードが `2` のときは中止して報告する。
+   `verdict` が `ok` で両方の失敗フィールドが null のときは、
    `references/artifact-digest.md` の `Layer 5 recording` に従って、
-   `written_artifacts` の各 path の digest を `phase-state/design.yaml`
-   （`phase: design`。スキーマは `references/phase-state.md`）の
-   `artifacts` に記録する。`tokens.yaml` と `tokens.html` は、
-   両方とも書かれたら両方を記録する。`artifacts` の記録と、スクリプトが返した
-   `self_write_set` の記録は、同一の phase-state 書き込みで行う
-   （`written_artifacts` が空の run では、返却された status を記録する書き込みで
-   行う）。そのうえで成果物（DESIGN.md /
+   `phase_state_write` の record を順に 1 つの文書の `records` メンバーとして
+   worktree の外へファイル書き込みツールで書き、`phase-state.py upsert-many` を
+   1 回実行して `phase-state/design.yaml`（`phase: design`、スキーマは
+   `references/phase-state.md`）に書き込む。`tokens.yaml` と `tokens.html` は、
+   両方とも書かれたら両方を記録する。`artifacts` の記録と `self_write_set` の
+   記録は、同一の phase-state 書き込みで行う（`written_artifacts` が空の run
+   では、返却された status を記録する書き込みで行う）。
+   結果が `protocol_error` のとき、または終了コードが 0 以外のときは、
+   `references/phase-state.md` の「Failed recording write」に従う。
+   そのうえで成果物（DESIGN.md /
    更新された `design-system/` 配下 / mockup）を検証し、design step の
    `status` と `completed_at_commit`（規則 R2）を設定して commit-docs.sh で
    コミットする

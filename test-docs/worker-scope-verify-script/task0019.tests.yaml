@@ -1,0 +1,149 @@
+task_id: task0019
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23758 tests, OK
+final_failures: []             # python3 -m unittest discover -s tests re-executed after the implementation and this record (result stated in the report)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_dispatch_item_dispatches_the_worker
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_first_commit_docs_call_comes_before_the_pinned_snapshot_item
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_first_snapshot_comes_before_the_first_commit_docs_call
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_labels_appear_in_ascending_position
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_no_write_statement_is_the_last_item_of_the_order
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_orchestrators_json_documents_go_outside_the_worktree
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_pinned_snapshot_head_includes_the_commit_of_the_write
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_pinned_snapshot_item_runs_snapshot_again_and_takes_its_output
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_precheck_item_runs_snapshot_over_the_write_policy_document
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_precheck_item_says_the_call_only_reads_the_worktree
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_six_items_carry_the_labels_in_order
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_verification_item_cites_the_digest_owner
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_verification_item_names_pre_dispatch_verification
+      - tests.test_scope_verify_precheck_order_docs.TestAC1PrecheckThenWriteThenPinnedSnapshot.test_the_write_item_is_the_committed_dispatch_time_phase_state_write
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module against the base documents (the four
+      documents read from the base commit, nothing edited). Fourteen of the
+      seventeen tests of the class failed. The label-list test failed on the
+      list assertion (the base order has five items, with the write first and
+      no precheck), the label-position, first-snapshot-before-first-commit,
+      commit-before-pinned-snapshot, pinned-snapshot-item, precheck-item,
+      write-item, verification-item and digest-owner-citation tests failed
+      with "AssertionError: False is not true" (the base items 2 and 3 are the
+      snapshot and the verification, and item 4 is the dispatch), and the
+      HEAD and JSON-document sentence tests failed with "AssertionError: no
+      sentence contains all of ('HEAD',)" and "('JSON document',)". The other
+      three tests of the class held at base: the order subsection exists, it
+      precedes the precondition, and the forged-text probe is a matcher
+      self-test.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precheck_item_aborts_on_exit_1_or_2_without_dispatching
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precheck_item_points_at_the_precondition_bullets
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precheck_item_says_abandoned_dispatch_does_not_apply
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precheck_item_says_nothing_was_written_or_committed
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precondition_exit_0_continues_with_the_dispatch_time_write
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precondition_exit_bullets_say_nothing_was_written_or_committed
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precondition_no_longer_calls_the_commit_already_done
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precondition_says_a_precheck_exit_is_not_an_abandoned_dispatch
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_precondition_says_the_commit_sweeps_no_leftovers
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_write_commit_carries_the_phase_state_file_alone
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_write_item_follows_only_a_passing_precheck
+      - tests.test_scope_verify_precheck_order_docs.TestAC2PrecheckAbortsWithoutWrites.test_the_write_item_has_nothing_written_in_between
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module against the base documents. Twelve of the
+      fourteen tests of the class failed (the exit-bullet test failed once per
+      bullet as a subTest). "AssertionError: no sentence contains all of
+      ('nothing has been written or committed',)", "('Only after an exit
+      `0`',)", "('phase-state file alone',)", "('leftovers', 'precheck')" and
+      "('Abandoned dispatch',)" came from the order items and the precondition
+      (the base precondition said the commit was "already committed when
+      `snapshot` runs" and applied "Abandoned dispatch" to an exit 1 or 2),
+      "AssertionError: 'already committed' unexpectedly found" came from the
+      precondition, and "AssertionError: False is not true" came from the exit
+      0 bullet and the precondition's abandoned-dispatch sentence. The other
+      two tests held at base: the precondition names the roots that
+      commit-docs.sh stages, and the forged-text probe is a matcher self-test.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersCreateSpec.test_the_snapshot_subsection_sends_a_pinned_exit_to_the_abandoned_dispatch
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersCreateSpec.test_the_triggers_are_the_pinned_snapshot_exit_and_the_verification_mismatch
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState.test_the_lifecycle_commits_the_write_after_the_precheck_and_before_the_pinned_snapshot
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState.test_the_lifecycle_names_the_two_abandoned_dispatch_triggers_only
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState.test_the_lifecycle_no_longer_says_the_commit_precedes_the_scope_snapshot
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState.test_the_transition_row_names_the_pinned_snapshot_and_the_mismatch
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module against the base documents. Six tests failed:
+      "AssertionError: no sentence contains all of ('pinned `snapshot`',
+      'exits `1` or `2`', '`Pre-dispatch verification`', ...)" for the
+      abandoned-dispatch trigger sentence, "no sentence contains all of
+      ('pinned `snapshot`', 'Abandoned dispatch')" for the snapshot
+      subsection, "AssertionError: [...] != []" for the transition row (the
+      base row names a bare `snapshot` exit), "AssertionError: False is not
+      true" for the lifecycle order (after the precheck and before the pinned
+      snapshot) and the two-triggers sentence, and "'before the scope
+      `snapshot`' unexpectedly found" for the base lifecycle wording. The
+      remaining tests of the two classes are negative checks (no precheck
+      named as a trigger) and kept-content checks that held at base.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_precheck_order_docs.TestAC4DesignStepCitesTheOrder.test_the_design_step_names_the_abandoned_dispatch_for_a_pinned_refusal_and_a_mismatch
+      - tests.test_scope_verify_precheck_order_docs.TestAC4DesignStepCitesTheOrder.test_the_design_step_precheck_refusal_comes_before_the_write
+      - tests.test_scope_verify_precheck_order_docs.TestAC4DesignStepCitesTheOrder.test_the_design_step_precheck_refusal_writes_and_commits_nothing
+      - tests.test_scope_verify_precheck_order_docs.TestAC4DesignStepCitesTheOrder.test_the_design_step_runs_the_precheck_before_the_dispatch_time_write
+      - tests.test_scope_verify_precheck_order_docs.TestAC4DesignStepCitesTheOrder.test_the_design_step_states_no_commit_before_the_clean_check
+      - tests.test_scope_verify_precheck_order_docs.TestAC4DesignStepCitesTheOrder.test_the_design_step_writes_the_dispatched_entry_before_the_pinned_snapshot
+      - tests.test_scope_verify_precheck_order_docs.TestAC4CreatePlanSection4CitesTheOrder.test_section_4_names_the_precheck_before_the_dispatch_time_write
+      - tests.test_scope_verify_precheck_order_docs.TestAC4CreatePlanSection4CitesTheOrder.test_section_4_states_no_commit_before_the_clean_check
+      - tests.test_scope_verify_precheck_order_docs.TestAC4CreatePlanSection4CitesTheOrder.test_the_top_citation_takes_the_snapshot_document_from_the_pinned_snapshot
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module against the base documents. Nine tests
+      failed. Design step 4 of the base develop skill commits the dispatch-time
+      write first: "AssertionError: False is not true" for the precheck-before-
+      write order, the dispatched-entry-before-pinned-snapshot order and the
+      commit-before-clean-check matcher (printing the base step 4), and
+      "AssertionError: no sentence contains all of ('拒否', '何も書かず')" and
+      "('pinned snapshot', '拒否', 'dispatch せず')" for the refusal handling.
+      Create-plan section 4 of the base document names the write before the
+      `snapshot` and has no precheck: "AssertionError: False is not true" for
+      the order sentence and the commit-before-check matcher, and the top
+      citation of the base document does not name the pinned snapshot. The
+      citation, numbered-list-absence and interval-once checks of the two
+      classes already held at base.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_precheck_order_docs.TestAC5NoWriteIntervalStartsAtThePinnedSnapshot.test_step_3_is_the_pinned_snapshot
+      - tests.test_scope_verify_precheck_order_docs.TestAC5NoWriteIntervalStartsAtThePinnedSnapshot.test_the_interval_does_not_start_at_the_precheck_or_the_write
+      - tests.test_scope_verify_precheck_order_docs.TestAC5NoWriteIntervalStartsAtThePinnedSnapshot.test_the_interval_names_both_ways_the_comparison_runs
+      - tests.test_scope_verify_precheck_order_docs.TestAC5NoWriteIntervalStartsAtThePinnedSnapshot.test_the_interval_runs_from_the_pinned_snapshot_step
+      - tests.test_scope_verify_precheck_order_docs.TestAC5NoWriteIntervalStartsAtThePinnedSnapshot.test_the_pinned_snapshot_is_the_scope_snapshot_the_exclusivity_interval_starts_at
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module against the base documents. Five tests
+      failed: "AssertionError: no sentence contains all of ('writes and
+      commits nothing in the integration worktree',)" for the three interval
+      sentence tests (the base item 4 is the dispatch and the interval item
+      is item 5, starting "From step 2"), and "AssertionError: False is not
+      true" for the step-3-is-the-pinned-snapshot check and the link between
+      the pinned snapshot and the scope snapshot of the exclusivity
+      assumption (the base item 3 is `Pre-dispatch verification`). The
+      abandonment-commit and probe tests of the class held at base.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_precheck_order_docs.TestAC6KeptAnchorsAndCitations
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors
+      - tests.test_scope_verify_create_spec_docs.TestAc5KeptContent
+      - tests.test_check_plugin_invariants
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope for this criterion, but the
+      existing tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors
+      detects the kept headings, the five post-dispatch steps, the reset
+      literal and the digest-owner citations at every dispatch site,
+      tests.test_scope_verify_create_spec_docs.TestAc5KeptContent detects the
+      byte-identical Exclusivity subsection and Rule R1, and
+      tests.test_check_plugin_invariants runs the dispatch-site wiring check
+      over the real repository; no red state occurred for this change. The
+      class TestAC6KeptAnchorsAndCitations of the new module restates the
+      same anchors and passed at base as well.

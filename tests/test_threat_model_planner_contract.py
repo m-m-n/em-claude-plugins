@@ -271,17 +271,25 @@ class TestCreatePlanPhaseAC3(unittest.TestCase):
 
 
 def _assert_ac4(test, text):
+    # Refreshed by worker-scope-verify-script/task0004: the scope check is run
+    # by `scripts/scope-verify.py`, so the minimal-tier delta says that the
+    # snapshot and `compare` apply the planner contract's `TASK.md` append
+    # rule and that the orchestrator compares nothing itself.
     delta_section = _extract_section(
         text,
-        "The clean-worktree precondition and the post-dispatch scope comparison",
+        "The clean-worktree precondition",
         "## 1. Purpose and ownership",
     )
-    test.assertIn("references/phases/create-spec-phase.md", delta_section)
-    test.assertIn("references/contracts/planner-contract.md", delta_section)
-    test.assertIn("pre-dispatch snapshot keeps", delta_section)
-    test.assertIn("TASK.md", delta_section)
-    test.assertIn("full content", delta_section)
-    test.assertIn("post-dispatch check applies", delta_section)
+    flat = " ".join(delta_section.split())
+    test.assertIn("references/phases/create-spec-phase.md", flat)
+    test.assertIn("references/contracts/planner-contract.md", flat)
+    test.assertIn("scripts/scope-verify.py", flat)
+    test.assertIn("TASK.md", flat)
+    test.assertIn("the snapshot and `compare` apply", flat)
+    test.assertIn("minimal-tier `TASK.md` append rule", flat)
+    test.assertIn("the orchestrator compares nothing itself", flat)
+    test.assertNotIn("full content", flat)
+    test.assertNotIn("post-dispatch check applies", flat)
 
     sec9 = _extract_section(text, "## 9. Planning invariants", "## 10. Atomic patch application")
     test.assertIn("remain human review only", sec9)

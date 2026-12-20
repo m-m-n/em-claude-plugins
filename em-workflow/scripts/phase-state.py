@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """em-workflow phase-state script (phase-state.py): one idempotent upsert of a
-record into a phase-state file (references/phase-state.md, "ID uniqueness and
-idempotency").
+record, or of a list of records, into a phase-state file
+(references/phase-state.md, "ID uniqueness and idempotency").
 
 Usage (long options only, no abbreviation):
 
   phase-state.py upsert --file F --record J
+  phase-state.py upsert-many --file F --records J
 
 F is the phase-state YAML file and has the shape
 `{root}/feature-docs/{feature}/phase-state/{name}.yaml`. `{root}` is trusted
@@ -17,20 +18,30 @@ following a symbolic link, whatever the feature is named (a feature named
 any of them is a read failure. J is a JSON record file written by the
 orchestrator with the Write tool, a single object with these keys:
 
-  kind   packet | answer | worker_run | artifact | patch | classification
+  kind   packet | answer | worker_run | artifact | other_feature_doc_fix |
+         patch | classification
   key    required for packet (the packet_id) and answer (the question_id),
          absent for every other kind
   index  required for classification (a 0-based list position, a JSON integer),
          absent for every other kind
   entry  the entry exactly as stored (a mapping); an answer's `question_id`
-         may be omitted and, when present, must equal `key`
+         may be omitted and, when present, must equal `key`; an
+         other_feature_doc_fix entry holds exactly `path`, `change`, `reason`
+         and `produced_by`, each a non-empty string
 
 Any other shape, the kinds `spec_change` and `resolved_input_cache` included,
 is a protocol error.
 
 Identity: packet and answer by `key`; worker_run by `request_id`; artifact by
-the pair (`path`, `produced_by`); patch by `patch_id`; classification by its
-position.
+the pair (`path`, `produced_by`); other_feature_doc_fix by its four members;
+patch by `patch_id`; classification by its position.
+
+An other_feature_doc_fix record is allowed only in a file whose `phase` is
+`create-plan`; in a file of any other phase it is a protocol error. Applying
+it appends the entry to `other_feature_doc_fixes` (created when absent). An
+entry equal in all four members to a stored entry is a no-op, and a stored
+entry is never rewritten or removed. The candidate is judged by the same
+validator as for every other kind, which already knows the list.
 
 A `classification` stored as one mapping (the pre-change shape of
 references/phase-state.md, "Pre-change record compatibility") is read as a
@@ -76,6 +87,35 @@ Exit codes:
      the phase-state file is untouched.
   2  an argument error. stdout is empty.
 
+upsert-many stores a list of records in one validated file replacement or not
+at all. J is a JSON records document written by the orchestrator with the Write
+tool: an object whose only member `records` is a non-empty list, each element
+shaped as the record file of `upsert` above. Any other shape of the document is
+a protocol error. The file F is read, locked and checked as for `upsert`, and so
+are the read failures, the exit codes and the result words:
+
+  1. The records are applied in list order to one in-memory candidate, each
+     under the identity, idempotency and status-transition rules above, so a
+     record may rest on an earlier record of the same list. A record that
+     `upsert` would reject, given the candidate as the earlier records left it,
+     is a protocol error for the whole call.
+  2. The final candidate is judged once by validate_phase_state, `noop`
+     included.
+  3. The file is replaced once, atomically, and only when the result is
+     `written`.
+
+  written         at least one record changed the candidate; the file now holds
+                  every record of the list
+  noop            every record is already stored as stated, and the candidate
+                  passed validate_phase_state; the file is untouched
+  protocol_error  the file is untouched and no record of the list is stored:
+                  the document has another shape, some record is a protocol
+                  error, or the final candidate is rejected by
+                  validate_phase_state
+
+`upsert` itself is unchanged, except that both commands accept the record kind
+other_feature_doc_fix.
+
 No git command runs and nothing is committed. Neither stdout nor stderr ever
 carries record or file text: stderr holds fixed text and the path concerned.
 
@@ -107,9 +147,11 @@ NOOP = "noop"
 WRITTEN = "written"
 PROTOCOL_ERROR = "protocol_error"
 
-KINDS = ("packet", "answer", "worker_run", "artifact", "patch", "classification")
+KINDS = (
+    "packet", "answer", "worker_run", "artifact", "other_feature_doc_fix", "patch", "classification")
 KEYED_KINDS = ("packet", "answer")
 RECORD_KEYS = frozenset({"kind", "key", "index", "entry"})
+OTHER_FEATURE_DOC_FIX_FIELDS = ("path", "change", "reason", "produced_by")
 
 # references/phase-state.md, "worker_runs[].status transitions".
 RETURNED_STATUSES = frozenset(
@@ -145,10 +187,13 @@ class RepeatedKey(Exception):
     """A mapping of the phase-state file holds the same key twice."""
 
 
+USAGE = "phase-state.py upsert --file F --record J | phase-state.py upsert-many --file F --records J"
+
+
 class ArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         # `message` can quote an argument value; only fixed text is printed.
-        sys.stderr.write("phase-state: invalid arguments (usage: phase-state.py upsert --file F --record J)\n")
+        sys.stderr.write("phase-state: invalid arguments (usage: " + USAGE + ")\n")
         sys.exit(2)
 
 
@@ -158,6 +203,9 @@ def build_parser():
     upsert = commands.add_parser("upsert", add_help=False, allow_abbrev=False)
     upsert.add_argument("--file", required=True)
     upsert.add_argument("--record", required=True)
+    upsert_many = commands.add_parser("upsert-many", add_help=False, allow_abbrev=False)
+    upsert_many.add_argument("--file", required=True)
+    upsert_many.add_argument("--records", required=True)
     return parser
 
 
@@ -174,12 +222,20 @@ def read_text(path, what):
         raise ReadFailure("cannot read the %s file" % what, path)
 
 
-def read_record(path):
-    text = read_text(path, "record")
+def read_json(path, what):
+    text = read_text(path, what)
     try:
         return json.loads(text)
     except Exception:
-        raise ReadFailure("the record file is not JSON", path)
+        raise ReadFailure("the %s file is not JSON" % what, path)
+
+
+def read_record(path):
+    return read_json(path, "record")
+
+
+def read_records(path):
+    return read_json(path, "records")
 
 
 FEATURE_DOCS = "feature-docs"
@@ -355,7 +411,27 @@ def check_record(record):
     if kind == "answer" and "question_id" in record["entry"]:
         if not same(record["entry"]["question_id"], record["key"]):
             raise ProtocolError()
+    if kind == "other_feature_doc_fix":
+        entry = record["entry"]
+        if set(entry) != set(OTHER_FEATURE_DOC_FIX_FIELDS) or not all(
+                non_empty_string(entry[field]) for field in OTHER_FEATURE_DOC_FIX_FIELDS):
+            raise ProtocolError()
     return kind
+
+
+RECORDS_KEY = "records"
+
+
+def check_records(document):
+    """The records of a records document: an object whose only member `records`
+    is a non-empty list. Raises ProtocolError on any deviation. The elements
+    are judged one by one by check_record as they are applied."""
+    if not isinstance(document, dict) or set(document) != {RECORDS_KEY}:
+        raise ProtocolError()
+    records = document[RECORDS_KEY]
+    if not isinstance(records, list) or not records:
+        raise ProtocolError()
+    return records
 
 
 # ---------------------------------------------------------------------------
@@ -434,6 +510,22 @@ def apply_artifact(record, candidate):
     return apply_appended(
         record, candidate, "artifacts",
         lambda item: item.get("path") == path and item.get("produced_by") == produced_by)
+
+
+def apply_other_feature_doc_fix(record, candidate):
+    """Appended to `other_feature_doc_fixes`, create-plan only. An entry equal
+    in all four members to a stored entry is a no-op; a stored entry is never
+    rewritten or removed."""
+    if candidate.get("phase") != "create-plan":
+        raise ProtocolError()
+    items = section(candidate, "other_feature_doc_fixes", list)
+    entry = record["entry"]
+    for item in items:
+        if isinstance(item, dict) and all(
+                same(item.get(field, MISSING), entry[field]) for field in OTHER_FEATURE_DOC_FIX_FIELDS):
+            return False
+    items.append(copy.deepcopy(entry))
+    return True
 
 
 def apply_patch(record, candidate):
@@ -526,6 +618,7 @@ APPLY = {
     "answer": apply_answer,
     "worker_run": apply_worker_run,
     "artifact": apply_artifact,
+    "other_feature_doc_fix": apply_other_feature_doc_fix,
     "patch": apply_patch,
     "classification": apply_classification,
 }
@@ -633,6 +726,19 @@ def locked_target(directory, name, path):
             pass
 
 
+def settle(directory, name, mode, candidate, changed, file_path):
+    """The result of a candidate the records were applied to: validate it whole,
+    then replace the file once when something changed."""
+    # The whole candidate is judged for every result, `noop` included: a
+    # stored document the validator rejects is never answered as settled.
+    if candidate_errors(candidate):
+        return PROTOCOL_ERROR
+    if not changed:
+        return NOOP
+    write_atomically(directory, name, mode, candidate, file_path)
+    return WRITTEN
+
+
 def upsert(file_path, record_path):
     with checked_directory(file_path) as (directory, name), locked_target(directory, name, file_path):
         record = read_record(record_path)
@@ -643,20 +749,36 @@ def upsert(file_path, record_path):
             changed = APPLY[kind](record, candidate)
         except ProtocolError:
             return PROTOCOL_ERROR
-        # The whole candidate is judged for every result, `noop` included: a
-        # stored document the validator rejects is never answered as settled.
-        if candidate_errors(candidate):
+        return settle(directory, name, mode, candidate, changed, file_path)
+
+
+def upsert_many(file_path, records_path):
+    """Every record applied, in list order, to one candidate; the candidate is
+    validated once and the file replaced at most once. A record that is a
+    protocol error ends the call before anything is written."""
+    with checked_directory(file_path) as (directory, name), locked_target(directory, name, file_path):
+        document_of_records = read_records(records_path)
+        document, mode = read_phase_state(directory, name, file_path)
+        try:
+            records = check_records(document_of_records)
+            candidate = candidate_from(document)
+            changed = False
+            for record in records:
+                kind = check_record(record)
+                if APPLY[kind](record, candidate):
+                    changed = True
+        except ProtocolError:
             return PROTOCOL_ERROR
-        if not changed:
-            return NOOP
-        write_atomically(directory, name, mode, candidate, file_path)
-        return WRITTEN
+        return settle(directory, name, mode, candidate, changed, file_path)
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
-        result = upsert(args.file, args.record)
+        if args.command == "upsert-many":
+            result = upsert_many(args.file, args.records)
+        else:
+            result = upsert(args.file, args.record)
     except ReadFailure as failure:
         sys.stderr.write("phase-state: %s: %s\n" % (failure.reason, failure.path))
         return 1

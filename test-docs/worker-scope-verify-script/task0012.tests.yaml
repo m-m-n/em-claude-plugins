@@ -1,0 +1,139 @@
+task_id: task0012
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23372 tests, OK
+final_failures: []             # python3 -m unittest discover -s tests re-executed after the implementation and this record (result stated in the report)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_section_has_a_dispatch_order_subsection
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_dispatch_order_subsection_comes_before_the_precondition
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_order_runs_precheck_then_write_then_pinned_snapshot_then_verification_then_dispatch
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_dispatch_time_write_is_the_active_request_id_and_the_dispatched_entry
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_snapshot_call_writes_the_write_policy_document_outside_the_worktree
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_pre_dispatch_verification_follows_the_snapshot_in_the_order
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_nothing_is_written_or_committed_from_the_snapshot_until_the_comparison_has_run
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_no_write_interval_names_both_ways_the_comparison_runs
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_orchestrators_json_documents_go_outside_the_worktree
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_no_write_statement_is_the_last_item_of_the_order
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_snapshot_call_and_the_post_dispatch_comparison_follow_the_order_subsection
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_lead_paragraph_numbers_its_steps_as_post_dispatch_steps
+      - tests.test_scope_verify_dispatch_order_docs.TestAC1DispatchOrder.test_the_precondition_says_a_precheck_exit_is_not_an_abandoned_dispatch
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the four documents at the base
+      state. All thirteen listed tests failed: "AssertionError: '' == ''" for
+      the missing "Dispatch order" subsection (assertNotEqual on the empty
+      slice), "ValueError: substring not found" for the two heading-position
+      tests, "AssertionError: no sentence contains all of ('writes and commits
+      nothing in the integration worktree',)" for the interval,
+      "AssertionError: no sentence contains all of ('write-policy document',
+      '`snapshot`')" and "('JSON document',)" for the order sentences, and
+      "False is not true" for the order and lead-paragraph checks. The order
+      probe (test_probe_fires_on_the_commit_before_the_snapshot_order) is a
+      matcher self-test on forged text and passed before the change by design.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_cites_the_create_spec_dispatch_order
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_commits_the_dispatch_time_write_after_the_precheck_and_before_the_pinned_snapshot
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_writes_the_dispatched_entry_before_the_pinned_snapshot
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_design_step_names_the_abandoned_dispatch_for_a_refusal_and_a_mismatch
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_create_plan_section_4_cites_the_create_spec_order
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_create_plan_section_4_names_the_order_only_in_the_create_spec_order
+      - tests.test_scope_verify_dispatch_order_docs.TestAC2OtherSitesCiteTheOrder.test_the_interval_statement_is_made_once_and_only_in_create_spec
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the documents at the base state.
+      All seven listed tests failed. The design step and create-plan section 4
+      cited no order: "AssertionError: no sentence contains all of ('Dispatch
+      order',)" for the citation tests; the design step order tests failed
+      with "AssertionError: False is not true" (the base step 4 ran
+      `snapshot` with no dispatch-time commit before it); the abandoned
+      dispatch citation failed on the missing "Abandoned dispatch" sentence;
+      and the interval-statement test failed because the base create-spec
+      section did not make that statement at all. The numbered-list absence
+      test (test_neither_site_restates_the_order_as_a_numbered_list) and the
+      forged-text probe passed before the change and are companions that
+      guard against a restatement.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_section_has_an_abandoned_dispatch_subsection
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_subsection_sits_between_the_snapshot_and_the_post_dispatch_comparison
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_two_triggers_are_a_snapshot_exit_and_a_verification_mismatch
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_entry_moves_from_dispatched_to_failed
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_active_request_id_is_reset_to_null_and_the_change_is_committed
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_existing_handling_of_the_outcome_applies_unchanged
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_commit_is_allowed_because_no_comparison_will_run
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_snapshot_subsection_sends_a_mismatch_to_the_abandoned_dispatch
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchCreateSpec.test_the_phase_state_document_lists_the_trigger
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchPhaseState.test_the_transition_table_names_the_abandoned_dispatch_trigger
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchPhaseState.test_the_lifecycle_sets_active_request_id_in_the_dispatch_time_write
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchPhaseState.test_the_lifecycle_names_the_abandoned_dispatch_trigger
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the documents at the base state.
+      All twelve listed tests failed: "AssertionError: '' == ''" for the
+      missing "Abandoned dispatch" subsection, "AssertionError: no sentence
+      contains all of ('`worker_runs`', '`dispatched`', '`failed`')" for the
+      entry move, "('`failed`', '`active_request_id`', '`null`')" for the
+      reset, "('applies unchanged',)" for the unchanged handling, and
+      "('abandoned', '`failed`', '`null`')" for the lifecycle; the transition
+      table test failed because the table held no row beyond the worker-return
+      row. The claim that the transition is already permitted by
+      phase-state.py was not made to fail: the existing
+      tests.test_phase_state_upsert.TestAC2WorkerRunTransitions.test_every_pair_of_statuses_is_judged_by_the_transition_table
+      detects a missing dispatched-to-failed transition; no red state
+      occurred for it, and the companion
+      TestAC3AbandonedDispatchPhaseState.test_the_phase_state_script_already_permits_the_transition
+      only pins that the table keeps listing it.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_the_removal_step_is_found_with_its_five_kinds
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_staged_removes_the_index_entry_so_the_index_matches_the_pinned_tree
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_staged_removes_the_index_entry_before_it_moves_the_file_aside
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_staged_checks_the_trash_tool_first_and_removes_nothing_without_it
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_retain_moves_removes_and_restores_nothing
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_retain_is_listed_in_the_abort_report
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_the_step_names_at_least_the_one_git_command_of_the_staged_kind
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_every_git_command_of_the_step_passes_the_destructive_guard
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_the_documented_staged_command_removes_only_the_index_entry
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_no_extracted_command_of_any_site_carries_a_forced_flag
+      - tests.test_implement_phase_guard_compatible_wording.TestCreateSpecRemovalStepWording.test_the_staged_kind_names_the_index_entry_removal_command
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the documents at the base state.
+      The step held three kinds ("Lists differ: ['none', 'tracked',
+      'untracked'] != ['none', 'retain', 'staged', 'tracked', 'untracked']"),
+      the bullet lookups raised "KeyError: 'staged'" and "KeyError:
+      'retain'", the guard test of the new module failed on the missing git
+      command, and the behavior test failed with "ValueError: not enough
+      values to unpack (expected 1, got 0)". The new site "create-spec removal
+      step" added to the existing guard test failed both site checks with
+      "AssertionError: create-spec removal step: zero extracted commands of
+      kind 'update-index'", and the new wording test failed with
+      "AssertionError: Lists differ: [] != ['git -C {integration worktree}
+      update-index --force-remove -- {path}']". The existing site "create-spec
+      stale handling" of the guard test covers the stale-handling command and
+      passed before and after.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_the_scope_verification_heading_and_its_subsections_stay
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_the_five_post_dispatch_steps_and_the_reset_literal_stay
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_the_digest_owner_citations_stay_at_every_dispatch_site
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_rule_r1_is_still_cited_at_the_return_sites
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_dispatch_digest_wiring_passes_on_the_real_repository
+      - tests.test_scope_verify_create_spec_docs.TestAc5KeptContent.test_the_exclusivity_subsection_is_byte_identical_to_the_base_revision
+      - tests.test_scope_verify_create_spec_docs.TestAc5KeptContent.test_the_h2_heading_list_is_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_the_h2_heading_list_is_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_dispatch_digest_wiring_passes_on_the_real_repository
+      - tests.test_check_plugin_invariants.TestDispatchDigestWiring.test_passes_on_the_real_repository
+    red_confirmed: false
+    red_reason: >-
+      The anchors and citations that D5 keeps are kept by not editing them, so
+      no check could fail before the change: a dedicated new module is out of
+      scope for the kept anchors, but the existing TestAc5KeptContent
+      (byte-identical Exclusivity subsection, H2 heading list),
+      TestAC6CitationsAndStructure (citations, section 9, H2 heading list) and
+      TestDispatchDigestWiring (the plugin invariants check) detect a lost
+      anchor or citation; no red state occurred for this change. The new
+      TestAC5KeptAnchors class repeats the anchors this task's edits sit next
+      to and was green before and after.

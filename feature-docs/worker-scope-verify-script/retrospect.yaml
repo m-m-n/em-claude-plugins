@@ -1,0 +1,427 @@
+feature: worker-scope-verify-script
+collected_at: '2026-12-20T15:51:29+09:00'
+session_ids:
+- 01a29237-8f85-77cc-b08c-1f148baf0c80
+signals:
+  review_critical_high:
+  - stable_id: 2eab16bfb3ffb010
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: Dispatch-time phase-state write is not ordered before scope-verify.py snapshot, so compare reports head_moved or a phase-state violation
+    resolution: unresolved
+  - stable_id: 91f5023d7c100473
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: extend_only YAML key-path flattening lets a worker remove nested tokens through a dotted top-level key
+    resolution: fixed
+  - stable_id: 4aaaa7780307d775
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: A worker-created untracked per-directory .gitignore hides new files from compare and from the clean check
+    resolution: fixed
+  - stable_id: c9bcf49bef64a236
+    category: spec
+    file: em-workflow/scripts/worker-return.py
+    title: worker-return.py layer 5 rejects in-worktree absolute, ./-prefixed and duplicate written_artifacts paths that layer 4 normalizes and accepts
+    resolution: unresolved
+  - stable_id: 98f4e8decb15ff7c
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: Non-self-ignoring or modified `.gitignore` hides newly created files and symlinks from `snapshot` and `compare`
+    resolution: fixed
+  - stable_id: 8bd8b58c1740dd2a
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: '`_self_ignored_group` strips `/` from whole-ignored directories, flagging pre-existing ignored directories for `untracked` removal'
+    resolution: fixed
+  - stable_id: 7076eb5451c65d33
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: Unverified .git pointer and gitdir metadata in scope-verify.py allows command execution and containment bypass
+    resolution: fixed
+  - stable_id: 80af0763d8b152e0
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: _self_ignored_group misses non-self-ignoring and modified .gitignore files, hiding undeclared files and symlinks
+    resolution: fixed
+  - stable_id: 69253ad174ccc3d4
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: git check-ignore が共通の Git 環境設定によって失敗する
+    resolution: fixed
+  - stable_id: 7b51ecbac6172d78
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: 無視規則の削除によって既存の利用者ファイルが除去対象になる
+    resolution: unresolved
+  - stable_id: 26b6ce700b5099df
+    category: architecture
+    file: em-workflow/scripts/scope-verify.py
+    title: ステージ済みの新規ファイルを除去する情報が欠けている
+    resolution: unresolved
+  - stable_id: 5978079bc299fefc
+    category: comprehensive
+    file: em-workflow/references/phases/create-plan-phase.md
+    title: 成果物と実行記録を同一の書き込みで保存できない
+    resolution: unresolved
+  - stable_id: e8f3e0c5aa227572
+    category: comprehensive
+    file: tests/test_scope_verify.py
+    title: 除外規則を変更した場合の比較が終了コード2で停止する
+    resolution: fixed
+  - stable_id: 901629e1180ff532
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: リンクされた worktree では Git の共有設定とフックの変更を検出できない
+    resolution: unresolved
+  - stable_id: 155091c1533a19e6
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: TM-1：Git が変更検査を省略する追跡ファイルは検証対象から漏れる
+    resolution: unresolved
+  - stable_id: 671087af75ca8a65
+    category: security
+    file: em-workflow/scripts/worker-return.py
+    title: TM-4：記録するダイジェストと再確認した内容が別の読み取りに由来する
+    resolution: unresolved
+  - stable_id: a8f0935cdb9257cd
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 同じコミットを指す別ブランチへの切り替えを検出できない
+    resolution: unresolved
+  - stable_id: c89c3a0dd25b0d36
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: TM-3：空文字の YAML キーを介して既存の設計トークンを移動できる
+    resolution: unresolved
+  - stable_id: c32a4dc389f47603
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: TM-1：除外規則の順序や例外が変わると未申告ファイルの除去が漏れる
+    resolution: unresolved
+  - stable_id: b8014d78bba366c2
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: Nested .gitignore files, nested git repos, and case-variant .GITIGNORE bypass _self_ignored_group detection
+    resolution: unresolved
+  - stable_id: fcb0274b7865f5dc
+    category: performance
+    file: em-workflow/scripts/scope-verify.py
+    title: Per-candidate git hash-object subprocess spawn in _observe
+    resolution: unresolved
+  - stable_id: 9161bbf5a2a07e7d
+    category: architecture
+    file: em-workflow/skills/develop/SKILL.md
+    title: 成果物と self_write_set の同時記録を保証できない
+    resolution: fixed
+  - stable_id: 76942bc102619f94
+    category: spec
+    file: em-workflow/scripts/scope-verify.py
+    title: extend_only YAML comparison rejects valid numeric and dotted map keys as uncomparable
+    resolution: unresolved
+  - stable_id: a643b845d4bb26c3
+    category: spec
+    file: em-workflow/scripts/scope-verify.py
+    title: snapshot pre-dispatch containment misses worktree and parent-segment case collisions
+    resolution: unresolved
+  - stable_id: 3d0d5768f4bcd3db
+    category: spec
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: Dispatch order commits the artifact roots with commit-docs.sh before snapshot's fail-closed clean check
+    resolution: unresolved
+  - stable_id: 9a308937d5f60c60
+    category: comprehensive
+    file: em-workflow/references/phases/create-plan-phase.md
+    title: Mechanized upsert-many recording write cannot store other_feature_doc_fixes
+    resolution: unresolved
+  - stable_id: 4f91ae6ea1a4e42b
+    category: architecture
+    file: em-workflow/references/phases/create-plan-phase.md
+    title: Validator/artifact-validation failure leaves the worker's writes in the worktree; the retry commits them
+    resolution: unresolved
+  - stable_id: 221ff33732dfeb94
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: Pre-existing edits in assume-unchanged/skip-worktree files are reported as worker violations and overwritten
+    resolution: unresolved
+  - stable_id: 30283b0b40315b72
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: Git replace objects are not disabled, so the pinned baseline can be swapped without moving HEAD
+    resolution: fixed
+  - stable_id: 31921b865b03b9d0
+    category: security
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: Violation removal substitutes worker-chosen file names into orchestrator shell commands
+    resolution: fixed
+  - stable_id: 92a7b4c78b91466e
+    category: spec
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: 作業ツリーの検査前に既存の変更をコミットし得る
+    resolution: unresolved
+  - stable_id: 5146ad014737afee
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: assume-unchanged が設定されたファイルの既存変更をワーカーの変更と誤認する
+    resolution: unresolved
+  - stable_id: 306503a3e9c1ebb8
+    category: comprehensive
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: retain で保護したファイルが後続の stale 処理で削除される
+    resolution: fixed
+  - stable_id: d8b0a9d5b3f52098
+    category: architecture
+    file: tests/test_scope_verify_dispatch_order_docs.py
+    title: 一時リポジトリのテストが呼び出し元の Git 環境を引き継ぐ
+    resolution: fixed
+  - stable_id: 54592d8108b14511
+    category: comprehensive
+    file: tests/test_scope_verify_git_state.py
+    title: フラグ付きファイルに既存の未コミット変更がある場合を検証していない
+    resolution: unresolved
+  - stable_id: 0fb5f29a7b5b494d
+    category: comprehensive
+    file: tests/test_scope_verify_ignore_rules.py
+    title: 除外規則が変わらない場合の既存ファイルの保持を検証していない
+    resolution: fixed
+  - stable_id: 34c02d66177c8ee3
+    category: security
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: 違反の除去時に作業ツリー外のファイルをごみ箱へ移せる
+    resolution: unresolved
+  - stable_id: 93040396ca645390
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 派遣前からあったローカル編集をワーカーの違反として復元する
+    resolution: unresolved
+  - stable_id: 62eb830dc9264ae8
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: TM-1 で派遣前からある除外ファイルを退避対象にしてしまう
+    resolution: unresolved
+  - stable_id: ee8e27e8295e36e9
+    category: security
+    file: tests/test_scope_verify_dispatch_order_docs.py
+    title: 文書から読み取った Git コマンドをテスト実行者の権限で実行する
+    resolution: fixed
+  - stable_id: 64cf51723bad741c
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 'TM-3: extend_only の検証がステージ済みの内容を見落とす'
+    resolution: fixed
+  - stable_id: 059f563af3526bad
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 'TM-1: 無視対象だったファイルで、ステージ解除と実ファイルの保全を両立できない'
+    resolution: unresolved
+  - stable_id: 13e3dd04421d109d
+    category: performance
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: スナップショット全文がモデルの入出力を経由する
+    resolution: unresolved
+  - stable_id: 456d7c1764b9c5bf
+    category: comprehensive
+    file: em-workflow/scripts/worker-return.py
+    title: 他機能の文書修正を記録するレコードが生成されない
+    resolution: unresolved
+  - stable_id: 39ed98f479bb2139
+    category: architecture
+    file: em-workflow/skills/develop/SKILL.md
+    title: design の結果だけ共通の検証契約を通らない
+    resolution: fixed
+  - stable_id: 604b36cdd58ad7b4
+    category: architecture
+    file: em-workflow/scripts/scope-verify.py
+    title: 除外規則が変わらない場合に retain の契約が適用されない
+    resolution: fixed
+  - stable_id: e6e877314bc31f6b
+    category: spec
+    file: em-workflow/scripts/scope-verify.py
+    title: dispatch 前の未コミット変更を見逃す
+    resolution: unresolved
+  - stable_id: a54333927c35d20d
+    category: spec
+    file: em-workflow/references/phases/create-plan-phase.md
+    title: 許可済みの他機能文書の修正が記録用の一括書き込みから漏れる
+    resolution: unresolved
+  - stable_id: c457d2a60068be05
+    category: comprehensive
+    file: tests/test_implement_phase_guard_compatible_wording.py
+    title: 削除手順の説明に追加された git -C をコマンドとして数えてしまう
+    resolution: fixed
+  - stable_id: 7f6241025c64c0fd
+    category: comprehensive
+    file: tests/test_other_feature_docs_create_plan_docs.py
+    title: 他機能の文書修正記録が一括書き込みから欠落する
+    resolution: unresolved
+  - stable_id: 438713b8b6a9f00d
+    category: comprehensive
+    file: tests/test_scope_verify.py
+    title: 変更検出を省略するフラグが付いたファイルの既存変更を保護できない
+    resolution: unresolved
+  - stable_id: 0f28b2b64672f8b9
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: TM-3 の追記専用検査が、インデックス上の削除を許可する
+    resolution: fixed
+  - stable_id: ae3aa2378998706c
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 許可範囲内で申告された既存の無視ファイルは、stale 処理で削除されうる
+    resolution: unresolved
+  - stable_id: 4abc7b4550f86154
+    category: security
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: retain で拒否したファイルがステージされ続け、後続のコミットに入る
+    resolution: unresolved
+  - stable_id: 7ae2275e4c56d3f9
+    category: architecture
+    file: em-workflow/skills/develop/SKILL.md
+    title: 作業ツリーの検査前に未検証の文書をコミットしてしまう
+    resolution: unresolved
+  - stable_id: d993c54945d3bf7e
+    category: architecture
+    file: em-workflow/scripts/scope-verify.py
+    title: 作業ツリーとインデックスで異なる改行表現を同じ基準で比較している
+    resolution: fixed
+  - stable_id: 9a5cd3bcdde7f434
+    category: comprehensive
+    file: em-workflow/scripts/scope-verify.py
+    title: 検査前から存在する assume-unchanged の編集が復元対象になる
+    resolution: unresolved
+  - stable_id: d9ad9c9e727ed474
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: stale になった実行の新規成果物が再実行時に残る
+    resolution: unresolved
+  - stable_id: f2c8f4bc1172da89
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 許可されたパスでは既存ファイルの保護情報が失われ、stale 処理で削除される
+    resolution: unresolved
+  - stable_id: b4c0f2769cd4f022
+    category: security
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: stale 判定で却下した新規成果物が次回の派遣に残る
+    resolution: unresolved
+  - stable_id: d69c7f0ec4f9b176
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: TM-2 のシンボリックリンク検査がインデックス側に適用されない
+    resolution: unresolved
+  - stable_id: 6a2126544cd95fa8
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: amend_other_feature でステージ済みの削除やファイル種別変更が承認される
+    resolution: unresolved
+  - stable_id: 4b24579942f723c7
+    category: security
+    file: em-workflow/scripts/scope-verify.py
+    title: 'TM-1: 違反を検出しても、無視対象ファイルの追加が Git のインデックスに残る'
+    resolution: unresolved
+  - stable_id: c051670fc9907744
+    category: architecture
+    file: em-workflow/scripts/scope-verify.py
+    title: 許可された変更では retain の情報が失われ、既存ファイルを削除する可能性がある
+    resolution: unresolved
+  - stable_id: 7a1cec3977a2a73b
+    category: architecture
+    file: em-workflow/scripts/scope-verify.py
+    title: インデックスのフラグが付いたファイルで既存の変更を worker の変更と誤認する
+    resolution: unresolved
+  - stable_id: bbf7bccc789ae2de
+    category: spec
+    file: em-workflow/references/phases/create-spec-phase.md
+    title: stale な実行を永続化せずに再 dispatch する
+    resolution: unresolved
+  - stable_id: 9ccc216c590b7d6e
+    category: spec
+    file: em-workflow/scripts/scope-verify.py
+    title: 変更済みの assume-unchanged パスを snapshot が受け入れる
+    resolution: unresolved
+  - stable_id: 8afc3fb743979c47
+    category: spec
+    file: em-workflow/scripts/scope-verify.py
+    title: 他機能文書のインデックス上の種別変更を見逃す
+    resolution: unresolved
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'Final read (description plus code) scored 2.93 with confidence 0.93: new scripts and tests plus prose rewrites across three phase protocols, so full tier.'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 2.62
+        confidence: 0.63
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.37
+          '3': 0.63
+      observed_at: '2026-12-18T22:49:25+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.93
+        confidence: 0.93
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.0
+          '2': 0.07
+          '3': 0.93
+      observed_at: '2026-12-18T22:55:29+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 90
+      body_change_kind: new_logic
+      caller_and_dependency_count: 12
+      change_containment: multiple_modules
+      changed_lines_approx: 3500
+      changes_behavior: true
+      changes_external_contract: true
+      covering_tests_exist: false
+      files_expected:
+      - em-workflow/scripts/scope-verify.py
+      - em-workflow/scripts/worker-return.py
+      - em-workflow/references/phases/create-spec-phase.md
+      - em-workflow/references/phases/create-plan-phase.md
+      - em-workflow/skills/develop/SKILL.md
+      - em-workflow/references/contracts/worker-envelope.md
+      - em-workflow/references/rework-task-synthesis.md
+      - em-workflow/scripts/validate-worker-output.py
+      - tests/test_scope_verify.py
+      - tests/test_worker_return.py
+      - tests/test_phase_protocols.py
+      - tests/test_artifact_digest_docs.py
+      - tests/test_self_write_digest_wiring.py
+      - tests/test_recheck_dispatch_sites_docs.py
+      - tests/test_other_feature_docs_create_plan_docs.py
+      - tests/test_protocol_git_ops_pass_destructive_guard.py
+      - tests/test_worker_contract_docs.py
+      new_dependencies_needed: false
+      new_files_needed: true
+      new_functions_needed: true
+      spillover_modules:
+      - em-workflow/references/contracts/worker-envelope.md
+      - em-workflow/references/rework-task-synthesis.md
+      - em-workflow/scripts/validate-worker-output.py
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 'Review round 1 and 2 left 57 and 137 unresolved findings on a git-plumbing script; the threat model boundary (index stat cache, hardlinks, ignored files) generated most high reports. Settling the threat-model scope before implementation may cut review rounds.'
+- 'The Notion resume notes written at the review stop were stale by the next launch (verify had already passed); resume guidance should point at workflow.yaml rather than at scratchpad files that vanish on reboot.'

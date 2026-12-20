@@ -95,7 +95,7 @@ patches:
     base_input_digest: sha256:...
     base_workflow_blob: 8f17c04...
 progress_fingerprint: sha256:...
-stale_redispatch_count: 0     # consecutive re-dispatches caused by an artifact-commit exit 4 (cap: 1)
+stale_redispatch_count: 0     # consecutive re-dispatches caused by an artifact-commit exit 4 or a return-time stale verdict (cap: 1)
 resolved_input_cache:          # derived cache of dynamic-input resolution (see below); initial value: empty map
   design_system_candidates:
     generation_digest: sha256:...   # digest over the sorted candidate path set + each path's blob hash
@@ -142,7 +142,7 @@ Every top-level field:
 | `answers` | Map keyed by `question_id`. Each value: `packet_id`, `answered_at`, `source`, `answer_mode`, `selected_option_ids`, `freeform`, `normalized_answer`. |
 | `worker_runs` | List. Each entry: `request_id`, `status` (see transitions below), `input_digest`, `output_digest` (digest only — see Size management), and two optional fields. `dispatch_digest_inputs` is the per-path `digest_inputs` map of the dispatch's `digest_source`; it is written with the entry when the orchestrator creates the entry at dispatch (`status: dispatched`) and never changed afterwards. `self_write_set` is the ascending list of paths the orchestrator's self-write rule (`references/contracts/worker-envelope.md`, Rule R1) identified for the run; it is absent until the run's return-time sequence completes and is then written once in the same phase-state write as the run's layer-5 `artifacts` entries (for a run with no written artifacts, the write that records its returned `status`), and never changed afterwards. An entry written before these fields existed carries neither and stays valid. |
 | `artifacts` | List. Each entry: `path`, `sha256`, `produced_by` (a `request_id`). `sha256` is the digest `references/artifact-digest.md` "Digest definition" defines — not a git blob id; a value recorded by the earlier git-blob method is handled as `references/artifact-digest.md` "Legacy records" states. |
-| `other_feature_doc_fixes` | `phase: create-plan` only. An append-only list of the other-feature document fixes that planner runs declared. Each entry: `path`, `change`, `reason` and `produced_by` (the `request_id` of the run that declared the fix). The orchestrator appends one entry per declared fix in the run's recording phase-state write, the same write that records the run's layer-5 `artifacts` entries and `self_write_set` (`references/phases/create-plan-phase.md`, section 8). The list is never rewritten or cleared, a phase restart (`generation` increases) included. `references/phases/create-plan-phase.md`, section 12, reads every `path` into the declared change set. A file written before the field existed lacks it and stays valid. |
+| `other_feature_doc_fixes` | `phase: create-plan` only. An append-only list of the other-feature document fixes that planner runs declared. Each entry: `path`, `change`, `reason` and `produced_by` (the `request_id` of the run that declared the fix). The orchestrator appends one entry per declared fix in the run's recording phase-state write, the same write that records the run's layer-5 `artifacts` entries and `self_write_set` (`references/phases/create-plan-phase.md`, section 8): that write's one `upsert-many` call stores one `other_feature_doc_fix` record per declared fix. The list is never rewritten or cleared, a phase restart (`generation` increases) included. `references/phases/create-plan-phase.md`, section 12, reads every `path` into the declared change set. A file written before the field existed lacks it and stays valid. |
 | `orchestrator_doc_edits` | `phase: create-plan` only. An append-only list of the changes the orchestrator itself made to the feature's own SPEC.md or REQUIREMENTS.md during create-plan and committed. Each entry: `path`, `sha256` and `reason`. `sha256` is the digest `references/artifact-digest.md` "Digest definition" defines. The writer is `skills/develop/SKILL.md`, Step B; it commits the entry in the same commit as the document change. The reader is `references/contracts/spec-writer-contract.md`, "How the orchestrator chooses each target's action before dispatch". The list is never rewritten or cleared, a phase restart (`generation` increases) included. A file written before the field existed lacks it and stays valid. |
 | `patches` | List. Each entry: `patch_id`, `status` (`proposed` \| `validated` \| `applied` \| `rejected`), `base_input_digest`, `base_workflow_blob`. |
 | `progress_fingerprint` | Digest summarizing dialogue+worker progress; used for the loop-termination check. |
@@ -189,14 +189,22 @@ argument, and no placeholder is left on the line that runs.
 `{record_file}` is a JSON document that the orchestrator writes with the Write
 tool outside the integration worktree. The command line carries only its path,
 never an answer, report text or entry text. The document is an object with
-`kind` (`packet`, `answer`, `worker_run`, `artifact`, `patch` or
-`classification`), `key` (required for `packet`, its `packet_id`, and for
-`answer`, its `question_id`; absent for the other kinds), `index` (required
-for `classification`, its 0-based list position; absent for the other kinds)
-and `entry` (the entry exactly as stored; an `answer` entry may omit
+`kind` (`packet`, `answer`, `worker_run`, `artifact`, `other_feature_doc_fix`,
+`patch` or `classification`), `key` (required for `packet`, its `packet_id`,
+and for `answer`, its `question_id`; absent for the other kinds), `index`
+(required for `classification`, its 0-based list position; absent for the other
+kinds) and `entry` (the entry exactly as stored; an `answer` entry may omit
 `question_id`, and when it carries one it equals `key`). Any other shape,
 including the kinds `spec_change` and `resolved_input_cache`, is a
 `protocol_error`.
+
+An `other_feature_doc_fix` record carries no `key` and no `index`; its `entry`
+holds exactly `path`, `change`, `reason` and `produced_by`, each a non-empty
+string. It is allowed only in a file whose `phase` is `create-plan`; in a file
+of any other phase the record answers `protocol_error`. It appends the entry to
+`other_feature_doc_fixes` (created when absent). An entry equal in all four
+members to a stored entry is a `noop`, and a stored entry is never rewritten or
+removed.
 
 The script prints `{"result": "<result>"}` and exits 0. `<result>` is `noop`
 (the re-statement matches), `written` (the file now holds the record) or
@@ -208,6 +216,43 @@ Before writing, the script validates the candidate phase-state with
 path and runs its `validate_phase_state` on the in-memory candidate. The
 validator owns the structural schema check; the identity and idempotency
 judgments of the rules below stay in `phase-state.py`.
+
+The upsert-many command stores a whole list of records in one validated file
+replacement, for the recording write of a worker return (the `phase_state_write`
+that `scripts/worker-return.py` returns):
+
+```bash
+python3 {phase_state_script} upsert-many --file {phase_state_file} --records {records_file}
+```
+
+`{phase_state_script}` and `{phase_state_file}` are substituted as for the
+upsert command. `{records_file}` is a JSON document that the orchestrator writes
+with the Write tool outside the integration worktree. The command line carries
+only its path, never entry text. The document is an object whose only member
+`records` is a non-empty list, and each element is a record document of the
+upsert command. Any other shape answers `protocol_error`.
+
+The script applies the records in list order to one in-memory candidate, each
+under the identity, idempotency and `worker_runs[].status` rules below, so a
+record may rest on an earlier record of the same list. It validates the final
+candidate once, with the validator the upsert command uses, and replaces the file
+once, atomically, only when the result is `written`. The script exits 0 and
+prints `{"result": "<result>"}`, where `<result>` is `written` (at least one
+record changed the candidate, so the file now holds every record of the list),
+`noop` (every record re-states stored content) or `protocol_error`. A record is
+a protocol error under the rules below exactly when the upsert command would
+answer it with `protocol_error` for the candidate that the earlier records left.
+A `protocol_error` leaves the file untouched, and no record of the list is
+stored. A non-zero exit leaves the file untouched too; exit 1 and exit 2 mean
+what they mean for the upsert command.
+
+**Failed recording write.** The recording write of a worker return is the one
+`upsert-many` call that stores its `phase_state_write` records. When the
+`upsert-many` call returns `protocol_error` or exits with a status other than 0,
+the file is untouched and nothing of the run is recorded separately: no other
+command writes a record of the list or a status change. The run stays
+`dispatched`, and the orchestrator stops the phase with a report to the user, so
+that a resume follows the Resume decision table.
 
 - `answers` is a map keyed by `question_id`. **Re-answering the same
   question is a protocol error, not an overwrite** — a changed answer
@@ -242,20 +287,34 @@ judgments of the rules below stay in `phase-state.py`.
 | From | To | Trigger |
 |---|---|---|
 | `dispatched` | `needs_user_input` / `completed` / `blocked` / `invalid_input` / `stale_input` / `failed` | Worker returns |
-| `dispatched` / `completed` | `discarded_stale` | Artifact-commit exit 4 (see below) |
+| `dispatched` | `failed` | Dispatch abandoned after the dispatch-time commit: the pinned `snapshot` exits `1` or `2`, or `Pre-dispatch verification` finds a mismatch, so no worker runs (`references/phases/create-spec-phase.md`, "Scope verification", "Abandoned dispatch") |
+| `dispatched` | `failed` | A worker result that is not adopted because `validator_failure` or `artifact_validation_failure` of `scripts/worker-return.py` is not null, once its violations and `rollback` entries are removed (`references/phases/create-spec-phase.md`, "Scope verification", "Post-dispatch comparison", steps 3 and 4) |
+| `dispatched` / `completed` | `discarded_stale` | Artifact-commit exit 4 (see below), or the return-time `stale` verdict of a worker result, whose stale handling runs the same recovery (`references/phases/create-spec-phase.md`, "Scope verification", "Post-dispatch comparison", step 5) |
 
 `discarded_stale` is a **terminal state** — no transition leaves it.
 
 ### active_request_id lifecycle
 
-`active_request_id` is set immediately before dispatching a new
-`request_id`, and reset to `null` once that worker run reaches a terminal
-state (`completed` with its artifacts committed, or `failed`).
+`active_request_id` is set in the dispatch-time phase-state write of a new
+`request_id`, which is committed after the precheck `snapshot` and before the
+pinned `snapshot` and before the worker is dispatched
+(`references/phases/create-spec-phase.md`, "Scope verification", "Dispatch
+order"), and reset to `null` once that worker run reaches a terminal state
+(`completed` with its artifacts committed, or `failed`). A run abandoned
+after that commit, because the pinned `snapshot` exits `1` or `2` or
+`Pre-dispatch verification` finds a mismatch, moves to `failed` and resets
+`active_request_id` to `null` in one `commit-docs.sh` commit. A run whose
+result is not adopted because `validator_failure` or
+`artifact_validation_failure` is not null moves to `failed` and resets
+`active_request_id` to `null` in one `commit-docs.sh` commit as well, after the
+removal of its violations and `rollback` entries.
 
 **Exception**: a run that reaches `discarded_stale` **keeps**
 `active_request_id` pointing at it, from step 2 through the next dispatch
 (step 4) of the Artifact-commit exit-4 recovery below — it is the only way
-to tell, on resume, which run was discarded.
+to tell, on resume, which run was discarded. This holds whether the trigger is
+the exit 4 of the artifact commit or the return-time `stale` verdict of the
+worker result.
 
 ### resolved_input_cache
 

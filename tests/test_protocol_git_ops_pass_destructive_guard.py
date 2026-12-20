@@ -101,6 +101,24 @@ for the kinds `worktree_move` and `branch_rename` over the two former sites
 fails, naming the site. The git-command machinery for those two kinds stays
 for the synthetic samples of the forced-form negative proofs.
 
+Later change (worker-scope-verify-script/task0012): the removal step of
+create-spec's "Post-dispatch comparison" (from "3. **Remove any violation**" to
+"4. **Evaluate whether HEAD moved**") defines the removal kinds `staged` and
+`retain`; the `staged` kind names the one git command that removes the path's
+index entry (`git -C {integration worktree} update-index --force-remove --
+{path}`). That span is a site of the table ("create-spec removal step"): it must
+yield at least one `update-index` command, which runs through the guard like
+every other command (`CLAUDE_BATCH` removed and set) and carries no forced flag.
+
+Later change (worker-scope-verify-script/task0020): the Stale handling step of
+create-spec's "Post-dispatch comparison" syncs through the locked refresh
+script's invocation (`python3 {refresh_script} --feature {feature}
+--project-root {project_root}`), so its site ("create-spec stale handling") now
+yields an invocation of kind `refresh_script` instead of a `reset`; the
+invocation runs through the guard like every other command. The removal step
+site stays: its new `unstage` kind reuses the `staged` command and names no
+git command of its own.
+
 Guard invocation contract (IMPLEMENTATION.md Shared Components): the
 current Python interpreter, the repository copy of `destructive-guard.py`
 (never an installed copy), stdin = one JSON object with `tool_name` =
@@ -148,6 +166,9 @@ SAMPLE_N = "2"
 SAMPLE_TASK_SECOND = "task0002"
 SAMPLE_WT_ROOT = f"{SAMPLE_ROOT}/.claude/worktrees/em-workflow/{SAMPLE_FEATURE}"
 SAMPLE_INTEGRATION_WT = f"{SAMPLE_WT_ROOT}/integration"
+# worker-scope-verify-script/task0012: the path of a `staged` violation in the
+# removal step's index-entry command.
+SAMPLE_PATH = "feature-docs/some-feature/NEW.md"
 
 
 def _read(path):
@@ -365,6 +386,7 @@ def _expand_placeholders(raw_command):
     text = text.replace("{feature}", SAMPLE_FEATURE)
     text = text.replace("{T}", SAMPLE_TASK)
     text = text.replace("{n}", SAMPLE_N)
+    text = text.replace("{path}", SAMPLE_PATH)
     # workflow-transition-script/task0003: the placeholders of the op
     # invocation, each a single-quoted whole argument as the document states.
     for placeholder, value in _OP_PLACEHOLDER_VALUES.items():
@@ -696,12 +718,26 @@ def _develop_skill_sites():
 
 def _create_spec_phase_sites():
     return [
+        # worker-scope-verify-script/task0020 (D6): the Stale handling step
+        # syncs through the locked refresh script's invocation, not a
+        # hand-written `git reset`.
         SiteSpec(
             "create-spec stale handling",
             CREATE_SPEC_PHASE_PATH,
             "5. **Stale handling**:",
             "Running step 1 before evaluating",
-            "reset",
+            "refresh_script",
+        ),
+        # worker-scope-verify-script/task0012: the removal step of the
+        # post-dispatch comparison names the git command that removes the
+        # index entry of a `staged` violation; it must pass the guard like
+        # every other in-scope command.
+        SiteSpec(
+            "create-spec removal step",
+            CREATE_SPEC_PHASE_PATH,
+            "3. **Remove any violation**",
+            "4. **Evaluate whether HEAD moved**",
+            "update-index",
         ),
     ]
 

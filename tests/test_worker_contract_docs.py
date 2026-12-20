@@ -850,8 +850,17 @@ class TestWorkerEnvelopeValidationLayers(unittest.TestCase):
     def test_has_a_validation_layers_section(self):
         self.assertIn("## Validation layers", self.text)
 
+    # worker-scope-verify-script task0003: layers 4 and 5 moved from the
+    # orchestrator to scripts (scope-verify.py; artifact-digest.py run by
+    # worker-return.py). design-input.md 5.11.2 still lists the old split for
+    # them, so the comparison with the design keeps layers 1, 2, 3, 6 and 7
+    # and asserts the script owner kind for layers 4 and 5.
+    SCRIPT_OWNED_SINCE_SCOPE_VERIFY = (4, 5)
+
     def test_layer_owner_split_matches_design(self):
-        expected = DesignInputFixtures.validation_layer_owner_kind()
+        expected = dict(DesignInputFixtures.validation_layer_owner_kind())
+        for layer in self.SCRIPT_OWNED_SINCE_SCOPE_VERIFY:
+            expected[layer] = "script"
         section = _section(self.text, "## Validation layers", "## Output fields")
         rows = re.findall(
             r"^\|\s*(\d+)\s*\|(.+?)\|(.+?)\|\s*$", section, re.MULTILINE
