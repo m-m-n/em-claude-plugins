@@ -75,6 +75,13 @@ a fifth row, the `review-rework` kind, so the table matchers expect five rows
 (`BOUNDARY_KIND_LABELS`, `BOUNDARY_ROW_LAST_COMMIT_KINDS`) and the helper
 `_covers_all_phase_boundary_kinds` is renamed
 `_covers_all_phase_boundary_kinds`. Test names are unchanged.
+
+Refreshed by batch-result-doc-test-drift/task0001 (FR1, FR2): the stop list's
+batch note no longer fixes stop point `wait`; it says the stop point is chosen
+by the first-match rule of the SSOT's `## Result on a non-terminal turn`.
+`ITEM_5_BATCH_NOTE` is re-pinned to the new note and the former fixed-`wait`
+note is kept as `ITEM_5_BATCH_NOTE_FIXED_WAIT`, the text that must no longer
+occur. Test names are unchanged.
 """
 
 import ast
@@ -205,11 +212,21 @@ ITEM_6_BASE_COMMIT = '6. Step 0 の git-setup ゲートが中断を報告した�
 ITEM_8_BASE_COMMIT = '8. Step A の事前見積りが「対応すべき作業が無い」と判定し、ワークフローを\n   開始せず停止するとき（stop point `no-work-required`。判定手順は\n   Step A 参照）\n'
 ITEM_5_BATCH_NOTE_BASE_COMMIT = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`\nの `## Result on a non-terminal turn` が定める結果のみを出す（implement の\nlaunch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の\nnote も参照）。\n\n'
 # emit-batch-result-script/task0003 (FR6): the batch note after the stop list
-# now says that stop condition 5's wait turn ends with only the output of
+# said that stop condition 5's wait turn ends with only the output of
 # `emit-batch-result.py` (stop point `wait`), instead of citing the SSOT's
 # non-terminal result. The base-commit text above stays as the forged
 # material of the negative proofs: the new pin must reject it.
-ITEM_5_BATCH_NOTE = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージを `emit-batch-result.py` の出力のみとする（stop point `wait`。\n下記「バッチ構造化結果」参照。implement の launch / wake ターンについては\n下記「`--once` のフェーズ境界」の非境界の note も参照）。\n\n'
+#
+# batch-result-doc-test-drift/task0001 (FR1, FR2): that note fixed the stop
+# point to `wait`, which restated what the SSOT's first-match rule decides. It
+# is kept here as ITEM_5_BATCH_NOTE_FIXED_WAIT, the text that must no longer
+# occur in SKILL.md, and ITEM_5_BATCH_NOTE is re-pinned to the note that leaves
+# the choice of stop point to the first-match rule of the SSOT's
+# `## Result on a non-terminal turn`.
+ITEM_5_BATCH_NOTE_FIXED_WAIT = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージを `emit-batch-result.py` の出力のみとする（stop point `wait`。\n下記「バッチ構造化結果」参照。implement の launch / wake ターンについては\n下記「`--once` のフェーズ境界」の非境界の note も参照）。\n\n'
+ITEM_5_BATCH_NOTE = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージを `emit-batch-result.py` の出力のみとする（stop point は\n`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n`## Result on a non-terminal turn` の first-match 規則で選ぶ。下記\n「バッチ構造化結果」参照。implement の launch / wake ターンについては\n下記「`--once` のフェーズ境界」の非境界の note も参照）。\n\n'
+BATCH_NOTE_SSOT_PATH = "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
+BATCH_NOTE_SSOT_SECTION = "## Result on a non-terminal turn"
 BYTE_IDENTICAL_STOP_LIST_ITEMS = {
     5: ITEM_5_BASE_COMMIT,
     6: ITEM_6_BASE_COMMIT,
@@ -842,7 +859,9 @@ class TestStopListNamesNextActionResults(unittest.TestCase):
     order; items 1, 2, 3, 4 and 7 say that next-action decides them and name
     the result; items 5, 6 and 8 are byte-identical to the base commit; the
     item-5 batch note is re-pinned (emit-batch-result-script/task0003: it says
-    the wait turn ends with only the output of emit-batch-result.py); the
+    the wait turn ends with only the output of emit-batch-result.py;
+    batch-result-doc-test-drift/task0001: it leaves the choice of stop point
+    to the SSOT's first-match rule instead of fixing stop point `wait`); the
     natural-language sentence stays."""
 
     @classmethod
@@ -869,15 +888,41 @@ class TestStopListNamesNextActionResults(unittest.TestCase):
     def test_base_commit_batch_note_is_replaced_by_the_script_note(self):
         # emit-batch-result-script/task0003 (AC-4): the note citing the SSOT's
         # non-terminal result is gone; its replacement opens with the same
-        # pinned phrase, keeps both wait forms and the pointer to the
-        # non-boundary note, and names stop point `wait`.
+        # pinned phrase and keeps both wait forms and the pointer to the
+        # non-boundary note.
+        # batch-result-doc-test-drift/task0001 (AC-3): the replacement no
+        # longer fixes stop point `wait`; it delegates the choice of stop
+        # point to the first-match rule of the SSOT's
+        # `## Result on a non-terminal turn`, citing the SSOT path and that
+        # heading, and the fixed-`wait` note text no longer occurs in SKILL.md.
         self.assertNotIn(ITEM_5_BATCH_NOTE_BASE_COMMIT, self.text)
+        self.assertNotIn(ITEM_5_BATCH_NOTE_FIXED_WAIT, self.text)
         self.assertTrue(ITEM_5_BATCH_NOTE.startswith("batch: 停止条件 5 の待機ターンは"))
         self.assertTrue(ITEM_5_BATCH_NOTE_BASE_COMMIT.startswith("batch: 停止条件 5 の待機ターンは"))
+        self.assertTrue(ITEM_5_BATCH_NOTE_FIXED_WAIT.startswith("batch: 停止条件 5 の待機ターンは"))
         self.assertIn("(a)(b)", ITEM_5_BATCH_NOTE)
-        self.assertIn("`wait`", ITEM_5_BATCH_NOTE)
         self.assertIn("非境界の note も参照", ITEM_5_BATCH_NOTE)
-        self.assertNotIn("batch-terminal-line.md", ITEM_5_BATCH_NOTE)
+        stripped = _strip_ws(ITEM_5_BATCH_NOTE)
+        self.assertIn("first-match", ITEM_5_BATCH_NOTE)
+        self.assertIn(_strip_ws(BATCH_NOTE_SSOT_PATH), stripped)
+        self.assertIn(_strip_ws(BATCH_NOTE_SSOT_SECTION), stripped)
+        self.assertNotIn(_strip_ws("stop point `wait`"), stripped)
+        # The pinned constant is the live note: the delegation is in SKILL.md.
+        self.assertIn(ITEM_5_BATCH_NOTE, self.text)
+
+    def test_fixed_wait_note_is_a_well_formed_forgery_of_the_live_note(self):
+        # Non-vacuity guard for the absence check above: the fixed-`wait` text
+        # is real wording (it carries the pinned opening, both forms, the
+        # script output, exclusivity and the pointer), differs from the live
+        # note only in the stop point clause, and is not a substring of it.
+        self.assertIn("(a)(b)", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertIn("`emit-batch-result.py` の出力のみとする", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertIn("非境界の note も参照", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertIn("stop point `wait`", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertNotIn("batch-terminal-line.md", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertNotIn("first-match", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertNotIn(ITEM_5_BATCH_NOTE_FIXED_WAIT, ITEM_5_BATCH_NOTE)
+        self.assertNotEqual(ITEM_5_BATCH_NOTE_FIXED_WAIT, ITEM_5_BATCH_NOTE)
 
     def test_closing_paragraph_keeps_the_natural_language_sentence(self):
         closing = _section(self.text, TURN_END_ANCHOR, STOP_LIST_END_HEADING)

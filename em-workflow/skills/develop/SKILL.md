@@ -61,8 +61,10 @@ retrospect) を **workflow.yaml が「全 step completed（`skipped` の step
    と Pending review rework が定める）
 
 batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant
-メッセージを `emit-batch-result.py` の出力のみとする（stop point `wait`。
-下記「バッチ構造化結果」参照。implement の launch / wake ターンについては
+メッセージを `emit-batch-result.py` の出力のみとする（stop point は
+`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の
+`## Result on a non-terminal turn` の first-match 規則で選ぶ。下記
+「バッチ構造化結果」参照。implement の launch / wake ターンについては
 下記「`--once` のフェーズ境界」の非境界の note も参照）。
 
 条件 1・条件 3 は、batch で verify が系譜 cap または hard cap の到達により
