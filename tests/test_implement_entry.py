@@ -52,7 +52,8 @@ FEATURE = "demo-feature"
 WORKFLOW_REL = "feature-docs/%s/workflow.yaml" % FEATURE
 REWORK_REL = "feature-docs/%s/phase-state/rework.yaml" % FEATURE
 ROUTES = (
-    "fresh", "rework", "infra_resume", "spec_change", "mid_resume", "all_merged", "protocol_error",
+    "fresh", "rework", "infra_resume", "spec_change", "mid_resume", "all_merged", "no_tasks",
+    "protocol_error",
 )
 BASE = "b" * 40  # a well-formed commit value that never needs to exist
 ABSENT = object()
@@ -580,6 +581,7 @@ class TestCliContract(EntryTestCase):
         for label, workflow, journal in (
             ("fresh", workflow_text(implement="pending", base=None), None),
             ("protocol_error", workflow_text(create_plan="pending"), None),
+            ("no_tasks", workflow_text(tasks_section=["tasks: {}"]), None),
             (
                 "all_merged",
                 workflow_text(implement="in_progress"),
@@ -663,10 +665,10 @@ class TestPreconditions(EntryTestCase):
                 self.expect(self.run_entry(project), "protocol_error", False)
 
     def test_an_absent_empty_or_non_mapping_tasks_gives_protocol_error_naming_tasks(self):
+        # An empty mapping (`tasks: {}`) is the no_tasks route (TestNoTasks).
         for label, section in (
             ("absent", []),
             ("null", ["tasks: null"]),
-            ("empty mapping", ["tasks: {}"]),
             ("empty value", ["tasks:"]),
             ("list", ["tasks:", "- task0001"]),
             ("scalar", ["tasks: none"]),
@@ -716,12 +718,12 @@ class TestPreconditions(EntryTestCase):
         for label, kwargs, path_dirs, route_fragment, absent in (
             (
                 "create-plan before tasks",
-                {"create_plan": "pending", "tasks_section": ["tasks: {}"]},
+                {"create_plan": "pending", "tasks_section": ["tasks: null"]},
                 None,
                 "create-plan",
                 ["tasks"],
             ),
-            ("tasks before flock", {"tasks_section": ["tasks: {}"]}, no_flock, "tasks", ["flock"]),
+            ("tasks before flock", {"tasks_section": ["tasks: null"]}, no_flock, "tasks", ["flock"]),
             ("plan before files", {"tasks": both_missing}, None, '"plan"', ['"files"']),
             ("document order of tasks", {"tasks": two_tasks}, None, '"task0001"', ['"task0002"']),
             ("task key after fields", {"tasks": off_shape_short}, None, '"plan"', []),
@@ -827,6 +829,116 @@ class TestPreconditions(EntryTestCase):
     def test_an_absent_implement_step_gives_protocol_error(self):
         project = self.flow(workflow_text(implement=None))
         self.expect(self.run_entry(project), "protocol_error", False, contains=["implement"])
+
+
+# --- cross-feature-plan-edit AC-4: the no_tasks route ----------------------
+
+
+EMPTY_TASKS = ["tasks: {}"]
+
+
+class TestNoTasks(EntryTestCase):
+    """A feature with no task (create-plan completed, `tasks: {}`) enters the
+    implement phase on the `no_tasks` route and skips to Step I.3 (FR6, TM-7)."""
+
+    def no_tasks(self, project, **kwargs):
+        return self.expect(self.run_entry(project, **kwargs), "no_tasks", True)
+
+    def test_an_empty_tasks_mapping_gives_no_tasks_for_every_accepted_implement_status(self):
+        for label, kwargs in (
+            ("pending, base_commit null", {"implement": "pending", "base": None}),
+            ("pending, base_commit absent", {"implement": "pending", "base": ABSENT}),
+            ("pending, base_commit set", {"implement": "pending", "base": BASE}),
+            ("in_progress, base_commit set", {"implement": "in_progress", "base": BASE}),
+            ("in_progress, base_commit null", {"implement": "in_progress", "base": None}),
+            ("failed, base_commit set", {"implement": "failed", "base": BASE}),
+        ):
+            with self.subTest(label):
+                project = self.flow(workflow_text(tasks_section=EMPTY_TASKS, **kwargs))
+                status = kwargs["implement"]
+                document = self.no_tasks(project)
+                self.assertIn(json.dumps(status), document["reason"])
+
+    def test_the_reason_is_a_non_empty_ascii_line(self):
+        project = self.flow(workflow_text(tasks_section=EMPTY_TASKS))
+        result = self.run_entry(project)
+        document = self.document(result)
+        self.assertEqual(document["route"], "no_tasks")
+        self.assertEqual(result.stdout.count("\n"), 1)
+        self.assertTrue(document["reason"].isascii())
+        self.assertNotEqual(document["reason"].strip(), "")
+
+    def test_no_tasks_is_taken_before_fresh(self):
+        project = self.flow(
+            workflow_text(implement="pending", base=None, tasks_section=EMPTY_TASKS)
+        )
+        self.no_tasks(project)
+
+    def test_the_journal_is_never_read_for_no_tasks(self):
+        project = self.flow(workflow_text(tasks_section=EMPTY_TASKS))
+        os.makedirs(project.journal_path)
+        self.no_tasks(project)
+        other = self.flow(
+            workflow_text(tasks_section=EMPTY_TASKS), [ev("launched", "task0001"), "not json"]
+        )
+        self.no_tasks(other)
+
+    def test_a_workflow_with_a_task_never_gives_no_tasks(self):
+        for status in ("pending", "in_progress", "merged"):
+            with self.subTest(status):
+                project = self.flow(
+                    workflow_text(implement="in_progress", tasks=[("task0001", status)]),
+                    [ev("merged", "task0001")],
+                )
+                self.assertNotEqual(self.document(self.run_entry(project))["route"], "no_tasks")
+
+    def test_a_parsed_empty_tasks_that_a_task_block_also_declares_gives_protocol_error(self):
+        # A repeated top-level key: PyYAML keeps the last (`{}`), the line
+        # readers read the task block of the first.
+        block = ["tasks:"] + task_lines("task0001", "merged") + EMPTY_TASKS
+        project = self.flow(workflow_text(tasks_section=block))
+        self.expect(
+            self.run_entry(project), "protocol_error", False,
+            contains=["tasks", '"task0001"'],
+        )
+
+    def test_the_other_forms_of_tasks_still_give_protocol_error_naming_tasks(self):
+        for label, section in (
+            ("absent", []),
+            ("null", ["tasks: null"]),
+            ("empty value", ["tasks:"]),
+            ("list", ["tasks:", "- task0001"]),
+            ("empty list", ["tasks: []"]),
+            ("scalar", ["tasks: none"]),
+        ):
+            with self.subTest(label):
+                project = self.flow(workflow_text(tasks_section=section))
+                self.expect(self.run_entry(project), "protocol_error", False, contains=["tasks"])
+
+    def test_the_earlier_checks_still_decide_before_no_tasks(self):
+        no_flock = [self.bin_dir]
+        for label, kwargs, run_kwargs, fragment in (
+            ("create-plan", {"create_plan": "pending"}, {}, "create-plan"),
+            ("create-plan absent", {"create_plan": None}, {}, "create-plan"),
+            ("failing probe", {}, {"SHIM_FAIL_MERGE_TREE": "1"}, "git >= 2.40"),
+            ("missing git", {}, {"path_dirs": [self.stub_dir]}, "git >= 2.40"),
+            ("missing flock", {}, {"path_dirs": no_flock}, "flock"),
+            ("implement completed", {"implement": "completed"}, {}, '"completed"'),
+            ("implement absent", {"implement": None}, {}, "implement"),
+        ):
+            with self.subTest(label):
+                project = self.flow(workflow_text(tasks_section=EMPTY_TASKS, **kwargs))
+                self.expect(
+                    self.run_entry(project, **run_kwargs), "protocol_error", False,
+                    contains=[fragment],
+                )
+
+    def test_a_feature_off_the_shape_is_decided_before_anything_is_read(self):
+        project = self.flow(workflow_text(tasks_section=EMPTY_TASKS))
+        self.expect(
+            self.run_entry(project, feature="Demo-feature"), "protocol_error", False,
+            contains=['"Demo-feature"'],
+        )
 
 
 # --- AC-4: fresh and spec_change -------------------------------------------
@@ -1485,6 +1597,10 @@ class TestReadOnly(EntryTestCase):
     def test_a_protocol_error_run_changes_nothing(self):
         project = self.flow(workflow_text(implement="completed"))
         self.assert_unchanged(project, "protocol_error", False)
+
+    def test_a_no_tasks_run_changes_nothing(self):
+        project = self.flow(workflow_text(tasks_section=EMPTY_TASKS))
+        self.assert_unchanged(project, "no_tasks", True)
 
     def test_no_bytecode_cache_appears_beside_a_fresh_plugin_copy(self):
         plugin = os.path.join(self.tmp, "plugin_copy")

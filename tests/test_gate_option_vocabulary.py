@@ -1527,8 +1527,18 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # check is tested in tests/test_other_feature_plan_files_check.py;
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0003 (FR1, FR5):
+    # `other_feature_doc_in_scope` admits `feature-docs/{x}/tasks/{name}.md`
+    # (exactly one level under `tasks/`; `phase-state/` and `design/mockups/`
+    # stay excluded), and the new `_zero_task_admission_errors` reports one
+    # `tasks_patch.entries` error for a completed `replace_planning` result
+    # of the implementation-planner that holds no task entry and no carried
+    # task unless `payload.other_feature_doc_fixes` is a non-empty list.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "3f19cc63d798fce6c94f665527eb0262112573417044a93b82466a58be68d6e9"
+        "dc04a3c84b71cc5c8c21d4fa20d17283d05f95c8176de5a81884098dfdcf8f6a"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-
