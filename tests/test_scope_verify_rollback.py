@@ -343,7 +343,8 @@ class TestRollbackList(RollbackCase):
         snap = repo.dispatch([], [ROOT])
         result = repo.compare(snap, [])
         self.assertEqual(
-            {"ok", "head_moved", "violations", "change_set", "rollback"}, set(result.out)
+            {"ok", "head_moved", "binding_changed", "violations", "change_set", "rollback"},
+            set(result.out),
         )
 
     def test_ac5_a_permitted_modified_target_is_tracked(self):
