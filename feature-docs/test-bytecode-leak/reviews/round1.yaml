@@ -1,0 +1,182 @@
+round: 1
+executed_at: '2026-12-20T20:17:56+09:00'
+scope:
+  review_mode: diff
+  base_commit: 58d30abfda2f2d0504b4efed46c7a14e38b379a7
+  head_commit: ecc11314281cbec595219f92fb00226e9ae65d91
+  changed_files:
+  - em-workflow/scripts/feature-docs-entry.py
+  - em-workflow/scripts/report-name-entry.py
+  - test-docs/test-bytecode-leak/task0001.tests.yaml
+  - tests/test_agy_wrapper.py
+  - tests/test_amend_other_feature_action.py
+  - tests/test_feature_docs_entry.py
+  - tests/test_feature_docs_planner_rules_docs.py
+  - tests/test_feature_docs_removal_validator.py
+  - tests/test_other_feature_docs_create_plan_docs.py
+  - tests/test_other_feature_docs_planner_contract.py
+  - tests/test_other_feature_docs_validator.py
+  - tests/test_plan_task_feature_docs_validator.py
+  - tests/test_plugin_bytecode_leak.py
+  - tests/test_report_name_entry.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#fallback
+  perspective: performance
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: comprehensive#2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 5ca838a54b6fa040
+  severity: medium
+  category: spec
+  file: tests/test_plugin_bytecode_leak.py
+  line: 61
+  title: 回帰テストの対象表に、この変更で直した tests/test_report_name_entry.py が入っていない
+  description: SPEC A5 は回帰テストの対象を「この feature で直したテストモジュールと 2 本のスクリプト」に固定している。FR4 は、FR1 と FR3 の対象モジュールを子プロセスで走らせると定めている。この変更のコミット 0ac94d0c2 は、tests/test_report_name_entry.py:766-774 で em-workflow/hooks/queue_stop_guard.py をパス指定で読み込む箇所に抑止を足した（sys.dont_write_bytecode を True にして、finally で元の値に戻す）。ところが TARGET_MODULES（61-71 行）、TestTargetTable.EXPECTED_MODULES（227-237 行）、244 行の件数固定 assertEqual(len(TARGET_MODULES), 9) は、FR1 の 9 モジュールのまま変わっていない。このため、この読み込みが素の exec_module に戻っても回帰テストは通り、em-workflow/hooks/ への漏れを検知できない。tests/test_merge_ci_wait.py:50 はモジュールの最上位で sys.dont_write_bytecode = True にしているので、スイート全体を流したときも読み込み順によっては漏れが隠れる（SPEC の Edge Cases に書かれているとおり）。diff と対象ファイルを読んで、事実であることを確かめた。
+  suggestion: TARGET_MODULES と TestTargetTable.EXPECTED_MODULES に "test_report_name_entry.py" を足す。件数の assert を 10 にし、テスト名 test_ac4_the_table_holds_exactly_the_nine_modules、モジュールの docstring、TARGET_MODULES のコメントにある「nine」を実態に合わせる。test-docs/test-bytecode-leak/task0001.tests.yaml の AC-2 と AC-4 のテスト名・red_reason も同じ件数に揃える。足した後、tests/test_report_name_entry.py の 766 行付近の読み込みを一時的に素の exec_module に戻し、test_ac2 の新しいサブテストが失敗することを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:spec
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix の対象外。critical/high の残件ではない
+- stable_id: 5ca838a54b6fa040
+  severity: medium
+  category: comprehensive
+  file: tests/test_plugin_bytecode_leak.py
+  line: 61
+  title: 回帰テストの対象表に、この変更で直した tests/test_report_name_entry.py が入っていない
+  description: この diff は、tests/test_report_name_entry.py の test_the_line_rule_matches_the_stop_guard_replay（766-774 行）が em-workflow/hooks/queue_stop_guard.py をパス指定で読み込む箇所にも、ほかの 9 モジュールと同じ抑止を足している（sys.dont_write_bytecode を True にして、finally で戻す）。base ではここが素の exec_module だったため、このモジュールを単体で走らせると em-workflow/hooks/ 配下にバイトコードが書かれていた。一方で TARGET_MODULES は 9 モジュールのままで、test_ac4_the_table_holds_exactly_the_nine_modules がその集合と件数を固定している。このため、この読み込みが元の形に戻っても回帰テストは通り、漏れを検知できない。モジュール冒頭の docstring と TARGET_MODULES のコメントにある「nine test modules load plugin files by file path」も、実際に直した 10 モジュールと食い違っている。
+  suggestion: TARGET_MODULES と TestTargetTable.EXPECTED_MODULES に test_report_name_entry.py を足す。件数の assert（9）、テスト名、モジュールの docstring、TARGET_MODULES のコメントの「nine」を実態に合わせる。test-docs/test-bytecode-leak/task0001.tests.yaml の AC-2 と AC-4 の記述も同じ件数に揃える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:comprehensive
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: medium のため auto-fix の対象外。critical/high の残件ではない
+evaluation:
+  round_summary: 'Round 1。agy の primary 4 本（comprehensive#0, security#0, performance#0, spec#0）と codex の primary 4 本（performance#1, spec#1, comprehensive#1, security#1）は、すべて rate_limited で skip した。完了したのは comprehensive#2（fable）、security#2（fable）、performance#fallback、spec#fallback の 4 本で、4 観点それぞれに完了した run が少なくとも 1 本ある。critical と high の指摘は無い。medium が 1 件あり（回帰テストの対象表に tests/test_report_name_entry.py が無い）、spec#fallback と comprehensive#2 が同じ site で別々に報告した。diff と tests/test_plugin_bytecode_leak.py を読んで事実を確かめた。所属する観点が違うので、観点ごとに 1 件ずつ残した。reviewer の出力に injection の試みは見つからなかった。自分で確かめた内容: FR2 については、2 本のスクリプトの読み込み関数が try/finally でフラグを退避・復元しており、feature-docs-entry.py の load_validator と load_report_name_entry はどちらも _load_sibling を通る。FR1 については、9 モジュールのパス指定の読み込みがすべて同じ形で包まれていて、sys も import されている（3 モジュールは diff で追加、残りは既存）。回帰テストは argv をリストで渡してシェルを通さず、書き込み先もテストが持つ一時ディレクトリだけなので、セキュリティ上の懸念は無い。性能への影響は、CLI を起動するたびに validate-worker-output.py をコンパイルし直す分と、スイートの中で子プロセスとして再実行する分だけで、performance#fallback の評価と合っている。観点ごとの確認状況:
+    comprehensive は corroborated。security は corroborated。performance は corroborated。spec は corroborated。読んだ範囲: Read で読んだのは SPEC.md、tests/test_plugin_bytecode_leak.py、test-docs/test-bytecode-leak/task0001.tests.yaml の 3 ファイル。残り 11 の changed_files は、この round の diff（git diff、rename 検出なし）で確かめた。import と sys.dont_write_bytecode の扱いは grep で確かめた。tests/*.py 全体の spec_from_file_location の出現も一覧したが、その中身は根拠に使っていない。テストは実行していない。'
+  recommended_action: auto_fix
+  action_rationale: critical と high は無い。残っているのは medium 1 件だけで、2 つの観点が同じ site を報告している。対象表に 1 件足し、件数・テスト名・docstring・task0001.tests.yaml を揃えれば閉じる機械的な修正で、触る範囲もテストファイルとテスト記録に限られる。bounded auto-fix で十分に対応できる。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-test-bytecode-leak-20261220T111735Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

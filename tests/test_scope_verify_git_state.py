@@ -336,6 +336,19 @@ class TestControlState(GitStateCase):
         mutate(sb)
         self.assertExit2(sb.compare(snap, list(written)))
 
+    def check_binding_changed(self, setup, mutate, written=(), linked=True):
+        """The change of a configuration file's content is no exit 2: compare
+        goes on and reports `binding_changed` true."""
+        sb = self.make_sandbox(linked=linked)
+        if setup is not None:
+            setup(sb)
+        snap = sb.dispatch()
+        mutate(sb)
+        result = sb.compare(snap, list(written))
+        self.assertIn(result.code, (0, 1), (result.out, result.err))
+        self.assertIs(True, result.out["binding_changed"], result.out)
+        return result
+
     def alt_hooks(self, sb):
         return os.path.join(sb.base, "alt-hooks")
 
@@ -361,13 +374,13 @@ class TestControlState(GitStateCase):
             )
         self.assertTrue(os.path.isfile(os.path.join(sb.root, ".git")))
 
-    def test_ac1_plain_repository_configuration_change_is_exit_2(self):
-        self.check_exit_2(
+    def test_ac1_plain_repository_configuration_change_is_binding_changed(self):
+        self.check_binding_changed(
             None, lambda sb: sb.git("config", "test.key", "changed"), linked=False
         )
 
-    def test_ac1_plain_repository_per_worktree_configuration_change_is_exit_2(self):
-        self.check_exit_2(
+    def test_ac1_plain_repository_per_worktree_configuration_change_is_binding_changed(self):
+        self.check_binding_changed(
             lambda sb: sb.git("config", "--worktree", "test.wt", "before"),
             lambda sb: sb.git("config", "--worktree", "test.wt", "after"),
             linked=False,
@@ -390,24 +403,26 @@ class TestControlState(GitStateCase):
             linked=False,
         )
 
-    def test_ac1_plain_repository_included_file_beside_the_configuration(self):
+    def test_ac1_plain_repository_included_file_beside_the_configuration_is_binding_changed(self):
         included = lambda sb: os.path.join(sb.common_dir, "extra.gitconfig")
 
         def setup(sb):
             sb.write_abs(included(sb), "[test]\n\tkey = before\n")
             sb.git("config", "include.path", "extra.gitconfig")
 
-        self.check_exit_2(
+        self.check_binding_changed(
             setup,
             lambda sb: sb.write_abs(included(sb), "[test]\n\tkey = after\n"),
             linked=False,
         )
 
-    def test_ac1_common_configuration_change_is_exit_2(self):
-        self.check_exit_2(None, lambda sb: sb.git_main("config", "test.key", "changed"))
+    def test_ac1_common_configuration_change_is_binding_changed(self):
+        self.check_binding_changed(
+            None, lambda sb: sb.git_main("config", "test.key", "changed")
+        )
 
-    def test_ac1_per_worktree_configuration_change_is_exit_2(self):
-        self.check_exit_2(
+    def test_ac1_per_worktree_configuration_change_is_binding_changed(self):
+        self.check_binding_changed(
             lambda sb: sb.git("config", "--worktree", "test.wt", "before"),
             lambda sb: sb.git("config", "--worktree", "test.wt", "after"),
         )
@@ -507,17 +522,17 @@ class TestControlState(GitStateCase):
             lambda sb: sb.write_abs(self.global_ignore(sb), "*.log\n"),
         )
 
-    def test_ac1_global_configuration_file_change_is_exit_2(self):
+    def test_ac1_global_configuration_file_change_is_binding_changed(self):
         def setup(sb):
             self.point_global_excludes_at(sb)
             sb.write_abs(self.global_ignore(sb), "*.log\n")
 
-        self.check_exit_2(
+        self.check_binding_changed(
             setup,
             lambda sb: sb.append_abs(sb.global_config, "[test]\n\tkey = changed\n"),
         )
 
-    def test_ac1_included_configuration_file_change_is_exit_2(self):
+    def test_ac1_included_configuration_file_change_is_binding_changed(self):
         included = lambda sb: os.path.join(sb.base, "included.gitconfig")
 
         def setup(sb):
@@ -525,7 +540,7 @@ class TestControlState(GitStateCase):
             with open(sb.global_config, "w", encoding="utf-8") as handle:
                 handle.write(f"[include]\n\tpath = {included(sb)}\n")
 
-        self.check_exit_2(
+        self.check_binding_changed(
             setup, lambda sb: sb.write_abs(included(sb), "[test]\n\tkey = after\n")
         )
 
@@ -554,11 +569,11 @@ class TestControlState(GitStateCase):
             ),
         )
 
-    def test_ac1_system_configuration_file_change_is_exit_2(self):
+    def test_ac1_system_configuration_file_change_is_binding_changed(self):
         def setup(sb):
             sb.write_abs(sb.system_config, "[test]\n\tkey = before\n")
 
-        self.check_exit_2(
+        self.check_binding_changed(
             setup, lambda sb: sb.write_abs(sb.system_config, "[test]\n\tkey = after\n")
         )
 
@@ -585,9 +600,19 @@ class TestControlState(GitStateCase):
     def test_ac1_exit_2_wins_over_a_scope_violation(self):
         sb = self.make_sandbox()
         snap = sb.dispatch([T("README.md", "preserve")])
-        sb.git_main("config", "test.key", "changed")
+        self.write_hook(os.path.join(sb.hooks_dir(), "post-commit"))
         sb.write("README.md", "changed\n")
         self.assertExit2(sb.compare(snap, ["README.md"]))
+
+    def test_ac1_configuration_change_does_not_hide_a_scope_violation(self):
+        sb = self.make_sandbox()
+        snap = sb.dispatch([T("README.md", "preserve")])
+        sb.git_main("config", "test.key", "changed")
+        sb.write("README.md", "changed\n")
+        result = sb.compare(snap, ["README.md"])
+        self.assertEqual(1, result.code, (result.out, result.err))
+        self.assertIs(True, result.out["binding_changed"])
+        self.assertViolation(result, "README.md", "action-forbids-change", "tracked")
 
     def prepare_full_state(self, sb, hooks_path):
         sb.git("config", "--worktree", "test.wt", "value")
@@ -1242,13 +1267,15 @@ class TestNoMutation(GitStateCase):
         result = self.assert_compare_changes_nothing(sb, snap, [], 1)
         self.assertViolation(result, "src/app.py", FLAG_REASON, "tracked")
 
-    def test_ac6_compare_exit_2_on_a_control_change_changes_nothing(self):
+    def test_ac6_compare_with_a_configuration_change_is_binding_changed_and_changes_nothing(self):
         sb = self.make_sandbox()
         self.prepare(sb)
         sb.flag("src/app.py", "assume-unchanged")
         snap = sb.dispatch([T("README.md")])
         sb.git_main("config", "test.key", "changed")
-        self.assert_compare_changes_nothing(sb, snap, [], 2)
+        result = self.assert_compare_changes_nothing(sb, snap, [], 0)
+        self.assertIs(True, result.out["binding_changed"])
+        self.assertEqual("changed", sb.git_main("config", "--get", "test.key").strip())
 
     def test_ac6_compare_exit_2_on_a_hook_change_changes_nothing(self):
         sb = self.make_sandbox()

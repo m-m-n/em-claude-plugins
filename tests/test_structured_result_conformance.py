@@ -647,12 +647,12 @@ class TestRepresentativeSamplesConformToSSOTDomains(unittest.TestCase):
 
     def test_state_domain_is_the_set_of_states_the_script_gives(self):
         # Non-vacuity: the domain the samples are bound to is the three
-        # states the script prints for the nineteen documented values.
+        # states the script prints for the twenty documented values.
         domains = _ssot_domains()
         self.assertEqual(
             sorted(domains["state_domain"]), ["completed", "phase_done", "stopped"]
         )
-        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 19)
+        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 20)
 
     def test_forged_sample_with_out_of_domain_state_is_rejected(self):
         baseline = _representative_values("stopped")

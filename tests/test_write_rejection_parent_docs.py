@@ -398,13 +398,16 @@ class TestAC5StopBinding(unittest.TestCase):
         )
 
     def test_coverage_table_keeps_fourteen_rows(self):
+        # git-binding-change-stop/task0003 adds the `git-binding-changed`
+        # row: fifteen rows (the method name is kept because other records
+        # cite it by ID).
         section = _coverage_section(_read(TERMINAL_LINE_PATH))
         rows = [
             line
             for line in section.splitlines()
             if line.startswith("| `")
         ]
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 15)
 
     def test_paragraph_states_that_no_row_and_no_code_is_added(self):
         section = _coverage_section(_read(TERMINAL_LINE_PATH))

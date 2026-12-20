@@ -1135,6 +1135,10 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    `worker_runs` のエントリを `failed` にして `active_request_id` を `null` に
    戻し、`commit-docs.sh` でコミットしてから、
    `references/phases/create-plan-phase.md` の section 8 と同じに扱う。
+   `verdict` が `binding_changed` の結果は採用せず、
+   `references/phases/create-spec-phase.md` の「Scope verification」の
+   「Git binding change stop」に従って扱う（返された violations と `rollback` の
+   entry の除去、`failed` と `null` の記録、中止、報告は、この節が定める）。
    スクリプトの終了コードが `2` のときは中止して報告する。
    `verdict` が `ok` で両方の失敗フィールドが null のときは、
    `references/artifact-digest.md` の `Layer 5 recording` に従って、

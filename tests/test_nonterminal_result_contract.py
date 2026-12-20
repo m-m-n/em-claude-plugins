@@ -264,7 +264,10 @@ PINNED_SECTION_DIGESTS = {
     # because the four derivation sentences of the `stop_point` list left
     # `## Result format`; the script gives the `state` and the `reason` of each
     # value.
-    "Result format": "sha256:74baff9f7f9ace9826860d394dbb5d7f017c4a3572d8c1a4949201fc1d0ec99e",
+    # Update note (git-binding-change-stop/task0003): recomputed again because
+    # the `stop_point` list gained `git-binding-changed` (20 values, 15
+    # coverage stop points); nothing else of `## Result format` changed.
+    "Result format": "sha256:8dd48695c2f1c5571ec4ce37f9ed2189e0371f89ad15612cef750e16e7c26730",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
 }
 # The `## Stop reason codes` pin before develop-next-action-script/task0003. It
@@ -290,8 +293,11 @@ PINNED_PLAIN_BULLET_DIGESTS = {
     "Every audit item": "sha256:ae87ef9d8bcc06632ffacda270400971f570d2fb8432480f58d69648cc93e45a",
     "One named exception": "sha256:49f291f4cd1592757990ad2057394256d19ffbd66c6a15abe2d8b360833ecbd7",
 }
+# Update note (git-binding-change-stop/task0003): recomputed because the
+# coverage table gained the `git-binding-changed` row directly before the
+# `unmapped-terminating-stop` row; every other row is unchanged.
 PINNED_COVERAGE_ROWS_DIGEST = (
-    "sha256:f5609e5766bdc229e232afcf39df35f643ae52d00e884ca990c3ab751a8ffdc7"
+    "sha256:f4e43b31b2cccc1efb77136c28c4c1176e777487bf029176a527df27e7f21b3f"
 )
 
 
@@ -1102,13 +1108,13 @@ class TestCheckerNegativeProofs(unittest.TestCase):
 
     def test_the_state_domain_is_the_states_the_script_gives(self):
         # Non-vacuity for the `domain:state` proof below: the domain holds the
-        # three states the script prints for the nineteen documented values,
+        # three states the script prints for the twenty documented values,
         # and the forged state is none of them.
         domains = _live_domains()
         self.assertEqual(
             domains["state_domain"], ["completed", "phase_done", "stopped"]
         )
-        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 19)
+        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 20)
         self.assertNotIn("paused", domains["state_domain"])
 
     def test_values_outside_a_domain_are_rejected(self):

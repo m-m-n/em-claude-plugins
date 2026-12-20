@@ -1225,7 +1225,7 @@ class TestScopeJudgment(ScopeCase):
         snap = repo.dispatch([], self.ROOTS)
         result = repo.compare(snap, [])
         self.assertEqual(
-            {"ok", "head_moved", "violations", "change_set", "rollback"},
+            {"ok", "head_moved", "binding_changed", "violations", "change_set", "rollback"},
             set(result.out),
         )
 

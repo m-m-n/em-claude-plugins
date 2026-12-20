@@ -599,11 +599,15 @@ class TestAC3AbandonedDispatchPhaseState(unittest.TestCase):
         # `dispatched` -> `failed` row for a result that is not adopted
         # (a non-null failure field); this test reads the abandoned-dispatch
         # row, the one that is neither the worker-return row nor that row.
+        # git-binding-change-stop/task0004: the table holds a third such row,
+        # for a result whose `binding_changed` is true, so that row is left
+        # out as well.
         rows = [
             r for r in TRANSITIONS.splitlines()
             if r.startswith("| `dispatched` |")
             and "Worker returns" not in r
             and "`validator_failure`" not in r
+            and "`binding_changed`" not in r
         ]
         self.assertEqual(len(rows), 1, rows)
         row = rows[0]

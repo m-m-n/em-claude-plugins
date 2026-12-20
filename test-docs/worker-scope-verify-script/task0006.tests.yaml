@@ -4,9 +4,9 @@ final_failures: []             # full suite re-run after the re-implementation o
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_scope_verify_git_state.TestControlState.test_ac1_plain_repository_included_file_beside_the_configuration
-      - tests.test_scope_verify_git_state.TestControlState.test_ac1_common_configuration_change_is_exit_2
-      - tests.test_scope_verify_git_state.TestControlState.test_ac1_per_worktree_configuration_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_plain_repository_included_file_beside_the_configuration_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_common_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_per_worktree_configuration_change_is_binding_changed
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_per_worktree_configuration_that_appears_later_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_repository_exclude_file_change_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_repository_exclude_file_that_appears_later_is_exit_2
@@ -18,11 +18,11 @@ acceptance_tests:
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_hook_that_appears_in_a_configured_hooks_path_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_configured_global_excludes_file_change_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_configured_global_excludes_file_that_appears_later_is_exit_2
-      - tests.test_scope_verify_git_state.TestControlState.test_ac1_global_configuration_file_change_is_exit_2
-      - tests.test_scope_verify_git_state.TestControlState.test_ac1_included_configuration_file_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_global_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_included_configuration_file_change_is_binding_changed
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_included_configuration_file_that_appears_later_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_relative_included_configuration_file_that_appears_later_is_exit_2
-      - tests.test_scope_verify_git_state.TestControlState.test_ac1_system_configuration_file_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_system_configuration_file_change_is_binding_changed
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_repository_attributes_file_that_appears_later_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_configured_attributes_file_change_is_exit_2
       - tests.test_scope_verify_git_state.TestControlState.test_ac1_exit_2_wins_over_a_scope_violation
@@ -122,7 +122,7 @@ acceptance_tests:
       - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_flagged_content_change_changes_nothing
       - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_flag_set_in_the_window_changes_nothing
       - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_flag_cleared_in_the_window_changes_nothing
-      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_exit_2_on_a_control_change_changes_nothing
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_configuration_change_is_binding_changed_and_changes_nothing
       - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_exit_2_on_a_hook_change_changes_nothing
       - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_exit_2_on_a_head_switch_changes_nothing
     red_confirmed: true

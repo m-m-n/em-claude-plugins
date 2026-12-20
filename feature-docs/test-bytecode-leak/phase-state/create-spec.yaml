@@ -1,0 +1,141 @@
+schema_version: 1
+feature: test-bytecode-leak
+phase: create-spec
+status: completed
+generation: 1
+base_revision: c235f9aa2c3583f9978dfb46f94f6fd02b3e53a6
+last_input_digest: sha256:cd98a2570c85590f9d6d83d776b83c4894726b7fda4279ecb26796d6ac475ead
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-20T18:19:51+09:00'
+    questions:
+    - question_id: requirement.fix-scope
+      status: answered
+    - question_id: requirement.regression-test-form
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  requirement.fix-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T18:19:51+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - all_plugin_loaders
+    freeform: null
+    normalized_answer: em-workflow/ と em-review/ 配下のファイルをパス指定で読み込むテストすべて（直接の 9 件と間接の経路）を直す。加えて、兄弟スクリプトを
+      bytecode 抑止なしで読み込んでいるプラグイン側の em-workflow/scripts/feature-docs-entry.py と em-workflow/scripts/report-name-entry.py
+      も、他のスクリプトと同じく読み込み中だけ sys.dont_write_bytecode を立てて finally で元に戻す形に直す。完了条件は「テスト一式の実行後、どのプラグイン配下にも
+      __pycache__ が作られない」。
+    resolution_note: 'Codex consultation (harness entry: codex gpt-6.3-astra high,
+      1 turn; agy exited 75) suggested all_plugin_loaders extended with the two plugin
+      scripts; orchestrator agreed. Reason: 漏れた 2 つの .pyc（validate-worker-output,
+      report-name-entry）は feature-docs-entry.py と report-name-entry.py が兄弟を抑止なしで読み込む経路と一致し、本番の実行でもプラグインのキャッシュに
+      __pycache__ を作る。他の兄弟読み込みスクリプト（tier.py ほか）は既に抑止している。'
+  requirement.regression-test-form:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T18:19:51+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - behavioral_child_run
+    freeform: null
+    normalized_answer: PYTHONPYCACHEPREFIX を一時ディレクトリに向け、PYTHONDONTWRITEBYTECODE を外した子プロセスで、対象のテストモジュールとプラグイン側の
+      2 スクリプトの実行を走らせ、プラグイン配下のパスに当たる .pyc ができていないことを確かめる。
+    resolution_note: 'Codex consultation (harness entry: codex gpt-6.3-astra high,
+      1 turn; agy exited 75) suggested behavioral_child_run; orchestrator agreed.
+      Reason: 漏れの一方はプラグインのスクリプト自身の兄弟読み込みで、tests/ の AST 検査では見えない。子プロセスで実際の書き込みを見れば、同じプロセスの
+      import 順（test_merge_ci_wait.py が先に抑止を立てる等）に左右されずに検出できる。Codex が挙げた残リスク: 検査対象を固定すると将来の新しい読み込み経路が漏れる。'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T18:19:51+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: design step を skipped にする（requirements-analyst の推奨。UI が無い）
+    resolution_note: batch-policies.yaml create-spec.design-step -> decide_autonomously
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:8c870812cd34537b15e1c995846dc8e3af60e3b0d4ce9591b619826c18ade1cc
+  output_digest: sha256:596442a633fc3af38f60d89f8f8c1c974f49267f2d2399374460940234b022ce
+  dispatch_digest_inputs:
+    .gitignore: sha256:9ce2c0d99fe23b6c290581d178802555262777eff7cb3afe5c919e7c53a880f9
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    test/run-tests.py: sha256:8a5b4298b3a784d23328d01f6e7485697d790aac662ca781f48b6251b016869d
+    tests/test_agy_wrapper.py: sha256:f597e042b77f959da93e07722049edbc57538ae74d9a8a0a4c83255ded6a6fac
+    tests/test_amend_other_feature_action.py: sha256:569f408679a29713e9b018bb4b697b959c650c0039f038c9175d5eb9d88f51cb
+    tests/test_assignment_payload_untrusted_section.py: sha256:5e93e68ff513f552dda947221fab7181abca4e8a08f7f59296bde50a52b0fcd9
+    tests/test_canonical_worktree_path_docs.py: sha256:b79f69dc75788b2ff68c30942747b8b556a4221c0154b1bd173bfa88966ab141
+    tests/test_feature_docs_entry.py: sha256:277bb0d51260f708e2891eea5c784ebe7cc9eec7dec8142b2d3d7186ba7e3981
+    tests/test_feature_docs_planner_rules_docs.py: sha256:972e723366ae8837e85eb1891e12fe19299a733ea7d0c567fbe5418b7f258484
+    tests/test_feature_docs_removal_validator.py: sha256:47b754b7a6fc5066cd795a4d58bad916703b74c1a57b86e649c3ca4b6476920e
+    tests/test_final_path_correction_docs.py: sha256:140cd19c4c98ea7dfc9f6dc1f2f58672a0d488f45f56df86fe15a139fe6b8a8e
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:617fc1afc4c80d238dae66c2a921bab8932a2c616f0d658fbe9f8949fd507ccd
+    tests/test_other_feature_docs_planner_contract.py: sha256:d0ea4a8959a5c6f181d94b0f3c3bbfeb9751eae46ca02ebff7577c9af0417a6b
+    tests/test_other_feature_docs_validator.py: sha256:955c86336373cb7d5aa573e2ad9e4797cd79d84b44abe7003315ee4722b21a22
+    tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
+    tests/test_recycled_task_id_consistency.py: sha256:503bb958bdaba05a74d684808eead6a647fb698a01b8eefda0cfca143187f2ab
+    tests/test_sca_axis_skill_and_version.py: sha256:ac709260f278b12d79c5bd4546fd84e52fcc63c82314f62ed93dfefad61434d0
+    tests/test_sca_go_replace_direct_deps.py: sha256:baf8b46e84309f674255c5d6d7d5e71a04901fdf6aea6d849d2a381d71097fe9
+    tests/test_tests_yaml_id_resolution.py: sha256:0a3efad228d09365da06eb47b32f25247b98156e8aaa61fdf396475d3656713f
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:2da012a4e68632511b526d6db55ed881b15670c65add4cc3d40d582dbec9e15d
+  output_digest: sha256:2f98eef698ff057e94711684899a3d4323ab6c9fce11a58ee408a0bb91432edd
+  dispatch_digest_inputs:
+    .gitignore: sha256:9ce2c0d99fe23b6c290581d178802555262777eff7cb3afe5c919e7c53a880f9
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/scripts/feature-docs-entry.py: sha256:db18167f1f8091e4daef77caf7d6f2ae11396d50b8deea55bf2fecc7792032a7
+    em-workflow/scripts/report-name-entry.py: sha256:3efb0b7b304cc8ddc94156744ece46d79f364738facd085c79019c69d4c7e657
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    test/run-tests.py: sha256:8a5b4298b3a784d23328d01f6e7485697d790aac662ca781f48b6251b016869d
+    tests/test_agy_wrapper.py: sha256:f597e042b77f959da93e07722049edbc57538ae74d9a8a0a4c83255ded6a6fac
+    tests/test_amend_other_feature_action.py: sha256:569f408679a29713e9b018bb4b697b959c650c0039f038c9175d5eb9d88f51cb
+    tests/test_assignment_payload_untrusted_section.py: sha256:5e93e68ff513f552dda947221fab7181abca4e8a08f7f59296bde50a52b0fcd9
+    tests/test_canonical_worktree_path_docs.py: sha256:b79f69dc75788b2ff68c30942747b8b556a4221c0154b1bd173bfa88966ab141
+    tests/test_feature_docs_entry.py: sha256:277bb0d51260f708e2891eea5c784ebe7cc9eec7dec8142b2d3d7186ba7e3981
+    tests/test_feature_docs_planner_rules_docs.py: sha256:972e723366ae8837e85eb1891e12fe19299a733ea7d0c567fbe5418b7f258484
+    tests/test_feature_docs_removal_validator.py: sha256:47b754b7a6fc5066cd795a4d58bad916703b74c1a57b86e649c3ca4b6476920e
+    tests/test_final_path_correction_docs.py: sha256:140cd19c4c98ea7dfc9f6dc1f2f58672a0d488f45f56df86fe15a139fe6b8a8e
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:617fc1afc4c80d238dae66c2a921bab8932a2c616f0d658fbe9f8949fd507ccd
+    tests/test_other_feature_docs_planner_contract.py: sha256:d0ea4a8959a5c6f181d94b0f3c3bbfeb9751eae46ca02ebff7577c9af0417a6b
+    tests/test_other_feature_docs_validator.py: sha256:955c86336373cb7d5aa573e2ad9e4797cd79d84b44abe7003315ee4722b21a22
+    tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
+    tests/test_recycled_task_id_consistency.py: sha256:503bb958bdaba05a74d684808eead6a647fb698a01b8eefda0cfca143187f2ab
+    tests/test_sca_axis_skill_and_version.py: sha256:ac709260f278b12d79c5bd4546fd84e52fcc63c82314f62ed93dfefad61434d0
+    tests/test_sca_go_replace_direct_deps.py: sha256:baf8b46e84309f674255c5d6d7d5e71a04901fdf6aea6d849d2a381d71097fe9
+    tests/test_tests_yaml_id_resolution.py: sha256:0a3efad228d09365da06eb47b32f25247b98156e8aaa61fdf396475d3656713f
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:cd98a2570c85590f9d6d83d776b83c4894726b7fda4279ecb26796d6ac475ead
+  output_digest: sha256:06a91be438e664a4bd1f77bdbda4fbae7c03f1f8e72fae28864ad11c4fbe7bd9
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/test-bytecode-leak/REQUIREMENTS.md
+  - feature-docs/test-bytecode-leak/SPEC.md
+artifacts:
+- path: feature-docs/test-bytecode-leak/REQUIREMENTS.md
+  sha256: sha256:6cb0038a427a9447180b14b489952227c238e9e06b192bfcac12e5fbdbcb9e52
+  produced_by: create-spec-run-0003
+- path: feature-docs/test-bytecode-leak/SPEC.md
+  sha256: sha256:495f604fbbff2373d533918dd39d275d5ba777e2a9e5ef303605efbb1fb8bf38
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
