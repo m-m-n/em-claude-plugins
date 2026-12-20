@@ -260,7 +260,14 @@ create-plan dispatch the behaviour has two stages:
   carries no `amend_other_feature` target, return the request result and
   write nothing.
 - Stage 2: when the dispatch carries `amend_other_feature` targets, plan as
-  usual, amend only the granted documents, and declare each fix.
+  usual, amend only the granted documents, and declare each fix. Another
+  feature's task plan may be granted and amended; its Files path set stays
+  unchanged, as
+  `${CLAUDE_PLUGIN_ROOT}/references/contracts/planner-contract.md`, section
+  `## Other-feature documents`, states. When the amendments are the plan's
+  only change, register no task, as
+  `${CLAUDE_PLUGIN_ROOT}/references/phases/create-plan-phase.md`, section
+  `## 2a. The single-task shape at the most-reducing tier`, states.
 - A needed path that is out of scope, or on stage 2 not granted, is never
   written: return `status: blocked` naming the path.
 
