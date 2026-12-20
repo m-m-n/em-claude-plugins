@@ -1514,17 +1514,21 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
     #
-    # Refreshed again by cross-feature-plan-edit/task0003 (FR1, FR5):
-    # `other_feature_doc_in_scope` admits `feature-docs/{x}/tasks/{name}.md`
-    # (exactly one level under `tasks/`; `phase-state/` and `design/mockups/`
-    # stay excluded), and the new `_zero_task_admission_errors` reports one
-    # `tasks_patch.entries` error for a completed `replace_planning` result
-    # of the implementation-planner that holds no task entry and no carried
-    # task unless `payload.other_feature_doc_fixes` is a non-empty list.
+    # Refreshed again by cross-feature-plan-edit/task0001 (FR2, FR3, NFR2):
+    # the validator gains the Files path-set check of an amended task plan of
+    # another feature (`other_feature_task_plan_shape`,
+    # `_other_feature_plan_files_errors` and the helpers they call). A stage-2
+    # `implementation-planner` result that declares a fix of
+    # `feature-docs/{x}/tasks/{name}.md` gets one `other-feature-doc-fix`
+    # error naming the path and carrying `Files path set` when the plan's
+    # Files path set differs from its content at `--base-commit`, when its
+    # current text has a Files bullet error the at-dispatch text lacks, or
+    # when either side or the base inputs cannot be used; nothing raises. The
+    # check is tested in tests/test_other_feature_plan_files_check.py;
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "982ae5fc11207b414b7758ab1997408a7df6b9ebf4779dbcee5524f01425c481"
+        "3f19cc63d798fce6c94f665527eb0262112573417044a93b82466a58be68d6e9"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-

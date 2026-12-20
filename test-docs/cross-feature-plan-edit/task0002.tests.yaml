@@ -1,0 +1,45 @@
+task_id: task0002
+# Full suite (python3 test/run-tests.py) run before any edit: 4 units, all
+# passed, no failure.
+baseline_failures: []
+# Full suite (python3 test/run-tests.py) re-executed after the documents, the
+# new test module and this record were in place: no failure.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_cross_feature_plan_edit_docs.TestAC1ScopeRuleDocs
+      - tests.test_other_feature_docs_planner_contract.TestAC2ScopeRule
+      - tests.test_other_feature_docs_planner_contract.TestAC2MatcherProofs
+    red_confirmed: true
+    red_reason: "Against the unedited documents, tests.test_cross_feature_plan_edit_docs.TestAC1ScopeRuleDocs failed with \"condition 4 lacks 'not inside `phase-state/` or `design/mockups/` of a feature directory'\", \"the out-of-scope sentence lacks 'anything inside `phase-state/` or `design/mockups/`'\" and \"expected exactly one sentence naming a Markdown file directly inside another feature's `tasks/`, found 0\"; TestAC2ScopeRule of tests.test_other_feature_docs_planner_contract failed the same three ways through its updated matchers. The matcher-proof classes (including the rejection of the base revision's condition 4 and out-of-scope sentence) run against in-test samples and passed."
+  AC-2:
+    tests:
+      - tests.test_cross_feature_plan_edit_docs.TestAC2FilesInvariantDocs
+    red_confirmed: true
+    red_reason: "Against the unedited planner-contract.md, test_the_files_invariant_the_record_and_the_blocked_outcome_are_stated failed with \"expected exactly one sentence naming the two Files headings, found 0\" and test_the_other_feature_doc_fix_bullet_gains_the_files_case failed with \"the other-feature-doc-fix bullet lacks 'task plan of another feature'\". The matcher-proof tests of the class run against in-test samples, each dropping one element, and passed."
+  AC-3:
+    tests:
+      - tests.test_cross_feature_plan_edit_docs.TestAC3PlannerPromptStage2
+      - tests.test_feature_docs_planner_rules_docs.TestAC2ToAC4PlannerStep4
+    red_confirmed: true
+    red_reason: "Against the unedited implementation-planner.md, test_stage_2_covers_another_features_task_plan_and_cites_the_owners failed with \"the stage 2 bullet lacks \\\"Another feature's task plan may be granted and amended\\\"\". The no-scope-wording check, the no-subheading check and the existing step 4 phrase pins (TestAC2ToAC4PlannerStep4) passed before and after; the scope-wording matcher is proved against forged samples holding a segment count, a directory span and a scope phrase. The unchanged state of em-workflow/skills/plan-writing/SKILL.md has no test of its own: it was confirmed with git diff against the base commit, which lists no change to that file."
+  AC-4:
+    tests:
+      - tests.test_cross_feature_plan_edit_docs.TestAC4ZeroTaskException
+    red_confirmed: true
+    red_reason: "Against the unedited documents, test_section_2a_ends_with_the_zero_task_exception failed with \"the zero-task paragraph of section 2a lacks 'registers no task entry'\", test_the_contract_cites_section_2a_for_the_admission with \"expected exactly one paragraph holding 'registers no task', found 0\" and test_the_planner_prompt_cites_section_2a_for_the_admission with the stage 2 bullet failure of AC-3."
+  AC-5:
+    tests:
+      - tests.test_cross_feature_plan_edit_docs.TestAC5Section9
+      - tests.test_other_feature_docs_create_plan_docs.TestAC4ValidatorImplementedList.test_the_not_implemented_block_matches_its_pinned_digest
+      - tests.test_other_feature_docs_create_plan_docs.TestAC4ValidatorImplementedList.test_the_canonical_invocation_block_matches_its_pinned_digest
+    red_confirmed: true
+    red_reason: "Against the unedited create-plan-phase.md, test_the_files_path_set_check_is_listed failed with \"expected exactly one section 9 bullet naming the Files path set, found 0\", test_the_zero_task_admission_is_listed with \"expected exactly one section 9 bullet naming a result with no task entry, found 0\" and test_the_base_values_sentence_covers_the_files_check with \"the base-values sentence lacks \\\"declares a fix of another feature's task plan\\\"\". The two digest-pin tests of tests.test_other_feature_docs_create_plan_docs guard the unchanged not-implemented block and canonical invocation block; they were green before and after."
+  AC-6:
+    tests:
+      - tests.test_cross_feature_plan_edit_docs.TestAC6Hygiene
+      - tests.test_other_feature_docs_planner_contract.TestAC3UntrustedAndRedaction
+      - tests.test_other_feature_docs_planner_contract.TestHygiene
+    red_confirmed: true
+    red_reason: "The hygiene scans are absence checks over the new text and passed against the unedited documents. The check made to fail first is the non-vacuity test test_the_scanned_text_holds_the_new_wording_of_every_document, which failed against the unedited documents with \"'Files path set, the set of paths under' not found\" (one failure per new wording of the three documents), so the scans read the new text. The suite-wide part of the criterion (no new failure against the base commit) is the python3 test/run-tests.py comparison recorded in baseline_failures and final_failures."
