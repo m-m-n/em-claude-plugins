@@ -19,7 +19,8 @@ which is how the return-time recheck is exercised without a real compare.
 
 TestRealPair runs the real scope-verify.py beside worker-return.py; it is
 skipped, with its reason, only when scope-verify.py is absent from the tree
-under test.
+under test or its source does not carry the markers of the members that
+worker-return.py reads (`rollback`, `binding_changed`).
 """
 
 import ast
@@ -39,6 +40,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "em-workflow" / "scripts"
 SCRIPT = SCRIPTS_DIR / "worker-return.py"
 REAL_SCOPE_VERIFY = SCRIPTS_DIR / "scope-verify.py"
+# The real-pair test classes run only when the real scope-verify.py source
+# spells every member that worker-return.py reads as a double-quoted literal.
+REAL_PAIR_MARKERS = (b'"rollback"', b'"binding_changed"')
+REAL_PAIR_READY = REAL_SCOPE_VERIFY.is_file() and all(
+    marker in REAL_SCOPE_VERIFY.read_bytes() for marker in REAL_PAIR_MARKERS
+)
 VALIDATOR = SCRIPTS_DIR / "validate-worker-output.py"
 PHASE_STATE_SCRIPT = SCRIPTS_DIR / "phase-state.py"
 VALID_PHASE_STATE = (
@@ -331,12 +338,20 @@ class Sandbox:
         (self.scripts / name).symlink_to(SCRIPTS_DIR / name)
 
     def compare(
-        self, violations=(), head_moved=False, change_set=(), exit_code=None, rollback=(), **config
+        self,
+        violations=(),
+        head_moved=False,
+        change_set=(),
+        exit_code=None,
+        rollback=(),
+        binding_changed=False,
+        **config,
     ):
         violations = list(violations)
         output = {
             "ok": not violations,
             "head_moved": head_moved,
+            "binding_changed": binding_changed,
             "violations": violations,
             "change_set": list(change_set),
             "rollback": list(rollback),
@@ -676,6 +691,7 @@ class TestAC1CliAndInputDocument(SandboxCase):
             "ok",
             "stale",
             "scope_violation",
+            "binding_changed",
             "head_moved",
             "self_write_digest_failed",
             "input_digest_mismatch",
@@ -819,11 +835,11 @@ class TestAC2VerdictsThatStopTheRun(SandboxCase):
             "not json": {"exit_code": 0, "stdout": "ok\n"},
             "not an object": {"exit_code": 0, "stdout": "[]\n"},
             "violations but exit 0": {"exit_code": 0, "stdout": json.dumps(
-                {"ok": False, "head_moved": False, "violations": [{"path": SPEC}], "change_set": [], "rollback": []}) + "\n"},
+                {"ok": False, "head_moved": False, "binding_changed": False, "violations": [{"path": SPEC}], "change_set": [], "rollback": []}) + "\n"},
             "no violations but exit 1": {"exit_code": 1, "stdout": json.dumps(
-                {"ok": True, "head_moved": False, "violations": [], "change_set": [], "rollback": []}) + "\n"},
+                {"ok": True, "head_moved": False, "binding_changed": False, "violations": [], "change_set": [], "rollback": []}) + "\n"},
             "head_moved missing": {"exit_code": 0, "stdout": json.dumps(
-                {"ok": True, "violations": [], "change_set": [], "rollback": []}) + "\n"},
+                {"ok": True, "binding_changed": False, "violations": [], "change_set": [], "rollback": []}) + "\n"},
         }
         for label, config in cases.items():
             with self.subTest(label):
@@ -1887,9 +1903,10 @@ class TestAC7NoTrace(SandboxCase):
 
 
 @unittest.skipUnless(
-    REAL_SCOPE_VERIFY.is_file() and b'"rollback"' in REAL_SCOPE_VERIFY.read_bytes(),
+    REAL_PAIR_READY,
     "em-workflow/scripts/scope-verify.py is absent from this tree (task0001 is not integrated) "
-    "or does not report `rollback` yet (task0015 is not integrated); "
+    "or does not report `rollback` (task0015 is not integrated) or `binding_changed` "
+    "(git-binding-change-stop task0001 is not integrated) yet; "
     "the real pair runs in the integrated tree",
 )
 class TestRealPair(SandboxCase):

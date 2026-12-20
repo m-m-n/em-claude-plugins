@@ -55,16 +55,20 @@ a member of the wrong type is invalid input.
   worktree as its working directory, so a relative path in `validator_args`
   resolves against the worktree.
 
-Steps (a step that makes the verdict `stale` or `scope_violation` ends the
-run; the later steps do not run):
+Steps (a step that makes the verdict `binding_changed`, `stale` or
+`scope_violation` ends the run; the later steps do not run):
   1  validate the input document
-  2  `scope-verify.py compare --snapshot S --written-artifacts J2`; HEAD
-     moved gives `stale`; violations without HEAD movement give
-     `scope_violation`. The step reads `rollback` next to `violations` and
-     `change_set`; a missing member, a member that is not a list, or an item
-     that is not an object with a string `path` and a string `removal` is a
-     step failure (exit 2). Every result below, the stops of this step
-     included, returns the list unchanged
+  2  `scope-verify.py compare --snapshot S --written-artifacts J2`;
+     `binding_changed` true gives `binding_changed`, before HEAD moved and the
+     violations are judged (whatever they are, the verdict is neither `stale`
+     nor `scope_violation`); otherwise HEAD moved gives `stale`; violations
+     without HEAD movement give `scope_violation`. The step reads
+     `binding_changed` next to `head_moved`: a missing member, or a value that
+     is not a JSON boolean, is a step failure (exit 2). It reads `rollback`
+     next to `violations` and `change_set`; a missing member, a member that is
+     not a list, or an item that is not an object with a string `path` and a
+     string `removal` is a step failure (exit 2). Every result below, the
+     stops of this step included, returns the list unchanged
   3  `self-write-digest.py` (identify_and_substitute) over the change set;
      an exit other than 0 gives `stale`
   4  the normalized digest of the substituted digest_source (sort every
@@ -110,7 +114,12 @@ always the digest of the content that the recheck verified.
 
 Output: stdout carries one JSON object, UTF-8, non-ASCII unescaped, followed
 by a newline, with exactly these members in this order:
-  verdict                      `ok`, `stale` or `scope_violation`
+  verdict                      `ok`, `stale`, `scope_violation` or
+                               `binding_changed`; `binding_changed` means
+                               that compare reported `binding_changed` true
+                               (the only difference of the git binding is the
+                               content of a git configuration file), so
+                               nothing in the result can be adopted
   stale_reasons                a list holding the one token of the step that
                                made the verdict `stale`; empty otherwise
   violations                   the list `compare` returned, items
@@ -122,11 +131,12 @@ by a newline, with exactly these members in this order:
                                that is not a violation, with the `removal`
                                value that undoing that path needs. Present on
                                every exit 0, whatever the verdict (`ok`,
-                               `stale`, `scope_violation`) and whatever the
-                               failure members hold; empty when `compare`
-                               reported no such path
+                               `stale`, `scope_violation`, `binding_changed`)
+                               and whatever the failure members hold; empty
+                               when `compare` reported no such path
   self_write_set               the ascending list step 3 returned; null when
-                               step 3 was not reached or failed
+                               step 3 was not reached (the verdict
+                               `binding_changed` included) or failed
   validator_failure            null, or `{exit_code, errors}`: exit_code is
                                the validator's exit code (1 or 2); errors is
                                the list of error objects the validator
@@ -140,7 +150,8 @@ by a newline, with exactly these members in this order:
                                the distinct paths, one per failing path,
                                empty for exit 2 alone
   phase_state_write            null unless the verdict is `ok` and both
-                               failure members are null; otherwise the
+                               failure members are null (so null for the
+                               verdict `binding_changed`); otherwise the
                                ordered list of records, each passable
                                unchanged as the record document of
                                `phase-state.py upsert`: one
@@ -202,12 +213,12 @@ a symlink. No `digest_inputs` value is compared here, and the sha256 of the
 same-read digest is compared only for `written_artifacts` paths.
 
 Exit codes:
-    0   stdout holds the result object; the verdict may be any of the three
+    0   stdout holds the result object; the verdict may be any of the four
     2   usage error, invalid input, an input or sibling output that cannot be
-        read or does not meet the contract of the sibling (a `compare` exit 2
-        and a `compare` output without a well-formed `rollback` list
-        included), or an unexpected failure; a fixed reason on stderr and
-        nothing on stdout
+        read or does not meet the contract of the sibling (a `compare` exit 2,
+        a `compare` output without a boolean `binding_changed` and a
+        `compare` output without a well-formed `rollback` list included), or
+        an unexpected failure; a fixed reason on stderr and nothing on stdout
 
 Isolation: standard library only. Every subprocess is started from an
 argument list, never through a shell; sibling scripts run with this script's
@@ -295,6 +306,7 @@ FIX_MEMBERS = ("path", "change", "reason")
 OK = "ok"
 STALE = "stale"
 SCOPE_VIOLATION = "scope_violation"
+BINDING_CHANGED = "binding_changed"
 
 HEAD_MOVED = "head_moved"
 SELF_WRITE_DIGEST_FAILED = "self_write_digest_failed"
@@ -552,7 +564,8 @@ class Outcome:
 
 
 def _compare(inp):
-    """Step 2: returns (head_moved, violations, change_set, rollback)."""
+    """Step 2: returns (binding_changed, head_moved, violations, change_set,
+    rollback)."""
     completed = _run_sibling(
         SCOPE_VERIFY,
         ["compare", "--snapshot", inp["snapshot"], "--written-artifacts", inp["post_return"]],
@@ -562,11 +575,14 @@ def _compare(inp):
         raise StepError(f"{SCOPE_VERIFY} compare exited {completed.returncode}")
     value = _parse_object(completed, f"{SCOPE_VERIFY} compare")
     head_moved = value.get("head_moved")
+    binding_changed = value.get("binding_changed")
     violations = value.get("violations")
     change_set = value.get("change_set")
     rollback = value.get("rollback")
     if not isinstance(head_moved, bool):
         raise StepError(f"{SCOPE_VERIFY} compare reported no boolean head_moved")
+    if not isinstance(binding_changed, bool):
+        raise StepError(f"{SCOPE_VERIFY} compare reported no boolean binding_changed")
     if not isinstance(violations, list) or not all(isinstance(v, dict) for v in violations):
         raise StepError(f"{SCOPE_VERIFY} compare reported violations that are not a list of objects")
     if not isinstance(change_set, list) or not all(
@@ -582,7 +598,7 @@ def _compare(inp):
         raise StepError(f"{SCOPE_VERIFY} compare reported a rollback that is not a list of path and removal items")
     if (completed.returncode == 0) != (not violations):
         raise StepError(f"{SCOPE_VERIFY} compare reported an exit code that disagrees with its violations")
-    return head_moved, violations, change_set, rollback
+    return binding_changed, head_moved, violations, change_set, rollback
 
 
 def _identify_and_substitute(inp, change_set, workdir):
@@ -943,8 +959,11 @@ def _phase_state_write(inp, paths, digests, fixes, self_write_set):
 def _evaluate(inp, workdir):
     outcome = Outcome()
 
-    head_moved, violations, change_set, rollback = _compare(inp)
+    binding_changed, head_moved, violations, change_set, rollback = _compare(inp)
     outcome.rollback = rollback
+    if binding_changed:
+        outcome.violations = violations
+        return outcome.stop(BINDING_CHANGED)
     if head_moved:
         outcome.violations = violations
         return outcome.stop(STALE, HEAD_MOVED)
