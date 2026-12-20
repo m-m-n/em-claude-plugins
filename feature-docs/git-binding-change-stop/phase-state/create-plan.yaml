@@ -1,11 +1,11 @@
 schema_version: 1
 feature: git-binding-change-stop
 phase: create-plan
-status: dispatching
+status: completed
 generation: 1
 base_revision: 0d359cc7877253dc01f3a611c717e9555b773f0b
 last_input_digest: sha256:6f585a01aefbf6a50711797ad3fa0bed55cdb8878338fa7f306ef23b6f5e8397
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
