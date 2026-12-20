@@ -95,6 +95,9 @@ PRE_EXISTING_REASON_CODE_STATE_PAIRS = (
 
 EXPECTED_REASON_CODE_STATE_PAIRS = PRE_EXISTING_REASON_CODE_STATE_PAIRS + (
     (NEW_REASON_CODE, "stopped"),
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    ("git_binding_changed", "stopped"),
     # Added by stop-reason-coverage/task0001: the catch-all code.
     ("unmapped_stop", "stopped"),
 )
@@ -123,6 +126,13 @@ EXPECTED_NEW_COVERAGE_ROW = (
 # catch-all's own row, appended last.
 COMMAND_REFUSAL_COVERAGE_ROW = (
     "| `command-refusal` | `gate_fail_closed` | `references/batch-policies.yaml` |"
+)
+# Added by git-binding-change-stop/task0003: the row of the stop after a
+# dispatch that changed the content of a git configuration file, directly
+# before the catch-all's row.
+GIT_BINDING_CHANGED_COVERAGE_ROW = (
+    "| `git-binding-changed` | `git_binding_changed` | "
+    "`references/phases/create-spec-phase.md` |"
 )
 UNMAPPED_TERMINATING_STOP_COVERAGE_ROW = (
     "| `unmapped-terminating-stop` | `unmapped_stop` | "
@@ -402,7 +412,7 @@ class TestReasonCodeTableRow(unittest.TestCase):
     def test_each_row_takes_its_state_and_code_from_the_script(self):
         outcomes = _probed_outcomes()
         rows = _coverage_stop_point_codes(self.text)
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 15)
         for stop_point, code in rows:
             with self.subTest(stop_point=stop_point):
                 self.assertEqual(outcomes[stop_point], ("stopped", code))
@@ -422,12 +432,12 @@ class TestReasonCodeTableRow(unittest.TestCase):
                 forged = dict(probed)
                 forged[stop_point] = forged_outcome
                 # Non-vacuity: the forged table differs from the probed one in
-                # that stop point only, and still yields thirteen pairs.
+                # that stop point only, and still yields fourteen pairs.
                 self.assertEqual(
                     [k for k in forged if forged[k] != probed[k]], [stop_point]
                 )
                 pairs = _reason_code_state_pairs(self.text, forged)
-                self.assertEqual(len(pairs), 13)
+                self.assertEqual(len(pairs), 14)
                 self.assertNotEqual(pairs, list(EXPECTED_REASON_CODE_STATE_PAIRS))
 
     def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
@@ -435,7 +445,7 @@ class TestReasonCodeTableRow(unittest.TestCase):
         without = {k: v for k, v in probed.items() if k != NEW_STOP_POINT}
         self.assertEqual(len(without), len(probed) - 1)
         pairs = _reason_code_state_pairs(self.text, without)
-        self.assertEqual(len(pairs), 13)
+        self.assertEqual(len(pairs), 14)
         self.assertIn((NEW_REASON_CODE, ""), pairs)
         self.assertNotEqual(pairs, list(EXPECTED_REASON_CODE_STATE_PAIRS))
 
@@ -475,12 +485,12 @@ class TestSetSizeProseConsistent(unittest.TestCase):
     def test_new_word_form_size_prose_present(self):
         """Retargeted by emit-batch-result-script/task0002: no sentence states
         the set size any more -- the closed set is the coverage table's
-        Reason code column (thirteen codes) plus the reserved
+        Reason code column (fourteen codes) plus the reserved
         `context_budget_reached`, so the sizes are computed here instead."""
         self.assertNotIn("Closed set of", self.text)
         self.assertNotIn("documented values", self.text)
         self.assertNotIn("reserved value", self.text)
-        self.assertEqual(len(_reason_code_state_pairs(self.text)), 13)
+        self.assertEqual(len(_reason_code_state_pairs(self.text)), 14)
         self.assertIn(
             "The Reason code column below, with the reserved "
             "`context_budget_reached`, is the closed set of stop reason codes",
@@ -523,12 +533,18 @@ class TestCoverageTableRow(unittest.TestCase):
         # stop-reason-coverage/task0001 inserts `command-refusal` directly
         # after `policy-option-unavailable` (index 5 of the pre-existing
         # rows) and appends `unmapped-terminating-stop` as the last row.
+        # git-binding-change-stop/task0003 inserts `git-binding-changed`
+        # directly before that last row.
         self.assertEqual(
             _coverage_data_rows(self.text),
             list(PRE_EXISTING_COVERAGE_ROWS[:6])
             + [COMMAND_REFUSAL_COVERAGE_ROW]
             + list(PRE_EXISTING_COVERAGE_ROWS[6:])
-            + [EXPECTED_NEW_COVERAGE_ROW, UNMAPPED_TERMINATING_STOP_COVERAGE_ROW],
+            + [
+                EXPECTED_NEW_COVERAGE_ROW,
+                GIT_BINDING_CHANGED_COVERAGE_ROW,
+                UNMAPPED_TERMINATING_STOP_COVERAGE_ROW,
+            ],
         )
 
     def test_negative_proof_removed_coverage_row_is_detected(self):
@@ -838,7 +854,7 @@ class TestNoWorkRequiredResultSatisfiesTheContract(unittest.TestCase):
         domains = _ssot_domains(self.ssot_text)
         self.assertEqual(domains["state_domain"], ["completed", "phase_done", "stopped"])
         self.assertIn("none", domains["reason_domain"])
-        self.assertEqual(len(domains["reason_domain"]), 14)
+        self.assertEqual(len(domains["reason_domain"]), 15)
 
     def test_negative_proof_an_out_of_domain_state_is_rejected(self):
         accepted = _no_work_required_values("Some guidance.")

@@ -384,6 +384,9 @@ REASON_CODES = (
     # Added by stop-reason-coverage/task0001: the catch-all fallback code
     # for every batch-terminating stop no other row names.
     "unmapped_stop",
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    "git_binding_changed",
 )
 FIELD_NAME_TOKENS = (
     "`state`",
@@ -1325,7 +1328,14 @@ class TestOwnReasonCodeTupleIsFourteen(unittest.TestCase):
     code for every batch-terminating stop no other row names)."""
 
     def test_reason_codes_tuple_has_fourteen_members(self):
-        self.assertEqual(len(REASON_CODES), 14)
+        # git-binding-change-stop/task0003 adds `git_binding_changed`: the
+        # tuple has fifteen members (the method name is kept because other
+        # records cite it by ID).
+        self.assertEqual(len(REASON_CODES), 15)
+
+    def test_reason_codes_tuple_includes_git_binding_changed(self):
+        # AC-5 (git-binding-change-stop/task0003, TS-7).
+        self.assertIn("git_binding_changed", REASON_CODES)
 
     def test_reason_codes_tuple_includes_the_two_rework_codes(self):
         self.assertIn("feature_resolution_aborted", REASON_CODES)

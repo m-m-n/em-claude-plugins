@@ -39,14 +39,15 @@ worktree. Only that path appears on the command line (`INPUT_JSON_PATH`),
 and the input document is never assembled in a shell. The model does not
 pass `state` or `reason`: the script derives both from `stop_point`.
 
-`stop_point` is one of these 19 values:
+`stop_point` is one of these 20 values:
 
-- the 14 stop points of the Stop point coverage table below:
+- the 15 stop points of the Stop point coverage table below:
   `stop-condition-2`, `stop-condition-3`, `stop-condition-4`,
   `stop-condition-6`, `fail-closed-abort`, `policy-option-unavailable`,
   `command-refusal`, `implement-second-failure`, `verify-rework-cap`,
   `step-c-abort`, `step-a-abort`, `docs-commit-conflict`,
-  `no-work-required` and `unmapped-terminating-stop`;
+  `no-work-required`, `git-binding-changed` and
+  `unmapped-terminating-stop`;
 - `completed` — Step C's normal completion;
 - `once-boundary` — a `--once`-flagged launch that ended its turn at a
   single phase boundary;
@@ -201,6 +202,7 @@ redefine it.
 | `step-a-abort` | `feature_resolution_aborted` | `skills/develop/SKILL.md` |
 | `docs-commit-conflict` | `docs_commit_conflict_aborted` | `references/phase-state.md` |
 | `no-work-required` | `no_work_required` | `skills/develop/SKILL.md` |
+| `git-binding-changed` | `git_binding_changed` | `references/phases/create-spec-phase.md` |
 | `unmapped-terminating-stop` | `unmapped_stop` | `references/batch-terminal-line.md` |
 
 Precedence rule: when a stop matches more than one row above, the

@@ -73,8 +73,9 @@ CATCH_ALL_RESULT_LABEL = "Catch-all result:"
 # The 13-code closed set this task grows REASON_CODES to (12 pre-existing
 # codes, unchanged, plus the new catch-all). Re-declared locally per this
 # repository's cross-module-isolation convention -- never imported from
-# tests/test_batch_stop_contract.py.
-REASON_CODES_13 = frozenset(
+# tests/test_batch_stop_contract.py. git-binding-change-stop/task0003 adds
+# `git_binding_changed`, making the set 14 codes.
+REASON_CODES_14 = frozenset(
     {
         "step_stuck",
         "step_needs_intervention",
@@ -88,6 +89,7 @@ REASON_CODES_13 = frozenset(
         "feature_resolution_aborted",
         "docs_commit_conflict_aborted",
         "no_work_required",
+        "git_binding_changed",
         "unmapped_stop",
     }
 )
@@ -266,14 +268,14 @@ def _extract_reason_code_applies_pairs(section_text):
     return [(_first_column_code(row[0]), _first_column_code(row[2])) for row in rows]
 
 
-def _assert_reason_code_set_matches_13(test, pairs):
+def _assert_reason_code_set_matches_14(test, pairs):
     codes = [code for code, _applies in pairs]
     test.assertNotIn(
         None, codes, "a reason-code table row's first cell is not a single "
         "backticked, non-empty code"
     )
     test.assertEqual(len(codes), len(set(codes)), f"duplicate reason code(s) in {codes}")
-    test.assertEqual(set(codes), REASON_CODES_13)
+    test.assertEqual(set(codes), REASON_CODES_14)
     applies_map = dict(pairs)
     test.assertEqual(applies_map.get("unmapped_stop"), "stopped")
 
@@ -293,6 +295,7 @@ FORGED_TABLE_MISSING_UNMAPPED_STOP = (
     "| `feature_resolution_aborted` | m | `stopped` |\n"
     "| `docs_commit_conflict_aborted` | m | `stopped` |\n"
     "| `no_work_required` | m | `stopped` |\n"
+    "| `git_binding_changed` | m | `stopped` |\n"
 )
 
 
@@ -336,14 +339,14 @@ class TestReasonCodeSetMatcher(unittest.TestCase):
         cls.pairs = _extract_coverage_reason_code_pairs(cls.section, cls.outcomes)
 
     def test_thirteen_code_set_including_unmapped_stop_applies_stopped(self):
-        _assert_reason_code_set_matches_13(self, self.pairs)
+        _assert_reason_code_set_matches_14(self, self.pairs)
 
     def test_the_removed_reason_code_table_is_absent(self):
         self.assertNotIn("Stop reason codes", _sections(_read(CONTRACT_PATH)))
 
     def test_each_row_takes_its_state_and_code_from_the_script(self):
         triples = _extract_coverage_table(self.section)
-        self.assertEqual(len(triples), 14)
+        self.assertEqual(len(triples), 15)
         for stop_point, code, _source in triples:
             with self.subTest(stop_point=stop_point):
                 self.assertEqual(self.outcomes[stop_point], ("stopped", code))
@@ -361,15 +364,15 @@ class TestReasonCodeSetMatcher(unittest.TestCase):
                 forged[CATCH_ALL_STOP_POINT_KEY] = forged_outcome
                 # Non-vacuity: the forged table differs from the probed one in
                 # the catch-all stop point only, and still yields the
-                # thirteen distinct codes.
+                # fourteen distinct codes.
                 self.assertEqual(
                     [k for k in forged if forged[k] != self.outcomes[k]],
                     [CATCH_ALL_STOP_POINT_KEY],
                 )
                 pairs = _extract_coverage_reason_code_pairs(self.section, forged)
-                self.assertEqual(len({code for code, _ in pairs}), 13)
+                self.assertEqual(len({code for code, _ in pairs}), 14)
                 with self.assertRaises(AssertionError):
-                    _assert_reason_code_set_matches_13(self, pairs)
+                    _assert_reason_code_set_matches_14(self, pairs)
 
     def test_a_row_without_a_probed_outcome_pairs_with_no_state(self):
         without = {
@@ -379,17 +382,17 @@ class TestReasonCodeSetMatcher(unittest.TestCase):
         pairs = _extract_coverage_reason_code_pairs(self.section, without)
         self.assertIn(("unmapped_stop", None), pairs)
         with self.assertRaises(AssertionError):
-            _assert_reason_code_set_matches_13(self, pairs)
+            _assert_reason_code_set_matches_14(self, pairs)
 
     def test_negative_proof_forged_twelve_row_table_is_rejected(self):
         pairs = _extract_reason_code_applies_pairs(FORGED_TABLE_MISSING_UNMAPPED_STOP)
         with self.assertRaises(AssertionError):
-            _assert_reason_code_set_matches_13(self, pairs)
+            _assert_reason_code_set_matches_14(self, pairs)
 
     def test_non_vacuity_forged_table_is_otherwise_well_formed(self):
         pairs = _extract_reason_code_applies_pairs(FORGED_TABLE_MISSING_UNMAPPED_STOP)
         codes = [code for code, _applies in pairs]
-        self.assertEqual(len(codes), 12)
+        self.assertEqual(len(codes), 13)
         self.assertEqual(len(codes), len(set(codes)))
         self.assertNotIn(None, codes)
 

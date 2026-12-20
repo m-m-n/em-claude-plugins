@@ -897,7 +897,7 @@ class TestReworkPendingResult(unittest.TestCase):
         self.assertIn("no-step", self.domains["step"])
         self.assertEqual(len(self.domains["step"]), 8)
         self.assertIn("none", self.domains["reason"])
-        self.assertEqual(len(self.domains["reason"]), 14)
+        self.assertEqual(len(self.domains["reason"]), 15)
 
     def test_the_input_document_has_exactly_the_documented_keys(self):
         document = rework_pending_input(self.text)
@@ -1067,26 +1067,34 @@ class TestNoNewCodeNoNewStopPoint(unittest.TestCase):
         cls.text = _ssot_text()
 
     def test_the_reason_code_set_is_the_thirteen_codes(self):
+        # git-binding-change-stop/task0003 adds `git_binding_changed`: the set
+        # is fourteen codes (the method name is kept because other records
+        # cite it by ID).
         codes = reason_code_rows(self.text)
-        self.assertEqual(len(codes), 13)
-        self.assertEqual(len(set(codes)), 13)
-        # The closed set is these thirteen plus the one reserved code.
+        self.assertEqual(len(codes), 14)
+        self.assertEqual(len(set(codes)), 14)
+        # The closed set is these fourteen plus the one reserved code.
         self.assertEqual(reserved_reason_code(self.text), "context_budget_reached")
         self.assertNotIn(reserved_reason_code(self.text), codes)
 
     def test_the_coverage_table_has_the_fourteen_stop_points(self):
+        # git-binding-change-stop/task0003 adds the `git-binding-changed` row:
+        # fifteen stop points (the method name is kept because other records
+        # cite it by ID).
         rows = coverage_rows(self.text)
-        self.assertEqual(len(rows), 14)
-        self.assertEqual(len({stop_point for stop_point, _ in rows}), 14)
+        self.assertEqual(len(rows), 15)
+        self.assertEqual(len({stop_point for stop_point, _ in rows}), 15)
         codes = set(reason_code_rows(self.text))
         for stop_point, code in rows:
             with self.subTest(stop_point=stop_point):
                 self.assertIn(code, codes)
 
     def test_the_stop_point_list_has_the_nineteen_values(self):
+        # git-binding-change-stop/task0003: twenty values (the method name is
+        # kept because other records cite it by ID).
         declared, outcomes = stop_point_outcomes(self.text)
-        self.assertEqual(declared, 19)
-        self.assertEqual(len(outcomes), 19)
+        self.assertEqual(declared, 20)
+        self.assertEqual(len(outcomes), 20)
         coverage = dict(coverage_rows(self.text))
         for stop_point, code in coverage.items():
             with self.subTest(stop_point=stop_point):
@@ -1113,22 +1121,22 @@ class TestNoNewCodeNoNewStopPoint(unittest.TestCase):
         marker = "| `no-work-required` |"
         forged = self.text.replace(marker, row + marker, 1)
         self.assertNotEqual(forged, self.text)
-        self.assertEqual(len(reason_code_rows(forged)), 14)
-        self.assertNotEqual(len(reason_code_rows(forged)), 13)
+        self.assertEqual(len(reason_code_rows(forged)), 15)
+        self.assertNotEqual(len(reason_code_rows(forged)), 14)
 
     def test_a_forged_added_stop_point_row_is_detected(self):
         row = "| `review-rework-pending` | `step_needs_intervention` | `references/review-phase.md` |\n"
         marker = "| `unmapped-terminating-stop` |"
         forged = self.text.replace(marker, row + marker, 1)
         self.assertNotEqual(forged, self.text)
-        self.assertEqual(len(coverage_rows(forged)), 15)
-        self.assertNotEqual(len(coverage_rows(forged)), 14)
+        self.assertEqual(len(coverage_rows(forged)), 16)
+        self.assertNotEqual(len(coverage_rows(forged)), 15)
 
     def test_the_vocabulary_reader_takes_names_only(self):
         # A restored derivation sentence changes no name the reader returns:
         # no state or reason is read through the list.
         declared, names = stop_point_vocabulary(self.text)
-        self.assertEqual((declared, len(names)), (19, 19))
+        self.assertEqual((declared, len(names)), (20, 20))
         restored = _replace_once(
             self.text,
             "`unmapped-terminating-stop`;",
@@ -1150,9 +1158,9 @@ class TestNoNewCodeNoNewStopPoint(unittest.TestCase):
             "- `wait`, `launch`, `wake` and `review-rework-pending` — ",
         )
         declared, names = stop_point_vocabulary(forged)
-        self.assertEqual(len(names), 20)
+        self.assertEqual(len(names), 21)
         self.assertIn("review-rework-pending", names)
-        # The list still declares 19 values, so the count line disagrees.
+        # The list still declares 20 values, so the count line disagrees.
         self.assertNotEqual(declared, len(names))
 
 

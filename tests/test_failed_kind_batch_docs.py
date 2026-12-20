@@ -341,6 +341,9 @@ EXPECTED_REASON_CODE_STATE_PAIRS = [
     ("docs_commit_conflict_aborted", "stopped"),
     # Added by task-tier-reduction/task0004: the pre-run no-work stop.
     ("no_work_required", "stopped"),
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    ("git_binding_changed", "stopped"),
     # Added by stop-reason-coverage/task0001: the catch-all code.
     ("unmapped_stop", "stopped"),
 ]
@@ -623,7 +626,7 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
     def test_each_row_takes_its_state_and_code_from_the_script(self):
         outcomes = _probed_outcomes()
         rows = _coverage_rows(self.text)
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 15)
         for stop_point, code in rows:
             with self.subTest(stop_point=stop_point):
                 self.assertEqual(outcomes[stop_point], ("stopped", code))
@@ -643,12 +646,12 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
                 forged = dict(probed)
                 forged[stop_point] = forged_outcome
                 # Non-vacuity: the forged table differs from the probed one in
-                # that stop point only, and still yields thirteen pairs.
+                # that stop point only, and still yields fourteen pairs.
                 self.assertEqual(
                     [k for k in forged if forged[k] != probed[k]], [stop_point]
                 )
                 pairs = _reason_code_state_pairs(self.text, forged)
-                self.assertEqual(len(pairs), 13)
+                self.assertEqual(len(pairs), 14)
                 self.assertNotEqual(pairs, EXPECTED_REASON_CODE_STATE_PAIRS)
 
     def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
@@ -656,7 +659,7 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
         without = {k: v for k, v in probed.items() if k != "docs-commit-conflict"}
         self.assertEqual(len(without), len(probed) - 1)
         pairs = _reason_code_state_pairs(self.text, without)
-        self.assertEqual(len(pairs), 13)
+        self.assertEqual(len(pairs), 14)
         self.assertIn(("docs_commit_conflict_aborted", ""), pairs)
         self.assertNotEqual(pairs, EXPECTED_REASON_CODE_STATE_PAIRS)
 

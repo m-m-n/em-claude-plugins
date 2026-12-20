@@ -250,6 +250,7 @@ class TestStopPointCoverage(unittest.TestCase):
                 "feature_resolution_aborted",
                 "docs_commit_conflict_aborted",
                 "no_work_required",
+                "git_binding_changed",
                 "unmapped_stop",
             ],
         )
