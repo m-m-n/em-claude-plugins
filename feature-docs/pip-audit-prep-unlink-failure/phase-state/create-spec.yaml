@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 67371f5c384f3268b8e1a0de9a494672f5bb09c7
-last_input_digest: sha256:a020b6ed9744949cb6aeb7d1b4a270a050059ca37463964cde8b256b1cc71b9d
-active_request_id: null
+last_input_digest: sha256:cbece9540278fea198c34e7c8c0933b3e07b5c91368e424c55a141baaabbc626
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -21,6 +21,13 @@ worker_runs:
     tests/test_sca_pip_lockfile_audit.py: sha256:1d062e8d3a4fbd5c50e234630ceae663eb70aeffc36f36af0e3e3d9b2f44d21c
     tests/test_sca_pip_manifest_prepared_audit.py: sha256:6e8800d0fd11e0ad191e711ab21be5007f03515f7f84a33aa0a18d29d5290feb
   self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:cbece9540278fea198c34e7c8c0933b3e07b5c91368e424c55a141baaabbc626
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
