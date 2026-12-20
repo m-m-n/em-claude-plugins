@@ -204,7 +204,7 @@ tasks:
     requirements:
     - FR6
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/cross-feature-plan-edit/task0004
 review:
