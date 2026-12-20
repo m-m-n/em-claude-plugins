@@ -183,7 +183,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR5
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/cross-feature-plan-edit/task0003
   task0004:
