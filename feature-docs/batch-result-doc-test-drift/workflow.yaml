@@ -127,7 +127,8 @@ workflow:
   - CR-8
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: df82f64b21968dd0d47a4cda2104e863920c6442
 tasks:
   task0001:
     title: Stop condition 5 batch note leaves the stop point to the first-match rule
