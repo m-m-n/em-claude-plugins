@@ -1,0 +1,160 @@
+schema_version: 1
+feature: pip-audit-prep-unlink-failure
+created: '2026-12-21'
+base_branch: main
+goal: |
+  # SCA 軸: pip 監査の準備ファイルの削除に失敗すると、次のグループの準備ファイルが作られ同時に 2 個以上存在する
+
+  種別: バグ
+
+  ## 現象
+
+  `em-workflow/scripts/scan-dependencies.py` の `prepared_requirements_files` は、finally で `os.unlink` の `OSError` をすべて無視する。`_audit_prepared_groups` はそのまま次のグループへ進んで `mkstemp` を呼ぶ。準備ファイルの削除に失敗すると、次の pip-audit 起動時に準備ファイルが 2 個存在し、走査の終了後も 1 個残る。監査は completed=true のまま、理由も付かない。
+
+  ## 再現手順
+
+  1. 正規化名 `a` に `a==1.0` と `a==2.0` の 2 グループを持つ入力を用意する
+  2. 最初の `os.unlink` だけ `PermissionError` を返すよう差し替えて `_audit_prepared_groups` を実行する
+  3. 2 回目の pip-audit 起動時に準備ファイルが 2 個あり、終了後も 1 個残る。ユニットは completed=true で理由なし
+
+  ## 期待する挙動
+
+  準備ファイルは同時に最大 1 個。削除に失敗したら次のグループの準備ファイルを作らず、パスを含まない固定の理由でユニットを未完了にする。
+
+  ## 完了の定義
+
+  - 再現手順で現象が起きない
+  - 再発を検出するテストがある
+
+  ## 該当箇所
+
+  `em-workflow/scripts/scan-dependencies.py`（`prepared_requirements_files` / `_audit_prepared_groups`）
+
+  ## 実害・発生条件
+
+  準備ファイルの削除が失敗したときだけ起きる。em-workflow pip-audit-group-cap の verify round 2 で AC-6 / SC-1 / TM-3 / SC-4 が未達になった原因。review finding `e94e2202fe5d8cf8`（severity: medium, category: security）。
+parent_branch: em-workflow/pip-audit-prep-unlink-failure/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.94
+      '2': 0.06
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.9
+      '2': 0.1
+      '3': 0.0
+  at: '2026-12-21T08:09:43+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 4407d385b9da917f87700b9af7508058568d8941
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'tier reduced により design step を削減（UI を持たない Python スクリプトのバグ修正、design-system 候補 0 件。create-spec.design-step: decide_autonomously → skip）'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements:
+  FR1:
+    title: One prepared file at a time
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Stop on removal failure
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Fixed reason token
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Unchanged prepared-file behavior
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No retry of a failed removal and no other extra cleanup mechanism
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Tests use only the Python standard library with redirected tempfile.tempdir, no real pip-audit or network
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Plugin version not changed
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

@@ -1,7 +1,7 @@
 schema_version: 1
 feature: pip-audit-prep-unlink-failure
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 67371f5c384f3268b8e1a0de9a494672f5bb09c7
 last_input_digest: sha256:cbece9540278fea198c34e7c8c0933b3e07b5c91368e424c55a141baaabbc626
