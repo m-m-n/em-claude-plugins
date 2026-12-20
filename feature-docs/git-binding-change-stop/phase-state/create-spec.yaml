@@ -1,11 +1,11 @@
 schema_version: 1
 feature: git-binding-change-stop
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
-base_revision: a1b7fcbb12a8a2fc6f80f34b889c6318b6c9f574
-last_input_digest: sha256:e5c0d10f05ee77c51575308f0ed522c2f975fe0c0fbee40ba9a1d31323cb162d
-active_request_id: null
+base_revision: c4c5513335cb85a1858bc5469ec738170f75fe41
+last_input_digest: sha256:825fca5c7199f000c690a36ec275f6aad8da87ffe9dcf527b7c956b0d9020e72
+active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
     status: answered
@@ -94,6 +94,27 @@ worker_runs:
     tests/test_next_action_stop_point_coverage.py: sha256:cb4772dfc7a02c122fbc1e41a05892017c914f87db262f31c1bdcf6f12bf8209
     tests/test_stop_reason_catch_all.py: sha256:b69a261d0b2941813d4a621199e9f7527e44a1f79709f57c377c3ecf70b8c917
   self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:825fca5c7199f000c690a36ec275f6aad8da87ffe9dcf527b7c956b0d9020e72
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/batch-mode.md: sha256:aa40cb8298278e44a75a1de0e5b46776c512b4efa42cf5bd4e077565011b1fcf
+    em-workflow/references/batch-terminal-line.md: sha256:c8773a2a2c007a1e05ba9691ac6d96986859c2bf0e5d38ed580b0d4ff5a64796
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phase-state.md: sha256:eab4468a245869c3709e61ebbc998e48c500bb1168c47714a199925d58c122f3
+    em-workflow/references/phases/create-plan-phase.md: sha256:b1c50e87ec830ef45f3d9db1ef1cc8de87877fbbc0fe42bfcae683e1535a8896
+    em-workflow/references/phases/create-spec-phase.md: sha256:de4b3ba4dbd936af8fcd3a0652aa98d6bf47fc1d7125f61e515f81c42660c4b5
+    em-workflow/scripts/emit-batch-result.py: sha256:5070b54928a8f55cf07b64e73906f8dfc1a3fc36a2e480eeffdda68f9274da3e
+    em-workflow/scripts/next-action.py: sha256:cca77de8350412fa5fa9c894dcf4e2a013aaae0f7559a61339331a51eae3cd50
+    em-workflow/scripts/scope-verify.py: sha256:b51bda4233a382c6a4703f0ecf1e930db618efd5a26560dfd508dc77ecce81d7
+    em-workflow/scripts/worker-return.py: sha256:5b15fcba18ac6cf38ca46866641c6d9b4078c3c690e438806e3a5b3d5b65084c
+    em-workflow/skills/develop/SKILL.md: sha256:6570fa30d4fecc4b36d4058709da1793073bd46065a69c901c0f6b558f135d27
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_emit_batch_result.py: sha256:2a6eb0bed9e54cc03085152959d2ac0f090dfdcbcc2486809a8c39de53263bb3
+    tests/test_next_action_stop_point_coverage.py: sha256:cb4772dfc7a02c122fbc1e41a05892017c914f87db262f31c1bdcf6f12bf8209
+    tests/test_stop_reason_catch_all.py: sha256:b69a261d0b2941813d4a621199e9f7527e44a1f79709f57c377c3ecf70b8c917
 artifacts: []
 patches: []
 progress_fingerprint: null
