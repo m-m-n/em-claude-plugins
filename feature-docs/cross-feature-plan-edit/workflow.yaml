@@ -94,7 +94,7 @@ workflow:
   status: completed
   completed_at_commit: bc1cc9698bca54dbeb26976f514d8141fd392f37
 - id: verify
-  status: pending
+  status: in_progress
   result: null
   round: 0
   passed_ids: []
