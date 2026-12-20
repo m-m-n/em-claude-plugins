@@ -1,11 +1,11 @@
 schema_version: 1
 feature: cross-feature-plan-edit
 phase: rework
-status: dispatching
+status: completed
 generation: 1
 base_revision: 69aaa79a0bcbd8751e479c94392d5b57299308f3
 last_input_digest: sha256:16b40eb23ec7f05eaf6645c6a3d4bb3bbb699fb9f0ee4cbdf4156e8828523bb1
-active_request_id: rework-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -37,7 +37,11 @@ artifacts:
 - path: feature-docs/cross-feature-plan-edit/IMPLEMENTATION.md
   sha256: sha256:eb32d57b915c73f92f8d9cda36a8f521a97c58413409ad198165b005f9e19c74
   produced_by: rework-run-0001
-patches: []
+patches:
+- patch_id: cross-feature-plan-edit-rework-p0001
+  status: applied
+  base_input_digest: sha256:16b40eb23ec7f05eaf6645c6a3d4bb3bbb699fb9f0ee4cbdf4156e8828523bb1
+  base_workflow_blob: 79fdd07ef8e7b1b68f1b02e317a43c6d145fc73b
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
