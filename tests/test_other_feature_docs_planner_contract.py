@@ -37,6 +37,7 @@ for the digest-sentence and gate-id rules; this module never writes under
 import ast
 import importlib.util
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -223,7 +224,12 @@ def _load_checker():
         "_check_plugin_invariants_for_other_feature_docs", CHECKER_PATH
     )
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 

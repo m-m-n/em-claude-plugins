@@ -43,6 +43,21 @@ def script(plugin):
     return REPO_ROOT / plugin / "scripts" / "run_agy_exec.py"
 
 
+def load_script(name, path):
+    """The wrapper loaded from its file path, with bytecode writing off for
+    the load only: no `__pycache__` is written beside the plugin script, and
+    the caller's `sys.dont_write_bytecode` is put back on every exit."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+    return module
+
+
 def envelope(**fields):
     return json.dumps({"status": "SUCCESS", "response": "hello\n", **fields})
 
@@ -60,11 +75,9 @@ class TestTimeoutValue(unittest.TestCase):
     def test_both_copies_time_out_after_24_hours(self):
         for plugin in PLUGINS:
             with self.subTest(plugin=plugin):
-                spec = importlib.util.spec_from_file_location(
+                module = load_script(
                     f"run_agy_exec_{plugin.replace('-', '_')}_timeout", script(plugin)
                 )
-                module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
                 self.assertEqual(module.TIMEOUT, 86400)
 
 
@@ -155,19 +168,14 @@ class TestLaunch(WrapperCase):
         self.assertIn(f"read_file({self.repo})", self.settings()["permissions"]["allow"])
 
     def test_unusable_temporary_directory_is_a_reported_failure(self):
-        spec = importlib.util.spec_from_file_location("run_agy_exec", script("em-workflow"))
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = load_script("run_agy_exec", script("em-workflow"))
         with mock.patch.object(module.tempfile, "TemporaryDirectory", side_effect=OSError("full")):
             with self.assertRaises(module.Failure) as caught:
                 module.launch(["agy"])
         self.assertEqual(caught.exception.code, 1)
 
     def load(self):
-        spec = importlib.util.spec_from_file_location("run_agy_exec", script("em-workflow"))
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
+        return load_script("run_agy_exec", script("em-workflow"))
 
     def test_timeout_also_ends_what_agy_started(self):
         module = self.load()
