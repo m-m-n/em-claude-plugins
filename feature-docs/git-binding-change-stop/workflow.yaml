@@ -149,7 +149,7 @@ workflow:
   - TM-3
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: compare reports a configuration-content change as binding_changed
