@@ -128,6 +128,7 @@ STOP_REASONS = {
     "step-a-abort": "feature_resolution_aborted",
     "docs-commit-conflict": "docs_commit_conflict_aborted",
     "no-work-required": "no_work_required",
+    "git-binding-changed": "git_binding_changed",
     "unmapped-terminating-stop": "unmapped_stop",
 }
 

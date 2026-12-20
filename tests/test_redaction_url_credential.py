@@ -145,7 +145,11 @@ UNCHANGED_SECTION_DIGESTS = {
     # recomputed again because the four derivation sentences of its
     # `stop_point` list were removed; the script gives the `state` and the
     # `reason` of each value.
-    "Result format": "sha256:74baff9f7f9ace9826860d394dbb5d7f017c4a3572d8c1a4949201fc1d0ec99e",
+    # Update note (git-binding-change-stop/task0003): `## Result format`
+    # recomputed again because the `stop_point` list gained
+    # `git-binding-changed` (20 values, 15 coverage stop points); nothing else
+    # of the section changed.
+    "Result format": "sha256:8dd48695c2f1c5571ec4ce37f9ed2189e0371f89ad15612cef750e16e7c26730",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
     "Result on a non-terminal turn": "sha256:2d078b0227c9227bfce1c5e075b5b03ccb6ea95758a1a933bb2a4accd3daa245",
 }
