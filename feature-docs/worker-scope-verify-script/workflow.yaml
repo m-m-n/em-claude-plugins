@@ -824,7 +824,7 @@ tasks:
       source_ids:
       - SC-7
       review_round: null
-    status: in_progress
+    status: merged
     notes: null
     branch: em-workflow/worker-scope-verify-script/task0021
 review:
