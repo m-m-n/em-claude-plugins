@@ -1,18 +1,30 @@
 schema_version: 1
 feature: cross-feature-plan-edit
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 37de61ad8761e4bcd156970827ad5147580dfecc
 last_input_digest: sha256:5c486cbcc177dea53ed458fac56fa165a492f85d72693b763f420cd4d9e7f3ea
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-20T20:23:00+09:00'
+    questions:
+    - question_id: requirement.route-choice
+      status: issued
+    - question_id: requirement.phase-state-mockups-scope
+      status: issued
+    - question_id: requirement.docs-only-feature
+      status: issued
+    - question_id: design-step.decision
+      status: issued
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:5c486cbcc177dea53ed458fac56fa165a492f85d72693b763f420cd4d9e7f3ea
-  output_digest: null
+  output_digest: sha256:af5f66259a20a7f57bb7f3dd6a0a0d3833d20b517fef66ad1c58eba6912c2cc9
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/agents/implementation-planner.md: sha256:7e0dfc9073e6351863a55e0fda3a6b1b40f6aa96aa1ab4a49165e63231d80093
@@ -40,6 +52,7 @@ worker_runs:
     tests/test_other_feature_docs_planner_contract.py: sha256:d0ea4a8959a5c6f181d94b0f3c3bbfeb9751eae46ca02ebff7577c9af0417a6b
     tests/test_other_feature_docs_validator.py: sha256:955c86336373cb7d5aa573e2ad9e4797cd79d84b44abe7003315ee4722b21a22
     tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
