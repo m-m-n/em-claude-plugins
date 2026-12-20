@@ -776,9 +776,10 @@ dispatch. `references/phase-state.md` lists these triggers in its
    ```
 
    - Exit `0` (no violation) or `1` (violations): stdout is one JSON object
-     `{ok, head_moved, violations, change_set, rollback}`; `rollback` lists
-     every changed path that is not a violation, each with the `removal`
-     that undoing it needs.
+     `{ok, head_moved, binding_changed, violations, change_set, rollback}`;
+     `rollback` lists every changed path that is not a violation, each with
+     the `removal` that undoing it needs. A `binding_changed` of `true` is
+     handled by "Git binding change stop" below.
    - Exit `2`, the snapshot digest check included (the digest of the
      snapshot document differs from the `snapshot_digest` of the post-return
      document, or that digest is missing): the orchestrator stops the phase
@@ -829,9 +830,10 @@ dispatch. `references/phase-state.md` lists these triggers in its
    `{path, removal}` items: the `violations` of `compare`'s output and, for a
    result that is not adopted, also its `rollback` entries, each handled
    exactly like a violation. A result is adopted only when `compare` reports
-   no violation, `head_moved` is false and no failure field of the site is
-   non-null (step 4); the `rollback` entries of an adopted result are the
-   worker's permitted changes, and nothing is removed for them.
+   no violation, `binding_changed` is false, `head_moved` is false and no
+   failure field of the site is non-null (step 4); the `rollback` entries of
+   an adopted result are the worker's permitted changes, and nothing is
+   removed for them.
 
    **Path quoting rule (mandatory).** A `path` of the list is a file name the
    worker chose, so it is untrusted data. Before substituting any `path` into
@@ -896,7 +898,9 @@ dispatch. `references/phase-state.md` lists these triggers in its
    When HEAD moved, the violations and the `rollback` entries are removed
    here, before stale handling (step 5) runs.
 4. **Evaluate whether HEAD moved** (staleness), from the `head_moved` member
-   of `compare`'s output, and settle the outcome of the result.
+   of `compare`'s output, and settle the outcome of the result. A result whose
+   `binding_changed` is true goes to "Git binding change stop" below before
+   `head_moved` is evaluated, and none of the outcomes below applies to it.
    - If it did not move: no violations → success, and the result is adopted
      unless a failure field of the site is non-null (the last bullet);
      violations present (`scope_violation`) → the phase aborts after step 3's
@@ -931,6 +935,56 @@ Running step 1 before evaluating HEAD movement means the worker's
 unpermitted changes are never folded into the baseline of the next
 snapshot. Excluding the HEAD layer from step 1 means an external commit is
 never misreported as the worker's violation.
+
+### Git binding change stop
+
+This subsection is the one statement of what the orchestrator does with a
+`binding_changed` result. Other documents cite it as
+`references/phases/create-spec-phase.md`, "Scope verification", "Git binding
+change stop", and do not restate it.
+
+1. **Trigger.** A `compare` result whose `binding_changed` is `true`, read
+   directly (create-spec, and rework, which runs this section's comparison),
+   or the verdict `binding_changed` of `scripts/worker-return.py` at the
+   sites that run it.
+2. **Precedence.** The result is settled before `head_moved` and the
+   violations are evaluated. It is neither `stale` nor `scope_violation`: the
+   stale handling (step 5 of the post-dispatch comparison) and the
+   scope-violation abort do not apply.
+3. **Nothing adopted.** Nothing is recorded from the result: no artifact
+   record, no `self_write_set`, no `phase_state_write`, no workflow patch and
+   no step status change.
+4. **Order.**
+   1. Step 3 of the post-dispatch comparison removes every item of
+      `violations` and of `rollback`.
+   2. The run's `worker_runs` entry moves from `dispatched` to `failed`, and
+      `active_request_id` is reset to `null`, in one `commit-docs.sh` commit.
+   3. The run stops at the stop point `git-binding-changed`.
+5. **Exceptions.**
+   - The removal is step 3's removal, with its path quoting rule and its
+     parent check. When it ends on one of step 3's own conditions — a
+     `retain` or `unstage` item, a path that fails the path quoting rule, a
+     failed parent check, or `gio` unavailable — that existing abort applies,
+     and the dedicated stop is not used.
+   - A `commit-docs.sh` exit 4 on the commit of the `failed` record follows
+     the Phase-state exit-4 recovery and the `docs-commit-conflict` handling
+     of `references/phase-state.md`.
+6. **Unchanged.** The phase-state top-level `status`,
+   `stale_redispatch_count` and `workflow.yaml` stay as they are. There is no
+   stale handling and no re-dispatch in this run.
+7. **Report.**
+   - In interactive and batch runs alike, the report names the stop location
+     (the phase and the worker run's `request_id`), the cause (the content of
+     a git configuration file changed during the dispatch), and that the
+     unadopted output was removed and the run recorded as `failed`.
+   - In batch, those go into `detail`, and `resume_conditions` carries one
+     step labelled 「AI がやれる」 (`references/batch-terminal-line.md`, its
+     `resume_conditions` rule): re-run develop naming the feature.
+8. **Re-run.** `scripts/next-action.py` returns `run_step` for the unchanged
+   step. The phase's Reconcile on entry picks the `dispatching` row of the
+   Resume decision table (`references/phase-state.md`) by whether an artifact
+   is present. Any later dispatch uses a new `request_id` and a new
+   snapshot.
 
 ## Gate option vocabulary
 

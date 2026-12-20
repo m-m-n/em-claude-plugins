@@ -258,11 +258,15 @@ def _abandoned_row(transitions):
     # `dispatched` -> `failed` row, for a result that is not adopted because a
     # failure field is not null; it names `validator_failure`, so the
     # abandoned-dispatch row is the one that does not.
+    # git-binding-change-stop/task0004: a third `dispatched` -> `failed` row
+    # names `binding_changed`, so the abandoned-dispatch row is not that one
+    # either.
     rows = [
         r for r in transitions.splitlines()
         if r.startswith("| `dispatched` |")
         and "Worker returns" not in r
         and "`validator_failure`" not in r
+        and "`binding_changed`" not in r
     ]
     return rows[0] if len(rows) == 1 else ""
 
