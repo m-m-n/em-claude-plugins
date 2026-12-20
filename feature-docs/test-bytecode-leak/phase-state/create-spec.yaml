@@ -1,0 +1,17 @@
+schema_version: 1
+feature: test-bytecode-leak
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: c235f9aa2c3583f9978dfb46f94f6fd02b3e53a6
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
