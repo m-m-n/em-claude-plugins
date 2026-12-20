@@ -34,6 +34,24 @@ Covers task0002 Acceptance Criteria
   class name and every method name; the existing record check
   (`tests/test_tests_yaml_id_resolution.py`) resolves their recorded IDs.
 
+Covers cross-feature-plan-edit task0004 Acceptance Criteria
+(feature-docs/cross-feature-plan-edit/tasks/task0004.md), the `no_tasks`
+route of the entry script, in `TestNoTasksRouteDocs`:
+
+- AC-1 (FR6, NFR5): item 5 names `no_tasks` in a code span; its route
+  sentence still holds the seven-route phrase byte for byte and adds
+  `no_tasks` after it; the route vocabulary `ROUTES` below now holds the
+  eight routes and `TestAC3ResultHandling` checks every one of them.
+- AC-2 (FR6): one `no_tasks` bullet of item 5, before the Step A.6
+  paragraph, states that Step I.1 runs as usual, that Step I.2 does not run
+  and no implementer is started, and that the phase goes on in the same turn
+  to Step I.3, which sets `completed_at_commit` though no task ran.
+- AC-3 (FR6): the bullet cites `references/phases/create-plan-phase.md`
+  section 2a, restates no condition of the entry script, and adds no gate
+  and no question.
+- AC-4 (FR6, NFR5): the handling text that was there before stays byte for
+  byte; the pins of the other doc modules are run by the suite.
+
 Every matcher asserting new wording is paired with a negative proof: the
 matcher accepts the live Step I.0 and rejects a synthetic Step I.0 that lacks
 the statement it pins. `PRE_CHANGE_STEP_I0` below is the verbatim Step I.0 of
@@ -120,6 +138,8 @@ ROUTES = (
     "spec_change",
     "all_merged",
     "protocol_error",
+    # cross-feature-plan-edit/task0004: the eighth route of the entry script.
+    "no_tasks",
 )
 FALLBACK_LITERALS = (
     "$HOME/.claude/plugins",
@@ -640,6 +660,156 @@ def _scope_problems(step_i0):
 
 
 # ---------------------------------------------------------------------
+# The `no_tasks` route (cross-feature-plan-edit/task0004)
+# ---------------------------------------------------------------------
+
+# The seven-route phrase, byte for byte: the other doc modules pin it too.
+# The `no_tasks` route joins the same sentence right after it.
+SEVEN_ROUTE_PHRASE = (
+    "`route` is one of `fresh`, `rework`, `infra_resume`, `mid_resume`, "
+    "`spec_change`, `all_merged` and `protocol_error`"
+)
+NO_TASKS_ROUTE_SENTENCE = SEVEN_ROUTE_PHRASE + ", or `no_tasks`."
+
+# The handling bullet: from its marker to the next bullet or the blank line.
+NO_TASKS_BULLET_RE = re.compile(
+    r"^   - `no_tasks`:.*?(?=^   - |\n\n|\Z)", re.MULTILINE | re.DOTALL
+)
+
+# AC-2: the statements of the handling. Each one occurs once in the bullet,
+# and none of them repeats a statement the pinned `skip_to_i3` true bullet
+# holds, so the pins of that bullet keep resting on that bullet alone.
+NO_TASKS_HANDLING_PHRASES = (
+    "`no_tasks`: `skip_to_i3` is true, and the entry is handled like the "
+    "`skip_to_i3` true bullet above",
+    "Step I.1 runs as usual",
+    "Step I.2 does not run",
+    "no implementer is started",
+    "the turn does not wait on an empty queue",
+    "the phase goes on in the same turn to Step I.3",
+    "whose `complete` op sets `completed_at_commit` though no task ran",
+)
+# AC-3: where the plan of this route comes from.
+NO_TASKS_CITATION_PHRASES = (
+    "`references/phases/create-plan-phase.md` section 2a",
+    "(cited, not restated)",
+)
+# AC-3: what the entry script owns and the bullet must not restate, on top of
+# `RESTATED_CONDITION_MARKERS` and `failed_kind`.
+NO_TASKS_CONDITION_MARKERS = RESTATED_CONDITION_MARKERS + (
+    "failed_kind",
+    "empty mapping",
+    "tasks: {}",
+    "`tasks`",
+    "line reader",
+)
+# AC-3: no gate and no question in the bullet.
+NO_TASKS_QUESTION_WORDS = (
+    "gate_id",
+    "gate ID",
+    "AskUserQuestion",
+    "question_packet",
+    "?",
+)
+_GATE_WORD_RE = re.compile(r"\bgate\b", re.IGNORECASE)
+
+
+def _no_tasks_bullets(step_i0):
+    """Every raw `no_tasks` handling bullet of item 5."""
+    return NO_TASKS_BULLET_RE.findall(_item(step_i0, 5))
+
+
+def _no_tasks_route_sentence_problems(step_i0):
+    """AC-1: the route sentence keeps the seven-route phrase byte for byte
+    and adds `no_tasks` after it in the same sentence."""
+    norm = _normalize_ws(_item(step_i0, 5))
+    problems = []
+    if _normalize_ws(SEVEN_ROUTE_PHRASE) not in norm:
+        problems.append("item 5 does not hold the seven-route phrase")
+    if _normalize_ws(NO_TASKS_ROUTE_SENTENCE) not in norm:
+        problems.append(
+            "item 5's route sentence does not add `no_tasks` after the seven routes"
+        )
+    return problems
+
+
+def _no_tasks_handling_problems(step_i0):
+    """AC-2: one `no_tasks` bullet, before the Step A.6 paragraph, stating
+    each step of the handling."""
+    bullets = _no_tasks_bullets(step_i0)
+    if len(bullets) != 1:
+        return [f"item 5 holds {len(bullets)} `no_tasks` bullets, expected exactly 1"]
+    problems = _phrase_problems("`no_tasks` bullet", bullets[0], NO_TASKS_HANDLING_PHRASES)
+    item5 = _item(step_i0, 5)
+    step_a6 = item5.find(STEP_A6_MARKER)
+    if step_a6 == -1 or item5.index(bullets[0]) > step_a6:
+        problems.append("the `no_tasks` bullet does not sit before the Step A.6 paragraph")
+    return problems
+
+
+def _no_tasks_scope_problems(step_i0):
+    """AC-3: the bullet cites section 2a, restates no condition of the entry
+    script and adds no gate and no question."""
+    bullets = _no_tasks_bullets(step_i0)
+    if len(bullets) != 1:
+        return [f"item 5 holds {len(bullets)} `no_tasks` bullets, expected exactly 1"]
+    bullet = bullets[0]
+    problems = _phrase_problems("`no_tasks` bullet", bullet, NO_TASKS_CITATION_PHRASES)
+    for marker in NO_TASKS_CONDITION_MARKERS:
+        if marker in bullet:
+            problems.append(f"the `no_tasks` bullet restates a condition: {marker!r}")
+    for word in NO_TASKS_QUESTION_WORDS:
+        if word in bullet:
+            problems.append(f"the `no_tasks` bullet adds a gate or a question: {word!r}")
+    if _GATE_WORD_RE.search(bullet):
+        problems.append("the `no_tasks` bullet names a gate")
+    return problems
+
+
+# AC-4: the handling text that stood in item 5 before this task, byte for byte.
+SKIP_TO_I3_TRUE_BULLET_RAW = (
+    '   - `skip_to_i3` true (`spec_change`, and `all_merged` with `skip_to_i3`\n'
+    '     true): Step I.1 runs as usual (the gitignore guard, `base_commit`\n'
+    '     preserved, the `implement` → `in_progress` commit), Step I.2 is skipped\n'
+    '     — no implementer is launched and the turn does not end waiting on an\n'
+    '     empty queue — and the phase proceeds in the same turn to Step I.3. On\n'
+    "     `spec_change`, Step I.3's capture → refresh → write → commit sets\n"
+    '     `completed_at_commit` even though no task ran; that update keeps the\n'
+    '     same `spec_change` record from grounding a later re-entry.\n'
+)
+ALL_MERGED_FALSE_BULLET_RAW = (
+    '   - `all_merged` with `skip_to_i3` false: the existing gate-rejected\n'
+    "     terminal, naming the tasks `reason` lists. Step I.2's Resume reconcile\n"
+    '     is not entered.\n'
+)
+PROTOCOL_ERROR_BULLET_RAW = (
+    '   - A non-zero exit status, and `protocol_error`: ABORT the phase\n'
+    '     immediately with a clear report. For `protocol_error` the report quotes\n'
+    '     `reason` as data; for a non-zero exit status it names Step I.0 and the\n'
+    '     exit status (no document was printed). Step I.1 does not run.\n'
+    '\n'
+)
+UNCHANGED_HANDLING_TEXT = (
+    ("the `skip_to_i3` true bullet", SKIP_TO_I3_TRUE_BULLET_RAW),
+    ("the `all_merged` false bullet", ALL_MERGED_FALSE_BULLET_RAW),
+    ("the protocol-error bullet", PROTOCOL_ERROR_BULLET_RAW),
+)
+
+
+def _unchanged_handling_problems(step_i0):
+    """AC-4: the bullets stay byte for byte, each once, and the Step A.6
+    paragraph still follows them."""
+    problems = [
+        f"{label} is not in Step I.0 byte for byte"
+        for label, raw in UNCHANGED_HANDLING_TEXT
+        if step_i0.count(raw) != 1
+    ]
+    if "\n   " + STEP_A6_MARKER not in step_i0:
+        problems.append("the Step A.6 paragraph does not stand where it stood")
+    return problems
+
+
+# ---------------------------------------------------------------------
 # Expansion, word check and guard invocation (AC-4)
 # ---------------------------------------------------------------------
 
@@ -1098,6 +1268,195 @@ class TestAC3ResultHandling(LiveStepI0):
         )
         self.assertNotEqual(edited, self.step_i0)
         self.assertTrue(_item5_problems(edited))
+
+
+def _remove_in_no_tasks_bullet(step_i0, phrase):
+    """STEP_I0 with PHRASE cut out of the `no_tasks` bullet only (a phrase
+    such as `Step I.1 runs as usual` also stands in the older bullets)."""
+    bullet = _no_tasks_bullets(step_i0)[0]
+    return step_i0.replace(bullet, _remove_phrase(bullet, phrase), 1)
+
+
+class TestNoTasksRouteDocs(LiveStepI0):
+    """cross-feature-plan-edit task0004, AC-1 to AC-4 (FR6, NFR5): Step I.0
+    item 5 lists the `no_tasks` route and states its handling."""
+
+    # -- AC-1: the route sentence --------------------------------------
+
+    def test_ac1_item_5_names_no_tasks_in_a_code_span(self):
+        self.assertIn("`no_tasks`", _item(self.step_i0, 5))
+
+    def test_ac1_the_route_sentence_keeps_the_seven_route_phrase_and_adds_no_tasks(self):
+        self.assertEqual(_no_tasks_route_sentence_problems(self.step_i0), [])
+
+    def test_ac1_the_route_vocabulary_holds_the_eight_routes_of_the_script(self):
+        self.assertEqual(len(ROUTES), 8)
+        self.assertEqual(ROUTES[-1], "no_tasks")
+        self.assertEqual(_item5_problems(self.step_i0), [])
+
+    def test_ac1_negative_proof_pre_change_step_i0_is_rejected(self):
+        self.assertTrue(_no_tasks_route_sentence_problems(PRE_CHANGE_STEP_I0))
+
+    def test_ac1_negative_proof_a_route_sentence_without_no_tasks_is_detected(self):
+        edited = _remove_in_item(self.step_i0, 5, ", or `no_tasks`")
+        self.assertNotEqual(edited, self.step_i0)
+        problems = _no_tasks_route_sentence_problems(edited)
+        self.assertTrue(any("add `no_tasks`" in problem for problem in problems), problems)
+
+    def test_ac1_negative_proof_a_reworded_seven_route_phrase_is_detected(self):
+        item5 = _item(self.step_i0, 5)
+        for old, new in (
+            ("`all_merged` and `protocol_error`", "`all_merged`, `protocol_error`"),
+            ("`route` is one of", "`route` is any of"),
+            ("`infra_resume`, `mid_resume`", "`mid_resume`, `infra_resume`"),
+        ):
+            with self.subTest(old=old):
+                edited = self.step_i0.replace(item5, item5.replace(old, new, 1), 1)
+                self.assertNotEqual(edited, self.step_i0)
+                problems = _no_tasks_route_sentence_problems(edited)
+                self.assertTrue(
+                    any("seven-route phrase" in problem for problem in problems), problems
+                )
+
+    def test_ac1_negative_proof_no_tasks_named_only_outside_the_route_sentence_is_detected(self):
+        # The bullet alone names the route in a code span; the sentence that
+        # lists the routes does not.
+        edited = _remove_in_item(self.step_i0, 5, ", or `no_tasks`")
+        self.assertIn("`no_tasks`", _item(edited, 5))
+        self.assertTrue(_no_tasks_route_sentence_problems(edited))
+
+    # -- AC-2: the handling bullet -------------------------------------
+
+    def test_ac2_one_no_tasks_bullet_states_each_step_of_the_handling(self):
+        self.assertEqual(_no_tasks_handling_problems(self.step_i0), [])
+
+    def test_ac2_the_bullet_sits_before_the_step_a6_paragraph(self):
+        item5 = _item(self.step_i0, 5)
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        self.assertLess(item5.index(bullet), item5.index(STEP_A6_MARKER))
+
+    def test_ac2_each_statement_occurs_once_in_the_bullet(self):
+        bullet = _normalize_ws(_no_tasks_bullets(self.step_i0)[0])
+        for phrase in NO_TASKS_HANDLING_PHRASES + NO_TASKS_CITATION_PHRASES:
+            with self.subTest(phrase=phrase[:48]):
+                self.assertEqual(bullet.count(_normalize_ws(phrase)), 1)
+
+    def test_ac2_the_statements_repeat_no_pinned_statement_of_the_older_bullets(self):
+        # Each phrase of ITEM5_PHRASES must still occur once in item 5, so
+        # that the removal proofs above keep resting on their own bullet.
+        norm = _normalize_ws(_item(self.step_i0, 5))
+        for phrase in ITEM5_PHRASES:
+            with self.subTest(phrase=phrase[:48]):
+                self.assertEqual(norm.count(_normalize_ws(phrase)), 1)
+
+    def test_ac2_negative_proof_pre_change_step_i0_is_rejected(self):
+        self.assertTrue(_no_tasks_handling_problems(PRE_CHANGE_STEP_I0))
+
+    def test_ac2_negative_proof_removing_each_statement_is_detected(self):
+        for phrase in NO_TASKS_HANDLING_PHRASES:
+            with self.subTest(phrase=phrase[:48]):
+                edited = _remove_in_no_tasks_bullet(self.step_i0, phrase)
+                self.assertNotEqual(edited, self.step_i0)
+                self.assertTrue(_no_tasks_handling_problems(edited))
+
+    def test_ac2_negative_proof_a_step_i2_that_still_runs_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        # The statement wraps across a source line, so the edit reads
+        # whitespace as the matchers do.
+        runs = re.sub(r"Step I\.2\s+does\s+not\s+run", "Step I.2 runs", bullet, count=1)
+        self.assertNotEqual(runs, bullet)
+        edited = self.step_i0.replace(bullet, runs, 1)
+        self.assertTrue(_no_tasks_handling_problems(edited))
+
+    def test_ac2_negative_proof_a_missing_bullet_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        edited = self.step_i0.replace(bullet, "", 1)
+        self.assertNotEqual(edited, self.step_i0)
+        self.assertEqual(_no_tasks_bullets(edited), [])
+        self.assertTrue(_no_tasks_handling_problems(edited))
+        self.assertTrue(_no_tasks_scope_problems(edited))
+
+    def test_ac2_negative_proof_a_second_bullet_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        edited = self.step_i0.replace(bullet, bullet + bullet, 1)
+        self.assertEqual(len(_no_tasks_bullets(edited)), 2)
+        self.assertTrue(_no_tasks_handling_problems(edited))
+        self.assertTrue(_no_tasks_scope_problems(edited))
+
+    def test_ac2_negative_proof_a_bullet_after_the_step_a6_paragraph_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        without = self.step_i0.replace(bullet, "", 1)
+        self.assertNotEqual(without, self.step_i0)
+        moved = without + bullet
+        self.assertEqual(len(_no_tasks_bullets(moved)), 1)
+        problems = _no_tasks_handling_problems(moved)
+        self.assertTrue(any("Step A.6" in problem for problem in problems), problems)
+
+    # -- AC-3: the citation and the scope ------------------------------
+
+    def test_ac3_the_bullet_cites_section_2a_and_holds_nothing_the_script_owns(self):
+        self.assertEqual(_no_tasks_scope_problems(self.step_i0), [])
+
+    def test_ac3_step_i0_as_a_whole_spells_no_failed_kind_and_restates_no_condition(self):
+        self.assertEqual(_scope_problems(self.step_i0), [])
+
+    def test_ac3_negative_proof_removing_each_citation_statement_is_detected(self):
+        for phrase in NO_TASKS_CITATION_PHRASES:
+            with self.subTest(phrase=phrase[:48]):
+                edited = _remove_in_no_tasks_bullet(self.step_i0, phrase)
+                self.assertNotEqual(edited, self.step_i0)
+                self.assertTrue(_no_tasks_scope_problems(edited))
+
+    def test_ac3_negative_proof_a_citation_of_another_section_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        other = bullet.replace("section 2a", "section 2b", 1)
+        self.assertNotEqual(other, bullet)
+        edited = self.step_i0.replace(bullet, other, 1)
+        self.assertTrue(_no_tasks_scope_problems(edited))
+
+    def test_ac3_negative_proof_a_bullet_that_restates_a_condition_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        for marker in NO_TASKS_CONDITION_MARKERS:
+            with self.subTest(marker=marker):
+                edited = self.step_i0.replace(
+                    bullet, bullet.rstrip("\n") + f" It holds when {marker}.\n", 1
+                )
+                self.assertNotEqual(edited, self.step_i0)
+                problems = _no_tasks_scope_problems(edited)
+                self.assertTrue(any("restates a condition" in problem for problem in problems), problems)
+
+    def test_ac3_negative_proof_a_bullet_that_adds_a_gate_or_a_question_is_detected(self):
+        bullet = _no_tasks_bullets(self.step_i0)[0]
+        for text in (
+            "A gate asks first.",
+            "The gate_id is read.",
+            "Use AskUserQuestion here.",
+            "Is the queue empty?",
+            "It fills a question_packet.",
+        ):
+            with self.subTest(text=text):
+                edited = self.step_i0.replace(bullet, bullet.rstrip("\n") + f" {text}\n", 1)
+                self.assertNotEqual(edited, self.step_i0)
+                self.assertTrue(_no_tasks_scope_problems(edited))
+
+    # -- AC-4: the older handling text stays ----------------------------
+
+    def test_ac4_the_older_handling_bullets_and_the_step_a6_paragraph_are_unchanged(self):
+        self.assertEqual(_unchanged_handling_problems(self.step_i0), [])
+
+    def test_ac4_negative_proof_a_changed_older_bullet_is_detected(self):
+        for label, raw in UNCHANGED_HANDLING_TEXT:
+            with self.subTest(bullet=label):
+                edited = self.step_i0.replace(raw, raw.replace("the", "The", 1), 1)
+                self.assertNotEqual(edited, self.step_i0)
+                self.assertTrue(_unchanged_handling_problems(edited))
+
+    def test_ac4_negative_proof_a_dropped_older_bullet_is_detected(self):
+        for label, raw in UNCHANGED_HANDLING_TEXT:
+            with self.subTest(bullet=label):
+                edited = self.step_i0.replace(raw, "", 1)
+                self.assertNotEqual(edited, self.step_i0)
+                self.assertTrue(_unchanged_handling_problems(edited))
 
 
 class TestAC4EscapingAndGuards(LiveStepI0):

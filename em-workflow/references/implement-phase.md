@@ -256,7 +256,7 @@ document is written; this phase never creates them itself.
    path filter `*/em-workflow/*/scripts/*`, never cwd).
 5. **Act on the result**, by `route` and `skip_to_i3`. `route` is one of
    `fresh`, `rework`, `infra_resume`, `mid_resume`, `spec_change`,
-   `all_merged` and `protocol_error`.
+   `all_merged` and `protocol_error`, or `no_tasks`.
    - `fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as usual.
      The develop skill's batch infra auto-resume (`skills/develop/SKILL.md`,
      the auto-resume block; its own precondition and write set are stated
@@ -277,6 +277,14 @@ document is written; this phase never creates them itself.
    - `all_merged` with `skip_to_i3` false: the existing gate-rejected
      terminal, naming the tasks `reason` lists. Step I.2's Resume reconcile
      is not entered.
+   - `no_tasks`: `skip_to_i3` is true, and the entry is handled like the
+     `skip_to_i3` true bullet above. Step I.1 runs as usual, Step I.2 does
+     not run, so no implementer is started and the turn does not wait on an
+     empty queue, and the phase goes on in the same turn to Step I.3, whose
+     `complete` op sets `completed_at_commit` though no task ran. The plan
+     that leads here is the zero-task plan admitted by
+     `references/phases/create-plan-phase.md` section 2a (cited, not
+     restated).
    - A non-zero exit status, and `protocol_error`: ABORT the phase
      immediately with a clear report. For `protocol_error` the report quotes
      `reason` as data; for a non-zero exit status it names Step I.0 and the

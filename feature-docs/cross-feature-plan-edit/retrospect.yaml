@@ -1,0 +1,47 @@
+feature: cross-feature-plan-edit
+collected_at: '2026-12-21T08:05:35+09:00'
+session_ids:
+- 01a295b3-4966-7454-b485-c3f5b05bfe6d
+signals:
+  review_critical_high:
+  - stable_id: c4820fdb4e0fca11
+    category: security
+    file: em-workflow/references/contracts/planner-contract.md
+    title: 'TM-4: implement.base_commit が未設定だと、create-plan でコミットした他機能計画の修正がレビュー対象から漏れる'
+    resolution: fixed
+  - stable_id: 2dabad9b2461395d
+    category: comprehensive
+    file: em-workflow/scripts/workflow-transition.py
+    title: レビュー基点が未設定だと、他機能計画の修正がレビュー差分から外れる（start が create-plan 後の先端を基点にする）
+    resolution: fixed
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: Codex の事前調査が使えなかったため最終の判定呼び出しを省き、説明文だけの判定（score 1.8）からフォールバックの規則で full に決めた
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.8
+        confidence: 0.65
+        legend:
+          '0': '0: Only a wording or rule-text change: no new logic, and no test change.'
+          '1': '1: A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.'
+          '2': '2: New logic, a change reaching across several modules, or a change to an external contract.'
+          '3': '3: A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.03
+          '1': 0.22
+          '2': 0.68
+          '3': 0.07
+      observed_at: '2026-12-20T20:13:52+09:00'
+    pre_survey_estimate: null
+follow_up_drafts: []
+lessons_candidates:
+- create-plan の計画担当の dispatch が 1 回中断し、未追跡の計画出力の除去と run の failed 記録を人が指示する再開を経た
+- review の基点（implement.base_commit）が未設定だと create-plan でコミットした他機能計画の修正がレビュー差分から漏れる指摘が 2 観点から出た
+- verify が 1 回目で TM-2 / AC-5 / TS-5 を落とし、rework 1 回で pass した

@@ -34,7 +34,9 @@ queue-state.py and commit-docs.sh and the common module
 Per attempt (at most two):
   1. capture the tip from the branch ref (never HEAD);
   2. refresh the integration worktree to the branch name;
-  3. run queue-state.py with the same --feature and --project-root;
+  3. run queue-state.py with the same --feature and --project-root; start and
+     complete on a workflow.yaml in the empty-tasks form (below) skip this
+     step and derive from the file alone;
   4. derive the write set from the refreshed workflow.yaml, the queue-state
      document, the op arguments and the input document;
   5. edit workflow.yaml (and phase-state/batch-audit.yaml for wake) line by
@@ -55,6 +57,15 @@ Per attempt (at most two):
      ends without running commit-docs.sh;
   6. run commit-docs.sh with the integration worktree, the subject and the tip
      captured in step 1 of this attempt.
+The empty-tasks form is a feature with no task (cross-feature-plan-edit): the
+refreshed workflow.yaml has exactly one column-0 line that opens the `tasks`
+key, that line is `tasks:`, whitespace, `{}` and only whitespace after it, and
+the common module's line reader reads no task id. Only start and complete
+treat it so: start writes the same edits as ever, and complete (no task is
+registered, so none is unmerged) sets the implement step completed with the
+captured tip; the post-edit check accepts the edited text when it still holds
+this form. Every other form of `tasks` and every other op is handled as before.
+
 Exit 4 of commit-docs.sh starts the second attempt (retry mode); a second exit 4
 is a stop. This script never resets or discards the worktree outside step 2.
 The one thing it removes is the phase-state/batch-audit.yaml that the run
@@ -1358,6 +1369,29 @@ def unrecognized_task_key_lines(core, lines, body):
     return False
 
 
+TASKS_KEY_LINE_RE = re.compile(r"(?:tasks|\"tasks\"|'tasks')[ \t]*:(?=[ \t]|$)")
+EMPTY_TASKS_LINE_RE = re.compile(r"tasks:[ \t]+\{\}[ \t]*")
+EMPTY_FORM_OPS = ("start", "complete")
+
+
+def has_empty_tasks_form(core, lines):
+    """True for the empty-tasks form: exactly one line outside a multi-line
+    value opens a top-level `tasks` key (a key spelled plain or quoted counts
+    as an opener, so a second spelling is a second line), that line is `tasks:`,
+    whitespace, `{}` and nothing but whitespace, and the line reader reads no
+    task id. A comment after `{}`, a second `tasks` line, a flow mapping that
+    holds a task and every block form are not the empty form."""
+    flags = core._multiline_value_body_flags(lines)
+    openers = [
+        line.rstrip("\n")
+        for line, in_body in zip(lines, flags)
+        if not in_body and TASKS_KEY_LINE_RE.match(line.rstrip("\n"))
+    ]
+    if len(openers) != 1 or EMPTY_TASKS_LINE_RE.fullmatch(openers[0]) is None:
+        return False
+    return core.task_ids_from_lines(lines) == []
+
+
 def core_record_key(core):
     return getattr(core, "ROUTEBACK_RECORD_KEY", "routeback_failed_journal_line")
 
@@ -1378,11 +1412,16 @@ def expectations(core, edits):
     return statuses, records, markers
 
 
-def verify_edited(core, old_lines, new_lines, edits):
+def verify_edited(core, old_lines, new_lines, edits, empty_form_ok=False):
     """The edited workflow.yaml holds no form the readers do not read, keeps its
     task ids, and reads back exactly the status and record writes the edits
-    made, with every other task unchanged (TM-1)."""
-    if core.workflow_has_unread_form(new_lines):
+    made, with every other task unchanged (TM-1). The empty-tasks form is
+    accepted when `empty_form_ok` and both texts hold it: the readers find no
+    task id in it, which is what it means."""
+    keeps_empty_form = (
+        empty_form_ok and has_empty_tasks_form(core, old_lines) and has_empty_tasks_form(core, new_lines)
+    )
+    if not keeps_empty_form and core.workflow_has_unread_form(new_lines):
         raise EditError("unread form")
     if core.task_ids_from_lines(new_lines) != core.task_ids_from_lines(old_lines):
         raise EditError("task ids changed")
@@ -1433,7 +1472,10 @@ def apply_plan(ctx, plan, feature_fd):
                         editor.set_key(edit[1], edit[2], edit[3])
                     else:
                         editor.append_files(edit[1], edit[2])
-                verify_edited(core, old_lines, editor.lines, plan.edits)
+                verify_edited(
+                    core, old_lines, editor.lines, plan.edits,
+                    empty_form_ok=ctx.args.op in EMPTY_FORM_OPS,
+                )
                 new_text = "".join(editor.lines)
             if plan.audit:
                 try:
@@ -1602,10 +1644,35 @@ def check_workflow_file(ctx):
         os.close(feature_fd)
 
 
+def empty_form_document(ctx):
+    """For start and complete: the stand-in queue-state document `{}` when the
+    refreshed workflow.yaml holds the empty-tasks form, otherwise None (the
+    caller then runs queue-state.py as for any other form). Neither op reads
+    the document. A workflow.yaml that cannot be read here is not the empty
+    form: queue-state.py and the later steps report it as before."""
+    if ctx.args.op not in EMPTY_FORM_OPS:
+        return None
+    try:
+        feature_fd = open_feature_dir(ctx.wt, ctx.feature)
+    except OSError:
+        return None
+    try:
+        try:
+            data = read_below(feature_fd, WORKFLOW_NAME)
+        except OSError:
+            return None
+    finally:
+        os.close(feature_fd)
+    lines = split_lines(data.decode("utf-8", errors="surrogateescape"))
+    return {} if has_empty_tasks_form(ctx.core, lines) else None
+
+
 def attempt(ctx):
     tip = capture_and_refresh(ctx)
     check_workflow_file(ctx)
-    document = run_queue_state(ctx)
+    document = empty_form_document(ctx)
+    if document is None:
+        document = run_queue_state(ctx)
     try:
         feature_fd = open_feature_dir(ctx.wt, ctx.feature)
     except OSError:
