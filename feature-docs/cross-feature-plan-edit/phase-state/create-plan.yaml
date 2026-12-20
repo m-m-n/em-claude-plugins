@@ -5,12 +5,12 @@ status: dispatching
 generation: 1
 base_revision: dc0584bd2a4a8bc5ac24c1e063dec0072559bea7
 last_input_digest: sha256:0da1fe288ccd88709f3d5ed487c060822a648b33f1bcdef976af6777633ef0b3
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: failed
   input_digest: sha256:0da1fe288ccd88709f3d5ed487c060822a648b33f1bcdef976af6777633ef0b3
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
@@ -28,4 +28,4 @@ artifacts: []
 patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
-last_error: null
+last_error: 'create-plan-run-0001 not adopted: scope-verify compare exited 2 (git directory binding changed during dispatch)'
