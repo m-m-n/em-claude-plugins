@@ -10,7 +10,7 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: rework-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:16b40eb23ec7f05eaf6645c6a3d4bb3bbb699fb9f0ee4cbdf4156e8828523bb1
   dispatch_digest_inputs:
     em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
@@ -27,7 +27,16 @@ worker_runs:
     feature-docs/cross-feature-plan-edit/tasks/task0003.md: sha256:8f429e04b52461b75b00c8d958530563d57d41f61ca2d42f5e54e0c3e873dd04
     feature-docs/cross-feature-plan-edit/tasks/task0004.md: sha256:b5c86055d8e6203a2b536c3b1cfe815c11a3fcb610958729abe5465c78cb3797
     feature-docs/cross-feature-plan-edit/workflow.yaml: sha256:db609496ff8aef937ae7832d97a115f1a73c15069b1607850a957bd08b03c5d5
-artifacts: []
+  self_write_set:
+  - feature-docs/cross-feature-plan-edit/IMPLEMENTATION.md
+  - feature-docs/cross-feature-plan-edit/tasks/task0005.md
+artifacts:
+- path: feature-docs/cross-feature-plan-edit/tasks/task0005.md
+  sha256: sha256:58db97a9a7124e147a1a1237e5af82375a31e92b25a8a2cc1a5fa3e45e3e8625
+  produced_by: rework-run-0001
+- path: feature-docs/cross-feature-plan-edit/IMPLEMENTATION.md
+  sha256: sha256:eb32d57b915c73f92f8d9cda36a8f521a97c58413409ad198165b005f9e19c74
+  produced_by: rework-run-0001
 patches: []
 stale_redispatch_count: 0
 resolved_input_cache: {}
