@@ -1513,8 +1513,22 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # still requires `question_id` and `packet_id`.
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0001 (FR2, FR3, NFR2):
+    # the validator gains the Files path-set check of an amended task plan of
+    # another feature (`other_feature_task_plan_shape`,
+    # `_other_feature_plan_files_errors` and the helpers they call). A stage-2
+    # `implementation-planner` result that declares a fix of
+    # `feature-docs/{x}/tasks/{name}.md` gets one `other-feature-doc-fix`
+    # error naming the path and carrying `Files path set` when the plan's
+    # Files path set differs from its content at `--base-commit`, when its
+    # current text has a Files bullet error the at-dispatch text lacks, or
+    # when either side or the base inputs cannot be used; nothing raises. The
+    # check is tested in tests/test_other_feature_plan_files_check.py;
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df"
+        "3f19cc63d798fce6c94f665527eb0262112573417044a93b82466a58be68d6e9"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-
