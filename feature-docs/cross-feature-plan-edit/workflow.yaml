@@ -91,8 +91,8 @@ workflow:
   base_commit: 658564a81b6a83aa34afeeb03ab658c0c5e8f1fd
   completed_at_commit: 479d6db67b12b028808330378dba3e7303e12f50
 - id: review
-  status: in_progress
-  completed_at_commit: bc1cc9698bca54dbeb26976f514d8141fd392f37
+  status: completed
+  completed_at_commit: 443ff47c5a9117c0a23d71b33cffc52b5023860b
 - id: verify
   status: pending
   result: fail
@@ -267,7 +267,7 @@ tasks:
     branch: em-workflow/cross-feature-plan-edit/task0005
 review:
   status: completed
-  rounds_completed: 1
+  rounds_completed: 2
   perspectives: [comprehensive, security, performance, architecture, spec]
   plan:
     floor:
