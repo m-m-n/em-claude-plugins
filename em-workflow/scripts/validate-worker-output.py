@@ -3792,9 +3792,11 @@ def other_feature_doc_in_scope(path, own_feature):
     2. its normalized segments (`path_segments`) number at least three, the
        first is exactly `feature-docs` and the second is not `own_feature`;
     3. its last segment ends with `.md` (case-sensitive);
-    4. it is not inside `feature-docs/{x}/phase-state/`,
-       `feature-docs/{x}/tasks/` or `feature-docs/{x}/design/mockups/`,
-       compared by segments.
+    4. it is not inside `feature-docs/{x}/phase-state/` or
+       `feature-docs/{x}/design/mockups/`, and inside `feature-docs/{x}/tasks/`
+       it is exactly one level down (`feature-docs/{x}/tasks/{name}.md`: four
+       segments), all compared by segments. A task plan of another feature is
+       therefore in scope; a file in a deeper directory of `tasks/` is not.
 
     Existence as a regular file is the orchestrator's check at grant time;
     nothing here reads the file system. `own_feature` that is not a non-empty
@@ -3810,7 +3812,9 @@ def other_feature_doc_in_scope(path, own_feature):
     if not segments[-1].endswith(".md"):
         return False
     inside = segments[2:]
-    if inside[0] in ("phase-state", "tasks") and len(inside) > 1:
+    if inside[0] == "phase-state" and len(inside) > 1:
+        return False
+    if inside[0] == "tasks" and len(inside) != 2:
         return False
     if inside[:2] == ["design", "mockups"] and len(inside) > 2:
         return False
@@ -4029,6 +4033,48 @@ def _other_feature_fix_errors(payload, amend_paths, written_paths, own_feature):
     for path in sorted((declared & amend_paths) - written_grants):
         fix_error(f"{OTHER_FEATURE_DOC_FIXES_KEY} declares {path!r}, which is not in written_artifacts")
     return errors
+
+
+ZERO_TASK_ENTRIES_CODE = "tasks_patch.entries"
+
+
+def _zero_task_admission_errors(workflow_patch, payload):
+    """cross-feature-plan-edit C3: a plan with no task is admitted only
+    together with a declared fix of another feature's document.
+
+    The result is judged when its `workflow_patch` is a mapping with the
+    operation `replace_planning`, its `tasks_patch.entries` is absent, null or
+    an empty mapping, and its `tasks_patch.carried_task_ids` is absent, null or
+    an empty list. It passes when `payload.other_feature_doc_fixes` is a
+    non-empty list; otherwise it gets exactly one `tasks_patch.entries` error,
+    whose message quotes nothing read from the result. Any other value on this
+    path (a patch that is not a mapping, another operation, a `tasks_patch`
+    that is not a mapping, entries or carried tasks that are not an empty
+    collection, hence not "no task") is left to the structural checks. The
+    fixes themselves are judged by the fix check, not here. Never raises."""
+    if not isinstance(workflow_patch, dict):
+        return []
+    if workflow_patch.get("operation") != "replace_planning":
+        return []
+    tasks_patch = workflow_patch.get("tasks_patch")
+    if tasks_patch is None:
+        tasks_patch = {}
+    if not isinstance(tasks_patch, dict):
+        return []
+    entries = tasks_patch.get("entries")
+    if entries is not None and not (isinstance(entries, dict) and not entries):
+        return []
+    carried = tasks_patch.get("carried_task_ids")
+    if carried is not None and not (isinstance(carried, list) and not carried):
+        return []
+    fixes = payload.get(OTHER_FEATURE_DOC_FIXES_KEY) if isinstance(payload, dict) else None
+    if isinstance(fixes, list) and fixes:
+        return []
+    return [err(
+        ZERO_TASK_ENTRIES_CODE,
+        f"a plan with no task needs a declared other-feature fix: "
+        f"payload.{OTHER_FEATURE_DOC_FIXES_KEY} must hold at least one entry",
+    )]
 
 
 def other_feature_doc_fix_record_errors(value):
@@ -4401,6 +4447,8 @@ def validate_worker_result(
         )
     if status == "completed":
         errors.extend(_other_feature_fix_errors(payload, amend_paths, written_artifacts, own_feature))
+        if worker == AMEND_OTHER_FEATURE_WORKER and not is_request_result:
+            errors.extend(_zero_task_admission_errors(workflow_patch, payload))
 
     # --- tokens.yaml / tokens.html co-occurrence (5.4.5), unconditional ---
     artifact_paths = set(written_artifacts)

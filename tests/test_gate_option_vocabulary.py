@@ -1513,8 +1513,18 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # still requires `question_id` and `packet_id`.
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0003 (FR1, FR5):
+    # `other_feature_doc_in_scope` admits `feature-docs/{x}/tasks/{name}.md`
+    # (exactly one level under `tasks/`; `phase-state/` and `design/mockups/`
+    # stay excluded), and the new `_zero_task_admission_errors` reports one
+    # `tasks_patch.entries` error for a completed `replace_planning` result
+    # of the implementation-planner that holds no task entry and no carried
+    # task unless `payload.other_feature_doc_fixes` is a non-empty list.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df"
+        "982ae5fc11207b414b7758ab1997408a7df6b9ebf4779dbcee5524f01425c481"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-
