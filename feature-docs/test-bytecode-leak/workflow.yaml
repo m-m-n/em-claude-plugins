@@ -156,7 +156,7 @@ workflow:
   - AC-7
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Bytecode-free plugin loads in tests and entry scripts, with a regression
