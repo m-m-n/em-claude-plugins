@@ -417,7 +417,12 @@ def script_module():
             "self_write_digest_amend_other_feature", SCRIPT
         )
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        previous = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(module)
+        finally:
+            sys.dont_write_bytecode = previous
         _SCRIPT_MODULE = module
     return _SCRIPT_MODULE
 
