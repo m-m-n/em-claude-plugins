@@ -358,10 +358,21 @@ result unless the verdict is `ok` and both failure fields are null.
   `failed`, resets `active_request_id` to `null` and commits the change with
   `commit-docs.sh`; the result is then handled like any failed planner
   result, and nothing is recorded.
-- The removal of the three outcomes above is the one removal step of
+- `binding_changed`: the orchestrator adopts nothing: it writes no
+  `phase_state_write` upsert, records no layer 5 result, applies no patch and
+  changes no step status. It follows `references/phases/create-spec-phase.md`,
+  "Scope verification", "Git binding change stop", which covers the removal of
+  the returned violations and `rollback` entries, the `failed` and `null`
+  recording in one `commit-docs.sh` commit, and the stop. A `commit-docs.sh`
+  exit 4 follows the existing exit-4 recovery, as the "Git binding change
+  stop" subsection states.
+- The removal of the `stale`, `scope_violation` and failure-field outcomes,
+  and of the `binding_changed` outcome, is the one removal step of
   `references/phases/create-spec-phase.md` ("Scope verification"). A `retain`
   or `unstage` among its items ends the phase after that step, with no stale
-  handling.
+  handling. For a `binding_changed` result, a `retain` or `unstage` item ends
+  the phase with the existing abort, which takes precedence over the dedicated
+  stop.
 - Script exit 2: the orchestrator stops the phase and reports; it adopts
   nothing.
 
@@ -603,7 +614,11 @@ feature's `journal.jsonl`).
 
 **Failure outcome.** Any result other than `completed`, any validator exit other
 than 0, and any stale result ends the dispatch: the worker's writes are
-discarded and `workflow.yaml` is not changed.
+discarded and `workflow.yaml` is not changed. A `binding_changed` verdict of
+this dispatch follows `references/phases/create-spec-phase.md`, "Scope
+verification", "Git binding change stop". The `create-plan` step stays
+`completed`, and the correction restarts from Step A.6 as an interrupted
+correction does.
 
 **Apply.** On a validated patch the artifact commit comes first. The
 orchestrator then applies the patch and the restoration of
@@ -655,7 +670,10 @@ feature's `journal.jsonl`).
 
 Any result other than `completed`, any validator exit other than 0 and any stale
 result ends the dispatch: the worker's writes are discarded and `workflow.yaml`
-is not changed.
+is not changed. A `binding_changed` verdict of this dispatch follows
+`references/phases/create-spec-phase.md`, "Scope verification", "Git binding
+change stop". The `create-plan` step stays `completed`, and the correction
+restarts from Step A.6 as an interrupted correction does.
 
 On a validated patch the artifact commit comes first. The orchestrator then
 applies the patch and the restoration of `skills/develop/SKILL.md`'s
