@@ -1,18 +1,81 @@
 schema_version: 1
 feature: git-binding-change-stop
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
-base_revision: 7fdaa0cf907f3d5e35a7236a235973e92047ec52
+base_revision: a1b7fcbb12a8a2fc6f80f34b889c6318b6c9f574
 last_input_digest: sha256:e5c0d10f05ee77c51575308f0ed522c2f975fe0c0fbee40ba9a1d31323cb162d
-active_request_id: create-spec-run-0001
-packets: {}
-answers: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-20T21:42:16+09:00'
+    questions:
+    - question_id: requirement.binding-change.signal
+      status: answered
+    - question_id: requirement.binding-change.qualifying
+      status: answered
+    - question_id: requirement.binding-change.cleanup
+      status: answered
+    - question_id: design.step.recommendation
+      status: answered
+answers:
+  requirement.binding-change.signal:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - stdout_member
+    freeform: null
+    normalized_answer: stdout_member
+    resolution_note: 'Codex chose stdout_member over the analyst''s recommended dedicated
+      exit code: a dedicated exit code leaves stdout empty, so no change set reaches
+      the cleanup; worker-return.py already validates compare''s exit 0/1 JSON and
+      can return a dedicated verdict ahead of stale/adoption. Adopted; recorded as
+      an assumption.'
+  requirement.binding-change.qualifying:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - config_files_content_only
+    freeform: null
+    normalized_answer: config_files_content_only
+    resolution_note: 'Codex: git_binding also covers hooks, exclude rules and replace
+      refs, so cleaning up on any difference is unsafe. Codex also noted _compute_changes
+      reads the current core.ignorecase; where a config-content change makes the change
+      set unreliable, the existing exit 2 stays. Adopted; recorded as an assumption.'
+  requirement.binding-change.cleanup:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - compare_change_set_all_rollback
+    freeform: null
+    normalized_answer: compare_change_set_all_rollback
+    resolution_note: 'Codex: written_artifacts alone misses undeclared changes; use
+      compare''s change set against the pinned HEAD and the existing violations/rollback
+      removal step, then mark the run failed, reset active_request_id and commit.
+      Adopted; recorded as an assumption.'
+  design.step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: decide_autonomously
+    resolution_note: 'batch-policies.yaml create-spec.design-step: decide_autonomously
+      (design step skipped per analyst recommendation).'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:e5c0d10f05ee77c51575308f0ed522c2f975fe0c0fbee40ba9a1d31323cb162d
-  output_digest: null
+  output_digest: sha256:fbbaa5a21bcf0d28612da28a8701bd447dae29c99bfcdc8bd38ee2d4d0dc3e9d
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
     em-workflow/references/batch-mode.md: sha256:aa40cb8298278e44a75a1de0e5b46776c512b4efa42cf5bd4e077565011b1fcf
@@ -30,6 +93,7 @@ worker_runs:
     tests/test_emit_batch_result.py: sha256:2a6eb0bed9e54cc03085152959d2ac0f090dfdcbcc2486809a8c39de53263bb3
     tests/test_next_action_stop_point_coverage.py: sha256:cb4772dfc7a02c122fbc1e41a05892017c914f87db262f31c1bdcf6f12bf8209
     tests/test_stop_reason_catch_all.py: sha256:b69a261d0b2941813d4a621199e9f7527e44a1f79709f57c377c3ecf70b8c917
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
