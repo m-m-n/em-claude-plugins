@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 62019af76e379dbe8dc995007a950bcc93d30d59
 last_input_digest: sha256:ea0df00356cdaa7529b840e27d85182f0b4b1e915077d5da3a2884c53bcdf5f6
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -76,13 +76,22 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:c614f1908000692c0fe0327433cd83dc90317e8abc92d83b5a201b03cd84b61f
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:ea0df00356cdaa7529b840e27d85182f0b4b1e915077d5da3a2884c53bcdf5f6
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/workflow-step-key-order/REQUIREMENTS.md
+  - feature-docs/workflow-step-key-order/SPEC.md
+artifacts:
+- path: feature-docs/workflow-step-key-order/REQUIREMENTS.md
+  sha256: sha256:07edac3e0ec04579ce866c692fa2aadbbe0adda7f5a99b697606bac827f27021
+  produced_by: create-spec-run-0003
+- path: feature-docs/workflow-step-key-order/SPEC.md
+  sha256: sha256:3141d77d218ec7dfec485955a1269be6f705ad45c6da081a5fbdc3f9c9aa6a89
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
