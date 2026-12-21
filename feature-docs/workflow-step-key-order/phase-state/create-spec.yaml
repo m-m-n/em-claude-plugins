@@ -1,16 +1,24 @@
 schema_version: 1
 feature: workflow-step-key-order
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 62019af76e379dbe8dc995007a950bcc93d30d59
 last_input_digest: sha256:c56c5c76f4c223d7f012c109e32178e303195e5c54008e76592d0a3aa9d0d83c
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-21T23:20:00+09:00'
+    questions:
+    - question_id: requirement.fix-scope
+      status: issued
+    - question_id: design-step.decision
+      status: issued
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:c56c5c76f4c223d7f012c109e32178e303195e5c54008e76592d0a3aa9d0d83c
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -21,6 +29,8 @@ worker_runs:
     test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
     tests/test_workflow_transition.py: sha256:a205873c4e5cdbbce5ffe0840c16837d64886d6d88f23a6264ced1b1665a588f
     tests/test_workflow_transition_ops.py: sha256:47266475b54393b27ee3fe019ac51d709558c57c260e0aa55cfda2d05c0c1bcf
+  self_write_set: []
+  output_digest: null
 artifacts: []
 patches: []
 progress_fingerprint: null
