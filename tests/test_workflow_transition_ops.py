@@ -32,6 +32,13 @@ Coverage (cross-feature-plan-edit task0003):
 
 - AC-5 (TM-7): TestZeroTaskStartAndComplete, TestEmptyFormStaysOnTheOldPath.
 
+Coverage (workflow-step-key-order task0001):
+
+- AC-1, AC-2 (TS-1, TS-2): TestSortedKeyStepsStart.
+- AC-3 (TS-3): TestSortedKeyStepsRouteback.
+- AC-4 (TS-4): TestKeysOnTheListItemLine.
+- AC-5, AC-6 (TM-1, TM-2, TS-5): TestUnreadableStepForms.
+
 Standard library only.
 """
 
@@ -2354,6 +2361,355 @@ class TestStoppedWakeAuditCleanup(OpsBase):
         doc = self.run_wake(env, later)
         self.assertTrue(doc["committed"], doc)
         self.assertEqual(env.show(tw.AUDIT_REL), audit_file(later))
+
+
+# --- step entries are read by their direct id key, wherever it sits (workflow-step-key-order) ---
+
+IMPLEMENT_STEP = "- id: implement\n  status: pending\n"
+REVIEW_STEP = "- id: review\n  status: pending\n"
+STEP_MARKER = "STEP-KEY-ORDER-MARKER-5d1f"
+
+REPORTED_HEAD = (
+    "schema_version: 1\n"
+    "feature: feat\n"
+    "created: '2026-01-01'\n"
+    "base_branch: main\n"
+    "goal: 'line one\n"
+    "\n"
+    "  line two'\n"
+    "project:\n"
+    "  license: none\n"
+    "workflow:\n"
+)
+
+
+def sorted_step(step_id, status="completed", artifacts=(), extra=None, indent="  "):
+    """A step whose keys are written in alphabetical order, so it starts with
+    `- artifacts:`; the block-list items sit at the direct-key indent."""
+    keys = {"id": step_id, "status": status}
+    keys.update(extra or {})
+    lines = ["- artifacts:"] + ["%s- %s" % (indent, item) for item in artifacts]
+    lines.extend("%s%s: %s" % (indent, key, keys[key]) for key in sorted(keys))
+    return "\n".join(lines) + "\n"
+
+
+def reported_steps(create_plan="completed"):
+    """The three leading steps of the reported workflow.yaml."""
+    return (
+        sorted_step(
+            "create-spec", artifacts=["REQUIREMENTS.md", "SPEC.md"],
+            extra={"completed_at_commit": "a" * 40},
+        )
+        + sorted_step(
+            "design", artifacts=["DESIGN.md"],
+            extra={"completed_at_commit": "d" * 40, "skipped_reason": "no visual change"},
+        )
+        + sorted_step(
+            "create-plan", status=create_plan, artifacts=["IMPLEMENTATION.md"],
+            extra={"completed_at_commit": "b" * 40},
+        )
+    )
+
+
+def reported_workflow(tasks=None, implement=IMPLEMENT_STEP):
+    """The reported form: sorted-key leading steps, an id-first implement step
+    and either the empty tasks mapping (`tasks=None`) or the given task
+    entries."""
+    tail = (
+        REVIEW_STEP
+        + "- id: verify\n  status: pending\n  result: null\n  passed_ids: []\n"
+    )
+    section = "tasks: {}\n" if tasks is None else "tasks:\n" + "".join(tasks)
+    return (
+        REPORTED_HEAD + reported_steps() + implement + tail + section
+        + "review:\n  status: pending\n  rounds_completed: 0\n"
+    )
+
+
+def replace_once(text, old, new):
+    assert text.count(old) == 1, (old, text.count(old))
+    return text.replace(old, new)
+
+
+class TestSortedKeyStepsStart(OpsBase):
+    """AC-1, AC-2: `start` on the reported form."""
+
+    def started(self, text):
+        env = self.make_env(text)
+        env.install_commit_docs_stub()
+        tip0 = env.tip()
+        doc = self.run_doc(env, "start")
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement phase start", [tw.WORKFLOW_REL]
+        )
+        self.assertEqual(env.calls()[0][2], tip0)
+        return env, tip0
+
+    def test_ac1_start_changes_two_lines_of_the_reported_form(self):
+        text = reported_workflow()
+        env, tip0 = self.started(text)
+        expected = replace_once(
+            text,
+            IMPLEMENT_STEP,
+            "- id: implement\n  status: in_progress\n  base_commit: %s\n" % tip0,
+        )
+        self.assertEqual(env.show_bytes(tw.WORKFLOW_REL), expected.encode("utf-8"))
+
+    def test_ac2_start_runs_queue_state_on_the_reported_form_with_registered_tasks(self):
+        text = reported_workflow(
+            tasks=[tw.render_task("task0001"), tw.render_task("task0002"), tw.render_task("task0003")]
+        )
+        env, tip0 = self.started(text)
+        expected = replace_once(
+            text,
+            IMPLEMENT_STEP,
+            "- id: implement\n  status: in_progress\n  base_commit: %s\n" % tip0,
+        )
+        self.assertEqual(env.show_bytes(tw.WORKFLOW_REL), expected.encode("utf-8"))
+
+    def test_a_comment_between_keys_and_a_nested_id_do_not_change_the_reading(self):
+        implement = (
+            "- details:\n"
+            "    id: not-the-step\n"
+            "  # a comment at the direct-key indent\n"
+            "  id: implement   # the step\n"
+            "  status: pending\n"
+        )
+        text = reported_workflow(implement=implement)
+        env, tip0 = self.started(text)
+        expected = replace_once(
+            text,
+            "  status: pending\n- id: review\n",
+            "  status: in_progress\n  base_commit: %s\n- id: review\n" % tip0,
+        )
+        self.assertEqual(env.show_bytes(tw.WORKFLOW_REL), expected.encode("utf-8"))
+
+
+class TestSortedKeyStepsRouteback(OpsBase):
+    """AC-3: `routeback` on a create-plan step that starts with `- artifacts:`."""
+
+    def test_the_create_plan_status_line_is_rewritten_in_place(self):
+        workflow, journal = tw.routeback_fixture()
+        before = replace_once(
+            workflow,
+            "- id: create-plan\n  artifacts:\n  - IMPLEMENTATION.md\n  status: completed\n"
+            "  completed_at_commit: " + "b" * 40 + "\n",
+            sorted_step(
+                "create-plan", artifacts=["IMPLEMENTATION.md"],
+                extra={"completed_at_commit": "b" * 40},
+            ),
+        )
+        env = self.make_env(before, journal)
+        env.install_commit_docs_stub()
+        inp = env.write_input(
+            {
+                "tasks": {
+                    "task0001": {"notes": "impl notes 1"},
+                    "task0002": {"notes": None},
+                    "task0004": {"notes": "registered but not in the reset set"},
+                }
+            }
+        )
+        tip0 = env.tip()
+        doc = self.run_doc(env, "routeback", "--on-exit4", "stop", "--input", inp)
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement route back to planning", [tw.WORKFLOW_REL]
+        )
+        got = env.show_bytes(tw.WORKFLOW_REL).decode("utf-8")
+        expected = replace_once(
+            routeback_after(),
+            "- id: create-plan\n  artifacts:\n  - IMPLEMENTATION.md\n  status: needs_update\n"
+            "  completed_at_commit: " + "b" * 40 + "\n",
+            sorted_step(
+                "create-plan", status="needs_update", artifacts=["IMPLEMENTATION.md"],
+                extra={"completed_at_commit": "b" * 40},
+            ),
+        )
+        self.assertEqual(got, expected)
+        plan = got.split("- artifacts:\n  - IMPLEMENTATION.md\n")[1].split("- id: implement")[0]
+        self.assertIn("  status: needs_update\n", plan)
+        self.assertEqual(plan.count("status:"), 1)
+
+
+class TestKeysOnTheListItemLine(OpsBase):
+    """AC-4: `start` reads and edits a direct key written on the list-item line."""
+
+    def start_on(self, implement):
+        text = replace_once(tw.default_workflow(), IMPLEMENT_STEP, implement)
+        env = self.make_env(text)
+        env.install_commit_docs_stub()
+        tip0 = env.tip()
+        doc = self.run_doc(env, "start")
+        self.assert_one_commit(
+            env, doc, tip0, "docs(feat): implement phase start", [tw.WORKFLOW_REL]
+        )
+        return text, env.show_bytes(tw.WORKFLOW_REL).decode("utf-8"), tip0
+
+    def test_ac4a_an_existing_base_commit_on_the_list_item_line_is_kept(self):
+        before = "- base_commit: %s\n  id: implement\n  status: pending\n" % SHA_E
+        text, got, tip0 = self.start_on(before)
+        self.assertEqual(
+            got,
+            replace_once(
+                text, before, "- base_commit: %s\n  id: implement\n  status: in_progress\n" % SHA_E
+            ),
+        )
+        self.assertEqual(got.count("base_commit: %s" % SHA_E), 1)
+        self.assertNotIn(tip0, got)
+
+    def test_a_null_base_commit_on_the_list_item_line_is_replaced_in_place(self):
+        before = "- base_commit: null\n  id: implement\n  status: pending\n"
+        text, got, tip0 = self.start_on(before)
+        self.assertEqual(
+            got,
+            replace_once(
+                text, before, "- base_commit: %s\n  id: implement\n  status: in_progress\n" % tip0
+            ),
+        )
+        self.assertEqual(got.count("base_commit:"), 1)
+
+    def test_ac4b_the_status_on_the_list_item_line_is_rewritten_keeping_the_dash(self):
+        for label, gap in (("one space", " "), ("three spaces", "   ")):
+            with self.subTest(gap=label):
+                pad = " " * (1 + len(gap))
+                before = "-%sstatus: pending\n%sid: implement\n" % (gap, pad)
+                text, got, tip0 = self.start_on(before)
+                self.assertEqual(
+                    got,
+                    replace_once(
+                        text,
+                        before,
+                        "-%sstatus: in_progress\n%sid: implement\n%sbase_commit: %s\n"
+                        % (gap, pad, pad, tip0),
+                    ),
+                )
+                self.assertEqual(got.count("status: in_progress"), 1)
+
+    def test_ac4c_the_prior_status_on_the_list_item_line_decides_failed_kind(self):
+        before = (
+            "- status: failed\n  id: implement\n  base_commit: %s\n  failed_kind: decision\n" % SHA_E
+        )
+        text, got, _ = self.start_on(before)
+        self.assertEqual(
+            got,
+            replace_once(
+                text,
+                before,
+                "- status: in_progress\n  id: implement\n  base_commit: %s\n  failed_kind: null\n"
+                % SHA_E,
+            ),
+        )
+
+    def test_a_status_on_the_list_item_line_that_was_not_failed_leaves_failed_kind_alone(self):
+        before = (
+            "- status: pending\n  id: implement\n  base_commit: %s\n  failed_kind: infra\n" % SHA_E
+        )
+        text, got, _ = self.start_on(before)
+        self.assertEqual(
+            got,
+            replace_once(
+                text,
+                before,
+                "- status: in_progress\n  id: implement\n  base_commit: %s\n  failed_kind: infra\n"
+                % SHA_E,
+            ),
+        )
+
+
+class TestUnreadableStepForms(OpsBase):
+    """AC-5, AC-6: a step list the reader cannot read stops `start` with
+    write_failed, writes nothing, and echoes none of the unreadable text."""
+
+    def cases(self):
+        base = tw.default_workflow()
+
+        def implement(text):
+            return replace_once(base, IMPLEMENT_STEP, text)
+
+        def review(text):
+            return replace_once(base, REVIEW_STEP, text)
+
+        m = STEP_MARKER
+        return [
+            ("no direct id key", review("- status: pending\n  title: %s\n" % m)),
+            (
+                "no direct id key, sorted keys",
+                review("- artifacts:\n  - %s\n  status: pending\n" % m),
+            ),
+            (
+                "two direct id keys, id first",
+                review("- id: review\n  status: pending\n  id: %s\n" % m),
+            ),
+            (
+                "two direct id keys, sorted keys",
+                review("- artifacts:\n  - X\n  id: review\n  id: %s\n  status: pending\n" % m),
+            ),
+            ("an id key with no value", review("- status: pending\n  id:\n  title: %s\n" % m)),
+            (
+                "id only in an indentless sequence item",
+                implement("- status: pending\n  steps:\n  - id: implement\n    title: %s\n" % m),
+            ),
+            (
+                "id only in a nested mapping",
+                implement("- status: pending\n  meta:\n    id: implement\n    title: %s\n" % m),
+            ),
+            (
+                "id only in a block-scalar body",
+                implement("- status: pending\n  notes: |\n    id: implement\n    %s\n" % m),
+            ),
+            (
+                "id only in the body of a block scalar that is the item",
+                implement("- |\n  id: implement\n  %s\n" % m),
+            ),
+            (
+                "id only on a continuation line of a multi-line double-quoted value",
+                implement('- status: pending\n  note: "first line\n  id: implement\n  %s"\n' % m),
+            ),
+            (
+                "id only on a continuation line of a double-quoted value opened on the list-item line",
+                implement('- note: "first line\n  id: implement\n  %s"\n  status: pending\n' % m),
+            ),
+            (
+                "a quoted id value on a later line",
+                review('- artifacts:\n  - X\n  id: "review"\n  status: pending\n  title: %s\n' % m),
+            ),
+            ("a flow-mapping item", review("- {id: review, status: pending, title: %s}\n" % m)),
+            (
+                "a bare dash with its first key on the next line",
+                review("-\n  id: review\n  status: pending\n  title: %s\n" % m),
+            ),
+            (
+                "two entries whose direct id is implement, one with sorted keys",
+                implement(
+                    "- artifacts:\n  - %s\n  id: implement\n  status: pending\n" % m + IMPLEMENT_STEP
+                ),
+            ),
+        ]
+
+    def run_start(self, text):
+        env = self.make_env(text)
+        env.install_commit_docs_stub()
+        return env, env.tip(), env.run(*env.base("start"))
+
+    def test_ac5_each_form_stops_with_write_failed_and_writes_nothing(self):
+        for label, text in self.cases():
+            with self.subTest(form=label):
+                env, tip0, p = self.run_start(text)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assert_stop(json.loads(p.stdout), "write_failed")
+                self.assert_nothing_written(env, tip0)
+
+    def test_ac6_stdout_is_one_document_and_no_unreadable_text_is_echoed(self):
+        for label, text in self.cases():
+            with self.subTest(form=label):
+                self.assertIn(STEP_MARKER, text)
+                _, _, p = self.run_start(text)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertTrue(p.stdout.endswith("\n"))
+                self.assertEqual(p.stdout.count("\n"), 1)
+                self.assertEqual(list(json.loads(p.stdout)), tw.RESULT_KEYS)
+                self.assertNotIn(STEP_MARKER, p.stdout)
+                self.assertNotIn(STEP_MARKER, p.stderr)
 
 
 if __name__ == "__main__":
