@@ -88,7 +88,8 @@ workflow:
   base_commit: d0ad80dbac6672c7e2d7aabe62fef8343604a9f1
   completed_at_commit: 6493d35845cae95a0907cf1533c3172f081474f8
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 9b0e9d7d637cc50bbd276b4cdab6d018b3fe21b1
   plan:
     floor:
     - comprehensive
@@ -214,3 +215,14 @@ batch:
   infra_resume:
     rounds: 0
     cap: 2
+review:
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  status: completed
