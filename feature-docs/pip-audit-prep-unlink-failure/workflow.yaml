@@ -110,7 +110,8 @@ workflow:
   - TM-3
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 194356842703a346ce340d8106154e49eb3a820d
 tasks:
   task0001:
     title: One prepared pip requirements file at a time, stop the unit on removal failure
