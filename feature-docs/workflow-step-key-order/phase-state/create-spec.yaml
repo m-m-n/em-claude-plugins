@@ -1,7 +1,7 @@
 schema_version: 1
 feature: workflow-step-key-order
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 62019af76e379dbe8dc995007a950bcc93d30d59
 last_input_digest: sha256:ea0df00356cdaa7529b840e27d85182f0b4b1e915077d5da3a2884c53bcdf5f6
