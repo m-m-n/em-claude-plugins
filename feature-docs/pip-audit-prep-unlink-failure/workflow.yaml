@@ -90,15 +90,6 @@ workflow:
 - id: review
   status: completed
   completed_at_commit: 9b0e9d7d637cc50bbd276b4cdab6d018b3fe21b1
-  plan:
-    floor:
-    - comprehensive
-    - security
-    - performance
-    - architecture
-    - spec
-    discretionary: []
-    cross_validation: true
 - id: verify
   status: pending
   result: null
@@ -131,9 +122,6 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/pip-audit-prep-unlink-failure/task0001
-review:
-  status: pending
-  rounds_completed: 0
 requirements:
   FR1:
     title: One prepared file at a time
@@ -217,6 +205,15 @@ batch:
     cap: 2
 review:
   rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
   perspectives:
   - comprehensive
   - security
