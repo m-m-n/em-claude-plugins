@@ -89,6 +89,15 @@ workflow:
   completed_at_commit: 6493d35845cae95a0907cf1533c3172f081474f8
 - id: review
   status: in_progress
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 - id: verify
   status: pending
   result: null
