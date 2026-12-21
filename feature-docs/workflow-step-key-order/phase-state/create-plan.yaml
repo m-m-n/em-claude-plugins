@@ -1,16 +1,16 @@
 schema_version: 1
 feature: workflow-step-key-order
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: a1dca6b1782e0ef7f6645867ff243267a3dc2074
 last_input_digest: sha256:91d4077bc605c486e0133e7487f202cd15ef7604806a7ebba138a5f7d77e9c79
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:91d4077bc605c486e0133e7487f202cd15ef7604806a7ebba138a5f7d77e9c79
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
@@ -24,9 +24,30 @@ worker_runs:
     feature-docs/workflow-step-key-order/REQUIREMENTS.md: sha256:07edac3e0ec04579ce866c692fa2aadbbe0adda7f5a99b697606bac827f27021
     feature-docs/workflow-step-key-order/SPEC.md: sha256:3141d77d218ec7dfec485955a1269be6f705ad45c6da081a5fbdc3f9c9aa6a89
     feature-docs/workflow-step-key-order/workflow.yaml: sha256:e20d50a7c35873627247e656217272930c766b09f76c89b2db94d4d1e5a0458a
-  output_digest: null
-artifacts: []
-patches: []
+  output_digest: sha256:8e8242b47a0e8a3cd8544b8d2fd9087822c6bf8e2d6d3b58a27c66b13f768a95
+  self_write_set:
+  - feature-docs/workflow-step-key-order/IMPLEMENTATION.md
+  - feature-docs/workflow-step-key-order/THREAT-MODEL.md
+  - feature-docs/workflow-step-key-order/VERIFICATION.md
+  - feature-docs/workflow-step-key-order/tasks/task0001.md
+artifacts:
+- path: feature-docs/workflow-step-key-order/IMPLEMENTATION.md
+  sha256: sha256:38e6b36f21d380f6d38047df5459d983d02446beac29ed47a61cfdb3181bdca2
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-step-key-order/VERIFICATION.md
+  sha256: sha256:bf34596450d00bda8e108118ec08a020966029f62324bec0948a6e51ac444b57
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-step-key-order/THREAT-MODEL.md
+  sha256: sha256:0c6c55b791f525db67980d80f5a3a0f9cf7308a3f294d3d7ccb9376ea7cac2aa
+  produced_by: create-plan-run-0001
+- path: feature-docs/workflow-step-key-order/tasks/task0001.md
+  sha256: sha256:a9cc7a19bd7ef25bd8d6bb8b54ab115b31ccb1db544560d1d3baa5cc6e729242
+  produced_by: create-plan-run-0001
+patches:
+- patch_id: workflow-step-key-order-p0001
+  status: validated
+  base_input_digest: sha256:91d4077bc605c486e0133e7487f202cd15ef7604806a7ebba138a5f7d77e9c79
+  base_workflow_blob: 60e28a390b7ec7993e59cdf4501a089816e553a0
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
