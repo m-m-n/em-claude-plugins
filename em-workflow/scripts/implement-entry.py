@@ -22,8 +22,9 @@ after the feature identifier has passed its shape check.
 Exit codes:
   0  stdout holds exactly one JSON object and nothing else, with exactly the
      keys `route`, `skip_to_i3` and `reason`. `route` is one of fresh, rework,
-     infra_resume, spec_change, mid_resume, all_merged, protocol_error;
-     `skip_to_i3` is a boolean; `reason` is a non-empty string. The output is
+     infra_resume, spec_change, mid_resume, all_merged, no_tasks,
+     protocol_error; `skip_to_i3` is a boolean; `reason` is a non-empty string.
+     The output is
      ASCII-only. Every value read from an input appears in `reason` only as
      its JSON string encoding, quotes included.
   1  workflow.yaml cannot be read or parsed; it holds a form the common
@@ -36,11 +37,19 @@ Exit codes:
 
 The route conditions are decided in this order, and the first that applies is
 returned: the feature shape check; the workflow.yaml preconditions; the task
-id shape check; the git and flock probes; the `implement` status; fresh;
-spec_change; all_merged; mid_resume; infra_resume; rework; protocol_error.
-spec_change reads committed facts only, and any missing, unreadable or
-unparseable input, off-shape commit value or git error means "not
-spec_change" and never an exit 1.
+id shape check; the git and flock probes; the `implement` status; no_tasks;
+fresh; spec_change; all_merged; mid_resume; infra_resume; rework;
+protocol_error. spec_change reads committed facts only, and any missing,
+unreadable or unparseable input, off-shape commit value or git error means
+"not spec_change" and never an exit 1.
+
+no_tasks (`skip_to_i3` true) is a feature with no task: create-plan is
+completed, `tasks` parses to an empty mapping, the implement status is
+accepted, and the common module's line reader reads no task id from the same
+text. It reads no journal and no commit. A `tasks` that is absent, null or not
+a mapping is a protocol_error naming `tasks`, and so is a `tasks` that parses
+to an empty mapping while the line reader reads a task id (a repeated
+top-level `tasks` key whose last value is `{}`).
 
 The workflow.yaml line readers, the journal reader and the per-task
 journal-state judgment are those of the common module `queue_state_core.py`,
@@ -249,17 +258,18 @@ def step_status(step):
 def workflow_shortfall(document):
     """The first shortfall of the workflow.yaml preconditions (FR4), as a
     reason, or None. The fixed order: the document is a mapping, `create-plan`
-    is completed, `tasks` is a non-empty mapping, and every task (in document
-    order) has `plan`, `files`, `skills`, `domains` and `complexity`, checked
-    in that order. A task entry that is not a mapping lacks every field."""
+    is completed, `tasks` is a mapping (an empty one is the no_tasks route),
+    and every task (in document order) has `plan`, `files`, `skills`,
+    `domains` and `complexity`, checked in that order. A task entry that is not
+    a mapping lacks every field."""
     if not isinstance(document, dict):
         return "workflow.yaml is not a mapping"
     plan_status = step_status(workflow_steps(document).get("create-plan"))
     if plan_status != "completed":
         return 'step "create-plan" is not completed (status %s)' % quote(plan_status)
     tasks = document.get("tasks")
-    if not isinstance(tasks, dict) or not tasks:
-        return "tasks is absent, not a mapping or empty"
+    if not isinstance(tasks, dict):
+        return "tasks is absent, null or not a mapping"
     for key, entry in tasks.items():
         for field in REQUIRED_TASK_FIELDS:
             if not isinstance(entry, dict) or field not in entry:
@@ -431,6 +441,24 @@ def run(feature, project_root):
             "protocol_error",
             False,
             "implement status %s is not one of pending, in_progress, failed" % quote(status),
+        )
+
+    # No task: the plan changed nothing but another feature's documents. The
+    # line reader must agree that no task is declared; the journal is not read.
+    if not tasks:
+        declared = core.task_ids_from_lines(lines)
+        if declared:
+            return emit(
+                "protocol_error",
+                False,
+                "tasks parses to an empty mapping but the line reader reads the task ids: %s"
+                % ", ".join(quote(task) for task in declared),
+            )
+        return emit(
+            "no_tasks",
+            True,
+            "create-plan is completed, tasks is an empty mapping and implement is %s"
+            % quote(status),
         )
 
     # FR8.

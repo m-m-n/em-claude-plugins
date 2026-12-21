@@ -1,0 +1,353 @@
+round: 1
+executed_at: '2026-12-21T00:39:45+09:00'
+scope:
+  review_mode: diff
+  base_commit: 658564a81b6a83aa34afeeb03ab658c0c5e8f1fd
+  head_commit: 8baa32c6197e0fb02be7a52ecd099d826f28ed34
+  changed_files:
+  - em-workflow/agents/implementation-planner.md
+  - em-workflow/references/contracts/planner-contract.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/scripts/implement-entry.py
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/scripts/workflow-transition.py
+  - test-docs/cross-feature-plan-edit/task0001.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0002.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0003.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0004.tests.yaml
+  - tests/test_cross_feature_plan_edit_chain.py
+  - tests/test_cross_feature_plan_edit_docs.py
+  - tests/test_cross_feature_plan_edit_validator.py
+  - tests/test_gate_option_vocabulary.py
+  - tests/test_implement_entry.py
+  - tests/test_implement_entry_docs.py
+  - tests/test_other_feature_docs_planner_contract.py
+  - tests/test_other_feature_docs_validator.py
+  - tests/test_other_feature_plan_files_check.py
+  - tests/test_workflow_transition_ops.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#fallback
+  perspective: performance
+  role: fallback
+  source: claude
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#fallback
+  perspective: performance
+  role: fallback
+  source: claude
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#2
+  perspective: architecture
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#2
+  perspective: architecture
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 49343bbc779b5d29
+  severity: medium
+  category: security
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 4200
+  title: 'TM-2 / FR5: タスク 0 件の計画を弾く検査が、偽値の entries（[] 等）と初回計画での未登録 carried_task_ids で素通りする'
+  description: '`feature-docs/cross-feature-plan-edit/THREAT-MODEL.md` の TB-1（planner 結果 → validator ゲート）にある TM-2 は、「タスクを 1 つも登録しない計画は `payload.other_feature_doc_fixes` が非空のときだけ通し、それ以外は `tasks_patch.entries` で拒否する」という緩和策。`_zero_task_admission_errors` はこれを 2 つの形で取りこぼす。(1) `entries` が None でも空マッピングでもない値（`[]`・`""`・`0`・`false`）だと 4201-4202 行で判定を外し「構造チェックに任せる」が、構造チェック側（3140 行 `entries = tasks_patch.get("entries") or {}`）は偽値を `{}` に読み替えるので `tasks_patch.entries must be a mapping` も出ない。インメモリ適用（3682 行）も同じ読み方で、適用後の `tasks` は空になる。(2) `carried_task_ids` が非空リストなら 4204-4205 行で「持ち越しあり」として判定を外すが、carried の ID が実際に登録済みかの確認は `_validate_dry_run_apply` の re-planning 経路にしか無く、initial-planning（create-plan が pending、登録タスクなし）では未登録 ID を並べても何も報告されず、適用後の `tasks` は空になる。どちらも fix の宣言なしで検証を通過し、`workflow.yaml` が `tasks: {}` になる。この変更で `implement-entry.py` は空の `tasks` を `protocol_error` ではなく `no_tasks`（`skip_to_i3` true）として扱うようになったため、以前は中断で止まっていた状態が、実装フェーズを 1 タスクも走らせずに completed にする経路になる。影響は「コードが必要な機能の実装フェーズが黙って飛ばされる」ことで、後続の review / verify と PR の人手確認が残るため medium とした。コードの読解で確かめたもので、入力を実際に validator へ流してはいない。オーケストレーターの実適用（LLM による `workflow.yaml` の 1 回書き込み）が (2) の未登録 carried をどう書くかは未確認で、(1) が主たる経路。'
+  suggestion: 'Either (a) 「タスクなし」の判定を、パッチの宣言ではなく適用後の状態で行う: `--dry-run-apply` の `apply_patch` 結果で `tasks` が空になり、かつ `payload.other_feature_doc_fixes` が非空リストでないときに `tasks_patch.entries` エラーを 1 件返す（(1)(2) の両方を塞ぐ）。 Or (b) 個別に塞ぐ: `_zero_task_admission_errors` の `entries` を構造チェックと同じ読み方（偽値はすべて空）で判定するか、`validate_workflow_patch` で `None` 以外の非マッピングの `entries` を偽値も含めて `tasks_patch.entries must be a mapping` として拒否する。加えて initial-planning 経路では非空の `carried_task_ids` を拒否する（`references/workflow-patch.md` は initial-planning で空または不在と定めている）。どちらの場合も、`entries: []` と、登録タスクなしの workflow に対する未登録 carried ID のケースをテストに足す。'
+  reproduction: '供給者は implementation-planner サブエージェント。その入力にはリポジトリ文書や要求元の文書など、コミット権限を持たない第三者が内容に影響できるデータが含まれ、結果は validator ゲートという制限を越える形で渡る。入力: create-plan の completed 結果で、`workflow_patch.operation: replace_planning`、`tasks_patch: {mode: replace_all, entries: []}`（空リスト。`""`・`0`・`false` でも同じ）、`carried_task_ids` なし、`payload` は `task_index` のみで `other_feature_doc_fixes` なし。経路: `validate_worker_result` → `_zero_task_admission_errors` は `entries` が None でも空マッピングでもないので `[]` を返す → `validate_workflow_patch` は `tasks_patch.get("entries") or {}` で空マッピングとして読み、エラーを出さない。結果: `tasks_patch.entries` エラーなしで検証を通過し、パッチ適用後の `workflow.yaml` は `tasks: {}`、`implement-entry.py` は `no_tasks` を返して Step I.2 が走らず、Step I.3 の `complete` が implement を completed にする。変種: 登録タスクのない initial-planning の workflow に対し `entries: {}` と `carried_task_ids: ["task0001"]`（未登録 ID）を返しても、同関数は判定を外し、carried の登録確認は re-planning 経路でしか行われないので同じ結果になる。確認方法: この 2 つの入力を `--dry-run-apply` 相当の `validate_worker_result` に与え、`tasks_patch.entries` エラーが 1 件出ることを期待するテストを足すと、現状のコードでは失敗する。'
+  reproduction_alternates:
+  - '入力を出すのは implementation-planner サブエージェント（その入力には、攻撃者が書き換えられる要件ソースやリポジトリ文書が含まれる）。初回計画の stage 2 で、`status: completed`、`payload.task_index: {}`、`other_feature_doc_fixes` なし、`workflow_patch` が `operation: replace_planning` / `tasks_patch.mode: replace_all` / `tasks_patch.entries: []`（または `entries: {}` と `carried_task_ids: ["task0001"]`）の結果を返す。この結果は `validate-worker-output.py --kind worker-result` の `validate_worker_result` に入り、`_zero_task_admission_errors` は 4201〜4205 行の早期 return で何も返さず、`validate_workflow_patch` は entries を `{}` と読んで通す。観測できる結果: エラー一覧に `tasks_patch.entries` が出ない。パッチ適用後の workflow.yaml が `tasks: {}` になり、implement-entry.py が `route: no_tasks` を返して、タスクを 1 件も実行せずに implement が completed になる。コードを読んで導いたもので、実行はしていない。'
+  reproduction_overflow: false
+  sources:
+  - claude:fable:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); carried as a deferred finding for follow-up'
+- stable_id: 4b9878981d72ff58
+  severity: medium
+  category: comprehensive
+  file: tests/test_cross_feature_plan_edit_docs.py
+  line: 217
+  title: 新規 docs テストが check-plugin-invariants.py を bytecode 抑止なしでロードし、em-workflow/scripts/ に __pycache__ を書く
+  description: '`_load_checker()` は `spec.loader.exec_module(module)` を `sys.dont_write_bytecode` を立てずに呼び、226 行の `cpi = _load_checker()` でモジュール import 時に実行される。このモジュールを単体で走らせると（test-docs/cross-feature-plan-edit/task0002.tests.yaml が列挙する実行形）、`em-workflow/scripts/__pycache__/check-plugin-invariants.cpython-*.pyc` が書かれる。`PYTHONPYCACHEPREFIX` を一時ディレクトリに向けて `python3 -m unittest tests.test_cross_feature_plan_edit_docs` を実行し、`em-workflow/scripts/check-plugin-invariants.py` の .pyc が書き出されることを確認した（57 件のテスト自体は通る）。全体実行で書かれるかどうかは、同じ子プロセスで先に import されるモジュールがフラグを立てたままにしているか次第で、そこは未確認。モジュール docstring の「this module never writes under `em-workflow/`」と食い違う。同じチェッカーを読む既存の tests/test_scope_verify_rollback_docs.py と、同じ変更内の tests/test_cross_feature_plan_edit_validator.py はロード中だけ抑止して元に戻している。tests/test_bytecode_free_loads_other_scripts.py が固定している規約から外れており、プラグイン配下の `__pycache__` は .claude/rules/core-plugin-structure.md のとおりインストール時にそのまま配布される。'
+  suggestion: "--- a/tests/test_cross_feature_plan_edit_docs.py\n+++ b/tests/test_cross_feature_plan_edit_docs.py\n@@ -38,6 +38,7 @@\n import ast\n import importlib.util\n import re\n+import sys\n import unittest\n from pathlib import Path\n \n@@ -215,12 +216,20 @@\n \n \n def _load_checker():\n+    \"\"\"Loaded with bytecode writing off for this load only, so no\n+    `__pycache__` appears beside the script; the caller's value is put back\n+    on every exit.\"\"\"\n     spec = importlib.util.spec_from_file_location(\n         \"_check_plugin_invariants_for_cross_feature_plan_edit\", CHECKER_PATH\n     )\n     module = importlib.util.module_from_spec(spec)\n-    spec.loader.exec_module(module)\n-    return module\n+    saved = sys.dont_write_bytecode\n+    sys.dont_write_bytecode = True\n+    try:\n+        spec.loader.exec_module(module)\n+        return module\n+    finally:\n+        sys.dont_write_bytecode = saved\n \n \n cpi = _load_checker()\n"
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); carried as a deferred finding for follow-up'
+- stable_id: d8b24c8002fba93a
+  severity: medium
+  category: comprehensive
+  file: tests/test_other_feature_plan_files_check.py
+  line: 485
+  title: at-dispatch 側の 5 テストは、名前に掲げた拒否理由が消えても通る
+  description: 'TestUnusableSides の base commit 側 5 テスト（L482-511）は拒否理由を `reason="dispatch"` で確かめているが、この語は通常の不一致メッセージ `the Files path set differs from the plan''s content at dispatch` にも含まれる。5 件ともフィクスチャの現行ファイルは Files path set が非空なので、at-dispatch 側の読み取りが regular blob の確認を失っても（symlink の blob を本文として読む、不在を空として扱う、ディレクトリを tree 一覧として読む）`differs` で拒否され、テストは通ったままになる。実際に `_read_base_document` をメモリ上でそのような読み取り（`git show {commit}:{path}`、失敗時は空文字）に差し替えて 5 件を走らせ、全件 ok になることを確認した。AC-3（base commit で不在・非 regular blob の path を拒否する）をこの 5 件は固定できていない。current 側の対になるテストは同一内容のリンク先を使って切り分けているが、base 側は git が symlink の blob にリンク先パスしか持たないため、`real.md` に BASE_PLAN を置いても同じ切り分けにならない。現行の実装は 5 件とも `cannot be compared: the plan at dispatch cannot be read from --base-commit (...)` を返しており、実装側の不具合ではない。'
+  suggestion: "--- a/tests/test_other_feature_plan_files_check.py\n+++ b/tests/test_other_feature_plan_files_check.py\n@@ -482,24 +482,24 @@\n     def test_a_path_absent_at_the_base_commit_is_rejected(self):\n         repo = self.make_repo({\"README.md\": \"base\\n\"})\n         repo.write(PLAN, BASE_PLAN)\n-        self.assert_rejected(check_plan(repo=repo), reason=\"dispatch\")\n+        self.assert_rejected(check_plan(repo=repo), reason=\"cannot be read from --base-commit\")\n \n     def test_a_path_whose_directory_is_absent_at_the_base_commit_is_rejected(self):\n         repo = self.make_repo({\"feature-docs/other/SPEC.md\": \"spec\\n\"})\n         repo.write(PLAN, BASE_PLAN)\n-        self.assert_rejected(check_plan(repo=repo), reason=\"dispatch\")\n+        self.assert_rejected(check_plan(repo=repo), reason=\"cannot be read from --base-commit\")\n \n     def test_a_symlink_at_the_base_commit_is_rejected(self):\n         repo = self.make_repo({PLAN: Symlink(\"real.md\"), \"feature-docs/other/tasks/real.md\": BASE_PLAN})\n         repo.remove(PLAN)\n         repo.write(PLAN, BASE_PLAN)\n-        self.assert_rejected(check_plan(repo=repo), reason=\"dispatch\")\n+        self.assert_rejected(check_plan(repo=repo), reason=\"cannot be read from --base-commit\")\n \n     def test_a_directory_at_the_base_commit_is_rejected(self):\n         repo = self.make_repo({PLAN + \"/inner.md\": BASE_PLAN})\n         repo.remove(PLAN)\n         repo.write(PLAN, BASE_PLAN)\n-        self.assert_rejected(check_plan(repo=repo), reason=\"dispatch\")\n+        self.assert_rejected(check_plan(repo=repo), reason=\"cannot be read from --base-commit\")\n \n     def test_a_symlink_at_a_directory_component_at_the_base_commit_is_rejected(self):\n         repo = self.make_repo({\n@@ -508,7 +508,7 @@\n         })\n         repo.remove(\"feature-docs/other\")\n         repo.write(PLAN, BASE_PLAN)\n-        self.assert_rejected(check_plan(repo=repo), reason=\"dispatch\")\n+        self.assert_rejected(check_plan(repo=repo), reason=\"cannot be read from --base-commit\")\n \n \n # ---------------------------------------------------------------------------\n"
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); carried as a deferred finding for follow-up'
+- stable_id: f054ed7fb7c0f79c
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1372
+  title: タスク 0 件の判定が implement-entry.py と workflow-transition.py に別々に実装され、条件が一致していない
+  description: 'タスク 0 件の workflow.yaml を表す述語が 2 つのスクリプトに別実装で入った。読み取りの SSOT である共通モジュール em-workflow/hooks/queue_state_core.py は変更されておらず、`workflow_has_unread_form` は今も「task id が無い（空の mapping を含む）」を読めない形として扱い、queue-state.py はそれを拒否する。
+
+
+    - em-workflow/scripts/implement-entry.py 446-462 行: create-plan が completed、PyYAML で `tasks` が空 mapping、implement が pending / in_progress / failed、line reader が task id を読まない、で `no_tasks`（`skip_to_i3: true`）を返す。
+
+    - em-workflow/scripts/workflow-transition.py 1372-1392 行と 1647-1667 行: 列 0 の `tasks` キー行がちょうど 1 行で、それが字面どおり `tasks: {}`、line reader が task id を読まない、で空形式とする。step の status は見ない。
+
+
+    2 つの条件は両方向にずれている。
+
+
+    (1) `tasks: {} # コメント`、`tasks: { }`、`"tasks": {}` は implement-entry.py が `no_tasks` を返すが、workflow-transition.py は空形式と認めず queue-state.py に進み、`queue_state_failed` で止まる（2 つの正規表現と PyYAML に同じ行を流して確認した）。implement-phase.md Step I.0 の「Step I.1 を実行し Step I.3 へ進む」という route の約束を、entry の判定だけでは保証できない。entry はキー重複による食い違いだけを protocol_error にしている。パッチ適用後の `tasks` の書き方は create-plan-phase.md 2a 節では「empty `tasks` mapping」としか決めておらず、`tasks: {}` という字面は workflow-transition.py の docstring にしか無い。
+
+
+    (2) `tasks: {}` は create-spec 直後の、計画前の状態でもある（references/phases/create-spec-phase.md）。これまで `start` / `complete` はこの形で必ず `queue_state_failed` で止まっていた（test-docs/cross-feature-plan-edit/task0003.tests.yaml の AC-5 の記録）。空形式の分岐は create-plan の completed も implement の status も確かめないので、`complete` の受理条件（登録済みタスクがすべて merged）が空のまま成立する。create-plan completed の条件は implement-entry.py 側にしか無い。
+
+
+    通常の経路（`tasks: {}` のまま create-plan が完了する）は追加されたテストのとおり通る。指摘しているのは、同じ状態の定義が 2 スクリプトと共通モジュールの記述の 3 箇所に分かれ、どれかを変えると他とずれる構造になっている点。workflow-patch.md の適用規則が `tasks` の字面を固定しているかは、調査上限（3 ファイル）のため確認していない。'
+  suggestion: 'Either (a) 空形式の判定を em-workflow/hooks/queue_state_core.py に 1 つの関数として置き、`workflow_has_unread_form` の記述もそれに合わせたうえで、implement-entry.py と workflow-transition.py の両方がその関数を呼ぶ。implement-entry.py は、YAML では空 mapping だがその関数が偽になる場合、キー重複の場合と同じく `tasks` を名指しした protocol_error を返す。workflow-transition.py の空形式の分岐は、create-plan が completed であること（`complete` ではさらに implement が in_progress であること）を確かめてから queue-state.py を省く。 or (b) 共通モジュールを変えない場合は、implement-entry.py の `no_tasks` の条件に workflow-transition.py と同じ行単位の条件を足し、workflow-transition.py の空形式の分岐に上の status 条件を足す。どちらの場合も、create-plan-phase.md 2a 節に、記録する字面が `tasks: {}` であることを書く。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); carried as a deferred finding for follow-up'
+evaluation:
+  round_summary: 'round 1: agy / codex は全ラン rate_limited で skip、comprehensive / security / architecture は claude fable（chain index 2）、performance / spec は Claude(opus) fallback が完了。critical / high の報告は無く、medium 4 件を carry（security TM-2 は 2 シャードの同一箇所を 1 件に統合）、security の 1 件（validate-worker-output.py:4065、大文字小文字の綴りによる TM-1 / TM-3 回避）を not reproduced で dismiss した。理由: 手順は stage 2 の write_policy に `feature-docs/other/Tasks/task0001.md` を target として付与して dispatch する前提だが、create-plan は dispatch 前に scope-verify.py snapshot を write_policy.targets に走らせ、その containment 検査は既存名と case folding で一致し綴りが違う segment を持つ target を `case-collision` で拒否する（scope-verify.py 170-195 行の docstring、containment_refusals 1505-1530 行、create-plan-phase.md 25-32 行）。`feature-docs/other/` には `tasks` があるので、その付与は dispatch に至らず validator まで届かないことを読解で確認した。TM-2 の 2 件の reproduction は読解で reproduced（3140 / 3682 行の `or {}`、4201 / 4204 行の早期 return、3473 行以降にしか無い carried 登録確認）。攻撃者入力条件は planner 経由の供給経路を否定できないため満たす扱い。注入の試みは reviewer_outputs に見当たらなかった。coverage（独立検査、読んだファイル 9 件 + 21 ファイルの diff）: comprehensive = corroborated（2 件とも読解で確認、他の不具合は見つからず）; security = corroborated（TM-2 は reproduced、4065 は not reproduced）; performance = corroborated（Files 検査は base 入力判定 1 回・重複除去・読み取り上限あり、空形式判定は start / complete のみ workflow.yaml を 1 回追加で読むだけ）; architecture = corroborated（architecture@s1#2 の両スクリプトの条件差を diff と test_workflow_transition_ops.py で確認、テスト 5 ファイルの規約準拠も確認）; spec = findings（FR1-FR4・FR6・FR7 は diff とチェーンテストで確認。FR5 の「fix なしなら reject」は `entries: []` で破れるが、同じ箇所を security の TM-2 エントリとして carry 済みなので別エントリは立てていない）。'
+  recommended_action: auto_fix
+  action_rationale: 残るのは medium 4 件だけで、どれも reviewer の具体的な修正案（diff または (a)/(b) の選択肢）がある局所的な修正。validator を直す場合は tests/test_gate_option_vocabulary.py の sha256 ピン更新が要る。critical / high は無く、設計の作り直しは要らない。
+dismissed_sites:
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4065
+  run_id: security@s2#2
+  reason: not reproduced
+  report_matched: true
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
