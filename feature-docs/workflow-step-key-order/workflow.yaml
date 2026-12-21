@@ -119,7 +119,8 @@ workflow:
   - TM-2
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 5b6bad8eacdf90f92aede1f38af989af5998d566
 tasks:
   task0001:
     title: Read workflow step entries in any key order
