@@ -2619,6 +2619,10 @@ PIP_TOML_PARSER_UNAVAILABLE = "pip_toml_parser_unavailable"
 # target selected for audit: those files are not audited. A fixed token --
 # no path, package name, count or file content.
 PIP_UNSELECTED_TARGETS = "pip_unselected_targets"
+# A prepared requirements file could not be removed after its pip-audit run:
+# the unit stops (no further group is prepared or launched) and does not
+# complete. A fixed token -- no path, package name, count or file content.
+PIP_PREPARED_FILE_REMOVAL_FAILED = "pip_prepared_file_removal_failed"
 
 _PEP503_SEPARATORS_RE = re.compile(r"[-_.]+")
 
@@ -3047,31 +3051,69 @@ def extract_pip_manifest_pins(project_root, manifest_file):
         return set(), 1
 
 
-@contextlib.contextmanager
-def prepared_requirements_files(groups):
-    """C5: inside the scope there is one requirements file per group, in
-    group order, holding exactly that group's lines, one per line. Each file
-    is created exclusively by `tempfile.mkstemp` -- a unique, unpredictable
-    name with owner-only access -- in the system temporary directory, which
-    lies outside the project root (TM-6, A1). Yields the list of file paths.
-    On scope exit, normal or exceptional, EVERY file created so far is
-    removed (NFR1), including when creating a later file fails. The paths
-    exist only for the pip-audit launch; none of them enters the scan
-    result (NFR3)."""
-    paths = []
+class _PreparedFileRemovalFailed(Exception):
+    """Raised by `prepared_requirements_file` on its NORMAL exit, and only
+    then, when the removal of the prepared file failed. It carries no path and
+    no error text. It never escapes `_audit_prepared_groups`, which turns it
+    into the fixed reason `PIP_PREPARED_FILE_REMOVAL_FAILED` and stops the
+    unit -- this is what tells a failed removal apart from an exception of
+    the execution step."""
+
+
+def _discard_prepared_file(path):
+    """One removal attempt for a file whose scope ends with an exception
+    already propagating: any removal error is discarded so the original
+    exception propagates unchanged."""
     try:
-        for group in groups:
-            fd, path = tempfile.mkstemp(prefix="pip-lockfile-", suffix=".txt")
-            paths.append(path)
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-                f.write("".join(f"{line}\n" for line in group))
-        yield list(paths)
-    finally:
-        for path in paths:
-            try:
-                os.unlink(path)
-            except OSError:
-                pass
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def prepared_requirements_file(group):
+    """C5: the scope of ONE prepared requirements file, so that at most one
+    prepared file exists at any time. On entry it creates one file for
+    `group` (a sequence of requirement lines) with `tempfile.mkstemp` -- a
+    unique, unpredictable name with owner-only access -- in the system
+    temporary directory, which lies outside the project root (TM-6, A1),
+    writes the lines one per line, each LF-terminated, in UTF-8, and yields
+    the file's path. The path exists only for the pip-audit launch; it never
+    enters the scan result (NFR3, TM-3).
+
+    On exit the file is removed, with these outcomes:
+
+    - The removal succeeds, or reports the file already absent: the file
+      counts as removed and nothing is signalled.
+    - On normal exit the removal raises any other OS-level error (a
+      permission error included): `_PreparedFileRemovalFailed` is raised and
+      the file stays on disk. There is no retry and no deferred cleanup
+      (NFR1, A-5).
+    - An exception is already propagating out of the scope (the execution
+      step raised): the removal is attempted once, any removal error is
+      discarded, and the original exception propagates unchanged.
+    - Creating or writing the file fails: no path is yielded, a file that
+      was already created is removed (one attempt, a removal error is
+      discarded), and the creation or write exception propagates unchanged.
+
+    Only the OS-level error family counts as a removal failure."""
+    fd, path = tempfile.mkstemp(prefix="pip-lockfile-", suffix=".txt")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write("".join(f"{line}\n" for line in group))
+        yield path
+    except BaseException:
+        _discard_prepared_file(path)
+        raise
+    removal_failed = False
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        removal_failed = True
+    if removal_failed:
+        raise _PreparedFileRemovalFailed()
 
 
 # ---------------------------------------------------------------------------
@@ -3562,36 +3604,59 @@ def _new_pip_audit():
 
 
 def _audit_prepared_groups(ecosystem, label, groups, project_root, executable_path, audit):
-    """The launch loop both pip routes share: one prepared requirements file
-    per group of `groups` (the prepared-file scope, in group order), one
+    """The launch loop both pip routes share: the groups of `groups` in order,
+    one prepared-file scope (`prepared_requirements_file`) per group, one
     pip-audit run per file through the `prepared_requirements` job form, each
     completed run normalized with `label` -- the REVIEWED manifest or lockfile,
-    never a prepared file -- as the findings' file. A run that does not
-    complete adds its reason once (first-seen order) and the other runs
-    continue; the unit completes when at least one run completed. Results are
-    accumulated into `audit`. The scope removes every prepared file on exit,
-    normal or exceptional (NFR1), and an exception from the execution step
-    propagates -- only untrusted FILE CONTENT is contained."""
+    never a prepared file -- as the findings' file. Results are accumulated
+    into `audit`.
+
+    At most one prepared file exists at any time: a group's file is created,
+    audited and removed before the next group's file is created (FR1). A run
+    that does not complete adds its reason once (first-seen order) and the
+    loop moves on to the next group.
+
+    When the removal of a group's file fails, the unit stops (FR2): no
+    further group is prepared and pip-audit is not launched again,
+    `PIP_PREPARED_FILE_REMOVAL_FAILED` joins the reasons (once) and the
+    completed flag becomes false; the findings, counts and reasons gathered
+    so far stay. The failed file stays on disk and is not retried (NFR1). The
+    reason is a fixed token: the result never carries a prepared file's path,
+    the temporary directory or the removal error's text (TM-3). The
+    completed flag is true exactly when at least one run completed and no
+    removal failed.
+
+    An exception from the execution step, or from creating or writing a
+    prepared file, propagates after the scope's cleanup and adds no reason --
+    only untrusted FILE CONTENT is contained."""
     normalizer = NORMALIZERS.get("pip")
-    with prepared_requirements_files(groups) as prepared_files:
-        for prepared_file in prepared_files:
-            job = build_scan_job(
-                ecosystem, label, project_root, executable_path, prepared_file=prepared_file
-            )
-            outcome, payload = run_ecosystem_command(job)
-            reason = payload if outcome == OUTCOME_NOT_COMPLETED else None
-            if reason is None and normalizer is None:
-                reason = "pip_no_normalizer"
-            if reason is not None:
-                if reason not in audit["reasons"]:
-                    audit["reasons"].append(reason)
-                continue
-            findings, skip_info = normalizer(ecosystem, payload, label, project_root)
-            audit["findings"].extend(findings)
-            if skip_info:
-                audit["undetermined"] += skip_info["count"]
-                audit["directness_undetermined"] += skip_info.get("directness_undetermined", 0)
-            audit["completed"] = True
+    for group in groups:
+        try:
+            with prepared_requirements_file(group) as prepared_file:
+                job = build_scan_job(
+                    ecosystem, label, project_root, executable_path, prepared_file=prepared_file
+                )
+                outcome, payload = run_ecosystem_command(job)
+                reason = payload if outcome == OUTCOME_NOT_COMPLETED else None
+                if reason is None and normalizer is None:
+                    reason = "pip_no_normalizer"
+                if reason is not None:
+                    if reason not in audit["reasons"]:
+                        audit["reasons"].append(reason)
+                else:
+                    findings, skip_info = normalizer(ecosystem, payload, label, project_root)
+                    audit["findings"].extend(findings)
+                    if skip_info:
+                        audit["undetermined"] += skip_info["count"]
+                        audit["directness_undetermined"] += skip_info.get(
+                            "directness_undetermined", 0
+                        )
+                    audit["completed"] = True
+        except _PreparedFileRemovalFailed:
+            if PIP_PREPARED_FILE_REMOVAL_FAILED not in audit["reasons"]:
+                audit["reasons"].append(PIP_PREPARED_FILE_REMOVAL_FAILED)
+            audit["completed"] = False
+            return
 
 
 def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
@@ -3601,21 +3666,25 @@ def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
 
     - `reasons`: the not-completed reasons, de-duplicated, in first-seen
       order (an unconvertible lockfile, a declaration file that cannot be
-      resolved, or the reasons of runs that did not complete -- D5).
+      resolved, the reasons of runs that did not complete -- D5 -- or
+      `pip_prepared_file_removal_failed` when a prepared file could not be
+      removed, which stops the unit).
     - `findings`: the completed runs' findings, in run order.
     - `undetermined`: the undetermined-severity count summed over runs.
     - `directness_undetermined`: the undetermined-directness count summed
       over runs.
     - `excluded`: the number of lockfile entries left out of conversion --
       0 unless at least one run was launched (D3).
-    - `completed`: True when at least one run completed.
+    - `completed`: True when at least one run completed and no prepared
+      file failed to be removed.
 
     Conversion comes first, then the declaration check, and pip-audit is
     launched only after both pass (A4): a lockfile that cannot be converted
     or whose declaration file cannot be resolved launches nothing and never
     falls back to auditing the reviewed file itself (FR5, FR8, TM-2). One run
-    per group of the prepared-file scope (FR4), through the same job form
-    every pip unit uses (`_audit_prepared_groups`)."""
+    per group (FR4), each on its own prepared file -- at most one prepared
+    file exists at any time -- through the same job form every pip unit uses
+    (`_audit_prepared_groups`)."""
     audit = _new_pip_audit()
     converted = convert_pip_lockfile(project_root, lockfile)
     if converted is None:
@@ -3648,9 +3717,13 @@ def _scan_pip_manifest(ecosystem, manifest_file, project_root, executable_path):
        parser reports `pip_toml_parser_unavailable` and extracts nothing (D7).
     2. No auditable pin: `pip_manifest_unpinnable` alone -- nothing is
        launched and the unit does not complete.
-    3. Otherwise one run per group of pins, in group order. A run that does
-       not complete adds its reason once and the other runs continue; the
-       unit completes when at least one run completed.
+    3. Otherwise one run per group of pins, in group order, each on its own
+       prepared file (at most one exists at any time). A run that does not
+       complete adds its reason once and the other runs continue; the unit
+       completes when at least one run completed and no prepared file failed
+       to be removed. A failed removal adds
+       `pip_prepared_file_removal_failed` and stops the unit: no further
+       group is launched.
     4. When at least one item was left out of the pins,
        `pip_manifest_entries_unpinnable` is added; the findings are kept.
 

@@ -1,0 +1,41 @@
+schema_version: 1
+feature: pip-audit-prep-unlink-failure
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 67371f5c384f3268b8e1a0de9a494672f5bb09c7
+last_input_digest: sha256:cbece9540278fea198c34e7c8c0933b3e07b5c91368e424c55a141baaabbc626
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:a020b6ed9744949cb6aeb7d1b4a270a050059ca37463964cde8b256b1cc71b9d
+  output_digest: sha256:e7abc2c324c7bfb677b4022cfd7e0f7408fcd9ebf8e595c52145ad5804f07dc4
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/scripts/scan-dependencies.py: sha256:bee443ca3a583b5f219da107abb1f98b3de421339719119398cbb66cc2428025
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_sca_pip_lockfile_audit.py: sha256:1d062e8d3a4fbd5c50e234630ceae663eb70aeffc36f36af0e3e3d9b2f44d21c
+    tests/test_sca_pip_manifest_prepared_audit.py: sha256:6e8800d0fd11e0ad191e711ab21be5007f03515f7f84a33aa0a18d29d5290feb
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:cbece9540278fea198c34e7c8c0933b3e07b5c91368e424c55a141baaabbc626
+  output_digest: sha256:9c5565bd5b0e1e1bc47bb39902660d5cc4a3b1a0be3f8f8bae204755edd03ef0
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/pip-audit-prep-unlink-failure/SPEC.md
+artifacts:
+- path: feature-docs/pip-audit-prep-unlink-failure/SPEC.md
+  sha256: sha256:31c6918e227a0eece2ea9813498e5da8d3876b78303ff14857632d7b35fe6566
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
