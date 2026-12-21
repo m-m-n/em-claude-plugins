@@ -256,121 +256,6 @@ class TestNeverArisesClaimRemoved(unittest.TestCase):
         self.assertIsNone(NEVER_ARISE_RE.search(self.i2a))
 
 
-class TestReplacementText(unittest.TestCase):
-    """AC-2 (FR5, TS5): the replacement text's placement and content."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.i2a = _normalize_ws(_i2a_section(_read()))
-
-    def test_replacement_sits_between_in_flight_sentence_and_next_sentence(
-        self,
-    ):
-        in_flight, window, next_sentence = _placement_spans(self.i2a)
-        self.assertLess(in_flight[1], window[0])
-        self.assertLess(window[1], next_sentence[0])
-
-    def test_replacement_states_launch_window(self):
-        self.assertIn(LAUNCH_WINDOW_PHRASE, _replacement_text(self.i2a))
-
-    def test_replacement_states_commit_not_reached_cases(self):
-        self.assertIn(COMMIT_NOT_REACHED_PHRASE, _replacement_text(self.i2a))
-
-    def test_replacement_cites_in_flight_rule(self):
-        self.assertIn(
-            IN_FLIGHT_RULE_CITATION_PHRASE, _replacement_text(self.i2a)
-        )
-
-    def test_replacement_states_carve_out_does_not_apply(self):
-        replacement = _replacement_text(self.i2a)
-        self.assertTrue(replacement.endswith(REPLACEMENT_TERMINAL_PHRASE))
-
-    def test_replacement_contains_launch_state_commit_term(self):
-        self.assertIn(LAUNCH_STATE_COMMIT_TERM, _replacement_text(self.i2a))
-
-    def test_replacement_ends_before_next_sentence(self):
-        start = self.i2a.index(OPENING_ANCHOR)
-        end = start + len(_replacement_text(self.i2a))
-        next_idx = self.i2a.index(NEXT_SENTENCE_ANCHOR, end)
-        self.assertLessEqual(end, next_idx)
-        # Nothing but the single separating space sits between the
-        # replacement's terminal and the next sentence's opening.
-        self.assertEqual(self.i2a[end:next_idx].strip(), "")
-
-
-class TestByteIdenticalItems(unittest.TestCase):
-    """AC-3 (FR5, NFR1): the Region P items outside the replaced sentence
-    are present, byte-identical and in their original relative order; the
-    recursion invariant follows the replacement text.
-
-    Byte-identity assertions run on raw text; ordering and counting
-    assertions run on whitespace-normalized text."""
-
-    @classmethod
-    def setUpClass(cls):
-        text = _read()
-        cls.region_p_raw = _region_p(text)
-        cls.region_p = _normalize_ws(cls.region_p_raw)
-
-    def test_carve_out_scoped_sentence_is_byte_identical(self):
-        self.assertEqual(
-            self.region_p_raw.count(CARVE_OUT_SCOPED_SENTENCE), 1
-        )
-
-    def test_in_flight_sentence_is_byte_identical(self):
-        self.assertEqual(self.region_p_raw.count(IN_FLIGHT_SENTENCE_RAW), 1)
-
-    def test_premise_through_scoped_span_is_byte_identical(self):
-        self.assertEqual(
-            self.region_p_raw.count(PREMISE_THROUGH_SCOPED_SPAN_RAW), 1
-        )
-
-    def test_select_linewrap_literal_is_byte_identical(self):
-        self.assertEqual(
-            self.region_p_raw.count(SELECT_LINEWRAP_LITERAL_RAW), 1
-        )
-
-    def test_items_keep_their_original_relative_order(self):
-        # Original order in Region P: the Select literal, the failed-only
-        # carve-out sentence, the in-flight sentence, then the premise span.
-        spans = _ordered_spans(
-            self.region_p,
-            (
-                _normalize_ws(SELECT_LINEWRAP_LITERAL_RAW),
-                CARVE_OUT_SCOPED_SENTENCE,
-                IN_FLIGHT_SENTENCE,
-                _normalize_ws(PREMISE_THROUGH_SCOPED_SPAN_RAW),
-            ),
-        )
-        self.assertEqual(len(spans), 4)
-
-    def test_recursion_invariant_follows_replacement_text(self):
-        replacement_end = self.region_p.index(OPENING_ANCHOR) + len(
-            _replacement_text(self.region_p)
-        )
-        invariant_idx = self.region_p.index(
-            RECURSION_INVARIANT_PHRASE, replacement_end
-        )
-        self.assertLess(replacement_end, invariant_idx)
-
-    def test_premise_span_has_exactly_one_because_and_one_so(self):
-        # From the premise through "correctly scoped to `failed` only."
-        # there is exactly one "Because " and one " so "; the replacement
-        # text sits before this span and adds neither word inside it.
-        start = self.region_p.index(NEXT_SENTENCE_ANCHOR)
-        end = self.region_p.index(SCOPED_SPAN_TERMINAL_PHRASE, start) + len(
-            SCOPED_SPAN_TERMINAL_PHRASE
-        )
-        span = self.region_p[start:end]
-        self.assertEqual(span.count("Because "), 1)
-        self.assertEqual(span.count(" so "), 1)
-
-    def test_premise_stays_independent_of_ancestor_check(self):
-        start = self.region_p.index(NEXT_SENTENCE_ANCHOR)
-        self.assertIn(
-            INDEPENDENT_OF_ANCESTOR_CHECK_PHRASE, self.region_p[start:]
-        )
-
 
 class TestPreChangeSampleDetection(unittest.TestCase):
     """AC-6 (FR6, NFR4, TS5): every new-wording matcher above fails
@@ -429,17 +314,6 @@ class TestPreChangeSampleGuards(unittest.TestCase):
         cls.sample = _normalize_ws(PRE_CHANGE_I2A_PENDING_LAUNCHED_SAMPLE)
         cls.live = _normalize_ws(_i2a_section(_read()))
 
-    def test_in_flight_sentence_is_in_sample_and_live_document(self):
-        self.assertIn(IN_FLIGHT_SENTENCE, self.sample)
-        self.assertIn(IN_FLIGHT_SENTENCE, self.live)
-
-    def test_opening_anchor_is_in_sample_and_live_document(self):
-        self.assertIn(OPENING_ANCHOR, self.sample)
-        self.assertIn(OPENING_ANCHOR, self.live)
-
-    def test_next_sentence_anchor_is_in_sample_and_live_document(self):
-        self.assertIn(NEXT_SENTENCE_ANCHOR, self.sample)
-        self.assertIn(NEXT_SENTENCE_ANCHOR, self.live)
 
     def test_sample_carries_the_old_claim_the_live_document_dropped(self):
         self.assertIn(OLD_NEVER_ARISE_TERMINAL, self.sample)

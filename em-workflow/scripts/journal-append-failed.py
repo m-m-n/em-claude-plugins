@@ -28,8 +28,9 @@ neither restates nor depends on that document's prose.
 that has NO journal event, or whose OWN final journal event is `failed`,
 and writes nothing over `launched`, `merged` or any other final event --
 never over `launched`. It never accepts a launch identity (`--launch-at`
-supplied together with it is a usage error). Its sole caller is the
-orchestrator's Step I.2.a set-aside failure handling in
+supplied together with it is a usage error). Its sole caller is the record
+mode of `em-workflow/scripts/set-aside-task.py`, run from the
+orchestrator's Step I.2.a set-aside paragraph in
 `em-workflow/references/implement-phase.md`, for a task whose set-aside
 failed while another task is launched or in flight; this module neither
 restates nor depends on that document's prose.

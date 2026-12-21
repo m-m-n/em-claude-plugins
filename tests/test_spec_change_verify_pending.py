@@ -22,7 +22,10 @@ Covers the task0001 Acceptance Criteria
   rework-planner returns `gate_id` `rework.spec-change` and the SPEC change
   is selected; the sentence lists none of the transition's steps; the
   「ターンを終わらせていい唯一の条件」 block is byte-identical to the base
-  revision (held as a SHA-256 digest).
+  revision (held as a SHA-256 digest; refreshed by
+  batch-nonterminal-turn-result/task0004 after it rewrote the batch note
+  that follows item 8, and again by emit-batch-result-script/task0003, see
+  BASE_STOP_LIST_SHA256 below).
 - AC-5: every matcher below is backed by a negative proof. The pre-change
   step 2 of each of the three documents and the pre-change item 6 are held
   verbatim as constants and the matchers reject them.
@@ -118,8 +121,39 @@ ITEM6_ADDED_FORBIDDEN = (
 # SHA-256 of the block from 「### ターンを終わらせていい唯一の条件」 up to
 # (not including) 「### してはならないこと」, taken from the base revision of
 # em-workflow/skills/develop/SKILL.md.
+#
+# batch-nonterminal-turn-result/task0004 refreshed this value: that task
+# rewrote the batch note that follows item 8 (stop condition 5's wait turn
+# now ends with the SSOT's non-terminal result instead of the marker line),
+# which sits inside this block. The value was recomputed from the new block
+# text; the digest-sensitivity check below is unchanged and still proves a
+# one-character edit changes it. Items 1-8 themselves are unchanged.
+#
+# develop-next-action-script/task0002 refreshed this value again: items 1, 2,
+# 3, 4 and 7 of the stop list now say that next-action decides the condition
+# and name its result (FR12, SPEC A3), and the closing paragraph is outside
+# this block. The value was recomputed from the new block text; the
+# digest-sensitivity check is unchanged.
+#
+# review-cap-same-feature-rework/task0004 refreshed this value once more: the
+# stop list gains item 9 (the review rework-pending stop). Items 1-8 are
+# byte-identical to the base revision.
+#
+# emit-batch-result-script/task0003 refreshed this value once more: the batch
+# note that follows the stop list now says that stop condition 5's wait turn
+# ends with the output of `emit-batch-result.py` (stop point `wait`) instead
+# of the SSOT's non-terminal result. The value was recomputed from the merged
+# block text (item 9 and the new batch note); the digest-sensitivity check is
+# unchanged.
+#
+# batch-result-doc-test-drift/task0001 refreshed this value once more: the
+# batch note that follows the stop list no longer fixes stop point `wait`; it
+# says the stop point is chosen by the first-match rule of the SSOT's
+# `## Result on a non-terminal turn`. Only that note changed. The value was
+# recomputed from the new block text; the digest-sensitivity check is
+# unchanged.
 BASE_STOP_LIST_SHA256 = (
-    "d03b360a2cf7a9795e9522a7ecc14a72213edd668209db2bc8d99eeea7cbe4d4"
+    "b45f38b0aabfedd5d33d4e390ed21fb5313ef6be0163ab1dacad173ec2c58c1e"
 )
 
 # --- redaction (NFR4) -------------------------------------------------------

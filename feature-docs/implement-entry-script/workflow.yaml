@@ -1,0 +1,513 @@
+schema_version: 1
+feature: implement-entry-script
+created: '2026-12-15'
+base_branch: main
+goal: |
+  # em-workflow develop: implement の入口判定をスクリプトに移す
+
+  ## やりたいこと
+
+  implement フェーズの入口判定（`references/implement-phase.md:140-279`）をスクリプトに移し、散文は「route が protocol_error なら ABORT する」程度に縮める。
+
+  ## 背景・なぜ
+
+  入口 4 種類、SPEC 変更後の再開 5 条件、SHA 形式の確認、ancestry の確認、再開の 3 変種、ABORT 条件を、約 115 行の散文で判定している。判定材料はすべて commit 済みのファイルと git にあると文書自身が書いている（`:208-209`）。
+
+  ## 受け入れ条件 / 完了の定義
+
+  - [ ] `scripts/implement-entry.py --feature F` が `{route: fresh|rework|infra_resume|spec_change|mid_resume|all_merged|protocol_error, skip_to_i3, reason}` を返す
+  - [ ] 識別子の検証（`:140-151`）と git・flock の事前確認（`:152-159`）も同じスクリプトに含める
+  - [ ] Step I.0 の該当箇所をスクリプトの呼び出しに置き換える
+  - [ ] 今の散文の分岐ごとにテストのケースを先に作り、失敗を確かめてから実装する
+
+  ## 制約・前提
+
+  - 判定の結果は変えない
+
+  ## 追加の指示
+
+  - 不明点は Codex に相談し、相対的に良いと判断した選択肢を採用する
+parent_branch: em-workflow/implement-entry-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.1
+      '2': 0.43
+      '3': 0.47
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.2
+      '3': 0.8
+  at: '2026-12-15T23:07:13+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 781df2a0b27cf6417b8eb610ba6749ee793c8307
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 画面も UI も無く、スクリプトとプロトコル文書だけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 0d355402f1be79f62876befcad3fca227d18bf7b
+- id: implement
+  status: completed
+  base_commit: 15091f579f49c3a888f3896055f040a6ce62747b
+  completed_at_commit: f1501522d34df322a793a089bf49ad1777632b5e
+- id: review
+  status: completed
+  completed_at_commit: 6b5b647fe8fc404d72c6a267027a4813335ad59c
+- id: verify
+  status: completed
+  completed_at_commit: c0dd4537c36bed1bec6e2f75c7f066ce361eaa02
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - TS-17
+  - TS-18
+  - TS-19
+  - TS-20
+  - TS-21
+  - TS-22
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  - TM-5
+  - TM-6
+  - TM-7
+  - TM-8
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 772f1682fc973f4a414a05e04e7d59af9923102e
+tasks:
+  task0001:
+    title: implement-entry.py and its route case tests
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/implement-entry.py
+    - tests/test_implement_entry.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - FR10
+    - FR11
+    - FR12
+    - FR13
+    - FR14
+    - FR15
+    - FR16
+    - FR17
+    - FR18
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR7
+    - NFR8
+    status: merged
+    notes: null
+    branch: em-workflow/implement-entry-script/task0001
+  task0002:
+    title: Step I.0 rewritten to the entry script call
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_implement_entry_docs.py
+    - tests/test_spec_change_implement_reentry.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_recycled_task_id_consistency.py
+    skills: []
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR19
+    - FR20
+    - NFR1
+    - NFR5
+    - NFR6
+    - NFR7
+    - NFR8
+    status: merged
+    notes: null
+    branch: em-workflow/implement-entry-script/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 呼び出しと出力
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-16
+    - TS-18
+  FR2:
+    title: 参照するファイル
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-6
+    - TS-11
+  FR3:
+    title: feature 名の検証
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR4:
+    title: workflow.yaml の前提（項目 1）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+  FR5:
+    title: task id の検証（項目 2）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  FR6:
+    title: git と flock の事前確認（項目 3）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+  FR7:
+    title: implement の status
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+    - TS-15
+  FR8:
+    title: fresh
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+  FR9:
+    title: spec_change
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-7
+  FR10:
+    title: SPEC 変更の履歴の確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  FR11:
+    title: commit 値の形の確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+  FR12:
+    title: all_merged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-10
+  FR13:
+    title: mid_resume
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-11
+  FR14:
+    title: infra_resume
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  FR15:
+    title: rework
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-13
+  FR16:
+    title: protocol_error（どれにも当たらない場合）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-14
+  FR17:
+    title: 判定の順
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-10
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-14
+  FR18:
+    title: 実行時のエラー
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-16
+  FR19:
+    title: Step I.0 の書き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-18
+  FR20:
+    title: 既存の doc-contract テストの書き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-18
+  NFR1:
+    title: 判定結果の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-14
+    - TS-15
+    - TS-18
+  NFR2:
+    title: 読み取り専用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-17
+  NFR3:
+    title: 判定の根拠
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-8
+  NFR4:
+    title: 共通モジュールの利用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-11
+    - TS-12
+    - TS-20
+  NFR5:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-4
+    - TS-17
+  NFR6:
+    title: ガードとの両立
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-19
+  NFR7:
+    title: 文書の秘匿
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-21
+  NFR8:
+    title: version
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-22
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

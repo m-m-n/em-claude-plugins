@@ -1,0 +1,186 @@
+task_id: task0001
+# 4a, before any edit: python3 em-workflow/hooks/tests/run-destructive-guard.py -> every case ok;
+# python3 -m unittest discover -s tests -> Ran 17715 tests, OK (skipped=1). Nothing was edited while it
+# ran (the first edit came after it had finished), so the baseline is empty.
+baseline_failures: []
+# Re-executed after the implementation and after this record: the case runner passes every case
+# (1806/1806, the 69 new rows included) and python3 -m unittest discover -s tests runs green with the
+# new tests included (see the run that followed the last edit of the hook, the tests and the cases).
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestUnseparatedBodyIsItsOwnStatement.test_the_body_is_a_statement_whose_command_name_is_the_body_command
+      - tests.test_destructive_guard_unseparated_then_body.TestUnseparatedBodyIsItsOwnStatement.test_no_statement_holds_both_the_closer_and_the_body_command
+      - tests.test_destructive_guard_unseparated_then_body.TestUnseparatedBodyIsItsOwnStatement.test_the_separated_form_gives_the_same_statements
+    red_confirmed: true
+    red_reason: >-
+      Run against a copy of the unchanged hook, the first test failed with
+      "AssertionError: 'printf' not found in ['[[', 'true', None]", the second with
+      "AssertionError: True is not false : one statement holds the closer and the body:
+      ['true', ']]', 'then', 'printf', 'ok']" and the third with "AssertionError: Lists
+      differ: [['[[', 'true'], ['true', ']]'], ['printf', 'ok'], []] != [['[[', 'true'],
+      ['true', ']]', 'then', 'printf', 'ok'], []]".
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestDenyRows.test_the_hook_denies_each_form_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestDenyRows.test_each_form_has_the_verdict_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestDenyRows.test_the_separated_forms_themselves_are_denied
+      - tests.test_destructive_guard_unseparated_then_body.TestDenyRows.test_the_case_table_holds_a_deny_row_with_the_rule_for_each_form
+      - tests.test_destructive_guard_unseparated_then_body.TestDenyRows.test_the_case_table_holds_the_rm_row_with_the_verdict_of_the_separated_form
+    red_confirmed: true
+    red_reason: >-
+      Run against a copy of the unchanged hook, the first two tests failed for each of the
+      seven forms and for the rm form with "AssertionError: Tuples differ: ('deny',
+      'git-branch-force-delete') != ('allow', None)" (the rm form: ('deny', 'rm-recursive')
+      != ('allow', None)). The case runner (python3
+      em-workflow/hooks/tests/run-destructive-guard.py, not a test ID) run against the same
+      copy also failed the seven deny rows and the rm row ("FAIL deny dbracket-unseparated-then-body: ...").
+      The other three tests passed on that copy: the separated forms are denied at the base
+      (the parity oracle is not vacuous), and the two row-presence tests read the case table,
+      which holds the rows from the start.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestStatementHeadForms.test_each_form_has_the_verdict_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestStatementHeadForms.test_the_layout_of_each_form_has_the_statements_of_the_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestStatementHeadForms.test_the_separated_form_of_each_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestStatementHeadForms.test_each_form_is_pinned_by_a_row_whose_rule_is_that_reason_id
+      - tests.test_destructive_guard_unseparated_then_body.TestOpenerContexts.test_each_context_has_the_verdict_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestOpenerContexts.test_the_separated_form_of_each_context_is_denied
+      - tests.test_destructive_guard_unseparated_then_body.TestOpenerContexts.test_each_context_makes_a_boundary_at_its_reserved_word
+      - tests.test_destructive_guard_unseparated_then_body.TestOpenerContexts.test_the_case_table_pins_the_contexts_and_the_controls
+    red_confirmed: true
+    red_reason: >-
+      Run against a copy of the unchanged hook, test_each_form_has_the_verdict_of_its_separated_form
+      failed for the group in parentheses, the group in braces, the negation, time, sudo, env,
+      command, the VAR=value prefix, the case construct, the command substitution as the command
+      name, the bash -c payload, the eval payload and the here-string payload with
+      "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') != ('allow', None)",
+      and test_the_layout_of_each_form_has_the_statements_of_the_separated_form failed for the
+      same forms with "AssertionError: Lists differ: [[... ']]'], ['then', 'time', 'git',
+      'branch', '-D', 'foo'], ['fi']] != [[... ']]', 'then', 'time', 'git', 'branch', '-D',
+      'foo'], ['fi']]". The case runner run against the same copy failed each of the
+      corresponding rows. The last two tests passed on that copy (the separated forms are
+      denied at the base; the rows are in the case table from the start). The opener contexts
+      (a group, a case branch, a function body in each spelling, `!`, `time`, a loop body: 17
+      places, five bodies each) were found while checking the parity by a scripted comparison of
+      the unseparated and the separated forms against the hook with a boundary that read only the
+      start of a command and the reserved words as a command position: 1400 of 2431 forms
+      differed. Run against a copy of the unchanged hook, test_each_context_has_the_verdict_of_its_separated_form
+      failed for all 85 context and body pairs ("Tuples differ: ('deny', 'git-branch-force-delete')
+      != ('allow', None)", and ('deny', 'rm-recursive') != ('allow', None) for the rm body) and
+      test_each_context_makes_a_boundary_at_its_reserved_word for all 17 contexts ("AssertionError:
+      0 not greater than or equal to 1"); the other two tests of that class listed here passed on
+      that copy for the same reason as the tests above.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_a_nameref_in_an_unseparated_body_reads_as_in_the_separated_form
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_a_harmless_then_colon_reads_as_in_the_separated_form
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_the_statement_that_holds_the_closer_reports_no_uncertain_word
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_the_separated_nameref_forms_are_inspected_and_denied
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_a_redirection_before_the_reserved_word_keeps_its_base_verdict
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_every_nested_conditional_form_keeps_its_deny
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_the_safe_side_handling_of_a_body_after_the_closer_is_gone
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_the_docstring_states_the_reading_of_a_statement_that_holds_the_closer
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_a_new_conditional_after_then_or_do_reads_the_chunk_as_uncertain
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_each_operator_word_of_a_new_conditional_after_the_closer_is_read
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_a_regex_in_a_new_conditional_after_the_closer_keeps_the_reading_of_before_the_layout_split
+    red_confirmed: true
+    red_reason: >-
+      Run against a copy of the unchanged hook: (a) the nameref test failed for `if [[ true ]]
+      then declare -n SID=x; fi` with "AssertionError: Tuples differ: (['inspected'], ('deny',
+      'git-branch-force-delete')) != (['nothing'], ('allow', None))" (the nameref hidden in the
+      body let the notion call through); (b) the harmless-colon test failed for both forms with
+      "Tuples differ: (['nothing'], ('allow', None)) != (['inspected'], ('deny',
+      'git-branch-force-delete'))" and the closing-statement test with "Tuples differ: (False,
+      False) != (True, True)"; (d) the safe-side test failed with "AssertionError: 'prev_src'
+      unexpectedly found in 'def _args_json_conditional_step(...'" and the pinned docstring
+      sentence test with "AssertionError: 'In a later statement that holds the closer, the words
+      up to just before the closer are read; after the closer, the redirection targets are not
+      read here, and the other words are still read.' not found in ...". The pinned statement
+      numbers changed with the boundary: test_a_new_conditional_after_then_or_do... failed with
+      "Tuples differ: (False, False) != (True, True)", test_each_operator_word_of_a_new_conditional...
+      errored with an IndexError on the third statement report, and the changed regex test
+      failed with "AssertionError: False != True". The tests of part (c) and
+      test_the_separated_nameref_forms_are_inspected_and_denied passed on the unchanged copy
+      (the A4 redirect form and the nested-conditional deny cases keep the verdicts the base
+      gave them, which is what (c) asks for); the pinned verdicts of the existing tests are
+      unchanged, only the statement numbers and sentences they pin moved.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestNoBoundaryWithoutACloser.test_no_boundary_for_any_control
+      - tests.test_destructive_guard_unseparated_then_body.TestNoBoundaryWithoutACloser.test_the_commands_the_plan_names_are_allowed
+      - tests.test_destructive_guard_unseparated_then_body.TestNoBoundaryWithoutACloser.test_the_rm_controls_keep_the_target_in_the_rm_statement
+      - tests.test_destructive_guard_unseparated_then_body.TestNoBoundaryWithoutACloser.test_the_case_table_pins_each_control
+      - tests.test_destructive_guard_unseparated_then_body.TestNoBoundaryWithoutACloser.test_a_redirection_between_the_closer_and_the_word_makes_no_boundary
+      - tests.test_destructive_guard_unseparated_then_body.TestOpenerContexts.test_no_parenthesis_or_word_before_the_opener_makes_a_boundary
+      - tests.test_destructive_guard_unseparated_then_body.TestNoBoundaryWithoutACloser.test_the_boundary_exists_for_the_real_closer
+    red_confirmed: false
+    red_reason: >-
+      The behavior pre-exists: every control (the three allow commands, the six verdict-kept forms,
+      the two rm controls) has the verdict the unmodified hook gave it, and the layout makes no
+      boundary for any of them, so the first five tests passed on the unchanged copy; the case
+      runner's rows for them pass before and after. They guard the other side of the change: a
+      boundary that does not require the closer (a mutated copy of the modified hook whose
+      splits() ignores the closer, the quoting and the position) failed 21 subtests of these
+      tests (test_no_boundary_for_any_control for the quoted and escaped closer, the quoted and
+      escaped reserved word, the pattern bracket, the stripped carriage return, `echo ]] then` and
+      `echo [[ x ]] then`, the case-table pin, the allow commands and the rm control, and the
+      redirection test); a boundary that restarted the command position after every parenthesis
+      (a mutated copy again) failed test_no_parenthesis_or_word_before_the_opener_makes_a_boundary
+      for the process substitutions `<( )` and `>( )`, the command substitution `$( )`, the array
+      assignment, `echo (x)` and `echo a)`. The last test of the list is red on the unchanged copy ("AssertionError:
+      0 not greater than or equal to 1" for each deny form): it shows that a boundary exists
+      where it must.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_a_heredoc_body_after_an_unseparated_statement_has_the_separated_verdict
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_the_heredoc_that_is_data_is_allowed_in_both_forms
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_a_case_construct_carried_across_the_boundary_has_the_separated_verdict
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_a_tail_read_through_statements_in_tail_has_the_separated_verdict
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_the_statement_tables_of_both_forms_hold_the_same_number_of_statements
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_the_boundary_has_no_separator_text_and_starts_at_the_reserved_word
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_a_heredoc_operator_is_recorded_in_the_statement_that_holds_it
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_the_statement_table_holds_as_many_statements_as_statements_returns
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_the_segment_ends_agree_with_the_layout
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_every_case_table_command_keeps_the_layout_consistent
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_c_real_operators_are_recorded_in_their_statement
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_f_position_maps_meet_their_contract
+      - tests.test_destructive_guard_rm_reason_positions.TestOriginalStringOrder.test_each_form_designates_the_unsafe_target_by_original_position
+    red_confirmed: true
+    red_reason: >-
+      Run against a copy of the unchanged hook, the parity tests failed: the heredoc test for
+      `if [[ true ]] then cat <<'EOF' ...` and `cat <<EOF ...` (verdicts differ from the separated
+      form), the data-heredoc test ("Tuples differ" between deny and allow), the case-construct
+      test for `if [[ true ]] then case a in a) echo hi;; b) git branch -D foo;; esac; fi`, the
+      _statements_in_tail test for `cat <<E${x} ...` ("Tuples differ: ('deny',
+      'git-branch-force-delete') != ('ask', 'unreadable-heredoc-delimiter')"), the statement
+      table count test ("AssertionError: 4 != 3"), the separator test ("AssertionError: 1 != 0")
+      and the heredoc-operator test. The remaining tests of the list pass on the unchanged copy
+      (the statement table holds as many statements as statements() returns in both versions, and
+      the lexer agreement tests, the rm reason position test and the layout consistency over the
+      whole case table are properties that must keep holding with the 39 new rows: they ran green
+      on the modified hook).
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_the_calls_per_token_stay_bounded_as_the_command_grows
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_doubling_the_command_at_most_doubles_the_calls
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTableLabels.test_the_label_is_followed_by_a_colon_as_in_every_other_feature
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTableLabels.test_each_command_of_this_feature_appears_once_in_the_whole_table
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTableLabels.test_every_form_the_tests_above_pin_is_under_the_label
+      - tests.test_destructive_guard_unseparated_then_body.TestStandardLibraryOnly.test_the_hook_and_this_module_import_only_the_standard_library
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_every_row_of_this_task_is_one_of_the_eight
+      - tests.test_destructive_guard_lexer_agreement.TestReworkLinearity.test_lexing_work_grows_linearly_with_the_input
+      - tests.test_destructive_guard_lexer_agreement.TestReworkLinearity.test_lexing_work_stays_within_the_linear_bound
+    red_confirmed: false
+    red_reason: >-
+      AC-7 is a non-regression criterion: nothing it names was broken at the base, and no
+      executable check of it can be made to fail before the change. The case-table diff removes
+      and alters no row (the only changed line of an existing row is the trailing comma of the last
+      row, which now has a successor), the scan caps are not touched, the existing linearity tests
+      pass unchanged, and python3 em-workflow/hooks/tests/run-destructive-guard.py and python3 -m
+      unittest discover -s tests both exit 0 (commands, not test IDs). The new tests of the list
+      (the call counts of the boundary, the label format, the standard-library check) pass on the
+      first run: they were written after the boundary and observed green, so their value is
+      protective. The sentence-and-number updates of the existing tests are recorded under AC-4,
+      where they were observed red against the unchanged hook.

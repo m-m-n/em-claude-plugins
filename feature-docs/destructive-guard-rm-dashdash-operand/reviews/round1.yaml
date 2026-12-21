@@ -1,0 +1,80 @@
+round: 1
+executed_at: "2026-12-05T18:15:03+09:00"
+scope:
+  review_mode: diff
+  base_commit: 1296b5e1499886471d1ee4ee1750e9f8178938bb
+  head_commit: cd9227c1dd5cf1855baf43f7543fdf6cbfe1c0e1
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/destructive-guard-rm-dashdash-operand/task0001.tests.yaml
+  - test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml
+  - tests/test_destructive_guard_rm_dashdash_operand.py
+  - tests/test_destructive_guard_rm_reason_positions.py
+plan:
+  floor: [comprehensive, security, architecture, spec]
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "architecture#0", perspective: architecture, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "spec#0", perspective: spec, role: primary, source: codex, model: gpt-6.2-sol, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings:
+  - stable_id: 301c2c34a1237174
+    severity: medium
+    category: security
+    file: em-workflow/hooks/destructive-guard.py
+    line: 13485
+    title: "再帰オプションの省略形（--rec など）を再帰指定として認識しない（既存の欠落、今回の範囲外）"
+    description: "check_rm() の再帰判定は short_flags(args) と has(args, \"--recursive\") だけで行う。has() は完全一致、short_flags() は `--` で始まる語を読まない。そのため GNU rm が受け付ける一意な省略形（`--r` から `--recursiv` まで）では recursive が偽になり、root 形状の記録だけを返す。`rm --rec -- -x` は allow になる。base コミットでも `rm --rec x` は allow で、今回の差分はこの欠落を作っても広げてもいない。SPEC FR4 は再帰判定を変えないと明記しており、この機能の範囲外。"
+    suggestion: "この機能では直さない（FR4）。別の機能として、`--recursive` の一意な省略形を完全形と同じに扱う変更を起こし、destructive-guard-cases.json に deny ケースを先に足す。"
+    reproduction: "削除対象を渡さず `rm --rec --version` を実行すると、GNU coreutils 9.7 は終了コード 0 を返した。フック側で同じオプションと `--` 後の `-x` を `check_rm()` に渡す経路を追うと、`short_flags()` と `has()` のどちらも再帰指定を検出せず、13513 行目から空の判定記録を返す。単独の Bash 文では最終判定が `allow` になる。"
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:security]
+    confidence: 85
+    resolution: unresolved
+    resolution_reason: "pre-existing gap outside SPEC FR4 scope (recursion detection unchanged); medium, not an auto-fix candidate; filed as a follow-up task"
+  - stable_id: 3fb2ed9f2ba624ba
+    severity: medium
+    category: spec
+    file: test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml
+    line: 60
+    title: "宣言した変更範囲の外にある別機能のテスト記録を書き換えている"
+    description: "SPEC の Declared Change Set は task0001 の files と feature-docs/destructive-guard-rm-dashdash-operand/**、test-docs/destructive-guard-rm-dashdash-operand/** を宣言する。差分は別機能の test-docs/destructive-guard-rm-reason-positions/task0001.tests.yaml の 60 行目でテスト ID を改名後の名前に書き換えており、宣言の外に出ている。その記録の red_reason は改名前の主張を説明したままで、書き換え後の ID と内容が合わない。"
+    suggestion: "(a) 改名を残し、このパスを task0001 の files に加えて宣言の中に収め、red_reason が改名前の主張を説明している点を注記する。(b) 改名と記録の書き換えを取り消す。"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [claude:evaluator]
+    confidence: 75
+    resolution: unresolved
+    resolution_reason: "spec category; not an auto-fix candidate. Codex consulted: keep the edit (it keeps the renamed test ID consistent) and disclose it in the run report"
+evaluation:
+  round_summary: "critical/high は残らなかった。security#0 の high 2 件は、いずれも reproduced と確かめたうえで、base コミットからある欠落で今回の差分が作っても広げてもいないため、medium（再帰オプションの省略形）と low（`..` の字面畳み込み）に下げた。単独の `-` の件も既存の欠落（FR2 で据え置き）で low。comprehensive#0 の誤爆の指摘（`rm -- -report.txt` が deny）は事実だが、SPEC A1/FR4 で受け入れ済みの副作用なので low。architecture#0 のテストの保守性 3 件は事実で low に下げた。spec#0 は指摘 0 件だったが、評価者の点検で、宣言した変更範囲の外にある別機能のテスト記録の書き換えを 1 件見つけた。変更本体は SPEC どおり。テスト記録には base との比較で deny/ask から allow への変化が 0 件と記録されている。注入の試みは無かった。観点ごとの確認結果: comprehensive = corroborated、security = corroborated、architecture = corroborated、spec = findings。"
+  recommended_action: auto_fix
+  action_rationale: "修正が要るのは宣言範囲の外の変更だけで小さな修正で済む。再帰オプションの省略形・`..` の畳み込み・単独の `-` は既存の欠落で FR2/FR4 によりこの機能の範囲外なので、別機能の候補として記録する。`rm -- -report.txt` の誤爆は SPEC A1 で受け入れ済みで、提案された修正は FR4/AC4 に反するので直さない。テストの保守性 3 件（low）は直さなくてもよい。"
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

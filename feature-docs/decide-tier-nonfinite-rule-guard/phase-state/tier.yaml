@@ -1,0 +1,72 @@
+schema_version: 2
+feature: decide-tier-nonfinite-rule-guard
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.11
+    confidence: 0.89
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.89
+      '2': 0.11
+      '3': 0.0
+  observed_at: '2026-12-04T15:29:58+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.48
+    confidence: 0.52
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.52
+      '2': 0.48
+      '3': 0.0
+  observed_at: '2026-12-04T15:32:42+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/decide-tier.py
+  - tests/test_decide_tier_final_score.py
+  - em-workflow/references/phases/create-spec-phase.md
+  changed_lines_approx: 45
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules:
+  - em-workflow/references/phase-state.md
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/references/workflow-schema.md
+  - tests/test_tier_record_schema_v2.py
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 8
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 4
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: 現行の評価器とルール表を読み取り、ルール表の値だけをメモリ上で差し替えて確認した。許容誤差が .nan または .inf のときは合計 3.6
+    が minimal になり、bucket0_floor が .nan のときは {0:0,1:0,2:0,3:1} が minimal になった。負の許容誤差では
+    full になったが、理由はルール表の値の不備を指摘せず、確率合計が許容範囲外だと報告した。既定値 0.02 では合計 0.98 と 1.02 がどちらも
+    fallback_matrix:malformed_input で拒否された。ルール表は境界を含むと明記している（em-workflow/scripts/decide-tier.py:163、em-workflow/scripts/decide-tier.py:220、em-workflow/scripts/decide-tier.py:266、em-workflow/scripts/decide-tier.py:399、em-workflow/references/tier-rules.yaml:90）。閾値評価は最初の一致で終了するため、後続行の下限まで検証する場合は行の評価順序も関係する（em-workflow/scripts/decide-tier.py:305）。既存テストは許容範囲外の合計、許容誤差の欠落、下限の欠落を検証している。指定された異常値と境界を検証する回帰テストは確認できず、許容誤差3件、下限1件、合計4件を追加する想定で見積もった（tests/test_decide_tier_final_score.py:247、tests/test_decide_tier_final_score.py:478、tests/test_decide_tier_final_score.py:494）。phase-state
+    は使用可能な呼び出しのスコアをそのまま保存すると定め、develop 手順8は保存形式を phase-state に、転記を create-spec の表に委ねている。その表と既存の文書テストは4バケットの転記を確認しているが、欠損時の扱いは定めていない（em-workflow/references/phase-state.md:584、em-workflow/skills/develop/SKILL.md:310、em-workflow/skills/develop/SKILL.md:329、em-workflow/references/phases/create-spec-phase.md:339、tests/test_tier_record_schema_v2.py:296）。変更行数は既存の評価器とテストを拡張し、転記規則を対応表に追記する想定。呼び出し元と依存先は本体に直接関係するファイル単位で
+    develop、tier-rules、phase-state、workflow-schema の4件を数えた。外部契約の判定は既存の引数、設定キー、記録形式で対応する前提とした（em-workflow/skills/develop/SKILL.md:287、em-workflow/scripts/decide-tier.py:12、em-workflow/scripts/decide-tier.py:104、em-workflow/references/phases/create-spec-phase.md:329、em-workflow/references/workflow-schema.md:623）
+decided_at: '2026-12-04T15:33:30+09:00'

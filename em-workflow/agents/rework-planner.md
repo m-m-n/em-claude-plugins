@@ -173,6 +173,12 @@ You never write `workflow.yaml`. Your `completed` result carries a
 `references/workflow-patch.md`; the orchestrator validates and applies it —
 you propose the patch, you never apply it.
 
+The `expected.status` of each `step_patches` entry is the current `status`
+of the step in `workflow.yaml`'s `workflow[]` whose `id` equals the entry's
+`step_id`. The `status` of the `review:` summary block is not used for it.
+For rework that starts from review, the current values are `completed` for
+`implement` and `in_progress` for `review`.
+
 The shape above is the one for a round that has tasks. A docs-only round (the
 round whose result corrects documents only, with no task) carries the same
 operation in this shape instead: `tasks_patch.mode: append` with
@@ -181,7 +187,9 @@ operation in this shape instead: `tasks_patch.mode: append` with
 (`verify` for a verify-sourced round, `review` for a review-sourced round),
 returning it to `pending`; no `step_patches` entry targets `implement`;
 `workflow.implement.base_commit` stays listed in `preserve`; and
-`payload.rework_index` is present as an empty mapping.
+`payload.rework_index` is present as an empty mapping. The `expected.status`
+of that single entry follows the same rule: it is the current `status` of the
+origin step in `workflow[]`, not the `status` of the `review:` summary block.
 
 ## Output
 

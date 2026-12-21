@@ -13,7 +13,9 @@ rule; Cross-task Design Decisions D-A through D-F) and
 feature-docs/stale-launched-retry-recovery/tasks/task0002.md.
 
 Decides, for ONE candidate task, whether the session that launched its
-implementer is provably gone. Called by the orchestrator's I.2.b reconcile
+implementer is provably gone. (Plan mode, `--plan`, applies the same decision
+to every target task of a feature in one run; see the last section.) Called
+by the orchestrator's I.2.b reconcile
 step after it has already established the candidate conditions it owns: the
 task's journal last event is `launched`, the task's `Task()` call is not
 among this reconcile step's own currently-outstanding calls, and the Agent
@@ -110,6 +112,102 @@ pre-existing values above, plus six added by the new chain:
 `task-artifacts-missing`, `agent-identity-unproven`,
 `agent-termination-unproven`, `agent-still-live`, `stop-result-unproven`,
 `launch-changed`.
+
+PLAN MODE (`--plan`) -- feature orphan-recovery-plan, IMPLEMENTATION.md SC-1
+to SC-4. One run returns, for every orphan-recovery target task of a feature,
+the next action; the orchestrator calls TaskStop as instructed and re-runs.
+Plan mode calls the decision functions of the two chains above and
+re-implements no chain step, so a task's result is the one the single-task
+form gives for the same evidence.
+
+Options (working directory: the project root):
+  --plan                  selects plan mode
+  --feature F             one path segment: non-empty, no slash, no
+                          backslash, no NUL, not `.` or `..`
+  --project-root P        made absolute; WT_ROOT is
+                          P/.claude/worktrees/em-workflow/F. The journal is
+                          WT_ROOT/journal.jsonl, the Agent index
+                          WT_ROOT/agents.jsonl, the task worktree
+                          WT_ROOT/{T}, the task branch em-workflow/F/{T}
+  --outstanding LIST      optional, repeatable; comma-separated task ids (each
+                          element is `task` plus one or more ASCII digits,
+                          matched against the whole element). The union of all
+                          occurrences is the set of tasks whose Task() call is
+                          outstanding; they get no action
+  --stop-results FILE     optional; the record file below. Absent: every
+                          target is on its first run
+  --marker, --current-session-id, --current-session-start,
+  --transcripts-dir, --journal-helper
+                          same meaning as in the single-task form
+Rejected together with `--plan` (exit 2): `--task`, `--journal`,
+`--agents-index` and the seven evidence options. Plan mode has no option that
+carries a record value (target, launched_at, stop result, termination); the
+record file is the only channel. Without `--plan`, `--feature`,
+`--project-root`, `--outstanding` and `--stop-results` are usage errors.
+
+Targets: a task is a target exactly when its final journal event is
+`launched`, it is not in `--outstanding`, and its journal task value fully
+matches the task-id shape (a journal line whose task value is off the shape is
+ignored for targeting, observation and helper invocation). The presence or
+absence of the task worktree or branch never removes a task. Targets are
+evaluated in ascending numeric task-id order, with at most one helper
+invocation per task per run.
+
+First run (the task has no record in the record file): the task's latest Agent
+index entry (the last matching line) gives its first usable candidate -- the
+first non-empty string of `agent_ids`, in recorded order -- and the action is
+`taskstop` with that target and the raw `at` of the task's last `launched`
+event (null when absent). With no entry, or no usable candidate, the
+single-task decision runs with the session inputs and NO evidence input, so a
+first run never reaches the same-session extension, whatever the worktree and
+branch state.
+
+Re-run (the task has a record): the record is verified before any value of it
+is used. A record `target` that differs from the first usable candidate of the
+task's current latest entry (no entry counts as a difference) gives residual
+`agent-identity-unproven`; otherwise a record `launched_at` that differs from
+the raw `at` of the task's current last `launched` event (exact string
+equality; null or absent on either side counts as a difference) gives residual
+`launch-changed`. Neither invokes the helper. A task with a record never gets
+a `taskstop`. A verified record runs the single-task decision with the full
+evidence set: the script's own worktree observation (`yes` for an existing
+directory, `no` when nothing exists at WT_ROOT/{T}, otherwise not supplied),
+its branch observation (`yes` when refs/heads/em-workflow/F/{T} exists in P,
+`no` when a read-only lookup reports it absent, otherwise not supplied), the
+task worktree WT_ROOT/{T}, the record `target` as both the stop target and the
+stop-result target, and the record's `launch_termination` and `stop_result`.
+
+Output (exit 0 only): one JSON object whose only key is `tasks`, mapping a
+task id to exactly one action, in ascending numeric task-id order:
+  {"action": "taskstop", "target": TARGET, "launched_at": STRING-OR-NULL}
+  {"action": "append", "reason": "orphaned" or "stale-launched"}
+  {"action": "residual", "code": ONE-OF-THE-SC6-REASON-CODES}
+`append` reports a `failed` event that the script's own helper invocation
+appended; its `reason` is the reason actually passed to the helper. A helper
+`noop_terminal` gives no key; a helper `launch_changed` gives residual
+`launch-changed`. A task that is not a target gets no key. With no target the
+mapping is empty.
+
+Record file (`--stop-results`): a JSON object mapping a task id to a record
+with exactly four keys: `target` (non-empty string, copied from that task's
+taskstop action), `launched_at` (string or null, copied from the same action),
+`stop_result` (string: `not-running` or `error`) and `launch_termination`
+(string: `terminated`, `running`, `launch-accepted`, `error` or
+`output-idle`). Any other token in `stop_result` or `launch_termination` is
+accepted and evaluates as unproven, as in the single-task form. A record for a
+task that is not a target is ignored. A structural deviation is a usage error:
+an unreadable file, a top level that is not an object, a key off the task-id
+shape, a record that is not an object, misses a key or adds one, or holds a
+value of the wrong type.
+
+Exit codes: 0 -- one document on stdout. 2 -- usage or input-file error:
+stdout empty, nothing evaluated, no helper call, journal untouched. 1 --
+internal error (an absent worktree-root directory, a helper failure, an
+unexpected error): stdout empty; the failing task is untouched, appends made
+for tasks processed earlier in the same run may exist, and later tasks are not
+evaluated. The caller treats a non-zero exit as Residual for every target
+task. Diagnostics go to stderr only. The script writes the journal only
+through the helper.
 """
 
 import argparse
@@ -559,7 +657,9 @@ def default_journal_helper_path():
     return os.path.join(_SCRIPT_DIR, DEFAULT_JOURNAL_HELPER_NAME)
 
 
-def invoke_journal_helper(helper_path, journal_path, task_id, reason=ORPHANED_REASON, launch_at=None):
+def invoke_journal_helper(
+    helper_path, journal_path, task_id, reason=ORPHANED_REASON, launch_at=None, reason_sink=None
+):
     """Invoke the journal helper exactly once (SC2' contract:
     `--journal PATH --task TASKID --reason REASON`, plus `--launch-at VALUE`
     when `launch_at` is supplied -- D-E: the reason and the launch-identity
@@ -568,7 +668,12 @@ def invoke_journal_helper(helper_path, journal_path, task_id, reason=ORPHANED_RE
     (outcome_dict, exit_code); outcome_dict is None when the helper failed
     (non-zero exit, unparsable stdout, or an unrecognized outcome value) --
     a helper failure is NEVER reported as `recovered`. The helper's
-    `launch_changed` outcome (D-D) maps to `residual`/`launch-changed`."""
+    `launch_changed` outcome (D-D) maps to `residual`/`launch-changed`.
+
+    `reason_sink`, when a list, receives the reason this invocation passes to
+    the helper (plan mode reports it); the returned outcome is unchanged."""
+    if reason_sink is not None:
+        reason_sink.append(reason)
     cmd = [
         sys.executable,
         helper_path,
@@ -665,6 +770,7 @@ def evaluate_stale_launched_chain(
     stop_result=None,
     stop_result_target=None,
     journal_helper=None,
+    helper_reason_sink=None,
 ):
     """FR3's seven-step evidence chain. Every step's failure ends the run as
     `residual` with its SC6 reason code and reads/opens nothing further.
@@ -736,6 +842,7 @@ def evaluate_stale_launched_chain(
         task_id,
         reason=STALE_LAUNCHED_REASON,
         launch_at=last_launched_at,
+        reason_sink=helper_reason_sink,
     )
 
 
@@ -760,12 +867,17 @@ def decide(
     launch_termination=None,
     stop_result=None,
     stop_result_target=None,
+    helper_reason_sink=None,
 ):
     """Run the evidence pipeline in fixed order for one task, then (on proof)
     the journal pre-check and helper invocation. Returns
     (outcome_dict_or_None, exit_code); outcome_dict is None only when
     exit_code is non-zero (usage/internal error -- never accompanied by a
     journal write).
+
+    `helper_reason_sink`, when a list, receives the reason of the helper
+    invocation this run makes (plan mode reports it); the returned outcome
+    is unchanged.
 
     The seven trailing parameters are the new chain's evidence inputs
     (D-A): supplying at least one of them opts into
@@ -842,6 +954,7 @@ def decide(
                 stop_result=stop_result,
                 stop_result_target=stop_result_target,
                 journal_helper=journal_helper,
+                helper_reason_sink=helper_reason_sink,
             )
         return _residual(task_id, REASON_SAME_SESSION)
 
@@ -880,25 +993,410 @@ def decide(
     # On proof: invoke the journal helper exactly once (D-E: the legacy
     # chain always uses reason `orphaned` and no launch identity).
     helper_path = journal_helper if journal_helper else default_journal_helper_path()
-    return invoke_journal_helper(helper_path, journal_path, task_id, reason=ORPHANED_REASON)
+    return invoke_journal_helper(
+        helper_path, journal_path, task_id, reason=ORPHANED_REASON, reason_sink=helper_reason_sink
+    )
+
+
+# ---------------------------------------------------------------------------
+# Plan mode (orphan-recovery-plan, SC-1 to SC-4): the per-feature entry point.
+# It only selects targets, collects the observations the script can make
+# itself, verifies re-run records and calls `decide()`; every decision result
+# comes from the existing chains.
+# ---------------------------------------------------------------------------
+
+# The task-id shape, matched against the WHOLE string (`re.fullmatch`); ASCII
+# digits only (`\d` would also accept other Unicode digits).
+TASK_ID_RE = re.compile(r"task[0-9]+")
+
+PLAN_RECORD_KEYS = frozenset(("target", "launched_at", "stop_result", "launch_termination"))
+
+# Options whose presence is a usage error together with `--plan` (SC-1), as
+# (flag, argparse destination) pairs.
+PLAN_REJECTED_OPTIONS = (
+    ("--task", "task"),
+    ("--journal", "journal"),
+    ("--agents-index", "agents_index"),
+    ("--worktree-present", "worktree_present"),
+    ("--branch-present", "branch_present"),
+    ("--task-worktree", "task_worktree"),
+    ("--stop-target", "stop_target"),
+    ("--launch-termination", "launch_termination"),
+    ("--stop-result", "stop_result"),
+    ("--stop-result-target", "stop_result_target"),
+)
+
+# Options that only mean something with `--plan` (SC-1).
+PLAN_ONLY_OPTIONS = (
+    ("--feature", "feature"),
+    ("--project-root", "project_root"),
+    ("--outstanding", "outstanding"),
+    ("--stop-results", "stop_results"),
+)
+
+# Required by the single-task form (checked in main(), since `--plan` makes
+# them unavailable).
+SINGLE_TASK_REQUIRED_OPTIONS = (
+    ("--journal", "journal"),
+    ("--agents-index", "agents_index"),
+    ("--task", "task"),
+)
+
+
+class PlanUsageError(Exception):
+    """A plan-mode argument or input-file violation (SC-4: exit 2)."""
+
+
+class PlanInternalError(Exception):
+    """A plan-mode internal error (SC-4: exit 1)."""
+
+
+def is_task_id(value):
+    return isinstance(value, str) and TASK_ID_RE.fullmatch(value) is not None
+
+
+def task_id_sort_key(task_id):
+    """Ascending numeric order without converting the digits to an integer
+    (a very long digit string must not hit the integer-conversion limit); ties
+    between spellings of the same number fall back to the id itself."""
+    digits = task_id[len("task"):].lstrip("0")
+    return (len(digits), digits, task_id)
+
+
+def validate_feature(value):
+    if value is None:
+        raise PlanUsageError("--feature is required with --plan")
+    if value == "" or value in (".", "..") or any(ch in value for ch in ("/", "\\", "\x00")):
+        raise PlanUsageError("--feature must be one path segment")
+    return value
+
+
+def validate_project_root(value):
+    if value is None:
+        raise PlanUsageError("--project-root is required with --plan")
+    if value == "" or "\x00" in value:
+        raise PlanUsageError("--project-root must be a path")
+    return os.path.abspath(value)
+
+
+def parse_outstanding(values):
+    """The union of every `--outstanding` occurrence; each comma-separated
+    element must fully match the task-id shape."""
+    outstanding = set()
+    for value in values or ():
+        for element in value.split(","):
+            if not is_task_id(element):
+                raise PlanUsageError(
+                    "--outstanding elements must be a task id (task followed by ASCII digits)"
+                )
+            outstanding.add(element)
+    return outstanding
+
+
+def _is_stop_record(record):
+    if not isinstance(record, dict) or set(record) != PLAN_RECORD_KEYS:
+        return False
+    target = record["target"]
+    launched_at = record["launched_at"]
+    return (
+        isinstance(target, str)
+        and target != ""
+        and (launched_at is None or isinstance(launched_at, str))
+        and isinstance(record["stop_result"], str)
+        and isinstance(record["launch_termination"], str)
+    )
+
+
+def load_stop_results(path):
+    """SC-3: the record file, structurally checked. `{}` when no file is
+    given. Diagnostics carry fixed text and the path only, never file text."""
+    if path is None:
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError, RecursionError):
+        raise PlanUsageError("--stop-results file cannot be read as JSON: %s" % path)
+    if not isinstance(data, dict):
+        raise PlanUsageError("--stop-results file must hold a JSON object: %s" % path)
+    for task_id, record in data.items():
+        if not is_task_id(task_id) or not _is_stop_record(record):
+            raise PlanUsageError("--stop-results file holds a malformed record: %s" % path)
+    return data
+
+
+class PlanContext:
+    """The paths and session inputs one plan run shares (SC-1)."""
+
+    def __init__(self, project_root, feature, args):
+        self.project_root = project_root
+        self.feature = feature
+        self.wt_root = os.path.join(project_root, ".claude", "worktrees", "em-workflow", feature)
+        self.journal_path = os.path.join(self.wt_root, "journal.jsonl")
+        self.agents_index_path = os.path.join(self.wt_root, "agents.jsonl")
+        self.session_inputs = {
+            "transcripts_dir": args.transcripts_dir,
+            "current_session_id": args.current_session_id,
+            "current_session_start": args.current_session_start,
+            "marker": args.marker,
+            "journal_helper": args.journal_helper,
+        }
+
+
+def prepare_plan(args):
+    """Validate every plan-mode input before any journal or agent index read.
+    Returns (context, outstanding set, records mapping)."""
+    for flag, destination in PLAN_REJECTED_OPTIONS:
+        if getattr(args, destination) is not None:
+            raise PlanUsageError("%s cannot be combined with --plan" % flag)
+    feature = validate_feature(args.feature)
+    project_root = validate_project_root(args.project_root)
+    outstanding = parse_outstanding(args.outstanding)
+    records = load_stop_results(args.stop_results)
+    return PlanContext(project_root, feature, args), outstanding, records
+
+
+def journal_task_ids(journal_path):
+    """Every journal task value that fully matches the task-id shape (any
+    other value is ignored). An absent journal file is no task; an
+    unreadable one is an internal error."""
+    ids = set()
+    try:
+        with open(journal_path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(entry, dict) and is_task_id(entry.get("task")):
+                    ids.add(entry["task"])
+    except FileNotFoundError:
+        return set()
+    except OSError:
+        raise PlanInternalError("journal cannot be read: %s" % journal_path)
+    return ids
+
+
+def first_usable_candidate(entry):
+    """The first non-empty string of the entry's `agent_ids`, in recorded
+    order (the Orchestrator-side read's selection rule); None when there is
+    no entry or no such string."""
+    if not isinstance(entry, dict):
+        return None
+    candidates = entry.get("agent_ids")
+    if not isinstance(candidates, list):
+        return None
+    for candidate in candidates:
+        if isinstance(candidate, str) and candidate != "":
+            return candidate
+    return None
+
+
+def observe_worktree(path):
+    """`yes` for an existing directory, `no` when nothing exists at `path`,
+    otherwise None (not supplied: the chain reads that as unrecognized)."""
+    if os.path.isdir(path):
+        return "yes"
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return "no"
+    except OSError:
+        return None
+    return None
+
+
+def observe_branch(project_root, feature, task_id):
+    """`yes` when `refs/heads/em-workflow/{feature}/{task_id}` exists in
+    `project_root`, `no` when a read-only lookup there reports it absent,
+    otherwise None. Runs git as an argument list (no shell) built from
+    validated values only; the repository search stops at the project root
+    itself, so an enclosing repository is never consulted."""
+    ref = "refs/heads/em-workflow/%s/%s" % (feature, task_id)
+    env = dict(os.environ)
+    env["GIT_CEILING_DIRECTORIES"] = os.path.dirname(project_root)
+    try:
+        proc = subprocess.run(
+            ["git", "-C", project_root, "show-ref", "--verify", "--quiet", ref],
+            capture_output=True,
+            env=env,
+        )
+    except (OSError, ValueError):
+        return None
+    if proc.returncode == 0:
+        return "yes"
+    if proc.returncode == 1:
+        return "no"
+    return None
+
+
+def _plan_residual(code):
+    return {"action": "residual", "code": code}
+
+
+def run_plan_decision(context, task_id, evidence=None):
+    """Run the existing single-task decision for one target and map its
+    outcome to an action (None for `noop_terminal`). Any failure of the
+    decision (a helper failure included) is an internal error."""
+    reasons = []
+    outcome, exit_code = decide(
+        task_id=task_id,
+        journal_path=context.journal_path,
+        agents_index_path=context.agents_index_path,
+        helper_reason_sink=reasons,
+        **context.session_inputs,
+        **(evidence or {}),
+    )
+    if exit_code != 0 or outcome is None:
+        raise PlanInternalError("the decision for %s failed" % task_id)
+    kind = outcome.get("outcome")
+    if kind == "residual":
+        return _plan_residual(outcome["reason"])
+    if kind == "noop_terminal":
+        return None
+    if kind == "recovered" and len(reasons) == 1:
+        return {"action": "append", "reason": reasons[0]}
+    raise PlanInternalError("the decision for %s gave an unexpected outcome" % task_id)
+
+
+def evaluate_plan_task(context, task_id, record):
+    """One target's action (a dict), or None when the task gets no key."""
+    candidate = first_usable_candidate(find_agent_entry(context.agents_index_path, task_id))
+    _, launched_at = find_last_launched_at(context.journal_path, task_id)
+
+    if record is None:
+        # First run (CD-2): a usable candidate becomes a taskstop; otherwise
+        # the existing decision runs with the session inputs and NO evidence
+        # input, so the same-session extension is never entered.
+        if candidate is not None:
+            return {
+                "action": "taskstop",
+                "target": candidate,
+                "launched_at": launched_at if isinstance(launched_at, str) else None,
+            }
+        return run_plan_decision(context, task_id)
+
+    # Re-run: verify the record against the current files before any of its
+    # values is used (TM-1).
+    if candidate is None or record["target"] != candidate:
+        return _plan_residual(REASON_AGENT_IDENTITY_UNPROVEN)
+    recorded_launch = record["launched_at"]
+    if not (
+        isinstance(recorded_launch, str)
+        and isinstance(launched_at, str)
+        and recorded_launch == launched_at
+    ):
+        return _plan_residual(REASON_LAUNCH_CHANGED)
+
+    task_worktree = os.path.join(context.wt_root, task_id)
+    evidence = {
+        "worktree_present": observe_worktree(task_worktree),
+        "branch_present": observe_branch(context.project_root, context.feature, task_id),
+        "task_worktree": task_worktree,
+        "stop_target": record["target"],
+        "launch_termination": record["launch_termination"],
+        "stop_result": record["stop_result"],
+        "stop_result_target": record["target"],
+    }
+    return run_plan_decision(context, task_id, evidence)
+
+
+def build_plan(context, outstanding, records):
+    """The SC-2 `tasks` mapping, in ascending numeric task-id order."""
+    if not os.path.isdir(context.wt_root):
+        raise PlanInternalError("journal directory is absent: %s" % context.wt_root)
+    targets = sorted(
+        (
+            task_id
+            for task_id in journal_task_ids(context.journal_path)
+            if task_id not in outstanding
+            and replay_final_event(context.journal_path, task_id) == "launched"
+        ),
+        key=task_id_sort_key,
+    )
+    tasks = {}
+    for task_id in targets:
+        action = evaluate_plan_task(context, task_id, records.get(task_id))
+        if action is not None:
+            tasks[task_id] = action
+    return tasks
+
+
+def run_plan_mode(args):
+    """Exit code of one plan-mode run; stdout is written only on exit 0."""
+    try:
+        context, outstanding, records = prepare_plan(args)
+    except PlanUsageError as exc:
+        print("recover-orphaned-task: usage error: %s" % exc, file=sys.stderr)
+        return 2
+    try:
+        tasks = build_plan(context, outstanding, records)
+        document = json.dumps({"tasks": tasks})
+    except PlanInternalError as exc:
+        print("recover-orphaned-task: %s" % exc, file=sys.stderr)
+        return 1
+    except Exception:  # noqa: BLE001 -- never echo what a failure carries
+        print("recover-orphaned-task: internal error", file=sys.stderr)
+        return 1
+    print(document)
+    return 0
 
 
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+_DOC = __doc__ or ""
+# The "PLAN MODE" section of the module docstring, shown after the option list
+# in `--help` so the two never drift.
+PLAN_MODE_HELP = _DOC[_DOC.find("PLAN MODE"):] if "PLAN MODE" in _DOC else ""
 
 
 def build_arg_parser():
     parser = argparse.ArgumentParser(
         description=(
-            "Decide whether the session that launched a task's implementer "
-            "is provably gone, and on proof append a `failed` journal event "
-            "(reason `orphaned`) via the journal-write helper."
-        )
+            "Single-task form: decide whether the session that launched a "
+            "task's implementer is provably gone, and on proof append a "
+            "`failed` journal event (reason `orphaned` or `stale-launched`) "
+            "via the journal-write helper. Plan mode (--plan): the same "
+            "decision for every target task of a feature in one run."
+        ),
+        epilog=PLAN_MODE_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--journal", required=True, help="Path to journal.jsonl")
-    parser.add_argument("--agents-index", required=True, help="Path to agents.jsonl")
-    parser.add_argument("--task", required=True, help="Task id, e.g. task0003")
+    parser.add_argument(
+        "--journal", default=None, help="Path to journal.jsonl (single-task form: required)"
+    )
+    parser.add_argument(
+        "--agents-index", default=None, help="Path to agents.jsonl (single-task form: required)"
+    )
+    parser.add_argument(
+        "--task", default=None, help="Task id, e.g. task0003 (single-task form: required)"
+    )
+    parser.add_argument(
+        "--plan",
+        action="store_true",
+        help="Plan mode: one action per target task of --feature (see PLAN MODE below)",
+    )
+    parser.add_argument("--feature", default=None, help="Plan mode: the feature, one path segment")
+    parser.add_argument(
+        "--project-root", default=None, help="Plan mode: the project root P (made absolute)"
+    )
+    parser.add_argument(
+        "--outstanding",
+        action="append",
+        default=None,
+        help="Plan mode: comma-separated task ids whose Task() call is outstanding",
+    )
+    parser.add_argument(
+        "--stop-results", default=None, help="Plan mode: path of the re-run record file"
+    )
     parser.add_argument(
         "--transcripts-dir",
         default=None,
@@ -961,7 +1459,19 @@ def build_arg_parser():
 
 
 def main(argv=None):
-    args = build_arg_parser().parse_args(argv)
+    parser = build_arg_parser()
+    args = parser.parse_args(argv)
+    if args.plan:
+        return run_plan_mode(args)
+    for flag, destination in PLAN_ONLY_OPTIONS:
+        if getattr(args, destination) is not None:
+            parser.error("%s is only valid together with --plan" % flag)
+    missing = [
+        flag for flag, destination in SINGLE_TASK_REQUIRED_OPTIONS
+        if getattr(args, destination) is None
+    ]
+    if missing:
+        parser.error("the following arguments are required: %s" % ", ".join(missing))
     outcome, exit_code = decide(
         task_id=args.task,
         journal_path=args.journal,

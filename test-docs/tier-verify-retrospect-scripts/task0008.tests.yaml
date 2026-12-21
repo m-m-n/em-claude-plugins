@@ -1,0 +1,58 @@
+task_id: task0008
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21421 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21449 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac1_a_phase_state_linked_to_another_features_is_an_invalid_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac1_a_phase_state_linked_inside_the_feature_is_an_invalid_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac1_a_dangling_phase_state_link_is_an_invalid_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac1_a_phase_state_that_is_not_a_directory_is_an_invalid_record
+    red_confirmed: true
+    red_reason: "Run against a byte-identical copy of the unchanged tier.py, all four failed: for a phase-state linked to another feature's (and to a directory inside the feature) the reuse check read the linked record and exited 0 (AssertionError: 0 != 1), and the call with a decision did the same; for a dangling phase-state link and for a phase-state that is a file, the reuse check exited 0 with no record (0 != 1) and the call with a decision failed with 'write-failed' instead of 'record-invalid'."
+  AC-2:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac2_a_tier_record_linked_to_another_features_is_an_invalid_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac2_a_tier_record_linked_inside_the_feature_is_an_invalid_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac2_a_dangling_tier_record_link_is_an_invalid_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac2_a_named_pipe_tier_record_is_an_invalid_record_and_does_not_block
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_a_record_path_that_is_a_directory_is_an_invalid_record detects the same refusal of a non-regular tier.yaml; no red state occurred for this change. The four new tests also passed against the unchanged tier.py, because its lstat check on tier.yaml already refused a link or a named pipe before any read; they are kept as guards for the descriptor-based open that replaces that check."
+  AC-3:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac3_a_record_without_the_current_feature_name_is_an_invalid_record
+    red_confirmed: true
+    red_reason: "Run against a byte-identical copy of the unchanged tier.py, every case failed with AssertionError: 0 != 1, for the reuse check and for the call with a decision: a v1 or v2 record without a feature, with another feature's name, or with a feature that is null, a number, a list, in another case, with a trailing space, or a parent directory's name was returned with exit 0."
+  AC-4:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_shared_values_that_expand_beyond_the_node_limit_are_invalid
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_repeated_references_to_one_long_string_exceed_the_character_limit
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_nesting_deeper_than_the_depth_limit_is_invalid
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_a_recursive_alias_is_invalid
+    red_confirmed: true
+    red_reason: "Run against a byte-identical copy of the unchanged tier.py, three of the four failed: the node-limit case (nine levels of nine references) ran out of the child's 2 GiB address-space cap and stopped with 'internal-error' instead of 'record-invalid' (AssertionError: 'internal-error' != 'record-invalid'); the character-limit case (ten copies of a string of an eighth of the limit) and the depth case (lists and mappings nested one level past the limit) exited 0 (AssertionError: 0 != 1). The recursive-alias case passed before the change, because rendering the record already refused a circular reference."
+  AC-5:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac5_a_record_exactly_at_the_node_limit_is_accepted_and_one_more_is_not
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac5_a_record_exactly_at_the_character_limit_is_accepted_and_one_more_is_not
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac5_a_record_exactly_at_the_depth_limit_is_accepted_and_one_more_is_not
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac5_shared_values_within_the_limits_are_returned_unchanged
+      - tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_ts5_an_existing_v2_record_is_returned_and_left_byte_identical
+      - tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_ts5_an_existing_v1_record_is_returned_and_left_byte_identical
+    red_confirmed: true
+    red_reason: "Run against a byte-identical copy of the unchanged tier.py, the three boundary tests failed (v1 and v2 each) at their second half, the record one step past the limit, which was returned with exit 0 (AssertionError: 0 != 1); the first half, a record exactly at the limit returned unchanged, passed before the change. The shared-values-within-the-limits test and the two existing v1 / v2 unchanged-record tests passed before the change (the behavior pre-existed); they stay as the regression guard for NFR1."
+  AC-6:
+    tests:
+      - tests.test_tier_upgrade.TestUpgradeCompleteReadsItsOwnWorkflowFile.test_ac6_a_workflow_file_linked_to_another_features_is_unreadable
+      - tests.test_tier_upgrade.TestUpgradeCompleteReadsItsOwnWorkflowFile.test_ac6_a_workflow_file_linked_inside_the_feature_is_unreadable
+      - tests.test_tier_upgrade.TestUpgradeCompleteReadsItsOwnWorkflowFile.test_ac6_a_linked_workflow_file_keeps_an_existing_completion_record
+      - tests.test_tier_upgrade.TestUpgradeCompleteReadsItsOwnWorkflowFile.test_ac6_a_named_pipe_workflow_file_is_unreadable_and_does_not_block
+      - tests.test_tier_upgrade.TestUpgradeCompleteReadsItsOwnWorkflowFile.test_ac6_a_dangling_workflow_link_is_unreadable
+      - tests.test_tier_upgrade.TestUpgradeCompleteReadsItsOwnWorkflowFile.test_a_directory_in_place_of_the_workflow_file_is_unreadable
+    red_confirmed: true
+    red_reason: "Run against a byte-identical copy of the unchanged tier.py, the three link cases failed (upgrade-complete followed the link, exited 0 and wrote tier-upgrade.yaml: AssertionError: 0 != 1) and the named-pipe case ran into the test's 10-second limit (subprocess.TimeoutExpired); the dangling-link case and the directory case passed before the change because opening them already failed."
+  AC-7:
+    tests:
+      - tests.test_tier_decide_record.TestFailureSurface.test_task0008_an_invalid_existing_record_never_echoes_its_text_or_path
+    red_confirmed: true
+    red_reason: "Run against a byte-identical copy of the unchanged tier.py it failed: a record naming another feature was returned with exit 0 instead of failing with 'record-invalid' (AssertionError: 0 != 1). Every new failure case of AC-1 to AC-6 also asserts empty stdout, one stderr line made of the fixed code only, and the absence of the input path and record text; each of those tests was run against the unchanged tier.py and seen failing, except the cases named as passing in AC-2, AC-4, AC-5 and AC-6 above."

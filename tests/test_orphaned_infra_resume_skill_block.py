@@ -49,6 +49,19 @@ Region discipline: this module reads only `em-workflow/skills/develop/SKILL.md`
 The `BASE_*` constants below are verbatim copies of the base revision of that
 block (the block from its heading to the start of the "**Tier 削減表**"
 paragraph), captured with `git show`, never paraphrased.
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3): the block no
+longer walks the orchestrator through six decision steps. next-action decides
+which branch applies and returns `auto_resume` or `stop`; the block keeps the
+two things the orchestrator still does (the ordered write set with its single
+commit before the phase, and the stop with the cap-reached report) as items 1
+and 2, then the origins paragraph (the former step 4 second paragraph). The
+`BASE_*` constants stay as the verbatim PRE-CHANGE block: forged material for
+the negative proofs of the removed-claim matchers, and the source of the four
+paragraphs that are still byte-identical. The `NA_*` constants are the
+verbatim post-change pieces and are what the live document is pinned to.
+Method names are unchanged; where a name keeps the old step number it now
+checks the region that took that step's place.
 """
 
 import ast
@@ -159,12 +172,15 @@ BASE_STEP6 = """\
    する。
 
 """
+# implement-queue-state-script/task0002 reworded the clause that cited the
+# recycled-task-id carve-out (a rule now owned by the queue state script), so
+# this holds the post-change bytes.
 BASE_TASKS_RATIONALE = """\
 この書き込みセットは `tasks.*` のいずれのキーも変更しない設計である。
 タスクの `status` をここで巻き戻さない理由: `tasks.{T}.status` をリセット
-すると、I.2.a の recycled-task-id carve-out の下でそのタスクが未起動と
-して選択可能になり、I.2.c の failure handling を経由せずに再起動されて
-しまう。再開後の implement フェーズは、この失敗タスクを自身の reconcile
+すると、I.2.a で読む queue-state スクリプトの出力でそのタスクが未起動
+（`unlaunched`）として選択可能になり、I.2.c の failure handling を経由
+せずに再起動されてしまう。再開後の implement フェーズは、この失敗タスクを自身の reconcile
 と failure handling（`references/implement-phase.md` の Step I.2.b /
 I.2.c、引用のみでここでは繰り返さない）を通じて扱う。
 
@@ -207,15 +223,78 @@ BASE_AFTER_PARAGRAPH = (
 )
 BASE_BLOCK = BASE_BEFORE_PARAGRAPH + BASE_STEP4_SECOND + BASE_AFTER_PARAGRAPH
 
+# ---------------------------------------------------------------------
+# Post-change pieces (verbatim, develop-next-action-script/task0002).
+# ---------------------------------------------------------------------
+
+NA_LEAD = """\
+**batch: implement の failed_kind による自動再開**（FR6, FR7, FR8）:
+`implement` step の `status` が `failed` のとき、停止条件 3 が発火するのは
+`failed_kind` が要ユーザー判断の値を示す場合に限る。定義・許容値・値が
+無い場合の読み方は `references/workflow-schema.md` が唯一の定義元であり、
+ここでは繰り返さない。この判定は next-action が行い、あなたは `implement`
+の `failed` を読んで自分で分岐しない。この block は上記「停止条件 3 との
+優先関係」および「batch: verify の cap 到達に対する停止条件の例外」の
+いずれとも独立しており、両ブロックの本文を変更しない。
+
+"""
+NA_ITEMS_INTRO = """\
+next-action の結果ごとに、あなたが行うのは次のことだけである。
+
+"""
+# Item 1: the `auto_resume` result (the ordered write set and its commit).
+NA_ITEM1 = """\
+1. `auto_resume`（`failed_kind` が外部要因を示し、batch 実行で、実行済み
+   回数が cap に達していないとき）→ 1 つの順序付き workflow.yaml 書き込み
+   セット: `implement` の `status` を `pending` へ戻す、`failed_kind` を
+   null へ戻す（FR2 — `failed` を離れる同じ書き込みセットでフィールドを
+   クリアする既存規則と同じ）、実行済み回数を 1 増やす。`write_set` の
+   entry をこの順に書き、この書き込みセットを、フェーズを実行する**前**に
+   `commit-docs.sh` で 1 回だけコミットする（NFR2: 1 つの書き込みセット、
+   1 回のコミット、その後にフェーズを実行）。その後、Step B の通常
+   シーケンスで implement フェーズを実行する。
+"""
+# Item 2: the `stop` result (includes the cap-reached report). Includes the
+# blank line that follows the item.
+NA_ITEM2 = """\
+2. `stop`（`failed_kind` が要ユーザー判断を示す場合、対話実行の場合、
+   実行済み回数が cap に達している場合）→ 停止条件 3 が従来どおり発火する
+   （FR8: 自動再開は batch 専用であり、対話実行の挙動はこの変更で一切
+   変わらない）。cap への到達が原因の停止では、レポートには cap への到達を
+   理由として明記し、通常の停止と区別できるようにする。この分岐では
+   workflow.yaml への書き込みは一切行わない。
+
+"""
+# The origins paragraph: the former step 4 second paragraph. Includes the blank
+# line that follows it.
+NA_ORIGINS = """\
+next-action の自動再開の判定は、外部要因を示す値の次の 2 つの由来のどちら
+にも適用される。1 つは、直前の interactive 実行が残した `failed_kind` を
+batch 実行が引き継いだ workflow.yaml の値。もう 1 つは、この batch 実行
+自身が implement の 2 回目の失敗による中断で書いた値であり、その直後に
+行われる同じ実行の次の Step B の評価もこれに含まれる。中断がどの値を書く
+かの分類は `references/implement-phase.md` の Step I.2.c が定めており、
+ここでは繰り返さない。再開後の implement フェーズが外部要因による失敗
+タスクに与える追加の自動リトライも、`references/implement-phase.md` の Step
+I.2.c が定めており、ここでは繰り返さない。
+
+"""
+
+NA_BEFORE_PARAGRAPH = NA_LEAD + NA_ITEMS_INTRO + NA_ITEM1 + NA_ITEM2
+NA_AFTER_PARAGRAPH = (
+    BASE_TASKS_RATIONALE
+    + BASE_THREE_UNCHANGED
+    + BASE_OUT_OF_SCOPE
+    + BASE_STEP_A6
+)
+NA_BLOCK = NA_BEFORE_PARAGRAPH + NA_ORIGINS + NA_AFTER_PARAGRAPH
+
 # (name, verbatim piece) for every region AC-2 lists as byte-identical.
 PINNED_PIECES = (
-    ("heading and lead paragraph", BASE_LEAD),
-    ("step 1", BASE_STEP1),
-    ("step 2", BASE_STEP2),
-    ("step 3", BASE_STEP3),
-    ("step 4 first paragraph", BASE_STEP4_FIRST),
-    ("step 5", BASE_STEP5),
-    ("step 6", BASE_STEP6),
+    ("heading and lead paragraph", NA_LEAD),
+    ("intro of the two results", NA_ITEMS_INTRO),
+    ("item 1 (auto_resume)", NA_ITEM1),
+    ("item 2 (stop)", NA_ITEM2),
     ("tasks.* rationale paragraph", BASE_TASKS_RATIONALE),
     ("three unchanged points", BASE_THREE_UNCHANGED),
     ("out-of-scope sentence", BASE_OUT_OF_SCOPE),
@@ -299,12 +378,14 @@ FORBIDDEN_LITERALS = (
 # ---------------------------------------------------------------------
 
 
-def step4_second_paragraph(block):
-    """The text between step 4's first paragraph and the next numbered item."""
-    start = block.index(BASE_STEP4_FIRST) + len(BASE_STEP4_FIRST)
-    following = re.search(r"^\d+\. ", block[start:], re.MULTILINE)
-    end = start + following.start() if following else len(block)
-    return block[start:end]
+def origins_paragraph(block):
+    """The paragraph that follows the last numbered item (the former step 4
+    second paragraph), including the blank line after it. The last numbered
+    item runs to its blank line; the paragraph runs to the next blank line."""
+    last_item = list(re.finditer(r"^\d+\. ", block, re.MULTILINE))[-1]
+    item_end = block.index("\n\n", last_item.start()) + 2
+    paragraph_end = block.index("\n\n", item_end) + 2
+    return block[item_end:paragraph_end]
 
 
 def states_unreachable_claim(text):
@@ -358,11 +439,14 @@ def step_numbers(block):
 
 
 def step5_states_the_cap_stop(block):
+    """The `stop` item (the former step 5): the cap-reached stop, the report
+    that names the cap, and no workflow.yaml write."""
     return all(
         _contains(block, phrase)
         for phrase in (
-            "5. 実行済み回数が cap に達している場合",
-            "停止条件 3 が発火する",
+            "2. `stop`",
+            "実行済み回数が cap に達している場合",
+            "停止条件 3 が従来どおり発火する",
             "レポートには cap への到達を理由として明記",
             "この分岐では workflow.yaml への書き込みは一切行わない",
         )
@@ -389,9 +473,9 @@ def forbidden_literals_in(text):
 def broken_pins(block):
     """Names of the byte-identical regions `block` no longer carries."""
     broken = [name for name, piece in PINNED_PIECES if piece not in block]
-    if not block.startswith(BASE_BEFORE_PARAGRAPH):
+    if not block.startswith(NA_BEFORE_PARAGRAPH):
         broken.append("everything before step 4's second paragraph")
-    if not block.endswith(BASE_AFTER_PARAGRAPH):
+    if not block.endswith(NA_AFTER_PARAGRAPH):
         broken.append("everything after step 4's second paragraph")
     return broken
 
@@ -409,7 +493,7 @@ class SkillBlockTestCase(unittest.TestCase):
         cls.wide = _section(cls.text, BLOCK_HEADING, STEP_TABLE_MARKER)
         # The block proper (heading to the next labelled paragraph).
         cls.block = _section(cls.text, BLOCK_HEADING, BLOCK_END_LABEL)
-        cls.paragraph = step4_second_paragraph(cls.block)
+        cls.paragraph = origins_paragraph(cls.block)
 
 
 class TestNonVacuity(SkillBlockTestCase):
@@ -426,25 +510,36 @@ class TestNonVacuity(SkillBlockTestCase):
         self.assertIn(self.block, self.wide)
 
     def test_six_steps_are_found_in_order(self):
-        self.assertEqual(step_numbers(self.block), [1, 2, 3, 4, 5, 6])
+        # Historic name: the block used to hold six numbered decision steps.
+        # It now holds the two results the orchestrator acts on (the
+        # `auto_resume` item and the `stop` item).
+        self.assertEqual(step_numbers(self.block), [1, 2])
 
     def test_step4_second_paragraph_extracted_and_single_paragraph(self):
         self.assertTrue(self.paragraph.strip())
         self.assertNotIn("\n\n", self.paragraph.strip("\n"))
 
     def test_base_pieces_reassemble_into_the_base_block(self):
+        # The pre-change block (forged material of the negative proofs).
         self.assertEqual(
             BASE_BEFORE_PARAGRAPH + BASE_STEP4_SECOND + BASE_AFTER_PARAGRAPH,
             BASE_BLOCK,
         )
         self.assertTrue(BASE_BLOCK.startswith(BLOCK_HEADING))
         self.assertEqual(step_numbers(BASE_BLOCK), [1, 2, 3, 4, 5, 6])
-        self.assertEqual(step4_second_paragraph(BASE_BLOCK), BASE_STEP4_SECOND)
+        # The post-change block the live document is pinned to.
+        self.assertEqual(
+            NA_BEFORE_PARAGRAPH + NA_ORIGINS + NA_AFTER_PARAGRAPH, NA_BLOCK
+        )
+        self.assertTrue(NA_BLOCK.startswith(BLOCK_HEADING))
+        self.assertEqual(step_numbers(NA_BLOCK), [1, 2])
+        self.assertEqual(origins_paragraph(NA_BLOCK), NA_ORIGINS)
 
     def test_step4_second_paragraph_was_actually_replaced(self):
         # Guard: the byte-identity pins of AC-2 are also satisfied by an
         # untouched file, so the replacement itself is asserted here.
         self.assertNotEqual(self.paragraph, BASE_STEP4_SECOND)
+        self.assertEqual(self.paragraph, NA_ORIGINS)
 
     def test_every_pinned_piece_is_non_empty(self):
         for name, piece in PINNED_PIECES:
@@ -490,17 +585,21 @@ class TestAC2UnchangedRegionsAreByteIdentical(SkillBlockTestCase):
                 self.assertIn(piece, self.block)
 
     def test_only_step4_second_paragraph_differs_from_the_base_revision(self):
+        # The four paragraphs after the origins paragraph are byte-identical
+        # to the pre-change block (BASE_*); everything before it is the
+        # post-change lead and the two result items (NA_*).
         self.assertEqual(broken_pins(self.block), [])
-        self.assertTrue(self.block.startswith(BASE_BEFORE_PARAGRAPH))
-        self.assertTrue(self.block.endswith(BASE_AFTER_PARAGRAPH))
+        self.assertTrue(self.block.startswith(NA_BEFORE_PARAGRAPH))
+        self.assertTrue(self.block.endswith(NA_AFTER_PARAGRAPH))
+        self.assertTrue(self.block.endswith(BASE_TASKS_RATIONALE + BASE_THREE_UNCHANGED + BASE_OUT_OF_SCOPE + BASE_STEP_A6))
 
     def test_step4_second_paragraph_is_one_paragraph_in_place(self):
         middle = self.block[
-            len(BASE_BEFORE_PARAGRAPH) : len(self.block) - len(BASE_AFTER_PARAGRAPH)
+            len(NA_BEFORE_PARAGRAPH) : len(self.block) - len(NA_AFTER_PARAGRAPH)
         ]
         self.assertEqual(middle, self.paragraph)
-        self.assertTrue(middle.endswith("\n"))
-        self.assertNotIn("\n\n", middle)
+        self.assertTrue(middle.endswith("\n\n"))
+        self.assertNotIn("\n\n", middle.strip("\n"))
 
     def test_write_set_still_says_pending_null_count_and_one_commit(self):
         self.assertTrue(step6_states_the_write_set(self.block))
@@ -516,14 +615,18 @@ class TestAC2UnchangedRegionsAreByteIdentical(SkillBlockTestCase):
 
 class TestAC3CapGateIsStillPassedBeforeStepSix(SkillBlockTestCase):
     def test_step5_sits_between_step4_and_step6(self):
-        self.assertEqual(step_numbers(self.block), [1, 2, 3, 4, 5, 6])
-        self.assertLess(self.block.index(BASE_STEP4_FIRST), self.block.index(BASE_STEP5))
-        self.assertLess(self.block.index(BASE_STEP5), self.block.index(BASE_STEP6))
+        # The `stop` item (the former step 5, which carries the cap stop)
+        # follows the `auto_resume` item and precedes the origins paragraph.
+        self.assertEqual(step_numbers(self.block), [1, 2])
+        self.assertLess(self.block.index(NA_ITEM1), self.block.index(NA_ITEM2))
+        self.assertLess(
+            self.block.index(NA_ITEM2), self.block.index(self.paragraph)
+        )
 
     def test_step5_is_unchanged_and_follows_the_new_step4_text_directly(self):
-        self.assertIn(BASE_STEP5, self.block)
-        before_step5 = self.block[: self.block.index(BASE_STEP5)]
-        self.assertTrue(before_step5.endswith(self.paragraph))
+        # The origins paragraph directly follows the `stop` item, which holds
+        # the cap stop; the cap stop is stated there and nowhere in between.
+        self.assertIn(NA_ITEM2 + self.paragraph, self.block)
         self.assertTrue(step5_states_the_cap_stop(self.block))
 
     def test_new_step4_text_names_no_exception_to_the_cap(self):
@@ -537,15 +640,18 @@ class TestAC3CapGateIsStillPassedBeforeStepSix(SkillBlockTestCase):
 
 class TestAC4InteractiveBehaviorUnchanged(SkillBlockTestCase):
     def test_step3_is_byte_identical(self):
-        self.assertIn(BASE_STEP3, self.block)
+        # The interactive rule (the former step 3) now lives in the `stop`
+        # item, which is pinned verbatim.
+        self.assertIn(NA_ITEM2, self.block)
 
     def test_step3_still_fires_stop_condition_3_for_interactive_runs(self):
         self.assertTrue(
             _contains(
                 self.block,
-                "3. 値が外部要因を示し、かつ対話実行の場合 → 停止条件 3 が従来どおり発火",
+                "2. `stop`（`failed_kind` が要ユーザー判断を示す場合、対話実行の場合、",
             )
         )
+        self.assertTrue(_contains(self.block, "停止条件 3 が従来どおり発火する"))
         self.assertTrue(
             _contains(self.block, "対話実行の挙動はこの変更で一切変わらない")
         )
@@ -590,10 +696,9 @@ class TestAC6LiteralDiscipline(SkillBlockTestCase):
 
 
 def _with_second_paragraph(paragraph):
-    """BASE_BLOCK with step 4's second paragraph swapped for `paragraph`."""
-    if not paragraph.endswith("\n"):
-        paragraph += "\n"
-    return BASE_BEFORE_PARAGRAPH + paragraph + BASE_AFTER_PARAGRAPH
+    """NA_BLOCK with the origins paragraph swapped for `paragraph`."""
+    paragraph = paragraph.rstrip("\n") + "\n\n"
+    return NA_BEFORE_PARAGRAPH + paragraph + NA_AFTER_PARAGRAPH
 
 
 # Synthetic paragraphs. Each keeps the statements the matcher under test does
@@ -653,6 +758,7 @@ class TestNegativeProofs(unittest.TestCase):
     def test_batch_abort_origin_matcher_fails_on_the_base_paragraph(self):
         self.assertFalse(states_batch_abort_origin(BASE_STEP4_SECOND))
         self.assertFalse(states_batch_abort_origin(BASE_BLOCK))
+        self.assertTrue(states_batch_abort_origin(NA_ORIGINS))
         self.assertFalse(states_batch_abort_origin(SYNTHETIC_INTERACTIVE_ONLY))
         self.assertTrue(
             states_batch_abort_origin(SYNTHETIC_ABORT_ORIGIN_WITHOUT_NEXT_EVALUATION)
@@ -660,6 +766,7 @@ class TestNegativeProofs(unittest.TestCase):
 
     def test_same_run_next_evaluation_matcher_fails_without_the_clause(self):
         self.assertFalse(states_same_run_next_evaluation(BASE_BLOCK))
+        self.assertTrue(states_same_run_next_evaluation(NA_ORIGINS))
         self.assertFalse(
             states_same_run_next_evaluation(
                 SYNTHETIC_ABORT_ORIGIN_WITHOUT_NEXT_EVALUATION
@@ -708,23 +815,29 @@ class TestNegativeProofs(unittest.TestCase):
         )
 
     def test_step_order_matcher_fails_when_step5_is_deleted_or_moved(self):
-        no_step5 = BASE_BLOCK.replace(BASE_STEP5, "", 1)
-        self.assertNotEqual(no_step5, BASE_BLOCK)
-        self.assertEqual(step_numbers(no_step5), [1, 2, 3, 4, 6])
-        swapped = BASE_BLOCK.replace(BASE_STEP5 + BASE_STEP6, BASE_STEP6 + BASE_STEP5, 1)
-        self.assertNotEqual(step_numbers(swapped), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(step_numbers(NA_BLOCK), [1, 2])
+        no_stop_item = NA_BLOCK.replace(NA_ITEM2, "", 1)
+        self.assertNotEqual(no_stop_item, NA_BLOCK)
+        self.assertEqual(step_numbers(no_stop_item), [1])
+        swapped = NA_BLOCK.replace(NA_ITEM1 + NA_ITEM2, NA_ITEM2 + NA_ITEM1, 1)
+        self.assertNotEqual(swapped, NA_BLOCK)
+        self.assertNotEqual(step_numbers(swapped), [1, 2])
+        # The pre-change block's numbering is still recognised as six steps.
+        self.assertEqual(step_numbers(BASE_BLOCK), [1, 2, 3, 4, 5, 6])
 
     def test_step5_cap_stop_matcher_fails_without_step5_or_its_last_sentence(self):
-        self.assertTrue(step5_states_the_cap_stop(BASE_BLOCK))
-        self.assertFalse(step5_states_the_cap_stop(BASE_BLOCK.replace(BASE_STEP5, "", 1)))
-        without_no_write = BASE_BLOCK.replace(
-            "この分岐では workflow.yaml\n   への書き込みは一切行わない。", "", 1
+        self.assertTrue(step5_states_the_cap_stop(NA_BLOCK))
+        self.assertFalse(step5_states_the_cap_stop(NA_BLOCK.replace(NA_ITEM2, "", 1)))
+        without_no_write = NA_BLOCK.replace(
+            "この分岐では\n   workflow.yaml への書き込みは一切行わない。", "", 1
         )
-        self.assertNotEqual(without_no_write, BASE_BLOCK)
+        self.assertNotEqual(without_no_write, NA_BLOCK)
         self.assertFalse(step5_states_the_cap_stop(without_no_write))
+        # The pre-change block has no `stop` item at all.
+        self.assertFalse(step5_states_the_cap_stop(BASE_BLOCK))
 
     def test_write_set_matcher_fails_when_a_member_is_changed(self):
-        self.assertTrue(step6_states_the_write_set(BASE_BLOCK))
+        self.assertTrue(step6_states_the_write_set(NA_BLOCK))
         for member in (
             "`status` を `pending` へ戻す",
             "`failed_kind` を null へ戻す",
@@ -732,26 +845,28 @@ class TestNegativeProofs(unittest.TestCase):
             "フェーズを実行する**前**に `commit-docs.sh` で 1 回だけコミットする",
         ):
             with self.subTest(member=member):
-                text = _strip_ws(BASE_BLOCK).replace(_strip_ws(member), "x", 1)
-                self.assertNotEqual(text, _strip_ws(BASE_BLOCK))
+                text = _strip_ws(NA_BLOCK).replace(_strip_ws(member), "x", 1)
+                self.assertNotEqual(text, _strip_ws(NA_BLOCK))
                 self.assertFalse(step6_states_the_write_set(text))
 
     def test_pin_checker_reports_each_region_when_it_is_altered(self):
-        self.assertEqual(broken_pins(BASE_BLOCK), [])
+        self.assertEqual(broken_pins(NA_BLOCK), [])
         for name, piece in PINNED_PIECES:
             with self.subTest(region=name):
-                altered = BASE_BLOCK.replace(piece, piece[1:], 1)
-                self.assertNotEqual(altered, BASE_BLOCK)
+                altered = NA_BLOCK.replace(piece, piece[1:], 1)
+                self.assertNotEqual(altered, NA_BLOCK)
                 self.assertIn(name, broken_pins(altered))
+        # The pre-change block fails the pins: its lead and steps differ.
+        self.assertNotEqual(broken_pins(BASE_BLOCK), [])
 
     def test_pin_checker_reports_a_change_outside_the_listed_regions(self):
         self.assertIn(
             "everything after step 4's second paragraph",
-            broken_pins(BASE_BLOCK + "追加の段落。\n"),
+            broken_pins(NA_BLOCK + "追加の段落。\n"),
         )
         self.assertIn(
             "everything before step 4's second paragraph",
-            broken_pins("先頭に追加。\n" + BASE_BLOCK),
+            broken_pins("先頭に追加。\n" + NA_BLOCK),
         )
 
     def test_pin_checker_accepts_a_replaced_second_paragraph(self):
@@ -759,13 +874,14 @@ class TestNegativeProofs(unittest.TestCase):
             "   " + BATCH_ABORT_ORIGIN + "。\n"
         )
         self.assertEqual(broken_pins(replaced), [])
-        self.assertEqual(step_numbers(replaced), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(step_numbers(replaced), [1, 2])
 
     def test_forbidden_literal_matcher_fires_on_each_literal(self):
         self.assertEqual(forbidden_literals_in(BASE_BLOCK), [])
+        self.assertEqual(forbidden_literals_in(NA_BLOCK), [])
         for literal in FORBIDDEN_LITERALS:
             with self.subTest(literal=literal):
-                injected = BASE_BLOCK + "\n" + literal + "\n"
+                injected = NA_BLOCK + "\n" + literal + "\n"
                 self.assertIn(literal, forbidden_literals_in(injected))
 
     def test_forbidden_literal_matcher_tolerates_the_bare_failed_kind_key(self):
@@ -781,7 +897,7 @@ class TestNegativeProofs(unittest.TestCase):
 
     def test_paragraph_extractor_follows_a_replaced_paragraph(self):
         replaced = _with_second_paragraph("   新しい段落。\n")
-        self.assertEqual(step4_second_paragraph(replaced), "   新しい段落。\n")
+        self.assertEqual(origins_paragraph(replaced), "   新しい段落。\n\n")
 
 
 # ---------------------------------------------------------------------

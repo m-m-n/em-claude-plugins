@@ -1,0 +1,155 @@
+schema_version: 1
+feature: review-r6-dismissed-site-listing
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 94ccae441740ccc43da20a9e59a4ec415759fce5
+last_input_digest: sha256:51406d76b1740492c8a6aff254b8a70a5ee72f6918f0c1c5ab16473feee39128
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    question_id: create-spec.feature-identity
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:05:34+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from task description: review-r6-dismissed-site-listing'
+    resolution_note: null
+  requirement.r6-selection:
+    question_id: requirement.r6-selection
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:05:34+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: Phase R6 の却下項目の段落を、ラウンド記録の dismissed_sites の全項目を重大度で絞らずに 1 項目 1 行（file, line, reason）で表示する、という文に改める。対話モードだけの表示であること、新しいゲートを作らないことは今のまま残す。
+    normalized_answer: Phase R6 の却下項目の段落を、ラウンド記録の dismissed_sites の全項目を重大度で絞らずに 1 項目 1 行（file, line, reason）で表示する、という文に改める。対話モードだけの表示であること、新しいゲートを作らないことは今のまま残す。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談 1 ターン（harness: codex）で show_all を採用。選ばなかった案:
+      run_id と箇所から元のレビュー出力の severity を引く案（元の出力はラウンド記録に残らず、再開後に引けない）。Opus escalation: 実行なし'
+  requirement.regression-test:
+    question_id: requirement.regression-test
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:05:34+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: tests/test_occurrence_condition_review_phase.py に、R6 の却下項目の段落が全項目の表示を求め重大度の絞り込みを含まないことを確かめる検査と、critical
+      / high の絞り込みを戻した偽文書を拒否する検査を足す。R6 の節、ファイル全体（tests/test_tier_record_schema_v2.py）、L2 行を除いたファイル全体（tests/test_cyber_policy_refused_routing_em_workflow.py）の
+      3 つの SHA-256 固定値は、同じ計算方法のまま更新する。R6 が critical / high だけを表示すると書いた古いコメントと、medium も表示するという文を使った偽文書は、新しい決まりと食い違わないように直す。
+    normalized_answer: tests/test_occurrence_condition_review_phase.py に、R6 の却下項目の段落が全項目の表示を求め重大度の絞り込みを含まないことを確かめる検査と、critical
+      / high の絞り込みを戻した偽文書を拒否する検査を足す。R6 の節、ファイル全体（tests/test_tier_record_schema_v2.py）、L2 行を除いたファイル全体（tests/test_cyber_policy_refused_routing_em_workflow.py）の
+      3 つの SHA-256 固定値は、同じ計算方法のまま更新する。R6 が critical / high だけを表示すると書いた古いコメントと、medium も表示するという文を使った偽文書は、新しい決まりと食い違わないように直す。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談で採用。選ばなかった案: 固定値の更新だけ（絞り込みを戻した文で固定値を更新しても通ってしまう）。Opus
+      escalation: 実行なし'
+  requirement.scope:
+    question_id: requirement.scope
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:05:34+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 変更するのは em-workflow/references/review-phase.md の Phase R6 の却下項目の段落と、上の 3 つのテストだけ。Phase R5 の記録の形、評価契約、評価役、em-review、過去の
+      feature-docs は変えない。
+    normalized_answer: 変更するのは em-workflow/references/review-phase.md の Phase R6 の却下項目の段落と、上の 3 つのテストだけ。Phase R5
+      の記録の形、評価契約、評価役、em-review、過去の feature-docs は変えない。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex 相談でほかに直す運用文書は見つからなかった。Opus escalation:
+      実行なし'
+  create-spec.design-step:
+    question_id: create-spec.design-step
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:07:55+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 分析役の推奨（skipped）を採用する
+    resolution_note: 'gate: create-spec.design-step; batch-policies option_id decide_autonomously'
+  create-spec.design-system:
+    question_id: create-spec.design-system
+    packet_id: orchestrator-opened
+    answered_at: '2026-12-11T00:07:55+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - top_candidate_or_none
+    freeform: null
+    normalized_answer: '候補 0 件のため kind: none'
+    resolution_note: 'gate: create-spec.design-system; batch-policies option_id top_candidate_or_none'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:e6b0e75215e4512ac30b0f36cd5a8c52144699a4767ffe07a18205b5899142e1
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/review-evaluator.md: sha256:b1c4d0cf810e0fe4c0cf8e61741c65bb8c710a26a8452bf19e933881e3cb82dd
+    em-workflow/references/batch-mode.md: sha256:caa8610a484fcbcd24980c42904321b0816985b23d8b13c6294d983dfe350cef
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/review-evaluation-contract.md: sha256:82a69835708d6b9441f57c31367ea505e6e167dec05048813e8d8ed638ddc2e5
+    em-workflow/references/review-phase.md: sha256:ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5
+    feature-docs/review-realistic-occurrence-criterion/SPEC.md: sha256:2804dcab97315c2e425b5473cff1204cfbcd85f45f36e6b190a887db25b488db
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_batch_quiet_output_phase_wiring.py: sha256:5336212b7649b321a4d6ef8056e86bcb551410cc9a252c1749dd571f77928733
+    tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:8fee49caac310f9c4bb38b08ec3da51dd84eb3a6f64e6a74317132c5edcdf882
+    tests/test_occurrence_condition_review_phase.py: sha256:41ee80f49f23ab674c0f10e66b631a7017925a01ad8c158fa9c5e2f5e44e97c9
+    tests/test_review_coverage_disclosure.py: sha256:b4ee1c8ecab5231109b9158e452a4fcd2af03a979751b398bac07def6be81c86
+    tests/test_sca_triage_receipt_partial_failure.py: sha256:8863a6512f15de3b3f16fcce5d76bbee123b5c2a38a38be1228c3c8d947259e0
+    tests/test_tier_record_schema_v2.py: sha256:e01c7682ad8595c613e0f058bd65e4b9f005e55d8c1c58c8004403e1bb9dbcbd
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:51406d76b1740492c8a6aff254b8a70a5ee72f6918f0c1c5ab16473feee39128
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/review-r6-dismissed-site-listing/SPEC.md
+artifacts:
+- path: feature-docs/review-r6-dismissed-site-listing/SPEC.md
+  sha256: sha256:07f647613109f304234cd971a3e89fa83cdd611cdb23599e2823d648676f44c4
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:d92fd1fd88db2ad2e2af26bc6ae7581e01023f32a0ddfb396691b72411bb0d55
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/agents/review-evaluator.md
+    - em-workflow/references/batch-mode.md
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/references/review-phase.md
+    - feature-docs/review-realistic-occurrence-criterion/SPEC.md
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_review_coverage_disclosure.py
+    - tests/test_sca_triage_receipt_partial_failure.py
+    - tests/test_tier_record_schema_v2.py
+    digests:
+      em-workflow/agents/review-evaluator.md: sha256:b1c4d0cf810e0fe4c0cf8e61741c65bb8c710a26a8452bf19e933881e3cb82dd
+      em-workflow/references/batch-mode.md: sha256:caa8610a484fcbcd24980c42904321b0816985b23d8b13c6294d983dfe350cef
+      em-workflow/references/review-evaluation-contract.md: sha256:82a69835708d6b9441f57c31367ea505e6e167dec05048813e8d8ed638ddc2e5
+      em-workflow/references/review-phase.md: sha256:ac182934706d3cb3059425ae1a5f9e5a0b7e1d3b0af7fd4e792182f8c2dd9eb5
+      feature-docs/review-realistic-occurrence-criterion/SPEC.md: sha256:2804dcab97315c2e425b5473cff1204cfbcd85f45f36e6b190a887db25b488db
+      tests/test_batch_quiet_output_phase_wiring.py: sha256:5336212b7649b321a4d6ef8056e86bcb551410cc9a252c1749dd571f77928733
+      tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:8fee49caac310f9c4bb38b08ec3da51dd84eb3a6f64e6a74317132c5edcdf882
+      tests/test_occurrence_condition_review_phase.py: sha256:41ee80f49f23ab674c0f10e66b631a7017925a01ad8c158fa9c5e2f5e44e97c9
+      tests/test_review_coverage_disclosure.py: sha256:b4ee1c8ecab5231109b9158e452a4fcd2af03a979751b398bac07def6be81c86
+      tests/test_sca_triage_receipt_partial_failure.py: sha256:8863a6512f15de3b3f16fcce5d76bbee123b5c2a38a38be1228c3c8d947259e0
+      tests/test_tier_record_schema_v2.py: sha256:e01c7682ad8595c613e0f058bd65e4b9f005e55d8c1c58c8004403e1bb9dbcbd
+    truncated: false
+  design_system_candidates:
+    generation_digest: sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
+    resolved_at_generation: 1
+    paths: []
+    digests: {}
+    truncated: false
+last_error: null

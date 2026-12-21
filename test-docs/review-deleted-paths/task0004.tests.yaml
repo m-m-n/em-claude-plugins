@@ -1,0 +1,134 @@
+task_id: task0004
+# python3 -m unittest discover -s tests run before any edit: 20595 tests, ten failures. Eight of them
+# are stale digest pins of review-phase.md (review round 1 edited the document after task0002
+# refreshed the pins; task0004 refreshes them again, AC-7). The other two are records that name
+# tests which no longer exist in tests/test_codex_wrapper_timeout_alignment.py.
+baseline_failures:
+  - test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+  - test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts.test_forged_extra_edit_outside_the_table_is_rejected_by_the_pin
+  - test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts.test_forged_table_without_l2_is_rejected
+  - test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected.test_forged_accountability_floor_widened
+  - test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected.test_forged_prefix_with_a_sentence_added_before_the_r5_heading
+  - test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected.test_forged_prefix_with_one_character_changed
+  - test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+  - test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+# python3 -m unittest discover -s tests re-run after the implementation: only two baseline failures remain,
+# the two records that name tests missing from tests/test_codex_wrapper_timeout_alignment.py.
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_both_command_forms_carry_the_option
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_forged_develop_driven_command_without_the_option_is_rejected
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_forged_standalone_command_without_the_option_is_rejected
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_forged_split_review_commands_without_the_option_are_rejected
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged review-phase.md, test_shipped_document_states_every_pinned_phrase
+      failed with all five pinned phrases of Phase R0 step 3 missing (both commands with
+      --no-renames, "--no-renames turns rename detection off", "the old path of a rename shows as a
+      deletion", and the split-review commands carrying --no-renames). test_both_command_forms_carry_the_option
+      failed because neither command had the option. The three forged-copy tests and
+      test_every_pinned_phrase_is_load_bearing failed with "is not in the section of '3. **Validate
+      every path**'", since the phrase they remove or replace was not in the document yet.
+  AC-2:
+    tests:
+      - tests.test_review_phase_deleted_files.TestTask0004AC2RenameBehaviour.test_develop_driven_command_shows_the_old_path_as_a_deletion
+      - tests.test_review_phase_deleted_files.TestTask0004AC2RenameBehaviour.test_standalone_command_shows_the_old_path_as_a_deletion
+      - tests.test_review_phase_deleted_files.TestTask0004AC2RenameBehaviour.test_develop_driven_command_without_the_option_shows_a_rename
+      - tests.test_review_phase_deleted_files.TestTask0004AC2RenameBehaviour.test_standalone_command_without_the_option_shows_a_rename
+      - tests.test_review_phase_deleted_files.TestTask0004AC2RenameBehaviour.test_the_commands_come_from_the_document_text
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged review-phase.md, the two deletion tests failed. The develop-driven
+      command taken from the document, run in the temporary repository whose own configuration turns
+      rename detection on, printed "diff --git a/src/old.txt b/src/new.txt", "similarity index 100%",
+      "rename from src/old.txt" and "rename to src/new.txt", so the test reported "shows no record for
+      src/old.txt"; the standalone test failed in the same run. The two tests that remove the option
+      and test_the_commands_come_from_the_document_text passed before the change: the old commands
+      already lacked the option, so they check the contrast side of the criterion and have no red
+      state of their own.
+  AC-3:
+    tests:
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_shipped_document_states_every_pinned_phrase
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_the_shipped_step_does_not_state_the_old_claim_or_the_handling
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_every_absent_phrase_is_detected_when_it_is_restored
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_forged_step_with_the_old_claim_restored_is_rejected
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_forged_step_that_drops_the_citation_of_the_protocol_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged review-phase.md, test_shipped_document_states_every_pinned_phrase
+      failed (the working tree statement, the citations of review-protocol.md and
+      review-evaluation-contract.md and "this step does not restate it" were absent),
+      test_the_shipped_step_does_not_state_the_old_claim_or_the_handling failed because the old claim
+      ("fixed at R0", "not consulted again", "ignores it and reports it", "added line") was still in
+      step 3, and test_every_pinned_phrase_is_load_bearing and
+      test_forged_step_that_drops_the_citation_of_the_protocol_is_rejected failed with "is not in the
+      section".
+  AC-4:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolDeletedDiffAC4.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolDeletedDiffAC4.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolDeletedDiffAC4.test_the_statement_is_in_the_diff_mode_item_not_the_whole_codebase_item
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolDeletedDiffAC4.test_the_read_fallbacks_stay_limited_to_changed_files
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged review-protocol.md, TestProtocolDeletedDiffAC4.test_real_document_passes
+      failed (the five pinned phrases of the diff mode item were missing) and
+      test_every_pinned_phrase_is_checked_by_a_broken_copy failed because the broken-copy helper
+      refuses a phrase the document does not contain. The two guard tests of that class
+      (the statement stays out of the whole-codebase item, the Read fallbacks stay limited to
+      changed_files) and the frozen-section digest test passed before and after: they pin what must
+      not move, so they have no red state of their own.
+  AC-5:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyDeletionAC5.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyDeletionAC5.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyDeletionAC5.test_the_never_read_sentence_is_unchanged
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyAC4.test_real_document_passes
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged review-evaluation-contract.md,
+      TestContractDutyDeletionAC5.test_real_document_passes failed (the three pinned phrases of the
+      Independent Inspection Duty were missing) and test_every_pinned_phrase_is_checked_by_a_broken_copy
+      failed because the broken-copy helper refuses a phrase the document does not contain. The
+      never-Read sentence test, the earlier TestContractDutyAC4 check and the digest of the
+      Reproduction Verification section (TestAC6UnchangedParts) passed before and after: they pin
+      what must not change, so they have no red state of their own.
+  AC-6:
+    tests:
+      - tests.test_review_phase_deleted_files.TestTask0004AC1RenamesOff.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_phase_deleted_files.TestTask0004AC3WorkingTreeStatement.test_every_pinned_phrase_is_load_bearing
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolDeletedDiffAC4.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyDeletionAC5.test_every_pinned_phrase_is_checked_by_a_broken_copy
+    red_confirmed: true
+    red_reason: >-
+      Each of the four broken-copy tests failed against the unchanged documents: the two in
+      test_review_phase_deleted_files with "is not in the section of '3. **Validate every path**'",
+      and the two in test_review_deleted_files_reviewer_inputs with "phrase not found in the text".
+      A broken-copy check cannot pass before the pinned wording exists.
+  AC-7:
+    tests:
+      - tests.test_review_phase_deleted_files.TestAC7RefreshedPinsAreMarked.test_every_module_refreshed_by_task0004_carries_the_refresh_comment
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+    red_confirmed: true
+    red_reason: >-
+      test_every_module_refreshed_by_task0004_carries_the_refresh_comment failed in all four subtests
+      before the pins were refreshed ("# Refreshed by task0004 of review-deleted-paths" not found).
+      The three review-phase.md digest tests failed in the baseline run before any edit, because
+      review round 1 had edited the document after the pins were last refreshed (for example
+      test_review_phase_md_unchanged: expected fcac69e8..., got 3c9676af...). The em-workflow
+      review-protocol.md digest test passed in the baseline and was not observed failing on its own
+      before the pin was recomputed with the test's own construction.

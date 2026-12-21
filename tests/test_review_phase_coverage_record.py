@@ -22,7 +22,8 @@ task0005.md):
   over every pass and row, lists every dispatched perspective with no
   completed run whatever its last skip_reason, and shows both root fields
   before the triage-filing block of the YAML example.
-- AC-5: the Completion gate paragraph is unchanged, both fields are
+- AC-5: the Completion gate paragraph equals its verbatim copy below
+  (refreshed by review-cap-same-feature-rework task0001), both fields are
   disclosure only, a coverage failure aborts before the record is written,
   and the fields hold project-relative paths only.
 
@@ -289,12 +290,14 @@ class TestAC1RescueRunFindingRule(unittest.TestCase):
 # AC-2: Phase R4 per-loop shards and the pass record
 # ---------------------------------------------------------------------------
 
+# Refreshed by task0002 of review-deleted-paths (FR6): the re-review passes
+# `deleted_files` as well as `changed_files` to review-shards.
 PER_LOOP_PHRASES = [
     "before each productive loop's re-review, the orchestrator runs "
     "review-shards again (the Phase R2 step, cited here and not restated) "
-    "with the same `diff_base`, `changed_files` and `perspective_count` as "
-    "the round's Phase R2 run, so that the shards are rebuilt from the "
-    "current diff",
+    "with the same `diff_base`, `changed_files`, `deleted_files` and "
+    "`perspective_count` as the round's Phase R2 run, so that the shards are "
+    "rebuilt from the current diff",
     "It applies the cap again for that loop",
     "dispatches the re-review per shard under the Phase R2b rules per shard, "
     "spec order and rescue runs included",
@@ -651,7 +654,23 @@ class TestAC4PhaseR5CoverageFields(unittest.TestCase):
 # AC-5: gate unchanged, disclosure only, abort before the record, paths
 # ---------------------------------------------------------------------------
 
+# Refreshed by review-cap-same-feature-rework task0001 (FR6): the gate paragraph
+# is reworded for the new residual count and the batch decision.
 COMPLETION_GATE_TEXT = (
+    "**Completion gate**: the review step may be marked `completed` ONLY when "
+    "`residual_critical_high == 0` or, in interactive mode only, when every "
+    "counted finding is `deferred` by the user's explicit acceptance, "
+    "recorded with its reason (this is the opt-out that keeps committed "
+    "records free of undisclosed critical items). Otherwise interactive mode "
+    "offers another round / rework / explicit user acceptance. Batch mode: "
+    "no acceptance arm; a residual critical/high finding is handled by the "
+    "batch paragraph below and is never recorded as `deferred` "
+    "(`references/batch-mode.md`'s Non-packet gates table, gate "
+    "`review.residual-critical-high`, summarizes that paragraph)."
+)
+# The gate paragraph as it stood before review-cap-same-feature-rework
+# (negative sample).
+BASE_COMPLETION_GATE_TEXT = (
     "**Completion gate**: the review step may be marked `completed` ONLY when "
     "`residual_critical_high == 0`. Otherwise: offer another round / rework / "
     "explicit user acceptance (recorded as `deferred` with reason — this is "
@@ -739,6 +758,10 @@ class TestAC5GateAndDisclosureOnly(unittest.TestCase):
             ),
             [],
         )
+
+    def test_negative_proof_the_base_commit_gate_is_not_the_current_one(self):
+        self.assertNotEqual(_norm(BASE_COMPLETION_GATE_TEXT), _norm(self.gate_par))
+        self.assertNotEqual(BASE_COMPLETION_GATE_TEXT, COMPLETION_GATE_TEXT)
 
     def test_negative_proof_a_completion_gate_with_an_added_condition(self):
         forged = COMPLETION_GATE_TEXT.replace(

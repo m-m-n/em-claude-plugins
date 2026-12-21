@@ -356,6 +356,8 @@ def prohibited_hits(form):
             hits.append("reset")
         if sub == "rebase":
             hits.append("rebase")
+        if sub == "pull" and "--ff-only" not in args:
+            hits.append("pull-not-ff-only")
         if sub == "commit" and any(a in ("-n", "--amend") for a in args):
             hits.append("commit-bypass-or-amend")
     if head == "gh" and rest[:2] == ["pr", "merge"]:
@@ -683,6 +685,8 @@ class TestForbiddenForms(SkillCase):
             "gh pr merge 1 --squash": "gh-pr-merge-flag",
             "gh pr merge 1 --rebase": "gh-pr-merge-flag",
             "gh pr merge 1 --merge --delete-branch": "gh-pr-merge-flag",
+            "git pull origin main": "pull-not-ff-only",
+            "git pull --rebase origin main": "pull-not-ff-only",
         }
         for form, label in forged.items():
             self.assertIn(label, prohibited_hits(form), form)
@@ -3233,6 +3237,51 @@ class TestDocsAlignWithEmissionSites(SkillCase):
             self.assertIsNone(HOME_OR_NOTION_RE.search(text))
         for forbidden in (FORGED_HOME, FORGED_NOTION):
             self.assertIsNotNone(HOME_OR_NOTION_RE.search(self.text + "\n" + forbidden))
+
+
+class TestLocalBaseFastForward(SkillCase):
+    """After a PR-route merge, the base branch checked out in the main working
+    tree is fast-forwarded with `git pull --ff-only`; a main tree that is not
+    ready, or a failed pull, leaves the result unchanged."""
+
+    PULL = "git pull --ff-only <remote> <base_branch>"
+    MAIN_TREE = (
+        'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/merge-git.py main-tree '
+        '--project-root "<project_root>" --base <base_branch>'
+    )
+
+    def test_the_pull_form_appears_once_and_only_in_the_cleanup_step(self):
+        forms = [f for b in bash_blocks(self.text) for f in b.body]
+        self.assertEqual(forms.count(self.PULL), 1)
+        cleanup = self.section("15. ")
+        self.assertIn(self.PULL, [f for b in bash_blocks(cleanup) for f in b.body])
+
+    def test_the_pull_runs_from_the_project_root_after_a_main_tree_check(self):
+        blocks = bash_blocks(self.text)
+        index = [i for i, b in enumerate(blocks) if b.body == [self.PULL]][0]
+        cd = nearest_previous_cd(blocks, index)
+        self.assertIsNotNone(cd)
+        self.assertEqual(cd.body, ['cd "<project_root>"'])
+        cleanup_start = [
+            i for i, b in enumerate(blocks) if b.body == ['git worktree remove "<worktree_path>"']
+        ][0]
+        checks = [
+            i
+            for i in range(cleanup_start, index)
+            if blocks[i].body == [self.MAIN_TREE]
+        ]
+        self.assertTrue(checks, "no main-tree check between the cleanup start and the pull")
+
+    def test_the_pull_is_limited_to_the_pr_route_and_keeps_the_result(self):
+        cleanup = self.section("15. ")
+        part = cleanup[cleanup.index("ローカルの base の更新"):]
+        self.assertIn("PR ルート", part)
+        self.assertIn("`ready` のときだけ", part)
+        self.assertIn("結果も `detail` も変えない", part)
+
+    def test_the_prohibition_list_names_the_fast_forward_as_an_exception(self):
+        forbidden = self.section("禁止")
+        self.assertIn("手順 15 の `git pull --ff-only`", forbidden)
 
 
 if __name__ == "__main__":

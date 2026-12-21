@@ -1,0 +1,296 @@
+schema_version: 1
+feature: test-bytecode-leak
+created: '2026-12-20'
+base_branch: main
+goal: '# 既存テストの一部が em-workflow/scripts/__pycache__ を残す
+
+
+  種別: バグ
+
+
+  ## 現象
+
+
+  `python3 -m unittest discover -s tests` を実行すると、`em-workflow/scripts/__pycache__/`
+  に `validate-worker-output.cpython-314.pyc` と `report-name-entry.cpython-314.pyc`
+  が残る（2026-12-20、worker-scope-verify-script の verify で確認）。
+
+
+  ## 再現手順
+
+
+  1. `em-workflow/scripts/__pycache__/` が無い状態で `python3 -m unittest discover -s tests`
+  を実行する
+
+  2. 実行後に `em-workflow/scripts/__pycache__/` ができている
+
+
+  ## 期待する挙動
+
+
+  フルテストの後に `em-workflow/scripts/__pycache__/` が作られない。
+
+
+  ## 完了の定義
+
+
+  - [ ] 再現手順で現象が起きない
+
+  - [ ] 再発を検出するテストがある
+
+
+  ## 該当箇所
+
+
+  `importlib.util.spec_from_file_location` でスクリプトを読み込みながら `sys.dont_write_bytecode`
+  を立てていないテスト:
+
+
+  - `tests/test_feature_docs_entry.py`
+
+  - `tests/test_feature_docs_planner_rules_docs.py`
+
+  - `tests/test_feature_docs_removal_validator.py`
+
+  - `tests/test_final_path_correction_docs.py`
+
+  - `tests/test_other_feature_docs_validator.py`
+
+  - `tests/test_plan_task_feature_docs_validator.py`
+
+
+  ## 実害・発生条件
+
+
+  プラグイン配下の生成物は、インストール時にそのままキャッシュへコピーされて配布される。
+
+
+  ## 実行時の追加指示
+
+
+  - 実装完了後、integration ブランチを remote に push し、base_branch への PR を gh pr create で作成する。integration
+  ブランチはローカルにも remote にも残す（base_branch へ自動マージしない）。
+
+  - 不明点は Codex に相談し、相対的に良いと判断した案を採用する。
+
+  - その議論の内容は Notion（タスクページへのコメント）に記録する。
+
+  '
+parent_branch: em-workflow/test-bytecode-leak/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.9
+      '2': 0.1
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.63
+      '2': 0.36
+      '3': 0.01
+  at: '2026-12-20T18:12:49+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 0b404a6df107bf1994c2e80ea2642a11ca1089cb
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: テストと Python スクリプトだけの不具合修正で、UI が無い
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: b490e36486c0788d480234fdacb8df4ac1e0bb10
+- id: implement
+  status: completed
+  base_commit: 58d30abfda2f2d0504b4efed46c7a14e38b379a7
+  completed_at_commit: 1ed777dd7bc1a7eb9d7407d5adb1b1341a91d937
+- id: review
+  status: completed
+  completed_at_commit: ecc11314281cbec595219f92fb00226e9ae65d91
+- id: verify
+  status: completed
+  completed_at_commit: 7a0fc0e3004449a161c63bee02223450ac13f014
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 1fb5ca7f92881e5260225a37f75d10f87034a882
+tasks:
+  task0001:
+    title: Bytecode-free plugin loads in tests and entry scripts, with a regression
+      test
+    plan: tasks/task0001.md
+    files:
+    - tests/test_plugin_bytecode_leak.py
+    - em-workflow/scripts/feature-docs-entry.py
+    - em-workflow/scripts/report-name-entry.py
+    - tests/test_agy_wrapper.py
+    - tests/test_amend_other_feature_action.py
+    - tests/test_feature_docs_entry.py
+    - tests/test_feature_docs_planner_rules_docs.py
+    - tests/test_feature_docs_removal_validator.py
+    - tests/test_other_feature_docs_validator.py
+    - tests/test_plan_task_feature_docs_validator.py
+    - tests/test_other_feature_docs_create_plan_docs.py
+    - tests/test_other_feature_docs_planner_contract.py
+    - tests/test_report_name_entry.py
+    skills:
+    - infra-impl
+    domains:
+    - config-infra
+    - external-io
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - NFR1
+    - NFR2
+    - NFR3
+    status: merged
+    notes: null
+    branch: em-workflow/test-bytecode-leak/task0001
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - spec
+    discretionary: []
+    cross_validation: false
+requirements:
+  FR1:
+    title: テストがパス指定で読み込むプラグインのファイルの bytecode 抑止
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+    - TS-6
+  FR2:
+    title: プラグイン側の兄弟スクリプト読み込みの bytecode 抑止
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-7
+  FR3:
+    title: テスト一式の実行後にプラグイン配下へ __pycache__ を作らない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+    - TS-6
+  FR4:
+    title: 子プロセスで書き込みを見る回帰テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-8
+  NFR1:
+    title: スクリプトの振る舞いを変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+  NFR2:
+    title: テストは標準ライブラリの unittest だけを使う
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+  NFR3:
+    title: 既存のテスト一式が通る
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

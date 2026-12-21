@@ -1,0 +1,70 @@
+schema_version: 2
+feature: destructive-guard-rm-dashdash-operand
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.01
+    confidence: 0.99
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.99
+      '2': 0.01
+      '3': 0.0
+  observed_at: '2026-12-05T16:53:37+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.12
+    confidence: 0.88
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.88
+      '2': 0.12
+      '3': 0.0
+  observed_at: '2026-12-05T16:56:53+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - tests/test_destructive_guard_rm_reason_positions.py
+  - tests/test_destructive_guard_mixed_rm_precedence.py
+  changed_lines_approx: 40
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 3
+  body_change_kind: new_logic
+  change_containment: single_module
+  caller_and_dependency_count: 20
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: HEAD b77511500 で `rm -rf -- -targets` を PreToolUse の標準入力に渡すと、`permissionDecision`
+    は `allow` だった。現行の `check_rm()` は em-workflow/hooks/destructive-guard.py:13395
+    にあり、同ファイル:13296–13317 の `_number_rm_operands()` が `--` 後の `-` 始まりの語を採番した後、:13494–13501
+    で除外して空の判定を返す。再帰指定の検出は引数全体を見ている（em-workflow/hooks/destructive-guard.py:12843–12853、:13482–13483）。設定ファイルなどの書き込み先抽出と保護対象の判定にも同じ除外がある（em-workflow/hooks/destructive-guard.py:13910–13911、:13942–13943、:14498–14506、:14532–14537）。見積もりにはこれらの対象抽出と再帰指定の検出を揃える範囲、既存の期待値の更新、deny・ask・allow
+    の各1件の追加を含めた。呼び出し元と依存先の20件は、この範囲と対象番号の説明を持つ関数について、同ファイル内の直接の呼び出し元4関数と依存先16関数・クラスを重複なく数えた。ケース表に再現入力は0件で、既存のテストは同型の
+    `rm -rf -- -x` に `allow` を期待し、混在時の対象番号と保護対象からの除外も固定している（tests/test_destructive_guard_rm_reason_positions.py:270–288、:396–403、:625–628、tests/test_destructive_guard_mixed_rm_precedence.py:613–617）。ランナーの
+    `judge()` で既存4件と無人実行の判定を確認し、5件すべて通過した。全件実行では一時 Git リポジトリが作られるため、実行範囲はこの5件と再現入力に限った（em-workflow/hooks/tests/destructive-guard-cases.json:9、:15、:1364、:1369、em-workflow/hooks/tests/run-destructive-guard.py:156–206、:248–292）。
+decided_at: '2026-12-05T16:57:30+09:00'

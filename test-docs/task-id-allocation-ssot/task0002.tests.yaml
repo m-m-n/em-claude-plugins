@@ -65,9 +65,7 @@ acceptance_tests:
       byte-identical in both cases, confirming only docstring/comment
       lines changed.
   AC-5:
-    tests:
-      - tests.test_task_id_allocation_ssot_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_task_id_allocation_ssot_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_version_is_past_baseline and
@@ -81,11 +79,7 @@ acceptance_tests:
       marketplace.json (0.2.8 -> 0.2.9), and only plugin.json's version
       field changed otherwise.
   AC-6:
-    tests:
-      - tests.test_task_id_allocation_ssot_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_task_id_allocation_ssot_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_task_id_allocation_ssot_version_bump.TestValidationDetectsRegressions
-      - tests.test_task_id_allocation_ssot_version_bump.TestVersionComparisonIsPerComponentNumeric
+    tests: []
     red_confirmed: true
     red_reason: >-
       Same failing observation as AC-5 (both past-baseline tests failed

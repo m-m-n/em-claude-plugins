@@ -33,8 +33,8 @@ acceptance_tests:
     red_reason: "The behavior pre-existed: before the change nothing checks the cap, so an over-cap lockfile with a missing declaration file or an unavailable TOML parser already reports exactly pip_direct_manifest_not_found or pip_toml_parser_unavailable and launches nothing; both tests passed on their first run, before any implementation. They guard the placement of the new check after the three existing ones. Their discriminating power was shown with a temporary mutation (the cap check moved before the declaration check, since reverted): both failed with 'pip_version_groups_exceeded' != 'pip_direct_manifest_not_found' and != 'pip_toml_parser_unavailable'. Afterwards task0002 replaced the unavailable-TOML-parser test named in that run with the test listed above, which runs the real conversion and declaration checks and expects pip_lockfile_unconvertible alone; the pip_toml_parser_unavailable expectation and its mutation result describe the replaced test."
   AC-4:
     tests:
-      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_each_launch_sees_exactly_its_own_prepared_file
-      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_the_first_groups_file_is_gone_before_the_second_is_created
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_each_launch_sees_exactly_its_own_prepared_file
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_the_first_groups_file_is_gone_before_the_second_is_created
       - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_prepared_file_scope_holds_one_group_and_removes_its_file_on_normal_and_exceptional_exit
       - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_each_launch_sees_exactly_its_own_prepared_file
       - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_the_first_groups_file_is_gone_before_the_second_is_created
@@ -42,9 +42,9 @@ acceptance_tests:
     red_reason: "Run before the implementation (with the execution step replaced by a recorder): at each launch the directory listing held every group's prepared file at once (Lists differ: three file names != the one file of that launch, in both routes); the creation listing before the second group's file was not empty ([[], ['pip-lockfile-...txt']] != [[], []]); the per-group scope test failed because the scope yielded a list of paths, not a str."
   AC-5:
     tests:
-      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_an_exception_on_the_first_launch_propagates_with_one_file_present_and_none_left
-      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left
-      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_an_exception_on_the_first_launch_propagates_with_one_file_present_and_none_left
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates
       - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing
       - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created
       - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left

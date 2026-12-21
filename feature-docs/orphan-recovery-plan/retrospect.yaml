@@ -1,0 +1,32 @@
+feature: orphan-recovery-plan
+collected_at: "2026-12-15T01:18:00+09:00"
+session_ids: [01a27556-9747-7081-8118-0dea8c30bf48]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終読みでバケット 2（新しいロジック・複数モジュール・外部契約の変更）が 0.97"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.77, confidence: 0.72}
+        observed_at: "2026-12-14T22:52:57+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 2.02, confidence: 0.97}
+        observed_at: "2026-12-14T22:54:43+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 1300
+      new_functions_needed: true
+      new_files_needed: false
+      new_dependencies_needed: false
+      change_containment: multiple_modules
+      changes_external_contract: true
+      added_test_cases_approx: 25
+follow_up_drafts: []
+lessons_candidates:
+  - "review round 1 で agy の 9 run がすべて rate_limited で skip され、各観点は codex の 2 run だけで完了した"
+  - "medium の指摘 7 件が unresolved のまま残った（Phase R4 の自動修正候補は critical/high のみ）"

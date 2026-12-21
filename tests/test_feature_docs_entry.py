@@ -586,14 +586,24 @@ class TestMalformedInput(EntryCase):
 def _load_entry_module():
     spec = importlib.util.spec_from_file_location("feature_docs_entry_under_test", ENTRY_PATH)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 
 def _load_validator():
     spec = importlib.util.spec_from_file_location("validate_worker_output_under_test", VALIDATOR_PATH)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 

@@ -1,0 +1,175 @@
+round: 1
+executed_at: '2026-12-10T22:37:59+09:00'
+scope:
+  review_mode: diff
+  base_commit: 7f3d2c3efc6e7c2ad5401cf2b648a9e328110446
+  head_commit: 7afd7e8ba4a803638f6db8b2131fb202367b783d
+  changed_files:
+  - em-workflow/hooks/queue_launch_guard.py
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/orchestrator-stay-at-root/task0001.tests.yaml
+  - test-docs/orchestrator-stay-at-root/task0002.tests.yaml
+  - tests/test_merge_unverified_exit_doc_contract.py
+  - tests/test_orchestrator_stay_at_root_docs.py
+  - tests/test_queue_launch_guard.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 745be2c26f611d3b
+  severity: medium
+  category: security
+  file: em-workflow/references/command-execution-protocol.md
+  line: 121
+  title: プラグインの文面が Claude Code の cd 禁止指示より優先すると定めている
+  description: 'reproduction の手順を読み取りで追い、成立を確かめた（reproduced）。116〜123 行に従うと、承認済みコマンドの次の Bash 呼び出しは、Claude Code が禁じた元のリポジトリのルートへの cd になる。queue_launch_guard.py の 19〜23 行のとおり、その後の implementer はこの作業ディレクトリを引き継ぐ。同じ優先関係は implement-phase.md 707〜709 行、develop の SKILL.md 985〜986 行、queue_launch_guard.py 379〜380 行にもある。
+
+
+    high から medium に下げた理由は 3 つ。(1) SPEC の FR2〜FR4 と AC2〜AC4 がこの優先関係を明示的に求めており、実装の誤りではない。(2) 戻り先は WT_ROOT を作るときの `git rev-parse --show-toplevel` に由来するので、通常の構成では走行を始めたルートと同じ場所になり、新しい権限は増えない。(3) 優先の対象はこの戻りだけに限定されている。
+
+
+    残る問題は、セッションが隔離用の worktree で始まったかどうかを文面が区別せず、無条件に優先と書いている点。'
+  suggestion: SPEC の FR2〜FR4 が求める内容なので、自動修正で優先関係を削除しない。この優先関係を維持するかはユーザーが決める。維持して範囲を狭める場合は、戻り先を「走行の開始時に確定したプロジェクトのルート」と明記し、それと異なる場所への cd が必要なときは起動せずに報告して止まる、と定める。変える場合は SPEC、3 つの文書、フックの案内、テスト、EXPECTED_LAUNCH_GUARD_SHA256 を揃えて直す。
+  reproduction: 元のリポジトリへの cd が禁止されたセッションで、承認済みのテストが worktree 内で正常終了した場合を手順上で追う。116～123 行に従うと、次の Bash 呼び出しは明示的に禁止されたルートへの cd になる。queue_launch_guard.py の 19～23 行から、その後に起動する実装担当がこの作業ディレクトリを引き継ぐことも確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator; the precedence is what SPEC FR2-FR4 require'
+- stable_id: 53d765f1db83f223
+  severity: medium
+  category: security
+  file: em-workflow/hooks/queue_launch_guard.py
+  line: 378
+  title: 起動拒否時の cd 案内でパス中のシェル特殊文字が展開される
+  description: 'reproduction の手順を読み取りで追い、成立を確かめた（reproduced）。project_root_for は 201〜204 行で worktree_path の接頭部分をそのまま返し、378 行はそれを二重引用符で囲むだけで cd の案内に埋め込む。パスに `$` やバッククォートがあると、案内どおりに実行したときに変数展開やコマンド置換が働く。develop の SKILL.md の Step A にある「`{project_root}` をコマンド文字列に直接埋め込まない」という方針とも合わない。
+
+
+    二重引用符の形は変更前からあり、今回の差分が持ち込んだものではない。該当する名前のルートは稀なので high ではなく medium とした。comprehensive#0 も同じ箇所を medium で報告している。'
+  suggestion: 二重引用符の中で特別な意味を持つ 4 文字（バックスラッシュ、二重引用符、`$`、バッククォート）をエスケープしてから埋め込む。この方法なら、特殊文字の無いパスの案内は今と同じ文字列になる。shlex.quote(project_root) を使うと通常のパスで引用符が消えるため、`cd "{project_root}"` の形を固定している既存のテストも直す必要がある。どちらの場合も、特殊文字を含むルートのケースを先に足し、EXPECTED_LAUNCH_GUARD_SHA256 を同じコミットで更新する。
+  reproduction: プロジェクトルートの実名が文字どおり `/work/demo-$USER` の場合を静的に追う。worktree_path の接頭部分が 201～204 行でそのまま返り、378 行の additionalContext には `cd "/work/demo-$USER"` が入る。USER が `alice` の Bash では引数が `/work/demo-alice` に変わるため、元のパスが保持されないことを確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 95
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator'
+- stable_id: 3d2531bb4b479c50
+  severity: medium
+  category: spec
+  file: tests/test_orchestrator_stay_at_root_docs.py
+  line: 316
+  title: verify の文書テストが、実行前の単独の cd の規定が消えても通る
+  description: SPEC の FR3 は、承認済みコマンドを worktree で実行するとき「単独の cd で移動してから実行する」ことを求め、FR5 は FR1〜FR3 の規定が消えたときに失敗する文書テストを求めている。check_verify_step の separate-call は「単独の cd」と「プロジェクトのルートに戻る」が同じ文にあることだけを見る。SKILL.md 982 行の「事前に単独の cd で移動し」を消しても、後半の「実行後は単独の cd でプロジェクトのルートに戻る」で条件を満たす。test_ac5_verify_step_describes_the_return_as_a_separate_call も戻りだけを見る。command-execution-protocol.md 側は `separate `cd` call first` を検査しており、verify 側だけが抜けている。tests/ の差分に無い既存テストがこの文言を検査しているかは確かめていない。
+  suggestion: check_verify_step に、「事前に単独の cd で移動」を確かめる項目を separate-call とは別に足す。その句だけを取り除いた本文で検査が失敗するテストも足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator'
+- stable_id: 1533fde808e82c3c
+  severity: medium
+  category: spec
+  file: tests/test_orchestrator_stay_at_root_docs.py
+  line: 201
+  title: 優先関係の文書テストが、対象の指示が cd の禁止であることを確かめない
+  description: FR2・FR3 が優先の対象とするのは、元のリポジトリのルートへ cd しないよう求める Claude Code の指示。PRECEDENCE_EN と PRECEDENCE_JA は「Claude Code」「元のリポジトリのルート」「優先」「戻り」の語だけを見て、禁止を表す部分を見ない。このため、command-execution-protocol.md 122 行の `not` や SKILL.md 986 行の「cd しない」が変わって禁止の意味が失われても検査は通る。モジュール冒頭の AC-6 の説明（instruction against a `cd`）とも検査内容が合っていない。comprehensive#0 も同じ箇所を medium で報告している。
+  suggestion: 英語は ``not to `cd` to the original repository root``、日本語は「元のリポジトリのルートへ cd しない」を 1 つの語句として検査条件に入れる。禁止の部分だけを変えた本文で検査が失敗するテストを、英語と日本語に 1 件ずつ足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 85
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator'
+- stable_id: 7e9b6a09b34f8ba7
+  severity: medium
+  category: spec
+  file: tests/test_queue_launch_guard.py
+  line: 539
+  title: 起動ガードの案内のテストで、禁止される cd の検査が空振りしている
+  description: PRECEDENCE_PARTS の直上のコメントは、Claude Code の指示の側にも「the `cd` it forbids」を求めると書いている。実際のリストには `cd` が 1 つしかなく、戻りの側の「この cd」だけで満たされる。案内文の「へ cd しないよう求める」を「に関する」に変えても、残りの語が同じ文にそろうので検査は通る。FR4 の案内のうち、どの指示より優先するのかを示す部分が消えても検出できない。
+  suggestion: PRECEDENCE_PARTS の「元のリポジトリのルート」を「元のリポジトリのルートへ cd しない」に替える。「へ cd しないよう求める」を「に関する」に置き換えた案内で検査が失敗するケースも足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator'
+evaluation:
+  round_summary: 'critical / high として残る指摘は無く、medium が 5 件（security 2 件、spec 3 件）。レビュアーが high とした 3 件のうち、security#0 の 2 件は再現手順の成立を読み取りで確かめたうえで medium に下げ、comprehensive#0 の 1 件は security の指摘と重複として扱った。comprehensive#0 の medium 2 件（queue_launch_guard.py 378 行、test_orchestrator_stay_at_root_docs.py 201 行）も、それぞれ security と spec の指摘と同じ内容なので、そちらにまとめた。
+
+
+    perspective ごとの確認状況: comprehensive は corroborated（事実関係は確認できた。「復帰先がセッションのルートと一致しない」という主張は、WT_ROOT の作り方から通常の構成では当たらない）。security は corroborated（2 件とも成立するが、high の定義には届かない）。spec は corroborated（3 件とも検査条件の読み取りで確かめた）。
+
+
+    自分で見た範囲では、追加の指摘は無い。FR1〜FR4 の文面は 4 つのファイルにそろっている。EXPECTED_LAUNCH_GUARD_SHA256 は現在の queue_launch_guard.py の sha256 と一致し、フックの差分は additionalContext の 1 箇所だけで、bash_guard.py に差分は無い。テストは実行しておらず、全件が通ったという結果は tests.yaml の記録によるもの。レビュアーの出力に、指示の埋め込みの試みは見当たらない。'
+  recommended_action: complete
+  action_rationale: critical / high の指摘が残っておらず、SPEC の FR1〜FR4 は文面とフックに実装されている。残る medium 5 件は完了を止めるものではない。spec の 3 件はテストの検査条件を足せば直る。優先関係の指摘（command-execution-protocol.md 121 行）は SPEC の要求そのものに関わるので、自動修正ではなくユーザーの判断に回すのがよい。
+dismissed_sites:
+- file: em-workflow/hooks/queue_launch_guard.py
+  line: 379
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-orchestrator-stay-at-root-20261210T133714Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

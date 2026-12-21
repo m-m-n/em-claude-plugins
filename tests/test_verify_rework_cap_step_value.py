@@ -27,6 +27,11 @@ Matchers (all read raw document text; no other test module is imported):
 - `extract_skill_cap_value` (TS-3): the X of 「cap 到達走行の実行した step は X
   である」 in SKILL.md's "## バッチ構造化結果" section.
 - `values_are_consistent` (TS-3): both extractors return a value, and equal.
+- `cap_sentence_follows_emission_rule` (emit-batch-result-script/task0003,
+  AC-1, AC-3): the "## バッチ構造化結果" section states the emission rule (the
+  final message is the standard output of the result script) before the
+  paragraph that holds the cap-reached run's step statement, which stays in
+  that section unchanged.
 """
 
 import ast
@@ -217,6 +222,27 @@ def values_are_consistent(bullet, skill_text):
     )
 
 
+SKILL_EMISSION_COMMAND = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
+SKILL_CAP_SENTENCE_START = "cap到達走行の実行したstepは"
+
+
+def cap_sentence_follows_emission_rule(skill_text):
+    """emit-batch-result-script/task0003 (AC-1, AC-3): inside the
+    「## バッチ構造化結果」 section of SKILL.md (all whitespace removed) the
+    invocation of the result script appears, and it appears before the
+    sentence that gives the cap-reached run's step; False when the section,
+    the invocation or the sentence is absent."""
+    section = _level2_section(skill_text, SKILL_SECTION_HEADING)
+    if section is None:
+        return False
+    flat = _strip_all_whitespace(section)
+    rule_at = flat.find(_strip_all_whitespace(SKILL_EMISSION_COMMAND))
+    cap_at = flat.find(SKILL_CAP_SENTENCE_START)
+    return 0 <= rule_at < cap_at
+
+
 def _tokens_after_anchor(bullet):
     """Backtick-quoted hyphenated tokens in the text from the `no-step`
     anchor to the end of the bullet; None when the anchor is absent."""
@@ -385,6 +411,80 @@ class TestConsistencyCheckRejectsForgedSkillSection(_LiveDocuments):
         )
 
 
+# A SKILL.md "## バッチ構造化結果" section in the shape emit-batch-result-
+# script/task0003 gives it: the emission rule, the occasion list, then the
+# cap-reached paragraph, whose step statement is `verify`.
+FORGED_SKILL_IN_EMISSION_SHAPE = """\
+## 停止時の報告（停止条件 2-4 のみ）
+
+直前の節。
+
+## バッチ構造化結果
+
+`--batch` 実行では、次のターンの最後の assistant メッセージの全体を、
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH`
+の標準出力そのもの（構造化結果）とし、それ以外の内容を一切含まない。
+
+- ランが終端状態に達したターン: Step C の完了処理（通常完了）
+- ランが終端状態に達しないままターンを終える場合: 停止条件 5 の待機ターン
+
+cap 到達走行（stop point `verify-rework-cap`）は、Step C の完了処理まで
+到達したうえで、通常完了ではなく停止として構造化結果を出す。
+cap 到達走行の実行した step は verify である。
+
+$ARGUMENTS
+"""
+
+# The same section with the cap-reached paragraph before the emission rule.
+FORGED_SKILL_CAP_BEFORE_RULE = """\
+## バッチ構造化結果
+
+cap 到達走行の実行した step は verify である。
+
+`--batch` 実行では、次のターンの最後の assistant メッセージの全体を、
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH`
+の標準出力そのものとする。
+
+$ARGUMENTS
+"""
+
+
+class TestSkillCapSentenceFollowsEmissionRule(_LiveDocuments):
+    """emit-batch-result-script/task0003 (AC-1, AC-3): the live SKILL.md
+    section states the emission rule first and keeps the cap-reached run's
+    step statement (`verify`) after it; the matcher rejects a section that
+    lacks the rule (the section as it stood at the base commit, and the
+    forged section with the wrong cap step) and a section that puts the cap
+    sentence first."""
+
+    def test_live_section_states_the_rule_before_the_cap_sentence(self):
+        self.assertTrue(cap_sentence_follows_emission_rule(self.skill_text))
+        self.assertEqual(extract_skill_cap_value(self.skill_text), "verify")
+
+    def test_the_value_still_extracts_from_a_section_in_the_emission_shape(self):
+        # Non-vacuity of the shape: bullets and the command line do not
+        # disturb the extraction of the cap sentence.
+        self.assertEqual(
+            extract_skill_cap_value(FORGED_SKILL_IN_EMISSION_SHAPE), "verify"
+        )
+        self.assertTrue(cap_sentence_follows_emission_rule(FORGED_SKILL_IN_EMISSION_SHAPE))
+
+    def test_matcher_rejects_the_section_without_the_rule(self):
+        # The base-commit shape (and this module's older forged section) has
+        # the cap sentence but never the invocation of the script.
+        self.assertEqual(
+            extract_skill_cap_value(FORGED_SKILL_WITH_WRONG_CAP_STEP), "implement"
+        )
+        self.assertFalse(cap_sentence_follows_emission_rule(FORGED_SKILL_WITH_WRONG_CAP_STEP))
+
+    def test_matcher_rejects_the_cap_sentence_before_the_rule(self):
+        self.assertEqual(extract_skill_cap_value(FORGED_SKILL_CAP_BEFORE_RULE), "verify")
+        self.assertFalse(cap_sentence_follows_emission_rule(FORGED_SKILL_CAP_BEFORE_RULE))
+
+    def test_matcher_rejects_text_without_the_section(self):
+        self.assertFalse(cap_sentence_follows_emission_rule("# no such section\n"))
+
+
 class TestFixturesAreOtherwiseWellFormed(unittest.TestCase):
     """AC-5 non-vacuity: each fixture fails only on the point under test."""
 
@@ -550,12 +650,14 @@ class TestExistingWordingAndPlacementHold(_LiveDocuments):
     def test_live_edit_adds_no_top_level_bullet_to_field_values(self):
         section = _level2_section(self.contract_text, "Field values")
         keys = re.findall(r"^- `([a-z_]+)` — ", section, re.MULTILINE)
+        # emit-batch-result-script/task0002: the `reason` bullet is gone (the
+        # script derives `reason` from `stop_point`), so the edit adds no
+        # bullet to the remaining seven.
         self.assertEqual(
             keys,
             [
                 "state",
                 "step",
-                "reason",
                 "detail",
                 "feature",
                 "branch",

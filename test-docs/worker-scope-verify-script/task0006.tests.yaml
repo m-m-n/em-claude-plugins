@@ -1,0 +1,136 @@
+task_id: task0006
+baseline_failures: []          # full suite (23315 tests) was green before this task started; the parent-side adoption added no failure outside this task's own new tests
+final_failures: []             # full suite re-run after the re-implementation on the updated parent and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_plain_repository_included_file_beside_the_configuration_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_common_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_per_worktree_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_per_worktree_configuration_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_repository_exclude_file_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_repository_exclude_file_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_hook_content_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_hook_owner_execute_bit_cleared_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_hook_owner_execute_bit_set_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_hook_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_file_in_a_configured_hooks_path_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_hook_that_appears_in_a_configured_hooks_path_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_configured_global_excludes_file_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_configured_global_excludes_file_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_global_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_included_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_included_configuration_file_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_relative_included_configuration_file_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_system_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_repository_attributes_file_that_appears_later_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_configured_attributes_file_change_is_exit_2
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_exit_2_wins_over_a_scope_violation
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py (the committed version run
+      through the same tests): every control-state test failed because compare
+      did not exit 2 after the change. The linked-worktree cases (common and
+      per-worktree configuration, exclude and attributes files, hook content and
+      owner-execute bit, a file in a configured hooks path, the global and
+      system configuration, included files, the global excludes and attributes
+      files, a source that appears later) each failed with "AssertionError: 2 !=
+      0 : ({'ok': True, 'head_moved': False, 'violations': [], 'change_set':
+      []}, '')", and the plain-repository included-file test failed the same
+      way. Guard tests that passed before and after by design: the unchanged-
+      state tests (exit 0 and exit 1 exactly as before), the fixture-layout
+      test, and the plain-repository tests whose control files lie inside the
+      worktree (the old binding already covered them).
+  AC-2:
+    tests:
+      - tests.test_scope_verify_git_state.TestHeadReference.test_ac2_switch_to_another_branch_at_the_same_commit_is_exit_2
+      - tests.test_scope_verify_git_state.TestHeadReference.test_ac2_detach_at_the_pinned_commit_is_exit_2
+      - tests.test_scope_verify_git_state.TestHeadReference.test_ac2_attach_from_a_detached_head_is_exit_2
+      - tests.test_scope_verify_git_state.TestHeadReference.test_ac2_snapshot_records_the_reference_next_to_the_pinned_sha
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: the switch to another
+      branch at the same commit, the detach and the attach each failed with
+      "AssertionError: 2 != 0" (compare printed ok with head_moved false instead
+      of exiting 2), and the snapshot-record test failed with "AssertionError:
+      'refs/heads/feature' != None" (no head_ref member). Guard tests that
+      passed before and after by design: the branch advance (head_moved true, no
+      exit 2), the unmoved HEAD and the HEAD that stays detached.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_changed_content_is_modified_and_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_changed_content_without_a_declaration_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_permitted_target_is_judged_like_any_other
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_preserve_target_content_change_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_mode_change_is_modified
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_deleted_flagged_file_is_deleted_and_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_absent_at_the_snapshot_then_written_is_modified
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flagged_file_present_at_the_snapshot_then_removed_is_deleted
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_flag_cleared_on_a_file_absent_at_the_snapshot_is_deleted_and_a_violation
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_snapshot_records_the_flagged_entries_absent_from_the_working_tree
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_snapshot_records_the_flagged_entries
+      - tests.test_scope_verify_git_state.TestFlaggedContent.test_ac3_snapshot_records_no_flag_when_none_is_set
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: a flagged file whose
+      working-tree content, mode or presence the worker changed was not in the
+      change set, e.g. "AssertionError: {'path': 'src/app.py', 'reason':
+      'action-forbids-change', 'removal': 'tracked'} != {'path': 'src/app.py',
+      'reason': 'declared-unchanged', 'removal': 'none'}", and the snapshot-
+      record tests failed with KeyError: 'index_flags' and "AssertionError:
+      ['src/app.py'] != None" (no flagged_absent member). Guard tests that
+      passed before and after by design: a flagged file left alone or only
+      touched is no change, and a flagged file that was absent from the working
+      tree at the snapshot (a sparse checkout) and still is gives no violation.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_setting_a_bit_without_a_content_change_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_setting_a_bit_with_a_permitted_content_change_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_setting_a_bit_with_a_forbidden_content_change_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_setting_a_bit_on_a_declared_path_that_did_not_change
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_clearing_a_bit_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_clearing_a_bit_with_a_content_change_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_swapping_one_bit_for_the_other_is_a_violation
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_one_violation_per_path_and_only_for_the_flagged_path
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_flag_on_a_path_staged_new_in_the_window_keeps_its_removal
+      - tests.test_scope_verify_git_state.TestFlagChanges.test_ac4_module_docstring_owns_the_reason_token
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: setting, clearing or
+      swapping a bit during the window gave "AssertionError: 1 != 0 : ({'ok':
+      True, 'head_moved': False, 'violations': [], 'change_set': []}, '')" (no
+      violation), and the docstring test failed with "'index-flag-changed' not
+      found" in the module docstring. The guard test for a flag left as it was
+      passed before and after by design.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_git_state.TestCandidateAndFlaggedCost.test_ac5_with_flagged_entries_only_candidate_and_flagged_paths_are_hashed
+      - tests.test_scope_verify_git_state.TestCandidateAndFlaggedCost.test_ac5_flagged_entries_alone_make_the_flagged_paths_the_hashed_paths
+      - tests.test_scope_verify_git_state.TestCandidateAndFlaggedCost.test_ac5_snapshot_hashes_nothing_and_lists_no_blob_id_or_mode
+      - tests.test_scope_verify_git_state.TestCandidateAndFlaggedCost.test_ac5_one_flag_read_per_compare
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: with flagged entries the
+      flagged paths were not hashed ("AssertionError: Lists differ:
+      ['src/file03.txt', 'src/file11.txt'] != []") and no flag read ran
+      ("AssertionError: 1 != 0" on the count of `ls-files -v` calls in snapshot
+      and in compare). The two tests with no flagged entry (hashed paths exactly
+      the candidates, nothing hashed when nothing changed) passed before and
+      after by design.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_flagged_content_change_changes_nothing
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_flag_set_in_the_window_changes_nothing
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_flag_cleared_in_the_window_changes_nothing
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_configuration_change_is_binding_changed_and_changes_nothing
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_exit_2_on_a_hook_change_changes_nothing
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_exit_2_on_a_head_switch_changes_nothing
+    red_confirmed: true
+    red_reason: >-
+      Observed against the pre-change scope-verify.py: the exit 2 cases (control
+      change, hook owner-execute bit, HEAD switch) failed with "AssertionError:
+      2 != 0", and the flag set, flag cleared and flagged content change cases
+      failed on the expected exit code or violation ("AssertionError: 1 != 0").
+      The non-mutation checks of the cases that already behaved (snapshot with
+      flagged entries, snapshot refusal, compare exit 0, branch advance, no
+      bytecode) passed before and after by design.

@@ -124,8 +124,17 @@ def _assert_digest(text, expected_sha256, label):
 # the pre-edit files. The new section is appended after one blank line, so
 # the text before the `## reproduction` line is the pre-change content plus
 # that one separating newline.
+# Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0002.md
+# (FR8): the em-workflow digest was recomputed because that task adds one
+# paragraph to the "What NOT to flag" section, which sits before the
+# `## reproduction` line. The em-review digest is unchanged.
+# Refreshed again by
+# feature-docs/attacker-input-rule-alignment/tasks/task0003.md:
+# the em-workflow digest was recomputed because that task rewords the scope
+# clause of the attacker-input paragraph, which sits before the
+# `## reproduction` line.
 SKILL_PRE_CHANGE_SHA256 = {
-    "em-workflow": "eea2fc57de91f03c6fffefa4341c3d53e8c957d0458a8119d8125e766f43b596",
+    "em-workflow": "edb15b88cddd733fbbb8517bfc6284574dec7b10bd8da5b40c4909b96957ca2d",
     "em-review": "d29ed16d0ece2cd06966bae7342135fecee034b06f1749f50e46dede1132943a",
 }
 
@@ -350,7 +359,10 @@ TASK_BULLET_START = "- `<task>`"
 CONTRACT_BULLET_START = "- `<structured_output_contract>`"
 GROUNDING_BULLET_START = "- `<grounding_rules>`"
 DIG_BULLET_START = "- `<dig_deeper_nudge>`"
-TEMP_FILE_HEADING = "## Temp-file discipline (only if writing a file to disk)"
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR5, FR9):
+# the temp-file discipline section left both codex-reviewer.md files, so every
+# range that ended or started at that heading uses the Step 5 heading.
+STEP5_HEADING = "## Step 5: Execute Codex"
 
 # Digests of the pre-change byte ranges that must not move, computed once
 # from the pre-edit files:
@@ -359,8 +371,9 @@ TEMP_FILE_HEADING = "## Temp-file discipline (only if writing a file to disk)"
 #   step3     Step 3 heading up to the Step 4 heading
 #   step4pre  Step 4 heading up to the `<task>` bullet
 #   step4rest the `<structured_output_contract>` bullet up to the
-#             temp-file discipline heading
+#             temp-file discipline heading (now the Step 5 heading)
 #   tail      temp-file discipline heading to end of file (incl. Steps 5, 6)
+#             (now the Step 5 heading to end of file)
 #
 # The `tail` digests were recomputed by
 # feature-docs/large-diff-review-coverage/tasks/task0001.md (FR1/FR2), which
@@ -379,20 +392,41 @@ TEMP_FILE_HEADING = "## Temp-file discipline (only if writing a file to disk)"
 # verbatim (the rule that forced `source` / `category` onto every finding was
 # removed). Both `step4rest` and both `tail` digests were recomputed. The
 # `head`, `step3` and `step4pre` digests are unchanged.
+#
+# Refreshed again by feature-docs/security-review-cyber-policy-refusal/tasks/task0002.md
+# (FR2/FR3): both `tail` digests were recomputed because Step 6, which sits in
+# that range, gained the cyber_policy refusal rule between the parse rule and
+# the rate-limit rule, and its non-JSON rule now applies only when none of the
+# refusal, rate-limit and unsupported-model rules matched. The `head`,
+# `step3`, `step4pre` and `step4rest` digests are unchanged.
+#
+# Refreshed again when the wrapper call moved to `run_in_background: true`:
+# Step 5 replaced its 600000-millisecond timeout sentence with the background
+# launch and notification wait, and Step 6's timeout rule takes the exit code
+# from the task notification. Both `tail` digests were recomputed. The
+# `head`, `step3`, `step4pre` and `step4rest` digests are unchanged.
+#
+# Refreshed again by feature-docs/classify-codex-output/tasks/task0001.md
+# (FR4, FR5, FR9): the temp-file discipline section was removed, so the
+# `tail` range now starts at the Step 5 heading, and Step 5 and Step 6 were
+# edited (the no-file paragraph, the closing paragraph, and Step 6 running the
+# classification script). Both `tail` digests were recomputed from the edited
+# files. The `head`, `step3`, `step4pre` and `step4rest` digests are
+# unchanged.
 UNCHANGED_RANGE_SHA256 = {
     "em-workflow": {
         "head": "54028155df297a7642404d52600cb3a3d65c63399a3ab45dcdc29538974a59a5",
         "step3": "c873b8184432641ebd4a9ccc2127376f5e1d74abe3c00b30cdf88c3954537813",
         "step4pre": "75339de2a62cd48e20a419e3487973c533ec9968a0a025cd1aceafd9192c3e00",
         "step4rest": "e25245b2a79deda537e29a7d09282477ff0b015029d054691b510594343ad992",
-        "tail": "0b997576368b44d069524fa3c16e279ca41b046a2159ad2808e938fbc1c76bb4",
+        "tail": "34759ce8538091386a780eacf9be87281761fec04d36448f50d426f68fe2b3bd",
     },
     "em-review": {
         "head": "d4e7a6f7f19c104d6243d15414e4197eb1d9f18a8cc9cf133447cb8cd741e191",
         "step3": "2d929f478b3b6cd316f42c347d7da7c2dbbebc72d9038f1dd684aa213898c366",
         "step4pre": "75339de2a62cd48e20a419e3487973c533ec9968a0a025cd1aceafd9192c3e00",
         "step4rest": "8953cf49a9de3b9c59704342e804b55c7ad796323da2af74e3b1ee90fd3b852b",
-        "tail": "731c5863956d23adc26721bceeac654389e3e84fd10794f99193c2b517a5718b",
+        "tail": "499b86521b0dfed1d4430ff6e639d97d7fa01a5136d2899312ec243ecd7fd18e",
     },
 }
 
@@ -454,7 +488,7 @@ def _step2_section(text):
 
 
 def _task_bullet(text):
-    step4 = _extract(text, STEP4_HEADING, TEMP_FILE_HEADING, "Step 4 section")
+    step4 = _extract(text, STEP4_HEADING, STEP5_HEADING, "Step 4 section")
     return _extract(step4, TASK_BULLET_START, CONTRACT_BULLET_START, "<task> bullet")
 
 
@@ -498,9 +532,9 @@ def _unchanged_ranges(text):
         "step3": _extract(text, STEP3_HEADING, STEP4_HEADING, "Step 3 range"),
         "step4pre": _extract(text, STEP4_HEADING, TASK_BULLET_START, "Step 4 preamble"),
         "step4rest": _extract(
-            text, CONTRACT_BULLET_START, TEMP_FILE_HEADING, "Step 4 remaining bullets"
+            text, CONTRACT_BULLET_START, STEP5_HEADING, "Step 4 remaining bullets"
         ),
-        "tail": _extract(text, TEMP_FILE_HEADING, None, "temp-file section to EOF"),
+        "tail": _extract(text, STEP5_HEADING, None, "Step 5 to EOF"),
     }
 
 

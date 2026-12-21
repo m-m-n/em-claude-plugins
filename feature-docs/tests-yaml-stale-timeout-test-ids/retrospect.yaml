@@ -1,0 +1,41 @@
+feature: tests-yaml-stale-timeout-test-ids
+collected_at: "2026-12-14T09:59:03+09:00"
+session_ids: [01a2720e-d78e-73e9-9f41-30125992dc90]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "Final read (description_plus_code) put 0.92 on bucket 1: two test-docs records to re-point, covering tests already exist, no behavior change."
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.01, confidence: 0.95, probabilities: {'0': 0.02, '1': 0.95, '2': 0.03, '3': 0.0}}
+        observed_at: "2026-12-14T08:56:20+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 1.01, confidence: 0.92, probabilities: {'0': 0.04, '1': 0.92, '2': 0.04, '3': 0.0}}
+        observed_at: "2026-12-14T08:57:41+09:00"
+    pre_survey_estimate:
+      files_expected:
+        - test-docs/codex-interactive-guard-hook/task0003.tests.yaml
+        - test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml
+      changed_lines_approx: 10
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: none
+      added_test_cases_approx: 0
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 2
+      changes_external_contract: false
+      changes_behavior: false
+follow_up_drafts: []
+lessons_candidates:
+  - "Review round 1: all three agy primaries were skipped as rate_limited; codex covered every perspective."

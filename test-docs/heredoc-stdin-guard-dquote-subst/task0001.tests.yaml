@@ -1,0 +1,90 @@
+task_id: task0001
+baseline_failures: []          # python3 -m unittest discover -s tests, before any change: Ran 18568 tests, OK (skipped=1)
+final_failures: []             # same command after implementation and this record: Ran 18571 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_heredoc_stdin_guard.TestRewritesBareStdinReader.test_each_bare_reader_is_rewritten
+    red_confirmed: true
+    red_reason: >-
+      Against the unmodified hook, 32 subtests of
+      test_each_bare_reader_is_rewritten errored, for example
+      command='echo "$(cat)"': assert_rewrite's json.loads raised
+      JSONDecodeError: Expecting value: line 1 column 1 (char 0), because
+      the hook printed nothing. The 8 rewrite rows whose base verdict was
+      already rewrite (C6, C7, E6, E7, F1, F4, H8, J1) passed.
+  AC-2:
+    tests:
+      - tests.test_heredoc_stdin_guard.TestRewritesBareStdinReader.test_each_reader_with_its_own_input_is_not_rewritten
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_each_reader_with_its_own_input_is_not_rewritten detects an
+      over-detection of a cat/tee that has an input of its own, or of text
+      that is not a command substitution; every row added to
+      NOT_BARE_READER_COMMANDS pins a verdict the base hook already gives
+      (base verdict none), and all of them passed in the run against the
+      unmodified hook. No red state occurred for this change.
+  AC-3:
+    tests:
+      - tests.test_heredoc_stdin_guard.TestRewritesBareStdinReader.test_each_undecidable_command_is_not_rewritten
+    red_confirmed: false
+    red_reason: >-
+      The new test method and its UNDECIDABLE_COMMANDS rows pin verdicts
+      the base hook already gives (every group K command has base verdict
+      none, from the open quote or the missing heredoc terminator), so the
+      method passed in the run against the unmodified hook. It guards the
+      new reading against leaving an open substitution undecided; no red
+      state occurred for this change.
+  AC-4:
+    tests:
+      - tests.test_heredoc_stdin_guard.TestExecutedRewriteOfBareReaderDoesNotBlock.test_bare_cat_in_a_double_quoted_substitution_gets_eof
+    red_confirmed: true
+    red_reason: >-
+      Against the unmodified hook the test errored in assert_rewrite with
+      JSONDecodeError: Expecting value: line 1 column 1 (char 0), because
+      the hook printed nothing for echo "$(cat)" and so no rewritten
+      command existed to run.
+  AC-5:
+    tests:
+      - tests.test_heredoc_stdin_guard
+    red_confirmed: true
+    red_reason: >-
+      Before the hook change, python3 -m unittest
+      tests.test_heredoc_stdin_guard ended FAILED (errors=33): the 32
+      rewrite rows and the execution test described under AC-1 and AC-4.
+      The existing cases and test methods are unaltered (git diff of the
+      test module has 0 removed lines); the full-suite comparison with the
+      baseline is the final_failures run.
+  AC-6:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      The check is a throwaway comparison, committed nowhere, that feeds
+      every command of BARE_READER_COMMANDS, NOT_BARE_READER_COMMANDS and
+      UNDECIDABLE_COMMANDS to a copy of the base-commit hook (kept outside
+      the repository) and to the current hook. Against the base copy, 32
+      commands gave a verdict different from the expected one (none where
+      rewrite was expected), and every other command, including every
+      pre-existing one, matched. All 32 contain a command substitution
+      inside double quotes. A second in-process comparison over 140000
+      generated command strings found no verdict difference without a
+      double quote before a $( or a backquote, and no exception or
+      timeout.
+  AC-7:
+    tests:
+      - tests.test_heredoc_stdin_guard.TestRewriteOutputConformsToHookOutputSchema.test_conforms_to_the_hook_output_schema_fixture
+      - tests.test_heredoc_stdin_guard.TestOutputNeverCarriesAPermissionDecision.test_no_case_ever_emits_a_permission_decision_and_exit_is_always_zero
+      - tests.test_heredoc_stdin_guard.TestGuardImportsOnlyTheStandardLibrary.test_only_standard_library_imports
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      TestRewriteOutputConformsToHookOutputSchema,
+      TestOutputNeverCarriesAPermissionDecision and
+      TestGuardImportsOnlyTheStandardLibrary detect a changed output
+      shape, a permission decision and a non-standard-library import in
+      em-workflow/hooks/heredoc-stdin-guard.py; no red state occurred for
+      this change. The remaining parts (no process, file or network use,
+      nothing on standard error) are checked by reading the diff, which
+      adds none of them; assert_rewrite and assert_no_rewrite also assert
+      empty standard error on every case.

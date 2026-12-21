@@ -1,0 +1,103 @@
+task_id: task0007
+# python3 -m unittest discover -s tests, run before any file was touched:
+# FAILED (failures=2, skipped=1). The two failures are
+# tests.test_tests_yaml_id_resolution.TestRecordResolution records of other
+# features whose IDs already pointed at removed tests.
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# python3 -m unittest discover -s tests, re-run after the implementation and
+# the record repairs: both failures are the two baseline records above.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac1_the_retired_files_and_directories_do_not_exist
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac1_the_existence_check_reports_every_retired_path_put_back
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac1_the_existence_check_accepts_a_tree_without_them
+    red_confirmed: true
+    red_reason: >-
+      Run with the new tests in place and no file deleted yet,
+      test_ac1_the_retired_files_and_directories_do_not_exist failed:
+      AssertionError: Lists differ: ['em-workflow/hooks/muse_guard.py',
+      'em-review/hooks/muse_guard.py', 'em-workflow/skills/contributor-consent',
+      'em-review/skills/contributor-consent', 'em-review/hooks/hooks.json'] != [].
+      The other two cases drive the same helper with a forged tree and pass by
+      construction; they show the check reports a retired path put back and
+      accepts a tree without them.
+  AC-2:
+    tests:
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac2_hooks_json_has_no_muse_guard_word_or_entry
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac2_the_bash_group_declares_the_c11_nine_scripts_in_order
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac2_every_other_group_keeps_its_matcher_scripts_and_timeouts
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac2_the_order_check_fails_when_the_muse_guard_entry_is_put_back
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac2_the_other_groups_check_fails_when_a_timeout_changes
+      - tests.test_hooks_registration.TestPreToolUseBashArrayHasTheNineEntryOrderedShape.test_exactly_nine_entries
+      - tests.test_hooks_registration.TestPreToolUseBashArrayHasTheNineEntryOrderedShape.test_entries_before_heredoc_guard_are_unchanged_verbatim
+      - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_bash_guards_are_declared_in_the_required_order
+    red_confirmed: true
+    red_reason: >-
+      Run with the new expectations in place and em-workflow/hooks/hooks.json
+      still carrying the muse_guard.py entry: test_exactly_nine_entries failed
+      (AssertionError: 10 != 9), test_entries_before_heredoc_guard_are_unchanged_verbatim
+      failed (Lists differ: the muse_guard.py entry sat in the fifth place),
+      test_bash_guards_are_declared_in_the_required_order failed (Lists differ:
+      'muse_guard.py' present before 'interpreter-mismatch-guard.py'),
+      test_ac2_the_bash_group_declares_the_c11_nine_scripts_in_order failed with
+      the same difference, and test_ac2_hooks_json_has_no_muse_guard_word_or_entry
+      failed (AssertionError: 'muse' unexpectedly found). The remaining cases
+      passed before the edit by design: the other-groups case pins what must not
+      move, and the two forged-config cases drive the helpers with an in-memory
+      config in which the entry is put back or a timeout is changed.
+  AC-3:
+    tests:
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac3_no_plugin_file_names_the_consent_store
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac3_no_test_module_other_than_this_one_names_the_consent_store
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac3_the_scan_reports_a_nested_file_that_names_the_store
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac3_the_scan_skips_bytecode_caches_and_the_named_file
+    red_confirmed: true
+    red_reason: >-
+      Run before any file was deleted: test_ac3_no_plugin_file_names_the_consent_store
+      failed for both plugins (AssertionError: Lists differ:
+      ['hooks/muse_guard.py'] != []), and
+      test_ac3_no_test_module_other_than_this_one_names_the_consent_store failed
+      (Lists differ: ['test_contributor_consent_skill.py'] != []). The two scan
+      cases use a forged temporary tree and pass by construction. Every case
+      reads file text under the repository or a temporary directory and never
+      the user's configuration directory.
+  AC-4:
+    tests:
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac4_the_retired_test_modules_do_not_exist
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac4_the_harness_chain_test_does_not_load_a_muse_guard
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac4_the_leftover_check_reports_a_loader_put_back
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac4_the_leftover_check_reports_the_retired_classes_put_back
+      - tests.test_hooks_registration.TestMuseGuardAndContributorConsentAreRetired.test_ac4_the_leftover_check_accepts_the_retired_term_list_entry
+    red_confirmed: true
+    red_reason: >-
+      Run before any file was deleted or edited in
+      tests/test_consultation_harness_chain.py:
+      test_ac4_the_retired_test_modules_do_not_exist failed (AssertionError:
+      Lists differ: ['test_muse_guard.py', 'test_muse_guard_registration.py',
+      'test_contributor_consent_skill.py'] != []) and
+      test_ac4_the_harness_chain_test_does_not_load_a_muse_guard failed (Lists
+      differ: ['GUARD_CASES', 'GUARD_PATHS', 'TestConsentGuardCoversTheWrapperFlag',
+      ...] != []). The three leftover-check cases feed the helper a forged module
+      text and pass by construction.
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_retire_muse_spark_task0007_tests_yaml
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution record tests detect the IDs that
+      removing the three test modules leaves unresolvable in other features'
+      records, and the full-suite comparison with the base is the run recorded
+      in baseline_failures and final_failures above; no red state occurred for
+      this change before the implementation existed. The record tests failed
+      only in the middle of the implementation, after the three modules were
+      deleted and before the IDs naming them were removed from the records of
+      other features (13 records failed with attribute not found, for example
+      tests has no attribute 'test_muse_guard_registration'); that is not a
+      pre-implementation red.

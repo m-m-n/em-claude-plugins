@@ -43,7 +43,7 @@ acceptance_tests:
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_names_jev_skill_by_path
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_names_typesafe_skill_by_path
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_naming_matcher_would_fail_on_a_forged_copy_missing_it
-      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_names_readonly_wrapper_as_the_route
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_names_readonly_wrappers_as_the_routes_in_chain_order
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_does_not_name_raw_subcommand_as_an_invocation_route
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_raw_subcommand_matcher_would_fail_on_a_forged_route
       - tests.test_tier_rules.TestNoDuplicationOfExternalSkillContent.test_no_long_line_duplicated_from_jev_skill_doc

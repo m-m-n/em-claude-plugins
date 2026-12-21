@@ -1,0 +1,414 @@
+schema_version: 1
+feature: classify-codex-output
+created: '2026-12-15'
+base_branch: main
+goal: '# em-workflow review: Codex の出力の分類をスクリプトに移す
+
+
+  種別: 改善
+
+
+  ## やりたいこと (必須)
+
+
+  codex-reviewer が Codex の出力を手で分類している部分（exit 124、JSON の読み取り、cyber_policy・rate limit・未対応モデルの文字列照合）をスクリプトに移す。
+
+
+  ## 背景・なぜ (必須)
+
+
+  `agents/codex-reviewer.md:186-252`（Step 6）と `references/review-protocol.md:275-336`
+  で、モデルが出力を手で判定している。`agents/codex-reviewer.md:94-130` には、冒頭で「使うな」と書いている temp-file
+  の分岐が残っている。
+
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+
+  - [ ] `scripts/classify-codex-output.py`（または `run_codex_exec.sh` への組み込み）が exit code・出力ファイル・model
+  を受け取り、Codex の JSON そのもの、または skip オブジェクトを返す
+
+  - [ ] 今の分類のケースを先にテストに落とし、失敗を確かめてから実装する
+
+  - [ ] codex-reviewer.md と review-protocol.md の該当区間をスクリプトの呼び出しに置き換え、使われない temp-file
+  の分岐を消す
+
+  - [ ] em-review 側の同じエージェントにも同じ変更を入れる
+
+
+  ## 制約・前提 (任意)
+
+
+  - agy-reviewer に同等の部分があれば、同じ扱いにするかを計画で判断する
+
+
+  ## 追加指示（起動時）
+
+
+  - 実装が終わったら integration ブランチを remote に push し、gh pr create で base_branch への Pull
+  Request を作る。integration ブランチはローカルにも remote にも残す（base_branch へ自動でマージしない）
+
+  - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+
+  - その議論の内容を Notion に記録する
+
+  '
+parent_branch: em-workflow/classify-codex-output/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.02
+      '2': 0.7
+      '3': 0.28
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.57
+      '3': 0.43
+  at: '2026-12-15T23:07:00+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 7869f62d7fcee4963d169880e70dfcaf49738183
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI のない変更（Python スクリプト、エージェントの文書、参照文書、テスト）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: cc44a2ec391acdf74eb5ef13a53f13d4d7caccf8
+- id: implement
+  status: completed
+  base_commit: 11e4ecac34e33407f893d8e176dfa3c96af8f1a7
+  completed_at_commit: 43881655042645ef6c465d1f81692186f7d38dc6
+- id: review
+  status: completed
+  completed_at_commit: d5b25a183f783cd915b239d367d9607419aae2d9
+- id: verify
+  status: completed
+  completed_at_commit: 9c96b56c6f1bfbb7ebf7bc29be53b86e35fb4048
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - TS-17
+  - TS-18
+  - TS-19
+  - TS-20
+  - TS-21
+  - TS-22
+  - TS-23
+  - TS-24
+  - TS-25
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  - SC-7
+  - SC-8
+  - SC-9
+  - SC-10
+  - SC-11
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 082e2d31685b1da69324dcf7b6ed67bb27e49c3f
+tasks:
+  task0001:
+    title: Classification script and codex-reviewer Steps 5-6 in both plugins
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/classify-codex-output.py
+    - em-review/scripts/classify-codex-output.py
+    - tests/test_classify_codex_output.py
+    - em-workflow/agents/codex-reviewer.md
+    - em-review/agents/codex-reviewer.md
+    - tests/test_codex_reviewer_cyber_policy_rule.py
+    - tests/test_codex_reviewer_skip_handling.py
+    - tests/test_codex_reviewer_temp_file_isolation.py
+    - tests/test_codex_wrapper_timeout_alignment.py
+    - tests/test_codex_reviewer_effort_docs.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_reproduction_reviewer_instructions.py
+    - tests/test_threat_model_reviewer_inputs.py
+    - tests/test_occurrence_condition_reviewer_delivery.py
+    - tests/test_codex_reviewer_interactive_guidance.py
+    - tests/test_codex_wrapper_fallback_removal_integrated_checks.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR7
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/classify-codex-output/task0001
+    notes: null
+  task0002:
+    title: Skip Semantics of both review protocols point codex at the classification
+      script
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/review-protocol.md
+    - em-review/references/review-protocol.md
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    - tests/test_codex_reviewer_skip_handling.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_agy_reviewer_docs.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR6
+    - FR7
+    - FR9
+    - NFR3
+    - NFR5
+    status: merged
+    branch: em-workflow/classify-codex-output/task0002
+    notes: null
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+requirements:
+  FR1:
+    title: 分類スクリプト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-12
+    - TS-13
+    - TS-16
+  FR2:
+    title: 分類の順序と規則（今の Step 6 と同じ）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
+    - TS-14
+    - TS-15
+  FR3:
+    title: 先にテストを書く
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-10
+    - TS-12
+    - TS-13
+  FR4:
+    title: codex-reviewer の Step 6 をスクリプト呼び出しに置き換える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-18
+  FR5:
+    title: 使われない temp-file の分岐を消す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-19
+  FR6:
+    title: review-protocol.md の codex の判定条件
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-20
+  FR7:
+    title: em-review にも同じ変更を入れる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-13
+    - TS-18
+    - TS-19
+    - TS-20
+  FR8:
+    title: agy-reviewer の扱い
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-23
+  FR9:
+    title: 既存テストの付け替え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-21
+  NFR1:
+    title: 依存と決定性
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-17
+  NFR2:
+    title: 判定の偽装耐性
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-6
+    - TS-9
+    - TS-11
+    - TS-14
+    - TS-15
+  NFR3:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-25
+  NFR4:
+    title: wrapper の互換性
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-22
+  NFR5:
+    title: version
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-24
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

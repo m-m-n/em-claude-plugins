@@ -1,0 +1,77 @@
+schema_version: 2
+feature: orphan-recovery-plan
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.77
+    confidence: 0.72
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.24
+      '2': 0.73
+      '3': 0.02
+  observed_at: '2026-12-14T22:52:57+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.02
+    confidence: 0.97
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  observed_at: '2026-12-14T22:54:43+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/recover-orphaned-task.py
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/hooks/queue_agent_index.py
+  - tests/test_recover_orphaned_task.py
+  - tests/test_stale_launched_recovery_chain.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_merge_unverified_exit_doc_contract.py
+  - tests/test_orphan_recovery_plugin_root_path_doc_contract.py
+  - tests/test_queue_state_script_docs.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_routeback_ssot_drift_agent_index.py
+  - tests/test_routeback_ssot_drift_i2b_retention.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_stale_launched_missing_artifacts_doc_contract.py
+  - tests/test_workflow_schema_journal_readers_doc_contract.py
+  changed_lines_approx: 1300
+  new_functions_needed: true
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/hooks/queue_agent_index.py
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 25
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 5
+  changes_external_contract: true
+  changes_behavior: true
+decided_at: '2026-12-14T22:55:10+09:00'

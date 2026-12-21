@@ -1,0 +1,123 @@
+task_id: task0001
+# baseline_failures: `python3 -m unittest discover -s tests` run in this worktree before any file was
+# changed: 21258 tests, OK. Nothing failed.
+baseline_failures: []
+# final_failures: the same command re-executed after the implementation and after this record was
+# written. Nothing fails, so it is a subset of the baseline.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_section_states_the_exemptions
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_each_statement_of_the_exemptions_is_checked
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_exemption_a_without_the_qualifier_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched the suite fail against the unedited protocol with the exemption (a) pin
+      updated: test_ac3_section_states_the_exemptions reported "the paragraph opened by
+      **Exemptions.** does not state [exemption (a)] (a) a finding of the `security` or
+      `vulnerability` perspective, unless it fails the attacker-input condition", and
+      test_ac3_exemption_a_without_the_qualifier_is_rejected reported "forgery phrase ',
+      unless it fails the attacker-input condition' not found after '**Exemptions.**'".
+      The per-statement forged-document tests failed too, because each first requires
+      the matcher to accept the real text. All pass once exemption (a) carries the
+      qualifier.
+  AC-2:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_the_paragraph_is_the_last_of_the_section_after_the_three_existing_ones
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_missing_paragraph_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_repeated_lead_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_paragraph_after_it_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_paragraph_placed_before_an_existing_one_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_renamed_lead_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_subheading_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_changed_extent_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphPlacement.test_ac2_a_section_cut_short_by_a_new_level_2_heading_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_paragraph_holds_exactly_the_planned_statements
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_each_statement_is_checked
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_condition_applying_to_every_finding_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_supplier_that_may_already_hold_the_privileges_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_path_that_need_not_exist_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_an_unnamed_condition_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_still_meets_the_occurrence_condition_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_stays_exempt_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_is_reported_at_a_severity_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_statements_in_another_order_are_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched the new module fail against the unedited protocol:
+      test_ac2_the_paragraph_is_the_last_of_the_section_after_the_three_existing_ones and
+      test_ac2_the_paragraph_holds_exactly_the_planned_statements reported "the section
+      must contain '**Attacker-supplied input.**' exactly once, found 0". Every forged
+      section test failed the same way, because each first requires the matcher to
+      accept the real text. They pass once the section carries the paragraph as its
+      last paragraph.
+  AC-3:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_added_to_the_two_not_counted_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_added_as_a_statement_of_its_own_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_dropped_from_the_two_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_changed_count_of_parties_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_finding_without_an_attacker_that_loses_exemption_b_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_exemption_b_statement_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac3_a_changed_count_of_parties_is_rejected and the other AC-3 tests
+      fail against the unedited protocol with "the section must contain
+      '**Attacker-supplied input.**' exactly once, found 0": the real protocol had no
+      sentence naming the two parties not counted as attackers and no exemption (b)
+      statement for a finding without an attacker. They pass once the paragraph states
+      both.
+  AC-4:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_path_that_is_treated_as_unreachable_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_finding_that_is_dropped_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_a_dropped_undecided_statement_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_statement_with_an_extra_condition_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac4_a_dropped_undecided_statement_is_rejected and the other AC-4 tests
+      fail against the unedited protocol with "the section must contain
+      '**Attacker-supplied input.**' exactly once, found 0": the real protocol had no
+      statement that an undecided path is treated as reachable and the finding kept.
+      They pass once the paragraph states it.
+  AC-5:
+    tests:
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_every_c2_phrase_is_in_the_severity_section_and_in_no_other_named_document
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_a_c2_phrase_missing_from_the_severity_section_is_rejected
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_a_c2_phrase_in_another_named_document_is_rejected
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_a_c2_phrase_split_over_two_lines_is_still_found
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac5_every_c2_phrase_is_in_the_severity_section_and_in_no_other_named_document
+      fail against the unedited protocol with "the Severity section lacks the C2 phrase
+      'does not already hold the privileges the attack would gain'"; the forged-document
+      tests failed for the same reason. The absence half (none of the five documents
+      holds a C2 phrase) is already true at the base and stays true. The existing checks
+      of tests/test_occurrence_condition_protocol.py other than the exemption (a) pin
+      were not red and are not listed; the full-suite run covers them.
+  AC-6:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+    red_confirmed: true
+    red_reason: >-
+      Watched the refreshed digests fail against the unedited protocol:
+      test_frozen_sections_hash_unchanged reported "AC-2 (Severity): section byte content
+      changed (expected sha256 cc7cf70c..., got 903c32bf...)", and
+      test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file reported
+      "em-workflow: removing the bullet and restoring the count words gives sha256
+      a511f74e..., the base commit has 7b193a86...". Both pass once the protocol carries
+      the edit. Before refreshing, the unedited protocol was confirmed to match the old
+      digests, and a diff of the scratch edit against it showed only the planned change.
+  AC-7:
+    tests:
+      - tests.test_attacker_input_protocol.TestOwnModuleStdlibOnly.test_ac7_only_standard_library_imports
+      - tests.test_attacker_input_protocol.TestOwnModuleStdlibOnly.test_ac7_matcher_finds_a_third_party_import
+    red_confirmed: false
+    red_reason: >-
+      The stdlib-only check reads the new module's own import lines, so it passes as
+      soon as the module exists; no red state occurred for the real module (the second
+      test proves the matcher finds a third-party import). "No new failure compared
+      with base_commit" is the result of the full-suite run recorded in baseline_failures
+      and final_failures, not a test that can be made to fail first.

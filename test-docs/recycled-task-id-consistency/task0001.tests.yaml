@@ -16,9 +16,7 @@ acceptance_tests:
       task whose last journal event is `failed`' unexpectedly found in the
       I.2.b section).
   AC-2:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestRecycledTaskIdRuleStaysSingleSource.test_i2a_normative_statement_present
-      - tests.test_recycled_task_id_consistency.TestRecycledTaskIdRuleStaysSingleSource.test_i2b_step1_citation_present
+    tests: []
     red_confirmed: false
     red_reason: >-
       Both cited sentences already existed verbatim before this task's edit
@@ -29,10 +27,7 @@ acceptance_tests:
       journal event instead of citing I.2.a, and removing that restatement
       is exactly the AC-1 edit.
   AC-3:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestRouteBackPreconditionRequiresTerminalEvent.test_precondition_names_terminal_event_with_merged_and_failed
-      - tests.test_recycled_task_id_consistency.TestRouteBackPreconditionRequiresTerminalEvent.test_precondition_precedes_ordered_write_set
-      - tests.test_recycled_task_id_consistency.TestRouteBackPreconditionRequiresTerminalEvent.test_existing_merged_gate_survives
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the edit, test_precondition_names_terminal_event_with_merged_and_failed
@@ -61,9 +56,7 @@ acceptance_tests:
       test_no_rework_or_append_anywhere_in_i2c was already green (a
       regression guard, not a red-then-green criterion) and stayed green.
   AC-5:
-    tests:
-      - tests.test_recycled_task_id_consistency.TestUnreachablePendingLaunchedCombination.test_unreachability_sentence_present
-      - tests.test_recycled_task_id_consistency.TestUnreachablePendingLaunchedCombination.test_retained_in_flight_sentence_survives
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the edit, test_unreachability_sentence_present errored with

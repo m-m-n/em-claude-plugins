@@ -1,0 +1,77 @@
+round: 1
+executed_at: "2026-12-04T14:54:00+09:00"
+scope:
+  review_mode: diff
+  base_commit: 7b5d768eef549f8c63dc0c1d05e2bb0101e0a48a
+  head_commit: dcd8b50d05e72d70baf48f06f408f7cfffc2bf47
+  changed_files:
+    - test-docs/tests-yaml-ac7-unconfirmed-red/task0001.tests.yaml
+    - test-docs/tests-yaml-record-contract/task0001.tests.yaml
+plan:
+  floor: [comprehensive, security]
+  discretionary: []
+  cross_validation: false
+  skipped:
+    - perspective: spec
+      reason: "spec_available = false (minimal tier, no SPEC.md)"
+perspective_runs:
+  - {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: codex, model: gpt-6.2-astra, effort: high, status: completed}
+  - {run_id: "security#0", perspective: security, role: primary, source: codex, model: gpt-6.2-astra, effort: xhigh, status: completed}
+  - {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings:
+  - stable_id: a67899ce401b7a8d
+    severity: medium
+    category: comprehensive
+    file: test-docs/tests-yaml-ac7-unconfirmed-red/task0001.tests.yaml
+    line: 49
+    title: "参照先のテストは `AC-7.tests` が空であることを検査しない"
+    description: "AC-4 の red_reason（51〜52 行目）に「it covers that `AC-7.tests` stays `[]`」とある。しかし、参照先の TestRecordResolution の各メソッドは tests/test_tests_yaml_id_resolution.py の _record_test → check_record で動き、記録から ID を取り出せるかと、取り出した各 ID を resolve_id で解決できるかの 2 つだけを確かめる。空リストからは ID が 1 つも出ないので、AC-7.tests に解決できる ID を足してもこのテストは通る。この記述はテストの検査範囲を実際より広く書いており、後から読む作業を誤らせる"
+    suggestion: "『(it covers that `AC-7.tests` stays `[]`)』を削り、既存テストの検査範囲は ID の取り出しと解決までだと書く。`AC-7.tests` が `[]` のまま残っていることの根拠は、同じ red_reason の使い捨ての PyYAML 比較と、AC-1 の検査（tests==[] かつ red_confirmed が False）に帰属させる"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 90
+    resolution: unresolved
+    resolution_reason: "severity medium: outside the auto-fix candidate gate (critical/high only); filed as a follow-up task"
+  - stable_id: 97dafdc12d8b7345
+    severity: medium
+    category: comprehensive
+    file: test-docs/tests-yaml-ac7-unconfirmed-red/task0001.tests.yaml
+    line: 62
+    title: "AC-5 の差分確認が、許可された `workflow.yaml` の変更を誤って違反扱いする"
+    description: "AC-5 の red_reason（62〜65 行目）は、base からの `git diff --name-only` に 2 ファイルだけが出ることを確かめる結果としている。一方、TASK.md の Expected Result の 5 番目は、対象の記録と、この feature の `feature-docs/` / `test-docs/` 配下を許可している。base 7b5d768ee から git diff --name-only を取ると 3 件目に `feature-docs/tests-yaml-ac7-unconfirmed-red/workflow.yaml` が出るため、記録の書き方どおりに判定し直すと条件を満たしている差分が不合格になる。task のコミット単体では 2 ファイルしか変わっておらず、実装時点の観測は誤りではない。ずれているのは受け入れ条件の書き写し方"
+    suggestion: "変更ファイルを 2 件に固定せず、差分が `test-docs/tests-yaml-record-contract/task0001.tests.yaml`、`feature-docs/tests-yaml-ac7-unconfirmed-red/` 配下、`test-docs/tests-yaml-ac7-unconfirmed-red/` 配下に収まっているかで判定する形に、TASK.md の文言どおり書き直す"
+    reproduction: null
+    reproduction_alternates: []
+    reproduction_overflow: false
+    sources: [codex:comprehensive]
+    confidence: 90
+    resolution: unresolved
+    resolution_reason: "severity medium: outside the auto-fix candidate gate (critical/high only); filed as a follow-up task"
+evaluation:
+  round_summary: "diff レビューの round 1。対象は test-docs の YAML 記録 2 ファイル。comprehensive#0 が medium を 2 件出し、security#0 は指摘 0 件。critical / high の指摘は無い。comprehensive の 2 件は評価者が読んで確かめた（check_record が ID の取り出しと解決しかしないこと、git diff --name-only の 3 件目に workflow.yaml が出て TASK.md の 5 番目の条件が feature-docs/ も許可していること）。修正対象の tests-yaml-record-contract/task0001.tests.yaml は TASK.md の Change 1〜3 と Expected Result 1〜4 を満たしている。新しい記録で AC-1〜3 を red_confirmed: true としているのは、使い捨ての検査を実際に走らせて失敗を見たためで、implementer.md の定義と矛盾しない。インジェクションの試みは無い。comprehensive / security とも corroborated。"
+  recommended_action: auto_fix
+  action_rationale: "残っている指摘は新しい検証記録の red_reason の文言にある medium の 2 件だけ。修正対象の記録そのものは受け入れ条件を満たしているので rework は不要。"
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-tests-yaml-ac7-unconfirmed-red-20261204T055309Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

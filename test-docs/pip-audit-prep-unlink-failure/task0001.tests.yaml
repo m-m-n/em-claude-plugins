@@ -1,0 +1,105 @@
+task_id: task0001
+baseline_failures: []          # before any edit: python3 test/run-tests.py -> units 1/4 to 4/4 passed (6466 + 5743 + 6059 + 6210 tests, OK, 2 skipped in unit 4)
+final_failures: []             # re-executed after the implementation and this record: python3 test/run-tests.py, every unit passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_the_reason_token_is_the_fixed_path_free_string
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_failed_removal_stops_the_unit_before_the_next_group_is_prepared
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_the_findings_and_reasons_gathered_before_the_failure_stay
+      - tests.test_sca_pip_manifest_prepared_audit.TestAFailedRemovalStopsTheUnit.test_a_removal_failure_with_a_single_group_still_stops_and_skips
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py, with the new tests in place. The token test
+      failed with AttributeError: module has no attribute 'PIP_PREPARED_FILE_REMOVAL_FAILED'. The
+      reproduction test (two groups, first removal raising a permission error, direct call of
+      _audit_prepared_groups) failed with AssertionError: 2 != 1 : the execution step must run
+      exactly once. The test of reasons gathered before the failure failed with
+      Lists differ: ['pip_empty_output'] != ['pip_empty_output', 'pip_prepared_file_removal_failed'].
+      The single-group full scan failed with AssertionError: False is not true on skipped (the old
+      scope ignored the removal error and the unit completed with findings and no reason).
+  AC-2:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_exactly_one_prepared_file_exists_at_each_launch_without_a_failure
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_exactly_one_prepared_file_exists_at_each_launch_of_a_lockfile_unit
+      - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_exactly_one_prepared_file_exists_at_each_launch
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py. The direct-loop test failed with
+      Lists differ: [2, 2] != [1, 1] (two prepared files existed at each launch). The lockfile-route
+      test failed with Lists differ: ['pip-lockfile-<a>.txt', 'pip-lockfile-<b>.txt'] !=
+      ['pip-lockfile-<b>.txt'] on the stub's record of the prepared directory at launch time, and the
+      manifest-route test failed with the same two-entries-against-one difference.
+  AC-3:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_failed_removal_of_the_last_group_keeps_the_earlier_findings
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py. With only the second removal failing, the real
+      stub was launched twice and the first run's finding stayed, but the test failed with
+      AssertionError: True is not false on the completed flag (the old scope ignored the removal
+      error, so the unit completed and no token was added).
+  AC-4:
+    tests:
+      - tests.test_sca_pip_manifest_prepared_audit.TestAFailedRemovalStopsTheUnit.test_the_unit_skips_with_the_fixed_token_and_no_path_or_error_text
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py. A full run_scan of a requirements.txt with one
+      package at two versions and the first removal failing failed with AssertionError: 2 != 1 : no
+      second group is launched (the old loop launched pip-audit again and the unit completed with no
+      reason).
+  AC-5:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_an_execution_step_exception_on_the_first_launch_propagates_with_one_file_then_none
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_an_execution_step_exception_on_the_second_launch_propagates_with_one_file_then_none
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_write_failure_on_the_second_group_propagates_after_the_first_file_was_removed
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_creation_failure_on_the_first_group_propagates_and_launches_nothing
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_write_failure_on_the_first_group_propagates_and_leaves_no_file
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_prepared_file_scope_holds_one_group_and_removes_its_file_on_normal_and_exceptional_exit
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_scope_removes_earlier_files_when_creating_a_later_one_fails
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_an_exception_from_the_execution_step_propagates_and_leaves_no_file
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_an_exception_on_the_second_launch_leaves_no_file
+      - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_an_exception_in_the_execution_step_propagates_and_the_files_are_removed
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py. Failures observed: the first-launch exception
+      test failed with Lists differ: [2] != [1] and the second-launch one with
+      Lists differ: [2, 2] != [1, 1] (all files existed together); the write failure on the second
+      group failed with Lists differ: [] != [1] (the old scope created every file first, so the
+      first group never ran); the rewritten scope test failed with AttributeError: module has no
+      attribute 'prepared_requirements_file'; the rewritten creation-failure test failed with
+      Lists differ: [] != [1]; the rewritten manifest test failed with AssertionError: 2 != 1 on the
+      number of prepared files at the failing launch. Already green before the change, so not red
+      evidence: the creation failure and the write failure on the FIRST group (the old scope also
+      removed what it had created) and the two lockfile-module tests of an exception on the first and
+      the second launch (TestTemporaryFiles), which the plan keeps unchanged as regression guards.
+  AC-6:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_removal_that_reports_the_file_absent_counts_as_removed
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_the_execution_step_exception_propagates_unchanged_when_the_removal_also_fails
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_scope_discards_a_removal_error_while_an_exception_propagates
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py. The already-absent test failed with
+      Lists differ: [2, 2] != [1, 1] (two files at each launch). The test of an execution-step
+      exception with a failing removal failed with AssertionError: 2 != 1 : one removal attempt,
+      discarded (the old scope attempted both files). The scope-level test failed with
+      AttributeError: module has no attribute 'prepared_requirements_file'.
+  AC-7:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_failed_removal_leaves_the_file_in_place_and_owner_only_outside_the_project
+      - tests.test_sca_pip_manifest_prepared_audit.TestAFailedRemovalStopsTheUnit.test_the_file_a_failed_removal_leaves_is_owner_only_outside_the_project_root
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_each_prepared_file_is_owner_only_and_outside_the_project_root
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_prepared_files_have_unique_unpredictable_names
+      - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_normal_completion
+      - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_the_prepared_files_live_in_the_redirected_temporary_directory
+      - tests.test_sca_scan_unchanged_surfaces
+    red_confirmed: true
+    red_reason: >-
+      Run before any change to scan-dependencies.py. The test of the file a failed removal leaves
+      behind (lockfile module) failed with Lists differ on the left-behind paths (the old loop
+      created and launched a second file, so two paths were seen against one expected). The other
+      listed tests pin the existing owner-only, location, unique-name and name-pattern rules and
+      were green before the change and stay green, as is the manifest-module test of the left-behind
+      file (the old scope also left an unremovable file owner-only in the redirected directory); only
+      the first test is red evidence.

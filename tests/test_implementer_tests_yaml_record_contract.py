@@ -13,6 +13,15 @@ Covers task0001 Acceptance Criteria:
   executable red gets `tests: []`, `red_confirmed: false`, a `red_reason`,
   and an `unconfirmed_reds` report entry; documentation-only tasks are named
   as covered; the rule applies per criterion, not as a blanket exemption.
+  The shared phrase list `R1_REQUIRED_PHRASES` also pins two phrases that
+  occur in Step 4c only inside the no-executable-check sentence ("has no
+  executable check", "state why no executable red exists in `red_reason`"),
+  and the deletion tests prove the check fails when that sentence
+  (`test_removing_the_no_executable_check_sentence_is_caught`,
+  `test_unconfirmed_reds_report_phrase_alone_does_not_satisfy_r1`) or the
+  whole paragraph (`test_removing_the_whole_no_executable_check_paragraph_is_caught`)
+  is removed from the extracted text in memory; `_remove_span` fails loudly
+  on an absent anchor.
 - AC-2 (FR2): `test_r2_red_confirmed_true_meaning` -- `red_confirmed: true`
   means only an actually observed pre-implementation failure (build/lint
   included), reading or searching for a document is not observing a red,
@@ -129,6 +138,61 @@ def _normalize_ws(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+# The single list of phrases the R1 check requires in the normalized Step 4c
+# section. `test_required_phrases_present` and every R1 deletion test below
+# read this one list; no test keeps a private copy.
+R1_REQUIRED_PHRASES = (
+    "tests: []",
+    "red_confirmed: false",
+    "red_reason",
+    # New wording (absent before the tests-yaml-record-contract edit):
+    "unconfirmed_reds",
+    "Documentation-only tasks are covered by this rule",
+    "Apply it per criterion",
+    "not a blanket exemption",
+    # Sentence-specific phrases: each occurs in Step 4c only inside the
+    # no-executable-check sentence, so removing that sentence makes this
+    # check fail (the second phrase is matched across the line break).
+    "has no executable check",
+    "state why no executable red exists in `red_reason`",
+)
+
+# Opening / closing anchors of the R1 no-executable-check paragraph. The
+# paragraph's first sentence runs from "When an Acceptance Criterion has no
+# executable check" through the first following "`unconfirmed_reds`."; the
+# paragraph ends with "the normal rule applies.".
+R1_PARAGRAPH_OPENING_ANCHOR = "When an Acceptance Criterion has no executable check"
+R1_SENTENCE_CLOSING_ANCHOR = "`unconfirmed_reds`."
+R1_PARAGRAPH_CLOSING_ANCHOR = "the normal rule applies."
+
+
+def _absent_r1_phrases(normalized):
+    """Returns the phrases of R1_REQUIRED_PHRASES absent from `normalized`,
+    in list order. An empty result means the R1 check passes."""
+    return [phrase for phrase in R1_REQUIRED_PHRASES if phrase not in normalized]
+
+
+def _remove_span(normalized, opening_anchor, closing_anchor):
+    """Returns `normalized` with one span removed: the span starts at
+    `opening_anchor` and ends after the first `closing_anchor` that follows
+    it. Raises AssertionError -- loudly, like `_extract_section` -- when
+    either anchor is not found, rather than returning the text unchanged
+    (an unchanged text would let a deletion test pass vacuously)."""
+    start = normalized.find(opening_anchor)
+    if start == -1:
+        raise AssertionError(
+            f"opening anchor {opening_anchor!r} not found in the text"
+        )
+    closing_search_from = start + len(opening_anchor)
+    closing = normalized.find(closing_anchor, closing_search_from)
+    if closing == -1:
+        raise AssertionError(
+            f"closing anchor {closing_anchor!r} not found after the opening "
+            f"anchor {opening_anchor!r}"
+        )
+    return normalized[:start] + normalized[closing + len(closing_anchor):]
+
+
 class DocumentSections:
     """Loads implementer.md and extracts both sections exactly once per
     test run, so every rule-check class below shares one read+extraction
@@ -182,18 +246,68 @@ class TestR1NoExecutableRedRecording(unittest.TestCase):
         cls.normalized = _normalize_ws(DocumentSections.step_4c())
 
     def test_required_phrases_present(self):
-        for phrase in (
-            "tests: []",
-            "red_confirmed: false",
-            "red_reason",
-            # New wording (absent before this task's edit):
-            "unconfirmed_reds",
-            "Documentation-only tasks are covered by this rule",
-            "Apply it per criterion",
-            "not a blanket exemption",
-        ):
+        for phrase in R1_REQUIRED_PHRASES:
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.normalized)
+
+    def test_removing_the_no_executable_check_sentence_is_caught(self):
+        # Deletion proof (AC-2): removing the paragraph's first sentence
+        # must make the R1 phrase check report an absent phrase. Every
+        # mutation happens on the extracted text in memory; implementer.md
+        # itself is never touched.
+        mutated = _remove_span(
+            self.normalized,
+            R1_PARAGRAPH_OPENING_ANCHOR,
+            R1_SENTENCE_CLOSING_ANCHOR,
+        )
+        self.assertNotEqual(mutated, self.normalized)
+        # Only the sentence was removed, not the paragraph.
+        self.assertIn("Documentation-only tasks are covered by this rule", mutated)
+        self.assertTrue(_absent_r1_phrases(mutated))
+
+    def test_unconfirmed_reds_report_phrase_alone_does_not_satisfy_r1(self):
+        # AC-4 / SPEC TS-4: "list the criterion in the Step 7 report's
+        # `unconfirmed_reds`" also occurs in the `red_confirmed: false`
+        # paragraph, so it survives the sentence removal -- yet the R1
+        # phrase check must still report an absent phrase.
+        mutated = _remove_span(
+            self.normalized,
+            R1_PARAGRAPH_OPENING_ANCHOR,
+            R1_SENTENCE_CLOSING_ANCHOR,
+        )
+        self.assertIn(
+            "list the criterion in the Step 7 report's `unconfirmed_reds`",
+            mutated,
+        )
+        self.assertTrue(_absent_r1_phrases(mutated))
+
+    def test_removing_the_whole_no_executable_check_paragraph_is_caught(self):
+        # AC-5 / SPEC TS-3: removing the whole paragraph is also caught.
+        mutated = _remove_span(
+            self.normalized,
+            R1_PARAGRAPH_OPENING_ANCHOR,
+            R1_PARAGRAPH_CLOSING_ANCHOR,
+        )
+        self.assertNotEqual(mutated, self.normalized)
+        self.assertTrue(_absent_r1_phrases(mutated))
+
+    def test_span_removal_fails_loudly_on_an_absent_opening_anchor(self):
+        # AC-5: a missing anchor is an assertion failure, never an
+        # unchanged text that a deletion test would pass against vacuously.
+        with self.assertRaises(AssertionError):
+            _remove_span(
+                self.normalized,
+                "no such opening anchor exists",
+                R1_SENTENCE_CLOSING_ANCHOR,
+            )
+
+    def test_span_removal_fails_loudly_on_an_absent_closing_anchor(self):
+        with self.assertRaises(AssertionError):
+            _remove_span(
+                self.normalized,
+                R1_PARAGRAPH_OPENING_ANCHOR,
+                "no such closing anchor exists",
+            )
 
 
 class TestR2RedConfirmedTrueMeaning(unittest.TestCase):

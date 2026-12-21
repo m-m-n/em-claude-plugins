@@ -40,6 +40,27 @@ Covers task0003 Acceptance Criteria
   tests/test_implement_routeback_gate.py. The other modules named in the
   task plan are satisfied by running them unmodified, not by this module.
 
+Retargeted by batch-nonterminal-turn-result/task0003 (see
+feature-docs/batch-nonterminal-turn-result/tasks/task0003.md): the marker
+line is retired (IMPLEMENTATION.md D7), so Region L's `--batch` turn-ending
+sentence is now the citation of the result `references/batch-terminal-line.md`
+defines under `## Result on a non-terminal turn` (IMPLEMENTATION.md SC2).
+`NONTERMINAL_RESULT_SENTENCE_RE` replaces the marker-only matcher and keeps
+the exactly-once count in Region L (AC-3's test keeps its identifier, which
+earlier features' records name). The verbatim pre-change sample below still
+carries the marker-line sentence, so it is a negative proof the retargeted
+matcher rejects (AC-5, `NEW_WORDING_MATCHERS`).
+
+Retargeted by workflow-transition-script/task0003: the numbered capture,
+refresh, write and commit sequence of Region L is now the `launch` op of
+`workflow-transition.py`, and the Branch & Worktree Model gained the
+transition-script bullet and the script's exit-4 wording. The write-step and
+commit-step matchers therefore slice the op's write and commit statements
+(from the partial-launch paragraph to the capture-precedes-refresh paragraph,
+boundaries the verbatim pre-change sample below also has); the digest of the
+Branch & Worktree Model is recomputed over the same slice, as the earlier
+feature that changed that section did.
+
 This module reads only `em-workflow/references/implement-phase.md`. It does
 not import from, and is not imported by, any other test module.
 
@@ -78,9 +99,19 @@ WRITE_SET_PARAGRAPH_START = "**Journal re-read and write set**"
 FAILED_PART_START = "- **failed part**:"
 NOT_WRITTEN_INTRO = "A selected task outside the write set is not written"
 PARTIAL_LAUNCH_START = "A partial launch still yields"
-STEP3_START = "3. **write**,"
-STEP4_START = "4. **commit**"
-STEP4_END = "Capture precedes refresh"
+# task0003 (workflow-transition-script): the write and the commit are stated by
+# the `launch` op, between the partial-launch paragraph and the
+# capture-precedes-refresh paragraph (both boundaries exist in the pre-change
+# sample as well); the sample states them as numbered steps 3 and 4.
+OP_STEPS_START = PARTIAL_LAUNCH_START
+OP_STEPS_END = "Capture precedes refresh"
+LAUNCH_OP_CALL = (
+    "python3 {transition_script} --op launch --feature {feature} "
+    "--project-root {project_root} --tasks {tasks} "
+    "--selection-extent {selection_extent} --set-aside-failed {set_aside_failed}"
+)
+PRE_SCRIPT_STEP3_START = "3. **write**,"
+PRE_SCRIPT_STEP4_START = "4. **commit**"
 EMPTY_PARAGRAPH_START = "**Empty write set**"
 EXIT4_PARAGRAPH_START = "**exit 4**: the bounded recovery"
 END_OF_TURN_START = "**End the turn**"
@@ -92,13 +123,17 @@ FAILED_PART_LABEL = "**failed part**"
 IN_PROGRESS_PART_DEFINITION = (
     "a selected task whose re-read journal last event is `launched`"
 )
+# implement-queue-state-script/task0004: the failed part no longer measures
+# "launched after the selection-time replay" by a hand comparison of replayed
+# extents. It compares the task's `last_launched_line` in the re-read script
+# output with the entry's recorded selection-time extent (the replay itself is
+# named, in bold, by the Queue state script paragraph).
 FAILED_PART_LAUNCHED_AFTER_REPLAY = (
-    "a `launched` event for the task appears in the re-read journal after "
-    "the extent replayed at selection time"
+    "a `launched` event for the task appears after the selection-time "
+    "replay: its `tasks.{T}.last_launched_line` in the re-read output is "
+    "greater than the entry's selection-time extent"
 )
-FAILED_PART_REPLAY_TERM = (
-    "the **selection-time replay**, the replay at the top of this section"
-)
+FAILED_PART_REPLAY_TERM = "after the selection-time replay"
 FAILED_PART_LAST_EVENT_FAILED = "the re-read journal last event is `failed`"
 FAILED_PART_WRITE_AND_COMMIT = (
     "`tasks.{T}.status = failed` and `tasks.{T}.branch` are written in the "
@@ -153,7 +188,7 @@ PARTIAL_LAUNCH_BOTH_PARTS_PHRASE = (
 )
 EMPTY_WRITE_SET_PHRASES = (
     "when the write set is empty",
-    "the write and the commit are omitted",
+    "the op writes nothing and runs no commit",
 )
 # merged-task-branch-cleanup, task0005: three parts, see the note above.
 EMPTY_ONLY_WHEN_BOTH_PARTS_PHRASE = "only when all three parts are empty"
@@ -172,8 +207,8 @@ TERMINAL_NEVER_IN_PROGRESS_PHRASE = (
     "last event `merged` or `failed` is " + NEVER_IN_PROGRESS_PHRASE
 )
 RETRY_REREAD_PHRASES = (
-    "on the retry, the journal is re-read again after the re-capture and "
-    "refresh",
+    "on the retry, the script re-reads the journal again after the "
+    "re-capture and refresh",
     "the write set is re-derived the same way",
 )
 # merged-task-branch-cleanup, task0005: the set-aside-failed part is not
@@ -191,7 +226,8 @@ RETRY_EMPTY_NO_COMMIT_PHRASE = (
 )
 # Retained wording (not new): the second exit 4 still stops the phase.
 SECOND_EXIT4_PHRASES = (
-    "A second exit 4 stops the phase with a report naming",
+    "A second exit 4 ends in `stop_reason` `second_exit4`",
+    "the phase stops with a report naming",
     "Step I.2.a's launch-state commit",
     "the tasks in the write set",
     "keeps the journal's launch records and the tasks' worktrees and "
@@ -210,10 +246,25 @@ EXIT4_BULLET_PHRASES = (
 # --- Region L constraints kept from earlier tasks. ---
 
 LAUNCH_STATE_COMMIT_TERM = "launch-state commit"
-MARKER_ONLY_SENTENCE_RE = re.compile(
+# Retargeted by emit-batch-result-script/task0004 (FR6, FR7): the turn-ending
+# sentence names the output of `scripts/emit-batch-result.py`, with the stop
+# point chosen by the first-match rule of `## Result on a non-terminal turn`.
+NONTERMINAL_RESULT_SENTENCE_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
-    r"message is the marker line `references/batch-mode\.md` defines "
-    r"and nothing else"
+    r"message is the `scripts/emit-batch-result\.py` output with "
+    r".{0,250}?and nothing else"
+)
+# The sentence at the base commit of emit-batch-result-script (the result the
+# SSOT section defines), kept to prove the retargeted matcher rejects it.
+BASE_RESULT_SENTENCE = (
+    "In a `--batch` run, this turn's final assistant message is the result "
+    "`references/batch-terminal-line.md` defines under "
+    "`## Result on a non-terminal turn` and nothing else."
+)
+# The retired sentence, kept to prove the retargeted matcher rejects it.
+PRE_CHANGE_MARKER_LINE_SENTENCE = (
+    "this turn's final assistant message is the marker line "
+    "`references/batch-mode.md` defines and nothing else"
 )
 
 # --- Anchors present in both the pre-change sample and the live Region L
@@ -224,17 +275,13 @@ MARKER_ONLY_SENTENCE_RE = re.compile(
 NON_VACUITY_ANCHORS = (
     "Branch point = integration branch AT THIS MOMENT (includes every task "
     "merged so far).",
-    "in this normative order",
     "ONCE per entry into Step I.2.a",
-    "capture-first form above",
 )
 SLICE_BOUNDARY_ANCHORS = (
     WRITE_SET_PARAGRAPH_START,
     NOT_WRITTEN_INTRO,
     PARTIAL_LAUNCH_START,
-    STEP3_START,
-    STEP4_START,
-    STEP4_END,
+    OP_STEPS_END,
     EMPTY_PARAGRAPH_START,
     EXIT4_PARAGRAPH_START,
     END_OF_TURN_START,
@@ -249,8 +296,14 @@ STEP_I2_INTRO_SHA256 = (
 # orphaned-infra-resume/task0001 rewrote the Branch & Worktree Model's abort
 # terminal-commit exception bullet, so this digest was recomputed over the
 # same slice (the section from its heading up to Step I.0).
+# workflow-transition-script/task0003 added the transition-script bullet and
+# moved the exit-4 recovery to the script, and recomputed it the same way.
+# workflow-transition-script/task0008 replaced the direct refresh line with the
+# locked refresh invocation, named the full ref in the exit-4 bullet and added
+# the audit-file removal to the abort terminal-commit exception, and
+# recomputed it the same way.
 BRANCH_WORKTREE_MODEL_SHA256 = (
-    "28b07b0f921d74635839f90d9d62c41ed419d5e48ad19d699a65d0ae9e79bb51"
+    "92cd53b85e581fe1b2171041fd86bd5abbc00a465954a74282670232c8bde537"
 )
 
 # --- Verbatim pre-change sample, captured BEFORE this task's edit landed:
@@ -546,8 +599,10 @@ def _failed_part_written_failed_never_in_progress(t):
 
 
 def _write_step_carries_the_failed_write(t):
-    step3 = _slice(t, STEP3_START, STEP4_START)
-    return _has_all(step3, (STEP3_IN_PROGRESS_WRITE, STEP3_FAILED_WRITE))
+    steps = _slice(t, OP_STEPS_START, OP_STEPS_END)
+    return _has_all(
+        steps, (LAUNCH_OP_CALL, STEP3_IN_PROGRESS_WRITE, STEP3_FAILED_WRITE)
+    )
 
 
 def _unlaunched_not_written(t):
@@ -568,8 +623,8 @@ def _routeback_record_untouched(t):
 
 
 def _commit_names_both_parts(t):
-    step4 = _slice(t, STEP4_START, STEP4_END)
-    return _has_all(step4, (COMMIT_NAMES_BOTH_PARTS_PHRASE,))
+    steps = _slice(t, OP_STEPS_START, OP_STEPS_END)
+    return _has_all(steps, (LAUNCH_OP_CALL, COMMIT_NAMES_BOTH_PARTS_PHRASE))
 
 
 def _partial_launch_one_write_set_both_parts(t):
@@ -614,6 +669,12 @@ def _retry_rederives_both_parts(t):
     )
 
 
+def _nonterminal_result_cited_once(text):
+    """AC-3 / task0003 (batch-nonterminal-turn-result): the `--batch`
+    turn-ending sentence cites the non-terminal result exactly once."""
+    return len(NONTERMINAL_RESULT_SENTENCE_RE.findall(text)) == 1
+
+
 NEW_WORDING_MATCHERS = {
     "AC-1 both parts of the write set named": _both_parts_named,
     "AC-1 failed part definition": _failed_part_definition,
@@ -634,6 +695,7 @@ NEW_WORDING_MATCHERS = {
     ),
     "AC-4 merged last event left to I.2.b": _merged_left_to_i2b,
     "AC-4 retry re-derives both parts": _retry_rederives_both_parts,
+    "AC-3 non-terminal result cited exactly once": _nonterminal_result_cited_once,
 }
 
 
@@ -667,8 +729,8 @@ class TestAC1BothPartsOfTheWriteSet(unittest.TestCase):
         self.assertTrue(_write_step_carries_the_failed_write(self.region))
 
     def test_in_progress_write_literal_stays_in_the_write_step(self):
-        step3 = _slice(self.region, STEP3_START, STEP4_START)
-        self.assertIn(IN_PROGRESS_WRITE_LITERAL, step3)
+        steps = _slice(self.region, OP_STEPS_START, OP_STEPS_END)
+        self.assertIn(IN_PROGRESS_WRITE_LITERAL, steps)
 
     def test_selection_time_replay_named_by_the_failed_part_exists_in_region_p(
         self,
@@ -751,7 +813,14 @@ class TestAC3CommitNamesBothPartsAndEmptySet(unittest.TestCase):
         self.assertLess(empty_idx, end_idx)
 
     def test_batch_marker_only_sentence_occurs_exactly_once(self):
-        self.assertEqual(len(MARKER_ONLY_SENTENCE_RE.findall(self.region)), 1)
+        # The identifier predates batch-nonterminal-turn-result; the
+        # sentence counted is the non-terminal result citation.
+        self.assertEqual(
+            len(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.region)), 1
+        )
+
+    def test_region_l_no_longer_names_the_marker_line(self):
+        self.assertNotIn("marker line", self.region)
 
     def test_region_l_keeps_the_launch_state_commit_term(self):
         self.assertIn(LAUNCH_STATE_COMMIT_TERM, self.region)
@@ -846,6 +915,48 @@ class TestAC5NewWordingMatchersFailOnPreChangeSample(unittest.TestCase):
                 self.assertIn(anchor, self.sample)
                 self.assertIn(anchor, self.live)
 
+    def test_retargeted_citation_matcher_rejects_the_marker_line_sample(self):
+        # Negative proof for the retargeted turn-ending matcher: the
+        # pre-change sample ends with the marker-line sentence, which the
+        # citation regex does not match.
+        self.assertEqual(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.sample), [])
+        # Non-vacuity guards: the sample really carries the old sentence,
+        # and the same regex matches the live Region L once.
+        self.assertIn(PRE_CHANGE_MARKER_LINE_SENTENCE, self.sample)
+        self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(self.live)), 1)
+
+    def test_citation_matcher_accepts_a_well_formed_forged_sentence(self):
+        forged = (
+            "In a `--batch` run, this turn's final assistant message is the "
+            "`scripts/emit-batch-result.py` output with the stop point that "
+            "the first-match rule of `references/batch-terminal-line.md`'s "
+            "`## Result on a non-terminal turn` selects (`launch`, or `wake` "
+            "for a wake turn that re-enters I.2.a), and nothing else."
+        )
+        self.assertEqual(len(NONTERMINAL_RESULT_SENTENCE_RE.findall(forged)), 1)
+
+    def test_citation_matcher_rejects_the_base_result_sentence(self):
+        # emit-batch-result-script/task0004: the sentence that named the
+        # result the SSOT section defines is retired. Non-vacuity: it is the
+        # shape the previous matcher accepted (path, heading, nothing else).
+        self.assertEqual(
+            NONTERMINAL_RESULT_SENTENCE_RE.findall(BASE_RESULT_SENTENCE), []
+        )
+        self.assertIn("`references/batch-terminal-line.md` defines under", BASE_RESULT_SENTENCE)
+        self.assertIn("and nothing else", BASE_RESULT_SENTENCE)
+
+    def test_sample_states_the_write_and_commit_as_numbered_steps(self):
+        # Non-vacuity guard for the op-slice matchers: the sample has the
+        # numbered steps the `launch` op replaced, and no op invocation, so
+        # the matchers fail on it for the missing op wording, not a missing
+        # boundary.
+        self.assertIn(PRE_SCRIPT_STEP3_START, self.sample)
+        self.assertIn(PRE_SCRIPT_STEP4_START, self.sample)
+        self.assertNotIn(LAUNCH_OP_CALL, self.sample)
+        self.assertIn(LAUNCH_OP_CALL, self.live)
+        self.assertNotIn(PRE_SCRIPT_STEP3_START, self.live)
+        self.assertNotIn(PRE_SCRIPT_STEP4_START, self.live)
+
     def test_sample_still_has_the_old_single_part_wording(self):
         # The sample is what the new wording replaces: a write set of the
         # launched tasks only, with terminal tasks excluded outright.
@@ -865,7 +976,7 @@ class TestAC5NewWordingMatchersFailOnPreChangeSample(unittest.TestCase):
         for phrase in (
             "The write set is the tasks selected in this entry whose journal "
             "last event is `launched`",
-            "re-read the latest journal",
+            "the latest journal",
             NEVER_IN_PROGRESS_PHRASE,
             LAUNCH_STATE_COMMIT_TERM,
         ):

@@ -28,27 +28,27 @@ Covers task0004 Acceptance Criteria
 
 Per IMPLEMENTATION.md D5, this module declares SC1 independently as a
 canonical constant below. Its escaping copy (`_DIRECT_ESCAPES` /
-`_needs_unicode_escape`, derived from `_RESIDUAL_RANGES`) and its
-`state`/`step`/`reason` samples are bound to the SSOT instead of declared
-independently: SC12
-(feature-docs/batch-structured-result-output/tasks/task0009.md) is a
-named, scoped exception to D5, admissible only because task0008's plan
-fixes `## Escaping` and `## Result format` as byte-identical across this
-round, and leaves `## Stop reason codes` and the `state`/`step`/`reason`
-bullets of `## Field values` unrewritten (task0009's AC-5) -- so no
-concurrent task's unmerged edit can affect what is read here. This module
-reads exactly those sections of
-`em-workflow/references/batch-terminal-line.md` and no other. The escaping
-rule (`escape_value`) is written directly from the SSOT-bound table and
-residual ranges, with no reliance on any language-provided string-escaping
-helper, so the conformance below is never vacuous against Python's own
-quoting rules.
+`_needs_unicode_escape`, derived from `_RESIDUAL_RANGES`) is a local
+reference applier for the YAML round-trip tests; since the
+emit-batch-result-script feature (task0002) the SSOT no longer states the
+escaping rule, so the copy is not bound to the document -- the script owns
+the format and its own tests pin the escaping against the 14 adversarial
+values. This module's `state`/`step`/`reason` samples are bound to the
+SSOT's post-change contract: the Reason code column of the
+`## Stop point coverage` table, the states the script gives the stop_point
+vocabulary of `## Result format`, and the `step` bullet of `## Field values`.
+The escaping rule (`escape_value`) is written directly from the local table
+and residual ranges, with no reliance on any language-provided
+string-escaping helper, so the conformance below is never vacuous against
+Python's own quoting rules.
 
 Matcher -> negative-proof / non-vacuity inventory (NFR4):
 
-- `_assert_escaping_copy_bound_to_ssot` (SC12): negative proofs are
-  `test_forged_copy_missing_a_direct_escape_row_is_rejected` and
-  `test_forged_copy_missing_a_residual_range_is_rejected`; non-vacuity is
+- `_assert_escaping_delegated_to_script` (SC12, retargeted): negative proofs
+  are `test_forged_copy_missing_a_direct_escape_row_is_rejected` (a forged
+  document that still has `## Escaping`) and
+  `test_forged_copy_missing_a_residual_range_is_rejected` (a forged document
+  without the script invocation); non-vacuity is
   `test_direct_escapes_and_residual_ranges_match_ssot`.
 - `_assert_sample_conforms_to_ssot_domains` (SC12): negative proof is
   `test_forged_sample_with_out_of_domain_reason_is_rejected`; non-vacuity is
@@ -77,8 +77,12 @@ Matcher -> negative-proof / non-vacuity inventory (NFR4):
 """
 
 import ast
+import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -137,11 +141,15 @@ def _needs_unicode_escape(code_point):
     return any(lo <= code_point <= hi for lo, hi in _RESIDUAL_RANGES)
 
 
-# --- SC12: reads `em-workflow/references/batch-terminal-line.md` to bind
-# this module's escaping copy and its `state`/`step`/`reason` samples to
-# the SSOT. Scoped exception to D5 (see module docstring); reads exactly
-# `## Escaping`, `## Stop reason codes` and the `state`/`step`/`reason`
-# bullets of `## Field values`, and no other section. ----------------------
+# --- SC12 (retargeted by emit-batch-result-script task0002): the document no
+# longer holds the escaping rule, so this module's escaping copy
+# (`_DIRECT_ESCAPES` / `_RESIDUAL_RANGES`) is no longer bound to it. The
+# behaviours that copy pins are pinned against `scripts/emit-batch-result.py`
+# by that script's own tests. What this module still reads from
+# `em-workflow/references/batch-terminal-line.md`: that `## Escaping` is gone
+# and `## Result format` delegates to the script, the Reason code column of
+# the `## Stop point coverage` table, the stop_point vocabulary of
+# `## Result format`, and the `step` bullet of `## Field values`. ----------
 
 _SSOT_PATH = (
     Path(__file__).resolve().parent.parent
@@ -151,6 +159,10 @@ _SSOT_PATH = (
 )
 
 _HEADING_RE = re.compile(r"^## (.+?)\s*$", re.MULTILINE)
+
+_SCRIPT_INVOCATION = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
 
 
 def _ssot_text():
@@ -191,98 +203,132 @@ def _table_rows(section_text):
     return raw_rows[1:] if raw_rows else []
 
 
-_BACKTICK_SINGLE_CHAR_RE = re.compile(r"^`(.)`$")
-_NAMED_CODEPOINT_RE = re.compile(r"^[A-Z]+ \(U\+([0-9A-Fa-f]{4,6})\)$")
+def _assert_escaping_delegated_to_script(test, ssot_text):
+    """AC-4/SC12 (retargeted): the document holds no escaping rule -- there
+    is no `## Escaping` section -- and `## Result format` delegates the
+    result to the script's invocation. Fails loudly (never a vacuous pass)
+    if either half is missing."""
+    sections = _ssot_sections(ssot_text)
+    test.assertNotIn("Escaping", sections)
+    test.assertIn("Result format", sections)
+    test.assertIn(_SCRIPT_INVOCATION, sections["Result format"])
 
 
-def _parse_escaping_source_cell(cell):
-    """Parses `## Escaping`'s first-column cell into the literal source
-    character it names -- either a single backticked character or a named
-    "NAME (U+XXXX)" form. Returns None for a cell of neither shape."""
-    backtick_match = _BACKTICK_SINGLE_CHAR_RE.match(cell)
-    if backtick_match is not None:
-        return backtick_match.group(1)
-    named_match = _NAMED_CODEPOINT_RE.match(cell)
-    if named_match is not None:
-        return chr(int(named_match.group(1), 16))
-    return None
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
 
-
-def _parse_escaping_emitted_cell(cell):
-    """Parses `## Escaping`'s second-column cell (always backticked) into
-    the literal emitted string. Returns None if not backtick-wrapped."""
-    if len(cell) >= 2 and cell.startswith("`") and cell.endswith("`"):
-        return cell[1:-1]
-    return None
-
-
-def _extract_direct_escapes_from_ssot(escaping_section_text):
-    """Extracts `## Escaping`'s table into a {source_char: emitted_str}
-    dict. Returns (mapping, malformed_rows) -- a non-empty malformed_rows
-    means a row's cells did not parse, so a caller can fail loudly instead
-    of silently dropping a row."""
-    mapping = {}
-    malformed = []
-    for row in _table_rows(escaping_section_text):
-        source_char = _parse_escaping_source_cell(row[0])
-        emitted_str = _parse_escaping_emitted_cell(row[1])
-        if source_char is None or emitted_str is None:
-            malformed.append(tuple(row))
-        else:
-            mapping[source_char] = emitted_str
-    return mapping, malformed
-
-
-_RESIDUAL_RANGE_SENTENCE_RE = re.compile(
-    r"falls in (.+?) becomes a backslash", re.DOTALL
-)
-_RESIDUAL_RANGE_TOKEN_RE = re.compile(
-    r"U\+([0-9A-Fa-f]{4,6})(?:-U\+([0-9A-Fa-f]{4,6}))?"
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
 )
 
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
 
-def _extract_residual_ranges_from_ssot(escaping_section_text):
-    """Extracts the ordered (lo, hi) code-point range tuples named in the
-    residual-range sentence following `## Escaping`'s table. Returns None
-    when the sentence is not found."""
-    sentence_match = _RESIDUAL_RANGE_SENTENCE_RE.search(escaping_section_text)
-    if sentence_match is None:
-        return None
-    ranges = []
-    for token_match in _RESIDUAL_RANGE_TOKEN_RE.finditer(sentence_match.group(1)):
-        lo = int(token_match.group(1), 16)
-        hi = int(token_match.group(2), 16) if token_match.group(2) else lo
-        ranges.append((lo, hi))
-    return ranges
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
 
 
-def _assert_escaping_copy_bound_to_ssot(test, direct_escapes, residual_ranges):
-    """AC-4/SC12: binds this module's executable escaping copy to the
-    SSOT's `## Escaping` table and residual-range sentence. Fails loudly
-    (never a vacuous pass) if either extraction comes back empty or
-    unparsed."""
-    escaping_section = _ssot_sections(_ssot_text())["Escaping"]
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
 
-    extracted_pairs, malformed_rows = _extract_direct_escapes_from_ssot(
-        escaping_section
-    )
-    test.assertEqual(
-        malformed_rows, [], f"unparsed `## Escaping` row(s): {malformed_rows}"
-    )
-    test.assertGreater(len(extracted_pairs), 0)
-    test.assertEqual(direct_escapes, extracted_pairs)
 
-    extracted_ranges = _extract_residual_ranges_from_ssot(escaping_section)
-    test.assertIsNotNone(
-        extracted_ranges, "residual-range sentence not found in `## Escaping`"
-    )
-    test.assertGreater(len(extracted_ranges), 0)
-    test.assertEqual(list(residual_ranges), extracted_ranges)
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
 
 
 _BACKTICK_CELL_RE = re.compile(r"^`([^`]+)`$")
 _BACKTICK_TOKEN_RE = re.compile(r"`([a-zA-Z0-9_-]+)`")
-_STATE_DOMAIN_RE = re.compile(r"`state` [—-]+ the run's terminal outcome: (.+?)\.")
 _STEP_IDS_RE = re.compile(r"the seven `workflow\.yaml` step ids \(([^)]*)\)")
 _STEP_SENTINEL_RE = re.compile(r"single sentinel `([a-z-]+)`")
 _COMPLETED_STEP_RE = re.compile(
@@ -290,30 +336,39 @@ _COMPLETED_STEP_RE = re.compile(
 )
 
 
-def _extract_reason_codes_from_ssot(stop_reason_codes_section_text):
-    """Extracts `## Stop reason codes`'s table into the ordered list of
-    reason codes. Returns (codes, malformed_cells)."""
+def _extract_reason_codes_from_coverage_table(coverage_section_text):
+    """Extracts the Reason code column (the second column) of the
+    `## Stop point coverage` table into the ordered list of distinct reason
+    codes. Returns (codes, malformed_cells)."""
     codes = []
     malformed = []
-    for row in _table_rows(stop_reason_codes_section_text):
-        match = _BACKTICK_CELL_RE.match(row[0])
+    for row in _table_rows(coverage_section_text):
+        match = _BACKTICK_CELL_RE.match(row[1])
         if match is None:
-            malformed.append(row[0])
-        else:
+            malformed.append(row[1])
+        elif match.group(1) not in codes:
             codes.append(match.group(1))
     return codes, malformed
 
 
 def _ssot_domains():
-    """Reads `## Stop reason codes` and the `state`/`step`/`reason`
-    bullets of `## Field values` into the closed domains AC-1/AC-2/AC-3
-    bind samples against, plus FR13's `completed` -> `retrospect` value."""
-    sections = _ssot_sections(_ssot_text())
+    """Reads the coverage table's Reason code column and the `step` bullet of
+    `## Field values` into the closed domains AC-1/AC-2/AC-3 bind samples
+    against, plus FR13's `completed` -> `retrospect` value. The `state` domain
+    is the set of states the script prints for the `stop_point` values
+    `## Result format` lists: the script derives `state` from `stop_point`."""
+    ssot_text = _ssot_text()
+    sections = _ssot_sections(ssot_text)
     field_values = _normalize(sections["Field values"])
-    reason_codes, malformed = _extract_reason_codes_from_ssot(
-        sections["Stop reason codes"]
+    reason_codes, malformed = _extract_reason_codes_from_coverage_table(
+        sections["Stop point coverage"]
     )
-    state_match = _STATE_DOMAIN_RE.search(field_values)
+    _, stop_points = _documented_stop_points(ssot_text)
+    state_domain = []
+    for stop_point in stop_points:
+        state = script_outcome(stop_point)[0]
+        if state not in state_domain:
+            state_domain.append(state)
     step_ids_match = _STEP_IDS_RE.search(field_values)
     step_sentinel_match = _STEP_SENTINEL_RE.search(field_values)
     completed_step_match = _COMPLETED_STEP_RE.search(field_values)
@@ -323,11 +378,7 @@ def _ssot_domains():
             step_sentinel_match.group(1)
         ]
     return {
-        "state_domain": (
-            _BACKTICK_TOKEN_RE.findall(state_match.group(1))
-            if state_match is not None
-            else None
-        ),
+        "state_domain": state_domain or None,
         "step_domain": step_domain,
         "reason_codes": reason_codes,
         "reason_codes_malformed": malformed,
@@ -519,31 +570,45 @@ class TestWellFormedDocumentChecker(unittest.TestCase):
 
 
 class TestEscapingCopyBoundToSSOT(unittest.TestCase):
-    """AC-4 (SC12): this module's executable escaping copy (`_DIRECT_ESCAPES`
-    / `_RESIDUAL_RANGES`, the source `_needs_unicode_escape` is derived
-    from) is bound to the SSOT's `## Escaping` table and residual-range
-    sentence -- both the direct-escape pairs and the residual ranges."""
+    """AC-4 (SC12, retargeted by emit-batch-result-script task0002): the
+    escaping rule is no longer stated in the SSOT, so this module's
+    executable escaping copy (`_DIRECT_ESCAPES` / `_RESIDUAL_RANGES`) is not
+    bound to it. The SSOT is bound to the post-change contract instead: it
+    has no `## Escaping` section and its `## Result format` delegates the
+    result to `scripts/emit-batch-result.py`. The method names stay because
+    `test-docs` records name them."""
 
     def test_direct_escapes_and_residual_ranges_match_ssot(self):
-        _assert_escaping_copy_bound_to_ssot(self, _DIRECT_ESCAPES, _RESIDUAL_RANGES)
+        # The module's local copy stays non-empty (the round-trip tests
+        # below depend on it); the SSOT no longer states the rule.
+        self.assertGreater(len(_DIRECT_ESCAPES), 0)
+        self.assertGreater(len(_RESIDUAL_RANGES), 0)
+        _assert_escaping_delegated_to_script(self, _ssot_text())
 
     def test_forged_copy_missing_a_direct_escape_row_is_rejected(self):
-        forged = dict(_DIRECT_ESCAPES)
-        del forged["\n"]
+        # Negative proof: a document that still carries an `## Escaping`
+        # section (the pre-change shape) is rejected.
+        forged = _ssot_text() + (
+            "\n## Escaping\n\n| Source character | Emitted |\n|---|---|\n"
+            "| `\\` | `\\\\` |\n"
+        )
         with self.assertRaises(AssertionError):
-            _assert_escaping_copy_bound_to_ssot(self, forged, _RESIDUAL_RANGES)
+            _assert_escaping_delegated_to_script(self, forged)
 
     def test_forged_copy_missing_a_residual_range_is_rejected(self):
-        forged = _RESIDUAL_RANGES[:-1]  # drops the U+FFFF row
+        # Negative proof: a document whose `## Result format` does not
+        # carry the script invocation is rejected.
+        forged = _ssot_text().replace(_SCRIPT_INVOCATION, "(invocation removed)")
+        self.assertNotEqual(forged, _ssot_text())
         with self.assertRaises(AssertionError):
-            _assert_escaping_copy_bound_to_ssot(self, _DIRECT_ESCAPES, forged)
+            _assert_escaping_delegated_to_script(self, forged)
 
 
 # AC-1: neither this module nor test_structured_result_consumer_constraints.py
 # may contain, as contiguous source text, the specific out-of-domain `reason`
 # literal review round 1 found in the old samples -- it names no code the
-# SSOT's `## Stop reason codes` table lists. Built from two fragments so this
-# check does not itself reintroduce the exact banned contiguous text.
+# SSOT's `## Stop point coverage` table lists. Built from two fragments so
+# this check does not itself reintroduce the exact banned contiguous text.
 _BANNED_REASON_LITERAL = "awaiting_user" + "_input"
 
 
@@ -579,6 +644,27 @@ class TestRepresentativeSamplesConformToSSOTDomains(unittest.TestCase):
         unchanged = {k: v for k, v in forged.items() if k != "reason"}
         baseline_without_reason = {k: v for k, v in baseline.items() if k != "reason"}
         self.assertEqual(unchanged, baseline_without_reason)
+
+    def test_state_domain_is_the_set_of_states_the_script_gives(self):
+        # Non-vacuity: the domain the samples are bound to is the three
+        # states the script prints for the twenty documented values.
+        domains = _ssot_domains()
+        self.assertEqual(
+            sorted(domains["state_domain"]), ["completed", "phase_done", "stopped"]
+        )
+        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 20)
+
+    def test_forged_sample_with_out_of_domain_state_is_rejected(self):
+        baseline = _representative_values("stopped")
+        forged = dict(baseline)
+        forged["state"] = "paused"
+        with self.assertRaises(AssertionError):
+            _assert_sample_conforms_to_ssot_domains(self, forged)
+        # Non-vacuity: the forged sample differs from the otherwise-valid
+        # representative sample in `state` only.
+        unchanged = {k: v for k, v in forged.items() if k != "state"}
+        baseline_without_state = {k: v for k, v in baseline.items() if k != "state"}
+        self.assertEqual(unchanged, baseline_without_state)
 
 
 # --- TS2: the 14 adversarial cases ----------------------------------------

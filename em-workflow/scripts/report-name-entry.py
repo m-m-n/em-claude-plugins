@@ -56,12 +56,20 @@ VALIDATOR_FILE_NAME = "validate-worker-output.py"
 
 
 def load_validator():
-    path = Path(__file__).resolve().with_name(VALIDATOR_FILE_NAME)
-    spec = importlib.util.spec_from_file_location("validate_worker_output", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load {VALIDATOR_FILE_NAME} next to this script")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # Bytecode writing is off for this load only, so the load leaves no
+    # `__pycache__` beside the validator; the caller's value is put back on
+    # every exit, an exception included.
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        path = Path(__file__).resolve().with_name(VALIDATOR_FILE_NAME)
+        spec = importlib.util.spec_from_file_location("validate_worker_output", path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"cannot load {VALIDATOR_FILE_NAME} next to this script")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 

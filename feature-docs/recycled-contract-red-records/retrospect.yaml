@@ -1,0 +1,86 @@
+feature: recycled-contract-red-records
+collected_at: "2026-12-04T02:57:00+09:00"
+session_ids: [01a23d0b-fd63-7491-995c-32537a6cf360]
+signals:
+  review_critical_high: []      # round1 produced three findings, all severity medium
+  conflict_reworks: []          # journal shows task0001 launched and merged with no conflict retry
+  file_prediction_misses: []    # merged change set stayed within task0001's declared files plus its own tests.yaml
+  verification_failures: []     # verify round 1 passed with failed_items: []
+  discretionary_perspectives: []   # review plan had no Layer-2 additions
+  declined_findings: []            # no finding was resolved as `declined`
+  tier_decision:
+    tier: reduced
+    rationale: "description_plus_code read put 0.90 on bucket 1 (score 1.09, confidence 0.88): two test records corrected plus one new test module"
+    bases:
+      - basis: description_only
+        score:
+          type: score
+          score: 0.88
+          confidence: 0.82
+          probabilities: {'0': 0.15, '1': 0.82, '2': 0.03, '3': 0.0}
+        observed_at: '2026-12-04T01:02:27+09:00'
+      - basis: description_plus_code
+        score:
+          type: score
+          score: 1.09
+          confidence: 0.88
+          probabilities: {'0': 0.01, '1': 0.9, '2': 0.07, '3': 0.02}
+        observed_at: '2026-12-04T01:02:27+09:00'
+    pre_survey_estimate:
+      files_expected:
+        - test-docs/recycled-task-id-contract/task0001.tests.yaml
+        - test-docs/recycled-task-id-contract/task0003.tests.yaml
+        - tests/test_recycled_task_id_test_docs.py
+      changed_lines_approx: 45
+      new_functions_needed: 2
+      new_files_needed: 1
+      new_dependencies_needed: 0
+      covering_tests_exist: false
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 2
+      body_change_kind: wording_or_rule_addition
+      change_containment: multiple_modules
+      caller_and_dependency_count: 2
+      changes_external_contract: false
+      changes_behavior: false
+  unresolved_findings:
+    - stable_id: e92eeb68aae455a6
+      category: comprehensive
+      severity: medium
+      resolution: unresolved
+      note: >-
+        task0001 AC-6 red_reason claims every FailureModes test was green from
+        first write, which contradicts the escaped-pipe feature's record of two
+        of them observed red. Below the auto-fix gate (medium).
+    - stable_id: 4d7a3ba0b8f67f82
+      category: comprehensive
+      severity: medium
+      resolution: unresolved
+      note: >-
+        task0001 notes list test_row_with_unresolvable_path_fails among tests
+        whose red was re-confirmed by the document revert, although red_reason
+        says it does not depend on the document table. Below the auto-fix gate.
+    - stable_id: ac4db5fe927c9c80
+      category: comprehensive
+      severity: medium
+      resolution: unresolved
+      note: >-
+        The regression test's red_reason reader concatenates indented full-line
+        comments into the value, so a comment-only value passes the empty check
+        and a forbidden word in a comment fails a valid record. Latent; current
+        records do not have this shape.
+follow_up_drafts: []
+lessons_candidates:
+  - >-
+    The evaluator recommended auto_fix for three small medium findings, but
+    Phase R4 only takes critical/high, so the step completed with all three
+    untouched. Two of them re-introduce the very kind of unobserved-red claim
+    this feature set out to remove — a records-correction feature can ship a
+    fresh instance of its own defect when medium findings are never acted on.
+  - >-
+    The SPEC dictated the exact wording for the AC-6 red_reason ("green from
+    first write"), and the implementer copied it; the wording was false for two
+    tests recorded red elsewhere. Prescribing literal record text in a SPEC
+    without checking it against sibling features' records propagates errors.

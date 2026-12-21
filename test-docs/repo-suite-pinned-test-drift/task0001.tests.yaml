@@ -1,4 +1,5 @@
 task_id: task0001
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures:
   - test_abort_terminal_commit_precedence.TestVersionBump.test_marketplace_em_workflow_entry_version_is_0_2_2
   - test_abort_terminal_commit_precedence.TestVersionBump.test_plugin_manifest_version_is_0_2_2
@@ -42,8 +43,7 @@ acceptance_tests:
       line (line 106, the --pr item), with "AskUserQuestion を出さない"
       replaced by "質問を出さない" and every other line byte-identical.
   AC-2:
-    tests:
-      - tests.test_muse_consent_no_new_questions.TestInteractiveQuestionBudgetIsNotExceeded.test_no_develop_or_review_document_exceeds_its_pinned_budget
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the edit: AssertionError: Lists differ:
@@ -63,8 +63,7 @@ acceptance_tests:
       green after. There is no behavior to drive red-to-green for; verified
       by running the test both before and after the edit.
   AC-4:
-    tests:
-      - tests.test_plugin_version_parity
+    tests: []
     red_confirmed: false
     red_reason: >-
       test_plugin_version_parity.py uses a historical floor (0.1.50) and

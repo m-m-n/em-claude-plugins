@@ -1,0 +1,98 @@
+task_id: task0001
+baseline_failures: []          # before any edit: python3 -m unittest discover -s tests -> Ran 19473 tests, OK (skipped=1); no failing test
+final_failures: []             # re-executed after the implementation and after writing this record: python3 -m unittest discover -s tests -> Ran 19480 tests, OK (skipped=1); no failing test
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_cwd_inside_integration_worktree_is_denied_without_journal_write
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_hint_orders_the_return_then_the_precedence_then_the_launch
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged hook (tests written first),
+      test_cwd_inside_integration_worktree_is_denied_without_journal_write
+      failed with AssertionError: Lists differ: ['元のリポジトリのルート',
+      'Claude Code', '優先'] != [] (the hint carried no precedence sentence),
+      and test_hint_orders_the_return_then_the_precedence_then_the_launch
+      failed with ValueError: substring not found (no precedence word in the
+      hint).
+  AC-2:
+    tests:
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_precedence_check_passes_on_a_sentence_naming_the_return_and_the_instruction
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_precedence_check_fails_when_the_precedence_sentence_is_removed
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_precedence_check_fails_on_a_forged_sentence_without_the_return
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_precedence_check_fails_when_the_claim_is_spread_over_two_sentences
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged hook (tests written first),
+      test_precedence_check_fails_when_the_precedence_sentence_is_removed
+      failed with AssertionError: Lists differ: ['元のリポジトリのルート',
+      'Claude Code', '優先'] != [] (the live hint did not pass the check), and
+      the forged-sentence and spread-claim tests failed with AssertionError:
+      the context equals the unchanged context (there was no precedence
+      sentence to replace). The first test is a control of the check as a
+      pure function; it passed before the change and pins that a sentence
+      naming both the return and the instruction passes.
+  AC-3:
+    tests:
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_cwd_inside_integration_worktree_is_denied_without_journal_write
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_cwd_inside_integration_worktree_is_denied_without_journal_write
+      detects a launched event left in the journal after the working-directory
+      denial (its final assertion, read_journal_lines == []); no red state
+      occurred for this change. The test failed before the implementation
+      only on the earlier AC-1 assertion; the journal behavior pre-existed.
+  AC-4:
+    tests:
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_cwd_at_project_root_is_allowed
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_cwd_in_project_root_subdirectory_is_allowed
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      test_cwd_at_project_root_is_allowed and
+      test_cwd_in_project_root_subdirectory_is_allowed detect a denial,
+      output or a missing or extra launched event for a launch from the
+      project root or below it (now asserting exactly one launched event);
+      no red state occurred for this change. The behavior pre-existed.
+  AC-5:
+    tests:
+      - tests.test_queue_launch_guard.TestInFlightDenial.test_launch_denied_when_last_event_is_launched
+      - tests.test_queue_launch_guard.TestMergedDenial.test_launch_denied_when_last_event_is_merged
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_cwd_at_project_root_is_allowed
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_missing_cwd_fails_open
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_cwd_outside_any_git_repository_fails_open
+      - tests.test_queue_launch_guard.TestCwdOutsideProjectRoot.test_worktree_path_outside_layout_fails_open
+    red_confirmed: false
+    red_reason: >-
+      No executable check compares the hook's diff against base_commit, so
+      the criterion was checked by reading git diff (one hunk, the
+      additionalContext string of deny_cwd_outside_project_root). A
+      dedicated new module is out of scope, but the existing tests listed
+      detect a changed denial condition, denial or journal behavior; no red
+      state occurred for this change.
+  AC-6:
+    tests:
+      - tests.test_merge_unverified_exit_doc_contract.TestNeverModifiedFilesAreByteIdentical.test_launch_guard_untouched
+      - tests.test_merge_unverified_exit_doc_contract.TestNeverModifiedFilesAreByteIdentical.test_launch_guard_pin_comment_names_the_task_that_set_the_current_value
+      - tests.test_merge_unverified_exit_doc_contract.TestNeverModifiedFilesAreByteIdentical.test_launch_guard_pin_comment_does_not_claim_the_hook_is_unmodified
+    red_confirmed: true
+    red_reason: >-
+      test_launch_guard_pin_comment_names_the_task_that_set_the_current_value
+      (changed first to look for the new task name) failed with
+      AssertionError: 'orchestrator-stay-at-root task0001' not found in the
+      comment. After the hook was changed and before the pin was set,
+      test_launch_guard_untouched failed with AssertionError:
+      '77a94ca300db...' != 'b1b4871fc9af...'. The no-unmodified-claim test is
+      a control for the new comment; it passed before and after.
+  AC-7:
+    tests:
+      - tests.test_queue_launch_guard.TestStdlibOnly.test_changed_test_modules_import_only_stdlib
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the new
+      test_changed_test_modules_import_only_stdlib detects a non-standard
+      import in the two changed test modules; the imports were standard
+      library only from the start, so no red state occurred for this change.
+      The no-new-failure part is the full-suite run against the baseline
+      (baseline_failures and final_failures are both empty).

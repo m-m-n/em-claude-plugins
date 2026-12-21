@@ -1,0 +1,74 @@
+schema_version: 2
+feature: attacker-input-rule-alignment
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.09
+    confidence: 0.91
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.91
+      '2': 0.09
+      '3': 0.0
+  observed_at: '2026-12-17T08:59:56+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.15
+    confidence: 0.85
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.85
+      '2': 0.15
+      '3': 0.0
+  observed_at: '2026-12-17T08:59:56+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/templates/threat-model.md
+  - em-workflow/skills/review-security/SKILL.md
+  - em-workflow/skills/plan-writing/SKILL.md
+  - tests/test_attacker_input_evaluation.py
+  - tests/test_attacker_input_review_security.py
+  - tests/test_attacker_input_threat_model.py
+  - tests/test_review_security_prose_reproduction.py
+  - tests/test_reproduction_reviewer_instructions.py
+  changed_lines_approx: 75
+  new_functions_needed: false
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/references/templates/threat-model.md
+  - tests/test_attacker_input_evaluation.py
+  - tests/test_attacker_input_review_security.py
+  - tests/test_attacker_input_threat_model.py
+  - tests/test_review_security_prose_reproduction.py
+  - tests/test_reproduction_reviewer_instructions.py
+  work_still_required: true
+  test_change_kind: extend_existing_one_to_one
+  added_test_cases_approx: 3
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 10
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-17T08:59:56+09:00'

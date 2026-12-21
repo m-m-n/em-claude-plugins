@@ -1,0 +1,52 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19748 tests, OK (skipped=1)
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 19758 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR1Sentence.test_the_sentence_equals_the_specified_sentence
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_the_real_document_lists_every_dismissed_site
+    red_confirmed: true
+    red_reason: "Run before the Phase R6 sentence was edited. test_the_sentence_equals_the_specified_sentence failed with AssertionError: Lists differ, the document holding 'Each critical/high entry of the round reco...' where the specified sentence starts 'Every entry of the round record's `dismissed_sites`...'. test_the_real_document_lists_every_dismissed_site failed with AssertionError: False is not true. Both pass after the edit. The single-sentence test (test_phase_r6_has_exactly_one_sentence_naming_dismissed_sites) passed before the edit because that structure pre-existed; it is not listed."
+  AC-2:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_the_real_document_lists_every_dismissed_site
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_forged_document_with_the_critical_high_opening_is_rejected
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_forged_document_that_names_a_severity_is_rejected
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_forged_document_without_one_of_the_five_phrases_is_rejected
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_forged_document_with_a_second_sentence_naming_dismissed_sites
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_forged_document_without_any_sentence_naming_dismissed_sites
+      - tests.test_occurrence_condition_review_phase.TestReviewR6DismissedSiteListingFR2Check.test_a_severity_word_in_the_preceding_sentence_is_not_judged
+    red_confirmed: true
+    red_reason: "Run before the Phase R6 sentence was edited: all seven failed with AssertionError: False is not true, at the first assertion, which requires the check to accept the real document (the real document still held the critical/high opening, so the check rejected it). After the edit all seven pass: the real document is accepted and each forged document (critical/high opening restored, a severity word added, each of the five phrases replaced, a second sentence naming dismissed_sites, no sentence naming dismissed_sites) is rejected, while a severity word in the preceding summary-table sentence does not change the result."
+  AC-3:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_phase_r6_equals_the_base
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected.test_forged_phase_r6_with_a_sentence_added
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts.test_forged_extra_edit_outside_the_table_is_rejected_by_the_pin
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC5MatchersRejectForgedTexts.test_forged_table_without_l2_is_rejected
+    red_confirmed: true
+    red_reason: "Run with the Phase R6 sentence edited and the three pins not yet refreshed: these six failed (digest mismatch of the edited document against the old BASE_R6_SHA256, REVIEW_PHASE_SHA256 and REVIEW_PHASE_BASE_SHA256; the two forged-document tests of the cyber-policy module and the forged Phase R6 test fail at their first assertion, which requires the real document to match the pin). They pass once the three pinned values are refreshed. The functions and inputs that compute the digests are unchanged. The comment next to each pin stating the reason for the refresh has no executable check; it is verified by reading the diff."
+  AC-4:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected.test_forged_phase_r6_with_a_sentence_added
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_occurrence_condition_review_phase.TestAC5ForgedDocumentsAreRejected.test_forged_phase_r6_with_a_sentence_added detects a change of the Phase R6 text (accepts the real document, rejects the document with a sentence appended); no red state occurred for this change. The removal of the two stale sentences from the module has no executable check, because a test for it would itself contain the sentences; it is verified by a text search of the module (zero hits)."
+  AC-5:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_completion_gate_paragraph_equals_the_base
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges tests detect a change of the text before Phase R5, of the record example keys and of the completion gate paragraph; no red state occurred for this change. That exactly four files change and that the only hunk of em-workflow/references/review-phase.md is the Phase R6 sentence has no executable check; it is verified by reading the diff against the base commit."
+  AC-6:
+    tests:
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_completion_gate_paragraph_equals_the_base
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_no_new_question_gate_id_or_batch_only_branch
+      - tests.test_occurrence_condition_review_phase.TestAC6OwnModuleStdlibOnly.test_only_standard_library_imports
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges and TestAC6OwnModuleStdlibOnly tests detect a change of BASE_PREFIX_SHA256, BASE_COMPLETION_GATE_SHA256, BASE_EXAMPLE_KEYS, the five base counts and the standard-library-only imports; no red state occurred for this change (they passed before and after). That the whole suite shows no new failure against the base commit is the full run of python3 -m unittest discover -s tests; that no test method is removed or renamed is verified by reading the test diff."

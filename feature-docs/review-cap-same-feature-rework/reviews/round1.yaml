@@ -1,0 +1,592 @@
+round: 1
+executed_at: '2026-12-18T02:00:07+09:00'
+scope:
+  review_mode: diff
+  base_commit: 862578b2b76f6af63e2a110f98eff8218d4f7467
+  head_commit: b74e60c73a98b5554744d4642c468ed6ae03b262
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/next-action.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/review-cap-same-feature-rework/task0001.tests.yaml
+  - test-docs/review-cap-same-feature-rework/task0002.tests.yaml
+  - test-docs/review-cap-same-feature-rework/task0003.tests.yaml
+  - test-docs/review-cap-same-feature-rework/task0004.tests.yaml
+  - test-docs/review-cap-same-feature-rework/task0005.tests.yaml
+  - tests/test_batch_once_relaunch_contract.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_develop_docs_only_rework_doc.py
+  - tests/test_develop_once_option.py
+  - tests/test_develop_skill_rewiring.py
+  - tests/test_next_action.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_cap_rework_develop_skill.py
+  - tests/test_review_cap_rework_review_phase.py
+  - tests/test_review_cap_rework_schema_docs.py
+  - tests/test_review_cap_rework_terminal_line.py
+  - tests/test_review_gate_abort_review_phase.py
+  - tests/test_review_phase_coverage_record.py
+  - tests/test_review_summary_status_write.py
+  - tests/test_sca_axis_triage_timing.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_step_c_verify_failed_default.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_verify_resolution_record_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  run_id: comprehensive@s1#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  run_id: comprehensive@s2#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  run_id: security@s1#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  run_id: security@s2#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  run_id: performance@s1#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  run_id: performance@s2#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  run_id: architecture@s1#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  run_id: architecture@s2#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  run_id: spec#loop1.0
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- severity: high
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 1679
+  title: 仕様変更が選ばれた経路で review.rework_pending_round が消えず、再実装後の review が新しいラウンドではなく古いラウンドの rework を走らせる
+  description: Pending review rework（review-phase.md 1671〜1687行）は `review.rework_pending_round` を、検証済みパッチを適用するコミットと spec-change のゲート中断のコミットでだけ削除する。rework-task-synthesis.md Section 10 の「When rework needs a SPEC.md change」（325〜349行）で仕様変更が選ばれた経路（対話ではユーザーの選択、batch では question-resolution.md の分類ゲート。SKILL.md の `--once` 表でも「rework の spec-change 遷移による create-spec → needs_update」を auto-reentry として扱う）は、パッチを適用せず create-spec へ再エントリするので、どちらの削除にも当たらない。他の文書にもこの値を消す記述は無い（em-workflow 配下の参照は review-phase.md と workflow-schema.md のコメントだけ）。仕様更新・再計画・再実装の後に review フェーズへ戻ると、Phase R0 の入口がこの値を見て新しいラウンドを始めず、仕様変更前のラウンドの unresolved critical/high を rework-planner に渡す。新しい実装はその時点でレビューされず、古い指摘からタスクが作られ、`batch.review_rework_count` と `batch.review_rework.finding_counts` も加算されて上限停止に近づく。
+  suggestion: Section 10 の仕様変更遷移を適用するコミット（create-spec を needs_update にするコミット）で、`review.rework_pending_round` が設定されていればそれも削除すると、Pending review rework のブロックに明記する。仕様変更が選ばれた後の再エントリで、review が新しいラウンドから始まることをテストで固定する。
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  reproduction: null
+  stable_id: aac6fda2e3430913
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 1675
+  title: 承認が必要な指摘が、承認の確認なしに無人の rework-planner の入力になる
+  description: Phase R4 は floor-lifted の指摘と、sources が `["claude:evaluator"]` だけの指摘を承認条件で needs-judgment に回し、batch ではスキップする（944〜951行、1044〜1049行）。スキップは stable_id を aborted_stable_ids に入れるだけで、指摘は unresolved のまま残件数に数えられる。floor-lifted の印はラウンド記録に保存されない（745〜750行）。新しい Pending review rework（1671〜1679行）は reviews/round{N}.yaml から severity・resolution・`unverified` 接頭辞だけで指摘を選ぶので、その指摘の title / description / suggestion が次の起動で無人の rework-planner に渡り、実装タスクの根拠になり得る。同じ欠落は既存の batch 自動 rework（条件 (3)、1632〜1639行）にもあり、今回の変更は rework の回数と起動をまたぐ経路を増やして露出を広げている。悪用には、注入された文面が floor-lift か evaluator 起点の指摘に乗る必要があり、現実的な使い方で起きやすいとは言えないため medium とした。
+  suggestion: 承認が必要かどうか（floor-lifted か、sources が evaluator だけか）と、承認済みかをラウンド記録の指摘に保存する。batch の自動 rework（条件 (3)）と Pending review rework の両方で、未承認の指摘を rework-planner の入力から外し、人の判断が要る停止に回す。
+  sources:
+  - codex:security
+  confidence: 85
+  reproduction: 静的に確認できる。バッチでその起動の再作業を使った後、書き込み権限のないレビュー担当の high の指摘を R3b が評価結果から復元した場合を追う。745～750 行では復元の印を保存せず、944～951 行ではバッチで修正を見送る。その指摘が unresolved のまま再作業待ちになると、1675～1679 行の選択条件には承認の確認がないため、次の起動で同じ指摘の suggestion が修正計画担当への入力に含まれる
+  stable_id: 8d3a8abb059f18a9
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+- severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 1207
+  title: 対話モードでは、ユーザーが rework を選ぶ前に起票の除外が決まる
+  description: Triage filing に足された除外（1207〜1210行）は、closing disposition が `rework` のとき残件の critical/high を起票しない。disposition は R4 の終了後・ラウンド記録の前に、残件数・`--report-only`・終了理由・batch のカウンタなどから計算する（1217〜1229行）。ところが対話モードで rework を選ぶのは R5 の完了ゲートで、計算の入力にユーザーの選択が無い。対話モードで critical/high の脆弱性が残り、ユーザーが後で rework を選ぶと、同じ指摘が外部タスクにも起票され、同じ feature の rework にも回る（FR5 の「同じ feature の rework に回る指摘は起票しない」に反する）。
+  suggestion: 対話モードでは完了ゲートの選択を起票の前に確定し、その結果を closing disposition と R5 の状態更新の両方に使うと明記する。rework / 明示的な受け入れ / もう 1 ラウンドの各経路をテストする。
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  reproduction: null
+  stable_id: c3b47c14da462e93
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+- severity: medium
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 1547
+  title: verify が deferred の指摘を fixed にしても residual_critical_high が数え直されない
+  description: 'FR6 によって residual_critical_high は deferred を数えるようになった（1546〜1550行）。対話モードで受け入れて deferred にした critical/high の spec 指摘は、verify の合格後に `scripts/resolve-verified-findings.py` が最新ラウンド記録の中で fixed に書き換える。このスクリプトは指摘の resolution だけを書き換え、残件数は更新せず、workflow.yaml も書かない（docstring: "The script runs no git command and writes no workflow.yaml"）。今回の差分は SKILL.md の verify 手順にも数え直しを足していない。そのため、ラウンド記録と workflow.yaml の review ブロックの残件数が、実際に残っている件数より大きいまま残り、FR6 の「残っている件数と等しくする」が成り立たない。変更前は deferred を数えなかったので、この経路で値がずれることは無かった。'
+  suggestion: verify による解決で指摘を fixed に書き換えたら、Phase R5 の数え方で残件数を数え直し、ラウンド記録と workflow.yaml の review ブロックの両方に同じ値を書いて同じコミットに含めると定める（スクリプトで行うか、orchestrator の手順に書くかを決める）。テストで固定する。
+  sources:
+  - codex:spec
+  confidence: 95
+  reproduction: null
+  stable_id: 9c220ee38609381e
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+- severity: medium
+  category: architecture
+  file: tests/test_review_cap_rework_schema_docs.py
+  line: 403
+  title: workflow-schema.md の残件数の説明に除外が無く、テストも除外と deferred の関係を確かめていない
+  description: workflow-schema.md の `residual_critical_high` のコメントは "counts unresolved and `deferred` findings" とだけ書き、Phase R5 の除外（fixed・declined・`resolution_reason` が `unverified` で始まる unresolved）を書いていない。このコメントの通りに数えると、unverified の unresolved を含めてしまい、ラウンド記録と違う件数になる。SPEC の TS-5 は除外の集合を書いていることの確認を求めるが、`_residual_comment_counts_deferred`（403〜411行）は `deferred`・`counts`・Phase R5 の参照があるかを別々に見るだけで、除外の記述も、deferred を数えるという関係も確かめない（"excludes `deferred`" という文面でも通る）。
+  suggestion: スキーマのコメントに除外の集合を書く（または「Phase R5 の除外を除いた critical/high の件数」と明記する）。テストでは deferred を数えることと除外の集合の両方を句として確かめ、除外を逆に書いた文面を拒否するケースを足す。
+  sources:
+  - codex:architecture
+  confidence: 85
+  reproduction: null
+  stable_id: fd3f330b42bba4eb
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+- severity: medium
+  category: comprehensive
+  file: tests/test_review_cap_rework_review_phase.py
+  line: 726
+  title: batch の判定順のテストが、起動ごとのフラグの条件を文書から読んでいない
+  description: batch_decision は上限値と比較演算子だけを文書から取り、条件 (3)（フラグが false なら自動 rework）と条件 (4)（それ以外は Rework-pending stop）の対応をテストの中に固定している。レビュー担当の報告では、review-phase.md の `(3) the per-launch flag is false` を `is true` に反転しても、このモジュールの 60 件はすべて通った。判定順の中心である条件 (3) / (4) が文書の上で反転しても検出できず、TS-3 / TS-4 の判定をこのテストが確かめていない。
+  suggestion: 条件 (3) のフラグの値と自動 rework、条件 (4) と Rework-pending stop の対応を文書から読み取って検証し、フラグの値を反転した文書を拒否するケースを足す。
+  sources:
+  - codex:comprehensive
+  confidence: 55
+  reproduction: null
+  stable_id: c1f0fcf4b97efa62
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+- severity: medium
+  category: performance
+  file: tests/test_next_action.py
+  line: 1454
+  title: 状態比較テストが 400 回の子プロセスを直列に起動し、うち 90 回は YAML を読む経路に入らない
+  description: 新しい状態比較テストは 200 ケースそれぞれに 2 種類の入力を作り、400 回の子プロセスを直列で起動する。レビュー担当の計数では、このうち 90 回は引数検証かフェーズ境界で終わり、変更した YAML を読む経路に入らない。境界コマンド 1 回の中央値は約 0.38 秒と報告されており、テスト 1 回の実行に数十秒から数分の待ちが加わる。
+  suggestion: 状態の比較対象を YAML を読む経路のケースに絞り、比較は同じ Python プロセスの中で `decide()` を呼んで行う。引数検証とフェーズ境界の優先順位は、既存のコマンド実行テストで確かめる。
+  sources:
+  - codex:performance
+  confidence: 50
+  reproduction: null
+  stable_id: 0ce43923666be52b
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+- stable_id: 99887d83c2e7892e
+  severity: high
+  category: architecture
+  file: tests/test_cyber_policy_refused_routing_em_workflow.py
+  line: 160
+  title: 仕様変更時の保留解除を追記した後のハッシュ値が反映されていない
+  description: loop 1 の修正で review-phase.md の本文が変わり、REVIEW_PHASE_BASE_SHA256 が古い値のまま残って 3 件のテストが失敗した。
+  suggestion: REVIEW_PHASE_BASE_SHA256 を現在の本文から計算し直した値に更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 90
+  resolution: fixed
+  resolution_reason: auto-applied loop 2; value recomputed again in loop 3
+- stable_id: 9657ce7c0a8207f8
+  severity: high
+  category: comprehensive
+  file: tests/test_tier_record_schema_v2.py
+  line: 574
+  title: review-phase.md の更新後も変更前のハッシュ値が残っている
+  description: loop 1 の修正で review-phase.md の SHA-256 が変わり、REVIEW_PHASE_SHA256 との一致検証が失敗した。
+  suggestion: REVIEW_PHASE_SHA256 を修正後の文書の SHA-256 に更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 95
+  resolution: fixed
+  resolution_reason: auto-applied loop 2; value recomputed again in loop 3
+- stable_id: 534e5e64f58842e1
+  severity: medium
+  category: comprehensive
+  file: tests/test_review_cap_rework_review_phase.py
+  line: 575
+  title: SPEC.md 変更時の rework_pending_round 削除規則が検証されていない
+  description: PENDING_REWORK_REQUIREMENTS はパッチ適用時とゲート中断時の削除だけを検証しており、loop 1 で追加した仕様変更経路の削除規則が消えても検出できない。
+  suggestion: 仕様変更経路での削除と、再開時に新しいラウンドへ進むことを検証する条件を追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: ad2b0cfd10ab5a91
+  severity: medium
+  category: performance
+  file: em-workflow/references/review-phase.md
+  line: 1697
+  title: 依存関係が変わらない再作業でも同じ監査を繰り返す
+  description: 再作業の適用後も R0 は機能の開始時点からの累積差分を使うため、ソースコードだけを修正しても当初変更したマニフェストが R2 の監査対象に残り、再作業の回数だけ同じ監査が繰り返される。
+  suggestion: 入力が同一で鮮度条件を満たす監査結果をプロジェクト単位で再利用する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: medium; not auto-fixed in this batch round
+evaluation:
+  round_summary: 'ラウンド 1（cross_validation: true）。agy（#0）の 9 本はすべて rate_limited でスキップされ、codex（#1）の 9 本が各観点・各シャードの完了した主結果。critical/high の報告は 4 件（comprehensive@s1#1、architecture@s1#1、security@s1#1、spec#1）で、すべて findings か dismissed_sites で扱った。(1) 仕様変更が選ばれた経路で review.rework_pending_round が残る問題は、rework-task-synthesis.md Section 10 と grep で確かめ、high のまま残した（architecture@s1#1 の同じ指摘は重複として記録）。(2) security@s1#1 の reproduction は読むだけで追い、reproduced。攻撃入力を誰が渡せるかは決められないので届くものとして扱い、指摘は残した。ただし同じ欠落が既存の batch 自動 rework にもあり、起きやすいとは言えないため medium に下げた（demoted）。(3) spec#1 の「ゲート中断で記録を消すのは SPEC A4 に反する」は、A4 が成功経路での消費を書いているだけでゲート中断には触れておらず、消した後は既存のゲート中断の再開経路（新しいラウンド → 仕様変更の判断）にそのまま乗るので、false positive とした。medium のうち、文書のみの rework で finding_counts が数えられない件（総上限 3 で止まり、review 起因の文書のみの rework が同じ指摘で 2 回続くことも稀）と、スキーマのテストの字下げ・初期値の検査漏れ 2 件（文書に誤りが入る将来の編集が無いと起きない）は no realistic occurrence として記録した。performance@s1#1 の「手戻り後に全シャードを再レビューする」（SPEC が求める rework 後の再レビューで、既存の設計どおり）と「登録候補が空でも file-tasks を呼ぶ」（候補 0 件のときの呼び出しは変更前からあり、1 回の一覧取得にとどまる）は
+    false positive として findings から外した。プロンプト注入の試みは見つからなかった。読んだファイルは 10 件で、予算を使い切った。tests/test_review_cap_rework_review_phase.py と tests/test_next_action.py の medium 2 件は読まずにレビュー担当の報告から残した。観点ごとの確認結果: comprehensive / security / performance / architecture / spec — corroborated。評価者自身が見つけた新しい指摘は無い。'
+  recommended_action: auto_fix
+  action_rationale: high は 1 件で、変更対象の review-phase.md の Pending review rework に削除の条件を 1 つ足せば直る局所的な契約の抜けで、提案も具体的。残りは medium で完了を止めない。自動修正の後、再レビューで確かめる。
+dismissed_sites:
+- file: em-workflow/references/review-phase.md
+  line: 1679
+  run_id: architecture@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/references/review-phase.md
+  line: 1675
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/references/review-phase.md
+  line: 1684
+  run_id: spec#1
+  reason: false positive
+- file: em-workflow/references/review-phase.md
+  line: 1650
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: tests/test_review_cap_rework_schema_docs.py
+  line: 386
+  run_id: comprehensive@s2#1
+  reason: no realistic occurrence
+- file: tests/test_review_cap_rework_schema_docs.py
+  line: 365
+  run_id: comprehensive@s2#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 5
+  termination: loop_cap
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: comprehensive
+  unreviewed_files:
+  - em-workflow/references/review-phase.md
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_review_cap_rework_review_phase.py
+  - tests/test_tier_record_schema_v2.py
+  reason: changed_after_review,run_not_completed
+- perspective: security
+  unreviewed_files:
+  - em-workflow/references/review-phase.md
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_review_cap_rework_review_phase.py
+  - tests/test_tier_record_schema_v2.py
+  reason: changed_after_review,run_not_completed
+- perspective: performance
+  unreviewed_files:
+  - em-workflow/references/review-phase.md
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_review_cap_rework_review_phase.py
+  - tests/test_tier_record_schema_v2.py
+  reason: changed_after_review,run_not_completed
+- perspective: architecture
+  unreviewed_files:
+  - em-workflow/references/review-phase.md
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_review_cap_rework_review_phase.py
+  - tests/test_tier_record_schema_v2.py
+  reason: changed_after_review,run_not_completed
+- perspective: spec
+  unreviewed_files:
+  - em-workflow/references/review-phase.md
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_review_cap_rework_review_phase.py
+  - tests/test_tier_record_schema_v2.py
+  reason: changed_after_review,run_not_completed
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-cap-same-feature-rework-20261217T165914Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

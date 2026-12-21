@@ -1,0 +1,62 @@
+task_id: task0001
+baseline_failures: []           # full run of the unmodified worktree: 21639 tests, OK
+final_failures: []              # full run re-executed after implementation and after this record was written: 21663 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_pre_survey_raw_output.TestStep3RawOutputHandoff.test_ac1_step3_has_no_extraction_instruction
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_base_commit_step3_fails_the_extraction_absent_predicate
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_old_extraction_sentence_put_back_fails_the_extraction_absent_predicate
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_each_extraction_phrase_alone_fails_the_extraction_absent_predicate
+    red_confirmed: true
+    red_reason: "test_ac1_step3_has_no_extraction_instruction failed against the unchanged SKILL.md, once per phrase ('JSON オブジェクトの部分だけ', 'この JSON だけを保存したファイルを渡す'): AssertionError: True is not false. The three negative twins pass by design before and after, since they feed the predicate the base-commit step 3 and forged regions."
+  AC-2:
+    tests:
+      - tests.test_develop_pre_survey_raw_output.TestStep3RawOutputHandoff.test_ac2_step3_removes_only_the_diagnostic_lines_and_hands_the_rest_over
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_base_commit_step3_fails_the_raw_handoff_predicate
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_removing_any_raw_handoff_phrase_fails_the_predicate
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_a_blank_text_fails_both_presence_predicates
+    red_confirmed: true
+    red_reason: "test_ac2_step3_removes_only_the_diagnostic_lines_and_hands_the_rest_over failed against the unchanged SKILL.md for four phrases ('除くのは、この 2 つの既知の診断行だけにする', 'それ以外の行は、コード枠や返答の前後の文も含め、削らず書き換えずにそのまま残す', 'コミットしない一時ファイルに保存する', '答えたエントリの終了ステータスと、この保存したファイルを `--pre-survey-output` として渡す'): AssertionError: False is not true. test_removing_any_raw_handoff_phrase_fails_the_predicate failed for the same four phrases (forged text equal to the original, so assertNotEqual failed)."
+  AC-3:
+    tests:
+      - tests.test_develop_pre_survey_raw_output.TestStep3RawOutputHandoff.test_ac3_step3_states_an_unreadable_output_is_an_unusable_pre_survey
+      - tests.test_develop_pre_survey_raw_output.TestStep3RawOutputHandoff.test_ac3_step3_does_not_copy_the_usability_rules
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_base_commit_step3_fails_the_unusable_statement_predicate
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_removing_any_unusable_phrase_fails_the_predicate
+      - tests.test_develop_tier_script_calls.TestAbsentText.test_procedure_no_longer_states_the_usability_rules
+    red_confirmed: true
+    red_reason: "test_ac3_step3_states_an_unreadable_output_is_an_unusable_pre_survey failed against the unchanged SKILL.md for four phrases ('診断行を除いた後の出力が JSON オブジェクトとして読めないとき', 'コード枠で囲まれた出力を含む', 'その事前調査は使用不可として扱う', 'この判定の定義は `scripts/tier.py` が持ち、ここでは書き写さない'): AssertionError: False is not true. test_removing_any_unusable_phrase_fails_the_predicate failed for the same four phrases. The usability-rule absence checks pass before and after by design."
+  AC-4:
+    tests:
+      - tests.test_develop_pre_survey_raw_output.TestStep3RawOutputHandoff.test_ac4_step3_keeps_the_last_tried_entry_and_status_1_rules
+      - tests.test_develop_pre_survey_raw_output.TestStep3PredicatesCanFail.test_removing_any_kept_rule_phrase_fails_the_predicate
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac4_step3_cites_question_resolution_codex_procedure_step2
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac4_citation_is_a_japanese_sentence_about_saved_pre_survey_output
+      - tests.test_develop_tier_script_calls.TestPresenceChecks.test_every_region_carries_its_phrases
+      - tests.test_develop_tier_script_calls.TestOrdering.test_numbered_bold_labels_of_steps_1_to_8_are_present_in_order
+      - tests.test_develop_tier_script_calls.TestOrdering.test_each_label_appears_exactly_once
+      - tests.test_develop_tier_staged_procedure.TestAC1CallOrder.test_calls_described_in_order
+    red_confirmed: false
+    red_reason: "The rules this criterion names are kept unchanged, so the behavior pre-existed and the edit must not break it: the existing test_every_region_carries_its_phrases and TestStep3SavedOutputCitation detect a lost always-run rule, codex_output_schema citation or placement citation, TestOrdering detects a lost or moved step label, and the new test_ac4_step3_keeps_the_last_tried_entry_and_status_1_rules pins the two rules no earlier test pinned; no red state occurred for this change."
+  AC-5:
+    tests:
+      - tests.test_develop_tier_script_calls.TestPresenceChecks.test_every_region_carries_its_phrases
+      - tests.test_develop_tier_script_calls.TestPresenceChecksCanFail.test_removing_any_phrase_fails_the_check
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_call_runs_in_the_background
+    red_confirmed: true
+    red_reason: "With the two test modules moved to the new wording and SKILL.md unchanged, test_every_region_carries_its_phrases and test_removing_any_phrase_fails_the_check failed for the step3_pre_survey_invocation check on the seven new phrases (AssertionError: False is not true / forged text equal to the original), and test_pre_survey_call_runs_in_the_background failed on its first new assertion (assertNotIn of 'JSON オブジェクトの部分だけ': the phrase was still found in the step 3 region)."
+  AC-6:
+    tests:
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac5_step3_carries_no_placement_term
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac5_step3_does_not_restate_the_rule_sentences_verbatim
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac5_step3_is_not_a_restatement_by_the_combined_matcher
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac6_step3_introduces_no_unguarded_shell_variable
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac6_step3_variable_tokens_are_the_pre_fix_ones
+    red_confirmed: false
+    red_reason: "The criterion is a constraint on the new wording (no placement term, no rule sentence, no new shell variable), not a behavior that was missing: a dedicated new module is out of scope, but the existing TestStep3SavedOutputCitation detects each of those violations in step 3; no red state occurred for this change."
+  AC-7:
+    tests:
+      - tests.test_develop_pre_survey_raw_output.TestOwnModuleStdlibOnly.test_own_imports_are_all_stdlib
+    red_confirmed: false
+    red_reason: "The new module did not exist before, so its stdlib-only check passed at its first run. The other parts of the criterion (tier.py, plugin.json and marketplace.json not modified; no new failure against base_commit) are verified by git status of the task branch and by the full discover run compared with baseline_failures, not by a test that can be made to fail first."

@@ -1,0 +1,204 @@
+round: 1
+executed_at: '2026-12-11T00:55:22+09:00'
+scope:
+  review_mode: diff
+  base_commit: c09b9b9394c85bc6dd0cdd1e8b0493247db501b2
+  head_commit: 4d1d9f7d9e520cf68dee31e1d8a7dbf7b734ef62
+  changed_files:
+  - em-workflow/agents/review-evaluator.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-phase.md
+  - test-docs/review-accountability-run-id-match/task0001.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_review_accountability_run_id_match.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_tier_record_schema_v2.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 8fb02e5f066eee0c
+  severity: medium
+  category: spec
+  file: tests/test_review_accountability_run_id_match.py
+  line: 779
+  title: 契約とエージェントの改変テストが、規則の欠落ではなく見出しの欠落で通っている
+  description: SPEC の AC-7、AC-8、TS-9 は、実行ごとの記録規則を欠いた契約とエージェントのコピーが拒否されることを求めている。しかし 779 行目以降の契約の改変テスト 6 件と、836 行目以降のエージェントの改変テスト
+    4 件は、文書全体を `_norm` で 1 行にしてから照合関数に渡す。`_level2_section` は行頭の見出しを探すため、対象の節が見つからない。規則を変えずに正規化しただけのコピーでも、契約は `no Output Object
+    section`、エージェントは `no Step 2 section` を返すことを確認した。`assertTrue` はこのエラーで通るので、各条件の欠落を検出できるかは検証されていない。760 行目の `test_forged_copy_with_the_old_step_5_sentence_is_rejected`
+    も同じで、正規化だけで `the fenced formula block differs from its literal` が返る。出荷文書そのものを検査するテストは有効で、節を先に切り出してから文言を消すと照合関数は対応するエラーを返すため、照合関数自体に誤りは見つからなかった。同じ指摘は
+    comprehensive#0 も同じ行で報告している。
+  suggestion: 対象の節を先に切り出して見出し行を残したまま本文だけを正規化するか、改行を保ったまま対象の文言を置き換える。`assertTrue` の代わりに、削除した文言に対応するエラーが返ることを `assertEqual`
+    か `assertIn` で確かめる。760 行目のテストも、数式ブロックの改行を保ったまま手順 5 の文だけを置き換える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 100
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    a verification gap of SPEC AC-7, AC-8 and TS-9 introduced by this change, to be weighed by the verify step'
+- stable_id: 28738d8d6de78a0c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 672
+  title: スキャナーは複合 file を出力しないため、同じマニフェストの勧告を個別に照合できない
+  description: R3b は `vulnerability` の `file` が `マニフェスト#パッケージ@勧告ID` の複合値である前提で照合する。しかし `em-workflow/scripts/scan-dependencies.py`
+    の `_build_finding`（1699 行目以降）は `file` にマニフェストのパス、`line` に null を返し、R3a はその出力を逐語で評価者に渡す。複合値を組み立てる処理は、review-phase.md と
+    scan-dependencies.py を検索した範囲では見つからなかった。このため同じマニフェストに high が 2 件あると `run_id`・`file`・`line` がすべて一致し、1 件の却下記録だけでもう 1 件も処理済みになる。TS-6
+    は最初から異なる複合値を与えるため、この不一致を検出しない。重大度は high から medium に下げた。変更前の `same_site` による照合でも結果は同じで、この差分が作った不具合でも悪化させた不具合でもなく、指摘が失われるのは評価者が片方を却下し、もう片方の記録を漏らしたときに限られるため。直すには
+    SPEC の NFR3 が定める変更範囲の外にある scan-dependencies.py の変更が要る。architecture#0 も同じ行で同じ内容を報告している。
+  suggestion: 別タスクとして扱う。スキャナーが勧告ごとの複合 `file` を返すようにし、R3b 手順 1 と R5 の実在確認には `#` より前のマニフェストのパスを使う。`_build_finding` の実際の出力 2
+    件のうち 1 件だけを却下し、残りが `findings` に戻ることを確かめるテストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    existing behavior, scan-dependencies.py is outside SPEC NFR3; handled as a separate task'
+- stable_id: a8ed92da754ac4f6
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 676
+  title: 複合 file を持つ vulnerability の指摘は、復元時の実在確認で落ちる
+  description: 文書の規則どおりに読むと、復元対象になった `vulnerability` の指摘は R3b 手順 1 の実在確認を通る必要がある。`package.json#left-pad@GHSA-aaaa-0002` のような複合値は実在するファイル名ではないため拒否され、`findings`
+    に戻らない。手順 1 に複合値の例外は無く、802 行目以降は axis 2 に特別扱いが無いと明記している。記載された手順は文書の規則の上では成り立つ（reproduced）。重大度は high から medium に下げた。現在のスキャナーは複合値を出力しないため今はこの経路に到達しないこと、手順
+    1 と復元の規則は変更前から同じであること、落とした事実は開示されることが理由になる。672 行目の指摘に従ってスキャナーが複合値を返すようにすると、この問題が実際に起きるため、2 件は一緒に直す必要がある。
+  suggestion: 672 行目の指摘と同じ別タスクで扱う。照合には複合値全体を使い、パスの検査と実在確認は `#` より前のマニフェストのパスに対して行うと手順 1 と R5 に書く。
+  reproduction: TS-6 では、実在する `package.json` に対する2件の勧告のうち、評価者が1件だけを却下している。もう1件は R3b で復元対象になるが、その `file` は `package.json#left-pad@GHSA-aaaa-0002`
+    である。手順1の実在確認ではこの名前のファイルが見つからず、元の `package.json` が存在しても指摘が `findings` から外れる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    existing behavior of R3b step 1; handled in the same separate task as the line 672 finding'
+- stable_id: ca3070f7adc83c4b
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 670
+  title: findings 側は近くの別の指摘があるだけで、漏れた重大な指摘を処理済みとみなす
+  description: '`findings` 側の照合は `same_site` のままなので、同じファイルの前後 5 行以内に別の指摘が 1 件あると、評価者が漏らした critical/high は復元されず、未解決件数にも入らない。観点も重大度も比べないという記載は規則の文面と一致し、記載された手順は成り立つ（reproduced）。ただし
+    SPEC の Out of Scope は、この挙動を決定済みの事項として対象外とし、別タスクに起票済みと記している。FR2 と AC-5 は `findings` 側を変えないことを要求し、THREAT-MODEL.md も対象外と明記している。この差分が作った問題ではなく、評価者の記録漏れと近接する別の指摘が重なる必要があるため、重大度は
+    high から medium に下げた。'
+  suggestion: この変更では直さず、SPEC が記す別タスクで扱う。ここで `findings` 側の照合を変えると FR2 と AC-5 に反する。
+  reproduction: TS-7 の入力では、レビュー担当者が同じファイルの40行目に high を報告し、評価結果には43行目の指摘だけがある。43行目が別の観点の medium でも、R3b の `same_site` が比較するのはファイルと行だけなので、40行目は復元対象に入らない。他に重大な指摘がなければ、R5
+    の未解決の critical/high 件数はゼロになる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    the findings side is out of scope by SPEC FR2 and Out of Scope; already filed as a separate task'
+- stable_id: 810fd3ffd7afd2da
+  severity: medium
+  category: security
+  file: em-workflow/references/review-phase.md
+  line: 1233
+  title: どの報告にも対応しない not reproduced の記録が、次のラウンドのセキュリティ指摘を抑止する
+  description: R5 が `dismissed_sites` の各記録に行う検査は、`file` のパス検査と実在確認、長さの上限だけで、`run_id`・`file`・`line` が実際の報告と一致するかは見ない。R0 手順
+    8 は `reason` が `not reproduced` の記録から `run_id` を外して `round_context` に入れ、評価契約の Reproduction Verification 手順 6 と R3b の抑止は、同じ場所の
+    `security` の指摘を再検証せずに落とす。記載された手順は成り立つ（reproduced）。対応する報告の無い記録を評価者が出し、かつ対象ファイルが次のラウンドまで変わらない場合に起きる。この差分の変更箇所ではなく変更前からの挙動で、SPEC
+    は R5 と R0 手順 8 を変更不要としている。
+  suggestion: 別タスクとして扱う。R0 手順 8 で `not reproduced` を引き継ぐ前か R5 で保存する前に、記録の `run_id`・`file`・`line` が `security` の実行の報告と一致することを確かめ、一致しない記録は引き継がない。
+  reproduction: 元報告が存在しない場所について、評価結果に `not reproduced` の却下記録が含まれる場合を追う。対象ファイルが実在し、値が長さの上限内なら R5 はその記録を保存する。ファイルに変更がない次のラウンドで、その場所について初めて正当なセキュリティ指摘が届いても、評価契約の再現確認手順6は過去に解決済みとして扱い、再検証を省く。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch round 1: medium severity, not an auto-fix candidate (critical/high only); left for the human evaluator;
+    existing behavior that SPEC leaves unchanged; handled as a separate task'
+evaluation:
+  round_summary: 'critical/high は残らず、medium が 5 件残る。dismissed_sites 側の照合を run_id・file・line の完全一致に変える本体の変更は、review-phase.md、評価契約、評価エージェントの
+    3 文書で一致しており、FR1 から FR5 を満たしている。high の報告 4 件は次のように扱った。672 行目の 2 件は同じ内容なので comprehensive#0 の 1 件にまとめて medium に下げ、architecture#0
+    の分は重複として記録した。security#0 の 670 行目と 676 行目は、手順を読んで成り立つことを確かめたうえで medium に下げて残した。いずれも変更前からある挙動で、670 行目は SPEC が明示的に対象外としている。この変更に固有の不備は、契約とエージェントの改変テストが見出しの欠落で通っている
+    1 件だけで、照合関数を読み取り専用で呼び出して確かめた。この件は comprehensive#0 と spec#0 が同じ行で medium として報告しており、spec の 1 件にまとめた。
+
+
+    観点ごとの確認状況: comprehensive は corroborated、security は corroborated（事実は裏付けが取れたが重大度は下げた）、architecture は corroborated、spec は
+    corroborated（同じ不備が 760 行目のテストにもあることを自分の確認で見つけ、同じ指摘に含めた）。
+
+
+    確認の範囲: 本文を開いたのは review-phase.md、SPEC.md、THREAT-MODEL.md、新しいテスト、scan-dependencies.py の 5 ファイルで、review-phase.md と scan-dependencies.py
+    は該当箇所だけを読んだ。残りの変更ファイル 7 件は差分で確認した。テストスイート全体は実行していない。レビュアー出力に指示の埋め込みは見当たらなかった。'
+  recommended_action: complete
+  action_rationale: critical/high が 0 件で、本体の規則の変更は SPEC と一致している。残る medium のうち 4 件は変更前からある挙動で、直すには SPEC が対象外または変更不要とした箇所か、NFR3
+    の範囲外のファイルに手を入れる必要があるため、別タスクが適している。改変テストの不備は SPEC の AC-7、AC-8、TS-9 の検証方法に関わるので、完了前に小さく直す価値はあるが、出荷文書を検査するテストは有効なため完了を止める理由にはならない。
+dismissed_sites:
+- file: em-workflow/references/review-phase.md
+  line: 672
+  run_id: architecture#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-review-accountability-run-id-match-20261210T155453Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

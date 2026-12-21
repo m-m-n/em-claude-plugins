@@ -1,0 +1,150 @@
+round: 1
+executed_at: '2026-12-04T02:28:48+09:00'
+scope:
+  review_mode: diff
+  base_commit: 9434c0d73107b13d3f8af46f931dc79130c0904e
+  head_commit: 96110781ebbcd26137d27c14cc0d9e4b691f79ab
+  changed_files:
+  - test-docs/recycled-contract-red-records/task0001.tests.yaml
+  - test-docs/recycled-task-id-contract/task0001.tests.yaml
+  - test-docs/recycled-task-id-contract/task0003.tests.yaml
+  - tests/test_recycled_contract_red_records.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: e92eeb68aae455a6
+  severity: medium
+  category: comprehensive
+  file: test-docs/recycled-task-id-contract/task0001.tests.yaml
+  line: 111
+  title: エスケープされたパイプの2件まで、初回から green だったと記録している
+  description: 'AC-6 の red_reason は「TestParseClassificationTableFailureModes のテストは、合成テキストに対して最初に書いた時点から
+    green だった」と書いており、この主張が10件すべてにかかる。一方、test-docs/classification-table-escaped-pipe/task0001.tests.yaml
+    の AC-1 と AC-2 は、test_escaped_pipe_in_hook_cell_raises_with_unsupported_notice と test_escaped_pipe_in_classification_cell_raises_with_unsupported_notice
+    を red_confirmed: true にしている。どちらも、実装前に ''not supported'' not found で失敗したことが記録されている。同じテストの初回の結果が、2つの記録で食い違っている。SPEC
+    FR2 の1点目と計画の Design 2 が求めた文言をそのまま書いた結果で、この2件には文言の前提が当てはまらない。'
+  suggestion: 「初回から green」という主張は、escaped-pipe の2件を除くメソッドに限る。この2件については、red の観測は classification-table-escaped-pipe
+    の記録にあり、この記録では red を主張しない、と書く。禁止表現は使わず、Test クラス名を行の途中で分けない。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: medium severity; not an auto-fix candidate
+- stable_id: 4d7a3ba0b8f67f82
+  severity: medium
+  category: comprehensive
+  file: test-docs/recycled-task-id-contract/task0001.tests.yaml
+  line: 174
+  title: 文書の差し戻しで失敗しないテストまで、notes が red を再確認したことにしている
+  description: notes は test_row_with_unresolvable_path_fails を含む4件を「AC-6 の red_reason がその差し戻しで説明しているもの」として挙げ、文書の差し戻しで
+    red を再確認したと書いている。しかし AC-6 の red_reason（98〜108行）によると、このメソッドは自分で行リストを組み立てるので、文書内の表には依存しない。最初に書いた時点から
+    green だったとも書かれている。red_reason の上で差し戻しによって失敗したのは、test_agreeing_table_produces_no_disagreements、test_inverted_classification_produces_a_disagreement、test_documented_classification_matches_observed_classification_for_every_row
+    の3件だけ。計画の AC-3 は「差し戻しで扱ったテストを、red_reason が名指ししたとおりに挙げる」ことを求めているので、これと食い違う。その結果、この feature が取り除こうとしている「観測していない
+    red の主張」が notes に残っている。この括弧書きは今回の差分で新しく加わった。
+  suggestion: notes で「差し戻しで red を再確認した」と書くのは、red_reason が差し戻しで失敗したとしている3件に限る。test_row_with_unresolvable_path_fails
+    は再確認の対象から外すか、差し戻しに依存せず red を観測していないと書く。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: medium severity; not an auto-fix candidate
+- stable_id: ac4db5fe927c9c80
+  severity: medium
+  category: comprehensive
+  file: tests/test_recycled_contract_red_records.py
+  line: 209
+  title: red_reason の値に、値の外にある全行コメントまで連結している
+  description: '_read_entry は、red_reason のキーより後の行を、次のフィールドキーが現れるまでインデントを見ずに本文として集める。_read_red_reason_field
+    は、それをすべて連結する。たとえば4スペースで字下げした「# ...」の行は、test/README.md の記録表記（115〜116行: 全行コメントはどの階層でも無視する）でも、計画の Test
+    Notes（フィールドキーより深く字下げした行だけを集める）でも値に入らない。それでも red_reason に含まれる。この結果、2つの誤判定が起きる。(1) コメントしかない空の red_reason
+    が、空値チェックを通る。(2) コメントに禁止語があるだけで、規則に沿った記録を check_b が拒否する。現在の2つの記録にはこの形の行がないため、今は通る。ただし潜在的な読み違いである。spec#0
+    も、同じ箇所を独立に指摘している（206〜212行）。'
+  suggestion: 'README の表記どおり、全行コメント（最初の非空白文字が #）を red_reason の本文から除く。フィールドキーより深く字下げしていない非コメント行は、未対応の形として失敗させる。除いた結果が空ならエラーにする。この2つのケースを、合成記録の読み取りテストに加える。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:spec
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: medium severity; not an auto-fix candidate
+evaluation:
+  round_summary: 'ラウンド1（diff）。指摘は中程度の3件を採用した。記録 task0001 の文言の食い違いが2件（初回から green とした主張、notes での red 再確認の主張）、回帰テストの読み取り処理がコメント行を値に含める件が1件。どれも読み取り専用の確認で根拠を確かめた。reviewer
+    の出力に、インジェクションの試みは見当たらなかった。観点ごとの確認結果: comprehensive は corroborated（指摘4のリスト項目のインデント不一致は README の表記の外にある不正な入力への寛容さにとどまるため
+    demoted）。security は corroborated。spec は findings（spec#0 の1件目は comprehensive の指摘3と同じ箇所。2件目の並び順の固定はタスク計画の
+    AC-2 が順序を定めているため false positive）。'
+  recommended_action: auto_fix
+  action_rationale: critical と high はない。3件とも局所的で小さな修正で済む。記録 task0001 の AC-6 red_reason と notes の文言を直し、読み取り処理でコメント行を除いて空値をエラーにすればよい。FR2
+    の趣旨（観測していないことを主張しない）の範囲内で直せるため、rework は要らない。
+dismissed_sites:
+- file: tests/test_recycled_contract_red_records.py
+  line: 740
+  run_id: spec#0
+  reason: false positive
+- file: tests/test_recycled_contract_red_records.py
+  line: 185
+  run_id: comprehensive#0
+  reason: demoted
+- file: tests/test_recycled_contract_red_records.py
+  line: 206
+  run_id: spec#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

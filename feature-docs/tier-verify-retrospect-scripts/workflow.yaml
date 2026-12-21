@@ -1,0 +1,614 @@
+schema_version: 1
+feature: tier-verify-retrospect-scripts
+created: '2026-12-16'
+base_branch: main
+goal: |
+  # em-workflow develop: tier の決定・昇格と verify / retrospect の記録をスクリプトに移す
+
+  ## やりたいこと (必須)
+
+  tier の決定と昇格、verify の記録、retrospect の収集をスクリプトに移す。モデルに残すのは jev / agy の起動と、判断の部分だけにする。
+
+  ## 背景・なぜ (必須)
+
+  - tier（`skills/develop/SKILL.md:228-353`、`:785-871`、`references/phase-state.md:554-655`）: jev / agy の結果が使えるかの判定、tier.yaml への書き込み、昇格時の書き込み順序を散文で書いている。評価部分は `scripts/decide-tier.py` にある
+  - verify と retrospect（`SKILL.md:1064-1227`）: cap のカウント、round と passed_ids の書き方、signals の収集が決まった手順になっている
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] `decide-tier.py` を `tier.py decide` に広げ、生の出力 2 つから、使えるかの判定・tier.yaml の書き込み・no_work 判定までを行う
+  - [ ] `tier.py upgrade --trigger review|verify` が順序付きの write_set を返す
+  - [ ] `verify-record.py` が pass/fail と各項目の id・category を受け取り、round / passed_ids / カウンタを更新して `{cap_reached}` を返す
+  - [ ] `collect-retrospect.py` が signals と follow_up_drafts の骨組みを作る
+  - [ ] 該当区間をスクリプトの呼び出しに置き換える
+  - [ ] 今の散文のケースを先にテストに落とし、失敗を確かめてから実装する
+
+  ## 制約・前提 (任意)
+
+  - tier.yaml の schema_version 1 と 2 の互換を保つ
+  - シナリオの pass / fail、category の決定、指摘と基準の対応づけはモデルに残す。信頼できない入力の扱い（`SKILL.md:1107-1120`）も残す
+
+  ## 追加の指示
+
+  - 実装が終わったら integration ブランチをリモートに push し、gh pr create で base_branch への Pull Request を作る。integration ブランチはローカルにもリモートにも残す（base_branch へ自動マージしない）
+  - 不明点は Codex に相談し、相対的に良いと判断した選択肢を採用する
+  - その議論の内容を Notion に記録する
+parent_branch: em-workflow/tier-verify-retrospect-scripts/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.52
+      '3': 0.47
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.32
+      '3': 0.68
+  at: '2026-12-16T08:10:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 541f27cf62281dbcec705eba637ac87038ce2b82
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI や見た目の要素が無く、スクリプトと文書だけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: d758750c1ce7a8732f608f8bb991da77cc86a017
+- id: implement
+  status: completed
+  base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
+  completed_at_commit: ce752314e54828b6a93802f948396154c42132d7
+- id: review
+  status: completed
+  completed_at_commit: d4471554fa7d8f8c07dff4e77c698ce67a99b3f6
+- id: verify
+  status: completed
+  completed_at_commit: fe8bd2b2c50ba2e5272ec6ec4fb5d51f7a6bc15c
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - AC7
+  - G-1
+  - G-2
+  - G-3
+  - G-4
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 08d18e692bb1575dfc5769b98b02689c63e747e2
+tasks:
+  task0001:
+    title: tier.py（decide / record / upgrade / upgrade-complete）で decide-tier.py を置き換える
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/tier.py
+    - em-workflow/scripts/decide-tier.py
+    - em-workflow/references/tier-rules.yaml
+    - tests/test_tier_decide_record.py
+    - tests/test_tier_upgrade.py
+    - tests/test_decide_tier_final_score.py
+    - tests/test_decide_tier_nonfinite_rule_guard.py
+    - tests/test_tier_evaluator_contract.py
+    - tests/test_tier_rules.py
+    - tests/test_tier_rules_buckets_codex_facts.py
+    - tests/test_bytecode_free_loads_other_scripts.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR5
+    - FR6
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR6
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0001
+  task0002:
+    title: verify-record.py
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/verify-record.py
+    - tests/test_verify_record.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR3
+    - FR6
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0002
+  task0003:
+    title: collect-retrospect.py
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/scripts/collect-retrospect.py
+    - tests/test_collect_retrospect.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR4
+    - FR6
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR6
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0003
+  task0004:
+    title: SKILL.md の tier 決定を tier.py decide / record の呼び出しにする
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/phase-state.md
+    - tests/test_develop_tier_script_calls.py
+    - tests/test_develop_tier_staged_procedure.py
+    - tests/test_tier_decision_step_a.py
+    - tests/test_tier_decision_record.py
+    - tests/test_tier_confidence_transcription_rule.py
+    - tests/test_tier_worktree_bootstrap.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_agy_reviewer_docs.py
+    - tests/test_no_work_required_stop.py
+    skills: []
+    domains:
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR5
+    - FR6
+    - NFR1
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0004
+  task0005:
+    title: SKILL.md のアップグレード手順を tier.py upgrade / upgrade-complete の呼び出しにする
+    plan: tasks/task0005.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/phase-state.md
+    - tests/test_develop_tier_upgrade_script_calls.py
+    - tests/test_tier_upgrade_authorization.py
+    - tests/test_tier_reduction_develop_loop.py
+    - tests/test_spec_change_replan_authorization.py
+    - tests/test_phase_state_doc.py
+    - tests/test_batch_stop_contract.py
+    skills: []
+    domains:
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR2
+    - FR5
+    - FR6
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0005
+  task0006:
+    title: SKILL.md の verify フェーズを verify-record.py の呼び出しにする
+    plan: tasks/task0006.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/workflow-schema.md
+    - tests/test_develop_verify_record_calls.py
+    - tests/test_verify_pass_resolution_procedure.py
+    - tests/test_verify_rerun_legacy_resolution.py
+    - tests/test_verify_rework_lineage_cap.py
+    - tests/test_develop_docs_only_rework_doc.py
+    - tests/test_failed_items_category.py
+    - tests/test_verify_resolution_record_docs.py
+    - tests/test_spec_change_verify_pending.py
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_step_c_verify_failed_default.py
+    - tests/test_batch_quiet_output_skill_wiring.py
+    - tests/test_failed_run_cleanup_guard.py
+    - tests/test_next_action_stop_point_coverage.py
+    skills: []
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR3
+    - FR5
+    - FR6
+    - NFR5
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0006
+  task0007:
+    title: SKILL.md の retrospect フェーズを collect-retrospect.py の呼び出しにする
+    plan: tasks/task0007.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_develop_retrospect_collect_calls.py
+    - tests/test_retrospect_verification_handoff.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_tier_decision_step_a.py
+    - tests/test_tier_decision_record.py
+    - tests/test_verify_rework_lineage_cap.py
+    - tests/test_batch_quiet_output_skill_wiring.py
+    skills: []
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR4
+    - FR5
+    - FR6
+    status: merged
+    notes: null
+    branch: em-workflow/tier-verify-retrospect-scripts/task0007
+  task0008:
+    title: tier.py の既存ファイル読み込みをリンク追跡なし・展開上限付きにする（record の再利用 / upgrade-complete）
+    plan: tasks/task0008.md
+    files:
+    - em-workflow/scripts/tier.py
+    - tests/test_tier_decide_record.py
+    - tests/test_tier_upgrade.py
+    - tests/test_tier_evaluator_contract.py
+    - tests/test_bytecode_free_loads_other_scripts.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR6
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 223d0047d8990a3d
+      - a2cff41ffa74e9b0
+      - f76f599c393f5f7c
+      review_round: 1
+    branch: em-workflow/tier-verify-retrospect-scripts/task0008
+  task0009:
+    title: verify 手順 4 の forbidden-content をフィールドで分岐し、再開時は cap_reached を読み取り専用で再判定する
+    plan: tasks/task0009.md
+    files:
+    - em-workflow/scripts/verify-record.py
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_verify_record.py
+    - tests/test_develop_verify_record_calls.py
+    - tests/test_bytecode_free_loads_other_scripts.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR3
+    - FR5
+    - FR6
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 8328cc36d2386697
+      - d148a21e46599e50
+      review_round: 1
+    branch: em-workflow/tier-verify-retrospect-scripts/task0009
+  task0010:
+    title: スクリプトのテストが一時ディレクトリの実パスでフィクスチャを作る
+    plan: tasks/task0010.md
+    files:
+    - tests/test_verify_record.py
+    - tests/test_tier_decide_record.py
+    - tests/test_tier_upgrade.py
+    - tests/test_collect_retrospect.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: low
+    requirements:
+    - FR6
+    status: merged
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 8ce35855144b49cd
+      review_round: 1
+    branch: em-workflow/tier-verify-retrospect-scripts/task0010
+review:
+  status: completed
+  rounds_completed: 2
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: tier.py decide
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0004
+    - task0008
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-10
+    - TS-11
+  FR2:
+    title: tier.py upgrade --trigger review|verify
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0005
+    - task0008
+    tests:
+    - TS-6
+    - TS-10
+    - TS-12
+  FR3:
+    title: verify-record.py
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0006
+    - task0009
+    tests:
+    - TS-7
+    - TS-8
+    - TS-10
+    - TS-13
+    - TS-14
+  FR4:
+    title: collect-retrospect.py
+    status: assumed
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0007
+    tests:
+    - TS-9
+    - TS-10
+  FR5:
+    title: SKILL.md の該当区間をスクリプトの呼び出しに置き換える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0009
+    tests:
+    - TS-10
+    - TS-14
+  FR6:
+    title: TDD
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    - task0006
+    - task0007
+    - task0008
+    - task0009
+    - task0010
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-9
+    - TS-10
+    - TS-11
+    - TS-12
+    - TS-13
+    - TS-14
+    - TS-15
+  NFR1:
+    title: tier.yaml schema_version 1 / 2 の互換
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0004
+    - task0008
+    tests:
+    - TS-5
+    - TS-11
+  NFR2:
+    title: 依存とテストの読み込み方法
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-7
+    - TS-9
+  NFR3:
+    title: 書き込み前の検証と atomic な書き込み
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0008
+    tests:
+    - TS-3
+    - TS-5
+    - TS-8
+    - TS-11
+    - TS-12
+  NFR4:
+    title: stderr の出力内容
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0008
+    - task0009
+    tests:
+    - TS-8
+    - TS-11
+    - TS-13
+  NFR5:
+    title: verify の cap 値の一元定義
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0006
+    - task0009
+    tests:
+    - TS-7
+    - TS-13
+  NFR6:
+    title: 決定的な動作
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-4
+    - TS-7
+    - TS-9
+batch:
+  review_rework_count: 1
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

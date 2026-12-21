@@ -1,0 +1,555 @@
+round: 2
+executed_at: '2026-12-21T05:10:00+09:00'
+scope:
+  review_mode: diff
+  base_commit: 658564a81b6a83aa34afeeb03ab658c0c5e8f1fd
+  head_commit: 36441b70e070dc6409872fda173116436f40e46a
+  changed_files:
+  - em-workflow/agents/implementation-planner.md
+  - em-workflow/references/contracts/planner-contract.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/scripts/implement-entry.py
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/scripts/workflow-transition.py
+  - test-docs/cross-feature-plan-edit/task0001.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0002.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0003.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0004.tests.yaml
+  - test-docs/cross-feature-plan-edit/task0005.tests.yaml
+  - tests/test_cross_feature_plan_edit_chain.py
+  - tests/test_cross_feature_plan_edit_docs.py
+  - tests/test_cross_feature_plan_edit_validator.py
+  - tests/test_gate_option_vocabulary.py
+  - tests/test_implement_entry.py
+  - tests/test_implement_entry_docs.py
+  - tests/test_other_feature_docs_planner_contract.py
+  - tests/test_other_feature_docs_validator.py
+  - tests/test_other_feature_plan_files_check.py
+  - tests/test_workflow_transition_ops.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop1.2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop1.2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop1.2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop1.2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: performance@s1#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop1.2
+  perspective: performance
+  role: primary
+  source: agy
+  model: claude-opus-5-5
+  effort: high
+  status: completed
+- run_id: performance@s2#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.2
+  perspective: spec
+  role: primary
+  source: agy
+  model: claude-opus-5-5
+  effort: high
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: c4820fdb4e0fca11
+  severity: high
+  category: security
+  file: em-workflow/references/contracts/planner-contract.md
+  line: 384
+  title: 'TM-4: implement.base_commit が未設定だと、create-plan でコミットした他機能計画の修正がレビュー対象から漏れる'
+  description: implement.base_commit が未設定または null のまま implement に入ると、workflow-transition.py の start（derive の 1183〜1187 行）は、その時点で capture した先端を base_commit に記録する。この先端は create-plan の成果物コミットの後にある。review-phase.md（13 行、43〜44 行）は changed_files を `git diff --name-only {base_commit} HEAD` で決める。そのため、create-plan で既にコミットした他機能の tasks/*.md の修正はレビュー差分に現れない。これは SPEC FR7（Review takes the amended document as a review target）、AC-7 と FR2 の「review changed_files に含まれる」に反する。base_commit が未設定のまま implement に入る経路は、実際の運用で起きている。worker-scope-verify-script では be8ea1f95「implement phase start」が、create-plan 完了コミット 5aa73db32 を base_commit に記録した。implement-entry.py の fresh 経路の条件も「pending かつ base_commit が absent/null」であり、no_tasks 経路はその手前で返る。tests/test_cross_feature_plan_edit_chain.py の 252〜258 行は、この分岐を対象外と明記している。読んで追った結果、再現する。comprehensive の workflow-transition.py:1673 の指摘と原因は同じで、1 つの修正で両方とも解消する。
+  suggestion: 他機能の文書修正をコミットする前のコミットを、レビューの基点として残す。例えば、統合ブランチを作った時点で implement.base_commit を必ず確定させる（workflow-schema.md の定義どおり）。または、create-plan が other_feature_doc_fixes を記録するときに、未設定の base_commit を修正前の先端で埋める。base_commit が未設定と null の両方で入る結合テストを足し、修正した計画が review changed_files に残ることを確かめる。
+  reproduction: 外部の要件を受け取った計画担当が、許可された別機能の受け入れ条件だけを変更する通常の経路で確認できる。create-plan はその変更を先にコミットし、workflow-transition.py の start は未設定の base_commit にその後の先端を記録する。review-phase.md の比較範囲では対象パスの内容が両端で同じになる。既存の結合テストは開始前に古い比較元を設定しており、この分岐を通らない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: fixed
+  resolution_reason: 'auto-fix loop 1 (review-editor applied): planner-contract.md now has the orchestrator fill an unset or null implement.base_commit with the pre-commit tip before committing amended other-feature documents; not re-reported by the loop 1 re-review (security@s1#loop1.2, security@s2#loop1.2)'
+- stable_id: 2dabad9b2461395d
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1673
+  title: レビュー基点が未設定だと、他機能計画の修正がレビュー差分から外れる（start が create-plan 後の先端を基点にする）
+  description: タスク 0 件でも start（attempt 1668〜1673 行の empty-form 経路）が通るようになった。一方、derive の start（1183〜1187 行）は、implement.base_commit が未設定または null のとき、create-plan の成果物コミットの後に capture した先端を base_commit に書く。docs-only の機能では、変更は create-plan でコミットした他機能の計画書だけである。その変更は基点より前に入るので、review の `git diff {base_commit} HEAD` に含まれなくなる。worker-scope-verify-script の履歴（be8ea1f95 が base_commit を 5aa73db32 に設定）が示すとおり、base_commit が未設定のまま implement に入るのは通常の経路である。結合テストの 252〜258 行はこの経路を対象外にしている。security の planner-contract.md:384 の指摘と原因は同じ。
+  suggestion: 他機能の修正をコミットする前に、レビュー基点を確定させる。base_commit が未設定と null の両方の場合で、修正した計画書が review changed_files に含まれることを結合テストで確かめる（security の指摘と 1 つの修正で済ませる）。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: fixed
+  resolution_reason: same root cause as c4820fdb4e0fca11; the review-editor skipped this file (no single-file edit), and the loop 1 fix in planner-contract.md covers it; not re-reported by the loop 1 re-review (comprehensive@s1#loop1.2). workflow-transition.py itself is unchanged
+- stable_id: 60f8c8bb713ecf86
+  severity: medium
+  category: security
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 4135
+  title: 'TM-3: Files 欄に `*` や `+` の箇条書きで足したパスが、Files パス集合の比較をすり抜ける'
+  description: '_BULLET_RE（625 行、`^[ \t]*-\s+(.*)$`）はハイフンの箇条書きしか読まない。stage-2 で、他機能の計画の ### Files to Modify に `*` で始まる項目として src/x.py を足しても、extract_task_plan_files の集合もエラーも変わらない。そのため _plan_files_problem（4135〜4141 行）は「変更なし」を返す。計画本文は、その機能の workflow.yaml の files にないファイルを実装対象として示すことになる。読んで追った結果、再現する。2 つの security run は high としたが、medium に下げた。誠実な planner は FR3 に従い、Files を変える必要があれば blocked を返す。このガードを迂回するのは誘導された planner の出力に限られ、通常の利用では起きない。また SPEC FR3 は、パス集合を extract_task_plan_files の返す集合と定義している。'
+  suggestion: extract_task_plan_files の意味は変えない。他機能計画の比較では、Files 節の中にあるハイフン以外のリスト項目（`*`、`+`、番号付き）を検出し、at-dispatch の本文より増えていれば other-feature-doc-fix で拒否する。記号が混ざった場合の回帰テストを足す。
+  reproduction: 入力元は、要件文書を受けて、許可された別機能の計画を編集する計画担当。静的には、Files 欄のアスタリスク形式の箇条書きを、656行目の抽出関数から625行目の _BULLET_RE まで追えば確認できる。Markdown 上ではファイルを示す項目でも抽出結果には加わらず、この比較は変更なしを返す。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); carried as a deferred finding for follow-up'
+- stable_id: 917f24e7613b08b1
+  severity: medium
+  category: security
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 623
+  title: 'TM-6: 閉じない HTML コメントが多い計画で、_strip_noise の正規表現が二乗時間になる'
+  description: _HTML_COMMENT_RE（623 行、`<!--.*?-->`、DOTALL）は、終端の `-->` がない本文では、`<!--` が出るたびに末尾まで走査する。計算量は出現数 × 本文長になる。新しい経路 _plan_files_problem（4135〜4136 行）は、planner が書いた他機能の計画本文を extract_task_plan_files → _strip_noise（636 行）に渡す。そのため 1 MB の読み込み上限の内側でも、検証が長い時間返らない。この機能の THREAT-MODEL の TB-3 / TM-6 は、不正な計画文書を受けても検証を止めず、エラーを返すことを求めている。読んで追った結果、再現する。パーサは自機能の計画にも使う既存のコードで、実行は Bash の timeout で打ち切られ、fail-closed で終わる。このため medium とした。security@s1#1 は 4135 行、security@s2#1 は 4136 行で報告しており、修正箇所である正規表現の定義行にまとめた。
+  suggestion: コメントの除去を、str.find で `<!--` と `-->` を一方向に探す走査に置き換える。終端のないコメントの扱い（末尾まで除去するか、解析エラーにするか）を決める。同じ形の _FENCE_RE（622 行）も合わせて確かめ、大きな入力でも一定時間で返るテストを足す。
+  reproduction: 外部要件から計画担当を介して許可済みの計画本文に入ったテキストは、_read_plan_now、extract_task_plan_files、_strip_noise の順に渡る。623行目のコメント式と636行目の置換を静的に追うと、終端のない本文では開始位置ごとに残りの本文を再走査し、その間は検証結果が返らないことを確認できる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); carried as a deferred finding for follow-up'
+- stable_id: 27d8f1ad86016b48
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 4167
+  title: タスク計画の検証で同じ Git ツリーを繰り返し走査する
+  description: 他機能のタスク計画を検証するたびに、基準コミットからパスの4階層を `git ls-tree` で順にたどり、さらに `git cat-file` でサイズと内容を取得する。同じ `tasks/` 内の計画をまとめて修正しても、そのディレクトリの全項目を計画ごとに読み直す。10件を正常に検証する場合、基準コミットの確認を含めて Git を少なくとも61回直列に起動する
+  suggestion: 1回の検証中はツリーの一覧をオブジェクトIDごとに再利用し、対象の blob のサイズ確認と読み取りをまとめる。既存のファイル種別チェックと読み取り上限は各計画に適用する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity, reported by the loop 1 re-review (performance@s2#loop1.1, no second evaluator): outside the auto-fix candidate gate; carried as a deferred finding for follow-up'
+evaluation:
+  round_summary: 'Round 2（diff、cross_validation）: agy の #0 run 9 本はすべて skip（rate_limited / harness_unavailable）、codex の #1 run 9 本が完了。high は根本原因 1 つ: implement.base_commit が未設定や null のまま implement に入ると、start が create-plan コミット後の先端を基点にする。そのため他機能計画の修正が review changed_files から外れる（FR7 / AC-7 / FR2）。security（planner-contract.md:384、再現した）と comprehensive（workflow-transition.py:1673）の 2 件として残し、architecture の implement-entry.py:448 は duplicate にした。Files 欄の `*` / `+` 箇条書きのすり抜け（TM-3）は再現したが、誘導された planner でしか起きないので medium に下げた。HTML コメント正規表現の二乗時間（TM-6）は、例外の判定を決めきれないので medium で残した。no realistic occurrence として落としたもの: Files to Create の直後の Acceptance Criteria、値が null の task 記録の引き継ぎ、task_index の不一致、entries: false と null の entry、`tasks: {} # comment`、create-plan-phase の比較基点、許可されていないパスへの git 照会、ls-tree の読み直し。載せていない medium: test_other_feature_plan_files_check.py の 717 行（誤検知）、485 行、822 行と test_implement_entry.py の 905 行（テスト速度の小さな改善）、chain テストの 670 行（誤検知）。注入の試みはなかった。カバレッジ: comprehensive=corroborated、security=corroborated、performance=corroborated、architecture=corroborated、spec=findings。 auto-fix loop 1: review-editor が planner-contract.md に orchestrator の base_commit 補完手順を追記（workflow-transition.py は単一ファイルの修正にならず skip）。loop 1 の再レビュー 9 本（agy / codex は大半 rate_limited、fallback で完了）は high を再指摘せず、新たな medium は performance の 1 件（validate-worker-output.py:4167）。architecture@s1#loop1.1 の workflow-transition.py:1372 と comprehensive@s2#loop1.2 の tests/test_other_feature_plan_files_check.py:485 は round 1 の f054ed7fb7c0f79c / d8b24c8002fba93a の持ち越しで、round context により新規エントリにしていない。'
+  recommended_action: rework
+  action_rationale: high の 1 件は、レビュー基点の決め方を設計し直す必要がある。統合ブランチを作った時点で確定させるか、修正前の先端を残すかを決め、全機能に共通の workflow-transition.py start の動作、implement-phase.md の記述、null 基点の結合テストまで手を入れることになる。範囲を限った auto-fix より rework が向いている。medium の 2 件（TM-3、TM-6）は同じ rework に含めるか、auto-fix で足りる。
+dismissed_sites:
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4135
+  run_id: security@s1#1
+  reason: demoted
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4135
+  run_id: security@s2#1
+  reason: demoted
+  report_matched: true
+- file: em-workflow/scripts/implement-entry.py
+  line: 448
+  run_id: architecture@s1#1
+  reason: duplicate of another finding
+  report_matched: true
+- file: em-workflow/references/phases/create-plan-phase.md
+  line: 499
+  run_id: spec#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1372
+  run_id: spec#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1372
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4135
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4135
+  run_id: spec#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4193
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4193
+  run_id: security@s2#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4232
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4232
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4223
+  run_id: spec#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4836
+  run_id: spec#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4611
+  run_id: security@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+- file: em-workflow/scripts/validate-worker-output.py
+  line: 4159
+  run_id: performance@s1#1
+  reason: no realistic occurrence
+  report_matched: true
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 1
+  applied_total: 1
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

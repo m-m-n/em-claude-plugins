@@ -9,7 +9,7 @@ Covers task0003 Acceptance Criteria
   fail-closed identifier gate and before `workflow.yaml` construction, and
   is reachable from both Step A routes (the new-feature route and the
   resumed-feature route whose bootstrap check finds no `workflow.yaml`
-  yet). It names the readonly Codex wrapper (`run_codex_exec.sh readonly`)
+  yet). It names the read-only agy wrapper (`run_agy_exec.py`)
   and the judgement skill (`~/.claude/skills/jev`) with its two JSON
   switches (`--json-input` / `--json-output`), never names the raw `codex
   exec` subcommand as an invocation route, consults the judgement skill on
@@ -147,8 +147,8 @@ def _states_placement_after_gate_before_construction(text):
     )
 
 
-def _names_readonly_codex_wrapper(text):
-    return _contains(text, "run_codex_exec.sh readonly")
+def _names_readonly_agy_wrapper(text):
+    return _contains(text, "run_agy_exec.py")
 
 
 def _never_names_raw_codex_subcommand(text):
@@ -206,7 +206,7 @@ class TestAC1PlacementAndInvocations(unittest.TestCase):
         )
 
     def test_names_readonly_codex_wrapper(self):
-        self.assertTrue(_names_readonly_codex_wrapper(TIER_SECTION))
+        self.assertTrue(_names_readonly_agy_wrapper(TIER_SECTION))
 
     def test_never_names_raw_codex_subcommand_as_invocation_route(self):
         self.assertTrue(_never_names_raw_codex_subcommand(TIER_SECTION))
@@ -242,7 +242,7 @@ class TestAC1MatchersCanFail(unittest.TestCase):
 
     def test_codex_wrapper_matcher_fails_on_forged_copy(self):
         self.assertFalse(
-            _names_readonly_codex_wrapper(FORGED_TIER_SECTION_MISSING_EVERYTHING)
+            _names_readonly_agy_wrapper(FORGED_TIER_SECTION_MISSING_EVERYTHING)
         )
 
     def test_raw_codex_subcommand_matcher_fires_on_forged_copy(self):
@@ -270,7 +270,7 @@ class TestAC1MatchersCanFail(unittest.TestCase):
         # the wrapper) so passing the absence check is not a fluke of an
         # empty section.
         self.assertGreater(len(TIER_SECTION), 500)
-        self.assertIn("run_codex_exec.sh", TIER_SECTION)
+        self.assertIn("run_agy_exec.py", TIER_SECTION)
 
 
 # ---------------------------------------------------------------------------
@@ -291,10 +291,14 @@ FORBIDDEN_THRESHOLD_TOKENS = (
 def _cites_rules_file_for_availability(text):
     # Updated by task0003 (tier-decision-staged-jev): the fallback table is
     # no longer applied directly by this section's own prose ("フォールバック
-    # 表をそのまま適用して解決する" is gone) -- resolution is now delegated
-    # to the evaluator's input contract, with tier-rules.yaml still cited
-    # for question_set / codex_output_schema.
-    return _contains(text, "tier-rules.yaml") and _contains(text, "評価器の入力契約")
+    # 表をそのまま適用して解決する" is gone) -- resolution is delegated, with
+    # tier-rules.yaml still cited for question_set / codex_output_schema.
+    # Updated by tier-verify-retrospect-scripts task0004: the delegate is now
+    # `scripts/tier.py` (decide), which replaced the evaluator whose "入力契約"
+    # this check used to cite.
+    return _contains(text, "tier-rules.yaml") and _contains(
+        text, "`scripts/tier.py` と `tier-rules.yaml` が持ち、ここでは書き写さない"
+    )
 
 
 def _find_threshold_violations(text):
@@ -308,27 +312,36 @@ class TestAC2AvailabilityAndThresholds(unittest.TestCase):
     def test_no_threshold_value_restated(self):
         self.assertEqual(_find_threshold_violations(TIER_SECTION), [])
 
-    def test_unresolved_conditions_give_removes_nothing_tier(self):
+    def test_unresolved_conditions_are_delegated_to_the_script(self):
         # Updated by task0003 (tier-decision-staged-jev): the two-reading
-        # disagreement phrasing ("判定結果が割れた場合" /
-        # "フォールバック表が解決しないその他の条件") is gone -- there is no
-        # second reading to disagree with. The remaining unresolved
-        # conditions (either judgement-skill call unusable, pre-survey
-        # unusable) still resolve to the tier that removes nothing.
+        # disagreement phrasing is gone -- there is no second reading to
+        # disagree with. Updated by tier-verify-retrospect-scripts task0004:
+        # the remaining unresolved conditions (either judgement-skill call
+        # unusable, pre-survey unusable, including a non-zero judgement-skill
+        # exit status) are resolved to the tier that removes nothing by
+        # `scripts/tier.py decide`, so the section names the script as the
+        # owner and no longer states the conditions or the fallback tier.
         self.assertTrue(
-            _contains(TIER_SECTION, "いずれかが使用不可のときは")
+            _contains(
+                TIER_SECTION,
+                "使用可否の判定と、使用不可のときの fallback を含む決定の規則は "
+                "`scripts/tier.py` と `tier-rules.yaml` が持ち",
+            )
         )
-        self.assertTrue(_contains(TIER_SECTION, "何も引かない tier"))
-        # Non-zero judgement-skill exit status is explicitly one of the
-        # unresolved conditions, not a separate unstated case.
-        self.assertTrue(_contains(TIER_SECTION, "終了ステータスが非 0 の場合"))
+        for restated in (
+            "いずれかが使用不可のときは",
+            "何も引かない tier",
+            "終了ステータスが非 0 の場合",
+        ):
+            with self.subTest(restated=restated):
+                self.assertFalse(_contains(TIER_SECTION, restated))
 
     def test_named_external_skills_by_path_structurally(self):
         # Structural half (unconditional, per task0001's decidable form):
         # the two external references this procedure actually invokes are
         # named by path.
         self.assertIn("~/.claude/skills/jev", TIER_SECTION)
-        self.assertIn("run_codex_exec.sh", TIER_SECTION)
+        self.assertIn("run_agy_exec.py", TIER_SECTION)
 
     def test_no_external_skill_sentence_reproduced_text_overlap(self):
         # Text-overlap half: best-effort, skipped with a recorded reason

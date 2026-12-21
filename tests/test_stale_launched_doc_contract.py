@@ -24,7 +24,10 @@ Covers task0003 Acceptance Criteria
   enumeration itself is unchanged.
 - AC-5 (FR12): the abort-phase bullet attributes the external-cause
   `failed_kind` value to a journal `failed` event whose reason is
-  `orphaned` or `stale-launched`, while the batch-mode second-failure
+  `orphaned` or `stale-launched` (since
+  implement-queue-state-script/task0004 the bullet writes the queue state
+  script's `failure_policy.abort_failed_kind`, and the script owns that
+  attribution), while the batch-mode second-failure
   paragraph is byte-identical to the pinned text below (rewritten by
   orphaned-infra-resume/task0001: it classifies the kind over every task
   reconciled `failed` at abort time instead of writing the
@@ -42,9 +45,22 @@ read from the repository root computed from this module's own path,
 module-level constants for each literal read once by a positive test and
 once by a negative-proof test, whitespace-normalized matching unless a raw
 line-wrap position matters).
+
+orphan-recovery-plan/task0002 (FR8, FR10) replaced the liveness and
+orphan-recovery part of I.2.b step 1 with the plan-mode protocol of
+`recover-orphaned-task.py`, which owns the evaluation order and the reason
+codes. The I.2.b part of this module follows: the six reason codes, the two
+conjuncts, the insufficiency statement, the recorded-identity statement and
+the `stale-launched` invocation sentence are now ABSENT from I.2.b. The test
+names are kept because test-docs records name them; every absence matcher is
+shown against `PRE_CHANGE_EXTENDED_CHAIN_SAMPLE`, the verbatim pre-change
+text that carried the wording. The Stale-`launched` caveat, the workflow
+schema and abort-phase parts are unchanged.
+`TestPlanModeSentencesPresent` pins three of the new I.2.b sentences.
 """
 
 import ast
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -112,6 +128,77 @@ def _batch_paragraph(i2c_section_text):
     return _without_same_cause_paragraph(i2c_section_text[start:]).rstrip()
 
 
+# Verbatim excerpt of I.2.b step 1's Same-session extension at
+# orphan-recovery-plan/task0002's base commit, before the plan-mode protocol
+# replaced it. It carries the six reason codes in their fixed order, both
+# conjuncts, the insufficiency statement, the recorded-identity statement and
+# the `stale-launched` invocation sentence that the absence assertions below
+# look for.
+PRE_CHANGE_EXTENDED_CHAIN_SAMPLE = (
+    "     Same-session extension: the `same-session` condition above is no\n"
+    "     longer necessarily terminal. When the orchestrator can supply\n"
+    "     explicit evidence beyond what the fixed order above already gathers,\n"
+    "     it makes one further attempt before treating `same-session` as\n"
+    "     final. Same-session death is proven ONLY by both of the following\n"
+    "     conjuncts together: explicit harness evidence that THIS launch's\n"
+    "     execution terminated, and an explicit not-running (or absent)\n"
+    "     stop-tool result for the SAME bound agent identity; no elapsed-time\n"
+    "     threshold and no transcript or output-file idle interval\n"
+    "     substitutes for either conjunct. This extended chain gathers\n"
+    "     evidence in this fixed order, stopping at the first unmet condition\n"
+    "     with the named residual reason code and invoking nothing further:\n"
+    "     each of the task worktree and the task branch observations is\n"
+    "     supplied as exactly `yes` or `no` (else `task-artifacts-missing`),\n"
+    "     with both values carried as evidence and neither one, by itself,\n"
+    "     ending the chain (SC-2); the stop target's identity is\n"
+    "     uniquely bound to the selected Agent index entry (else\n"
+    "     `agent-identity-unproven`); the harness reports THIS launch's\n"
+    "     execution as terminated (else `agent-termination-unproven`, or\n"
+    "     `agent-still-live` when the harness instead reports it still\n"
+    "     running); the stop call reports the bound identity not running\n"
+    "     (else `stop-result-unproven`); and the launch identity observed\n"
+    "     when this chain started still matches the launch identity at\n"
+    "     append time (else `launch-changed`). The recorded session identity\n"
+    "     is never used as the stop target on this branch, exactly as on the\n"
+    "     branch above. Only when every condition holds does this branch\n"
+    "     invoke `em-workflow/scripts/journal-append-failed.py` exactly once,\n"
+    "     with the task id and reason `stale-launched`, and it leaves the\n"
+    "     journal unchanged on any residual outcome exactly as the branch\n"
+    "     above does."
+)
+
+# Present in the sample above and in the live I.2.b: guards the absence
+# assertions against passing because the sample or the section is the wrong
+# place.
+SAMPLE_RETAINED_ANCHOR = "journal unchanged"
+
+# The new sentences of I.2.b step 1 (orphan-recovery-plan/task0002).
+PLAN_MODE_INVOCATION_PHRASE = (
+    "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
+)
+UNRESOLVED_RECOVER_SCRIPT_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+MIXED_OUTCOME_PHRASE = (
+    "Mixed appends and residuals: after the appends, re-read "
+    "`queue-state.py`; Resume takes the residual first and ends, and the "
+    "appended `failed` events stay"
+)
+NEW_SENTENCES = (
+    PLAN_MODE_INVOCATION_PHRASE,
+    UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+    MIXED_OUTCOME_PHRASE,
+)
+
+
 # --- AC-1: six new reason codes, fixed order, both conjuncts, insufficiency
 # -----------------------------------------------------------------------
 
@@ -138,27 +225,45 @@ INSUFFICIENCY_PHRASE = (
 
 
 class TestI2bSixNewResidualCodesInFixedOrder(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-4: the six extended-chain reason codes
+    are no longer in I.2.b; the script's docstring owns them. The test names
+    are kept; each assertion below is an absence assertion or a proof that
+    the absence matcher would flag the pre-change wording."""
+
     @classmethod
     def setUpClass(cls):
         cls.i2b = _normalize_ws(_i2b_section(_read_implement_phase()))
+        cls.sample = _normalize_ws(PRE_CHANGE_EXTENDED_CHAIN_SAMPLE)
 
     def test_all_six_codes_present(self):
+        # Converted to an absence assertion (the name is kept).
         for code in RESIDUAL_CODES_IN_ORDER:
             with self.subTest(code=code):
-                self.assertIn(f"`{code}`", self.i2b)
+                self.assertNotIn(f"`{code}`", self.i2b)
 
     def test_codes_appear_in_fixed_relative_order(self):
-        positions = [self.i2b.index(f"`{code}`") for code in RESIDUAL_CODES_IN_ORDER]
+        # The pre-change sample carries the six codes in the fixed order the
+        # absence matcher above used to pin; the live I.2.b carries none.
+        positions = [
+            self.sample.index(f"`{code}`") for code in RESIDUAL_CODES_IN_ORDER
+        ]
         self.assertEqual(positions, sorted(positions))
+        self.assertTrue(
+            all(f"`{code}`" not in self.i2b for code in RESIDUAL_CODES_IN_ORDER)
+        )
 
     def test_negative_proof_missing_code_is_detected(self):
-        forged = self.i2b.replace("`launch-changed`", "")
-        self.assertNotIn("`launch-changed`", forged)
+        # Placing the pre-change wording into I.2.b makes the absence
+        # matcher fire for every code.
+        forged = self.i2b + " " + self.sample
+        for code in RESIDUAL_CODES_IN_ORDER:
+            with self.subTest(code=code):
+                self.assertIn(f"`{code}`", forged)
 
     def test_negative_proof_out_of_order_codes_detected(self):
-        # Swap two codes' positions in a forged copy; the order check must
-        # then fail (positions no longer sorted).
-        forged = self.i2b.replace(
+        # Swap two codes' positions in a forged copy of the sample; the
+        # order check must then fail (positions no longer sorted).
+        forged = self.sample.replace(
             "`task-artifacts-missing`", "`__PLACEHOLDER__`"
         ).replace("`launch-changed`", "`task-artifacts-missing`").replace(
             "`__PLACEHOLDER__`", "`launch-changed`"
@@ -166,32 +271,42 @@ class TestI2bSixNewResidualCodesInFixedOrder(unittest.TestCase):
         positions = [forged.index(f"`{code}`") for code in RESIDUAL_CODES_IN_ORDER]
         self.assertNotEqual(positions, sorted(positions))
 
+    def test_pre_change_sample_retains_anchor(self):
+        self.assertIn(SAMPLE_RETAINED_ANCHOR, self.sample)
+        self.assertIn(SAMPLE_RETAINED_ANCHOR, self.i2b)
+
 
 class TestI2bConjunctsAndInsufficiencyStated(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-4: the two conjuncts and the
+    insufficiency statement are no longer in I.2.b (the script's docstring
+    owns them). The test names are kept; the assertions are absence
+    assertions, each shown against the pre-change sample."""
+
     @classmethod
     def setUpClass(cls):
         cls.i2b = _normalize_ws(_i2b_section(_read_implement_phase()))
+        cls.sample = _normalize_ws(PRE_CHANGE_EXTENDED_CHAIN_SAMPLE)
 
     def test_termination_conjunct_present(self):
-        self.assertIn(CONJUNCT_TERMINATION_PHRASE, self.i2b)
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(CONJUNCT_TERMINATION_PHRASE, self.i2b)
 
     def test_stop_result_conjunct_present(self):
-        self.assertIn(CONJUNCT_STOP_RESULT_PHRASE, self.i2b)
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(CONJUNCT_STOP_RESULT_PHRASE, self.i2b)
 
     def test_insufficiency_statement_present(self):
-        self.assertIn(INSUFFICIENCY_PHRASE, self.i2b)
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(INSUFFICIENCY_PHRASE, self.i2b)
 
     def test_negative_proof_termination_conjunct_absent_when_removed(self):
-        forged = self.i2b.replace(CONJUNCT_TERMINATION_PHRASE, "")
-        self.assertNotIn(CONJUNCT_TERMINATION_PHRASE, forged)
+        self.assertIn(CONJUNCT_TERMINATION_PHRASE, self.sample)
 
     def test_negative_proof_stop_result_conjunct_absent_when_removed(self):
-        forged = self.i2b.replace(CONJUNCT_STOP_RESULT_PHRASE, "")
-        self.assertNotIn(CONJUNCT_STOP_RESULT_PHRASE, forged)
+        self.assertIn(CONJUNCT_STOP_RESULT_PHRASE, self.sample)
 
     def test_negative_proof_insufficiency_absent_when_removed(self):
-        forged = self.i2b.replace(INSUFFICIENCY_PHRASE, "")
-        self.assertNotIn(INSUFFICIENCY_PHRASE, forged)
+        self.assertIn(INSUFFICIENCY_PHRASE, self.sample)
 
 
 # --- AC-2: recorded identity never the stop target; stale-launched reason
@@ -208,23 +323,55 @@ STALE_LAUNCHED_INVOCATION_PHRASE = (
 
 
 class TestI2bRecordedIdentityAndStaleLaunchedReason(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-4: the recorded-identity statement and
+    the `stale-launched` helper invocation sentence belong to the script now
+    and are absent from I.2.b. The test names are kept; each assertion is an
+    absence assertion or a proof against the pre-change sample."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.i2b = _normalize_ws(_i2b_section(_read_implement_phase()))
+        cls.sample = _normalize_ws(PRE_CHANGE_EXTENDED_CHAIN_SAMPLE)
+
+    def test_recorded_identity_never_stop_target(self):
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(RECORDED_IDENTITY_NOT_STOP_TARGET_PHRASE, self.i2b)
+
+    def test_stale_launched_invocation_named(self):
+        # Converted to an absence assertion (the name is kept).
+        self.assertNotIn(STALE_LAUNCHED_INVOCATION_PHRASE, self.i2b)
+
+    def test_negative_proof_identity_statement_absent_when_removed(self):
+        self.assertIn(RECORDED_IDENTITY_NOT_STOP_TARGET_PHRASE, self.sample)
+
+    def test_negative_proof_invocation_absent_when_removed(self):
+        self.assertIn(STALE_LAUNCHED_INVOCATION_PHRASE, self.sample)
+
+
+class TestPlanModeSentencesPresent(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-1, AC-3 (FR8): I.2.b step 1 states the
+    plan-mode invocation, the unresolved-RECOVER_SCRIPT rule and the
+    mixed-outcome rule."""
+
     @classmethod
     def setUpClass(cls):
         cls.i2b = _normalize_ws(_i2b_section(_read_implement_phase()))
 
-    def test_recorded_identity_never_stop_target(self):
-        self.assertIn(RECORDED_IDENTITY_NOT_STOP_TARGET_PHRASE, self.i2b)
+    def test_each_new_sentence_present(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.i2b)
 
-    def test_stale_launched_invocation_named(self):
-        self.assertIn(STALE_LAUNCHED_INVOCATION_PHRASE, self.i2b)
+    def test_forged_sanity_each_sentence_detected_if_removed(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.i2b.replace(phrase, ""))
 
-    def test_negative_proof_identity_statement_absent_when_removed(self):
-        forged = self.i2b.replace(RECORDED_IDENTITY_NOT_STOP_TARGET_PHRASE, "")
-        self.assertNotIn(RECORDED_IDENTITY_NOT_STOP_TARGET_PHRASE, forged)
-
-    def test_negative_proof_invocation_absent_when_removed(self):
-        forged = self.i2b.replace(STALE_LAUNCHED_INVOCATION_PHRASE, "")
-        self.assertNotIn(STALE_LAUNCHED_INVOCATION_PHRASE, forged)
+    def test_new_sentences_absent_from_the_pre_change_sample(self):
+        sample = _normalize_ws(PRE_CHANGE_EXTENDED_CHAIN_SAMPLE)
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, sample)
 
 
 # --- AC-3: Stale-`launched` caveat gains the fifth mechanism -------------
@@ -266,7 +413,12 @@ SCHEMA_STALE_LAUNCHED_ADDITIVE_PHRASE = (
 )
 
 WRITER_SET_START_MARKER = "Its writer set is unambiguous"
-WRITER_SET_END_MARKER = "outside this one exception"
+# set-aside-launch-prompt-scripts/task0003: the paragraph's last helper
+# sentence names the record mode of `set-aside-task.py` as the caller of
+# the helper (a caller, adding no writer), so the writer enumeration ends
+# where that sentence begins; the caller is not a sixth writer. That
+# sentence itself is pinned by tests/test_set_aside_script_docs.py.
+WRITER_SET_END_MARKER = "invoked only by the record mode of"
 
 EXPECTED_WRITER_NAMES = frozenset(
     {
@@ -331,56 +483,34 @@ class TestWorkflowSchemaWriterSetAdditiveAndUnchanged(unittest.TestCase):
 
 # --- AC-5: abort-phase bullet attribution + batch paragraph unchanged ----
 
+# implement-queue-state-script/task0004: the interactive abort-phase bullet no
+# longer states the per-task attribution of the two reasons; it writes the
+# value the queue state script reports as `failure_policy.abort_failed_kind`
+# (the case table of the script's own tests holds the attribution). The
+# bullet is read from its label up to the no-skip paragraph.
 ABORT_BOTH_REASONS_PHRASE = (
     "the failing task's failure originates from a journal `failed` event "
     "whose reason is `orphaned` or `stale-launched`"
 )
-
-# The batch-mode second-failure paragraph, captured verbatim. The stale-launched
-# task left it untouched; orphaned-infra-resume/task0001 then rewrote it (the
-# abort now classifies `failed_kind` over every task reconciled `failed` at
-# abort time instead of writing the decision-required value unconditionally),
-# so this literal now holds the new bytes -- the byte-identity assertion for
-# AC-5 reuses it rather than introducing a second copy elsewhere.
-# orphaned-infra-resume/task0005 then widened the classified set to the union
-# of the tasks reconciled `failed` and the tasks workflow.yaml reports as
-# `status: failed`, and added the sentence saying the two members can
-# diverge, so this literal holds the newest bytes.
-PRE_CHANGE_BATCH_PARAGRAPH = (
-    "Batch mode (`references/batch-mode.md`'s Non-packet gates table,\n"
-    "`implement.failed-task`): no AskUserQuestion —\n"
-    "after the drain, auto-select **retry** ONCE per task (kept worktree, I.2.a\n"
-    "resume guard). A task that fails a second time → **abort phase**: refresh\n"
-    "the integration worktree, capture the tip, then set and commit the\n"
-    "`implement` step's `status` to `failed`, together with `failed_kind`\n"
-    "following the abort-phase option's rule above, applied to the union of\n"
-    "every task whose Step I.2.b step 1 reconciled state is `failed` and\n"
-    "every task that workflow.yaml reports as `status: failed`, at the moment\n"
-    "the abort runs — via `commit-docs.sh` (no `create-plan` `needs_update`,\n"
-    "no task status or notes write set, no worktree or branch cleanup — the\n"
-    "terminal status write and its own commit are the ONLY side effect), then\n"
-    "report and stop. The two members can diverge — Step I.2.b step 3 owns\n"
-    "workflow.yaml's own `failed` write, cited here not restated — as the\n"
-    "route-back write set above already uses the same union. The value is\n"
-    "`infra` only when each such task's failure\n"
-    "originates from a journal `failed` event whose reason is `orphaned` or\n"
-    "`stale-launched` and no such task's `notes` begins with\n"
-    "`report-name-write-rejected:`. Every other case writes `decision`: at\n"
-    "least one such task with another reason, a last event other than\n"
-    "`failed`, or no journal event, or with `notes` beginning with\n"
-    "`report-name-write-rejected:`. No other signal is read. A `decision`\n"
-    "value returns control via develop's stop condition 3, firing on the\n"
-    "next Step B iteration reading `implement: failed`; the run's stop is\n"
-    "bound as before, since `references/batch-terminal-line.md` already gives\n"
-    "`implement-second-failure` precedence over `stop-condition-3`. An\n"
-    "`infra` value is handled at that same iteration by the develop skill's\n"
-    "automatic resume (`skills/develop/SKILL.md`, the auto-resume block),\n"
-    "which resumes the phase below its cap and stops at the cap. The external\n"
-    "service cuts a follow-up task only when the run stops.\n"
-    "Route-back-to-planning is never\n"
-    "taken automatically. Track the retry-consumed state per task in\n"
-    "`tasks.{T}.notes`."
+# workflow-transition-script/task0003: the bullet runs the `abort` op, whose
+# own run of the queue state script supplies the value.
+ABORT_SCRIPT_VALUE_PHRASE = (
+    "valued `failure_policy.abort_failed_kind` of the queue state script run "
+    "it makes at the moment the abort runs"
 )
+ABORT_BULLET_START = "- **abort phase**"
+ABORT_BULLET_END = "There is NO skip option"
+
+# The batch-mode paragraph's byte pin. implement-queue-state-script/task0002
+# rewrote that paragraph to read the queue state script's output
+# (`retry_allowed`, `retry_mode`, `abort_failed_kind`), so the new bytes are
+# pinned by their sha256 digest instead of a literal.
+# workflow-transition-script/task0003 rewrote its abort sentence to name the
+# `abort` op, so the digest is recomputed over the same slice.
+# workflow-transition-script/task0008 replaced the paragraph's last sentence
+# (the launch op writes the retry-consumed record; the orchestrator writes no
+# `notes` for it), so the digest is recomputed over the same slice again.
+BATCH_PARAGRAPH_SHA256 = "3f5afac3b8998bc2200d89db7656c75f5b9134a8d6a5952d0873f36f33f62a18"
 
 
 class TestAbortBulletAttributesBothReasons(unittest.TestCase):
@@ -389,20 +519,41 @@ class TestAbortBulletAttributesBothReasons(unittest.TestCase):
         cls.i2c_raw = _i2c_section(_read_implement_phase())
         cls.i2c = _normalize_ws(cls.i2c_raw)
 
+    def _abort_bullet(self, text):
+        start = text.index(ABORT_BULLET_START)
+        return text[start:text.index(ABORT_BULLET_END, start)]
+
+    # The two tests below keep their names (test IDs are recorded elsewhere);
+    # their assertions now pin the script-valued abort of task0004.
     def test_abort_bullet_attributes_orphaned_or_stale_launched(self):
-        self.assertIn(ABORT_BOTH_REASONS_PHRASE, self.i2c)
+        bullet = self._abort_bullet(self.i2c)
+        self.assertIn(ABORT_SCRIPT_VALUE_PHRASE, bullet)
+        self.assertNotIn(ABORT_BOTH_REASONS_PHRASE, self.i2c)
 
     def test_negative_proof_stale_launched_disjunct_absent_when_removed(self):
-        forged = self.i2c.replace(" or `stale-launched`", "")
-        self.assertNotIn(ABORT_BOTH_REASONS_PHRASE, forged)
+        forged = self._abort_bullet(self.i2c).replace(
+            "`failure_policy.abort_failed_kind`", "`failed_kind`"
+        )
+        self.assertNotIn(ABORT_SCRIPT_VALUE_PHRASE, forged)
+        forged = self.i2c + (
+            " `infra` when " + ABORT_BOTH_REASONS_PHRASE + ", `decision` otherwise"
+        )
+        self.assertIn(ABORT_BOTH_REASONS_PHRASE, forged)
 
     def test_batch_paragraph_byte_identical_to_pre_change_text(self):
         actual = _batch_paragraph(self.i2c_raw)
-        self.assertEqual(actual, PRE_CHANGE_BATCH_PARAGRAPH)
+        self.assertEqual(
+            hashlib.sha256(actual.encode("utf-8")).hexdigest(),
+            BATCH_PARAGRAPH_SHA256,
+        )
 
     def test_negative_proof_batch_paragraph_mismatch_detected(self):
-        forged = PRE_CHANGE_BATCH_PARAGRAPH.replace("`decision`", "`infra`")
-        self.assertNotEqual(forged, PRE_CHANGE_BATCH_PARAGRAPH)
+        actual = _batch_paragraph(self.i2c_raw)
+        forged = actual.replace("`decision`", "`infra`") + " "
+        self.assertNotEqual(
+            hashlib.sha256(forged.encode("utf-8")).hexdigest(),
+            BATCH_PARAGRAPH_SHA256,
+        )
 
 
 # --- AC-8: module imports only the standard library ----------------------
@@ -412,7 +563,7 @@ class TestModuleImportsStdlibOnly(unittest.TestCase):
     def test_module_uses_only_standard_library_imports(self):
         source = Path(__file__).read_text(encoding="utf-8")
         tree = ast.parse(source)
-        allowed = {"ast", "re", "unittest", "pathlib"}
+        allowed = {"ast", "hashlib", "re", "unittest", "pathlib"}
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:

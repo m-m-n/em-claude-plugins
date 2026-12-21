@@ -1,0 +1,127 @@
+task_id: task0006
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_a_resolved_report_less_merge_is_written_merged
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_an_unresolved_report_less_merge_leaves_its_status_line_byte_identical
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_an_unresolved_entry_keeps_its_files_notes_and_audit_writes
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_an_unresolved_report_less_merge_alone_writes_nothing
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_a_failed_ancestor_check_is_written_failed_whatever_the_liveness
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_liveness_without_a_passed_ancestor_check_writes_no_merged
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_a_journal_failed_report_less_task_is_failed_even_when_liveness_is_resolved
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation every wake input built with the new
+      liveness_resolved key was refused: test_a_resolved_report_less_merge_is_written_merged
+      failed with "False is not true : {'committed': False, 'commit': None,
+      'retried': False, 'stop_reason': 'input_invalid'}", and the byte-identical,
+      writes-nothing and keeps-its-writes tests failed the same way. Behaviour
+      red, observed on the finished script with the liveness gate of the merged
+      derivation removed: test_an_unresolved_report_less_merge_leaves_its_status_line_byte_identical,
+      test_an_unresolved_report_less_merge_alone_writes_nothing and
+      test_an_unresolved_entry_keeps_its_files_notes_and_audit_writes failed.
+  AC-2:
+    tests:
+      - tests.test_workflow_transition_ops.TestInputValidation.test_a_wake_document_off_the_schema_is_input_invalid_before_the_capture
+      - tests.test_workflow_transition_ops.TestInputValidation.test_a_valid_document_passes_the_same_checks
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_the_three_values_pass_on_a_report_less_entry
+      - tests.test_workflow_transition_ops.TestWakeReportLessLiveness.test_a_non_report_less_entry_takes_only_null
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation the entry key set had four keys: the case
+      "entry missing liveness_resolved" was accepted and committed
+      (AssertionError: {'committed': True, ..., 'stop_reason': None} !=
+      {'committed': False, 'commit': None, 'retried': False, 'stop_reason':
+      'input_invalid'}), and so were the non-boolean values and the non-null
+      value on a merged, failed or malformed report; the three accepting
+      tests failed with stop_reason input_invalid.
+  AC-3:
+    tests:
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_the_record_is_written_in_every_part_in_the_single_launch_commit
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_only_the_retried_tasks_get_the_record
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_a_retried_task_in_none_of_the_parts_gets_no_notes_write
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_nothing_is_written_when_the_only_retried_task_is_in_none_of_the_parts
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_the_round_is_written_in_decimal
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_an_existing_notes_value_is_replaced_by_the_record
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecord.test_the_record_reads_back_through_the_common_module
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordExit4.test_one_exit4_commits_the_record_on_the_retry
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordExit4.test_the_record_is_rederived_from_the_refreshed_tree
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordExit4.test_a_task_that_left_every_part_between_the_attempts_gets_no_record
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation launch did not know --retried and
+      --retry-round: every one of these tests failed because run_doc got exit
+      code 2 ("stderr: 'workflow-transition: invalid arguments\n'"). Behaviour
+      red, observed on the finished script with the record edit removed: nine
+      of these tests failed on the missing notes write.
+  AC-4:
+    tests:
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordMarker.test_a_marker_on_a_retried_task_in_each_part_stops_with_input_invalid
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordMarker.test_a_marker_on_a_retried_task_in_none_of_the_parts_stops_with_input_invalid
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordMarker.test_a_marker_on_a_task_that_is_not_retried_is_left_alone
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordMarker.test_a_launch_without_retried_leaves_a_marker_alone
+      - tests.test_workflow_transition_ops.TestLaunchRetryRecordMarker.test_a_marker_that_appears_between_the_attempts_stops_the_retry
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation the marker tests that pass --retried failed
+      on exit code 2 (invalid arguments). Behaviour red, observed on the
+      finished script with the marker check removed: the stop tests (each
+      part, no part, between the attempts) failed because the record was
+      written over the marker. test_a_launch_without_retried_leaves_a_marker_alone
+      passed before the implementation: it guards that the marker check is
+      tied to --retried, so no red state occurred for it.
+  AC-5:
+    tests:
+      - tests.test_workflow_transition.TestArgumentValidation.test_valid_retry_arguments_are_accepted
+      - tests.test_workflow_transition.TestArgumentValidation.test_every_violation_exits_2_with_empty_stdout_and_runs_no_git
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation test_valid_retry_arguments_are_accepted
+      failed (AssertionError: 2 != 0 : workflow-transition: invalid
+      arguments) because --retried and --retry-round were unknown options.
+      The violation cases added to
+      test_every_violation_exits_2_with_empty_stdout_and_runs_no_git also
+      passed before the implementation, since an unknown option already
+      exits 2 with the script's own stderr line; they pin the rules (both or
+      neither, subset of --tasks, non-negative decimal round, launch only)
+      against an implementation that accepts the options.
+  AC-6:
+    tests:
+      - tests.test_workflow_transition_ops.TestCompleteAdmission.test_a_task_that_is_not_merged_stops_the_complete_with_nothing_written
+      - tests.test_workflow_transition_ops.TestCompleteAdmission.test_a_task_without_a_status_key_is_not_admissible
+      - tests.test_workflow_transition_ops.TestCompleteAdmission.test_every_task_merged_still_completes
+      - tests.test_workflow_transition_ops.TestCompleteAdmission.test_a_task_that_leaves_merged_between_the_attempts_stops_the_retry
+      - tests.test_workflow_transition_ops.TestCompleteAdmission.test_the_retry_completes_when_every_task_is_still_merged
+      - tests.test_workflow_transition_ops.TestGateRejectedAbortComplete.test_complete_writes_completed_with_the_third_argument
+      - tests.test_workflow_transition.TestExit4Retry.test_complete_records_the_tip_of_the_attempt_that_wrote_it
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation complete wrote `completed` over a pending,
+      in_progress, failed or status-less task:
+      test_a_task_that_is_not_merged_stops_the_complete_with_nothing_written
+      failed in all three subtests, test_a_task_without_a_status_key_is_not_admissible
+      and test_a_task_that_leaves_merged_between_the_attempts_stops_the_retry
+      failed too. The three tests that complete an all-merged workflow
+      (test_every_task_merged_still_completes, the retry-completes test and
+      the two updated existing complete tests) passed before the
+      implementation: they pin that the all-merged behaviour is unchanged, so
+      no red state occurred for them.
+  AC-7:
+    tests:
+      - tests.test_workflow_transition_ops.TestRetryAndAdmissionOutputDiscipline.test_a_marker_stop_echoes_no_notes_text
+      - tests.test_workflow_transition_ops.TestRetryAndAdmissionOutputDiscipline.test_an_admission_stop_echoes_no_notes_text
+      - tests.test_workflow_transition_ops.TestRetryAndAdmissionOutputDiscipline.test_a_record_write_echoes_no_notes_text
+    red_confirmed: true
+    red_reason: >-
+      Before the implementation all three failed: the marker and the record
+      tests on exit code 2 (--retried unknown), the admission test because
+      the stop_reason was not complete_not_admissible. The tests of AC-1 to
+      AC-6 were run and seen failing before the implementation, as recorded
+      under each criterion; the whole-suite comparison against the baseline
+      is the final_failures and baseline_failures lists above.

@@ -1,0 +1,457 @@
+schema_version: 1
+feature: review-realistic-occurrence-criterion
+created: '2026-12-10'
+base_branch: main
+goal: |
+  em-workflow: レビューの medium の定義と評価役の却下理由に、現実に起きるかどうかの基準を加える
+
+  ## やりたいこと (必須)
+
+  em-workflow のレビューで、普通の使い方では起きない指摘を medium として残さないようにする。medium の定義と、評価役の却下理由に、現実に起きるかどうかの基準を加える。
+
+  ## 背景・なぜ (必須)
+
+  レビューの指摘に、特殊な条件が重ならないと起きないものが多く残り、それが別タスクとして起票され続けている。
+
+  - <code>em-workflow/references/review-protocol.md:157-158</code> では、high に「likely to bite under realistic usage」の条件があるが、medium は「meaningful issue worth fixing but not urgent」だけで、起きやすさの条件が無い。
+  - <code>em-workflow/skills/review-comprehensive/SKILL.md:24</code> は端のケースを探すよう指示していて、起きやすさに触れていない。複数の条件が重なる仮定の指摘を禁じているのは <code>em-workflow/skills/review-security/SKILL.md:44</code> だけ。
+  - <code>em-workflow/references/review-evaluation-contract.md</code> の <code>dismissed_sites</code> の <code>reason</code> は false positive / demoted / already resolved / duplicate / <code>not reproduced</code> で、「事実だが現実的な発生条件が無い」に当たるものが無い。
+
+  実際の例（loop-develop の feature <code>breakdown-foundation-cleanup-gaps</code>、review round 2）: 評価役は <code>bbb8b47ecb7bb8c6</code> について「特殊な構成、その中を指す TMPDIR、別の作業ツリーからの実行が重なる必要があり、影響は cleanup で消える一時ファイルに留まる」と書いたうえで、medium として残した。この feature 自体も、前の feature のレビューで残った medium 4 件から起票されたもので、そこからさらに 3 件が起票された。
+
+  loop-develop の main にあるレビュー記録 341 ラウンド分の指摘は、medium 794 件、high 156 件、critical 1 件（ラウンドをまたぐ重複を含む）。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] <code>review-protocol.md</code> の medium の定義に、普通の使い方で起きることが条件として入っている
+  - [ ] 特殊な条件が重ならないと起きない指摘は報告しないことが、セキュリティ以外の観点にも適用される
+  - [ ] 評価役が、事実として成立していても現実的な発生条件が無い指摘を <code>findings</code> に残さず、却下できる。却下理由としてそのことを記録できる
+  - [ ] セキュリティの指摘（権限の外に出る、秘密が漏れる、外から悪用される）と、取り返しのつかない操作（データ消失、誤った push、外部への誤送信など）の指摘は、上の基準では落とさない
+  - [ ] Claude のレビュアーと Codex のレビュアーの両方に、同じ基準が渡る
+  - [ ] 変更した決まりを確かめるテストがあり、既存のテストがすべて通る
+
+  ## スコープ外 (任意)
+
+  - <code>~/.claude/skills/notion-batch-develop/SKILL.md</code> の「残件の起票」の決まりの変更（このリポジトリの外にある）
+  - verify フェーズの合否の決め方の変更
+  - 起票済みのタスクや、過去のレビュー記録の見直し
+
+  ## 制約・前提 (任意)
+
+  - 却下理由の値は、評価役の出力を処理する <code>em-workflow/references/review-phase.md</code> と <code>em-workflow/agents/review-evaluator.md</code> にも現れる。値を加えるときは食い違わないように揃える。
+parent_branch: em-workflow/review-realistic-occurrence-criterion/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.59
+      '2': 0.41
+      '3': 0.0
+  at: '2026-12-10T19:42:20+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 62c3fc7f8411de01143f91d8817e22369a61bd6a
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 変更は Markdown の決まりとテストだけで、画面や見た目の成果物が無い
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: f5a01c7d5455048d217a95a244a22343afc9a19e
+- id: implement
+  status: completed
+  base_commit: 19fdc3ab6258a48dc2d32de3e5e8f29d91aa3c8c
+  completed_at_commit: 6a5b3a1252cfb7f0d48916ef3356e891d5e5ecd6
+- id: review
+  status: completed
+  completed_at_commit: 2507c90b60a31c7e74eaa47cd1ee52dd85779371
+- id: verify
+  status: completed
+  completed_at_commit: 89668e660e3788e48e77e718a13c0e85ee6541ef
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - FR1
+  - FR2
+  - FR3
+  - FR4
+  - FR5
+  - FR6
+  - FR7
+  - FR8
+  - FR9
+  - FR10
+  - FR11
+  - FR12
+  - FR13
+  - FR14
+  - NFR1
+  - NFR2
+  - NFR3
+  - NFR4
+  - NFR5
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: abb29662c7d974be283944b7d071161a2b76f0db
+tasks:
+  task0001:
+    title: Define the occurrence condition and exemptions in the protocol
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/references/review-protocol.md
+    - tests/test_occurrence_condition_protocol.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_cyber_policy_refused_skip_semantics.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR6
+    - FR14
+    - NFR4
+    status: merged
+    branch: em-workflow/review-realistic-occurrence-criterion/task0001
+    notes: null
+  task0002:
+    title: Deliver the Severity section to the reviewers
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/agents/codex-reviewer.md
+    - em-workflow/skills/codex-prompting/SKILL.md
+    - em-workflow/skills/review-comprehensive/SKILL.md
+    - tests/test_occurrence_condition_reviewer_delivery.py
+    - tests/test_reviewer_roles_protocol.py
+    - tests/test_codex_reviewer_cyber_policy_rule.py
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR4
+    - FR5
+    - FR7
+    - FR14
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/review-realistic-occurrence-criterion/task0002
+    notes: null
+  task0003:
+    title: Add the evaluator's dismissal reason and judgment rules
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/agents/review-evaluator.md
+    - tests/test_occurrence_condition_evaluation.py
+    - tests/test_reproduction_evaluation_contract.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR4
+    - FR8
+    - FR9
+    - FR10
+    - FR11
+    - FR14
+    - NFR1
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/review-realistic-occurrence-criterion/task0003
+    notes: null
+  task0004:
+    title: Align Phase R5 of the review phase document
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/review-phase.md
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR4
+    - FR10
+    - FR12
+    - FR13
+    - FR14
+    - NFR1
+    - NFR2
+    - NFR4
+    status: merged
+    branch: em-workflow/review-realistic-occurrence-criterion/task0004
+    notes: null
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: false
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: medium の定義に発生条件を加える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: 全観点に共通の「報告しない」決まり
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+  FR3:
+    title: 基準で落とさない指摘（除外）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  FR4:
+    title: 定義の置き場所は 1 か所
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-6
+  FR5:
+    title: Codex のレビュアーに同じ文を渡す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-4
+  FR6:
+    title: Claude のレビュアーに同じ文を渡す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+  FR7:
+    title: 包括観点の端のケースの指示を基準に揃える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+  FR8:
+    title: 新しい却下理由
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-7
+  FR9:
+    title: 評価役の判定の決まり
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-8
+  FR10:
+    title: medium の却下も記録する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-9
+  FR11:
+    title: 評価役のエージェント定義を揃える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-7
+    - TS-9
+  FR12:
+    title: review-phase.md を揃える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-9
+  FR13:
+    title: 次のラウンドへは引き継がない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-10
+  FR14:
+    title: 決まりを確かめるテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-11
+  NFR1:
+    title: 出力の形を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    - task0004
+    tests:
+    - TS-11
+  NFR2:
+    title: 新しい質問とゲートを足さない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-11
+  NFR3:
+    title: 読み取り予算を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-11
+  NFR4:
+    title: テストは標準ライブラリだけ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-11
+  NFR5:
+    title: 既存の security の決まりを保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-11
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

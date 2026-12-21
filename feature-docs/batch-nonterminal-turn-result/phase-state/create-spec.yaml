@@ -1,0 +1,98 @@
+schema_version: 1
+feature: batch-nonterminal-turn-result
+phase: create-spec
+status: completed
+generation: 1
+base_revision: fb8a61787a5b7ebd1747241ba020e79e714d16a2
+last_input_digest: sha256:505b6a4cdab54f4f78af0471447ed972ce4562ba908874dee68e601a5ade5547
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-03T01:09:11+09:00'
+    questions:
+    - question_id: requirement.nonterminal-turn-direction
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.nonterminal-turn-direction:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T01:09:11+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - phase_done_on_nonterminal
+    freeform: null
+    normalized_answer: 'Replace the marker line: in batch, the final assistant message
+      of each non-terminal turn (stop condition 5 wait, implement launch, wake that
+      re-enters I.2.a and ends the turn) is the 8-key structured result with state
+      phase_done, reason none, step = the workflow step in effect (implement), detail
+      naming the point (wait / launch / wake) and that the run is mid-phase, pr_url
+      and resume_conditions empty, feature and branch as resolved. The consumer re-launches
+      the same feature on phase_done. Required companion: a re-launch that resumes
+      implement with tasks left `launched` by the previous (terminated) process must
+      reach I.2.b''s reconcile (orphan detection) instead of waiting for a completion
+      notification that never arrives. Terminal-turn results, the reason/state value
+      sets and interactive output stay unchanged.'
+    resolution_note: 'gate: create-spec.requirement-clarification; policy codex_consultation
+      (record_as_assumption); codex_consulted: true (1 turn, harness codex); Codex
+      chose phase_done_on_nonterminal and Claude concurs. Rejected: stopped_new_reason
+      (treats a normal wait as an intervention stop, needs a new reason code the consumer
+      may reject), no_nonterminal_turn_in_batch (rewrites implement''s turn model
+      and still leaves the timeout-during-wait path without a conforming final message),
+      consumer_side (no change possible in this repo, done-definition unmet). Codex-noted
+      risks: only a fully emitted final message is covered; repeated truncation right
+      after launch could loop into existing retry caps; claude-batch/loop-develop
+      runtime behaviour unverified.'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-03T01:09:11+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: skip the design step (no UI; changes are reference docs and
+      tests)
+    resolution_note: 'gate: create-spec.design-step; batch-policies decide_autonomously
+      -> accepted analyst recommendation skip'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: invalid_input
+  input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
+  output_digest: null
+- request_id: create-spec-run-0002
+  status: needs_user_input
+  input_digest: sha256:31bbe59a2575de1cf39f3fa90a4807ad11fee7c05b3b3bcdac5a66732ad59250
+  output_digest: null
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:96c760b253c863cc9ddd8081bb17d0a957d6909dbd5f2d7195ce650e91b737c9
+  output_digest: sha256:57c39547bd56c617ad95675bbe0231956a3c5611a3e6fc2cd0eb04fca571da52
+  self_write_set: []
+- request_id: create-spec-run-0004
+  status: completed
+  input_digest: sha256:505b6a4cdab54f4f78af0471447ed972ce4562ba908874dee68e601a5ade5547
+  output_digest: sha256:3b337e396e06193826f82dd17d61bba6a89577d3e60359941200a01bf499b97e
+  self_write_set:
+  - feature-docs/batch-nonterminal-turn-result/REQUIREMENTS.md
+  - feature-docs/batch-nonterminal-turn-result/SPEC.md
+artifacts:
+- path: feature-docs/batch-nonterminal-turn-result/REQUIREMENTS.md
+  sha256: sha256:e5c70a3895f4b1bc60eba6202da992d1b6631343cef4a578f74fc93d7179b9ca
+  produced_by: create-spec-run-0004
+- path: feature-docs/batch-nonterminal-turn-result/SPEC.md
+  sha256: sha256:762e6abfb6f9980b7ee06947e23bc8c83d38ac764194475d955c7be2615ba126
+  produced_by: create-spec-run-0004
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  design_system_candidates:
+    generation_digest: sha256:c3b67ce5de7fa768ea18c3d783cb1563039b93f47ac4ffc3b01e3a4d2efdff7d
+    resolved_at_generation: 1
+    paths: []
+    digests: {}
+    truncated: false
+last_error: null

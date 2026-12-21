@@ -1,0 +1,136 @@
+task_id: task0004
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_does_not_name_the_marker_line
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_pre_change_note
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_items_1_to_8_digest_matches_the_base_revision
+      - tests.test_batch_quiet_output_skill_wiring.TestStopCondition5MarkerOnly.test_section_states_marker_line_only
+    red_confirmed: true
+    red_reason: >
+      Against the pre-change SKILL.md, test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      failed with "expected the batch note to cite the SSOT's non-terminal
+      result section for stop condition 5's wait turn (both forms), only",
+      test_note_does_not_name_the_marker_line failed with "'マーカー行'
+      unexpectedly found", and the retargeted TestStopCondition5MarkerOnly
+      pin failed with "expected 停止条件 5's site to state that the wait
+      turn's final assistant message is the SSOT's non-terminal result and
+      nothing else". The items 1-8 digest test and the pre-change-note
+      rejection test pass before and after (a regression guard over the
+      unchanged items and a forged-document negative proof); they did not go
+      red.
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestNonBoundaryNote.test_note_keeps_pinned_phrases_and_cites_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestNonBoundaryNote.test_note_does_not_name_the_marker_line
+      - tests.test_nonterminal_result_develop_skill.TestNonBoundaryNoteMatcherCanFail.test_matcher_rejects_pre_change_note
+      - tests.test_batch_quiet_output_skill_wiring.TestOnceBoundaryBatchWiring.test_non_boundary_note_states_marker_line_only
+      - tests.test_develop_once_option.TestNonBoundariesStated.test_no_mid_implement_termination
+      - tests.test_develop_once_option.TestNonBoundariesStated.test_implement_launch_and_wake_turns_are_non_terminal
+    red_confirmed: true
+    red_reason: >
+      Against the pre-change SKILL.md, test_note_keeps_pinned_phrases_and_cites_the_nonterminal_result
+      failed with "expected the non-boundary note to keep its pinned phrases
+      and to cite the SSOT's non-terminal result section",
+      test_note_does_not_name_the_marker_line failed with "'マーカー行'
+      unexpectedly found", and the retargeted TestOnceBoundaryBatchWiring
+      pin failed with "expected the 非境界 note to state that those turns'
+      final assistant message is the SSOT's non-terminal result and nothing
+      else". The two test_develop_once_option tests pin the phrases the note
+      keeps; they pass before and after and did not go red.
+  AC-3:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_section_no_longer_calls_the_result_a_different_thing_from_the_marker_line
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_section_no_longer_states_a_non_terminal_turn_emits_no_result
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_opening_paragraph_states_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionNonterminalParagraphs.test_no_result_paragraph_states_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionMatchersCanFail.test_opening_matcher_rejects_pre_change_opening_paragraph
+      - tests.test_nonterminal_result_develop_skill.TestResultSectionMatchersCanFail.test_no_result_matcher_rejects_pre_change_no_result_paragraph
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_no_line_rule_is_generalized_over_non_terminal_turn_ends
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchTerminalLineSubsectionWiring.test_subsection_states_wait_turn_emits_no_result
+      - tests.test_batch_stop_contract_skill_wiring.TestNoLineGeneralizationMatcherCanFail.test_matcher_rejects_the_pre_change_no_result_paragraph
+      - tests.test_batch_quiet_output_skill_wiring.TestTerminalLineSectionNonRegression.test_gains_distinguishing_sentence_naming_the_discipline
+      - tests.test_batch_quiet_output_skill_wiring.TestTerminalLineSectionNonRegression.test_generalized_no_line_rule_present
+      - tests.test_verify_cap_run_continuation.TestTerminalLineCapReachedState.test_existing_section_content_is_retained
+    red_confirmed: true
+    red_reason: >
+      Against the pre-change SKILL.md, the four live-text tests of
+      TestResultSectionNonterminalParagraphs failed ("'マーカー行とは別物'
+      unexpectedly found", "'構造化結果を出力しない' unexpectedly found",
+      "expected the opening paragraph to state that a turn ending without a
+      terminal state ends with the SSOT's non-terminal result", "expected
+      the former no-result paragraph to state that the wait, launch and wake
+      turns emit the SSOT's non-terminal result"), and the retargeted pins in
+      test_batch_stop_contract_skill_wiring, test_batch_quiet_output_skill_wiring
+      and test_verify_cap_run_continuation failed with the same unexpected
+      presence of the pre-change sentences or the missing non-terminal result
+      citation. The negative-proof tests over forged pre-change paragraphs
+      pass before and after (forged documents), and are listed as the
+      rejection proofs.
+  AC-4:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestCapReachedParagraph.test_paragraph_states_one_terminal_result_per_run
+      - tests.test_nonterminal_result_develop_skill.TestCapReachedParagraph.test_paragraph_does_not_contain_the_unconditional_pre_change_sentence
+      - tests.test_nonterminal_result_develop_skill.TestCapReachedParagraph.test_paragraph_keeps_the_step_c_report_first_and_the_result_last
+      - tests.test_nonterminal_result_develop_skill.TestCapParagraphMatcherCanFail.test_matcher_rejects_pre_change_paragraph
+      - tests.test_verify_cap_run_continuation.TestTerminalLineCapReachedState.test_one_result_per_run_emitted_right_after_step_c_report
+      - tests.test_verify_cap_run_continuation.TestMatchersRejectOldWording.test_one_terminal_result_matcher_rejects_the_pre_change_sentence
+    red_confirmed: true
+    red_reason: >
+      Against the pre-change SKILL.md, test_paragraph_states_one_terminal_result_per_run
+      failed with "expected the cap-reached paragraph to state one terminal
+      result per run, keeping the Step C report first and the result last",
+      test_paragraph_does_not_contain_the_unconditional_pre_change_sentence
+      failed with "'構造化結果は1走行につき1件出力し' unexpectedly found", and
+      the retargeted test_one_result_per_run_emitted_right_after_step_c_report
+      failed with "False is not true". The ordering test and the forged
+      pre-change paragraph rejection tests pass before and after.
+  AC-5:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestNoSc3LiteralInSkillMd.test_whole_file_contains_no_sc3_literal
+      - tests.test_nonterminal_result_develop_skill.TestNoSc3LiteralInSkillMd.test_edited_passages_state_neither_keys_nor_values
+      - tests.test_nonterminal_result_develop_skill.TestSc3LiteralMatcherCanFail.test_matcher_rejects_each_forged_literal
+      - tests.test_batch_quiet_output_skill_wiring.TestWholeFileForbiddenLiteralAbsence.test_no_violation_over_whole_file
+      - tests.test_batch_stop_contract_skill_wiring.TestStateValueGuardWholeFileScope.test_guard_raises_no_violation_over_whole_skill_md
+      - tests.test_develop_once_option.TestPlacementInvariantsD3.test_no_sc5_literal_anywhere_in_skill_md
+    red_confirmed: false
+    red_reason: >
+      The criterion is an absence guarantee that held before this change:
+      the pre-change SKILL.md already contained no SC3 literal, and the new
+      wording adds none, so no check could be made to fail before the
+      implementation. A dedicated red state did not occur for this change;
+      the new TestNoSc3LiteralInSkillMd guards and the existing whole-file
+      guards in test_batch_quiet_output_skill_wiring,
+      test_batch_stop_contract_skill_wiring and test_develop_once_option
+      detect a reintroduced literal, and TestSc3LiteralMatcherCanFail proves
+      the matcher rejects each forged literal.
+  AC-6:
+    tests:
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+      - tests.test_spec_change_verify_pending.TestAC5NegativeProofs.test_ac5_digest_changes_when_the_stop_list_is_edited
+      - tests.test_orchestrator_doc_edits_record_docs
+      - tests.test_develop_docs_only_rework_doc
+    red_confirmed: true
+    red_reason: >
+      The pinned stop-list digest was first set to the digest of the stop
+      list as it must read after the change (computed in memory from the
+      planned batch-note text, before SKILL.md was edited). Against the
+      pre-change SKILL.md both digest tests failed with "'d03b360a...' !=
+      '9a5ea6ff...'", and they pass once SKILL.md carries the new batch
+      note; the sensitivity test still proves a one-character edit changes
+      the digest. test_orchestrator_doc_edits_record_docs and
+      test_develop_docs_only_rework_doc are unmodified and pass before and
+      after (regression guards, no red state).
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      The criterion is the whole-suite no-new-failure check against
+      base_commit. The project test command (python3 -m unittest discover
+      -s tests) detects any regression; the baseline run before any edit
+      passed in full (18130 tests, no failure), and the run after the
+      implementation is recorded in final_failures. No red state occurred
+      for this criterion.

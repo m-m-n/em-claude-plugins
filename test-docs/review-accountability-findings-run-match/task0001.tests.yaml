@@ -1,0 +1,85 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19823 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 19858 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_the_floor_paragraph_is_cut_out_and_non_empty
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_shipped_paragraph_states_every_findings_side_statement
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_the_matcher_reports_an_empty_paragraph
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_the_copy_with_the_old_findings_side_sentence_is_rejected
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_each_forged_copy_that_loses_one_phrase_is_rejected
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_a_copy_that_reads_the_rebuilt_source_identities_is_rejected
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_a_copy_that_reads_the_severity_after_the_merge_is_rejected
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_a_statement_moved_into_a_dismissal_side_sentence_is_rejected
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_the_findings_side_text_leaves_out_the_dismissal_side
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_shipped_paragraph_states_every_findings_side_statement failed with AssertionError: Lists differ, first extra element \"the findings side lacks 'whose `sources` name the run that reported the site'\" (nine missing phrases, statements 2 to 7). test_the_copy_with_the_old_findings_side_sentence_is_rejected failed with AssertionError: the replacement changed nothing (the unchanged text already holds the old sentence). In test_each_forged_copy_that_loses_one_phrase_is_rejected the subtests of statements 2 to 7 failed with AssertionError: cannot forge: '<phrase>' is not in the text, and those of statement 1 with a list of ten problems instead of one. The forged-copy tests for the rebuilt source identities and the merged severity and the dismissal-side-move test failed the same way."
+  AC-2:
+    tests:
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_the_reader_returns_every_condition_for_the_shipped_paragraph
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_the_old_sentence_reads_as_same_site_alone
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_a_paragraph_without_the_exact_clause_keeps_the_other_conditions
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_the_reader_raises_on_an_empty_paragraph
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_the_reader_raises_on_a_paragraph_with_no_findings_side_condition
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_the_reader_raises_on_a_paragraph_that_does_not_name_the_side
+      - tests.test_review_accountability_findings_run_match.TestAC2Reader.test_the_predicate_refuses_an_empty_condition_set
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_every_row_gives_its_expected_result_with_the_shipped_conditions
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_the_table_covers_every_scenario_of_the_plan
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_with_the_old_sentence_the_ts1_and_ts2_sites_are_accounted_for
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_without_the_exact_clause_the_ts2_line_40_site_is_accounted_for
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_ts2_lifts_the_line_40_site_and_not_the_line_43_site
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_every_row_gives_its_expected_result_with_the_shipped_conditions failed in the TS-1 and TS-2 rows with AssertionError: Lists differ, [] != [('A', 'src/x', 40)] (the conditions read from the old sentence are {'same_site'}, so the line 40 site came out accounted for), and test_ts2_lifts_the_line_40_site_and_not_the_line_43_site failed the same way. test_the_reader_returns_every_condition_for_the_shipped_paragraph failed because the reader returned only same_site. The old-sentence and no-exact-clause tests failed with AssertionError: the replacement changed nothing, and cannot forge: the exact-clause sentence is not in the text. The tests that the reader raises passed on the base text, because the raise path does not depend on the paragraph."
+  AC-3:
+    tests:
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_every_row_gives_its_expected_result_with_the_shipped_conditions
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_site_kept_below_high_is_lifted_without_the_demoted_record
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_paragraph_without_the_run_condition_changes_a_row
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_paragraph_without_the_severity_condition_changes_a_row
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_paragraph_without_the_exact_clause_changes_ts2_and_ts8
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_the_shipped_conditions_change_no_row
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_every_row_gives_its_expected_result_with_the_shipped_conditions failed in the TS-3, TS-4 first, TS-6 and TS-8 first rows with AssertionError: Lists differ, [] != [('A', 'src/x', 40)] (TS-6: [] != [('B', 'src/x', 40)]; TS-8 first: [] != both sites), and test_a_site_kept_below_high_is_lifted_without_the_demoted_record failed the same way. test_a_paragraph_without_the_run_condition_changes_a_row failed with AssertionError: cannot forge: 'whose `sources` name the run that reported the site' is not in the text, and the severity counterpart with cannot forge: 'whose severity is critical or high' is not in the text."
+  AC-4:
+    tests:
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_every_row_gives_its_expected_result_with_the_shipped_conditions
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_paragraph_without_the_own_severity_changes_ts11
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_paragraph_without_the_written_ids_changes_ts10_and_ts11
+      - tests.test_review_accountability_findings_run_match.TestAC2DecisionTable.test_a_paragraph_without_the_steps_1_to_3_condition_changes_ts12
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_a_copy_that_reads_the_rebuilt_source_identities_is_rejected
+      - tests.test_review_accountability_findings_run_match.TestAC1Matcher.test_a_copy_that_reads_the_severity_after_the_merge_is_rejected
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-phase.md, test_every_row_gives_its_expected_result_with_the_shipped_conditions failed in the TS-9, TS-10 first, TS-10 second, TS-11 and TS-12 rows with AssertionError: Lists differ, [] != [('A', 'src/x', 40)] (TS-9: [] != [('security@s1#0', 'src/x', 40)]), because the old sentence lets any nearby entry account for the site. test_a_paragraph_without_the_own_severity_changes_ts11, test_a_paragraph_without_the_written_ids_changes_ts10_and_ts11 and test_a_paragraph_without_the_steps_1_to_3_condition_changes_ts12 failed with AssertionError: cannot forge: '<phrase>' is not in the text. The two matcher tests for the rebuilt source identities and the merged severity failed the same way."
+  AC-5:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC1FloorDismissalSide.test_shipped_paragraph_states_every_dismissal_condition
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_step_5_sentence_names_only_the_findings_side
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_formula_block_equals_its_literal
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_without_a_lift_value_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_without_the_all_dismissed_case_is_rejected
+      - tests.test_review_phase_llm_led.TestTask0006AC3AccountabilityFloor.test_lifted_site_carries_the_pinned_values
+      - tests.test_review_phase_llm_led.TestTask0006AC3AccountabilityFloor.test_all_dismissed_case_lifts_nothing_and_keeps_the_evaluation
+      - tests.test_occurrence_condition_review_phase.TestAC2BypassPathsAreLeftToTheReviewers.test_accountability_floor_covers_critical_and_high_only
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_no_new_question_gate_id_or_batch_only_branch
+      - tests.test_reproduction_dedupe_alternates.TestAc1Ac2DedupeMerge.test_existing_dedupe_merge_text_is_kept
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests listed here detect the dismissal-side conditions, the step 5 sentence and the formula block, the lift values, the all-dismissed case, the critical/high-only floor, the record example keys, the question / gate identifier / batch-only counts and the dedupe merge text; no red state occurred for this change. They passed before the paragraph edit and pass after it with their expected values unchanged. That the diff of review-phase.md lies inside the accountability floor paragraph is checked by reading the branch diff, which is not an executable check."
+  AC-6:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_shipped_paragraph_keeps_the_findings_side_the_scope_and_the_lift
+      - tests.test_review_phase_llm_led.TestTask0006AC3AccountabilityFloor.test_floor_checked_by_same_site_against_findings_and_dismissed_sites
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_text_before_the_r5_heading_equals_the_base
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC2ReviewPhaseWithoutL2IsBase.test_removing_the_l2_line_restores_the_base_commit_content
+      - tests.test_tier_record_schema_v2.TestReviewDocumentsUntouched.test_review_phase_md_unchanged
+    red_confirmed: true
+    red_reason: "Run against the unedited paragraph, the two changed assertions failed: test_floor_checked_by_same_site_against_findings_and_dismissed_sites with AssertionError: the new findings-side sentence is not found in the Phase R3b text, and test_shipped_paragraph_keeps_the_findings_side_the_scope_and_the_lift with AssertionError: Lists differ, first extra element \"the findings side lacks 'whose `sources` name the run that reported the site'\" (two missing phrases). For the three digest pins, a scratch copy of the unrefreshed modules run against the edited paragraph failed: test_text_before_the_r5_heading_equals_the_base and test_removing_the_l2_line_restores_the_base_commit_content with AssertionError: False is not true, and test_review_phase_md_unchanged with AssertionError: '40b0a885...' != '4c62fa7b...'. The refreshed pins and the changed assertions pass on the new text."
+  AC-7:
+    tests:
+      - tests.test_review_accountability_findings_run_match.TestAC7StandardLibraryOnly.test_this_module_imports_the_standard_library_only
+      - tests.test_review_accountability_findings_run_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_third_party_import
+      - tests.test_review_accountability_findings_run_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_from_import_of_a_third_party_module
+      - tests.test_review_accountability_findings_run_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_relative_import
+    red_confirmed: false
+    red_reason: "The own-import check passed from its first run because the new module imports the standard library only, so no check of this part failed before the change. The other part of the criterion was observed: the new module run against the base-commit review-phase.md gave 49 failures and 1 error (see AC-1 to AC-4). That the full suite shows no new failure is judged against baseline_failures, and that the task changes no file outside its Files list is checked by reading the branch diff, which is not an executable check."

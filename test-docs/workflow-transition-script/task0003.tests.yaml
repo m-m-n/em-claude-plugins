@@ -1,0 +1,133 @@
+task_id: task0003
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestAC1SitesInvokeTheScript
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteRunsItsOpThroughTheTransitionScript.test_every_site_invokes_its_op
+      - tests.test_tip_capture_idiom_uniformity.TestPerSiteKeepsNoHandWrittenCapture
+      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument
+      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument
+      - tests.test_final_path_correction_docs.TestPlanPathCheckAbort
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited implement-phase.md (the base text swapped in,
+      then restored), the new TestAC1SitesInvokeTheScript failed 51 tests, for
+      example "AssertionError: 'python3 {transition_script} --op abort
+      --feature {feature} --project-root {project_root}' not found in []",
+      "<re.Match object; span=(21, 25), match='_TIP'> is not None" and
+      "'reset --hard' unexpectedly found in 2. Capture RECONCILE_TIP=..."
+      (the hand-written capture and refresh the sites held).
+      test_tip_capture_idiom_uniformity failed 22, test_exit4_tip_argument_consistency
+      25, test_implement_routeback_gate 10 and test_protocol_git_ops_pass_destructive_guard
+      37 against the same text, so none of the retargeted checks was green
+      before the prose edit. test_final_path_correction_docs (the plan-path
+      terminal) failed 13 against the same text, and
+      test_canonical_worktree_path_docs (the control-character terminal) 7.
+  AC-2:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestAC2OldIdiomIsGoneAndMeaningStays
+      - tests.test_implement_phase_transition_script_docs.TestNegativeProofsAgainstPreChangeSamples
+      - tests.test_prelaunch_failed_launch_state
+      - tests.test_prelaunch_inprogress_launch_order
+      - tests.test_failed_kind_write_paths
+      - tests.test_routeback_reset_scope_consistency
+      - tests.test_stale_launched_doc_contract
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document TestAC2OldIdiomIsGoneAndMeaningStays
+      failed 11 tests (the idiom-split paragraph and the refresh-before-capture
+      wording were present: "<re.Match ... match='Refresh the integration
+      worktree FIRST'> is not None"). The retargeted meaning pins failed too:
+      test_prelaunch_failed_launch_state 12, test_prelaunch_inprogress_launch_order
+      14, test_failed_kind_write_paths 12, test_routeback_reset_scope_consistency 5,
+      test_stale_launched_doc_contract 2.
+  AC-3:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestAC3BranchAndWorktreeModelAndStops
+      - tests.test_routeback_record_carve_out
+      - tests.test_queue_state_script_docs
+      - tests.test_recycled_task_id_consistency
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document TestAC3BranchAndWorktreeModelAndStops
+      failed 26 tests (the model did not name the script as the performer of the
+      bounded exit-4 recovery, route-back passed no --on-exit4 stop, no
+      stop_reason mapping existed). test_routeback_record_carve_out failed 2 on
+      the recomputed section digests, test_queue_state_script_docs 13 and
+      test_recycled_task_id_consistency 5.
+  AC-4:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestAC4InputFilesCarryTheUntrustedText
+      - tests.test_batch_quiet_output_audit_persistence
+      - tests.test_review_implement_develop_lock_contracts
+      - tests.test_resume_launched_reconcile
+      - tests.test_deviation_auto_addition
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document TestAC4InputFilesCarryTheUntrustedText
+      failed 13 tests (no instruction to write the C3 / C4 input document with the
+      Write tool outside the integration worktree). The wake-commit pins failed
+      too: test_batch_quiet_output_audit_persistence 3,
+      test_review_implement_develop_lock_contracts 3,
+      test_resume_launched_reconcile 1 and test_deviation_auto_addition 1.
+  AC-5:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestAC5EveryInvocationUsesTheFormAndPassesTheGuards
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpSiteChecksAreNotVacuous
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document the document held no op invocation at all, so
+      TestAC5EveryInvocationUsesTheFormAndPassesTheGuards failed 3 tests
+      (test_the_document_has_an_invocation_for_every_op and the two
+      invocation-based ones) and the op sites of the guard module failed with
+      "start anchor not found".
+  AC-6:
+    tests:
+      - tests.test_tip_capture_idiom_uniformity.TestRecoveryContractStatesRecaptureThenRefresh.test_carve_out_sentence_is_byte_identical
+      - tests.test_tip_capture_idiom_uniformity.TestCommitDocsShExecutableBodyUnchanged
+      - tests.test_implement_phase_task_set_aside_docs
+      - tests.test_rework_synthesis_contract
+      - tests.test_assignment_payload_untrusted_section
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: true
+    red_reason: >-
+      The updated pinning tests were observed failing against the unedited
+      document: test_implement_phase_task_set_aside_docs 10,
+      test_canonical_worktree_path_docs 7, test_rework_synthesis_contract 2 and
+      the modules listed under AC-1 to AC-4. The updated pins were run against
+      the unedited text after the prose was final, because the section digests
+      can only be recomputed from final prose. The commit-docs.sh header pin and
+      the executable-body pin of test_tip_capture_idiom_uniformity stay green on
+      both texts by design (commit-docs.sh is unchanged).
+      test_assignment_payload_untrusted_section, updated for the seven anchors
+      of test_prelaunch_inprogress_launch_order, also passes on both texts:
+      it asserts the absence of the ordering anchors in the payload block,
+      which the edit does not touch, so it has no red state for this change.
+      No plugin version
+      changed (git diff over the plugin manifests is empty). The no-new-failure
+      check is the full-suite run compared with base_commit.
+  AC-7:
+    tests:
+      - tests.test_implement_phase_transition_script_docs.TestAC7AbortTerminalCommitExceptionStatesTheActualBehavior
+      - tests.test_abort_terminal_write_resume.TestImplementPhaseAbortExceptionNamedAndScoped
+      - tests.test_orphaned_infra_resume_abort_classification.TestAbortTerminalCommitException
+      - tests.test_orphaned_infra_resume_abort_classification.TestNonVacuityGuards
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document TestAC7AbortTerminalCommitExceptionStatesTheActualBehavior
+      failed 8 tests (the bullet still said "exactly this stop" and "no other
+      exit-4 call site leaves uncommitted state", and lacked the second_exit4 /
+      unexpected_commit_exit / commit_failed leftover statements);
+      test_abort_terminal_write_resume failed 3 and
+      test_orphaned_infra_resume_abort_classification 22 on the moved phrases.

@@ -1,0 +1,120 @@
+task_id: task0004
+# Inherited red: two test-docs records name tests of
+# tests.test_codex_wrapper_timeout_alignment that no longer exist. Neither
+# touches a document this task edits.
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# Actually re-executed after the implementation and after this record was
+# written (python3 -m unittest discover -s tests).
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestIdempotencySectionCitesUpsert.test_ac1_the_section_names_the_upsert_script_the_record_file_and_the_validation
+      - tests.test_phase_state_transition_script_docs.TestIdempotencySectionCitesUpsert.test_ac1_every_existing_rule_is_kept
+      - tests.test_phase_state_doc.TestExit4RecoveryProcedures.test_idempotency_rules_are_applied_through_the_upsert_script
+      - tests.test_phase_state_schema_compatibility.TestClassificationReplayRule.test_upsert_paragraphs_precede_the_rules_and_stay_out_of_the_bullet
+      - tests.test_self_write_digest_docs.TestPhaseStateRunFields.test_ac4_idempotency_section_applies_the_rules_through_the_upsert_script
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited phase-state.md. The new module failed with
+      "the idempotency section lacks 'applies the rules below by running
+      `phase-state.py upsert`'", and the three pins added to the existing
+      modules failed with "'`phase-state.py upsert`' not found in ## ID
+      uniqueness and idempotency ...". test_ac1_every_existing_rule_is_kept
+      passed before and after: it pins the six retained rules (the intro and
+      the five bullets) against their verbatim base_commit text.
+  AC-2:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestPhaseStateExit4RecoveryIsCaptureFirst.test_ac2_the_recovery_is_a_numbered_capture_first_sequence
+      - tests.test_phase_state_transition_script_docs.TestPhaseStateExit4RecoveryIsCaptureFirst.test_ac2_no_step_reads_head_as_the_tip
+      - tests.test_phase_state_doc.TestExit4RecoveryProcedures.test_phase_state_recovery_is_capture_first
+      - tests.test_phase_state_doc.TestExit4RecoveryProcedures.test_phase_state_recovery_reapplies_records_through_the_upsert_script
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited phase-state.md. The new module failed with
+      "no step captures the tip from the branch ref", and the step-5 check
+      failed on the base wording "Update `base_revision` to the post-refresh
+      HEAD". test_phase_state_recovery_is_capture_first in
+      tests/test_phase_state_doc.py raised ValueError: substring not found
+      for "rev-parse em-workflow/{feature}/integration".
+  AC-3:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestSkillExit4ParagraphCitesTheTransitionScript.test_ac3_the_paragraph_cites_the_script_the_exclusion_and_the_capture_first_order
+      - tests.test_orchestrator_doc_edits_record_docs.TestAC5UnchangedNeighbours.test_ac5_the_exit4_paragraph_is_unchanged
+      - tests.test_develop_skill_rewiring.TestCommitSemanticsWordingAndExit4Recovery.test_exit4_recovery_is_capture_first_and_cites_the_transition_script
+      - tests.test_implement_routeback_gate.TestExit4CarveOutStatedInAllThreeSSOTs.test_skill_paragraph_names_the_route_back_exclusion_as_on_exit4_stop
+      - tests.test_implement_phase_guard_compatible_wording.TestRefreshLiteralSurvivesAtEveryOtherFile.test_develop_skill_step_a_and_exit4_contain_the_literal
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited SKILL.md. The new module failed with "the
+      exit-4 paragraph lacks 'implement フェーズのコミット箇所は
+      `workflow-transition.py` の op として実行し'". The recomputed sha256
+      pin failed with "the exit-4 paragraph changed (sha256 mismatch)" (the
+      base paragraph still matches the old digest, which is kept as the
+      negative sample PRE_TASK0004_EXIT4_PARAGRAPH). The guard-site table
+      failed with "develop exit-4 recovery: zero extracted commands of kind
+      'rev-parse'".
+  AC-4:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestWorkflowSchemaWriterParagraph.test_ac4_the_writer_paragraph_names_the_routeback_op_and_keeps_the_negations
+      - tests.test_phase_state_transition_script_docs.TestWorkflowSchemaWriterParagraph.test_ac4_every_other_paragraph_equals_its_base_commit_text
+      - tests.test_routeback_record_schema_patch.TestSectionNamesWriterLifecycleAndReaders.test_live_section_states_writer_lifecycle_and_readers
+      - tests.test_final_path_correction_docs.TestSchemaFailedEntryRestorationAndMarker.test_pinned_writer_and_lifecycle_sentences_are_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited workflow-schema.md. The new module failed
+      with "the Writer paragraph lacks '**Writer.** The orchestrator is the
+      sole writer, ... `scripts/workflow-transition.py --op routeback`'",
+      and the two updated Writer pins failed on the base paragraph. The
+      "every other paragraph equals its base_commit text" test passed
+      before and after by design: it pins the heading, intro, Target file,
+      Value, Line counting, Canonical form, Lifecycle, Readers and
+      Failed-entry restoration paragraphs against fixed samples.
+      The diff-scope part was confirmed once by inspection, not by a test
+      (a static test cannot read git history). `git diff -U0 88d313347 --
+      em-workflow/references/workflow-schema.md` shows one hunk, lines
+      436-437, inside the Writer paragraph and nowhere else.
+  AC-5:
+    tests:
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_the_record_file_is_written_outside_the_worktree_and_only_its_path_is_passed
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_the_edited_regions_carry_at_least_one_invocation_line
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_every_invocation_line_uses_the_python3_form
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_every_invocation_line_gets_neither_ask_nor_deny_from_either_guard
+    red_confirmed: true
+    red_reason: >-
+      Run against the unedited documents. test_ac5_the_record_file_is_written_outside_the_worktree_and_only_its_path_is_passed
+      failed with "the idempotency section lacks 'writes with the Write tool
+      outside the integration worktree'", and the invocation-line test failed
+      with "'python3 {phase_state_script} upsert --file {phase_state_file}
+      --record {record_file}' not found in []". The python3-form test and
+      the guard test pass vacuously on the base text (no invocation line
+      existed); once the line exists they run it through
+      destructive-guard.py and interpreter-mismatch-guard.py, each with
+      CLAUDE_BATCH removed and set. Their negative proofs show the matchers
+      fire on a bash-run .py file and on a forced branch delete.
+  AC-6:
+    tests:
+      - tests.test_orchestrator_doc_edits_record_docs.TestAC5UnchangedNeighbours.test_ac5_proof_an_edited_block_fails_its_digest_check
+      - tests.test_routeback_record_schema_patch.TestSectionNamesWriterLifecycleAndReaders.test_matcher_fails_on_the_pre_task0004_writer_paragraph
+      - tests.test_final_path_correction_docs.TestSchemaFailedEntryRestorationAndMarker.test_pre_task0004_writer_sentence_is_gone
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+    red_confirmed: true
+    red_reason: >-
+      The prose was drafted first so the sha256 pin could be computed from
+      the final text (the task's test note says to recompute it only then).
+      The pinning tests were then updated, the three edited documents were
+      restored from base_commit with git checkout, and the updated tests
+      were run against those unedited documents: 42 failures and 2 errors
+      across the new module and the ten pinning modules that changed. The
+      edited documents were then reapplied and the same tests passed.
+      test_layer5_recording_when_docs was listed in the task
+      but pins artifact-digest.md only, so no pin of it is affected and the
+      module is unchanged. No plugin version file is in `git diff
+      --name-only 88d313347` (checked once, by inspection). The full suite
+      shows the same two inherited failures as the baseline and nothing
+      else.

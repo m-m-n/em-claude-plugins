@@ -51,17 +51,7 @@ acceptance_tests:
       and reported "284/284 passed" after the edit (up from the baseline's
       "276/276 passed").
   AC-5:
-    tests:
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestPluginManifestVersion.test_name_field_unchanged
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_source_unchanged
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_version_not_dragged_along
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestValidationDetectsRegressions.test_baseline_matcher_rejects_forged_pre_bump_version
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestValidationDetectsRegressions.test_equality_matcher_rejects_forged_differing_versions
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestValidationDetectsRegressions.test_forged_pre_bump_version_is_well_formed
-      - tests.test_implement_guard_compatible_git_ops_version_bump.TestValidationDetectsRegressions.test_forged_differing_versions_are_both_well_formed
+    tests: []
     red_confirmed: true
     red_reason: >-
       Wrote the module against the unbumped manifests (both still 0.2.8) and

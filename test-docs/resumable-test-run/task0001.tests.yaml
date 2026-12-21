@@ -1,0 +1,119 @@
+task_id: task0001
+# Baseline (run before any file was touched): python3 test/run-tests.py exited 2
+# because test/run-tests.py did not exist yet, so it named no failing test. The
+# suite itself, run once as python3 -m unittest discover -s tests, showed two
+# failures in tests.test_tests_yaml_id_resolution (record count 852 at import
+# against 853 at run time); both came from this task's own record file appearing
+# while that run was in progress, so no failure is inherited from base_commit.
+baseline_failures: []
+# Re-executed after the implementation: python3 test/run-tests.py at the
+# worktree top-level ran 22615 tests in four units, all passed, exit 0.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_run_tests.TestUnitSplit.test_twenty_files_run_as_one_unit_each_file_once
+      - tests.test_run_tests.TestUnitSplit.test_twenty_one_files_run_as_four_units_of_6_5_5_5_in_path_order
+      - tests.test_run_tests.TestUnitSplit.test_each_unit_runs_in_its_own_child_process_and_units_do_not_share_one
+      - tests.test_run_tests.TestUnitSplit.test_only_discoverable_files_directly_in_tests_are_run
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away (no implementation present): all
+      four tests failed with "AssertionError: 2 != 0" and python3's "can't open
+      file 'test/run-tests.py': [Errno 2] No such file or directory" as the
+      runner output.
+  AC-2:
+    tests:
+      - tests.test_run_tests.TestChildEnvironment.test_probe_sees_the_module_name_and_search_path_discover_gives_it
+      - tests.test_run_tests.TestChildEnvironment.test_runner_runs_the_current_directorys_repository_not_the_runners_own
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: both tests failed with
+      "AssertionError: 2 != 0" and the "can't open file" message, so no probe
+      logged anything.
+  AC-3:
+    tests:
+      - tests.test_run_tests.TestRecordWhileRunning.test_probe_sees_commit_and_its_own_unit_as_the_only_running_unit
+      - tests.test_run_tests.TestRecordWhileRunning.test_linked_worktree_record_is_directly_under_its_own_git_dir
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: both tests failed with
+      "AssertionError: 2 != 0" and the "can't open file" message.
+  AC-4:
+    tests:
+      - tests.test_run_tests.TestResume.test_resume_skips_passed_units_splits_the_running_unit_and_finishes
+      - tests.test_run_tests.TestResume.test_record_holds_five_units_while_the_split_halves_and_the_last_unit_run
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: both tests failed with
+      "AssertionError: 2 != 0" and the "can't open file" message.
+  AC-5:
+    tests:
+      - tests.test_run_tests.TestRecordIdentity.test_record_for_a_different_commit_runs_every_file_under_a_new_record
+      - tests.test_run_tests.TestRecordIdentity.test_unreadable_or_wrong_shape_record_runs_every_file
+      - tests.test_run_tests.TestRecordIdentity.test_uncommitted_tracked_change_runs_every_file_without_any_record
+      - tests.test_run_tests.TestResume.test_untracked_file_does_not_prevent_resume
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: the different-commit, the
+      uncommitted-change and the untracked-file tests failed with
+      "AssertionError: 2 != 0" and the "can't open file" message; the
+      wrong-shape test failed in each of its 18 subtests with the same message.
+  AC-6:
+    tests:
+      - tests.test_run_tests.TestCutOffSingleFileUnit.test_running_single_file_unit_stops_the_runner_and_leaves_the_record_alone
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: the test failed on its assertion
+      that the output carries a "run-tests: stop: cut off" line (the output was
+      only python3's "can't open file" message).
+  AC-7:
+    tests:
+      - tests.test_run_tests.TestFailure.test_failing_unit_stops_the_run_and_is_recorded_unsplit
+      - tests.test_run_tests.TestFailure.test_next_run_on_the_same_commit_skips_passed_units_and_reruns_the_failing_unit_unsplit
+      - tests.test_run_tests.TestFailure.test_test_file_that_cannot_be_imported_fails_its_unit
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: all three tests failed on their
+      first assertion about what ran or what the output said (no probe logged,
+      where the files of units 1 and 2 had to run; the output was only
+      python3's "can't open file" message, where the import error had to
+      show).
+  AC-8:
+    tests:
+      - tests.test_run_tests.TestCompletion.test_fresh_run_where_every_test_passes_leaves_no_record
+      - tests.test_run_tests.TestCompletion.test_unit_whose_files_define_no_test_counts_as_passed
+      - tests.test_run_tests.TestCompletion.test_directory_outside_a_git_worktree_exits_non_zero_and_runs_no_test
+      - tests.test_run_tests.TestCompletion.test_repository_without_a_commit_exits_non_zero_and_runs_no_test
+      - tests.test_run_tests.TestCompletion.test_repository_without_a_test_file_exits_non_zero_without_a_record
+      - tests.test_run_tests.TestResume.test_resumed_record_with_every_unit_passed_runs_nothing_and_is_deleted
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: the passing-run tests failed with
+      "AssertionError: 2 != 0" and the "can't open file" message; the
+      git-failure and no-test-file tests failed on their assertion for a
+      "run-tests: error:" line.
+  AC-9:
+    tests:
+      - tests.test_run_tests.TestSourceDiscipline.test_imports_are_standard_library_only
+      - tests.test_run_tests.TestSourceDiscipline.test_no_process_termination_or_signal_sending_call
+      - tests.test_run_tests.TestWorkTreeUntouched.test_runs_leave_the_work_tree_head_and_status_unchanged
+    red_confirmed: true
+    red_reason: >-
+      Run with test/run-tests.py moved away: the two source checks errored with
+      FileNotFoundError while reading test/run-tests.py; the work-tree test
+      failed in both subtests ("AssertionError: False != True" with the "can't
+      open file" message, and "the runner ran no test").
+  AC-10:
+    tests:
+      - tests.test_run_tests
+    red_confirmed: true
+    red_reason: >-
+      Before the runner existed, the approved test command
+      "python3 test/run-tests.py" exited 2 with "can't open file
+      'test/run-tests.py': [Errno 2] No such file or directory"; with the
+      runner moved away, 27 of the 29 checks of tests.test_run_tests failed or
+      errored (the other two test the module's own detection helpers and
+      are not listed under any criterion). The whole-suite comparison against
+      "python3 -m unittest discover -s tests" at base_commit is a command run,
+      its outcome is in the report notes.

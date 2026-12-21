@@ -1,0 +1,121 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18569 tests, OK (skipped=1), measured in the task worktree before any change; refreshed after the parent-side adoption (task0003 merged into the parent): Ran 18591 tests, OK (skipped=1)
+final_failures: []             # re-executed after the re-implementation on the updated parent and after this record was written: python3 -m unittest discover -s tests -> Ran 18591 tests, OK (skipped=1); run-destructive-guard.py 1819/1819 passed. (A full run before the conflict showed 3 failures caused by a stray hooks/tests/__pycache__ left by the comparison tool; it was removed and the full run repeated: OK.)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_multi_herestring.TestExtractionWithoutSourceText.test_ts27_two_stdin_here_strings
+      - tests.test_destructive_guard_multi_herestring.TestExtractionWithoutSourceText.test_ts27_a_named_shaped_word_before_the_last_here_string
+    red_confirmed: true
+    red_reason: >
+      The 19 cases of TS-21 to TS-26 and the TS-27 unit tests were committed before the
+      first commit that changes destructive-guard.py (after the parent-side adoption the
+      19 cases were appended again, after the parent's last entry). The case runner on the hook of that
+      commit ended with 1807/1816 passed; nine cases FAIL with got=allow: TS-21 (1) to (5),
+      TS-23 (1), (3) and (4), TS-24. The TS-27 tests failed there with AssertionError:
+      Tuples differ: ('echo hi', None) != ('echo hi', 'rm -rf /var/b'). Not as the
+      criterion states: TS-26 (1) and (2) were already deny on that hook (and on the
+      implement base hook), so they are not red; see AC-4. TS-21 (5) is red too (allow on
+      both the base hook and that hook). The unit-test wrapper of the runner was not run
+      on its own at that point; the runner it wraps was observed to fail.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: >
+      Runner on the hook before the change: TS-21 (1) to (5) each FAIL with got=allow
+      (expected deny). TS-22 (1) to (3) were ok there by design: they pin verdicts the
+      hook already gave (the quoted, escaped or blank-separated word is the command
+      name, so no shell runs), so they are no-loosening guards and were not red.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_multi_herestring.TestExtractionWithoutSourceText.test_an_escaped_digit_is_no_prefix_even_without_the_source_text
+    red_confirmed: true
+    red_reason: >
+      Runner on the hook before the change: TS-23 (1), (3), (4) and TS-24 each FAIL with
+      got=allow (expected deny). TS-23 (2) and (5) and the three forms of TS-25 were
+      already deny there (the quoted digit and the quoted {name} word are read as quoted
+      by the lexer; the continued forms are named prefixes the old reading already
+      found), and TS-6, TS-13 and TS-14 stay deny; those are no-loosening guards and
+      were not red. The escaped-digit unit test failed there with the extra candidate
+      None instead of rm -rf /var/b.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: false
+    red_reason: >
+      Both forms of TS-26 were already deny on the hook before the change (and on the
+      implement base hook), so no red state occurred: the lexer reads a <<< operator
+      split by a line continuation as a tail source (P16) from which on no quote region
+      opens, so the statement after the `;` in the quoted target is read as a command and
+      its rm -rf is denied. The existing runner case detects the verdict; no executable
+      check that fails first exists for this criterion on this hook.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_multi_herestring.TestNamedDescriptorPrefixTest.test_a_digit_run_touching_the_operator
+      - tests.test_destructive_guard_multi_herestring.TestNamedDescriptorPrefixTest.test_a_name_word_touching_the_operator
+      - tests.test_destructive_guard_multi_herestring.TestNamedDescriptorPrefixTest.test_quoted_and_escaped_words_are_ordinary
+      - tests.test_destructive_guard_multi_herestring.TestNamedDescriptorPrefixTest.test_a_trailing_carriage_return_makes_an_ordinary_word
+      - tests.test_destructive_guard_multi_herestring.TestNamedDescriptorPrefixTest.test_a_line_continuation_inside_the_word_is_removed
+      - tests.test_destructive_guard_multi_herestring.TestOneDeterminationIsCalled.test_each_reader_calls_the_one_determination
+      - tests.test_destructive_guard_multi_herestring.TestOneDeterminationIsCalled.test_the_earlier_second_checks_are_gone
+      - tests.test_destructive_guard_multi_herestring.TestOneDeterminationIsCalled.test_only_the_feeds_stdin_test_handles_missing_evidence
+      - tests.test_destructive_guard_multi_herestring.TestExtractionWithoutSourceText.test_ts27_two_stdin_here_strings
+      - tests.test_destructive_guard_multi_herestring.TestExtractionWithoutSourceText.test_ts27_a_named_shaped_word_before_the_last_here_string
+    red_confirmed: true
+    red_reason: >
+      On the hook before the change the determination tests errored with AttributeError
+      (the hook has no _descriptor_prefix_kind), the call and missing-evidence checks
+      failed ("_descriptor_prefix_kind(" not found in the source of
+      _tokenize_marked, extract_shell_payload_anchored, _here_string_feeds_stdin and
+      _args_json_strip_redirections; the earlier helpers still present; "undecidable"
+      still in the extraction), and the TS-27 tests failed with
+      ('echo hi', None) != ('echo hi', 'rm -rf /var/b').
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_every_pre_task_command_preserved_with_only_named_changes
+      - tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged
+      - tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place
+      - tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first
+      - tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_the_entries_present_at_the_feature_base_are_unchanged
+      - tests.test_destructive_guard_lexer_agreement.TestModuleContract.test_round2_deferred_cases_come_only_after_the_base_entries
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_d_tok_provenance_matches_the_contract
+      - tests.test_destructive_guard_extglob_units.TestModuleContract.test_hook_and_test_import_only_the_standard_library
+      - tests.test_destructive_guard_command_substitution.TestSourceHygieneAndDeterminism.test_no_new_filesystem_or_subprocess_calls
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing tests listed here detect
+      the behavior: the 1796 entries present when the task started are present, unchanged
+      and in their original positions (the digest and position tests; after the
+      parent-side adoption the 3 entries task0003 appended come before this task's block),
+      the runner passes with zero failures (1819/1819 on the merged hook), the hook
+      imports only standard-library modules and
+      holds no subprocess or filesystem-probe call shape, and the lexer agreement test
+      reads every case command, the new ones included. Of these, only
+      test_d_tok_provenance_matches_the_contract failed with the 19 new cases present
+      (the four commands that hold a `<<<` operator split by a line continuation: the
+      tokenizer marks it an operator while its span holds a backslash and a newline), and
+      the test now strips the line continuations from the span before it asks whether the
+      characters are all punctuation; that is the one test change of this task. The
+      other tests passed on the changed hook; no red state occurred for them. That the
+      diff changes no file outside the Scope list (apart from this record) is read from
+      git diff --name-only; no test checks it.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      The base-versus-new comparison is a procedure over two hooks, not a check a test
+      command can run. No existing test compares the verdicts of two copies of the hook
+      (destructive-guard-cases.json and run-destructive-guard.py were searched in tests/
+      by relative path and by file name; the tests that read them check the table or run
+      the runner on one hook), so no executable red exists. The base copy (the implement
+      base commit's destructive-guard.py and merge_pr_allow.py in a directory outside the
+      repository) and the merged hook were run over the whole table (1818 cases): 34
+      cases differ, all cases of this feature; 30 go from allow to deny, TS-19 and
+      TS-30 from allow to ask with reason id scan-budget-exceeded, and TS-25 (1) and (2)
+      from ask with reason id unreadable-heredoc-delimiter to deny (the base verdict of
+      those two is ask, not the allow of the plan's table); TS-26 (1) and (2) do not differ (deny
+      on both); no deny or ask case became allow. The base verdict of TS-21 (5) is allow.

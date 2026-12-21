@@ -1,0 +1,113 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_real_section_yields_all_four_units
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_full_fake_yields_all_four_units
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_real_found_unit_holds_lead_and_all_three_bullets
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_real_trigger_unit_holds_build_lint_sentence_but_range_does_not
+      - tests.test_existing_test_search_discipline.TestUnitSplit.test_split_never_raises_for_odd_strings
+      - tests.test_existing_test_search_discipline.TestUnitScopedJudgement.test_m3_false_when_found_wording_is_only_outside_the_found_unit
+      - tests.test_existing_test_search_discipline.TestUnitScopedJudgement.test_m4_false_when_exclusion_is_only_outside_the_synthetic_unit
+      - tests.test_existing_test_search_discipline.TestUnitScopedJudgement.test_unit_scoped_matchers_return_false_for_empty_and_heading_only
+      - tests.test_existing_test_search_discipline.TestUnitScopedJudgement.test_missing_samples_lack_the_unit_of_their_matcher
+    red_confirmed: true
+    red_reason: >-
+      Ran the new tests against the pre-change implementation (the old
+      whole-section M1/M3/M4, with the unit split, the sentence helpers and
+      the two new matchers not implemented). The unit-split tests errored
+      with NotImplementedError("unit split"). The M3 and M4 outside-the-unit
+      tests failed with "AssertionError: True is not false" because the old
+      matchers searched the whole section. The empty-string and
+      heading-only test errored on the missing E8 and E9 matchers.
+  AC-2:
+    tests:
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_a_removing_tests_empty_form_from_trigger_sentence_fails_m1
+    red_confirmed: true
+    red_reason: >-
+      Against the pre-change implementation the test errored with
+      NotImplementedError (no unit split, so the trigger-condition range
+      could not be taken). The pre-change M1, called directly on the real
+      section with the phrase "whether by writing `tests: []`, or" removed,
+      returned True: the gap this criterion closes.
+  AC-3:
+    tests:
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_b_removing_build_lint_sentence_fails_e9_matcher
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_c_removing_not_found_paragraph_fails_e8_matcher
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_a_reproduction_fails_when_its_target_is_not_found
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_b_reproduction_fails_when_its_target_is_not_found
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_c_reproduction_fails_when_its_target_is_not_found
+      - tests.test_existing_test_search_discipline.TestReproductionOnRealSection.test_every_reproduction_fails_on_text_without_its_target
+    red_confirmed: true
+    red_reason: >-
+      The two reproduction tests (b) and (c) errored against the pre-change
+      implementation because the E9 and E8 matchers and the unit split did
+      not exist (NotImplementedError). The four target-not-found tests
+      exercise the removal helper that ships with the tests, so they passed
+      in that run. They were then run with the helper's "target not
+      found" failure removed: all four failed (the helper returned
+      normally instead of raising AssertionError), which shows each
+      reproduction would pass silently on an unmatched rewrite without the
+      guard.
+  AC-4:
+    tests:
+      - tests.test_existing_test_search_discipline.TestPerElementNegativeFakes.test_full_fake_passes_every_section_matcher
+      - tests.test_existing_test_search_discipline.TestPerElementNegativeFakes.test_each_element_has_a_fake_that_differs_from_the_full_fake
+      - tests.test_existing_test_search_discipline.TestPerElementNegativeFakes.test_responsible_matcher_returns_false_for_each_per_element_fake
+      - tests.test_existing_test_search_discipline.TestPerElementNegativeFakes.test_other_matchers_still_return_true_for_each_per_element_fake
+      - tests.test_existing_test_search_discipline.TestPerElementNegativeFakes.test_every_listed_element_is_covered
+      - tests.test_existing_test_search_discipline.TestPerElementNegativeFakes.test_derivation_fails_when_its_target_is_absent
+    red_confirmed: true
+    red_reason: >-
+      Against the pre-change implementation, the sub-cases for the E1
+      `tests: []` form (failed with "True is not false": the old M1 still
+      saw `tests: []` in the build/lint sentence), for E8 and E9 (errored:
+      the matchers did not exist), and the full-fake and other-matchers
+      checks for M6/M7 (errored) were red. The sub-cases for the E1
+      `red_confirmed: false` form, E2, E4, E5, E6 and E7 were already green
+      before the change, because the old whole-section matchers already
+      returned False when that element is absent from the whole fake; they
+      stay as regression guards and carry no red state.
+  AC-5:
+    tests:
+      - tests.test_existing_test_search_discipline.TestRealSectionAndVariants.test_real_section_passes_every_section_matcher
+      - tests.test_existing_test_search_discipline.TestRealSectionAndVariants.test_recased_and_rewrapped_fake_passes_every_section_matcher
+      - tests.test_existing_test_search_discipline.TestRealSectionAndVariants.test_recased_and_rewrapped_real_section_passes_every_section_matcher
+      - tests.test_existing_test_search_discipline.TestRealSectionAndVariants.test_search_keys_in_the_next_section_do_not_satisfy_m2
+      - tests.test_existing_test_search_discipline.TestMatcherM6NotFoundCase.test_real_skill_section_passes
+      - tests.test_existing_test_search_discipline.TestMatcherM7BuildLintSentence.test_real_skill_section_passes
+    red_confirmed: true
+    red_reason: >-
+      Against the pre-change implementation the real-section and variant
+      tests errored for the E8 and E9 matchers (NotImplementedError), and
+      the two new real-section matcher tests errored the same way. The
+      next-section M2 test passed before the change (M2 is unchanged by
+      this task), so only the E8 and E9 sub-cases carry the red state.
+  AC-6:
+    tests:
+      - tests.test_existing_test_search_discipline.TestModuleDocstring.test_every_matcher_function_defined_in_the_module_is_named
+      - tests.test_existing_test_search_discipline.TestModuleDocstring.test_docstring_names_every_element
+    red_confirmed: true
+    red_reason: >-
+      Ran the two tests with the module's previous docstring in place: 16
+      sub-cases failed ("'E1' not found in ..." through E9, and every
+      matcher name from matches_m1_trigger_and_mandatory_search to
+      matches_m7_build_lint_sentence not found in the module docstring).
+  AC-7:
+    tests:
+      - tests.test_existing_test_search_discipline.TestExistingTestNamesKept.test_existing_classes_and_methods_are_still_defined
+      - tests.test_assumptions_reversible_criterion.TestStandardLibraryOnlyImports.test_every_test_module_imports_only_stdlib
+    red_confirmed: false
+    red_reason: >-
+      Searched tests/ by repository-relative path and by file name before
+      writing this entry. No test names this module, but
+      tests/test_assumptions_reversible_criterion.py scans every
+      tests/*.py (this module included) for non-standard-library imports: a
+      dedicated new module is out of scope, but the existing
+      TestStandardLibraryOnlyImports detects a non-standard-library import
+      in this module; no red state occurred for this change. The kept-names
+      test and discovery by `python3 -m unittest discover -s tests` also
+      passed before the change, since the names were never altered and the
+      module has always been discovered.

@@ -1,0 +1,301 @@
+schema_version: 1
+feature: destructive-guard-rm-dashdash-operand
+created: '2026-12-05'
+base_branch: main
+goal: '# destructive-guard: -- の後ろの - 始まりのオペランドが rm の判定から漏れて allow になる
+
+
+  種別: バグ
+
+
+  ## 現象
+
+  em-workflow/hooks/destructive-guard.py の check_rm() は - で始まる語を対象から一律に除くため、-- の後ろにある
+  - 始まりのオペランドが判定されない。rm -rf -- -targets のように、- 始まりの名前を再帰削除するコマンドが allow になる。destructive-guard-rm-holes
+  の review round 1 の評価者が範囲外の既存の穴として報告した（同 feature は判定を変えない制約のため扱っていない）。
+
+
+  ## 再現手順
+
+  1. rm -rf -- -targets を destructive-guard.py に PreToolUse の入力として渡す
+
+  2. 判定が allow になることを確認する
+
+
+  ## 期待する挙動
+
+  -- の後ろのオペランドは - 始まりでも削除対象として判定され、他の対象と同じ規則で deny / ask / allow が決まる。
+
+
+  ## 完了の定義
+
+  - 再現手順で現象が起きない
+
+  - 再発を検出するテストがある
+
+  - 既存の deny / ask ケースが 1 件も allow に変わらない
+
+
+  ## 該当箇所
+
+  - em-workflow/hooks/destructive-guard.py:2229 付近（targets の絞り込み。em-workflow/destructive-guard-rm-holes/integration
+  の 33fdaf16 時点）
+
+  '
+parent_branch: em-workflow/destructive-guard-rm-dashdash-operand/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.99
+      '2': 0.01
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.88
+      '2': 0.12
+      '3': 0.0
+  at: '2026-12-05T16:57:30+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+    destructive-guard-cases:
+      language: python
+      build_command: ''
+      test_command: python3 em-workflow/hooks/tests/run-destructive-guard.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: bdf086c5de279751c7a1e6032a32a8ffbd4d27d5
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'Judgment fix inside a hook script with no UI or visual output.
+    Design-system candidates: 0. The reduced tier also drops the design step.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 2fe431cffe5bb66eefa70bc40428ebe24e2efcad
+- id: implement
+  status: completed
+  base_commit: 1296b5e1499886471d1ee4ee1750e9f8178938bb
+  completed_at_commit: 55bfbe91b716388cfd0b6cd7bc8692df046359b5
+- id: review
+  status: completed
+  completed_at_commit: cd9227c1dd5cf1855baf43f7543fdf6cbfe1c0e1
+- id: verify
+  status: completed
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - AC7
+  - SC-1
+  - SC-2
+  - TM-1
+  - TM-2
+  failed_items: []
+  completed_at_commit: 2138ed8340d29f3197065bf0056358f6dc55495c
+- id: retrospect
+  status: completed
+  completed_at_commit: e6f3754f203a0f1a4ed77866b4e4d4879bc9b8f3
+tasks:
+  task0001:
+    title: Judge dash-leading rm operands after the double dash
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_rm_dashdash_operand.py
+    - tests/test_destructive_guard_rm_reason_positions.py
+    - tests/test_destructive_guard_mixed_rm_precedence.py
+    - tests/test_destructive_guard_parent_ref.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    notes: null
+    branch: em-workflow/destructive-guard-rm-dashdash-operand/task0001
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+requirements:
+  FR1:
+    title: Judge dash-leading operands after --
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-5
+    - TS-6
+    - TS-7
+  FR2:
+    title: Operand numbering unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+  FR3:
+    title: Both routes covered
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-10
+  FR4:
+    title: Recursive-flag reading unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  FR5:
+    title: Only check_rm's filter changes
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+    - TS-12
+  FR6:
+    title: check_rm descriptions updated
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  NFR1:
+    title: No deny/ask to allow regression
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-11
+    - TS-13
+  NFR2:
+    title: Hook case-file rules
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-13
+  NFR3:
+    title: Judgment-logic change procedure
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-11
+  NFR4:
+    title: Plugin version unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-14
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

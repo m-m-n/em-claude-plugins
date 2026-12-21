@@ -1,4 +1,5 @@
 task_id: task0004
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 # Refreshed after merging the parent into the task branch (parent-side adoption of the review-phase digest pin):
 # the suite run right after the adoption held one failure, the pin that the merged review-phase.md no longer matched.
 baseline_failures:
@@ -90,13 +91,9 @@ acceptance_tests:
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_litellm_exception_is_stated_with_the_recorded_harness
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_exception_sits_with_the_schema_validity_paragraph
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_table_keeps_exactly_four_retryable_rows_by_count
-      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_every_litellm_phrase_is_load_bearing
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_three_row_table_is_rejected
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_fourth_row_advancing_within_the_harness_is_rejected
       - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_changed_old_row_is_rejected
-      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_rule_keyed_on_the_result_source_is_rejected
-      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_rule_whose_source_starts_with_litellm_is_rejected
-      - tests.test_review_phase_shard_dispatch.TestAC5RoutingTableAndLitellmException.test_forged_failed_result_with_a_skip_reason_is_rejected
       - tests.test_review_phase_llm_led.TestAC2PhaseR2bChainWalk.test_exactly_three_retryable_skip_reasons_unchanged
     red_confirmed: true
     red_reason: >

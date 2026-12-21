@@ -1,0 +1,66 @@
+schema_version: 1
+feature: review-cap-same-feature-rework
+phase: rework
+status: completed
+generation: 1
+base_revision: 1a64540d1c2ce3150b5e199cd16cb144173b2fc7
+last_input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: failed
+  input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/review-cap-same-feature-rework/IMPLEMENTATION.md: sha256:4fb8dc26f4c0a60ca2ec8a21bd992ad69d78aeb91b674253efe7ad8a7bac3a8c
+    feature-docs/review-cap-same-feature-rework/SPEC.md: sha256:8905524644c7b6ab360d7de80ae32cd2ec7e4853fc855c1004b065b6e0f0df64
+    feature-docs/review-cap-same-feature-rework/VERIFICATION.md: sha256:1e54edbbc1101f2a414a00536e53f9bf4b6a4d0788607fac5875c941d95ee9f9
+    feature-docs/review-cap-same-feature-rework/tasks/task0001.md: sha256:1ac1321ee46910dc01f9923fa00758cee1850894a6996942cbee821974e6bb1d
+    feature-docs/review-cap-same-feature-rework/tasks/task0002.md: sha256:df2d2b43e93eabd315aacf0f2d4f8fb690fd51689db04766940f1093f6eeb0eb
+    feature-docs/review-cap-same-feature-rework/tasks/task0003.md: sha256:d3d430d4ff809174b7ff7b3dd8c71261021809d896171a1c6a0f6c99afa86a5f
+    feature-docs/review-cap-same-feature-rework/tasks/task0004.md: sha256:c38dcc37b418e06201a5f317529ccd6e50c3c0985e26a0488b4e2d4dcd9be13a
+    feature-docs/review-cap-same-feature-rework/tasks/task0005.md: sha256:ac63a956516cd12fd114f7316d3dee337b4d2ce453aaf10e6daa39fc838d6325
+    feature-docs/review-cap-same-feature-rework/workflow.yaml: sha256:755d3ce62bcba2453627edc3336053fadfb8d37568ec9daf1312769e389f1491
+- request_id: rework-run-0002
+  status: completed
+  input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/review-cap-same-feature-rework/IMPLEMENTATION.md: sha256:4fb8dc26f4c0a60ca2ec8a21bd992ad69d78aeb91b674253efe7ad8a7bac3a8c
+    feature-docs/review-cap-same-feature-rework/SPEC.md: sha256:8905524644c7b6ab360d7de80ae32cd2ec7e4853fc855c1004b065b6e0f0df64
+    feature-docs/review-cap-same-feature-rework/VERIFICATION.md: sha256:1e54edbbc1101f2a414a00536e53f9bf4b6a4d0788607fac5875c941d95ee9f9
+    feature-docs/review-cap-same-feature-rework/tasks/task0001.md: sha256:1ac1321ee46910dc01f9923fa00758cee1850894a6996942cbee821974e6bb1d
+    feature-docs/review-cap-same-feature-rework/tasks/task0002.md: sha256:df2d2b43e93eabd315aacf0f2d4f8fb690fd51689db04766940f1093f6eeb0eb
+    feature-docs/review-cap-same-feature-rework/tasks/task0003.md: sha256:d3d430d4ff809174b7ff7b3dd8c71261021809d896171a1c6a0f6c99afa86a5f
+    feature-docs/review-cap-same-feature-rework/tasks/task0004.md: sha256:c38dcc37b418e06201a5f317529ccd6e50c3c0985e26a0488b4e2d4dcd9be13a
+    feature-docs/review-cap-same-feature-rework/tasks/task0005.md: sha256:ac63a956516cd12fd114f7316d3dee337b4d2ce453aaf10e6daa39fc838d6325
+    feature-docs/review-cap-same-feature-rework/workflow.yaml: sha256:755d3ce62bcba2453627edc3336053fadfb8d37568ec9daf1312769e389f1491
+  output_digest: sha256:10678a0def2b6a9994fb9140e29c561194be539f10bb5ed20e627955bada7dd6
+  self_write_set:
+  - feature-docs/review-cap-same-feature-rework/VERIFICATION.md
+  - feature-docs/review-cap-same-feature-rework/tasks/task0006.md
+artifacts:
+- path: feature-docs/review-cap-same-feature-rework/VERIFICATION.md
+  sha256: sha256:985c60a79daff840845b7988d9bc8f3d6964877451adf4546466fe6f89a36487
+  produced_by: rework-run-0002
+- path: feature-docs/review-cap-same-feature-rework/tasks/task0006.md
+  sha256: sha256:94ddd2c7c9d79f68c80c3879e49b02e52f3982a28cb87db9524e6f5cedf9f0a2
+  produced_by: rework-run-0002
+patches:
+- patch_id: rework-run-0002-p0001
+  status: applied
+  base_input_digest: sha256:c2a1f50842d0b0ef8f9a3fa4eeb4a48173f76a4017546d7812c9808f44efca43
+  base_workflow_blob: 472b88ba384344088089fbc7da73dd49af162bc1
+last_error: null

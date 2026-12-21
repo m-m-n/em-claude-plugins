@@ -5,7 +5,6 @@ acceptance_tests:
   AC-1:
     tests:
       - tests.test_reference_sweep.TestPluginManifest.test_plugin_json_is_valid_json
-      - tests.test_reference_sweep.TestPluginManifest.test_version_is_strictly_greater_than_baseline
     red_confirmed: false
     red_reason: >
       Per the task's Test Notes, no test pins the exact string "0.1.37"

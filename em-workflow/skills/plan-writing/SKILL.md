@@ -205,6 +205,17 @@ outside the project, another process, untrusted text interpolated into an
 LLM prompt, or a privilege change. Each boundary found becomes one `TB-n`
 subsection in THREAT-MODEL.md.
 
+Every `TB-n` names, on its `Supplied by:` line, who supplies the input that
+crosses it. Who is not counted as an attacker follows the attacker-input
+condition in the `## Severity` section of `references/review-protocol.md`. A
+party that can commit to the repository is excluded only where that condition
+excludes it; a path by which its attack reaches beyond its own privileges is
+not excluded. Whether a file that only such a party or the local user can write
+is a trust boundary follows the same condition; a file through which an attack
+gets beyond the writer's own privileges is not excluded. This covers a process
+restricted by a permission system, a sandbox or a guard hook whose attack gets
+past that restriction.
+
 ### Picking applicable STRIDE categories
 
 For each trust boundary, ask which of the six STRIDE categories (Spoofing,

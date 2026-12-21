@@ -1,0 +1,243 @@
+schema_version: 1
+feature: version-bump-plugin-count-by-name
+created: '2026-12-03'
+base_branch: main
+goal: |
+  # em-workflow: version bump テスト 3 本（goal_vs_spec_divergence / rework_contract_drift / batch_policy_option_id）が plugins[] のエントリ数を固定し、プラグイン追加で落ちる
+  ## 現象 (必須)
+
+  `.claude-plugin/marketplace.json` の `plugins[]` にプラグインを 1 件追加すると、version bump の検証が責務のテストモジュール 3 本がエントリ数の固定で落ちる。
+
+  - `tests/test_goal_vs_spec_divergence_version_bump.py` — `EXPECTED_PLUGINS_COUNT = 2`（123 行）、`test_plugins_list_length_unchanged`（292-293 行）
+  - `tests/test_rework_contract_drift_version_bump.py` — `EXPECTED_PLUGINS_COUNT = 2`（111 行）、`test_plugins_list_length_unchanged`（280-281 行）
+  - `tests/test_batch_policy_option_id_version_bump.py` — `_assert_other_entries_match_expected_shape` が em-workflow 以外のエントリ数を 1 に固定し（139 行）、em-review の基準値と位置順で突き合わせる（140-146 行）
+
+  ## 再現手順 (必須)
+
+  1. `.claude-plugin/marketplace.json` の `plugins[]` に 3 つ目のプラグインエントリを追加する（内容は何でもよい）。
+  2. `python3 -m unittest discover -s tests` を実行する。
+  3. 上記 3 モジュールのテストが件数の不一致で落ちる。
+
+  ## 期待する挙動 (必須)
+
+  プラグインの追加はこれらのテストを落とさない。各モジュールが守りたい「このタスクが触らないエントリが変わっていないこと」は、名前でエントリを引いて検証する。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+  - [ ] 各モジュールが守っているエントリの name / source 等の検査は維持されている
+
+  ## 該当箇所 (任意)
+
+  - `tests/test_goal_vs_spec_divergence_version_bump.py:123`, `:293`
+  - `tests/test_rework_contract_drift_version_bump.py:111`, `:281`
+  - `tests/test_batch_policy_option_id_version_bump.py:139-146`
+  - 対応する `test-docs/` の AC 一覧も追随が要る可能性がある
+
+  ## 実害・発生条件 (任意)
+
+  同じ性質の不具合を `tests/test_recycled_task_id_contract_version_bump.py` について修正したタスク（em-workflow: version bump テストが marketplace 全体のエントリ数を固定し、プラグイン追加で無関係に落ちる）で、完了の定義の範囲外として切り出した残件。`test_batch_policy_option_id_version_bump.py` は件数だけでなく位置順の比較もあるため、件数検査を外すだけでは直らない。
+parent_branch: em-workflow/version-bump-plugin-count-by-name/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.76
+      '2': 0.24
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.34
+      '2': 0.66
+      '3': 0.0
+  at: '2026-12-03T22:52:00+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 5fe935d82503040605838c77e623743cd2f07fc9
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: Test-only change with no UI (requirements-analyst recommendation, batch policy decide_autonomously).
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: ad6a9f3cdc5915e2e4379bc9bef1d2e99cd58608
+- id: implement
+  status: completed
+  base_commit: 5fe935d82503040605838c77e623743cd2f07fc9
+  completed_at_commit: 78dc9eba491ca726f970e08e1e67bf71b35161f0
+- id: review
+  status: completed
+  completed_at_commit: e95771c4646a76a89f26f7724ce6f285e423b1ad
+- id: verify
+  status: completed
+  result: pass
+  round: 1
+  passed_ids: [TS-1, TS-2, TS-3, TS-4, TS-5, TS-6, TS-7, TS-8, TS-9, AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7]
+  failed_items: []
+  completed_at_commit: 50ad9320b034320a7c2570cbf90490465d938f44
+- id: retrospect
+  status: completed
+  completed_at_commit: 901c82781e536ba56a532553da2b8e7019de20f0
+tasks:
+  task0001:
+    title: "Name-based guarded-entry check in goal_vs_spec_divergence and rework_contract_drift"
+    plan: tasks/task0001.md
+    files:
+    - tests/test_goal_vs_spec_divergence_version_bump.py
+    - tests/test_rework_contract_drift_version_bump.py
+    - test-docs/goal-vs-spec-divergence/task0011.tests.yaml
+    - test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml
+    skills: []
+    domains: ["config-infra"]
+    complexity: medium
+    requirements: ["FR1", "FR4", "FR5", "FR6", "FR7", "NFR1", "NFR2", "NFR3", "NFR4"]
+    status: merged
+    notes: null
+    branch: em-workflow/version-bump-plugin-count-by-name/task0001
+  task0002:
+    title: "Name-based other-entries matcher in batch_policy_option_id"
+    plan: tasks/task0002.md
+    files:
+    - tests/test_batch_policy_option_id_version_bump.py
+    skills: []
+    domains: ["config-infra"]
+    complexity: medium
+    requirements: ["FR2", "FR4", "FR6", "FR7", "NFR1", "NFR2", "NFR3", "NFR4"]
+    status: merged
+    notes: null
+    branch: em-workflow/version-bump-plugin-count-by-name/task0002
+  task0003:
+    title: "Name-selected canonical marketplace in the two digest modules"
+    plan: tasks/task0003.md
+    files:
+    - tests/test_batch_structured_result_output_version_bump.py
+    - tests/test_muse_consent_version_bump.py
+    skills: []
+    domains: ["config-infra"]
+    complexity: medium
+    requirements: ["FR3", "FR4", "FR6", "FR7", "NFR1", "NFR2", "NFR3", "NFR4"]
+    status: merged
+    notes: null
+    branch: em-workflow/version-bump-plugin-count-by-name/task0003
+review:
+  status: completed
+  plan:
+    floor: [comprehensive, security, spec]
+    discretionary: []
+    cross_validation: false
+  rounds_completed: 1
+  perspectives: [comprehensive, security, spec]
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Remove the fixed plugin count from goal_vs_spec_divergence and rework_contract_drift
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001"]
+    tests: ["TS-1", "TS-2", "TS-6"]
+  FR2:
+    title: Match other entries by name in batch_policy_option_id
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0002"]
+    tests: ["TS-1", "TS-2", "TS-3", "TS-6"]
+  FR3:
+    title: Select guarded entries by name in the two digest modules (answered decision include_digest_modules)
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0003"]
+    tests: ["TS-1", "TS-2", "TS-4"]
+  FR4:
+    title: Regression tests for an added plugin
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-1", "TS-2", "TS-3"]
+  FR5:
+    title: Rename test_plugins_list_length_unchanged and update the citing records (answered decision rename_and_update_records)
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001"]
+    tests: ["TS-5", "TS-9"]
+  FR6:
+    title: Keep existing checks
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-4", "TS-7"]
+  FR7:
+    title: Update comments that state the count or position contract
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-6"]
+  NFR1:
+    title: Standard library only
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-9"]
+  NFR2:
+    title: Change scope limited to the five tests/ modules and two test-docs/ records
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-9"]
+  NFR3:
+    title: No plugin version change
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-9"]
+  NFR4:
+    title: python3 -m unittest discover -s tests passes
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: ["task0001", "task0002", "task0003"]
+    tests: ["TS-8"]
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

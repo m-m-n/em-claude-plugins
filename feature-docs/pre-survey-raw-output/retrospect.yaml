@@ -1,0 +1,77 @@
+feature: pre-survey-raw-output
+collected_at: "2026-12-17T21:44:00+09:00"
+session_ids: [b2f55206-90f4-4730-81e2-026be10078ac]
+signals:
+  review_critical_high:
+    - stable_id: 4ee613f7d04481c3
+      category: comprehensive
+      file: em-workflow/skills/develop/SKILL.md
+      title: codex の診断出力を 1 行として扱っていて、codex 経路の事前調査が毎回使用不可になる
+      resolution: fixed
+    - stable_id: 7a09a4d989b89856
+      category: comprehensive
+      file: tests/test_develop_pre_survey_raw_output.py
+      title: 複数行の診断出力に対応した手順と3つのテストの期待値が一致していない
+      resolution: fixed
+    - stable_id: 63f4c9cbeb89dda2
+      category: comprehensive
+      file: tests/test_agy_reviewer_docs.py
+      title: 複数行の診断出力への修正後も旧文言を要求している
+      resolution: fixed
+    - stable_id: 88d8b30e2fb981dd
+      category: spec
+      file: tests/test_agy_reviewer_docs.py
+      title: 自動修正後の手順3で回帰テストが失敗する
+      resolution: fixed
+    - stable_id: 348d6180a42f039c
+      category: comprehensive
+      file: tests/test_develop_tier_script_calls.py
+      title: STEP3_PHRASES に修正前の診断行数の指定が残っている
+      resolution: fixed
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "description_plus_code の読みでバケット 1 が 0.99 となり、閾値の行で reduced に決まった"
+    bases:
+      - basis: description_only
+        score:
+          probabilities: {'0': 0.0, '1': 1.0, '2': 0.0, '3': 0.0}
+          expectation_clear: 0.91
+          confidence: 1.0
+        observed_at: "2026-12-17T19:55:00+09:00"
+      - basis: description_plus_code
+        score:
+          probabilities: {'0': 0.01, '1': 0.99, '2': 0.0, '3': 0.0}
+          expectation_clear: 0.91
+          confidence: 0.99
+        observed_at: "2026-12-17T19:59:20+09:00"
+    pre_survey_estimate:
+      files_expected:
+        - em-workflow/skills/develop/SKILL.md
+        - tests/test_develop_tier_script_calls.py
+        - tests/test_agy_reviewer_docs.py
+        - tests/test_tier_decide_record.py
+      changed_lines_approx: 36
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: extend_existing_one_to_one
+      added_test_cases_approx: 1
+      body_change_kind: wording_or_rule_addition
+      change_containment: single_module
+      caller_and_dependency_count: 3
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+  - "task0001 は tests/test_develop_tier_staged_procedure.py を files に宣言したが変更しなかった（予測の過剰）"
+  - "事前調査は新規ファイル不要と見積もったが、実装では回帰テスト用に新規ファイルを 2 つ作った"
+  - "review round 1 で診断行の扱い（1 行か複数行か）を巡り、手順書とテストの期待値の食い違いが自動修正 3 ループ続いた"
+  - "medium の未解決指摘 2 件（1cdec575f6524725, 4172c273af1905d9）が残っている"

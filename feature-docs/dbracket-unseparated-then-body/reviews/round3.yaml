@@ -1,0 +1,254 @@
+round: 3
+executed_at: '2026-12-19T23:40:02+09:00'
+scope:
+  review_mode: diff
+  base_commit: 209d33fdc46b2a19e7cb67dfeabe53b91f629d66
+  head_commit: bd7ef3f7ef1ed950ee620a5fcc6fd9ef71cc74ba
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/dbracket-unseparated-then-body/task0001.tests.yaml
+  - test-docs/dbracket-unseparated-then-body/task0002.tests.yaml
+  - test-docs/dbracket-unseparated-then-body/task0003.tests.yaml
+  - tests/test_destructive_guard_args_json.py
+  - tests/test_destructive_guard_unseparated_then_body.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: cyber_policy_refused
+- run_id: security@s1#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: skipped
+  skip_reason: safety_classifier_stopped
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 569392f2ec14701b
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1763
+  title: 区切りなしの `]] elif` を検証するケースが無い
+  description: FR1 の対象 4 語のうち、閉じの `]]` の直後に区切りなしで `elif` が続く形は、ケーステーブルにも tests/test_destructive_guard_unseparated_then_body.py にも無い。1763 行目の elif 行は `elif [[ true ]] then` で、区切りなしなのは then の方。145 行目の DENY_FORMS も同じ形。実装は destructive-guard.py 1400 行目の _UNSEPARATED_BODY_WORDS で 4 語を同じ経路で扱っている。そのため、elif が集合から落ちる退行をどのテストも検出しない。2 つの comprehensive 実行（s1 はケーステーブル、s2 は単体テスト）が別々に同じ欠けを報告した。
+  suggestion: '`if true; then [[ x ]] elif git branch -D foo; then :; fi` の deny 行をケーステーブルに足す。4 要素目は {"rule": "git-branch-force-delete"}、ラベルは `dbracket-unseparated-then-body: ` で始める。同じ形を tests/test_destructive_guard_unseparated_then_body.py の DENY_FORMS にも加え、次の 2 点を確かめる。1) `;` を挟んだ形と判定・理由 ID が一致する。2) elif の位置に境界がある。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high); left open'
+- stable_id: 6d0e3592c0cd5298
+  severity: medium
+  category: comprehensive
+  file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 1000
+  title: TestBoundaryWork の計算量テスト 2 件が常に 0 を比べている
+  description: counted() が数えるのは _ClosingScan.feed と _args_json_word_source の呼び出し。どちらも今の _lex_layout() からは呼ばれず、同じクラスの 1035 行目のテストが呼び出し 0 回を固定している。そのため 1021 行目（0 <= 4*tokens+16）と 1028 行目（0 <= 2.2*0+32）の検証は常に通る。NFR1 は境界の検出のコストを求めているが、_lex_layout() の分割ループの作業量はどのテストも測っていない。1043 行目が測るのは lex_shell の work だけ。前のラウンドでも同じ箇所が報告され、未解決のまま残っている。
+  suggestion: 呼び出し 0 回の検証（1035 行目）は残す。1021 行目と 1028 行目では、_lex_layout() の分割が実際に行う処理（body_starts の照合や segs の走査の回数など）を数える。比を検証する前に、計測値が正であることを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high); left open'
+- stable_id: ba503fb4cd98f07c
+  severity: medium
+  category: comprehensive
+  file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 869
+  title: UNSETTLED_FORMS の「厳しい側を選ぶ」検証は、区切りあり側との一致と区別できない
+  description: UNSETTLED_FORMS の 3 件は、どれも区切りを入れた形が deny で、875 行目の検証がそれを固定している。そのため 869 行目の stricter(verdict(sep), verdict_without_boundary(form)) は常に verdict(sep) と同じ値になる。AC-4 は、不確かな閉じの候補が判定を緩めないことを求めている。守るべきなのは、境界を設けない読み方のほうが厳しくなる向き。だがその向きの形は 1 件も無いので、境界を常に区切りあり側で読む実装でもこのテストは通る。結局、確かめているのは 875 行目と同じことだけ。前のラウンドでも同じ箇所が報告され、未解決のまま残っている。
+  suggestion: 境界を設けない読み方が区切りあり側より厳しくなる、不確かな閉じの形を探して加える。最終判定と比べる前に、verdict(sep) と verdict_without_boundary(form) が異なることを確かめる。そのような形が作れないなら、テスト名と docstring を「区切りあり側の判定と一致する」に直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high); left open'
+- stable_id: f3c0b438dd4beb56
+  severity: medium
+  category: comprehensive
+  file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 1514
+  title: '`;` の後に行継続が並ぶ形の作業量テストが、一定の値を比べている'
+  description: TestTask0003Work の FORMS のうち `";" + CONT * n + ";"` では、先頭の `;` の分岐が行継続をまとめて読み飛ばす。読み飛ばすのは destructive-guard.py 2399 行目の skip_pairs()。そのまま `;;` として 1 回の反復で `i = past(i, end)` まで進む。skip_pairs() のループは反復回数に数えられないので、lex_shell(...).work は n によらず一定になる。この形について、1523 行目と 1530 行目のテストは常に通る。skip_pairs() の走査を重くする変更が入っても、この形では検出できない。
+  suggestion: この形では lex_shell の work ではなく、skip_pairs() が読み飛ばした文字数などを数える。そのうえで、n に応じて増え、その増え方が線形の範囲に収まることを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (severity below high); left open'
+evaluation:
+  round_summary: 'ラウンド 3 の critical/high は 0 件。完了した実行は 6 本（security@s2#1、architecture@s1#1、architecture@s2#1、comprehensive@s1#1、comprehensive@s2#1、spec#1）で、残りの 9 本はスキップ（rate_limited 7、cyber_policy_refused 1、safety_classifier_stopped 1）。報告された medium 5 件のうち 4 件を残し、2 件の `]] elif` の欠けは 1 件にまとめた。architecture@s2#1 の 1 件は no realistic occurrence として退けた。verdict() は無出力を allow と見なしているが、allow を期待する形（ALLOW_CONTROLS、正規表現の形、ヒアドキュメントがデータの形）はどれもケーステーブルにも行がある。そこではランナーが (silent) と allow を区別する。比較する形にも、フックが無出力になる経路（kill-guard と新ガードへの委譲）に入るものは無い。残した 4 件はどれもテストの強さの問題で、フック本体の判定の誤りではない。869 行目と 1000 行目は前のラウンドでも報告され、未解決のまま残っている。プロンプトインジェクションの試みは見当たらない。観点ごとの確認結果:
+
+    security: corroborated（部分的）。完了した security の実行は s2 シャード（新しいテストファイル）だけ。s1 シャード（destructive-guard.py ほか）は 3 本とも完了しなかった。自分では destructive-guard.py の次の箇所を読み、問題は見つからなかった。区切りなしの予約語を記録する処理（_UNSEPARATED_BODY_WORDS / LexMap.bodies / _LEX_CLOSER_GAP）、_lex_layout() の分割、`[[` が条件式を開く条件（代入語の後では開かない）、`=~` の右辺の状態。FR5 の変更後も、閉じの後に同じ文の中で予約語が来れば、_args_json_conditional_step() は今も不確かとして扱う。フックの差分 733 行のうち task0003 の分（ヒアドキュメント、正規表現の括弧、case の終端）は全行を追ってはいない。
+
+    architecture: corroborated。境界は字句解析器が名指しし、_lex_layout() が分割し、全ての読み手が共有する。この形が FR3 と一致することを確かめた。
+
+    comprehensive: corroborated。残した 4 件の根拠をコードで確かめた。
+
+    spec: corroborated。FR1〜FR7 の行とテストが揃っている（FR2 の `elif [[ c ]] then` の形、FR4 の対照行、ラベル、A6）。_args_json_conditional_step() の docstring は FR5 に合わせて直っている。`]] elif` の欠けは網羅の問題で、SPEC 違反ではない。'
+  recommended_action: auto_fix
+  action_rationale: critical/high は無く、残る 4 件はどれもテストの medium。`]] elif` の欠けは、ケーステーブルの 1 行と DENY_FORMS の 1 件を足せば機械的に直せるので auto_fix に向く。残りの 3 件（869、1000、1514 行目）はテストの作り方を考え直す必要がある。未解決の medium として残しても完了ゲートは塞がない。
+dismissed_sites:
+- file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 76
+  run_id: architecture@s2#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: security
+  unreviewed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/dbracket-unseparated-then-body/task0001.tests.yaml
+  - test-docs/dbracket-unseparated-then-body/task0002.tests.yaml
+  - test-docs/dbracket-unseparated-then-body/task0003.tests.yaml
+  - tests/test_destructive_guard_args_json.py
+  reason: run_not_completed
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-dbracket-unseparated-then-body-20261219T143934Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

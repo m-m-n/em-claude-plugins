@@ -218,6 +218,71 @@ BARE_READER_COMMANDS = [
     "cat 3<<< x",
     "tee /tmp/out.txt 3<<< x",
     "cat 3<<'EOF'\nhi\nEOF\n",
+    # --- Command substitutions inside double quotes are read with the same
+    # rules as unquoted ones (heredoc-stdin-guard-dquote-subst, task0001).
+    # A. Inner command shapes.
+    'echo "$(cat)"',
+    'echo "$(cat > /tmp/x)"',
+    'echo "`cat`"',
+    'echo "$(tee /tmp/out.txt)"',
+    'echo "$(cat -)"',
+    'echo "$(cat -n)"',
+    'echo "$(/usr/bin/cat)"',
+    'echo "$(LC_ALL=C cat)"',
+    'echo "$(cat 2>/dev/null)"',
+    'echo "$(cat 3<<< x)"',
+    # B. Pipes.
+    'echo "$(cat | sort)"',
+    # C. Statements before and after.
+    'echo "$(true; cat)"',
+    'echo "$(true && cat > /tmp/out.txt)"',
+    'echo "$(echo a\ncat)"',
+    'echo "$(echo a)$(cat)"',
+    'echo "$(echo a)"; cat',
+    'echo "$(echo a)"\ncat > /tmp/out.txt',
+    # D. Reserved words inside the substitution.
+    'echo "$(if true; then cat; fi)"',
+    'echo "$({ cat; })"',
+    # E. The substitution as part of the outer command.
+    'cat "$(cat)"',
+    'echo "x$(cat)y"',
+    'X="$(cat)"',
+    'X="$(echo a)" cat',
+    'cat > "$(echo /tmp/x)"',
+    # F. Nesting.
+    'echo "$(echo "$(cat)")"',
+    'echo "$(echo $(cat))"',
+    'echo "$(echo `cat`)"',
+    'echo "`echo "$(cat)"`"',
+    'X=`echo "$(cat)"`',
+    # G. Quotes around and inside the substitution.
+    "echo \"'$(cat)'\"",
+    "echo \"$(echo ')'; cat)\"",
+    'echo "$(echo "a)b"; cat)"',
+    'echo "\\"$(cat)\\""',
+    # H. The trailing bare cat shows the reading finished and resumed after
+    # the arithmetic expansion.
+    'echo "$((1 + 2))"\ncat > /tmp/out.txt',
+    # I. Heredoc inside the substitution.
+    (
+        'git commit -m "$(cat <<\'EOF\'\n'
+        "fix: don't break\n"
+        'says "hi"\n'
+        "EOF\n"
+        ')"'
+    ),
+    (
+        'git commit -m "$(cat <<-\'EOF\'\n'
+        "\tsubject\n"
+        "\tEOF\n"
+        ')"'
+    ),
+    'echo "$(cat <<\'EOF\'\nbody )\nEOF\n)"',
+    # J. A `<` inside the substitution never closes the script's stdin, and
+    # one after it on the same first command is not a leading redirection.
+    'X="$(sort < /tmp/a)"\ncat > /tmp/out.txt',
+    'echo "$(cat)" < /dev/null',
+    'X="$(echo a)" < /tmp/in.txt\ncat > /tmp/out.txt',
 ]
 
 # Commands whose `cat`/`tee` has an input of its own, or that only mention
@@ -248,6 +313,49 @@ NOT_BARE_READER_COMMANDS = [
     "cat $(git rev-parse --show-toplevel)/README.md",
     "X=$(cat /tmp/in.txt)",
     "cat 0<<< x",
+    # --- Command substitutions inside double quotes whose `cat`/`tee` has an
+    # input of its own, and text that is not a command substitution
+    # (heredoc-stdin-guard-dquote-subst, task0001).
+    # A. Inner command shapes.
+    'echo "$(cat /tmp/in.txt)"',
+    'echo "$(cat < /tmp/in.txt)"',
+    'echo "$(cat 0</tmp/in.txt)"',
+    'echo "$(cat 0<<< x)"',
+    'echo "$(grep cat /tmp/in.txt)"',
+    # B. Pipes.
+    'echo "$(echo a | cat)"',
+    'echo "$(echo a | tee /tmp/out.txt)"',
+    'echo "$(echo a |\ncat)"',
+    'echo "$(echo a)" | cat',
+    # C. After the close, the reading is back inside the double quotes.
+    'echo "$(echo a) cat"',
+    # E. The substitution as an operand of the outer command.
+    'cat "$(ls)"',
+    'cat "$(git rev-parse --show-toplevel)/README.md"',
+    'cat < "$(echo /tmp/in.txt)"',
+    # F. Nesting.
+    'echo "$(echo "$(cat /tmp/in.txt)")"',
+    # H. Not a command substitution.
+    'echo "\\$(cat)"',
+    "echo '$(cat)'",
+    'echo "<(cat)"',
+    'echo ">(cat)"',
+    'echo "\\`cat\\`"',
+    'echo "$PWD (cat)"',
+    'echo "$((1 + 2))"',
+    # J. A head redirection of the whole script.
+    'exec < /dev/null\necho "$(cat)"',
+]
+
+# Commands whose structure cannot be settled: an open quote, a substitution
+# still open at the end of the text, or a heredoc without its terminator. None
+# of them is rewritten, even when a bare reader was already seen.
+UNDECIDABLE_COMMANDS = [
+    'echo "$(cat)',
+    'echo "$(cat',
+    'echo "`cat"',
+    'echo "$(cat <<\'EOF\'\nbody\n)"',
+    'echo "$(echo "$(cat)"',
 ]
 
 
@@ -260,6 +368,12 @@ class TestRewritesBareStdinReader(unittest.TestCase):
 
     def test_each_reader_with_its_own_input_is_not_rewritten(self):
         for command in NOT_BARE_READER_COMMANDS:
+            with self.subTest(command=command):
+                result = run_guard({"tool_name": "Bash", "tool_input": {"command": command}})
+                assert_no_rewrite(self, result)
+
+    def test_each_undecidable_command_is_not_rewritten(self):
+        for command in UNDECIDABLE_COMMANDS:
             with self.subTest(command=command):
                 result = run_guard({"tool_name": "Bash", "tool_input": {"command": command}})
                 assert_no_rewrite(self, result)
@@ -298,6 +412,28 @@ class TestExecutedRewriteOfBareReaderDoesNotBlock(unittest.TestCase):
             self.assertEqual(proc.returncode, 0)
             self.assertEqual(target.read_text(), "")
             self.assertEqual(after.read_text(), "reached\n")
+
+    def test_bare_cat_in_a_double_quoted_substitution_gets_eof(self):
+        """A bare `cat` inside `"$(...)"` reads the script's stdin; after the
+        rewrite it gets EOF at once, with stdin open and never written to."""
+        command = 'echo "$(cat)"'
+
+        result = run_guard({"tool_name": "Bash", "tool_input": {"command": command}})
+        updated = assert_rewrite(self, result, command)
+
+        proc = subprocess.Popen(
+            ["bash", "-c", updated["command"]],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            proc.wait(timeout=15)
+        finally:
+            proc.stdin.close()
+            proc.stdout.close()
+            proc.stderr.close()
+        self.assertEqual(proc.returncode, 0)
 
 
 # --- AC-3: already redirected at the head / idempotency ----------------

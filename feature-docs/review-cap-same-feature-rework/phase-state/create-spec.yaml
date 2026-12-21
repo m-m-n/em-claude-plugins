@@ -1,0 +1,122 @@
+schema_version: 1
+feature: review-cap-same-feature-rework
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 8721bd9a89e49c1f72b830bdbabadbb3e6e74eb2
+last_input_digest: sha256:222c2ebbeda3130f17d65d24feb8bbcb7bab2e6f94cfc6701f0d057c5f6747ab
+active_request_id: null
+packets: {}
+answers:
+  requirement.a1.stop-shape:
+    packet_id: null
+    answered_at: '2026-12-17T22:05:52+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: phase_done / reason none / step review; add the 'review rework pending'
+      interruption to the phase_done emission conditions
+    normalized_answer: phase_done / reason none / step review; add the 'review rework
+      pending' interruption to the phase_done emission conditions
+    resolution_note: 'codex_consulted: true (codex gpt-6.3-astra high, read-only);
+      orchestrator judged the mapping; rationale: Q1: existing consumer contract re-launches
+      same feature on phase_done; keeps the 13 stop codes and dispatcher unchanged'
+  requirement.a4.resume-shape:
+    packet_id: null
+    answered_at: '2026-12-17T22:05:52+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: At the cap stop, workflow[review].status stays in_progress, review.needs_rework
+      true, and a pending-rework record (target round number) is persisted. The next
+      launch's review phase reads it before starting a new round and dispatches rework-planner
+      from the target round's unresolved residual critical/high findings; the record
+      is consumed when the validated patch is applied (that commit is a --once boundary).
+    normalized_answer: At the cap stop, workflow[review].status stays in_progress,
+      review.needs_rework true, and a pending-rework record (target round number)
+      is persisted. The next launch's review phase reads it before starting a new
+      round and dispatches rework-planner from the target round's unresolved residual
+      critical/high findings; the record is consumed when the validated patch is applied
+      (that commit is a --once boundary).
+    resolution_note: 'codex_consulted: true (codex gpt-6.3-astra high, read-only);
+      orchestrator judged the mapping; rationale: Q2: avoids extra rework inside the
+      capped launch; keeps rework-task-synthesis Section 10/11 order; needs_update
+      would trip stop-condition-3'
+  requirement.a8.counter-shape:
+    packet_id: null
+    answered_at: '2026-12-17T22:05:52+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: Keep the one-automatic-rework-per-launch limit (in-launch only). Keep
+      batch.review_rework_count as the cumulative applied count. Add batch.review_rework.finding_counts
+      (stable_id -> applied count), lineage cap 2; increment each target id once only
+      when a validated rework patch is applied; unset map reads as empty.
+    normalized_answer: Keep the one-automatic-rework-per-launch limit (in-launch only).
+      Keep batch.review_rework_count as the cumulative applied count. Add batch.review_rework.finding_counts
+      (stable_id -> applied count), lineage cap 2; increment each target id once only
+      when a validated rework patch is applied; unset map reads as empty.
+    resolution_note: 'codex_consulted: true (codex gpt-6.3-astra high, read-only);
+      orchestrator judged the mapping; rationale: Q3: resetting a persisted counter
+      per launch loses history; per-launch and per-finding limits are separate'
+  requirement.a3.finding-cap:
+    packet_id: null
+    answered_at: '2026-12-17T22:05:52+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: When a residual stable_id has reached the per-finding cap (or the total
+      cap below), review is written failed (workflow step and review block), findings
+      stay unresolved, the cap reason and stable_ids are recorded, and the run stops
+      via stop-condition-3 / step_needs_intervention. Phase R4 triage filing excludes
+      the rework-target findings.
+    normalized_answer: When a residual stable_id has reached the per-finding cap (or
+      the total cap below), review is written failed (workflow step and review block),
+      findings stay unresolved, the cap reason and stable_ids are recorded, and the
+      run stops via stop-condition-3 / step_needs_intervention. Phase R4 triage filing
+      excludes the rework-target findings.
+    resolution_note: 'codex_consulted: true (codex gpt-6.3-astra high, read-only);
+      orchestrator judged the mapping; rationale: Q4: defer-and-complete would open
+      a PR carrying defects; review failed already maps to stop-condition-3'
+  requirement.a7.total-cap:
+    packet_id: null
+    answered_at: '2026-12-17T22:05:52+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 'Add a total cap: review-sourced automatic rework of one feature is
+      allowed at most 3 cumulative applied rounds; at or above 3 with residual critical/high
+      left, the same intervention stop as the per-finding cap. Both caps are evaluated
+      before the per-launch interruption decision.'
+    normalized_answer: 'Add a total cap: review-sourced automatic rework of one feature
+      is allowed at most 3 cumulative applied rounds; at or above 3 with residual
+      critical/high left, the same intervention stop as the per-finding cap. Both
+      caps are evaluated before the per-launch interruption decision.'
+    resolution_note: 'codex_consulted: true (codex gpt-6.3-astra high, read-only);
+      orchestrator judged the mapping; rationale: Q5: stable_id derives from file/title/line
+      and can change after a fix, so a per-id cap alone cannot guarantee termination
+      required by the acceptance criterion'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:cad0e7812343ad58fb6077e11959f921089e9cd5235496499fd900fbce4c8d62
+  output_digest: sha256:e4690b64753a0837e2f3113b23278c3129a732a2e894eec4e66474aab592a623
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:222c2ebbeda3130f17d65d24feb8bbcb7bab2e6f94cfc6701f0d057c5f6747ab
+  self_write_set:
+  - feature-docs/review-cap-same-feature-rework/REQUIREMENTS.md
+  - feature-docs/review-cap-same-feature-rework/SPEC.md
+artifacts:
+- path: feature-docs/review-cap-same-feature-rework/REQUIREMENTS.md
+  sha256: sha256:36231a572e47c2f600444346f9a9fa668492f5c4559cc40c49655bd04c6fa290
+  produced_by: create-spec-run-0002
+- path: feature-docs/review-cap-same-feature-rework/SPEC.md
+  sha256: sha256:8905524644c7b6ab360d7de80ae32cd2ec7e4853fc855c1004b065b6e0f0df64
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

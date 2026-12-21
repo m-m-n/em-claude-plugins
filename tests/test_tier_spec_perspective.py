@@ -534,10 +534,10 @@ class TestAC5FloorExcludesSpecWhenUnavailable(unittest.TestCase):
 # AC-6: neither file gains a tier-reading condition.
 # ---------------------------------------------------------------------------
 
-# The pre-existing, unrelated "contributor tier" / "Contributor-tier"
-# phrasing (muse-spark read-mapping, Phase R2) is the one legitimate
-# occurrence of the word "tier" in review-phase.md and must not itself trip
-# the absence check below.
+# The "contributor tier" / "Contributor-tier" phrasing used to be the one
+# legitimate occurrence of the word "tier" in review-phase.md; task0002 of
+# retire-muse-spark (FR6) removed it from the document. The pattern stays so the
+# absence check below keeps working on text that still carries the phrasing.
 _CONTRIBUTOR_TIER_RE = re.compile(r"[Cc]ontributor-tier|[Cc]ontributor tier")
 _TIER_WORD_RE = re.compile(r"\btier\b", re.IGNORECASE)
 _TIER_CODE_SPAN_TOKENS = ("`full`", "`reduced`", "`minimal`", "`tier_decision`")
@@ -563,9 +563,16 @@ class TestAC6NoTierConditionInEitherFile(unittest.TestCase):
         self.assertFalse(find_tier_vocabulary(_read(REVIEW_RULES_PATH)))
 
     def test_non_vacuity_existing_contributor_tier_wording_survives_untouched(self):
+        # The name is kept so the records that list it keep resolving. The
+        # Contributor-tier wording was removed by task0002 of retire-muse-spark
+        # (FR6), so the document carries no "tier" word at all and the checks
+        # above are non-vacuous because the document is read in full and still
+        # carries the Phase R2 section they scan.
         text = DocumentFixture.text()
-        self.assertIn("contributor tier", text)
-        self.assertIn("Contributor-tier", text)
+        self.assertIn("## Phase R2: Fan-out", text)
+        self.assertIsNone(_CONTRIBUTOR_TIER_RE.search(text))
+        stripped = _CONTRIBUTOR_TIER_RE.sub("", "a Contributor-tier note")
+        self.assertTrue(_TIER_WORD_RE.search(stripped) is None)
 
     def test_negative_proof_fires_on_a_forged_bare_tier_condition(self):
         forged = (

@@ -1,0 +1,74 @@
+feature: r1-no-executable-check-guard
+collected_at: '2026-12-04T13:53:13+09:00'
+session_ids:
+- 01a23f65-6abe-740a-8c0c-cc0251661bbc
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: description_plus_code の最終読みがバケット 1 に 0.96 の確率を置き、reduced を採用した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 0.96
+        confidence: 0.95
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.04
+          '1': 0.95
+          '2': 0.01
+          '3': 0.0
+      observed_at: '2026-12-04T12:49:46+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 0.96
+        confidence: 0.96
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread
+            across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to
+            an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+            or a change to the architecture.'
+        probabilities:
+          '0': 0.04
+          '1': 0.96
+          '2': 0.0
+          '3': 0.0
+      observed_at: '2026-12-04T12:57:34+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - tests/test_implementer_tests_yaml_record_contract.py
+      changed_lines_approx: 1
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: true
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: extend_existing_one_to_one
+      added_test_cases_approx: 0
+      body_change_kind: wording_or_rule_addition
+      change_containment: single_function
+      caller_and_dependency_count: 0
+      changes_external_contract: false
+      changes_behavior: false
+      evidence: mainの作業ツリーでは、対象文はimplementer.mdのStep 4cの193〜196行にある。ファイルを変更せず検証した結果、原文でも対象文だけを除いた場合でも14件すべて通った。テストの184行にあるR1は4つの記録項目を節全体から個別に探し、報告先の文言も223〜224行に残る。R1の確認語句に「has
+        no executable check」を1行追加すると、原文では14件すべて通り、対象文を除くとR1が失敗した。呼び出し元や依存先の変更は不要だった。
+follow_up_drafts: []
+lessons_candidates: []

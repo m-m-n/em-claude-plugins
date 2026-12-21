@@ -4,19 +4,7 @@ final_failures: []             # re-executed after implementation and after writ
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_both_reason_names_appear
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_excludes_the_write_rejection_marker_from_infra
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_scopes_to_every_task_reconciled_failed
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_paragraph_writes_infra_only_for_orphaned_or_stale_launched
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_removed_wording_is_gone
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_pre_change_paragraph_fails_every_new_phrase
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_pre_change_paragraph_trips_every_removed_phrase
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_removed_wording_detector_fires_on_variant
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_variant_without_marker_exclusion_is_rejected
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_variant_without_orphaned_is_rejected
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphInfraCondition.test_ac1_negative_proof_variant_without_stale_launched_is_rejected
       - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_writes_decision_unconditionally
-      - tests.test_failed_kind_write_paths.TestBatchSecondFailureWritesDecisionUnconditionally.test_explicitly_overrides_orphaned_origin_case
     red_confirmed: true
     red_reason: >-
       Run against the unedited implement-phase.md (the pre-change batch
@@ -28,17 +16,7 @@ acceptance_tests:
       unaffected clauses) was still present. 8 AC-1 tests were red (of
       27 red in the module before the edit).
   AC-2:
-    tests:
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_every_other_case_writes_decision
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_names_no_such_signal
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_names_the_decision_side_cases
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_names_the_marker_case
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_says_no_other_signal_is_read
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_named_signal_detector_fires_on_each_word
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_pre_change_paragraph_fails_every_new_phrase
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_variant_without_the_cases_is_rejected
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_variant_without_the_marker_case_is_rejected
-      - tests.test_orphaned_infra_resume_abort_classification.TestBatchParagraphDecisionSide.test_ac2_negative_proof_variant_without_the_no_signal_sentence_is_rejected
+    tests: []
     red_confirmed: true
     red_reason: >-
       Run against the unedited implement-phase.md, the decision-side
@@ -152,7 +130,6 @@ acceptance_tests:
       - tests.test_recycled_task_id_consistency.TestI2cHeadingAndBatchModeParagraphByteIdentical.test_batch_mode_paragraph_is_byte_identical_tail
       - tests.test_routeback_reset_scope_consistency.TestRegressionGuards.test_batch_mode_paragraph_is_byte_identical_tail
       - tests.test_stale_launched_doc_contract.TestAbortBulletAttributesBothReasons.test_batch_paragraph_byte_identical_to_pre_change_text
-      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
       - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_branch_worktree_model_is_byte_identical_to_base
       - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_branch_worktree_model_is_byte_identical_to_the_base_revision
     red_confirmed: true

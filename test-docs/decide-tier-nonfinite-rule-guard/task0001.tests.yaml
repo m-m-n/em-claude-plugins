@@ -1,0 +1,126 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC1ToleranceDefects.test_non_finite_or_negative_tolerance_gives_full_naming_the_member
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC1ToleranceDefects.test_integer_negative_tolerance_is_also_a_defect
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC1ToleranceDefects.test_non_vacuity_unmodified_table_rejects_the_sum_with_the_sum_in_reason
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC1ToleranceDefects.test_zero_tolerance_is_valid_and_decides_by_a_threshold_row
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC1ToleranceDefects.test_zero_tolerance_still_rejects_a_sum_off_by_a_hair
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC1ToleranceDefects.test_missing_and_non_numeric_tolerance_remain_defects
+    red_confirmed: true
+    red_reason: >-
+      Against the base evaluator (new test module run before any source
+      edit), the tolerance case failed for NaN and +Infinity with
+      "'minimal' != 'full'" (base decided threshold_rows:minimal), and for
+      -Infinity, -0.01 and the integer -1 on the added assertion that the
+      reason reports no computed sum (base rejected the sum 3.6 instead of
+      naming a tolerance defect). The zero-tolerance case failed for the
+      probabilities (0.0, 0.01, 0.29, 0.7), whose binary sum is
+      0.9999999999999999 (base gave fallback_matrix:malformed_input).
+      The non-vacuity and missing/non-numeric cases pass at base by design.
+  AC-2:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC2NonFiniteFloors.test_non_finite_bucket0_floor_on_the_minimal_row_is_a_defect
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC2NonFiniteFloors.test_non_finite_sum_floor_on_the_reduced_row_is_a_defect
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC2NonFiniteFloors.test_evaluate_row_reports_a_defect_for_a_non_finite_floor
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC2NonFiniteFloors.test_non_vacuity_unmodified_table_gives_the_full_row
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC2NonFiniteFloors.test_a_non_finite_floor_on_a_row_that_is_not_reached_is_not_detected
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC2NonFiniteFloors.test_non_vacuity_the_same_row_is_detected_once_it_is_reached
+    red_confirmed: true
+    red_reason: >-
+      Against the base evaluator, every non-finite floor case failed
+      "'minimal' != 'full'" or "'threshold_rows:full' != 'fallback_matrix:malformed_input'":
+      NaN and -Infinity floors matched (threshold_rows:minimal on the
+      minimal row, threshold_rows:reduced on the reduced row) and
+      +Infinity fell through to threshold_rows:full. evaluate_row returned
+      "match" or "no_match" instead of "defect". The unmodified-table and
+      not-reached cases pass at base by design.
+  AC-3:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC3ExactSumBoundary.test_the_boundary_case_from_the_report_is_minimal
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC3ExactSumBoundary.test_sums_at_the_lower_boundary_pass
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC3ExactSumBoundary.test_sums_at_the_upper_boundary_pass
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC3ExactSumBoundary.test_sums_beyond_the_tolerance_are_rejected_with_the_sum_in_reason
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC3ExactSumBoundary.test_the_boundary_is_not_widened_by_a_margin
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC3ExactSumBoundary.test_a_sum_with_a_tiny_term_is_compared_exactly
+    red_confirmed: true
+    red_reason: >-
+      Against the base evaluator, {0.80, 0.18, 0, 0} gave
+      fallback_matrix:malformed_input instead of threshold_rows:minimal
+      (reason: sum to 0.98 ... more than the tolerance), and the further
+      0.98 inputs (0.5, 0.3, 0.1, 0.08) and (0.4, 0.3, 0.2, 0.08) and the
+      1.02 inputs (0.5, 0.3, 0.2, 0.02), (0.4, 0.3, 0.2, 0.12) and
+      (0.6, 0.3, 0.1, 0.02) were all rejected the same way, because the
+      binary difference from 1 is 0.020000000000000018 or more. The
+      rejection tests for sums 0.97, 1.03, 0.9799 and 1.0201 pass at base
+      by design (they pin that the boundary is not widened); the tiny-term
+      case also passes at base.
+  AC-4:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC4CliStrictJson.test_nan_tolerance_gives_one_strict_json_line
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC4CliStrictJson.test_nan_floor_gives_one_strict_json_line
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC4CliStrictJson.test_non_vacuity_the_finite_table_decides_the_same_inputs
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC4CliStrictJson.test_strict_parser_rejects_non_finite_constants
+    red_confirmed: true
+    red_reason: >-
+      Against the base evaluator the CLI run with a temporary rule table
+      whose tolerance is YAML .nan or .inf, or whose minimal-row floor is
+      .nan, .inf or -.inf, gave decided_by threshold_rows:minimal or
+      threshold_rows:full instead of fallback_matrix:malformed_input.
+      Exit code 0 and one strict JSON line already held at base.
+  AC-5:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_docstring_states_the_new_defects
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_banner_states_the_non_finite_floor_defect
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_tolerance_comment_states_the_non_finite_or_negative_defect
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_docstring_matcher_rejects_the_base_paragraph
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_banner_matcher_rejects_the_base_comment
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_tolerance_matcher_rejects_the_base_comment
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_only_comment_and_blank_lines_differ_from_the_base_revision
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_non_vacuity_the_inspected_texts_were_found
+    red_confirmed: true
+    red_reason: >-
+      Against the base docstring and comments, the three wording checks
+      failed with "Regex didn't match" (no non-finite floor, no
+      non-finite or negative tolerance wording). The base-text negative
+      proofs and the comment-and-blank-lines-only digest check pass at
+      base by design.
+  AC-6:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC6NoThresholdLikeNumericLiteral.test_the_evaluator_has_no_numeric_literal_other_than_zero_and_one
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC6NoThresholdLikeNumericLiteral.test_a_forged_copy_with_a_threshold_like_literal_fails_the_check
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC6NoThresholdLikeNumericLiteral.test_non_vacuity_the_scan_visits_numeric_constants
+      - tests.test_tier_evaluator_contract.TestNoHardcodedRowIdentifiersOrThresholdLiterals.test_no_get_call_supplies_a_numeric_default
+    red_confirmed: false
+    red_reason: >-
+      The base evaluator already holds no numeric literal other than 0
+      and 1 (only 0, 1, 0.0 and 1.0), so the real-source scan cannot be
+      watched failing before the change; this criterion guards that the
+      change adds none. The scan's discrimination is shown by its negative
+      proof, which fails on forged copies carrying 0.80, 1e-9, 2 and -0.5.
+      The existing tests.test_tier_evaluator_contract module detects a
+      numeric default supplied through get; no red state occurred for this
+      change.
+  AC-7:
+    tests:
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC7ModuleConstraints.test_only_standard_library_imports
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC7ModuleConstraints.test_the_loader_restores_the_callers_bytecode_setting
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC7ModuleConstraints.test_the_loader_turns_bytecode_writing_off_while_loading
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC7ModuleConstraints.test_the_real_rule_table_is_unchanged_so_far
+      - tests.test_decide_tier_final_score
+      - tests.test_tier_evaluator_contract
+      - tests.test_tier_rules
+    red_confirmed: false
+    red_reason: >-
+      The module constraints (standard-library imports, loader shape, the
+      real rule table left unwritten) and the protected modules hold by
+      construction and pass at base; no executable check of them can be
+      made to fail by the implementation. The protected modules
+      tests/test_decide_tier_final_score.py,
+      tests/test_tier_evaluator_contract.py and tests/test_tier_rules.py
+      were left byte-identical to the base commit (empty git diff against
+      it). The unchanged plugin.json and marketplace.json are likewise
+      checked by an empty git diff, not by a test.

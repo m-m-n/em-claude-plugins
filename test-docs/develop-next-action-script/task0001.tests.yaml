@@ -1,0 +1,52 @@
+task_id: task0001
+baseline_failures: []          # python3 -m unittest discover -s tests before any change: Ran 20428 tests, OK
+final_failures: []             # python3 -m unittest discover -s tests re-executed after the script, both test modules and this record existed: Ran 20483 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_next_action.TestCaseTableShape
+    red_confirmed: true
+    red_reason: "Failing runs recorded before em-workflow/scripts/next-action.py existed. Run 1 (both modules written, case table still empty): python3 -m unittest tests.test_next_action tests.test_next_action_stop_point_coverage -> FAILED (failures=30, errors=15); TestCaseTableShape failed in test_row_names_are_unique ('[] is not true'), test_every_group_has_rows, test_every_required_branch_has_a_row (Lists differ: the 'fr4-yaml-error', 'fr4-all-done', ... branch tags != []) and test_every_spec_edge_case_has_a_row (Lists differ: 'edge-1-no-batch-block', ... != []). Run 2 (206-row case table filled, script still absent): FAILED (failures=695, errors=455); every row of every group failed with exit status 2 because python3 could not open em-workflow/scripts/next-action.py (No such file or directory) and the in-process loads raised FileNotFoundError. Run 3 after the script: Ran 54 tests, OK. Each row names its base_commit source and the shape checks require every branch tag and the seven script-related SPEC Edge Case tags"
+  AC-2:
+    tests:
+      - tests.test_next_action.TestCliContract
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): TestCliContract.test_every_success_prints_one_object_with_exactly_the_five_members, test_action_is_one_of_the_four_values, test_write_set_is_empty_except_for_auto_resume and test_every_success_has_an_empty_stderr each failed or errored for 146 rows (no stdout, exit status 2 and a python3 'can't open file' line), and test_the_fr2_arguments_are_accepted_together, test_auto_resume_carries_the_three_entries_in_order and test_stop_point_and_reason_code_are_null_for_run_step_and_auto_resume failed (no JSON object was ever printed). test_every_row_leaves_the_fixture_directory_unchanged was green in that run because a missing script changes nothing"
+  AC-3:
+    tests:
+      - tests.test_next_action.TestCompletionAndYamlError
+      - tests.test_next_action.TestNeedsUpdateRouting
+      - tests.test_next_action.TestStuckDetection
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): TestCompletionAndYamlError.test_completion_and_yaml_error_rows failed for 9 rows, TestNeedsUpdateRouting failed in test_create_spec_needs_update_rows (9 rows), test_create_plan_needs_update_rows (4), test_other_step_rows (20) and test_run_step_rows (14), TestStuckDetection.test_stuck_rows failed for 10 rows; each with AssertionError: 2 != 0 on the exit status of the missing script"
+  AC-4:
+    tests:
+      - tests.test_next_action.TestImplementFailed
+      - tests.test_next_action.TestVerifyFailed
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): TestImplementFailed.test_implement_failed_rows failed for 32 rows and TestVerifyFailed.test_verify_failed_rows for 24 rows, each with AssertionError: 2 != 0 on the exit status of the missing script"
+  AC-5:
+    tests:
+      - tests.test_next_action.TestOnceBoundary
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): TestOnceBoundary.test_once_rows failed for all 22 rows, each with AssertionError: 2 != 0 on the exit status of the missing script"
+  AC-6:
+    tests:
+      - tests.test_next_action_stop_point_coverage.TestStopPointCoverage
+      - tests.test_next_action_stop_point_coverage.TestVerifyCapThresholds
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): every live-document check of TestStopPointCoverage errored in setUp with FileNotFoundError on em-workflow/scripts/next-action.py (test_every_declared_pair_is_a_coverage_row, test_every_stop_point_result_of_the_case_table_is_a_declared_pair, test_every_reason_code_returned_is_none_or_a_stop_reason_code, test_every_declared_pair_is_produced_by_a_case_table_row, test_a_rewritten_reason_code_is_reported, test_a_rewritten_stop_point_is_reported and the others of the class), and in TestVerifyCapThresholds test_the_script_constants_equal_the_values_read_from_skill_md errored (FileNotFoundError) while test_the_result_flips_exactly_at_the_lineage_cap and test_the_result_flips_exactly_at_the_hard_cap failed (AssertionError: 2 != 0 on the exit status). The negative proofs on forged text in TestVerifyCapThresholds (test_the_reader_yields_other_values_on_a_forged_paragraph, test_the_reader_rejects_a_paragraph_without_a_value) read no script and were already green in that run"
+  AC-7:
+    tests:
+      - tests.test_next_action.TestObjectConstructionTags
+      - tests.test_next_action.TestUndecidableInput
+      - tests.test_next_action.TestOutputVocabulary
+      - tests.test_next_action.TestNoValueEcho
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): TestObjectConstructionTags.test_tag_rows failed for 3 rows and TestUndecidableInput.test_undecidable_rows for 47 rows (the python3 'can't open file' line names no field, and it carries a path), TestOutputVocabulary.test_every_stdout_value_is_in_a_closed_vocabulary failed for 146 rows (no stdout), and TestNoValueEcho.test_no_output_carries_the_home_directory failed for all 206 rows because the python3 'can't open file' line carries a path under the home directory"
+  AC-8:
+    tests:
+      - tests.test_next_action.TestStandardLibraryOnly
+      - tests.test_next_action_stop_point_coverage.TestInProcessLoad
+    red_confirmed: true
+    red_reason: "Run 2 (script absent): TestStandardLibraryOnly.test_the_script_imports_only_the_standard_library_and_yaml and test_the_script_runs_no_command_and_opens_no_connection errored with FileNotFoundError reading em-workflow/scripts/next-action.py, and TestInProcessLoad.test_a_load_restores_the_flag_and_writes_no_bytecode errored for both starting values. The remaining parts of AC-8 have no per-test selector: the whole-suite comparison against the baseline (baseline_failures and final_failures are both empty) and the absence of a concrete version value (this task changes no plugin.json or marketplace.json and no document) are checked by the suite run and by git diff; test_both_test_modules_import_only_the_standard_library and test_the_inspection_flags_a_non_standard_import read only the two test modules and were already green in Run 2"

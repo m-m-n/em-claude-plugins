@@ -1,0 +1,218 @@
+task_id: task0001
+# baseline_failures: `python3 -m unittest discover -s tests` from the worktree root, run before any
+# file was touched: Ran 20674 tests, OK. Nothing was failing when this task started.
+baseline_failures: []
+# final_failures: the same command re-executed after implementation and after this record was
+# written; no test fails, so the set is empty and is a subset of the baseline.
+final_failures: []
+# Red evidence for the re-pointed modules: their new versions were run against a copy of the base
+# commit tree (no classification script, the old agents): 137 failing IDs there, 89 of them in the new
+# module and 48 in the re-pointed modules (two of those are class-level setUpClass errors). Tests that
+# passed on that copy are not claimed as red below.
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_classify_codex_output.TestBothCopies.test_ts13_the_two_script_files_are_byte_identical
+      - tests.test_classify_codex_output.TestBothCopies.test_ts13_both_copies_print_the_same_bytes_for_every_outcome
+      - tests.test_classify_codex_output.TestBothCopies.test_ts17_imports_are_the_standard_library_only
+      - tests.test_classify_codex_output.TestBothCopies.test_ts17_no_network_module_is_imported
+      - tests.test_classify_codex_output.TestBothCopies.test_ts17_the_script_never_reads_standard_input
+      - tests.test_classify_codex_output.TestBothCopies.test_ts17_the_same_input_gives_the_same_stdout_twice
+      - tests.test_classify_codex_output.TestBothCopies.test_the_script_names_neither_shards_nor_a_dispatch_cap
+      - tests.test_classify_codex_output.TestSkipObjectsCarryNoOutputText.test_ts16_every_skip_result_is_one_json_object_with_a_newline
+      - tests.test_classify_codex_output.TestArgumentErrors.test_ts16_a_wrong_argument_count_is_an_error_with_empty_stdout
+      - tests.test_classify_codex_output.TestArgumentErrors.test_ts16_a_non_integer_exit_code_is_an_error_with_empty_stdout
+    red_confirmed: true
+    red_reason: >-
+      Ran the new module before either script existed: Ran 89 tests, FAILED
+      (failures=337, errors=9), and every one of the 89 tests failed. The
+      script-running tests reported "2 != 0" with the interpreter's "can't
+      open file ... classify-codex-output.py: No such file or directory"
+      on stderr; the byte and import checks raised FileNotFoundError. The
+      same module run against a copy of the base commit tree failed the same
+      89 tests.
+  AC-2:
+    tests:
+      - tests.test_classify_codex_output.TestTimeoutRule.test_ts1_exit_124_with_valid_codex_json_is_the_timeout_skip
+      - tests.test_classify_codex_output.TestTimeoutRule.test_ts1_exit_124_discards_partial_findings
+      - tests.test_classify_codex_output.TestTimeoutRule.test_ts2_exit_124_with_a_refusal_line_is_the_timeout_skip
+      - tests.test_classify_codex_output.TestTimeoutRule.test_ts14_timeout_marker_line_with_exit_1_is_not_the_timeout_skip
+      - tests.test_classify_codex_output.TestTimeoutRule.test_ts14_timeout_marker_line_with_exit_0_is_not_the_timeout_skip
+      - tests.test_classify_codex_output.TestCodexObjectRule.test_ts3_findings_object_with_refusal_rate_limit_and_429_wording
+      - tests.test_classify_codex_output.TestCodexObjectRule.test_ts3_findings_object_wins_over_a_refusal_line_after_it
+      - tests.test_classify_codex_output.TestCodexObjectRule.test_ts3_findings_object_is_returned_with_a_model_supplied
+      - tests.test_classify_codex_output.TestCodexObjectRule.test_ts4_object_followed_by_a_banner_and_an_exit_line_is_returned
+      - tests.test_classify_codex_output.TestCodexObjectRule.test_ts12_findings_that_is_not_an_array_gives_the_non_json_skip
+      - tests.test_classify_codex_output.TestRefusalRule.test_ts5_error_line_with_the_phrase_is_the_refusal_skip
+      - tests.test_classify_codex_output.TestRefusalRule.test_ts6_phrase_on_a_line_without_the_prefix_is_not_a_refusal
+      - tests.test_classify_codex_output.TestRefusalRule.test_ts6_leading_whitespace_before_the_prefix_is_not_a_refusal
+      - tests.test_classify_codex_output.TestRefusalRule.test_ts7_refusal_line_with_rate_limit_wording_is_the_refusal_skip
+      - tests.test_classify_codex_output.TestRateLimitRule.test_ts8_each_phrase_in_any_case_is_the_rate_limit_skip
+      - tests.test_classify_codex_output.TestRateLimitRule.test_ts9_a_bare_429_is_not_a_rate_limit
+      - tests.test_classify_codex_output.TestUnsupportedModelRule.test_ts10_model_is_not_supported_line
+      - tests.test_classify_codex_output.TestUnsupportedModelRule.test_ts10_does_not_exist_together_with_the_model_name
+      - tests.test_classify_codex_output.TestUnsupportedModelRule.test_ts11_no_model_supplied_is_not_an_unsupported_model
+      - tests.test_classify_codex_output.TestUnsupportedModelRule.test_ts11_a_line_without_the_error_prefix_is_ignored
+      - tests.test_classify_codex_output.TestUnsupportedModelRule.test_ts15_an_empty_model_argument_counts_as_no_model
+      - tests.test_classify_codex_output.TestUnsupportedModelRule.test_ts15_the_model_name_is_matched_as_a_literal
+      - tests.test_classify_codex_output.TestNonJsonRule.test_ts12_a_failure_that_matches_no_rule_is_the_non_json_skip
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail before the scripts existed: each ran both copies as a
+      subprocess and reported "2 != 0" with "can't open file ...
+      classify-codex-output.py: No such file or directory". They pass once
+      both copies exist.
+  AC-3:
+    tests:
+      - tests.test_classify_codex_output.TestNonJsonRule.test_ts12_a_missing_output_file_is_the_non_json_skip
+      - tests.test_classify_codex_output.TestNonJsonRule.test_ts12_a_directory_path_is_the_non_json_skip
+      - tests.test_classify_codex_output.TestNonJsonRule.test_ts12_empty_output_is_the_non_json_skip
+      - tests.test_classify_codex_output.TestUndecodableBytes.test_ts16_undecodable_bytes_without_json_give_the_non_json_skip
+      - tests.test_classify_codex_output.TestUndecodableBytes.test_ts16_valid_json_followed_by_undecodable_bytes_is_returned
+      - tests.test_classify_codex_output.TestSkipObjectsCarryNoOutputText.test_ts16_each_skip_equals_its_literal_and_holds_no_marker
+      - tests.test_classify_codex_output.TestSkipObjectsCarryNoOutputText.test_ts16_a_marker_in_the_path_and_the_environment_is_not_written
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_refusal_is_the_cyber_policy_skip
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_phrase_on_a_line_without_the_prefix
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_refusal_line_with_leading_whitespace
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_mixed_case_phrase_is_the_cyber_policy_skip
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_parsed_output_carrying_the_phrase_is_returned
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_exit_124_with_a_refusal_line_is_the_timeout_skip
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_refusal_line_with_rate_limit_text
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_plain_rate_limit_is_the_rate_limit_skip
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_plain_unsupported_model_is_the_model_skip
+      - tests.test_classify_codex_output.TestBaseCommitReferenceRuns.test_reference_run_plain_failure_is_the_non_json_skip
+    red_confirmed: true
+    red_reason: >-
+      The failing run recorded for FR3: the new module run before the scripts
+      existed, Ran 89 tests, FAILED (failures=337, errors=9), all 89 tests
+      failing with "2 != 0" and "can't open file ...
+      classify-codex-output.py: No such file or directory" (script-running
+      tests) or FileNotFoundError (byte and import checks). The ten
+      reference-run tests carry over the ten sample runs of the base-commit
+      reference evaluator, each with the classification the evaluator gave it.
+  AC-4:
+    tests:
+      - tests.test_codex_reviewer_skip_handling.TestStep6ExitCode124Rule.test_ac1_first_rule_returns_timeout_object_on_exit_124
+      - tests.test_codex_reviewer_skip_handling.TestStep6ExitCode124Rule.test_ac1_exit_124_rule_precedes_the_parse_rule
+      - tests.test_codex_reviewer_skip_handling.TestStep6NonJsonRule.test_ac2_non_json_returns_skip_object_and_old_object_is_gone
+      - tests.test_codex_reviewer_skip_handling.TestStep6RateLimitAndModelRules.test_ac3_rules_keep_objects_and_follow_exit_124_and_parse
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_parse_first_order_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_exit_124_rule_placed_last_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_exit_124_rule_that_reads_output_text_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_exit_124_rule_that_keeps_partial_findings_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_timeout_object_that_is_not_a_skip_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_old_non_json_object_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_rate_limit_rule_not_limited_to_a_failed_parse_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_a_restored_hand_rule_of_any_kind_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_a_dropped_fallback_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_a_rewritten_script_object_return_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_a_script_bullet_that_drops_the_notification_exit_code_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestRefusalRuleContent.test_ac1_refusal_rule_detects_error_lines_and_returns_l1
+      - tests.test_codex_reviewer_cyber_policy_rule.TestRefusalRuleContent.test_ac2_refusal_rule_states_role_split_and_no_exit_code_condition
+      - tests.test_codex_reviewer_cyber_policy_rule.TestStep6Order.test_ac3_rules_run_in_the_required_order
+      - tests.test_codex_reviewer_cyber_policy_rule.TestStep6Order.test_ac3_unreworded_rules_keep_their_base_commit_text
+      - tests.test_codex_reviewer_cyber_policy_rule.TestPluginParityAndPinnedText.test_ac4_step6_is_identical_in_both_plugins
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_removed_no_rephrase_and_no_model_statement_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_second_refusal_bullet_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_changed_unreworded_rule_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_one_word_difference_between_the_plugins_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_a_hand_rule_of_any_kind_in_step6_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_a_script_bullet_that_is_not_first_is_rejected
+      - tests.test_codex_reviewer_cyber_policy_rule.TestMatchersRejectForgedStep6Texts.test_a_changed_closing_line_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail by running the new versions of both modules against a
+      copy of the base commit tree. The skip-handling methods failed on the
+      old Step 6 (the matchers that look for the script bullet, the
+      fallback and the absence of hand-rule wording rejected the real base
+      text); the cyber-policy methods in TestRefusalRuleContent, TestStep6Order
+      and the parity test failed because the script file was missing, and the
+      methods of TestMatchersRejectForgedStep6Texts errored in setUpClass with
+      FileNotFoundError for the script (the class reads the script source).
+      test_a_dropped_no_rephrase_rule_is_rejected in
+      tests.test_codex_reviewer_skip_handling passed on that copy, because the
+      no-rephrase sentence already existed at the base commit, so it is not
+      listed.
+  AC-5:
+    tests:
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_the_temp_file_heading_is_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_the_parallel_overwrite_hazard_is_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_the_scope_enumeration_is_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_mktemp_and_the_xxxxxx_template_are_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_the_fixed_name_ban_is_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_the_scratchpad_unavailable_skip_is_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestTempFileBranchIsGone.test_the_whole_branch_is_gone_from_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestStep5HoldsTheNoFileInstruction.test_step5_says_not_to_write_any_file_in_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestStep5HoldsTheNoFileInstruction.test_the_instruction_refers_to_this_step_in_both_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestStep5HoldsTheNoFileInstruction.test_the_instruction_is_not_left_outside_step5
+      - tests.test_codex_reviewer_temp_file_isolation.TestSkipSummaryStringMatchesSpec.test_skip_summary_string_is_absent_from_both_agent_files
+      - tests.test_codex_reviewer_temp_file_isolation.TestValidationDetectsRegressions.test_restored_temp_file_heading_is_detected
+      - tests.test_codex_reviewer_temp_file_isolation.TestValidationDetectsRegressions.test_step5_without_the_no_file_instruction_is_detected
+      - tests.test_codex_reviewer_effort_docs.TestStep5EffortParagraph.test_ac1_step5_states_effort_handling
+      - tests.test_codex_reviewer_cyber_policy_rule.TestPluginParityAndPinnedText.test_ac4_text_before_step6_is_byte_identical_to_base_commit
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail by running the new versions against a copy of the base
+      commit tree, where the temp-file section is still in both agents:
+      "AC-5 (em-workflow): the removed temp-file branch element 'heading' is
+      still present", "FR5 (em-workflow): expected exactly one Step 5
+      paragraph with 'Do not write any file', found 0", the effort test failed
+      on the old effort sentence, and the byte pin of the text before Step 5
+      failed on the same copy. The fenced wrapper line check
+      (tests.test_codex_reviewer_temp_file_isolation.TestWrapperInvocationUnchanged
+      and tests.test_codex_wrapper_timeout_alignment.TestFencedInvocationLinesUnchanged)
+      and the background-launch checks
+      (tests.test_codex_wrapper_timeout_alignment.TestBackgroundLaunchAtEachInvocationSite)
+      passed on that copy because those lines are unchanged by design; they are
+      not listed.
+  AC-6:
+    tests:
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts1_failed_parse_with_refusal_line_is_cyber_policy_refused
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts2_phrase_on_a_line_without_the_prefix_is_not_a_refusal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts2_leading_whitespace_before_the_prefix_is_not_a_refusal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts3_phrase_in_mixed_case_is_a_refusal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts4_successful_parse_containing_the_phrase_is_normal
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts5_exit_code_124_with_refusal_line_is_the_timeout_skip
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_ts6_refusal_line_with_rate_limit_text_is_cyber_policy_refused
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_runs_without_a_refusal_keep_their_other_classification
+      - tests.test_codex_reviewer_cyber_policy_rule.TestReferenceEvaluator.test_evaluator_reads_prefix_phrase_and_case_rule_from_the_bullet
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_refusal_rule_after_the_rate_limit_rule_flips_ts6
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_whole_output_reading_flips_ts2
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_dropping_the_case_rule_flips_ts3
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_changing_the_quoted_phrase_flips_ts1
+      - tests.test_codex_reviewer_cyber_policy_rule.TestEvaluatorFollowsTheDocument.test_changing_the_quoted_prefix_flips_ts1
+      - tests.test_reviewer_roles_protocol.TestCodexReviewerAgentPrimaryRoleStatement.test_steps_including_scratchpad_discipline_section_verbatim
+      - tests.test_reproduction_reviewer_instructions.TestCodexReviewerBriefs.test_ac5_unchanged_ranges_are_byte_identical
+    red_confirmed: true
+    red_reason: >-
+      Watched the re-pointed tests fail against a copy of the base commit
+      tree: the cyber-policy evaluator tests failed on the missing script (the
+      two classes TestEvaluatorFollowsTheDocument and
+      TestMatchersRejectForgedStep6Texts errored in setUpClass with
+      FileNotFoundError), the recomputed Steps digest of the roles module
+      failed ("the codex-reviewer steps differ from the pinned digest"), and
+      the recomputed `tail` digest of the reproduction module failed ("byte
+      content changed"). Not listed, because they passed on the base copy:
+      the record resolution check (tests.test_tests_yaml_id_resolution), the
+      refresh-comment checks of tests.test_occurrence_condition_reviewer_delivery
+      (the comments they read pre-exist and are kept), and the tests of
+      tests.test_threat_model_reviewer_inputs and
+      tests.test_occurrence_condition_reviewer_delivery whose Step 4 end anchor
+      moved to the Step 5 heading (the extracted Step 4 text is unchanged).
+  AC-7:
+    tests:
+      - tests.test_codex_wrapper_timeout_alignment.TestFencedInvocationLinesUnchanged.test_em_workflow_invocation_line_present
+      - tests.test_codex_wrapper_timeout_alignment.TestFencedInvocationLinesUnchanged.test_em_review_invocation_line_present
+      - tests.test_codex_reviewer_temp_file_isolation.TestWrapperInvocationUnchanged.test_wrapper_invocation_line_is_unchanged_in_both_files
+      - tests.test_agy_wrapper.TestLaunch.test_both_copies_are_identical
+    red_confirmed: false
+    red_reason: >-
+      The criterion is "no new failure in the full suite and six untouched
+      files stay byte-identical to the base commit". Nothing is edited in
+      those files by design (the wrapper and the agy files), so no check of
+      them can fail before the change; the full-suite run (final_failures: [])
+      and an empty `git diff` of those files against the base commit are the
+      evidence. Searched the tests directory by repository-relative path and
+      basename for scripts/run_codex_exec.sh, agents/agy-reviewer.md and
+      scripts/run_agy_exec.py: existing tests read all three (the wrapper
+      tests above and tests.test_agy_reviewer_docs), and they pass unchanged.

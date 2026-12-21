@@ -1,0 +1,32 @@
+feature: rework-review-expected-status
+collected_at: "2026-12-17T21:37:00+09:00"
+session_ids: [01a283ff-b376-74aa-9857-56448286bedc]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "最終読み（description_plus_code）でバケット 1（規則の追記とテストの追加）が 0.94 となり、reduced を採用した"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 1.11, confidence: 0.87, probabilities: {'0': 0.01, '1': 0.87, '2': 0.12, '3': 0.0}}
+        observed_at: "2026-12-17T20:02:39+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 1.06, confidence: 0.94, probabilities: {'0': 0.0, '1': 0.94, '2': 0.06, '3': 0.0}}
+        observed_at: "2026-12-17T20:04:05+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 60
+      new_files_needed: false
+      new_dependencies_needed: false
+      change_containment: single_module
+      body_change_kind: wording_or_rule_addition
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 4
+follow_up_drafts: []
+lessons_candidates:
+  - "review round 1 で agy の 4 観点すべてが rate_limited で skipped。各観点は codex の run で埋まった"
+  - "pre_survey の files_expected は 6 件だったが、タスクの files は既存テストのダイジェスト更新で計 24 件に広がった"

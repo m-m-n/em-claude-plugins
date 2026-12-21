@@ -1,0 +1,86 @@
+task_id: task0008
+baseline_failures: []          # full suite (23315 tests) was green before this task started
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_target_differing_only_by_case_from_an_existing_file
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_root_differing_only_by_case_from_an_existing_directory
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_existing_file_present_only_in_the_pinned_tree
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_existing_directory_present_only_in_the_pinned_tree
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_existing_file_present_only_in_the_working_tree
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_existing_directory_present_only_in_the_working_tree
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_collision_at_the_first_segment_of_a_target
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_collision_at_a_middle_segment_of_a_target
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_collision_at_a_deep_segment_of_a_root
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_collision_below_a_directory_present_only_in_the_pinned_tree
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_a_collision_is_reported_together_with_the_other_refusals
+    red_confirmed: true
+    red_reason: >-
+      Observed before the implementation: each of these tests failed with
+      "AssertionError: 1 != 0", because `snapshot` accepted the colliding
+      target or root, exited 0 and printed a snapshot document instead of
+      refusing it with `case-collision`.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_target_and_root_differing_by_case_at_a_parent_segment
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_two_targets_differing_by_case_at_a_parent_segment
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_two_roots_of_different_depth_differing_by_case_at_a_prefix
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_collision_at_the_first_segment_of_two_targets
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_only_the_colliding_entries_are_refused
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_a_deeper_segment_below_equal_prefixes
+    red_confirmed: true
+    red_reason: >-
+      Observed before the implementation: each of these tests failed with
+      "AssertionError: 1 != 0", because `snapshot` compared the policy entries
+      only as whole paths, so entries that differ only by case at a parent
+      segment were accepted (exit 0, a snapshot document printed).
+  AC-3:
+    tests:
+      - tests.test_scope_verify_snapshot_case.TestSnapshotAndCompareAgree.test_ac3_both_subcommands_judge_the_same_paths
+      - tests.test_scope_verify_snapshot_case.TestSnapshotAndCompareAgree.test_ac3_compare_still_reports_the_collision_it_always_did
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_entries_matching_existing_names_exactly_at_every_segment
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_names_differing_by_more_than_case_pass
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_new_entries_under_directories_that_do_not_exist_yet_pass
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_a_name_is_compared_only_with_its_own_directory
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_entries_sharing_every_prefix_as_given_pass
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_differently_spelled_entries_of_one_path_pass
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_the_dot_root_and_an_empty_policy_pass
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_a_symlink_fault_is_named_before_a_case_collision
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_case_only_collision_between_targets_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_case_only_collision_between_target_and_root_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_case_only_collision_between_roots_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_same_path_as_target_and_root_is_not_a_collision
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_different_spelling_of_one_path_is_not_a_case_collision
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_paths_that_do_not_exist_yet_are_accepted
+      - tests.test_scope_verify.TestPathHardening.test_ac5_new_file_differing_only_by_case_from_a_sibling
+      - tests.test_scope_verify.TestPathHardening.test_ac5_new_directory_differing_only_by_case_from_a_sibling
+      - tests.test_scope_verify.TestPathHardening.test_ac5_case_collision_with_a_sibling_only_in_the_pinned_tree
+      - tests.test_scope_verify.TestPathHardening.test_ac5_modifying_an_existing_name_is_not_a_case_collision
+    red_confirmed: true
+    red_reason: >-
+      Observed before the implementation: test_ac3_both_subcommands_judge_the_same_paths
+      failed for 7 of its 10 paths (docs/Readme.md, Docs/new.md,
+      feature-docs/X/new.md, feature-docs/x/Notes/new.md,
+      pinned-dir/deep/new.md, scratch/cache.dat and tree-only/notes.md),
+      because `snapshot` accepted a path that `compare` reports as a case
+      collision. The other tests of this criterion pin behavior the change
+      keeps (exact names, names differing by more than case, new directories,
+      the existing refusals and `compare`'s results) and passed before the
+      implementation, as they must; the one failing test is the observed red.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_snapshot_case.TestCaseAgainstExistingNames.test_ac1_target_differing_only_by_case_from_an_existing_file
+      - tests.test_scope_verify_snapshot_case.TestCaseBetweenPolicyEntries.test_ac2_two_targets_differing_by_case_at_a_parent_segment
+      - tests.test_scope_verify_snapshot_case.TestEntriesThatStillPass.test_ac3_entries_matching_existing_names_exactly_at_every_segment
+      - tests.test_scope_verify.TestNoMutation.test_ac7_snapshot_ok_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_snapshot_refusal_changes_nothing
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_scope_verify.TestNoMutation.test_ac7_snapshot_ok_changes_nothing
+      and test_ac7_snapshot_refusal_changes_nothing detect a snapshot run that
+      changes the worktree files, the index file bytes or a ref, and every
+      snapshot run of tests.test_scope_verify_snapshot_case makes the same
+      comparison through CaseTestCase.run_snapshot; no red state occurred for
+      this change (the script was read-only before it and stays read-only).

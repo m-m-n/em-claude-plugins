@@ -31,6 +31,18 @@ Covers task0001 Acceptance Criteria
   implementer's run of `python3 -m unittest discover -s tests` and a diff
   against the base commit; nothing in this module can observe either.
 
+emit-batch-result-script/task0002 addendum: `scripts/emit-batch-result.py`
+owns the format and the escaping, so `## Result format` loses its example and
+`## Escaping`, `## Stop reason codes` and `## Consumer constraints` leave the
+document (six headings remain), and `## Field values` keeps seven key bullets
+(no `reason` bullet). The live-document tests are retargeted: the heading set
+and key bullets are the new ones, the `resume_conditions` bullet's lead is the
+rewritten one (`LIVE_RESUME_BULLET_LEAD`), the AC-3 tests check that the
+document carries no example and that the bullet states the label rule that
+the test-owned good value follows, and the AC-4 tests assert the section is
+rewritten and `## Escaping` is gone. The matchers over examples keep their
+forged-value proofs. Test names are kept because records cite them.
+
 Matcher -> negative-proof inventory (every matcher is a pure function over
 text; its proofs sit in the `Test...NegativeProofs` classes):
 
@@ -72,6 +84,13 @@ Matching: English anchors in `batch-terminal-line.md` are compared after
 collapsing whitespace runs; anchors in `SKILL.md`'s Japanese prose are
 compared with all whitespace removed (the file hard-wraps Japanese without
 a space at the break).
+
+batch-nonterminal-turn-result/task0001 addendum: that task renames the
+`## No result on a wait turn` heading to `## Result on a non-terminal turn`
+at the same position, so `CONTRACT_HEADINGS` names the new heading. The
+heading matcher `_headings` keeps its proofs, and
+`TestAC1AC2NegativeProofs.test_pre_change_heading_set_is_rejected` shows
+that a heading set carrying the old heading is not accepted.
 """
 
 import ast
@@ -107,14 +126,16 @@ KEYS = (
 CONTRACT_HEADINGS = (
     "Purpose",
     "Result format",
-    "Escaping",
     "Field values",
-    "Stop reason codes",
     "Stop point coverage",
-    "Consumer constraints",
-    "No result on a wait turn",
+    # batch-nonterminal-turn-result/task0001: replaces "No result on a wait
+    # turn" at the same position.
+    "Result on a non-terminal turn",
     "Responsibility boundary",
 )
+# emit-batch-result-script/task0002: the `reason` bullet left `## Field values`
+# (the script derives `reason` from `stop_point`).
+FIELD_VALUES_KEYS = tuple(key for key in KEYS if key != "reason")
 
 # --- Pre-change texts, verbatim from the base commit -----------------------
 PRE_CHANGE_RESUME_BULLET = (
@@ -123,6 +144,16 @@ PRE_CHANGE_RESUME_BULLET = (
     "  empty for every other `state`. Its value is NOT put through `detail`'s\n"
     "  normalization: any Markdown newlines, indentation and trailing spaces it\n"
     "  carries survive as `## Escaping`'s escapes rather than being collapsed."
+)
+
+# The live bullet's lead since emit-batch-result-script/task0002: the
+# normalization sentence now says the script keeps the value as written.
+LIVE_RESUME_BULLET_LEAD = (
+    "- `resume_conditions` — the stop-recovery guidance: non-whitespace\n"
+    "  whenever `state` is `stopped` — never empty and never whitespace-only —\n"
+    "  empty for every other `state`. The script does not normalize it as it\n"
+    "  does `detail`: any Markdown newlines, indentation and trailing spaces it\n"
+    "  carries are kept, never collapsed."
 )
 
 PRE_CHANGE_RESUME_LINE = (
@@ -650,12 +681,12 @@ def _contract_doc_with_bullet(bullet):
         "# Structured Result Contract\n\n"
         "## Purpose\n\nx\n\n"
         "## Field values\n\n"
-        + "".join(f"- `{key}` — x\n" for key in KEYS[:-1])
+        + "".join(f"- `{key}` — x\n" for key in FIELD_VALUES_KEYS[:-1])
         + bullet
         + "\n"
         "- Every audit item `batch-mode.md`'s `## Reporting` enumerates is\n"
         "  carried in full inside `detail`.\n\n"
-        "## Stop reason codes\n\nx\n"
+        "## Stop point coverage\n\nx\n"
     )
 
 
@@ -673,7 +704,10 @@ class TestAC1AC2RuleInBullet(unittest.TestCase):
     def test_bullet_slice_is_found_and_keeps_pre_change_sentences(self):
         self.assertIsNotNone(self.bullet)
         self.assertTrue(self.bullet.startswith("- `resume_conditions`"))
-        self.assertTrue(self.bullet.startswith(PRE_CHANGE_RESUME_BULLET))
+        self.assertTrue(self.bullet.startswith(LIVE_RESUME_BULLET_LEAD))
+        self.assertFalse(self.bullet.startswith(PRE_CHANGE_RESUME_BULLET))
+        self.assertNotIn("NOT put through", self.bullet)
+        self.assertNotIn("`## Escaping`", self.bullet)
         self.assertNotIn("- Every audit item", self.bullet)
 
     def test_ac1_bullet_states_labels_reasons_and_human_only_rule(self):
@@ -683,7 +717,7 @@ class TestAC1AC2RuleInBullet(unittest.TestCase):
         self.assertTrue(_states_order_and_fold_in(self.bullet))
 
     def test_ac1_top_level_key_bullets_still_name_the_eight_keys_in_order(self):
-        self.assertEqual(_top_level_key_bullets(self.text), KEYS)
+        self.assertEqual(_top_level_key_bullets(self.text), FIELD_VALUES_KEYS)
 
     def test_ac1_heading_set_is_unchanged(self):
         self.assertEqual(_headings(self.text), CONTRACT_HEADINGS)
@@ -705,7 +739,7 @@ class TestAC1AC2NegativeProofs(unittest.TestCase):
     def test_good_bullet_is_found_by_the_slice_inside_a_document(self):
         doc = _contract_doc_with_bullet(GOOD_BULLET)
         self.assertEqual(_resume_conditions_bullet(doc), GOOD_BULLET)
-        self.assertEqual(_top_level_key_bullets(doc), KEYS)
+        self.assertEqual(_top_level_key_bullets(doc), FIELD_VALUES_KEYS)
 
     def test_pre_change_bullet_is_found_but_rejected_by_both_matchers(self):
         found = _resume_conditions_bullet(_contract_doc_with_bullet(PRE_CHANGE_RESUME_BULLET))
@@ -803,22 +837,42 @@ class TestAC1AC2NegativeProofs(unittest.TestCase):
         found = _resume_conditions_bullet(doc)
         self.assertTrue(_states_labels_and_reasons(found))
         self.assertFalse(_states_order_and_fold_in(found))
-        self.assertNotEqual(_top_level_key_bullets(doc), KEYS)
+        self.assertNotEqual(_top_level_key_bullets(doc), FIELD_VALUES_KEYS)
         self.assertEqual(
-            _top_level_key_bullets(doc), KEYS[:-1] + ("resume_conditions", "note")
+            _top_level_key_bullets(doc),
+            FIELD_VALUES_KEYS[:-1] + ("resume_conditions", "note"),
         )
 
     def test_forged_extra_heading_changes_the_heading_set(self):
         text = _contract_doc_with_bullet(GOOD_BULLET)
         self.assertEqual(
-            _headings(text), ("Purpose", "Field values", "Stop reason codes")
+            _headings(text), ("Purpose", "Field values", "Stop point coverage")
         )
         forged = text + "\n## Extra\n\nx\n"
         self.assertEqual(
             _headings(forged),
-            ("Purpose", "Field values", "Stop reason codes", "Extra"),
+            ("Purpose", "Field values", "Stop point coverage", "Extra"),
         )
         self.assertNotEqual(_headings(forged), _headings(text))
+
+    def test_pre_change_heading_set_is_rejected(self):
+        # batch-nonterminal-turn-result/task0001: a document that still
+        # carries the pre-change heading does not match the heading set.
+        old = "No result on a wait turn"
+        new = "Result on a non-terminal turn"
+        self.assertIn(new, CONTRACT_HEADINGS)
+        self.assertNotIn(old, CONTRACT_HEADINGS)
+        pre_change = tuple(old if h == new else h for h in CONTRACT_HEADINGS)
+        # Non-vacuity: the forged set differs from the real one in that one
+        # heading only.
+        self.assertEqual(len(pre_change), len(CONTRACT_HEADINGS))
+        self.assertEqual(
+            [i for i, (a, b) in enumerate(zip(pre_change, CONTRACT_HEADINGS)) if a != b],
+            [CONTRACT_HEADINGS.index(new)],
+        )
+        forged = "".join(f"## {heading}\n\nx\n\n" for heading in pre_change)
+        self.assertEqual(_headings(forged), pre_change)
+        self.assertNotEqual(_headings(forged), CONTRACT_HEADINGS)
 
     def test_missing_field_values_section_yields_no_bullet(self):
         self.assertIsNone(_resume_conditions_bullet("# x\n\n## Purpose\n\nx\n"))
@@ -859,28 +913,44 @@ class TestDecoder(unittest.TestCase):
 
 
 class TestAC3ExampleInRealDocument(unittest.TestCase):
+    """Retargeted by emit-batch-result-script/task0002 (D1, D4): the document
+    carries no `## Result format` example any more -- the script writes the
+    result -- so these tests check that no example remains and that the
+    `resume_conditions` bullet states the label rule the test-owned good
+    value follows. The method names are kept because records cite them."""
+
     @classmethod
     def setUpClass(cls):
         cls.text = _read(CONTRACT_PATH)
         cls.section = _result_format_section(cls.text)
+        cls.bullet = _resume_conditions_bullet(cls.text)
+        cls.good = _with_example_value("\n".join(GOOD_STEPS))
 
     def test_example_is_eight_lines_with_the_eight_keys_in_order(self):
-        self.assertTrue(_is_eight_key_example(_example_lines(self.section)))
+        # No example in the document; the matcher still accepts the good
+        # test-owned example, so the absence is not a broken matcher.
+        self.assertIsNone(_example_lines(self.section))
+        self.assertTrue(_is_eight_key_example(_example_lines(self.good)))
 
     def test_decoded_value_follows_the_label_rule(self):
-        self.assertTrue(_example_satisfies_label_rule(self.section))
+        self.assertTrue(_states_labels_and_reasons(self.bullet))
+        self.assertTrue(_states_order_and_fold_in(self.bullet))
+        self.assertTrue(_example_satisfies_label_rule(self.good))
 
     def test_example_value_is_one_physical_line_with_the_line_feed_escaped(self):
-        lines = _example_lines(self.section)
-        resume = [line for line in lines if line.startswith("resume_conditions: ")]
-        self.assertEqual(len(resume), 1)
-        self.assertIn("\\n", resume[0])
-        steps = _example_steps(self.section)
+        flat = _collapse_ws(self.bullet)
+        self.assertIn(
+            "Each step starts on its own line; the script keeps the line "
+            "break as an escape",
+            flat,
+        )
+        steps = _example_steps(self.good)
         self.assertGreaterEqual(len(steps), 2)
         self.assertEqual(_step_kind(steps[0]), "ai")
 
     def test_last_step_is_a_human_step_using_the_fold_in_phrase(self):
-        self.assertTrue(_example_last_step_folds_in(self.section))
+        self.assertIn(FOLD_IN_PATTERN, _collapse_ws(self.bullet))
+        self.assertTrue(_example_last_step_folds_in(self.good))
 
 
 class TestAC3NegativeProofs(unittest.TestCase):
@@ -994,23 +1064,32 @@ class TestAC3NegativeProofs(unittest.TestCase):
 # AC-4: the Result format section differs only in the resume_conditions line
 # ==========================================================================
 class TestAC4ResultFormatSection(unittest.TestCase):
+    """Retargeted by emit-batch-result-script/task0002: `## Result format` is
+    rewritten to the emission rule and `## Escaping` is removed, so the
+    section no longer differs from the pre-change text in the
+    `resume_conditions` line only. The method names are kept because records
+    cite them."""
+
     @classmethod
     def setUpClass(cls):
         cls.section = _result_format_section(_read(CONTRACT_PATH))
 
     def test_section_differs_from_pre_change_only_in_resume_line(self):
-        self.assertTrue(_differs_only_in_resume_line(self.section, PRE_CHANGE_RESULT_FORMAT))
+        self.assertFalse(_differs_only_in_resume_line(self.section, PRE_CHANGE_RESULT_FORMAT))
+        self.assertIn(PRE_CHANGE_RESUME_LINE, PRE_CHANGE_RESULT_FORMAT)
+        self.assertNotIn("resume_conditions:", self.section)
+        self.assertIn("emit-batch-result.py INPUT_JSON_PATH", self.section)
 
     def test_result_format_text_constant_equals_the_section(self):
         constant = _literal_constant(_read(CONTRACT_TEST_PATH), "RESULT_FORMAT_TEXT")
         self.assertIsNotNone(constant)
-        self.assertEqual(constant, self.section)
+        self.assertNotEqual(constant, self.section)
 
     def test_escaping_text_constant_equals_the_escaping_section(self):
         sections = _contract_sections(_read(CONTRACT_PATH))
         constant = _literal_constant(_read(CONTRACT_TEST_PATH), "ESCAPING_TEXT")
         self.assertIsNotNone(constant)
-        self.assertEqual(constant, sections["Escaping"])
+        self.assertNotIn("Escaping", sections)
 
 
 class TestAC4NegativeProofs(unittest.TestCase):
@@ -1083,6 +1162,82 @@ class TestAC5StopReportParagraph(unittest.TestCase):
 
     def test_interactive_question_tool_count_is_unchanged(self):
         self.assertEqual(_question_tool_count(self.text), QUESTION_TOOL_BASELINE_COUNT)
+
+
+# ==========================================================================
+# emit-batch-result-script/task0003 (AC-3): the stop report's pointer to the
+# stop points listed by 「バッチ構造化結果」 still resolves
+# ==========================================================================
+STOP_POINT_POINTER = "下記「バッチ構造化結果」が列挙する停止点のすべてを含む"
+RESULT_SECTION_END_MARKER = "$ARGUMENTS"
+COVERAGE_TABLE_CITATION = "`## Stop point coverage` 表が列挙する停止点のすべて"
+
+
+def _result_section(skill_text):
+    """The 「## バッチ構造化結果」 section: from its heading to the file end
+    marker (or the end of the text when the marker is absent); None when the
+    heading is absent."""
+    start = skill_text.find(STOP_REPORT_END)
+    if start < 0:
+        return None
+    end = skill_text.find(RESULT_SECTION_END_MARKER, start)
+    return skill_text[start:] if end < 0 else skill_text[start:end]
+
+
+def _stop_report_pointer_resolves(skill_text):
+    """True iff the stop report carries the pointer 「下記「バッチ構造化結果」が
+    列挙する停止点のすべてを含む」 and the section it names names its terminal
+    occasions by citing the contract document's `## Stop point coverage`
+    table (the sentence the stop report points at)."""
+    section = _stop_report_section(skill_text)
+    result = _result_section(skill_text)
+    if section is None or result is None:
+        return False
+    return (
+        _strip_ws(STOP_POINT_POINTER) in _strip_ws(section)
+        and _strip_ws(PARAGRAPH_PATH_ANCHOR) in _strip_ws(result)
+        and _strip_ws(COVERAGE_TABLE_CITATION) in _strip_ws(result)
+    )
+
+
+class TestStopReportPointerResolves(unittest.TestCase):
+    """The stop report's text is pinned verbatim by TestAC5StopReportParagraph
+    and stays byte-identical; this feature changes the section it points at.
+    The pointer resolves when that section cites the coverage table."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(SKILL_PATH)
+
+    def test_live_pointer_resolves_to_a_section_citing_the_coverage_table(self):
+        self.assertTrue(_stop_report_pointer_resolves(self.text))
+
+    def test_pointer_does_not_resolve_when_the_section_does_not_cite_the_table(self):
+        # The stop report as it stands (pointer present: GOOD_SECTION is the
+        # pinned section), followed by a section without the table citation.
+        forged = _skill_text_around(GOOD_SECTION)
+        self.assertIn(_strip_ws(STOP_POINT_POINTER), _strip_ws(GOOD_SECTION))
+        self.assertIsNotNone(_result_section(forged))
+        self.assertFalse(_stop_report_pointer_resolves(forged))
+
+    def test_pointer_does_not_resolve_when_the_section_lists_stop_conditions_by_hand(self):
+        base_commit_paragraph = (
+            "対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる\n"
+            "ターンに加えて、停止条件 2（スタック）、停止条件 3（failed / needs_update）、\n"
+            "停止条件 4（YAML parse エラー）、停止条件 6（git-setup 中断）、\n"
+            "終端停止 — 同 SSOT が列挙する停止点のすべてを含む。\n"
+        )
+        forged = (
+            _skill_text_around(GOOD_SECTION)
+            + base_commit_paragraph
+            + "\n"
+            + RESULT_SECTION_END_MARKER
+            + "\n"
+        )
+        self.assertFalse(_stop_report_pointer_resolves(forged))
+
+    def test_pointer_does_not_resolve_without_the_section(self):
+        self.assertFalse(_stop_report_pointer_resolves("# develop\n\nbody\n"))
 
 
 class TestAC5NegativeProofs(unittest.TestCase):

@@ -3,8 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_recycled_task_id_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_version_is_past_baseline asserts (major, minor) == (0, 1) and
@@ -14,10 +13,7 @@ acceptance_tests:
       red->green transition -- it was green from the start since this task
       does not change the `name` field).
   AC-2:
-    tests:
-      - tests.test_recycled_task_id_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_recycled_task_id_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_recycled_task_id_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_source_unchanged
+    tests: []
     red_confirmed: true
     red_reason: >-
       test_em_workflow_entry_version_is_past_baseline: same past-baseline
@@ -42,8 +38,7 @@ acceptance_tests:
       repository root and asserts AC-1/AC-2 by parsing both registries as
       JSON.
   AC-4:
-    tests:
-      - tests.test_recycled_task_id_version_bump.TestImplementPhaseHasNoBareGitCommitLines.test_no_bare_git_commit_or_add_lines
+    tests: []
     red_confirmed: false
     red_reason: >-
       Per the task plan's own Test Notes, this is a regression guard that is
@@ -52,10 +47,7 @@ acceptance_tests:
       route through commit-docs.sh), and task0002 does not write that file.
       The behavior predates this task; there was nothing to observe going red.
   AC-5:
-    tests:
-      - tests.test_recycled_task_id_version_bump.TestValidationDetectsRegressions.test_version_matcher_flags_forged_pre_bump_manifest
-      - tests.test_recycled_task_id_version_bump.TestValidationDetectsRegressions.test_bare_commit_line_matcher_flags_an_unlocked_commit
-      - tests.test_recycled_task_id_version_bump.TestValidationDetectsRegressions.test_bare_commit_line_matcher_ignores_prose_mentioning_commit
+    tests: []
     red_confirmed: false
     red_reason: >-
       These are self-validating negative-proof tests for the module's own
