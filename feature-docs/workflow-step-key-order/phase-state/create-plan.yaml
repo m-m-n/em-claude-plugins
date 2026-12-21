@@ -1,7 +1,7 @@
 schema_version: 1
 feature: workflow-step-key-order
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: a1dca6b1782e0ef7f6645867ff243267a3dc2074
 last_input_digest: sha256:91d4077bc605c486e0133e7487f202cd15ef7604806a7ebba138a5f7d77e9c79
@@ -45,7 +45,7 @@ artifacts:
   produced_by: create-plan-run-0001
 patches:
 - patch_id: workflow-step-key-order-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:91d4077bc605c486e0133e7487f202cd15ef7604806a7ebba138a5f7d77e9c79
   base_workflow_blob: 60e28a390b7ec7993e59cdf4501a089816e553a0
 progress_fingerprint: null
