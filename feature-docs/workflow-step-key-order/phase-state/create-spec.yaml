@@ -8,14 +8,43 @@ last_input_digest: sha256:c56c5c76f4c223d7f012c109e32178e303195e5c54008e76592d0a
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-21T23:20:00+09:00'
     questions:
     - question_id: requirement.fix-scope
-      status: issued
+      status: answered
     - question_id: design-step.decision
-      status: issued
-answers: {}
+      status: answered
+answers:
+  requirement.fix-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-21T23:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - reader_only
+    freeform: null
+    normalized_answer: Fix only workflow-transition.py so it reads step entries in
+      any key order; no writer-side key-order rule in create-spec docs.
+    resolution_note: 'gate: create-spec.requirement-clarification; options: reader_and_writer
+      / reader_only / writer_only; choice: reader_only; Codex was not consulted (agy
+      and codex both over usage quota); the Opus escalation ran; its reasoning: the
+      reader fix alone meets the definition of done and resolves the incident; a writer
+      rule is an unenforced prose constraint and its claimed benefit for other line-based
+      readers is unverified (YAGNI); writer_only fails the definition of done. Orchestrator
+      check: queue_state_core implement_in_progress reads STEP_ID_RE but only needs
+      the implement step, which is id-first in the reported form.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-21T23:30:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: Skip the design step (no UI).
+    resolution_note: 'gate: create-spec.design-step; policy decide_autonomously accepted
+      the analyst recommendation (skipped).'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
