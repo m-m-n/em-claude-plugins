@@ -6,7 +6,7 @@ Usage:
 
 Writes `DIR/<mockup file name without extension>-<n>.png`, n from 1. A page
 taller than SLICE_HEIGHT becomes several images, at most MAX_SLICES of them.
-`DIR` is created when missing.
+A page wider than MAX_WIDTH is cut there. `DIR` is created when missing.
 
 Output (exit 0): one JSON object on one stdout line,
   {"images": [absolute paths], "skipped": null}
@@ -34,6 +34,7 @@ from pathlib import Path
 
 BROWSERS = ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser")
 WIDTH = 1280
+MAX_WIDTH = 2560
 HEIGHT = 900
 SLICE_HEIGHT = 1600
 MAX_SLICES = 6
@@ -154,7 +155,7 @@ def render(browser, mockup, out):
         clip = {
             "x": 0,
             "y": top,
-            "width": max(int(size["width"]), WIDTH),
+            "width": min(max(int(size["width"]), WIDTH), MAX_WIDTH),
             "height": min(SLICE_HEIGHT, total - top),
             "scale": 1,
         }

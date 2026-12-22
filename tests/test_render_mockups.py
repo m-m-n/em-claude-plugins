@@ -19,7 +19,7 @@ FAKE_BROWSER = """\
 #!{python}
 import base64, json, os, sys
 open({log!r}, "a").write(json.dumps(sys.argv[1:]) + "\\n")
-mode, height = {mode!r}, {height}
+mode, width, height = {mode!r}, {width}, {height}
 if mode == "exit":
     sys.exit(3)
 buffer = b""
@@ -42,7 +42,7 @@ while True:
         elif method == "Target.attachToTarget":
             result = {{"sessionId": "s"}}
         elif method == "Page.getLayoutMetrics":
-            result = {{"cssContentSize": {{"width": 1280, "height": height}}}}
+            result = {{"cssContentSize": {{"width": width, "height": height}}}}
         elif method == "Page.captureScreenshot":
             result = {{"data": base64.b64encode(b"PNG").decode()}}
         send({{"id": call["id"], "result": result}})
@@ -65,11 +65,15 @@ class RenderMockupsTest(unittest.TestCase):
         self.mock = self.root / "screen-main.html"
         self.mock.write_text("<!DOCTYPE html><p>x</p>", encoding="utf-8")
 
-    def install_browser(self, mode="ok", height=900):
+    def install_browser(self, mode="ok", width=1280, height=900):
         path = self.bin / "google-chrome-stable"
         path.write_text(
             FAKE_BROWSER.format(
-                python=sys.executable, log=str(self.log), mode=mode, height=height
+                python=sys.executable,
+                log=str(self.log),
+                mode=mode,
+                width=width,
+                height=height,
             ),
             encoding="utf-8",
         )
@@ -110,6 +114,16 @@ class RenderMockupsTest(unittest.TestCase):
         self.assertEqual(
             [(c["y"], c["height"]) for c in clips], [(0, 1600), (1600, 1600), (3200, 300)]
         )
+
+    def test_a_huge_page_is_capped_in_width_and_number_of_slices(self):
+        self.install_browser(width=10**7, height=10**7)
+        self.assertEqual(len(self.result(self.mock)["images"]), 6)
+        widths = {
+            call[1]["clip"]["width"]
+            for call in self.calls()
+            if call[0] == "Page.captureScreenshot"
+        }
+        self.assertEqual(widths, {2560})
 
     def test_the_browser_gets_no_network_and_keeps_its_sandbox(self):
         self.install_browser()
