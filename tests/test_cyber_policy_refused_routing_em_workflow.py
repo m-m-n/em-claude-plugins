@@ -169,8 +169,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # chain table, the walk rule, the nine PreToolUse(Bash) hooks and the
 # requirements without vertex-review and LiteLLM.
 # Refreshed when the merge skill row gained the local base fast-forward.
+# Refreshed for the designer's visual review: the designer row of the agent
+# table names the one review of the rendered mockups.
 README_BASE_SHA256 = (
-    "7f15755d286ab6d943ffad417ce31594ccb8aec4e74d7696763862787e4e1d15"
+    "a90c162d641255fd65515e6c5adb2b954c1d76192d0ce095bb35e35891c785db"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

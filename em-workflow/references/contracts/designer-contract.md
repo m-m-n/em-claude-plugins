@@ -34,6 +34,7 @@ design_inputs:
   spec_path: /absolute/.../SPEC.md
   workflow_path: /absolute/.../workflow.yaml
   design_token_template: /absolute/.../references/templates/design-tokens.yaml
+  rendered_mockups: []   # absolute PNG paths; non-empty only on a visual review dispatch
 ```
 
 Project-native design system files, other features' `DESIGN.md` files, and
@@ -82,6 +83,19 @@ out-of-scope new file (e.g. a stray `design-system/theme.css`) that
 `targets` would otherwise block. `allowed_write_roots` is reserved for the
 one case where the designer's write target genuinely cannot be pinned in
 advance: new mockup filenames.
+
+## Visual review dispatch
+
+After a dispatch that wrote mockups, the orchestrator renders them with
+`scripts/render-mockups.py` and dispatches the designer again with the images
+in `design_inputs.rendered_mockups`. There is at most one such dispatch per
+design step execution, and none when nothing could be rendered.
+
+Its `write_policy.targets` holds `DESIGN.md` and the rendered mockups, each
+with `replace_own`; `allowed_write_roots` is empty. `design-system/tokens.yaml`
+and `design-system/tokens.html` are not listed in `targets`, so this dispatch
+never changes them, and the `kind` × token-existence table below is not applied
+to it.
 
 ## Token yaml/html linkage
 
@@ -165,7 +179,8 @@ it is a standalone gate, executed in place, run at whichever entry point
 `REQUIREMENTS.md`, `SPEC.md`, `workflow.yaml`, `design-system/tokens.yaml`,
 `design-system/tokens.html`, `references/templates/design-tokens.yaml`,
 other features' `DESIGN.md` files, each project-native design system file,
-each `optional_visual_inputs` file, this contract document itself.
+each `optional_visual_inputs` file, each `rendered_mockups` file, this
+contract document itself.
 
 **`project_native` exclusion**: when `project.design_system.kind:
 project_native`, `design-system/tokens.yaml` and `design-system/tokens.html`
