@@ -1,0 +1,173 @@
+round: 2
+executed_at: '2026-12-06T06:57:55+09:00'
+scope:
+  review_mode: diff
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+  head_commit: 50996a19621855cd7dd64f631d74e3ea9ad010ad
+  changed_files:
+  - em-workflow/scripts/scan-dependencies.py
+  - test-docs/pip-audit-group-cap/task0001.tests.yaml
+  - test-docs/pip-audit-group-cap/task0002.tests.yaml
+  - tests/test_sca_pip_lockfile_audit.py
+  - tests/test_sca_pip_manifest_prepared_audit.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: e94e2202fe5d8cf8
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scan-dependencies.py
+  line: 3068
+  title: 準備ファイルの削除失敗を無視して次のグループへ進むため、同時に存在するファイルが最大 1 個（FR5 / TM-3）にならない
+  description: prepared_requirements_files の finally は os.unlink の OSError をすべて無視する（3066-3070 行）。docstring
+    にも「a failure to remove it is ignored」とある。_audit_prepared_groups はそのまま次のグループのスコープに入って mkstemp を呼ぶ（3586-3587
+    行）。そのため削除に失敗すると準備ファイルが同時に 2 個以上存在し、ループが終わった後も残る。後続の起動が完了すれば、ユニットは理由なしで completed=true になる。これは SPEC
+    FR5 / AC-6（次のグループのファイルを作る前に前のファイルを削除し、同時に最大 1 個）と THREAT-MODEL TM-3 に反する。ラウンド 1 では unresolved のまま残り、コードは変わっていない。今回は
+    security#0 / performance#0 / architecture#0 / spec#0 が同じ箇所を独立に指摘した。security#0 の再現手順はコードを読んで追い、成り立つことを確かめた（reproduced）。実害は小さい。上限があるので残るのは
+    1 ユニットあたり最大 4 個で、自分が作ったシステム一時ディレクトリのファイルを消せないことはまれ。また subprocess.run は時間切れのとき子プロセスを kill して待つので、ファイルを開いたままのプロセスも残らない。
+  suggestion: finally では FileNotFoundError だけを削除済みとして扱う。それ以外の OSError は次のように扱う。本体が正常に抜けるときは、作成失敗と同じく呼び出し元へ伝える（FR5
+    / AC-7 と同じ扱い）。本体がすでに例外を出しているときは、元の例外を優先して残す。docstring の「a failure to remove it is ignored」も合わせて直す。テストも
+    1 本足す。2 グループのスキャンで最初の os.unlink だけが PermissionError を返すようにし、2 個目のファイルが作られないことと、例外が伝わることを確かめる。
+  reproduction: メモリ上で `a==1.0` と `a==2.0` の2グループを監査し、最初の `os.unlink` だけが `PermissionError` を返すようにした。2回目の起動時にはファイルが2個存在し、終了後も1個が残った。監査結果は
+    `completed=true` で、失敗理由は空だった。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'severity medium: outside the Phase R4 auto-fix candidate gate and the residual critical/high
+    count; carried to verify and to the human evaluator'
+- stable_id: 71a39de75a810641
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scan-dependencies.py
+  line: 3061
+  title: 準備ファイルの作成先がプロジェクト外か確かめずに mkstemp の既定の一時ディレクトリを使う（TM-4）
+  description: 3061 行の tempfile.mkstemp には dir の指定がなく、作成先は tempfile.gettempdir()（TMPDIR などで決まる）になる。docstring
+    と TM-4 は「プロジェクト外」と書いているが、それを確かめる処理はない。build_scan_job（1264-1268 行）も prepared_file の場所を確かめない。security#0
+    の再現手順は、コードを読んだ範囲で成り立つ（reproduced）。tempfile.tempdir をプロジェクト内にすると、-r の対象がプロジェクト配下になり、監査は完了扱いになる。ただし次の
+    3 点から、この機能の不具合ではなく、範囲外の堅牢化と判断した。(1) 作成先の決め方は base（b775115）とまったく同じで、この差分はそれをそのまま保っている。SPEC FR5 / A1
+    も、システム一時ディレクトリへの作成を「as today」と定めている。(2) 前提になる TMPDIR は実行する人の環境設定で、レビュー対象の変更からは操作できない。(3) 悪用するには、起動中にそのディレクトリの項目を置き換えられる者が要る。
+  suggestion: この機能では直さず、declined にするか別の機能として扱うのがよい。直す場合は、既存の _isolation_temp_parent で一時ディレクトリの実体がプロジェクト外にあることを確かめ、そのパスを
+    mkstemp(dir=...) に渡す。確かめられないときはファイルを作らず、パスを含まない固定の理由でユニットを未完了にする。FR5 / A1 の「as today」を変えることになるので、SPEC
+    の変更を伴う。
+  reproduction: メモリ上の確認では、プロジェクトを `/review`、`tempfile.tempdir` を `/review/.tmp` とし、`requirements.txt`
+    由来の `a==1.0` を `_audit_prepared_groups` に渡した。起動時の引数を記録すると、`-r` の対象は `/review/.tmp` 配下にあり、監査は完了扱いになった。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'severity medium: outside the Phase R4 auto-fix candidate gate and the residual critical/high
+    count; carried to verify and to the human evaluator'
+evaluation:
+  round_summary: 'ラウンド 2。5 観点すべてが完了し、指摘はすべて medium だった。重複を除いて 2 件を残した。(1) os.unlink の失敗を握りつぶす問題（3068 行）。ラウンド
+    1 の e94e2202fe5d8cf8 が直っていないもので、4 観点が独立に指摘した。(2) 準備ファイルの作成先をプロジェクト外か確かめていない問題（3061 行、TM-4）。変更前と同じ挙動で、前提は実行する人の環境に限られるので、範囲外の堅牢化として残した。security
+    の再現手順 2 件は、どちらもコードを読んで reproduced と判断した。round_context のもう 1 件 f09afa46e69e73eb（AC-5 / TS-3 の食い違い）は、SPEC
+    が pip_lockfile_unconvertible を返す形に変わり、task0002 のテストが本物の経路で確かめているので、実質的に解消している（tests/test_sca_pip_lockfile_audit.py
+    の TestVersionGroupCapPrecedence）。performance#0 の 3637 行の指摘は、同じ行番号にある別の問題（上限を超えても全グループを組み立てる）で、前回の指摘が残っているわけではない。除外は
+    3 件。この指摘（5 万件で約 212 ms）は、レビューを長時間止めるほどの影響がなく、FR4 で変換を先に行う順序が決まっているので demoted。spec#0 の NFR3（ユニット全体で
+    20 分の期限）は、SPEC が上限を 4 x SCAN_TIMEOUT_SECONDS と定義しており、各起動は subprocess.run の timeout で区切られているので false
+    positive。comprehensive#0 の Pipfile.lock テストの差し替えは、指摘としては正しいが、上限の判定は共有ループにあり、poetry.lock と requirements.txt
+    の本物の経路で確かめられていて、SPEC も Pipfile.lock のテストを求めていないので demoted。差し込み指示（プロンプトインジェクション）は見つからなかった。観点ごとの確認結果:
+    comprehensive: corroborated / security: corroborated / performance: corroborated / architecture: corroborated
+    / spec: corroborated。読んだファイルは 10 件の枠のうち 9 件で、5 つの変更ファイルはすべて読んだ。それ以外は SPEC.md、THREAT-MODEL.md、review-phase.md、reviews/round1.yaml。'
+  recommended_action: complete
+  action_rationale: critical / high の指摘はない。残した 2 件はどちらも medium で、自動修正の対象外にあたり、critical / high の残数にも数えない。ラウンド
+    1 と同じく、verify と人の確認に引き継ぐのが妥当と判断した。受け入れ条件 AC-1 から AC-10 はテストで押さえられていて、AC-5 の食い違いも解消している。もう 1 ラウンド回しても、新しい
+    critical / high が出る見込みは低い。
+dismissed_sites:
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3068
+  run_id: performance#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3068
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3066
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3637
+  run_id: performance#0
+  reason: demoted
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3586
+  run_id: spec#0
+  reason: false positive
+- file: tests/test_sca_pip_lockfile_audit.py
+  line: 1648
+  run_id: comprehensive#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

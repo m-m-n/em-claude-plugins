@@ -2615,6 +2615,13 @@ PIP_DIRECT_MANIFEST_NOT_FOUND = "pip_direct_manifest_not_found"
 # FR6: the unit's direct names come from pyproject.toml and tomllib is
 # unavailable at call time.
 PIP_TOML_PARSER_UNAVAILABLE = "pip_toml_parser_unavailable"
+# The most version groups one pip unit may launch pip-audit for: one launch
+# per group, so this is also the most launches per unit. A unit with more
+# groups launches nothing.
+PIP_MAX_VERSION_GROUPS = 4
+# A fixed token that carries no count, name or path: a pip unit with more than
+# PIP_MAX_VERSION_GROUPS version groups launched nothing.
+PIP_VERSION_GROUPS_EXCEEDED = "pip_version_groups_exceeded"
 # A pip plan (one same-directory group) holds changed pip files besides the
 # target selected for audit: those files are not audited. A fixed token --
 # no path, package name, count or file content.
@@ -3072,8 +3079,8 @@ def _discard_prepared_file(path):
 
 @contextlib.contextmanager
 def prepared_requirements_file(group):
-    """C5: the scope of ONE prepared requirements file, so that at most one
-    prepared file exists at any time. On entry it creates one file for
+    """C5: the scope of ONE prepared requirements file for one group, so that
+    at most one prepared file exists at any time. On entry it creates one file for
     `group` (a sequence of requirement lines) with `tempfile.mkstemp` -- a
     unique, unpredictable name with owner-only access -- in the system
     temporary directory, which lies outside the project root (TM-6, A1),
@@ -3604,7 +3611,17 @@ def _new_pip_audit():
 
 
 def _audit_prepared_groups(ecosystem, label, groups, project_root, executable_path, audit):
-    """The launch loop both pip routes share: the groups of `groups` in order,
+    """The launch loop both pip routes share. Returns True when the loop ran
+    and False when the cap was exceeded.
+
+    More than `PIP_MAX_VERSION_GROUPS` groups: the fixed token
+    `pip_version_groups_exceeded` is added to the unit's reasons once, no
+    prepared file is created, nothing is launched, the unit stays not
+    completed and the function returns False. The check uses only the length
+    of `groups` -- no file is read, no network is used, no process is started
+    (NFR2).
+
+    Otherwise the groups of `groups` in order,
     one prepared-file scope (`prepared_requirements_file`) per group, one
     pip-audit run per file through the `prepared_requirements` job form, each
     completed run normalized with `label` -- the REVIEWED manifest or lockfile,
@@ -3624,11 +3641,15 @@ def _audit_prepared_groups(ecosystem, label, groups, project_root, executable_pa
     reason is a fixed token: the result never carries a prepared file's path,
     the temporary directory or the removal error's text (TM-3). The
     completed flag is true exactly when at least one run completed and no
-    removal failed.
+    removal failed. A unit stopped by a failed removal still returns True:
+    at least one run was launched.
 
     An exception from the execution step, or from creating or writing a
     prepared file, propagates after the scope's cleanup and adds no reason --
     only untrusted FILE CONTENT is contained."""
+    if len(groups) > PIP_MAX_VERSION_GROUPS:
+        audit["reasons"].append(PIP_VERSION_GROUPS_EXCEEDED)
+        return False
     normalizer = NORMALIZERS.get("pip")
     for group in groups:
         try:
@@ -3656,7 +3677,8 @@ def _audit_prepared_groups(ecosystem, label, groups, project_root, executable_pa
             if PIP_PREPARED_FILE_REMOVAL_FAILED not in audit["reasons"]:
                 audit["reasons"].append(PIP_PREPARED_FILE_REMOVAL_FAILED)
             audit["completed"] = False
-            return
+            return True
+    return True
 
 
 def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
@@ -3674,17 +3696,22 @@ def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
     - `directness_undetermined`: the undetermined-directness count summed
       over runs.
     - `excluded`: the number of lockfile entries left out of conversion --
-      0 unless at least one run was launched (D3).
+      0 unless at least one run was launched (D3), so it stays 0 when the
+      version-group cap is exceeded.
     - `completed`: True when at least one run completed and no prepared
       file failed to be removed.
 
     Conversion comes first, then the declaration check, and pip-audit is
     launched only after both pass (A4): a lockfile that cannot be converted
     or whose declaration file cannot be resolved launches nothing and never
-    falls back to auditing the reviewed file itself (FR5, FR8, TM-2). One run
-    per group (FR4), each on its own prepared file -- at most one prepared
-    file exists at any time -- through the same job form every pip unit uses
-    (`_audit_prepared_groups`)."""
+    falls back to auditing the reviewed file itself (FR5, FR8, TM-2). The
+    version-group cap check runs after those three checks (conversion, the
+    declaration file, the TOML parser): a lockfile with more than 4 version
+    groups launches nothing, creates no prepared file, reports the fixed
+    token `pip_version_groups_exceeded` and records no excluded count, so no
+    counts note follows. Otherwise one run per group (FR4), each on its own
+    prepared file -- at most one prepared file exists at any time -- through
+    the same job form every pip unit uses (`_audit_prepared_groups`)."""
     audit = _new_pip_audit()
     converted = convert_pip_lockfile(project_root, lockfile)
     if converted is None:
@@ -3699,8 +3726,10 @@ def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
         audit["reasons"].append(PIP_TOML_PARSER_UNAVAILABLE)
         return audit
 
-    audit["excluded"] = excluded
-    _audit_prepared_groups(ecosystem, lockfile, groups, project_root, executable_path, audit)
+    # D3: the excluded count is recorded only when the launch loop ran, so an
+    # over-cap lockfile keeps it at 0 and gets no counts note.
+    if _audit_prepared_groups(ecosystem, lockfile, groups, project_root, executable_path, audit):
+        audit["excluded"] = excluded
     return audit
 
 
@@ -3717,15 +3746,19 @@ def _scan_pip_manifest(ecosystem, manifest_file, project_root, executable_path):
        parser reports `pip_toml_parser_unavailable` and extracts nothing (D7).
     2. No auditable pin: `pip_manifest_unpinnable` alone -- nothing is
        launched and the unit does not complete.
-    3. Otherwise one run per group of pins, in group order, each on its own
+    3. More than 4 version groups: `pip_version_groups_exceeded` is added,
+       no prepared file is created, nothing is launched and the unit does not
+       complete.
+    4. Otherwise one run per group of pins, in group order, each on its own
        prepared file (at most one exists at any time). A run that does not
        complete adds its reason once and the other runs continue; the unit
        completes when at least one run completed and no prepared file failed
        to be removed. A failed removal adds
        `pip_prepared_file_removal_failed` and stops the unit: no further
        group is launched.
-    4. When at least one item was left out of the pins,
-       `pip_manifest_entries_unpinnable` is added; the findings are kept.
+    5. When at least one item was left out of the pins,
+       `pip_manifest_entries_unpinnable` is added, whether or not the cap was
+       exceeded; the findings are kept.
 
     Every reason is a fixed token: no package name, path or file text reaches
     the result (NFR4). Only an exception from the execution step propagates."""
@@ -4290,6 +4323,11 @@ def run_scan(project_root, changed_files, registry_path):
       outside the project root, each holding exact `name==version` pins
       (`_scan_pip_group`): the reviewed requirements.txt / pyproject.toml /
       lockfile is never handed to pip-audit, and no directory is audited.
+      Each prepared file holds one version group, is created just before that
+      group's launch and removed when the launch ends, so at most one exists
+      at any time. A pip unit has at most 4 version groups: a unit with more
+      launches nothing, creates no prepared file and reports the fixed token
+      `pip_version_groups_exceeded` (no count, name or path).
     - `skipped` is `true` exactly when ANY unit did not complete (tool
       absent, validation failure, unbindable project, or an execution
       outcome of `not_completed`) or a pip plan holds an unselected target
